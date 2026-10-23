@@ -10,23 +10,44 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 
 ## Current state (2026-10-23)
 
-No application code exists yet. Foundation milestone M0 is blocked on two environment issues that require `sudo` — see `docs/PROGRESS.md` → Open Blockers. Check that file before starting work; do not assume the blockers are still present.
+**M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
+result classification), a three-page UI shell, 11 unit tests, 5 e2e tests. `npm run verify`
+passes.
+
+M1–M6 are unstarted. `/missions` and `/target` deliberately render honest empty/blocked
+states. Read `docs/PROGRESS.md` → Current milestone and Next step before starting work; do not
+assume the state recorded here is current.
+
+`npm run demo` is documented below but **does not exist yet** — it arrives in M1-T1.
 
 ## Commands
 
 ```bash
-npm run doctor      # preflight: node, disk, browser launch, env config
-npm run demo        # demo web world → http://127.0.0.1:3101
-npm run dev         # arena app     → http://localhost:3000
+npm run doctor              # preflight: node, disk, browser launch, env config
+npm run setup:browser-libs  # (re)generate the rootless Chromium libraries + font config
+npm run dev                 # arena app     → http://localhost:3000
 npm run build && npm run start
+npm run demo                # NOT IMPLEMENTED YET — arrives in M1-T1 (port 3101)
 
 npm run lint        # ESLint
 npm run typecheck   # tsc --noEmit
 npm run test:unit   # Vitest
-npm run test:e2e    # Playwright Test
+npm run test:e2e    # builds, then runs Playwright Test against the production server
 npm run check       # lint + typecheck + unit   — gate before any milestone closes
 npm run verify      # check + test:e2e          — milestone gate
 ```
+
+## This machine's browser environment
+
+There is **no sudo** and **no usable system font**. Chromium works only because
+`~/.tooling/syslibs` (extracted `.deb` libraries) and `~/.tooling/fonts.conf` exist. Any
+process that launches a browser must inherit `LD_LIBRARY_PATH` **and** `FONTCONFIG_FILE`.
+
+`tools/run.mjs` applies both, `playwright.config.ts` applies both, and `browserEnv()` is
+exported for anything else. **Launching a browser without these produces a page whose DOM is
+correct but whose every glyph is invisible** — a silent failure that looks like a product bug.
+`tools/browser-check.mjs` guards it by asserting text height ≥ 8 px. See
+`docs/DEVELOPMENT.md` §2 and `docs/DECISIONS.md` D-014/D-015/D-016.
 
 ## Rules that are not negotiable
 
