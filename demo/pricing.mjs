@@ -133,14 +133,10 @@ export function quote(lines, resolveProduct, code) {
   return { subtotal, discount, goodsTotal, shipping, vat, total }
 }
 
-/**
- * Single seam where seeded defects are applied. Each one is a named, commented
- * no-op until its defect is enabled.
- *
- * @param {Quote} quoteResult
- * @param {{page?: string}} context
- * @returns {Quote}
+/*
+ * `applyDefectsToQuote` used to live here as a second entry point onto the same
+ * seam. It had no callers — the server calls `applyDefects` directly — so a
+ * reader could reasonably conclude the cart page went through it and conclude
+ * wrongly. It is gone; there is now exactly one way defects enter a quote, and
+ * it is the one the server uses.
  */
-export function applyDefectsToQuote(quoteResult, context) {
-  return applyDefects(quoteResult, context)
-}

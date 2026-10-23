@@ -77,10 +77,23 @@ const PORT = Number(process.env.DEMO_PORT ?? 3101)
  * @property {User[]} users
  * @property {Order[]} orders
  * @property {{key: string, items: import('./data.mjs').Product[]}|null} searchCache
+ * @property {Record<string, number>} stock
  * @property {number} seq
  */
 
-/** @returns {State} */
+/**
+ * Stock lives in state, not on the product objects.
+ *
+ * Checkout used to do `p.stock -= quantity` on the imported `PRODUCTS` array.
+ * That is a permanent edit to module state: `reset()` replaced `state` with a
+ * fresh object and the stock never came back. One checkout, and every later run
+ * saw a different shop — which quietly breaks the one property the arena leans
+ * on, that the same inputs produce the same result so that two runs can be
+ * compared. It also made `oversell-ignores-stock` harder to reproduce, since the
+ * starting point moved each time.
+ *
+ * @returns {State}
+ */
 function freshState() {
   return {
     cart: [],
@@ -90,8 +103,19 @@ function freshState() {
     // Search results are recomputed on every request. The seeded defect makes
     // this a cache instead; until it is enabled the field stays empty.
     searchCache: null,
+    stock: Object.fromEntries(PRODUCTS.map((p) => [p.id, p.stock])),
     seq: 0,
   }
+}
+
+/**
+ * Current stock for a product id.
+ *
+ * @param {string} productId
+ * @returns {number}
+ */
+function stockOf(productId) {
+  return state.stock[productId] ?? 0
 }
 
 /** @type {State} */
@@ -214,7 +238,7 @@ function currentQuote() {
 function searchProducts(query, category) {
   const q = query.trim().toLowerCase()
   return PRODUCTS.filter((p) => {
-    if (p.stock <= 0) return false
+    if (stockOf(p.id) <= 0) return false
     if (category && p.category !== category) return false
     if (!q) return true
     return (
@@ -317,7 +341,7 @@ ${results
   .map((p) =>
     productCard(p, {
       priceLabel: `From ${formatTHB(Math.min(...Object.values(p.prices)))}`,
-      stockLabel: p.stock > 0 ? `In stock: ${p.stock}` : 'Out of stock',
+      stockLabel: stockOf(p.id) > 0 ? `In stock: ${stockOf(p.id)}` : 'Out of stock',
     }),
   )
   .join('')}
@@ -344,7 +368,7 @@ async function handleProduct(req, res, url, id) {
   <p class="muted">Origin: ${esc(product.origin)} — ${esc(product.originTh)}</p>
   ${product.roastDate ? `<p class="muted">Roasted on ${esc(product.roastDate)}</p>` : ''}
   <p style="font-size:1.2rem"><strong>${esc(formatTHB(price))}</strong></p>
-  <p class="muted">In stock: ${product.stock}</p>
+  <p class="muted">In stock: ${stockOf(product.id)}</p>
 </div>
 
 <form method="get" action="/product/${esc(product.id)}">
@@ -613,10 +637,10 @@ const server = createServer(async (req, res) => {
       const existing = state.cart.find((l) => l.productId === productId && l.weightGrams === weightGrams)
       const requested = (existing?.quantity ?? 0) + 1
       // seam: oversell-ignores-stock
-      if (!isDefectEnabled('oversell-ignores-stock') && requested > product.stock) {
+      if (!isDefectEnabled('oversell-ignores-stock') && requested > stockOf(product.id)) {
         return redirect(
           res,
-          `/cart?stockErr=${encodeURIComponent(`Only ${product.stock} left of ${product.name}`)}`,
+          `/cart?stockErr=${encodeURIComponent(`Only ${stockOf(product.id)} left of ${product.name}`)}`,
         )
       }
       if (existing) existing.quantity = requested
@@ -641,11 +665,11 @@ const server = createServer(async (req, res) => {
       if (
         product &&
         !isDefectEnabled('oversell-ignores-stock') &&
-        quantity > product.stock
+        quantity > stockOf(product.id)
       ) {
         return redirect(
           res,
-          `/cart?stockErr=${encodeURIComponent(`Only ${product.stock} left of ${product.name}`)}`,
+          `/cart?stockErr=${encodeURIComponent(`Only ${stockOf(product.id)} left of ${product.name}`)}`,
         )
       }
 
@@ -702,8 +726,7 @@ const server = createServer(async (req, res) => {
       }
       state.orders.push(order)
       for (const line of state.cart) {
-        const p = productById(line.productId, PRODUCTS)
-        if (p) p.stock -= line.quantity
+        state.stock[line.productId] = stockOf(line.productId) - line.quantity
       }
       // seam: checkout-leaves-cart-intact
       if (!isDefectEnabled('checkout-leaves-cart-intact')) {

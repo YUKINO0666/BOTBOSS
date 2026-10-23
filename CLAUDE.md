@@ -11,14 +11,19 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 ## Current state (2026-10-23)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a three-page UI shell, 11 unit tests, 5 e2e tests. `npm run verify`
-passes.
+result classification), a UI shell across five routes, 92 unit tests, 28 e2e tests.
+`npm run verify` passes.
 
-M1–M6 are unstarted. `/missions` and `/target` deliberately render honest empty/blocked
-states. Read `docs/PROGRESS.md` → Current milestone and Next step before starting work; do not
-assume the state recorded here is current.
+**M1 is at its gate.** `/missions` renders the real catalogue and `/arena/[missionId]` renders the
+mission against the demo store. `m1-price-check` has one seeded defect deployed and reproduced by
+hand; the other four missions are labelled as not deployable rather than served silently.
+`/target` still renders its honest blocked state. Read `docs/PROGRESS.md` → Current milestone and
+Next step before starting work; do not assume the state recorded here is current.
 
-`npm run demo` is documented below but **does not exist yet** — it arrives in M1-T1.
+`npm run demo` exists and runs the store under test on port 3101. **It must be restarted after
+any edit to `demo/defects.mjs`** — the process reads the registry once at startup, so a stale
+server serves a different store than the source describes while the UI still claims the mission
+is deployed.
 
 ## Commands
 
@@ -27,7 +32,8 @@ npm run doctor              # preflight: node, disk, browser launch, env config
 npm run setup:browser-libs  # (re)generate the rootless Chromium libraries + font config
 npm run dev                 # arena app     → http://localhost:3000
 npm run build && npm run start
-npm run demo                # NOT IMPLEMENTED YET — arrives in M1-T1 (port 3101)
+npm run demo                # the store under test (port 3101, loopback only)
+npm run docs:defects        # regenerate demo/defects.md from the registry
 
 npm run lint        # ESLint
 npm run typecheck   # tsc --noEmit

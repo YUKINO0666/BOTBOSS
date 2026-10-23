@@ -378,6 +378,56 @@ tests should run against what users run.
 
 ---
 
+---
+
+## Incident — the gate evidence was invalidated, and how it was caught (2026-10-23)
+
+Between the gate being closed and this entry, `demo/defects.mjs` was found with **three** pricing
+defects switched on instead of one. That is not a deployment choice; it is the failure D-022
+predicts. Measured, over HTTP, from a process confirmed to have bound its port:
+
+| Enabled | Subtotal | Discount | Shipping | VAT | Total | Do the four lines agree with the total? |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cart-total-omits-shipping` | ฿420 | ฿0 | ฿50 | ฿29.40 | **฿449.40** | **no — short by exactly ฿50** |
+| all three pricing defects | ฿420 | ฿0 | ฿50 | ฿32.90 | ฿502.90 | yes — shipping defect invisible |
+
+With all three on, `vat-includes-shipping` rewrites `total` a moment after
+`cart-total-omits-shipping` drops shipping from it, so the defect repairs itself and a player sees
+only a ฿3.50 VAT error. The ฿449.40 figure recorded in the gate section above was true when it was
+captured and had stopped being true — the screenshot was evidence of a configuration that was no
+longer deployed.
+
+**What happened, in order:**
+
+1. A background audit agent — launched earlier, still running, 35 agents deep — edited
+   `demo/defects.mjs` (5 times) and `src/app/arena/[missionId]/page.tsx` (4 times). Those edits were
+   swept into commit `8510c74` by a `git add -A` run while the agent was still working. The agent
+   could not be stopped: its task handle was not one the runtime recognised.
+2. Seven orphaned `node demo/server.mjs` processes were found holding ports 3198, 3199, 3299, 3407,
+   3467, 3521 and 3591, all started by agents between 21:27 and 22:01.
+3. Two measurements in this session were therefore wrong, in both directions. One compared a
+   post-defect total against a pre-defect sum. One took an HTTP reading on port 3199 believing it
+   had started a fresh server; it had not — the port was already held by an orphan running older
+   code, and the server under test had died with `EADDRINUSE`.
+
+**What was done:**
+
+- Registry restored to one enabled defect, by the PM's decision, and `npm run docs:defects` re-run
+  so the answer key matches.
+- The behaviour re-verified over HTTP against port 4123, confirmed free beforehand, from a process
+  that logged no bind error: **Total ฿449.40**, VAT ฿29.40, lines summing to ฿499.40.
+- `demo/defects.md` in commit `8510c74` claimed one defect while that commit's registry enabled
+  three — the staleness test would fail on a fresh checkout. Both now agree.
+
+**Result:** `npm run check` 90/90 unit, lint 0, typecheck clean; `npm run verify` 28/28 e2e.
+
+**Standing rules this produced** (recorded in D-022): never measure code that something else may be
+editing — pin the file hash before and after; never trust a port to be free without checking, and
+check the server logged no bind error; and treat any commit made while a background agent is
+running as unverified.
+
+---
+
 ## Known limitations (as of today)
 
 - **Only one mission has a deployed environment.** `m1-price-check` ships a single defect; the

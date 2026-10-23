@@ -99,7 +99,7 @@ export const DEFECTS = {
   },
 
   'vat-includes-shipping': {
-    enabled: true,
+    enabled: false,
     area: 'pricing',
     difficulty: 'medium',
     titleEn: 'VAT is charged on shipping as well as goods',
@@ -111,17 +111,17 @@ export const DEFECTS = {
   },
 
   'free-shipping-uses-pre-discount-subtotal': {
-    enabled: true,
+    enabled: false,
     area: 'pricing',
     difficulty: 'hard',
     titleEn: 'Free shipping is decided before the discount is applied',
     titleTh: 'การส่งฟรีตัดสินใจก่อนหักส่วนลด',
     expected: 'The free-shipping threshold is checked against the amount actually owed for goods.',
     actual:
-      'The threshold is checked against the pre-discount subtotal, so a discount that should have earned free shipping does not.',
+      'The threshold is tested against the pre-discount subtotal, so a discount that drops the goods total below the threshold still gets free shipping.',
     missions: ['m1-price-check'],
     repro:
-      'Add Doi Tang Kolo 250g (฿420) and Akha 1000g (฿1750) — ฿2,170, over the ฿2,000 threshold. Apply WELCOME10 and confirm shipping appears to come back. It should not.',
+      'Add Doi Tang Kolo 250g (฿420) and Akha 1000g (฿1750) — ฿2,170, over the ฿2,000 threshold. Apply WELCOME10, which takes the goods total to ฿1,953. Shipping should come back at ฿50 because the amount actually owed is now under the threshold; under this defect it stays at ฿0.',
   },
 
   // -- Cart ------------------------------------------------------------------

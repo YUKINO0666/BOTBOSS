@@ -14,7 +14,7 @@ import {
   setDefectEnabled,
 } from '../../demo/defects.mjs'
 import { money, quote } from '../../demo/pricing.mjs'
-import { PRODUCTS, productById } from '../../demo/data.mjs'
+import { PRODUCTS, VAT_RATE, productById } from '../../demo/data.mjs'
 import { MISSIONS, LIVE_MISSION_IDS, liveDefectIds } from '../../src/domain/missions/catalog'
 import { server, reset } from '../../demo/server.mjs'
 
@@ -73,6 +73,28 @@ function withDefect(id: string): void {
   resetDefectOverrides()
   for (const known of DEFECT_IDS) setDefectEnabled(known, false)
   setDefectEnabled(id, true)
+}
+
+/**
+ * Does the order summary contradict itself?
+ *
+ * The cart page prints subtotal, discount, shipping, VAT and total. A player
+ * finds a defect when the printed total disagrees with the printed lines above
+ * it — that comparison is what the product asks them to make, so it is what a
+ * test has to make too. A defect that changes a line without breaking that
+ * sum (a wrong VAT rate, say) shows up through a different comparison.
+ *
+ * @param {{subtotal: number, discount: number, shipping: number, vat: number, total: number}} q
+ * @returns {boolean}
+ */
+function linesDisagree(q: {
+  subtotal: number
+  discount: number
+  shipping: number
+  vat: number
+  total: number
+}): boolean {
+  return q.total !== roundMoney(q.subtotal - q.discount + q.shipping + q.vat)
 }
 
 function createSession() {
@@ -223,21 +245,65 @@ describe('defect registry coherence', () => {
     // so the missing shipping stops being visible at all. A deployed mission
     // carrying that pair would let a player pass without the defect ever
     // showing — which fails the Milestone 1 gate by construction.
+    //
+    // This test previously did not measure that. It called `withDefect()` twice,
+    // and `withDefect()` forces every other defect *off*, so the second call
+    // produced `vat-includes-shipping` alone. The variable named `both` held one
+    // defect, and both of its assertions hold for that one-defect quote. The
+    // guard was inert: it could not fail when the registry enabled the pair —
+    // which is exactly what happened on 2026-10-23, when the gate was signed off
+    // on evidence that no longer matched the deployed store.
     const cart = [{ productId: BAG.productId, weightGrams: 250, quantity: 1 }]
     const resolveProduct = (id: string) => productById(id, PRODUCTS)
 
-    withDefect('cart-total-omits-shipping')
-    const alone = applyDefects(quote(cart, resolveProduct, null), {})
-    // 420 goods + 50 shipping + 29.40 VAT is 499.40. The total says 449.40.
+    const withExactly = (...ids: string[]) => {
+      resetDefectOverrides()
+      for (const known of DEFECT_IDS) setDefectEnabled(known, false)
+      for (const id of ids) setDefectEnabled(id, true)
+      return applyDefects(quote(cart, resolveProduct, null), {})
+    }
+
+    // 420 goods + 50 shipping + 29.40 VAT is 499.40. Alone, the total says 449.40.
+    const alone = withExactly('cart-total-omits-shipping')
     expect(alone.shipping).toBe(50)
     expect(alone.total).toBe(499.4 - 50)
+    expect(linesDisagree(alone), 'alone, the missing shipping must be visible').toBe(true)
 
-    withDefect('vat-includes-shipping')
-    const both = applyDefects(quote(cart, resolveProduct, null), {})
-    // 420 + 50 + 32.90 is 502.90, and 449.40 + 50 + 3.50 = 502.90. The gap the
-    // first defect opened is gone, and the total again equals its own lines.
-    expect(both.total).toBe(499.4 - 50 + 50 + 3.5)
-    expect(both.goodsTotal + both.shipping + both.vat).toBe(both.total)
+    // Now actually build the pair. If the two ever stop masking each other this
+    // fails, which is the signal to revisit D-022 rather than to keep deploying
+    // one at a time out of habit.
+    const pair = withExactly('cart-total-omits-shipping', 'vat-includes-shipping')
+    const vatAlone = withExactly('vat-includes-shipping')
+    expect(linesDisagree(pair), 'the pair no longer masks — D-022 needs revisiting').toBe(false)
+    expect(pair).toEqual(vatAlone)
+  })
+
+  it('every defect the registry ships enabled shows a symptom with the others on', () => {
+    // The invariant D-022 promises, checked against what actually ships rather
+    // than against a configuration this test builds by hand — so it fails the
+    // moment the registry gains a defect that another one hides.
+    resetDefectOverrides()
+    const shipped = enabledDefectIds()
+    expect(shipped.length, 'nothing ships enabled, so the checks below are vacuous').toBeGreaterThan(0)
+
+    const cart = [{ productId: BAG.productId, weightGrams: 250, quantity: 1 }]
+    const resolveProduct = (id: string) => productById(id, PRODUCTS)
+    const q = applyDefects(quote(cart, resolveProduct, null), {})
+
+    const visible = new Set<string>()
+    if (linesDisagree(q)) visible.add('cart-total-omits-shipping')
+    if (q.vat !== roundMoney(q.goodsTotal * VAT_RATE)) visible.add('vat-includes-shipping')
+
+    for (const id of shipped) {
+      // `free-shipping-uses-pre-discount-subtotal` needs a basket over the
+      // threshold and a promo code before it shows anything, so this basket
+      // cannot speak to it either way. Its own characterisation test covers it.
+      if (id === 'free-shipping-uses-pre-discount-subtotal') continue
+      expect(
+        visible.has(id),
+        `${id} ships enabled but shows no symptom on /cart alongside ${shipped.join(', ')}`,
+      ).toBe(true)
+    }
   })
 
   it('refuses to enable an unknown id rather than silently ignoring it', () => {

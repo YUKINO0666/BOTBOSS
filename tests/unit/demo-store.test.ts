@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 
 import { server, reset } from '../../demo/server.mjs'
 import {
+  DEFECTS,
   DEFECT_IDS,
   enabledDefectIds,
   resetDefectOverrides,
@@ -341,6 +342,35 @@ describe('demo store — correct behaviour baseline', () => {
     expect(await second.text('/cart')).toBe(pristine)
     expect(pristine).toContain('Your cart is empty')
   })
+
+  it('gives stock back on reset', async () => {
+    // Stock used to be decremented in place on the imported PRODUCTS array, so
+    // `reset()` rebuilt the cart and left the shelves permanently emptier. The
+    // reset test above could not see it — `/cart` prints no stock — and the
+    // arena's "run it twice and compare" loop quietly stopped holding, because
+    // the second run started from a different shop than the first.
+    const session = createSession()
+    const before = await session.text('/product/doi-tang-kolo')
+    expect(before).toMatch(/In stock: \d+/)
+    const start = Number(/In stock: (\d+)/.exec(before)?.[1])
+    expect(Number.isNaN(start)).toBe(false)
+
+    await session.post('/signup', {
+      name: 'Tester',
+      email: 'tester@example.com',
+      password: 'password123',
+    })
+    await session.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+    await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+
+    const afterCheckout = await session.text('/product/doi-tang-kolo')
+    expect(afterCheckout).toContain(`In stock: ${start - 1}`)
+
+    reset()
+
+    const restored = createSession()
+    expect(await restored.text('/product/doi-tang-kolo')).toContain(`In stock: ${start}`)
+  })
 })
 
 describe('demo store — the correct baseline is forced, not assumed', () => {
@@ -350,14 +380,14 @@ describe('demo store — the correct baseline is forced, not assumed', () => {
     // instead while still passing. That is the failure this guards.
     expect(enabledDefectIds()).toEqual([])
 
-    const shippedOn = DEFECT_IDS.filter((id) => {
-      setDefectEnabled(id, true)
-      const on = enabledDefectIds().includes(id)
-      setDefectEnabled(id, false)
-      return on
-    })
+    const shippedOn = DEFECT_IDS.filter((id) => DEFECTS[id]?.enabled === true)
     // The registry genuinely does ship something on, so the guard above is
     // doing real work rather than passing because there was nothing to disable.
-    expect(shippedOn.length).toBeGreaterThan(0)
+    //
+    // This used to enable each defect in turn and then ask `enabledDefectIds()`
+    // whether it was enabled — true by construction for all fourteen ids, so the
+    // loop reported fourteen whichever way the registry was set. It now reads
+    // the registry flag it claims to be checking.
+    expect(shippedOn.length, 'no defect ships enabled, so this suite proves nothing').toBeGreaterThan(0)
   })
 })

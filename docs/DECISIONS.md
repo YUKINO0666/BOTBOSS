@@ -483,8 +483,17 @@ than assumed, that does not work:
 repairs itself and becomes unobservable.
 
 **Decision:** Deploy exactly one defect — `cart-total-omits-shipping` — and require that any defect
-added to a live mission be shown to still be observable with everything else on. That check is a
-test (`ships only defects that stay observable once the others are on`), not a review note.
+added to a live mission be shown to still be observable with everything else on. That check is
+machine-enforced, by two tests in `tests/unit/demo-defects.test.ts`:
+
+- `ships only defects that stay observable once the others are on` measures the pair as a pair. It
+  did not, until 2026-10-23: it called `withDefect()` twice, and `withDefect()` forces every other
+  defect off, so the value named `both` held one defect and every assertion passed for it. The
+  guard could not fail. It is now mutation-tested — re-enabling `vat-includes-shipping` makes it
+  fail with a message naming both defects.
+- `every defect the registry ships enabled shows a symptom with the others on` checks what
+  actually ships, so the registry cannot gain a defect another one hides without the build
+  noticing.
 
 `LIVE_MISSION_IDS` in `src/domain/missions/catalog.ts` records what is deployed. Two invariants
 are enforced, both one-directional:
@@ -505,5 +514,21 @@ other two stay available and get deployed one at a time, each with the visibilit
 ready or not, and an undeployed arena says plainly that finding nothing is not a result. Silently
 serving a correct store under a mission that promises defects is the exact failure the product
 exists to avoid.
+
+**This is not hypothetical.** On 2026-10-23 the registry was found with all three pricing defects
+switched on, and the failure predicted above had occurred: the cart served ฿502.90, which agrees
+with its own four lines to the satang, so the shipping defect was invisible to a player and only
+the ฿3.50 VAT error remained. The remedy was to ship one defect, regenerate `demo/defects.md`, and
+re-verify over HTTP.
+
+Two process failures turned into hard rules:
+
+- **A background agent edited the registry while a milestone was being verified, and those edits
+  were swept into a commit by a `git add -A`.** Code under test must not change while it is being
+  measured; a measurement is only worth what the hash of the file was at the moment it was taken.
+- **Seven orphaned demo servers were running**, started by agents and never stopped. A port that
+  looks free is not evidence that a fresh process served the request — one measurement was taken
+  against an orphan running older code and produced a confidently wrong number. Verify against a
+  port confirmed free, and check the server actually bound.
 
 **Related:** D-017 (what the catalogue may contain), D-018, D-021.

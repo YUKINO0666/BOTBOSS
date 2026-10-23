@@ -85,8 +85,8 @@ above stops holding, these five defects must be switched off.
 - **Difficulty:** hard
 - **Mission:** `m1-price-check`
 - **Expected:** The free-shipping threshold is checked against the amount actually owed for goods.
-- **Actual:** The threshold is checked against the pre-discount subtotal, so a discount that should have earned free shipping does not.
-- **Reproduction:** Add Doi Tang Kolo 250g (฿420) and Akha 1000g (฿1750) — ฿2,170, over the ฿2,000 threshold. Apply WELCOME10 and confirm shipping appears to come back. It should not.
+- **Actual:** The threshold is tested against the pre-discount subtotal, so a discount that drops the goods total below the threshold still gets free shipping.
+- **Reproduction:** Add Doi Tang Kolo 250g (฿420) and Akha 1000g (฿1750) — ฿2,170, over the ฿2,000 threshold. Apply WELCOME10, which takes the goods total to ฿1,953. Shipping should come back at ฿50 because the amount actually owed is now under the threshold; under this defect it stays at ฿0.
 
 ## cart
 
