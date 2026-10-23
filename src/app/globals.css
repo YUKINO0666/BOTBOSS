@@ -1,0 +1,50 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-arena-bg: #07090f;
+  --color-arena-panel: #0d1220;
+  --color-arena-border: #1e293b;
+  --color-arena-accent: #22d3ee;
+  --color-arena-accent-dim: #0e7490;
+  --color-arena-pass: #34d399;
+  --color-arena-fail: #f87171;
+  --color-arena-warn: #fbbf24;
+}
+
+html,
+body {
+  background: var(--color-arena-bg);
+  color: #e2e8f0;
+}
+
+body {
+  min-height: 100vh;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+
+.arena-panel {
+  background: var(--color-arena-panel);
+  border: 1px solid var(--color-arena-border);
+  border-radius: 0.75rem;
+}
+
+.arena-button {
+  display: block;
+  border: 1px solid var(--color-arena-accent-dim);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--color-arena-accent) 8%, transparent);
+  padding: 1.25rem;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.arena-button:hover {
+  border-color: var(--color-arena-accent);
+  background: color-mix(in srgb, var(--color-arena-accent) 14%, transparent);
+}
