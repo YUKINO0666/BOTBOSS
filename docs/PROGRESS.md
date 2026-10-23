@@ -32,7 +32,10 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-23 | Task breakdown into 46 verifiable tasks | [`IMPLEMENTATION_PLAN.md` §5](IMPLEMENTATION_PLAN.md) |
 | 2026-10-23 | Risk register | [`IMPLEMENTATION_PLAN.md` §6](IMPLEMENTATION_PLAN.md) — 13 risks |
 | 2026-10-23 | Decision log | [`DECISIONS.md`](DECISIONS.md) |
-| 2026-10-23 | **M0-T1: `git init -b main` + `.gitignore`** (PM-approved) | Repo initialised; `git check-ignore` confirms `.claude/settings.json` is excluded; 6 files staged for the initial commit |
+| 2026-10-23 | **M0-T1: `git init -b main` + `.gitignore`** (PM-approved) | ✅ Repo initialised on `main`; `git check-ignore` confirms `.claude/settings.json` is excluded; 6 files tracked |
+| 2026-10-23 | **M0-T1 (cont.): initial commit `c15d2a0`** | ✅ 6 files committed; working tree clean; secret file absent from the commit |
+| 2026-10-23 | **Git identity set (repo-local)** | `user.name=YUKINO0666`, `user.email=yukikung100@gmail.com` — set with `git config` (local scope, not global) |
+| 2026-10-23 | **B1 partial: cache purge** (PM-approved) | ✅ `pip3 cache purge` (585.5 MB, 228 files) + `npm cache clean --force` → free space **497 MB → 1.2 GB** |
 
 **No application code has been written yet.** No tests have been run yet, because there is no code and the environment cannot run a browser yet.
 
@@ -40,8 +43,10 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 
 ## Open blockers
 
-### B1 — Disk is 100% full 🔴
-`/` is 294 GB with **602 MB free** at assessment time, dropping to **497 MB** by the end of the same session — other users are actively writing to this shared machine. We need **≥ 3 GB** before `npm install`. A full write-through plan with per-item risks has been presented to the PM; **nothing has been deleted**.
+### B1 — Disk space 🟡 partially resolved
+`/` free space went **602 MB → 497 MB → 1.2 GB** during the session. A further **951 MB** is available if the PM removes two unused VS Code Server versions — the sandbox blocks the assistant from running recursive deletes, so this step must be run by the PM (exact commands provided).
+
+**Target ≥ 3 GB** before `npm install`. Current: 1.2 GB.
 
 **Owner:** PM · **Needed by:** before M0-T5 (scaffold/install)
 
