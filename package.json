@@ -10,6 +10,7 @@
     "doctor": "node tools/doctor.mjs",
     "setup:browser-libs": "bash tools/setup-browser-libs.sh",
     "demo": "node demo/server.mjs",
+    "docs:defects": "node tools/generate-defects-doc.mjs",
     "dev": "node tools/run.mjs next dev -p 3000",
     "build": "node tools/run.mjs next build",
     "start": "node tools/run.mjs next start -p 3000",

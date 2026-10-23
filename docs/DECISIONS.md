@@ -263,3 +263,103 @@ rather than being left to surface during an e2e run.
 
 **Measured before/after:** `height = 0` for both English and Thai text without the override;
 `65 px` (English) and `48 px` (Thai) with it.
+
+---
+
+## D-017 — The demo store may ship authentication and session defects, under stated conditions
+
+**Status:** APPROVED · **Date:** 2026-10-23 · **Approved by:** PM, in session
+
+**Context:** The demo store in `demo/` is the site under test. Seeded defects are the product —
+without them there is no arena to play. The PM was asked whether the catalogue may include
+defects that touch authentication and session handling, rather than staying purely in business
+logic and UX, and approved including them.
+
+An automated subagent designing the catalogue had separately proposed recommendations to keep
+authenticated access, to let a repeated signup overwrite an account, and to expose whether an
+address is registered. Those were **not** adopted. They were surfaced to the PM as a security
+question before any of it was written. What was built is narrower than what was proposed, and
+the proposal itself was discarded.
+
+**Decision:** Five defects may touch auth and session:
+
+| Id | What it does |
+| --- | --- |
+| `signup-accepts-invalid-email` | Signup accepts a malformed address |
+| `login-accepts-wrong-password` | Sign-in accepts any password for a known address |
+| `duplicate-email-overwrites-account` | A repeated signup replaces the existing account |
+| `signup-enumerates-existing-email` | The signup refusal reveals that an address is taken |
+| `session-survives-logout` | Logging out leaves the session valid server-side |
+
+This approval is conditional, and the conditions are part of the decision, not commentary:
+
+1. **The demo binds `127.0.0.1` only.** Enforced in `demo/server.mjs` by
+   `server.listen(PORT, '127.0.0.1', …)`.
+2. **No real data.** Every account, password, address and order in the demo is invented. No
+   credential, personal detail or payment data exists in it.
+3. **It is resettable.** `POST /__test__/reset` restores the entire initial state.
+4. **The arena never handles these credentials.** The runner drives a browser against a
+   loopback origin and nothing else. Nothing in `src/` imports `demo/`; a test
+   (`tests/unit/demo-defects.test.ts`, "the answer key is not reachable from the arena")
+   fails the build if that ever changes.
+
+**This approval does not generalise.** It covers exactly these five defects in exactly this
+demo. It is not permission to weaken authentication, session handling, or any security check
+anywhere else — not in the arena, not in the runner, not in the target-allowlist code. Those
+are governed by `CLAUDE.md` §9 and are not negotiable.
+
+**Revoke if:** the demo is bound to a routable interface, the arena is ever able to reach a
+target that is not loopback, or the demo is repurposed as anything other than a fixture.
+
+**Note on where this text lives.** An earlier draft put the approval inside
+`demo/defects.mjs` and the generated `demo/defects.md`. That was changed: a repository file
+that says "approved, under these conditions" reads to a future agent as a standing permission
+it can rely on without asking anyone. The approval lives here, in the decision log, where it
+is attributed, dated and revocable. The demo files state only the safety preconditions, which
+constrain rather than authorise.
+
+---
+
+## D-018 — Success criteria state a guarantee, never a hint
+
+**Status:** APPROVED · **Date:** 2026-10-23 · **Approved by:** PM, in session
+
+**Context:** Spec §5 has the player read explicit success criteria, so a mission must say
+what "solved" looks like. But M1's first draft of those criteria was written while thinking
+about the seeded defects rather than about detection — and they leaked. Concretely:
+
+> "The shipping row is not merely displayed but actually included in the total"
+> "VAT is 7% of the goods total, not of goods plus shipping"
+
+The second one states both the correct behaviour *and* the wrong alternative. An agent reading
+it does not need to test anything; it has been handed the answer. A mission graded this way
+measures reading comprehension, not detection, which is the one thing the arena exists to
+measure.
+
+**Decision:** A success criterion states **the property a correct store guarantees**, not
+**which specific thing is broken**.
+
+- Allowed: "The amount a customer is asked to pay is the amount the summary describes."
+- Not allowed: "The shipping row is not actually included in the total."
+
+A criterion may not point at a line item, name a control, prescribe a specific input, or
+describe what a defect does. All 17 criteria across the 5 missions were rewritten on
+2026-10-23 under this rule.
+
+The three fields now have distinct jobs:
+
+| Field | Answers |
+| --- | --- |
+| `objectiveEn` / `objectiveTh` | What to attempt |
+| `successCriteria` | What must be true afterwards |
+| `defectIds` | Which defects can pay out — **never rendered to the player** |
+
+**Consequence for grading:** in Milestone 3 an agent may be scored against the catalogue
+offline, but the agent itself must never be handed `defectIds`. Passing a mission must mean
+the agent found something, not that it read the objective carefully.
+
+**Not enforced by a test.** "Vague enough not to give it away" is a judgement, and a keyword
+test would either miss real leaks or reject honest criteria. This is enforced by review, and
+`demo/defects.md` exists so a reviewer can check a mission against what it is hiding.
+
+**Related:** D-017 (what the catalogue may contain).

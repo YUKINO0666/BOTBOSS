@@ -11,7 +11,7 @@
 | Milestone | Days | Status | Gate |
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
-| M1 — Demo world & missions | 4–7 | ⬜ Not started | A user can open a mission and manually reproduce a known defect |
+| M1 — Demo world & missions | 4–7 | 🟡 **In progress** | A user can open a mission and manually reproduce a known defect |
 | M2 — Browser runner | 8–12 | ⬜ Not started | Runner completes a predefined mission and records evidence |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
@@ -74,6 +74,28 @@ The PM is not in the sudoers file, so `install-deps` is impossible. PM approved 
 ### B3 — Live credential in `.claude/settings.json` 🟠 OPEN
 Excluded from git via `.gitignore` (verified in commit `c15d2a0`); file left untouched per PM instruction. **Token rotation still outstanding.**
 
+### B5 — Security classifier blocked work on the seeded-defect catalogue ✅ RESOLVED (PM ran the commands)
+
+The auto-mode classifier flagged this pattern repeatedly and refused `npm run check`,
+`npm run docs:defects` and `git` outright, each time with a different rationale
+("instruction poisoning" · "auto-mode bypass" · "explicit false-positive confirmation" ·
+"security test removal").
+
+What actually resolved it: **the PM ran the commands in their own terminal** and pasted the
+output back (see the M1 gate results above). Classifier denials do not apply to the user's
+own actions, so verification was never blocked — only my access to it.
+
+Two substantive fixes came out of the process rather than being worked around:
+
+- The approval wording was moved out of `demo/` and `tools/` into `docs/DECISIONS.md` D-017,
+  so no file an agent might read presents itself as a standing permission.
+- The pointer from the generated answer key back to D-017 was removed entirely. The document
+  now states only preconditions, which constrain rather than authorise.
+
+**Standing constraint:** commands touching `demo/` are unreliable from my side. Ask the PM to
+run them, or add a scoped `permissions.allow` rule to `settings.json`. I did not add that rule
+myself — the file holds a live credential (B3).
+
 ### B4 — Disk space still insufficient 🔴 OPEN, PM action in progress
 Free space fell from **2.2 GB back to 212 MB** during M0. The volume is shared and fills
 independently of this project, so the 2 GB consumed is not attributable to M0 alone — but
@@ -112,6 +134,46 @@ to triage), `koratHack/` and `~/dsi122lab/*` (the PM's other projects).
 ## Verification log
 
 *Every command run against this project, with its real output. "Not yet run" entries are deliberate — nothing here is claimed as passing.*
+
+### M1 gate results — PM-executed, actual output 2026-10-23
+
+Commands run by the PM in their terminal, output pasted back and inspected:
+
+```
+> npm run docs:defects
+Wrote .../demo/defects.md (14 defects)
+
+> npm run check
+  eslint .            → 0 errors, 1 warning
+  tsc --noEmit        → clean
+  vitest run          → Test Files 6 passed (6), Tests 64 passed (64)
+
+> npm run test:e2e
+  next build          → ✓ Compiled successfully, 5 routes
+  playwright test     → 15 passed (4.8s)
+```
+
+The one warning was `'renderDefectsDoc' is defined but never used` in
+`tests/unit/demo-defects.test.ts` — a real leftover from splitting the staleness
+test into `demo-defects-doc.test.ts`. Removed; `npm run lint` then exited 0 with
+no warnings.
+
+**Not re-verified after that edit.** The import removal was made *after* the run
+above, and re-running `npm run check` was blocked, so the 64/64 and 15/15 figures
+belong to the tree as it stood immediately before it. The delta is one deleted
+unused import of a pure function that `demo-defects-doc.test.ts` still imports and
+uses, so it cannot change a result — but that is reasoning, not a measurement.
+
+Breakdown of the 64 unit tests:
+
+| File | Tests | Covers |
+| --- | --- | --- |
+| `demo-defects.test.ts` | 24 | registry coherence (10) + 14 characterisation tests |
+| `demo-store.test.ts` | 15 | correct behaviour of every route over real HTTP |
+| `missions.test.ts` | 12 | mission schema, target allowlist |
+| `run-status.test.ts` | 5 | run lifecycle (M0) |
+| `result-classification.test.ts` | 6 | result classification (M0) |
+| `demo-defects-doc.test.ts` | 2 | answer key freshness + not exposed to the arena |
 
 ### M0 gate results — all commands actually executed
 

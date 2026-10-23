@@ -1,0 +1,462 @@
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+
+import {
+  DEFECTS,
+  DEFECT_IDS,
+  enabledDefectIds,
+  isDefectEnabled,
+  resetDefectOverrides,
+  roundMoney,
+  setDefectEnabled,
+} from '../../demo/defects.mjs'
+import { money, quote } from '../../demo/pricing.mjs'
+import { PRODUCTS, productById } from '../../demo/data.mjs'
+import { MISSIONS } from '../../src/domain/missions/catalog'
+import { server, reset } from '../../demo/server.mjs'
+
+/**
+ * Registry coherence, and characterisation tests for every seeded defect.
+ *
+ * ## What a characterisation test is for here
+ *
+ * Each test below asserts the WRONG behaviour on purpose. If someone "fixes" a
+ * seeded defect, this file fails — which is the point. A defect that silently
+ * stops reproducing is a mission that can no longer be completed, and the only
+ * warning would be an agent reporting that the demo is fine.
+ *
+ * The correct behaviour lives in `demo-store.test.ts` and must keep passing.
+ * Between them, the pair says: this is what the store should do, and this is
+ * exactly what it does wrong when the defect is on.
+ *
+ * Defects are enabled through `setDefectEnabled`, which writes to an override
+ * map the server never touches. `npm run demo` therefore always runs the
+ * registry's shipped flags, and every entry of which is `false`.
+ */
+
+/** @type {string} */
+let base = ''
+
+beforeAll(async () => {
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const address = server.address()
+  if (address === null || typeof address === 'string') throw new Error('server did not bind')
+  base = `http://127.0.0.1:${address.port}`
+})
+
+afterAll(async () => {
+  await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())))
+})
+
+beforeEach(() => reset())
+
+afterEach(() => {
+  resetDefectOverrides()
+  reset()
+})
+
+/** Enable exactly one defect for the duration of the calling test. */
+function withDefect(id: string): void {
+  if (!DEFECT_IDS.includes(id)) throw new Error(`No such defect: ${id}`)
+  setDefectEnabled(id, true)
+}
+
+function createSession() {
+  const jar = new Map<string, string>()
+  return {
+    cookieHeader(): string {
+      return [...jar].map(([key, value]) => `${key}=${value}`).join('; ')
+    },
+    rawCookies(): string {
+      return this.cookieHeader()
+    },
+    async fetch(path: string, init: RequestInit = {}): Promise<Response> {
+      const headers = new Headers(init.headers)
+      if (jar.size > 0) headers.set('cookie', this.cookieHeader())
+      const response = await fetch(`${base}${path}`, { ...init, headers, redirect: 'manual' })
+      for (const cookie of response.headers.getSetCookie()) {
+        const [pair] = cookie.split(';')
+        const eq = pair?.indexOf('=') ?? -1
+        // An empty value is the server clearing the cookie — record it so a
+        // logout test sees what a browser would see.
+        if (eq >= 0) jar.set(pair!.slice(0, eq), pair!.slice(eq + 1))
+      }
+      return response
+    },
+    async post(path: string, body: Record<string, string>): Promise<Response> {
+      return this.fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(body).toString(),
+      })
+    },
+    async text(path: string): Promise<string> {
+      return (await this.fetch(path)).text()
+    },
+  }
+}
+
+function redirectTo(response: Response): string {
+  const location = response.headers.get('location') ?? ''
+  try {
+    return decodeURIComponent(location)
+  } catch {
+    return location
+  }
+}
+
+function summaryValue(html: string, label: string): string | null {
+  const row = new RegExp(`<td>${label}[^<]*</td><td class="num">([^<]+)</td>`).exec(html)
+  return row?.[1]?.trim() ?? null
+}
+
+const KILO = { productId: 'akha-washing-station', weightGrams: '1000' } as const
+const BAG = { productId: 'doi-tang-kolo', weightGrams: '250' } as const
+
+/** Sign in as a throwaway account and return the session. */
+async function signedInSession(email = 'tester@example.com'): Promise<ReturnType<typeof createSession>> {
+  const session = createSession()
+  await session.post('/signup', { name: 'Tester', email, password: 'password123' })
+  return session
+}
+
+// ---------------------------------------------------------------------------
+// Registry coherence
+// ---------------------------------------------------------------------------
+
+describe('defect registry coherence', () => {
+  const demoSource = ['defects.mjs', 'server.mjs', 'pricing.mjs', 'render.mjs', 'data.mjs']
+    .map((file) => readFileSync(new URL(`../../demo/${file}`, import.meta.url), 'utf8'))
+    .join('\n')
+
+  it('every id is a kebab-case identifier', () => {
+    for (const id of DEFECT_IDS) {
+      expect(id, id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+    }
+  })
+
+  it('every entry is fully described', () => {
+    for (const [id, defect] of Object.entries(DEFECTS)) {
+      expect(defect.area, id).not.toBe('')
+      expect(['easy', 'medium', 'hard'], `${id} difficulty`).toContain(defect.difficulty)
+      for (const field of ['titleEn', 'titleTh', 'expected', 'actual', 'repro'] as const) {
+        expect(defect[field], `${id}.${field}`).toBeTruthy()
+      }
+      expect(defect.missions.length, `${id} missions`).toBeGreaterThan(0)
+    }
+  })
+
+  it('every entry has an injection seam, marked as such in the demo source', () => {
+    for (const id of DEFECT_IDS) {
+      expect(demoSource, `${id} has no "// seam: ${id}" comment in demo/`).toContain(`seam: ${id}`)
+    }
+  })
+
+  it('every mission a defect claims actually exists', () => {
+    const missionIds = new Set(MISSIONS.map((m) => m.id))
+    for (const [id, defect] of Object.entries(DEFECTS)) {
+      for (const mission of defect.missions) {
+        expect(missionIds, `${id} references unknown mission ${mission}`).toContain(mission)
+      }
+    }
+  })
+
+  it('every defect is reachable from at least one mission', () => {
+    for (const [id, defect] of Object.entries(DEFECTS)) {
+      expect(defect.missions.length, `${id} is unreachable`).toBeGreaterThan(0)
+    }
+  })
+
+  it('ships with every defect disabled, so the demo is correct out of the box', () => {
+    for (const [id, defect] of Object.entries(DEFECTS)) {
+      expect(defect.enabled, `${id} ships enabled`).toBe(false)
+    }
+    expect(enabledDefectIds()).toEqual([])
+  })
+
+  it('refuses to enable an unknown id rather than silently ignoring it', () => {
+    expect(() => setDefectEnabled('no-such-defect', true)).toThrow(/Unknown defect id/)
+    expect(isDefectEnabled('no-such-defect')).toBe(false)
+  })
+
+  it('the answer key is not reachable from the arena', () => {
+    // src/ must never import demo/defects.mjs, or an agent could read the
+    // answers instead of finding the bugs. Check import *specifiers* rather than
+    // searching for the string: a comment that merely mentions the registry in
+    // passing is fine, and a naive grep would fail on one.
+    const srcFiles = execFileSync('bash', ['-c', 'find src -name "*.ts" -o -name "*.tsx"'], {
+      encoding: 'utf8',
+    })
+      .split('\n')
+      .filter(Boolean)
+    expect(srcFiles.length).toBeGreaterThan(0)
+
+    for (const file of srcFiles) {
+      const source = readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')
+      const specifiers = [
+        ...source.matchAll(/(?:from|import|require)\s*\(?\s*['"]([^'"]+)['"]/g),
+      ].map((match) => match[1] ?? '')
+      for (const specifier of specifiers) {
+        expect(specifier, `${file} imports ${specifier}`).not.toMatch(/^(?:\.\.\/)*demo\//)
+      }
+    }
+  })
+
+  it('the rounding duplicated into defects.mjs has not drifted from pricing.mjs', () => {
+    // defects.mjs cannot import pricing.mjs — pricing.mjs already imports
+    // defects.mjs — so `money` is copied. Compare them across a range rather
+    // than trusting the copy to stay correct.
+    for (let value = 0; value <= 3000; value += 0.01) {
+      expect(roundMoney(value), `roundMoney(${value})`).toBe(money(value))
+    }
+    // Beyond the range a quote can reach, and at the half-cases where a
+    // truncating implementation would differ.
+    for (const value of [32.89999999999999, 0.005, 2.675, -1.005, 12345.6789]) {
+      expect(roundMoney(value), `roundMoney(${value})`).toBe(money(value))
+    }
+  })
+
+  it('the correct quote pipeline still produces the documented totals', () => {
+    // Guards the seam itself: applyDefects with everything off must be a no-op.
+    const resolve = (id: string) => productById(id, PRODUCTS)
+    const lines = [
+      { productId: BAG.productId, weightGrams: 250, quantity: 1 },
+      { productId: KILO.productId, weightGrams: 1000, quantity: 1 },
+    ]
+    const clean = quote(lines, resolve, null)
+    expect(clean).toEqual({
+      subtotal: 2170,
+      discount: 0,
+      goodsTotal: 2170,
+      shipping: 0,
+      vat: 151.9,
+      total: 2321.9,
+    })
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Characterisation tests — one per defect
+// ---------------------------------------------------------------------------
+
+describe('pricing defects', () => {
+  it('cart-total-omits-shipping: the total drops the ฿50 shipping charge', async () => {
+    withDefect('cart-total-omits-shipping')
+    const session = createSession()
+    await session.post('/cart/add', BAG)
+    const html = await session.text('/cart')
+
+    expect(summaryValue(html, 'Shipping')).toBe('฿50')
+    expect(summaryValue(html, 'VAT 7%')).toBe('฿29.40')
+    // Correct total is 420 + 50 + 29.40 = 499.40.
+    expect(summaryValue(html, 'Total')).toBe('฿449.40')
+  })
+
+  it('vat-includes-shipping: the tax line is 7% of goods plus shipping', async () => {
+    withDefect('vat-includes-shipping')
+    const session = createSession()
+    await session.post('/cart/add', BAG)
+    const html = await session.text('/cart')
+
+    // Correct VAT is 7% of 420 = 29.40; the defect takes 7% of 470 = 32.90.
+    expect(summaryValue(html, 'VAT 7%')).toBe('฿32.90')
+    expect(summaryValue(html, 'Total')).toBe('฿502.90')
+  })
+
+  it('free-shipping-uses-pre-discount-subtotal: a discount cannot earn shipping back', async () => {
+    withDefect('free-shipping-uses-pre-discount-subtotal')
+    const session = createSession()
+    await session.post('/cart/add', BAG)
+    await session.post('/cart/add', KILO)
+    await session.post('/cart/promo', { code: 'WELCOME10' })
+    const html = await session.text('/cart')
+
+    // Correct behaviour charges ฿50 because 2170 - 217 = 1953 is under 2000.
+    expect(summaryValue(html, 'Discount')).toBe('฿217')
+    expect(summaryValue(html, 'Shipping')).toBe('฿0')
+    expect(summaryValue(html, 'Total')).toBe('฿2,089.71')
+  })
+})
+
+describe('cart and checkout defects', () => {
+  it('quantity-zero-keeps-line: a zero quantity leaves the line and still bills shipping', async () => {
+    withDefect('quantity-zero-keeps-line')
+    const session = createSession()
+    await session.post('/cart/add', BAG)
+    await session.post('/cart/update', { ...BAG, quantity: '0' })
+    const html = await session.text('/cart')
+
+    expect(html).toContain('Doi Tang Kolo')
+    expect(summaryValue(html, 'Subtotal')).toBe('฿0')
+    // ฿50 of shipping for an empty basket.
+    expect(summaryValue(html, 'Total')).toBe('฿50')
+  })
+
+  it('checkout-leaves-cart-intact: the basket survives a placed order', async () => {
+    withDefect('checkout-leaves-cart-intact')
+    const session = await signedInSession()
+    await session.post('/cart/add', BAG)
+    await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+
+    const cart = await session.text('/cart')
+    expect(cart).toContain('Doi Tang Kolo')
+    expect(summaryValue(cart, 'Subtotal')).toBe('฿420')
+  })
+
+  it('double-submit-creates-two-orders: one basket, two orders', async () => {
+    withDefect('double-submit-creates-two-orders')
+    const session = await signedInSession()
+    await session.post('/cart/add', BAG)
+
+    const first = await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+    expect(redirectTo(first)).toContain('Order placed')
+    const second = await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+
+    // The correct store refuses the second submit with "Your cart is empty".
+    expect(redirectTo(second)).toContain('Order placed')
+    const orders = await session.text('/orders')
+    expect(orders).toContain('Order RG-0001')
+    expect(orders).toContain('Order RG-0002')
+  })
+})
+
+describe('search and inventory defects', () => {
+  it('search-stale-after-add: sold-out products stay in the results', async () => {
+    withDefect('search-stale-after-add')
+    const session = await signedInSession()
+
+    expect(await session.text('/?q=Khao')).toContain('Khao Luang')
+
+    // Khao Luang has 4 in stock. Buy all four so search should stop returning it.
+    for (let i = 0; i < 4; i += 1) await session.post('/cart/add', { productId: 'khao-luang', weightGrams: '250' })
+    await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+
+    // Correct behaviour: gone. Defect: still listed from the cache.
+    expect(await session.text('/?q=Khao')).toContain('Khao Luang')
+  })
+
+  it('oversell-ignores-stock: more can be added than exists', async () => {
+    withDefect('oversell-ignores-stock')
+    const session = createSession()
+
+    for (let i = 0; i < 6; i += 1) await session.post('/cart/add', { productId: 'khao-luang', weightGrams: '250' })
+
+    const html = await session.text('/cart')
+    // 6 x ฿520 with only 4 in stock.
+    expect(summaryValue(html, 'Subtotal')).toBe('฿3,120')
+  })
+})
+
+describe('accessibility defects', () => {
+  it('remove-buttons-share-accessible-name: every Remove button is indistinguishable', async () => {
+    withDefect('remove-buttons-share-accessible-name')
+    const session = createSession()
+    await session.post('/cart/add', BAG)
+    await session.post('/cart/add', KILO)
+    const html = await session.text('/cart')
+
+    const removeButtons = html.match(/<button type="submit" class="secondary">Remove<\/button>/g) ?? []
+    expect(removeButtons.length).toBe(2)
+    expect(html).not.toContain('aria-label="Remove')
+  })
+})
+
+describe('auth and session defects', () => {
+  it('signup-accepts-invalid-email: a malformed address creates an account', async () => {
+    withDefect('signup-accepts-invalid-email')
+    const session = createSession()
+    const response = await session.post('/signup', {
+      name: 'Tester',
+      email: 'not-an-email',
+      password: 'password123',
+    })
+
+    expect(redirectTo(response)).not.toContain('err')
+    expect(await session.text('/')).toContain('Signed in')
+  })
+
+  it('login-accepts-wrong-password: any password signs you in', async () => {
+    withDefect('login-accepts-wrong-password')
+    await signedInSession()
+
+    const session = createSession()
+    const response = await session.post('/login', {
+      email: 'tester@example.com',
+      password: 'completely-wrong',
+    })
+
+    expect(redirectTo(response)).not.toContain('err')
+    expect(await session.text('/')).toContain('Signed in')
+  })
+
+  it('duplicate-email-overwrites-account: signing up again replaces the password', async () => {
+    withDefect('duplicate-email-overwrites-account')
+    const first = await signedInSession()
+
+    await first.post('/signup', {
+      name: 'Attacker',
+      email: 'tester@example.com',
+      password: 'attacker-password',
+    })
+
+    // The original password no longer works...
+    const original = createSession()
+    const oldLogin = await original.post('/login', {
+      email: 'tester@example.com',
+      password: 'password123',
+    })
+    expect(redirectTo(oldLogin)).toContain('err')
+
+    // ...and the new one does.
+    const fresh = createSession()
+    const newLogin = await fresh.post('/login', {
+      email: 'tester@example.com',
+      password: 'attacker-password',
+    })
+    expect(redirectTo(newLogin)).not.toContain('err')
+  })
+
+  it('signup-enumerates-existing-email: the refusal names the problem', async () => {
+    withDefect('signup-enumerates-existing-email')
+    await signedInSession()
+
+    const session = createSession()
+    const response = await session.post('/signup', {
+      name: 'Tester',
+      email: 'tester@example.com',
+      password: 'password123',
+    })
+
+    expect(redirectTo(response)).toContain('already registered')
+  })
+
+  it('session-survives-logout: the old cookie still authenticates', async () => {
+    withDefect('session-survives-logout')
+    const session = await signedInSession()
+    // Give the session something worth stealing — an order the attacker can read.
+    await session.post('/cart/add', BAG)
+    await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+
+    const stolenCookie = session.rawCookies()
+    expect(stolenCookie).toContain('session=')
+
+    await session.fetch('/logout')
+    // The browser is logged out, which is what makes this bug invisible.
+    expect(await session.text('/')).not.toContain('Signed in')
+
+    // Replay the cookie the way someone who copied it would.
+    const replay = await fetch(`${base}/orders`, {
+      headers: { cookie: stolenCookie },
+      redirect: 'manual',
+    })
+    const html = await replay.text()
+    // Correct behaviour: the page asks you to sign in. Defect: the order is
+    // served and the header still renders as an authenticated session.
+    expect(html).not.toContain('Sign in to see orders')
+    expect(html).toContain('Order RG-0001')
+    expect(html).toContain('Signed in as')
+    expect(html).toContain('tester@example.com')
+  })
+})

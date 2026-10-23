@@ -202,6 +202,11 @@ function currentQuote() {
 // ---------------------------------------------------------------------------
 
 /**
+ * Search results. Products with no stock left are excluded — you cannot buy
+ * them, so listing them in results is noise. This is also what makes the
+ * seeded staleness defect observable: selling out changes the result set, and
+ * a cached set keeps serving the pre-sale one.
+ *
  * @param {string} query
  * @param {string} category
  * @returns {import('./data.mjs').Product[]}
@@ -209,6 +214,7 @@ function currentQuote() {
 function searchProducts(query, category) {
   const q = query.trim().toLowerCase()
   return PRODUCTS.filter((p) => {
+    if (p.stock <= 0) return false
     if (category && p.category !== category) return false
     if (!q) return true
     return (
@@ -229,6 +235,7 @@ function searchProducts(query, category) {
  * @returns {import('./data.mjs').Product[]}
  */
 function resultsFor(query, category) {
+  // seam: search-stale-after-add
   if (isDefectEnabled('search-stale-after-add')) {
     const key = `${query}|${category ?? ''}`
     if (state.searchCache && state.searchCache.key === key) return state.searchCache.items
@@ -256,6 +263,7 @@ function validateSignup(form) {
   const password = form.get('password') ?? ''
   const name = (form.get('name') ?? '').trim()
 
+  // seam: signup-accepts-invalid-email
   if (!isDefectEnabled('signup-accepts-invalid-email') && !EMAIL_RE.test(email)) {
     errors.push('Email must look like name@example.com')
   } else if (email === '') {
@@ -406,7 +414,14 @@ function cartTable() {
         <form method="post" action="/cart/remove" style="display:inline">
           <input type="hidden" name="productId" value="${esc(line.productId)}">
           <input type="hidden" name="weightGrams" value="${esc(String(line.weightGrams))}">
-          <button type="submit" class="secondary">Remove</button>
+          <!-- seam: remove-buttons-share-accessible-name. Without an accessible
+               name that names the row, every one of these reads as "Remove" and
+               an agent acting by label cannot tell which product it is about. -->
+          <button type="submit" class="secondary"${
+            isDefectEnabled('remove-buttons-share-accessible-name')
+              ? ''
+              : ` aria-label="Remove ${esc(p.name)} ${line.weightGrams === 1 ? '' : `${line.weightGrams} g`}"`.trimEnd()
+          }>Remove</button>
         </form>
       </td>
     </tr>`
@@ -435,11 +450,13 @@ async function handleCart(req, res, url) {
   const q = currentQuote()
   const promo = state.promoCode
   const promoError = url.searchParams.get('promoErr')
+  const stockError = url.searchParams.get('stockErr')
 
   const body = `
 <h1>Cart</h1>
 <p class="th">ตะกร้าของคุณ</p>
 ${flash('err', promoError)}
+${flash('err', stockError)}
 ${cartTable()}
 
 <h2>Order summary</h2>
@@ -594,7 +611,15 @@ const server = createServer(async (req, res) => {
       const product = productById(productId, PRODUCTS)
       if (!product) return redirect(res, '/')
       const existing = state.cart.find((l) => l.productId === productId && l.weightGrams === weightGrams)
-      if (existing) existing.quantity += 1
+      const requested = (existing?.quantity ?? 0) + 1
+      // seam: oversell-ignores-stock
+      if (!isDefectEnabled('oversell-ignores-stock') && requested > product.stock) {
+        return redirect(
+          res,
+          `/cart?stockErr=${encodeURIComponent(`Only ${product.stock} left of ${product.name}`)}`,
+        )
+      }
+      if (existing) existing.quantity = requested
       else state.cart.push({ productId, weightGrams, quantity: 1 })
       return redirect(res, '/cart?msg=Added to cart')
     }
@@ -604,8 +629,26 @@ const server = createServer(async (req, res) => {
       const productId = form.get('productId') ?? ''
       const weightGrams = Number(form.get('weightGrams') ?? '250')
       const raw = Number(form.get('quantity') ?? '1')
-      const quantity = Number.isFinite(raw) ? Math.max(1, Math.trunc(raw)) : 1
       const line = state.cart.find((l) => l.productId === productId && l.weightGrams === weightGrams)
+      const product = productById(productId, PRODUCTS)
+      const wanted = Number.isFinite(raw) ? Math.trunc(raw) : 1
+
+      // seam: quantity-zero-keeps-line
+      const quantity =
+        isDefectEnabled('quantity-zero-keeps-line') && wanted === 0 ? 0 : Math.max(1, wanted)
+
+      // seam: oversell-ignores-stock
+      if (
+        product &&
+        !isDefectEnabled('oversell-ignores-stock') &&
+        quantity > product.stock
+      ) {
+        return redirect(
+          res,
+          `/cart?stockErr=${encodeURIComponent(`Only ${product.stock} left of ${product.name}`)}`,
+        )
+      }
+
       if (line) line.quantity = quantity
       return redirect(res, '/cart?msg=Cart updated')
     }
@@ -638,6 +681,13 @@ const server = createServer(async (req, res) => {
       if (address === '' || city === '') {
         return redirect(res, '/checkout?err=Address and city are required')
       }
+      // seam: double-submit-creates-two-orders
+      // A basket can only be bought once. Without this guard a repeated submit —
+      // a double click, a retried request, a refresh — quietly becomes a second
+      // order for goods the customer already has.
+      if (state.cart.length === 0 && !isDefectEnabled('double-submit-creates-two-orders')) {
+        return redirect(res, '/checkout?err=Your cart is empty')
+      }
       const q = currentQuote()
       state.seq += 1
       const order = {
@@ -655,8 +705,11 @@ const server = createServer(async (req, res) => {
         const p = productById(line.productId, PRODUCTS)
         if (p) p.stock -= line.quantity
       }
-      state.cart = []
-      state.promoCode = null
+      // seam: checkout-leaves-cart-intact
+      if (!isDefectEnabled('checkout-leaves-cart-intact')) {
+        state.cart = []
+        state.promoCode = null
+      }
       return redirect(res, '/orders?msg=Order placed (simulated)')
     }
 
@@ -670,9 +723,28 @@ const server = createServer(async (req, res) => {
       if (errors.length > 0) {
         return redirect(res, `/signup?err=${encodeURIComponent(errors.join(' · '))}&email=${encodeURIComponent(email)}`)
       }
-      if (state.users.some((u) => u.email === email)) {
-        return redirect(res, `/signup?err=${encodeURIComponent('That email is already registered')}`)
+
+      const existing = state.users.find((u) => u.email === email)
+
+      if (existing) {
+        // seam: duplicate-email-overwrites-account
+        if (!isDefectEnabled('duplicate-email-overwrites-account')) {
+          // seam: signup-enumerates-existing-email
+          // Correct behaviour gives the same refusal either way, so the form
+          // cannot be used to discover which addresses have accounts. Naming
+          // the problem is what turns signup into an account-enumeration oracle.
+          const message = isDefectEnabled('signup-enumerates-existing-email')
+            ? 'That email is already registered'
+            : 'Could not create an account with those details'
+          return redirect(res, `/signup?err=${encodeURIComponent(message)}`)
+        }
+        existing.password = password
+        existing.name = name
+        return redirect(res, '/?msg=Welcome, you are signed in', {
+          'set-cookie': `session=${existing.session}; Path=/; HttpOnly; SameSite=Lax`,
+        })
       }
+
       const created = { id: randomUUID(), email, password, name, session: randomUUID() }
       state.users.push(created)
       return redirect(res, '/?msg=Welcome, you are signed in', {
@@ -686,14 +758,24 @@ const server = createServer(async (req, res) => {
       const form = await readBody(req)
       const email = (form.get('email') ?? '').trim()
       const password = form.get('password') ?? ''
-      const user = state.users.find((u) => u.email === email && u.password === password)
+      const user = state.users.find((u) => u.email === email)
       if (!user) return redirect(res, '/login?err=Email or password is incorrect')
+      // seam: login-accepts-wrong-password
+      if (!isDefectEnabled('login-accepts-wrong-password') && user.password !== password) {
+        return redirect(res, '/login?err=Email or password is incorrect')
+      }
       return redirect(res, '/?msg=Signed in', {
         'set-cookie': `session=${user.session}; Path=/; HttpOnly; SameSite=Lax`,
       })
     }
 
     if (path === '/logout') {
+      // seam: session-survives-logout
+      // Clearing the cookie only edits the browser. Unless the session is also
+      // invalidated here, the old cookie value still authenticates anyone who
+      // kept a copy of it.
+      const user = currentUser(req)
+      if (user && !isDefectEnabled('session-survives-logout')) user.session = randomUUID()
       return redirect(res, '/', { 'set-cookie': 'session=; Path=/; Max-Age=0' })
     }
 

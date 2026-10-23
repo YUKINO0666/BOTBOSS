@@ -182,7 +182,7 @@ describe('demo store — correct behaviour baseline', () => {
     expect(response.headers.get('location')).toContain('err')
   })
 
-  it('creates an account and rejects the same address twice', async () => {
+  it('creates an account and refuses a duplicate one without revealing why', async () => {
     const session = createSession()
     const ok = await session.post('/signup', {
       name: 'Tester',
@@ -195,9 +195,43 @@ describe('demo store — correct behaviour baseline', () => {
     const again = await session.post('/signup', {
       name: 'Tester',
       email: 'tester@example.com',
+      password: 'different-password',
+    })
+    expect(redirectTo(again)).toContain('err')
+
+    // The refusal must not depend on whether the address is taken. Two accounts,
+    // two duplicate attempts, two different names and passwords — the store must
+    // give the same answer every time, and that answer must not say what went
+    // wrong, because "that address is already registered" is exactly the oracle
+    // a scraper needs.
+    const refusal = redirectTo(again).split('&email=')[0] ?? ''
+    expect(refusal).toContain('err=')
+    expect(refusal.toLowerCase()).not.toMatch(/already|registered|exist|taken|in use/)
+
+    const againDifferently = await createSession().post('/signup', {
+      name: 'Somebody Else',
+      email: 'tester@example.com',
+      password: 'a-completely-different-password',
+    })
+    expect(redirectTo(againDifferently).split('&email=')[0] ?? '').toBe(refusal)
+
+    // A validation failure that is independent of the address still says what
+    // is wrong — that leaks nothing about who has an account.
+    const unused = createSession()
+    const shortPassword = await unused.post('/signup', {
+      name: 'Tester',
+      email: 'never-registered@example.com',
+      password: 'short',
+    })
+    expect(redirectTo(shortPassword)).toContain('Password must be at least 8 characters')
+
+    // And the original account must still work with its original password.
+    const relogin = createSession()
+    const back = await relogin.post('/login', {
+      email: 'tester@example.com',
       password: 'password123',
     })
-    expect(redirectTo(again)).toContain('already registered')
+    expect(redirectTo(back)).not.toContain('err')
   })
 
   it('rejects a wrong password and accepts the right one', async () => {
