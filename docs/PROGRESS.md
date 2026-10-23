@@ -169,6 +169,8 @@ unilaterally.
 
 ### M1-T8 — second mission deployed: `m1-guard-the-gate` 2026-10-23
 
+Implemented on top of commit `aff856b`; committed as `c5e19d7`.
+
 The PM approved deploying four of the five auth defects, defect by defect, after being shown what
 each one does. `duplicate-email-overwrites-account` was left off: it returns before the
 enumeration message is chosen, so it hides `signup-enumerates-existing-email` (D-022).
@@ -281,6 +283,29 @@ GET /orders -> HTTP 303, redirect to http://127.0.0.1:3101/login?err=Sign+in+to+
   npx playwright test     → 28 passed (9.4s)
   exit code 0
 ```
+
+> **Correction — the "exit code 0" above was the pipeline's, not npm's.** The command was run as
+> `npm run verify 2>&1 | tail -25`, and a pipeline's exit status is that of its **last** command.
+> `tail` exits 0 whether or not the tests passed, so the number proved nothing. A later re-run
+> also failed for an unrelated reason — the arena server left running for the screenshot still
+> held port 3010, so Playwright could not start its own server and no test ran at all.
+>
+> The gate was therefore re-run properly, on a port confirmed free, with the exit status taken
+> from npm itself:
+>
+> ```
+> $ PLAYWRIGHT_PORT=3025 npm run verify > /tmp/verify-final.log 2>&1
+> REAL EXIT CODE: 0
+>
+>   Test Files  7 passed (7)
+>        Tests  93 passed (93)
+>   28 passed (9.7s)
+> ```
+>
+> `set -o pipefail` is the fix for the first problem; `PLAYWRIGHT_PORT` is the fix for the second,
+> and `playwright.config.ts` already supports it for exactly this reason. **Neither failure was a
+> product failure** — but a gate that reports success without running is worse than one that fails,
+> and the pipeline form hid that.
 
 **Files changed:** `demo/defects.mjs` (four flags on), `demo/defects.md` (regenerated),
 `src/domain/missions/catalog.ts` (`LIVE_MISSION_IDS` gains `m1-guard-the-gate`),
@@ -656,6 +681,22 @@ Two decisions are waiting on the PM:
    outside the project and needs approval.
 
 Still outstanding: PM token rotation for `.claude/settings.json` (B3).
+
+#### Processes left running — PM cleanup
+
+These are not product bugs; they are leftovers, and two of them will interfere with a test run:
+
+| PID | Command | Note |
+| --- | --- | --- |
+| 3937817 | `node tools/run.mjs … next start -p 3010` | Started by me for the screenshot. **Holds 3010**, which is the port `npm run test:e2e` uses by default — it must be stopped, or the e2e run needs `PLAYWRIGHT_PORT=3025`. |
+| 3930060 | `node demo/server.mjs` | The demo store on 3101, started with the project's own `npm run demo`. Correct registry, clean state (reset after the last check). Left up for the PM to use. |
+| 3879267 | `sh -c node demo/server.mjs` | A dead shell with no node child — the server it started died with `EADDRINUSE`. Harmless, but it makes the process table lie. |
+
+Also still up from earlier sessions, all `next start` servers holding ports 3000, 3001, 3005,
+3006, 3011, 3017, 3020 and 3111: pids 3839967, 3840635, 3887389, 3890701, 3895694 and the
+`next-server` children behind them. They serve the arena on their own ports and none of them is
+a stale *demo* store, so they cannot silently change the seeded defects — but they hold memory
+and they are why the port table looks busy.
 
 ---
 
