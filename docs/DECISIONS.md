@@ -311,6 +311,30 @@ are governed by `CLAUDE.md` §9 and are not negotiable.
 **Revoke if:** the demo is bound to a routable interface, the arena is ever able to reach a
 target that is not loopback, or the demo is repurposed as anything other than a fixture.
 
+**Deployment record — 2026-10-23.** The PM approved deploying four of the five, defect by defect
+and in writing, after being shown what each one does:
+
+| Id | Deployed |
+| --- | --- |
+| `signup-accepts-invalid-email` | yes |
+| `login-accepts-wrong-password` | yes |
+| `signup-enumerates-existing-email` | yes |
+| `session-survives-logout` | yes |
+| `duplicate-email-overwrites-account` | **no** — it masks `signup-enumerates-existing-email` (D-022) |
+
+The four conditions above were re-verified on the day, against a real `npm run demo` process:
+
+1. **Loopback only** — `ss -ltnp` shows `LISTEN 127.0.0.1:3101`, never `0.0.0.0`.
+2. **No real data** — every account used was an invented `example.com` address with a made-up
+   password, in a sandbox whose banner says "sandbox, no real payments".
+3. **Resettable** — `POST /__test__/reset` answered `{"ok":true}`; afterwards `/orders` returned
+   `303 → /login?err=Sign in to see orders` and a previously-registered address could be signed up
+   again from scratch.
+4. **The arena never handles these credentials** — the two guards in
+   `tests/unit/demo-defects.test.ts` ("the answer key is not reachable from the arena" and "…from
+   any client component") pass, so nothing in `src/` can read `demo/`, and no client bundle
+   carries the defect ids.
+
 **Note on where this text lives.** An earlier draft put the approval inside
 `demo/defects.mjs` and the generated `demo/defects.md`. That was changed: a repository file
 that says "approved, under these conditions" reads to a future agent as a standing permission
@@ -510,6 +534,30 @@ Equality of the two sets is deliberately **not** asserted: `defectIds` says what
 A player satisfying the mission by finding the shipped one has still found a real defect. The
 other two stay available and get deployed one at a time, each with the visibility check run first.
 
+**The rule generalises to every branch, not just the pricing one.** On 2026-10-23 the second live
+mission, `m1-guard-the-gate`, was deployed, and it produced a second masking pair — this one in the
+signup branch rather than in the quote pipeline:
+
+```
+if (existing) {
+  if (!isDefectEnabled('duplicate-email-overwrites-account')) {   ← returns here
+    const message = isDefectEnabled('signup-enumerates-existing-email')
+      ? 'That email is already registered'
+      : 'Could not create an account with those details'
+    return redirect(res, `/signup?err=${encodeURIComponent(message)}`)
+  }
+  existing.password = password                                   ← overwrites instead
+```
+
+`duplicate-email-overwrites-account` returns before the enumeration message is ever chosen, so
+with both on, `signup-enumerates-existing-email` is unreachable and the mission would carry a
+defect nobody can find. The same shape as the pricing pair, in a different module: **one defect
+returning early hides another that sits behind it.**
+
+So `m1-guard-the-gate` ships four of its five defects — everything except
+`duplicate-email-overwrites-account`. The PM made that call explicitly, defect by defect, and it
+is recorded in `docs/PROGRESS.md`.
+
 **Undeployable missions are labelled, not hidden.** `/missions` marks every mission's environment
 ready or not, and an undeployed arena says plainly that finding nothing is not a result. Silently
 serving a correct store under a mission that promises defects is the exact failure the product
@@ -531,4 +579,56 @@ Two process failures turned into hard rules:
   against an orphan running older code and produced a confidently wrong number. Verify against a
   port confirmed free, and check the server actually bound.
 
-**Related:** D-017 (what the catalogue may contain), D-018, D-021.
+**Related:** D-017 (what the catalogue may contain), D-018, D-021, D-023.
+
+---
+
+## D-023 — A symptom probe must be able to fail
+
+**Status:** APPROVED · **Date:** 2026-10-23 · **Approved by:** PM, in session
+
+**Context:** D-022 requires that every deployed defect be *shown* to be observable with the other
+defects on. That check is only as good as the probe that performs it, and the first version of the
+probe could not fail.
+
+`tests/unit/demo-defects.test.ts` keeps a table, `SYMPTOMS`, mapping each defect id to the
+cheapest scenario that reveals it. The `session-survives-logout` entry asserted that a replayed
+session cookie did **not** reach a page containing `"Sign in to see your orders"`. The demo store
+says `"Sign in to see orders"` — there is no "your". The string never appears, so the condition
+was true every time, in every configuration. The probe would have reported "no symptom" for a
+defect that was very much present, and the guard above would have passed on it.
+
+The same class of failure had already appeared twice in this repository: D-022's own
+`ships only defects that stay observable once the others are on` held one defect where its name
+said two, and `demo-store.test.ts`'s registry guard asked whether each defect was enabled and then
+asked whether that same defect was enabled.
+
+**Decision:** Two rules, both machine-enforced.
+
+1. **Every probe asserts positive evidence that the defect is present** — the malformed address
+   holds a session, the wrong password reaches somebody else's order, the copied cookie still
+   serves a page — rather than the absence of a string that might be misspelled, absent, or worded
+   differently. A positive probe fails loudly when the behaviour changes; a negative probe fails
+   silently.
+2. **Every probe is run twice by the build: with its defect alone, where it must fire, and with
+   everything off, where it must go quiet.** This is the test
+   `every probe fails when its defect is switched off`. A probe that fires in both states is
+   measuring something other than the defect.
+
+**Why it is written as a decision rather than a code comment.** A guard that cannot fail is
+indistinguishable from a guard that passes, at the moment you most need to trust it — which is
+when you are deciding whether a bug is really deployed. The cost of the rule is one extra
+assertion per defect; the cost of skipping it is a milestone gate signed off on evidence that
+cannot fail.
+
+**How it was verified.** The rule was mutation-tested rather than assumed. The original misspelled
+probe was put back and the suite was run:
+
+```
+AssertionError: session-survives-logout: the probe still fires with the defect off — it cannot fail:
+  expected true to be false
+```
+
+The mutation was then reverted and the suite returned to green.
+
+**Related:** D-022 (one defect at a time), D-017 (what the catalogue may contain).

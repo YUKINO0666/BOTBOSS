@@ -145,7 +145,7 @@ No proxy variables are set. **General internet egress works**, which means SSRF 
                             (isolated per run, action budget, allowlist)
 ┌───────────────────────────────────▼──────────────────────────┐
 │  Demo "Web World"  (zero-dependency Node server, port 3101)  │
-│  A deliberately imperfect shop app with 3 seeded, known defects│
+│  A deliberately imperfect shop app with 14 seeded defects     │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -282,6 +282,17 @@ Re-sequenced against the spec's 30-day plan: Days 1–3 are **unblock + foundati
 | M1-T5 | Landing page + mission selection UI | e2e: navigate landing → mission list → select |
 | M1-T6 | Arena shell layout: header, web world (iframe), squad, evidence, command area | e2e screenshot shows all regions; **no console errors** (spec §10.A) |
 | M1-T7 | Loading / empty / error / completed states | e2e asserts each state is reachable |
+| M1-T8 | Deploy a second mission (`m1-guard-the-gate`) with its auth defects | Each defect reproduced over real HTTP against a live `npm run demo`; visibility re-measured with every other defect on |
+
+> **Note — how M1-T1/M1-T2 actually came out.** The plan above was written before any code and
+> estimated **3 seeded defects**. The implementation shipped **14**, one injection seam each, with
+> a characterisation test per defect plus a correct-baseline suite — 93 unit tests in total.
+> `demo/defects.md` is generated from the registry, so it always describes the real set.
+> The estimate was low; the structure the plan asked for — documented expected-vs-actual, an
+> injection seam per defect, a test asserting the *buggy* behaviour — is what was built.
+> M1-T8 was not in the original plan: it exists because D-022 requires each mission to be
+> deployed one defect at a time, with the visibility re-measured, and the plan had assumed a
+> single mission would cover the milestone.
 
 ### M2 — Browser runner (Days 8–12)
 *Gate: the runner completes a predefined mission against the demo and records evidence.*

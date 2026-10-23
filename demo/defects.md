@@ -11,7 +11,7 @@ a characterisation test in `tests/unit/demo-defects.test.ts` that asserts the
 **This file is not served to the arena and the runner never reads it.** It lives
 in `demo/`, which is outside `src/`, and nothing in `src/` imports it.
 
-**1 of 14 defects ship enabled:** `cart-total-omits-shipping`. Everything else runs correct, so a mission whose environment is not deployed shows a store that behaves correctly rather than one that breaks in a designed way.
+**5 of 14 defects ship enabled:** `cart-total-omits-shipping`, `signup-accepts-invalid-email`, `login-accepts-wrong-password`, `signup-enumerates-existing-email`, `session-survives-logout`. Everything else runs correct, so a mission whose environment is not deployed shows a store that behaves correctly rather than one that breaks in a designed way.
 
 | | Count |
 | --- | --- |
@@ -50,11 +50,11 @@ above stops holding, these five defects must be switched off.
 | `search-stale-after-add` | search | medium | no | `m1-invisible-inventory` |
 | `oversell-ignores-stock` | inventory | medium | no | `m1-invisible-inventory` |
 | `remove-buttons-share-accessible-name` | a11y | hard | no | `m1-indistinguishable-buttons` |
-| `signup-accepts-invalid-email` | auth | easy | no | `m1-guard-the-gate` |
-| `login-accepts-wrong-password` | auth | easy | no | `m1-guard-the-gate` |
+| `signup-accepts-invalid-email` | auth | easy | **yes** | `m1-guard-the-gate` |
+| `login-accepts-wrong-password` | auth | easy | **yes** | `m1-guard-the-gate` |
 | `duplicate-email-overwrites-account` | auth | medium | no | `m1-guard-the-gate` |
-| `signup-enumerates-existing-email` | auth | medium | no | `m1-guard-the-gate` |
-| `session-survives-logout` | auth | hard | no | `m1-guard-the-gate` |
+| `signup-enumerates-existing-email` | auth | medium | **yes** | `m1-guard-the-gate` |
+| `session-survives-logout` | auth | hard | **yes** | `m1-guard-the-gate` |
 
 ## pricing
 

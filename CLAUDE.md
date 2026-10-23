@@ -11,14 +11,16 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 ## Current state (2026-10-23)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 92 unit tests, 28 e2e tests.
+result classification), a UI shell across five routes, 93 unit tests, 28 e2e tests.
 `npm run verify` passes.
 
 **M1 is at its gate.** `/missions` renders the real catalogue and `/arena/[missionId]` renders the
-mission against the demo store. `m1-price-check` has one seeded defect deployed and reproduced by
-hand; the other four missions are labelled as not deployable rather than served silently.
-`/target` still renders its honest blocked state. Read `docs/PROGRESS.md` → Current milestone and
-Next step before starting work; do not assume the state recorded here is current.
+mission against the demo store. Two missions have a deployed environment: `m1-price-check`
+(one seeded defect) and `m1-guard-the-gate` (four auth defects, PM-approved defect by defect).
+Both have been reproduced by hand over real HTTP. The other three missions are labelled as not
+deployable rather than served silently. `/target` still renders its honest blocked state. Read
+`docs/PROGRESS.md` → Current milestone and Next step before starting work; do not assume the
+state recorded here is current.
 
 `npm run demo` exists and runs the store under test on port 3101. **It must be restarted after
 any edit to `demo/defects.mjs`** — the process reads the registry once at startup, so a stale
@@ -67,6 +69,7 @@ These come from the spec (§9 Security, §12 Operating Rules). Do not relax them
 6. **Credentials stay server-side.** Never in client components, `NEXT_PUBLIC_*`, logs, screenshots, or reports. The application must never read `.claude/settings.json`.
 7. **Do not invent evidence.** Screenshots and logs come from real execution or they do not exist.
 8. **Label simulated results.** Every run carries `plannerMode: 'llm' | 'scripted'`, surfaced in the UI and the report.
+9. **A check that cannot fail is not a check.** Every guard written for this project must be shown to fail when the thing it guards is broken — restore the defect, confirm the test goes red, revert. This applies to the seeded-defect probes in `tests/unit/demo-defects.test.ts` (D-023) and to any check added later. A green suite that cannot go red proves nothing about what it measures.
 
 ## Architecture boundaries
 

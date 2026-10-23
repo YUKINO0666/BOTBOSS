@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-10-23
 **Current milestone:** M1 — 🟡 gate met, pending PM sign-off
-**Overall status:** 🟡 M0 closed; M1's gate — manual reproduction of a known defect — is now demonstrated. 🔴 Disk at **908 MB**, below the 1.5 GB threshold (B4). 🟠 B3 token rotation still outstanding.
+**Overall status:** 🟡 M0 closed; M1's gate — manual reproduction of a known defect — is now demonstrated for **two** missions. 🔴 Disk at **432 MB**, below the 1.5 GB threshold (B4). 🟠 B3 token rotation still outstanding.
 
 ---
 
@@ -11,7 +11,7 @@
 | Milestone | Days | Status | Gate |
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
-| M1 — Demo world & missions | 4–7 | 🟡 **Gate met, pending PM sign-off** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot |
+| M1 — Demo world & missions | 4–7 | 🟡 **Gate met, pending PM sign-off** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate` is now deployed too, with its four auth defects verified over real HTTP. |
 | M2 — Browser runner | 8–12 | ⬜ Not started | Runner completes a predefined mission and records evidence |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
@@ -49,6 +49,8 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-23 | **M1-T1–T6: demo store, missions, arena shell** | ✅ Committed as `8b7f1dc`, `98f9b55`, `4938ab2`, `b0d019e`. 14 defects + 5 missions + arena shell, 64 unit / 15 e2e green |
 | 2026-10-23 | **M1-T7: loading / empty / error states** | ✅ 87 unit + 25 e2e green. Two real failures found and fixed — see the verification log below |
 | 2026-10-23 | **M1 gate: first mission deployed** | ✅ `cart-total-omits-shipping` enabled; reproduced by hand over HTTP and photographed — `screenshots/m1-price-check-reproduced.png`. 90 unit + 28 e2e green |
+| 2026-10-23 | **M1-T8: second mission deployed — `m1-guard-the-gate`** | ✅ Four auth defects enabled (PM-approved defect by defect); all four reproduced over real HTTP against a live `npm run demo`. **93 unit + 28 e2e green**; `npm run verify` exit 0. New rule D-023 (a probe must be able to fail) |
+| 2026-10-23 | **A probe of my own could not fail — found and fixed** | 🔴→✅ `session-survives-logout`'s probe looked for `"Sign in to see your orders"` while the server says `"Sign in to see orders"`, so it always reported "no symptom". Rewritten to assert positive evidence, and the new `every probe fails when its defect is switched off` test is mutation-tested |
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
 now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
@@ -132,11 +134,167 @@ Other candidates deliberately **not** proposed: `~/.cache/ms-playwright` (681 MB
 itself, required), `.local/lib/python3.12` (1.2 GB — user-installed Python packages, not ours
 to triage), `koratHack/` and `~/dsi122lab/*` (the PM's other projects).
 
+**Step 3 — still open, and worse than it was.** Measured again on 2026-10-23 during M1-T8:
+
+```
+$ df -h .
+/dev/mapper/ubuntu--vg-ubuntu-lv  294G  281G  432M  100% /
+```
+
+**432 MB free.** The build still succeeded (`npm run build` → "✓ Compiled successfully", and the
+disk moved only 434 MB → 432 MB, because Next.js replaces `.next` in place), but the margin is
+thin and the next dependency would not fit.
+
+Where the space went was measured rather than guessed:
+
+| Location | Size | Ours? |
+| --- | --- | --- |
+| `/var/log/journal` | **729 MB** | no — system journal, the single largest reclaimable item |
+| `/home/dsi67040/.vscode-server` | 2.7 GB | no — VS Code, the PM's |
+| `~/.cache/ms-playwright` | 681 MB | yes, but **required** — the browser itself |
+| `node_modules` + `.next` | 774 MB | yes — the project |
+| `/snap` | 3.8 GB | no |
+
+`du` accounts for only ~19 GB of the 281 GB reported as used, and no deleted-but-open files were
+found holding space, so the bulk is on the shared host volume and outside this project's
+control. **Recommendation:** `journalctl --vacuum-size=200M` frees roughly 500 MB in one command.
+It is a system-level action outside the project, so it needs the PM's approval — it was not run
+unilaterally.
+
 ---
 
 ## Verification log
 
 *Every command run against this project, with its real output. "Not yet run" entries are deliberate — nothing here is claimed as passing.*
+
+### M1-T8 — second mission deployed: `m1-guard-the-gate` 2026-10-23
+
+The PM approved deploying four of the five auth defects, defect by defect, after being shown what
+each one does. `duplicate-email-overwrites-account` was left off: it returns before the
+enumeration message is chosen, so it hides `signup-enumerates-existing-email` (D-022).
+
+**The probe table was rewritten before anything was enabled.** The `session-survives-logout` probe
+asserted that a replayed cookie did not reach a page containing `"Sign in to see your orders"` —
+but the demo store says `"Sign in to see orders"`. The string never appears, so the probe reported
+"no symptom" in every configuration, including the broken one. Every probe now asserts **positive
+evidence** — the account exists, the wrong password reached somebody else's order, the copied
+cookie still serves the page — and a new test runs each probe twice, with the defect on and with
+everything off.
+
+The new test was mutation-tested rather than trusted:
+
+```
+$ npx vitest run tests/unit/demo-defects.test.ts      # with the old misspelled probe restored
+ FAIL  tests/unit/demo-defects.test.ts > defect registry coherence > every probe fails when its defect is switched off
+AssertionError: session-survives-logout: the probe still fires with the defect off — it cannot fail: expected true to be false
+```
+
+The mutation was reverted and the suite returned to green.
+
+**Real HTTP, against a live `npm run demo` process.** Port 3101 was confirmed free first, the
+process was started with the project's own command, and its log showed the bind succeeded with no
+`EADDRINUSE`:
+
+```
+$ npm run demo
+Demo store (sandbox, no real payments) → http://127.0.0.1:3101
+```
+
+```
+=== 1. signup with a malformed address (defect: signup-accepts-invalid-email) ===
+HTTP/1.1 303 See Other
+location: /?msg=Welcome, you are signed in
+set-cookie: session=1ad975b3-0474-4489-b470-efe17c9897c8; Path=/; HttpOnly; SameSite=Lax
+--- header of the home page with that session ---
+Signed in as <strong>not-an-email</strong>
+
+=== 2. a taken address is named in the refusal (defect: signup-enumerates-existing-email) ===
+-- second signup with the SAME address --
+location: /signup?err=That%20email%20is%20already%20registered
+
+=== 3. the wrong password gets in (defect: login-accepts-wrong-password) ===
+-- the owner has this order --
+Order RG-0001
+-- now sign in as the owner with a deliberately wrong password --
+HTTP/1.1 303 See Other
+location: /?msg=Signed in
+set-cookie: session=ef47ccf9-e81c-4f9d-bb22-0ee4f428c313; Path=/; HttpOnly; SameSite=Lax
+-- what that wrong password reaches --
+Signed in as <strong>owner@example.com</strong>
+Order RG-0001
+
+=== 4. the session outlives logout (defect: session-survives-logout) ===
+-- the order the victim owns --
+Order RG-0003
+-- the victim logs out; the browser is told to drop the cookie --
+HTTP/1.1 303 See Other
+location: /
+set-cookie: session=; Path=/; Max-Age=0
+-- the browser is now logged out --
+>Sign in<
+-- but the copy someone else kept still authenticates --
+Signed in as <strong>victim3@example.com</strong>
+Order RG-0003
+
+=== 5. the pricing defect is still visible alongside the auth ones ===
+<td>Subtotal — ยอดรวมสินค้า</td><td class="num">฿420</td>
+<td>Discount — ส่วนลด</td><td class="num">฿0</td>
+<td>Shipping — ค่าจัดส่ง</td><td class="num">฿50</td>
+<td>VAT 7% — ภาษีมูลค่าเพิ่ม</td><td class="num">฿29.40</td>
+<td>Total — ยอดชำระ</td><td class="num">฿449.40</td>
+```
+
+Check 5 matters as much as checks 1–4: the pricing defect is still exactly ฿50 short of its own
+lines while four auth defects are on. The two groups do not mask each other.
+
+**D-017's four preconditions, re-verified on the day:**
+
+```
+$ ss -ltnp | grep 3101
+LISTEN 0  511  127.0.0.1:3101  0.0.0.0:*  users:(("node",pid=3930060,fd=21))     ← loopback only
+
+$ curl -s -X POST http://127.0.0.1:3101/__test__/reset
+{"ok":true}
+
+$ curl -s -o /dev/null -w 'GET /orders -> HTTP %{http_code}, redirect to %{redirect_url}\n' http://127.0.0.1:3101/orders
+GET /orders -> HTTP 303, redirect to http://127.0.0.1:3101/login?err=Sign+in+to+see+orders
+```
+
+**Commands run and their actual results:**
+
+```
+> npm run docs:defects
+  Wrote demo/defects.md (14 defects)          → "5 of 14 defects ship enabled"
+
+> npm run check
+  eslint .                → 0 errors, 0 warnings     (one pre-existing warning fixed: an unused import)
+  tsc --noEmit            → clean
+  tsc -p tsconfig.check.json --noEmit → clean
+  vitest run              → Test Files 7 passed (7), Tests 93 passed (93)   ← was 92; +1 new
+
+> npm run build
+  ✓ Compiled successfully in 520ms
+  Route (app)  ○ / · ○ /_not-found · ƒ /arena/[missionId] · ƒ /missions · ○ /target
+
+> npm run verify
+  npm run check           → 93 passed (93)
+  npx playwright test     → 28 passed (9.4s)
+  exit code 0
+```
+
+**Files changed:** `demo/defects.mjs` (four flags on), `demo/defects.md` (regenerated),
+`src/domain/missions/catalog.ts` (`LIVE_MISSION_IDS` gains `m1-guard-the-gate`),
+`tests/unit/demo-defects.test.ts` (probes rewritten, one test added),
+`demo/pricing.mjs` (dead import removed), `docs/DECISIONS.md` (D-017 amended, D-022 amended,
+D-023 added), `docs/PROGRESS.md` (this entry).
+
+**Photographed through a real browser**, the same way the first mission was evidenced:
+[`screenshots/m1-guard-the-gate-deployed.png`](screenshots/m1-guard-the-gate-deployed.png). The
+shot shows the arena with the live demo store's signup form inside the Web World frame, **no**
+"not deployed" badge, and the evidence panel still reading "No evidence collected yet" — nothing
+in the picture claims a result that has not happened. **The image was opened and inspected**:
+glyphs render at full height, so the D-016 font trap is not biting, and the console-error count
+was 0.
 
 ### M1 gate — first mission deployed, defect reproduced by hand 2026-10-23
 
@@ -204,6 +362,13 @@ genuinely ships something on, so the guard cannot pass by having nothing to do.
 > npx playwright test → 28 passed (9.7s)                                ← was 25
 ```
 
+> **Provenance.** These ran **after** the registry was restored to one enabled defect and
+> `demo/defects.md` was regenerated — that is, against the tree the incident section below
+> describes, **not** against commit `8510c74`, which shipped a registry with three defects
+> enabled while its own `demo/defects.md` claimed one. A reader who assumes "the numbers in this
+> section describe the commit above it" would be reading a false provenance. The incident section
+> has the full chronology.
+
 `demo/defects.md` had hardcoded the sentence "All 14 defects ship disabled", which became false
 the moment a mission went live. The generator now computes that line from the registry and adds an
 **Enabled** column — a generated answer key that lies is worse than one that is out of date,
@@ -215,6 +380,17 @@ Two `node demo/server.mjs` processes were already listening on 3101 (started 19:
 both holding the pre-change registry. A stale server serves the **correct** store while the UI says
 the mission is deployed — a false negative produced entirely by process state, and invisible from
 the code. Restart the demo store after any change to `demo/defects.mjs`.
+
+> **Re-measured 2026-10-23, later the same day.** The count was wrong: by the time of the
+> M1-T8 work there was **no** `node demo/server.mjs` process listening on 3101 at all. What
+> remained was a `sh -c node demo/server.mjs` shell (pid 3879267) with no node child — the server
+> had died with `EADDRINUSE` when an orphan held the port, and the shell outlived it. Port 3101
+> was free, but the process table still looked like a live server.
+>
+> The lesson is not "there were two" or "there were none" — it is that **the process table is not
+> evidence either**. What counts is the socket: `ss -ltnp` and the server's own log. Every
+> measurement in this project now starts by confirming the port is free and that the process
+> logged a successful bind.
 
 ### M1-T7 results — executed and inspected 2026-10-23
 
@@ -430,9 +606,16 @@ running as unverified.
 
 ## Known limitations (as of today)
 
-- **Only one mission has a deployed environment.** `m1-price-check` ships a single defect; the
-  other four missions and thirteen defects are written and tested but switched off, and the UI
-  labels them so a player does not read "no bugs" into them.
+- **Two missions now have a deployed environment** — `m1-price-check` (one defect) and
+  `m1-guard-the-gate` (four defects). The other three missions and nine defects are written and
+  tested but switched off, and the UI labels them so a player does not read "no bugs" into them.
+- **One demo store serves both live missions, and its state persists between them.** The store is
+  a single process with a single cart, a single set of accounts and a single order list. A player
+  who leaves a ฿2,000 basket behind and then opens `m1-price-check` will find the shipping defect
+  invisible — over the free-shipping threshold there is no ฿50 to omit. The fix today is to
+  restart `npm run demo` (or `POST /__test__/reset`) between missions. **The arena has no reset
+  button**, and adding one is a new player-facing capability, so it is a PM decision rather than a
+  task taken on unilaterally.
 - **There is no "completed" state**, by decision rather than oversight — see D-019. Completion
   requires somewhere to store a result, which does not exist until M5.
 - **A stale `npm run demo` process silently serves the correct store** while the UI says a mission
@@ -442,23 +625,37 @@ running as unverified.
   default-off (D-005).
 - No LLM API key is available to the application, so the spec's AI-generated test plans cannot
   be exercised end to end — hence the dual-mode planner (D-004).
-- Disk headroom is 908 MB, still below the 1.5 GB threshold (B4).
+- Disk headroom is **432 MB**, below the 1.5 GB threshold (B4). It has fallen from 908 MB. The
+  largest reclaimable item on the machine is the system journal at 729 MB, which is outside the
+  project and needs the PM's approval to vacuum.
 
 ---
 
 ## Next step
 
-**M1's gate is met.** A user can open `m1-price-check`, add one ฿420 item, and see the printed
-total contradict the printed lines by exactly ฿50 — demonstrated over real HTTP and in a screenshot
-taken through a real browser. D-019, D-020, D-021 and D-022 were put to the PM and approved.
+**M1's gate is met for two missions.** A user can open `m1-price-check`, add one ฿420 item, and
+see the printed total contradict the printed lines by exactly ฿50 — demonstrated over real HTTP
+and in a screenshot taken through a real browser. They can open `m1-guard-the-gate` and get in
+with `not-an-email`, with a wrong password, and with a session cookie copied before logout — all
+four reproduced over real HTTP. D-019, D-020, D-021, D-022 and D-023 were put to the PM and
+approved.
 
-**Next:** the remaining four missions. Each is deployed one defect at a time, with the visibility
-check run first, because D-022 established that defects mask each other. `m1-guard-the-gate` is the
-natural next one — its five auth defects are the ones D-017 bounded, so deploying them is the first
-real use of that approval.
+**Next:** the remaining three missions — `m1-double-charge`, `m1-invisible-inventory` and
+`m1-indistinguishable-buttons`. Each is deployed one defect at a time, with the visibility check
+run first, because D-022 established that defects mask each other and the masking relationship
+differs per branch. Two of the three are known to have masking candidates and neither has been
+measured yet.
 
-Still outstanding: PM token rotation for `.claude/settings.json` (B3), and restarting any stale
-`npm run demo` process before testing by hand.
+Two decisions are waiting on the PM:
+
+1. **A reset affordance for the demo store** — with two live missions sharing one store, the
+   leftover-state trap above is now reachable by ordinary play. A "reset the demo" button in the
+   arena, backed by a server-side call to `POST /__test__/reset`, would close it.
+2. **Disk headroom** — 432 MB free, against a 1.5 GB threshold. `journalctl --vacuum-size=200M`
+   would free roughly 500 MB and is the single largest item, but it is a system-level action
+   outside the project and needs approval.
+
+Still outstanding: PM token rotation for `.claude/settings.json` (B3).
 
 ---
 

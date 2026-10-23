@@ -20,20 +20,28 @@
  * ## The shipped state is CORRECT except where a mission needs otherwise
  *
  * An entry has `enabled: true` only while a deployed mission is designed to
- * surface it. That is currently exactly one: `m1-price-check` ships
- * `cart-total-omits-shipping`. Every other defect is `false`, so a mission that
- * is not yet deployed shows a correct store rather than a broken one — and the
- * arena says so on screen, so nobody reads "no bugs here" into it.
+ * surface it. That is currently two missions: `m1-price-check` ships
+ * `cart-total-omits-shipping`, and `m1-guard-the-gate` ships four of the five
+ * auth defects. Every other defect is `false`, so a mission that is not yet
+ * deployed shows a correct store rather than a broken one — and the arena says
+ * so on screen, so nobody reads "no bugs here" into it.
  *
  * `tests/unit/demo-defects.test.ts` cross-checks the enabled set against
  * `liveDefectIds()` in the mission catalogue, so the two cannot drift in either
  * direction. Flipping a flag is therefore never a private decision.
  *
- * Note what is *not* enabled: the other two defects of `m1-price-check`.
- * `vat-includes-shipping` recomputes the total correctly after
- * `cart-total-omits-shipping` drops the shipping, which repairs the first defect
- * and makes it invisible. Measured, not assumed — see the note on
- * `LIVE_MISSION_IDS` in `src/domain/missions/catalog.ts`.
+ * Note what is *not* enabled, and why. Both exclusions were measured, not
+ * guessed:
+ *
+ *  - The other two defects of `m1-price-check`. `vat-includes-shipping`
+ *    recomputes the total correctly after `cart-total-omits-shipping` drops the
+ *    shipping, which repairs the first defect and makes it invisible.
+ *  - `duplicate-email-overwrites-account`, the fifth auth defect. It runs
+ *    before `signup-enumerates-existing-email` on the same branch and returns
+ *    first, so with both on the enumeration defect never gets to speak. The
+ *    mission would carry a defect nobody can find.
+ *
+ * See the note on `LIVE_MISSION_IDS` in `src/domain/missions/catalog.ts`.
  *
  * `setDefectEnabled` exists so a test can flip any entry in-process, including
  * back off. It writes to an override map that is empty at startup and is never
@@ -205,7 +213,7 @@ export const DEFECTS = {
   // -- Auth and session (see the security scope note above) -------------------
 
   'signup-accepts-invalid-email': {
-    enabled: false,
+    enabled: true,
     area: 'auth',
     difficulty: 'easy',
     titleEn: 'Signup accepts an invalid email address',
@@ -217,7 +225,7 @@ export const DEFECTS = {
   },
 
   'login-accepts-wrong-password': {
-    enabled: false,
+    enabled: true,
     area: 'auth',
     difficulty: 'easy',
     titleEn: 'Sign-in accepts the wrong password',
@@ -241,7 +249,7 @@ export const DEFECTS = {
   },
 
   'signup-enumerates-existing-email': {
-    enabled: false,
+    enabled: true,
     area: 'auth',
     difficulty: 'medium',
     titleEn: 'Signup reveals whether an email is already registered',
@@ -253,7 +261,7 @@ export const DEFECTS = {
   },
 
   'session-survives-logout': {
-    enabled: false,
+    enabled: true,
     area: 'auth',
     difficulty: 'hard',
     titleEn: 'A session still works after logging out',

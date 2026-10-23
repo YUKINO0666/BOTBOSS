@@ -168,7 +168,7 @@ export function findMission(id: string): Mission | undefined {
  * exactly why the arena has to say so on screen rather than quietly leaving the
  * player to guess.
  *
- * ## Why only one mission is live so far
+ * ## Why a live mission ships fewer defects than it names
  *
  * Measured, not assumed: `cart-total-omits-shipping` drops the shipping from the
  * total, but `vat-includes-shipping` recomputes the total correctly a moment
@@ -176,10 +176,24 @@ export function findMission(id: string): Mission | undefined {
  * becomes unobservable — a mission shipping a bug nobody can see fails the
  * Milestone 1 gate by construction.
  *
- * So the first live mission ships exactly one defect, and the next ones are
- * enabled one at a time with a measurement that they are still visible.
+ * So each live mission ships only the defects that stay visible with the others
+ * on, and the others are enabled one at a time with a measurement that they are
+ * still visible. `m1-guard-the-gate` is the second live mission, and it ships
+ * four of its five auth defects: `duplicate-email-overwrites-account` sits on
+ * the same branch as `signup-enumerates-existing-email` and returns before it,
+ * so with both on the enumeration defect never gets to speak.
+ *
+ * ## One store, several missions
+ *
+ * The demo store is a single process with a single registry, so every live
+ * mission shares one instance of the shop. Its state — cart, accounts, orders —
+ * persists across missions until the process is restarted, and
+ * `POST /__test__/reset` clears it. A player moving from one live mission to
+ * another should restart `npm run demo` in between; the arena does not yet
+ * offer a reset button, which is recorded as a known limitation in
+ * `docs/PROGRESS.md`.
  */
-export const LIVE_MISSION_IDS = ['m1-price-check'] as const
+export const LIVE_MISSION_IDS = ['m1-price-check', 'm1-guard-the-gate'] as const
 
 export type LiveMissionId = (typeof LIVE_MISSION_IDS)[number]
 

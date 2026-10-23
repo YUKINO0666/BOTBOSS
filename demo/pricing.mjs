@@ -15,7 +15,6 @@
  */
 
 import { FREE_SHIPPING_THRESHOLD, PROMO_CODES, SHIPPING_FLAT, VAT_RATE } from './data.mjs'
-import { applyDefects } from './defects.mjs'
 
 /**
  * @typedef {import('./data.mjs').Product} Product
@@ -135,8 +134,13 @@ export function quote(lines, resolveProduct, code) {
 
 /*
  * `applyDefectsToQuote` used to live here as a second entry point onto the same
- * seam. It had no callers — the server calls `applyDefects` directly — so a
- * reader could reasonably conclude the cart page went through it and conclude
- * wrongly. It is gone; there is now exactly one way defects enter a quote, and
- * it is the one the server uses.
+ * seam, and this file used to import `applyDefects` to reach it. It had no
+ * callers — the server calls `applyDefects` directly — so a reader could
+ * reasonably conclude the cart page went through it and conclude wrongly. It is
+ * gone, and so is the import: there is now exactly one way defects enter a
+ * quote, and it is the one the server uses.
+ *
+ * This file therefore has no dependency on `defects.mjs` at all. The pricing
+ * pipeline below is correct by construction, and the only way a defect can
+ * enter it is the single seam in `defects.mjs`.
  */

@@ -149,6 +149,168 @@ function summaryValue(html: string, label: string): string | null {
 const KILO = { productId: 'akha-washing-station', weightGrams: '1000' } as const
 const BAG = { productId: 'doi-tang-kolo', weightGrams: '250' } as const
 
+const resolveProduct = (id: string) => productById(id, PRODUCTS)
+
+/** Quote a basket the way the cart page does, with the registry as it ships. */
+function shippedQuote(code: string | null = null): ReturnType<typeof applyDefects> {
+  const cart = [{ productId: BAG.productId, weightGrams: 250, quantity: 1 }]
+  return applyDefects(quote(cart, resolveProduct, code), {})
+}
+
+/**
+ * The cheapest scenario that shows each defect to a player, evaluated against
+ * whatever the registry currently ships.
+ *
+ * The invariant is one-directional on purpose: a shipped defect must show, but
+ * not every defect has to be deployed. A defect with no entry here cannot be
+ * switched on — the guard below fails on an unmapped id rather than skipping it
+ * — so shipping one we have no way to see becomes a build failure instead of a
+ * mission nobody can finish.
+ *
+ * ## Every probe here must be able to fail
+ *
+ * A probe that checks for the *absence* of a string is worth nothing if the
+ * string is misspelled — it would return "no symptom" forever and the guard
+ * below would pass on a defect nobody can see. The first version of the
+ * `session-survives-logout` probe did exactly that: it looked for
+ * "Sign in to see your orders" while the server says "Sign in to see orders".
+ * It could never fail, so it proved nothing while looking like a guard.
+ *
+ * So each probe asserts **positive evidence that the defect is present** — the
+ * account exists, the wrong password reached somebody else's order, the copied
+ * cookie still serves a page — rather than the absence of an expected error.
+ * The `every probe fails when its defect is switched off` test below is the
+ * other half: it turns each defect off in turn and requires the probe to go
+ * quiet, which is what stops a positive probe from silently passing.
+ */
+const SYMPTOMS: Record<string, () => boolean | Promise<boolean>> = {
+  'cart-total-omits-shipping': () => linesDisagree(shippedQuote()),
+
+  'vat-includes-shipping': () => {
+    const q = shippedQuote()
+    return q.vat !== roundMoney(q.goodsTotal * VAT_RATE)
+  },
+
+  'free-shipping-uses-pre-discount-subtotal': () => {
+    // Only shows when a discount pushes the goods total back under the
+    // threshold, so it needs a basket over it and a code.
+    const cart = [
+      { productId: BAG.productId, weightGrams: 250, quantity: 1 },
+      { productId: KILO.productId, weightGrams: 1000, quantity: 1 },
+    ]
+    const clean = quote(cart, resolveProduct, 'WELCOME10')
+    return applyDefects(clean, {}).shipping !== clean.shipping
+  },
+
+  'signup-accepts-invalid-email': async () => {
+    const session = createSession()
+    const response = await session.post('/signup', {
+      name: 'Tester',
+      email: 'not-an-email',
+      password: 'password123',
+    })
+    if (!redirectTo(response).startsWith('/?msg=')) return false
+    // Positive evidence: the malformed address now holds a session. Without the
+    // defect the signup is refused, no cookie is issued, and the header still
+    // says "Sign in".
+    return (await session.text('/')).includes('Signed in')
+  },
+
+  'signup-enumerates-existing-email': async () => {
+    const holder = createSession()
+    await holder.post('/signup', {
+      name: 'First',
+      email: 'taken@example.com',
+      password: 'password123',
+    })
+    const stranger = createSession()
+    const response = await stranger.post('/signup', {
+      name: 'Second',
+      email: 'taken@example.com',
+      password: 'password123',
+    })
+    // The defect names the problem in the refusal, and that is what turns the
+    // form into an oracle: the answer now depends on whether the address
+    // exists. The correct store refuses without saying the address is taken,
+    // so this string is absent there — which is why the check fails safe if
+    // the wording is ever changed.
+    return decodeURIComponent(redirectTo(response)).includes('already registered')
+  },
+
+  'login-accepts-wrong-password': async () => {
+    const owner = createSession()
+    await owner.post('/signup', {
+      name: 'Owner',
+      email: 'owner@example.com',
+      password: 'password123',
+    })
+    await owner.post('/cart/add', BAG)
+    await owner.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+
+    const attacker = createSession()
+    const response = await attacker.post('/login', {
+      email: 'owner@example.com',
+      password: 'wrong-password',
+    })
+    if (!redirectTo(response).startsWith('/?msg=')) return false
+    // Positive evidence: the wrong password reached somebody else's order.
+    // The id is not pinned to RG-0001 — probes run in sequence against one
+    // store, so the counter may have moved on.
+    return (await attacker.text('/orders')).includes('Order RG-')
+  },
+
+  'duplicate-email-overwrites-account': async () => {
+    const original = createSession()
+    await original.post('/signup', {
+      name: 'First',
+      email: 'same@example.com',
+      password: 'first-password',
+    })
+    const attacker = createSession()
+    const response = await attacker.post('/signup', {
+      name: 'Second',
+      email: 'same@example.com',
+      password: 'second-password',
+    })
+    if (!redirectTo(response).startsWith('/?msg=')) return false
+    // The takeover has to be real: the first holder's password must stop
+    // working and the second one must start, or the account was merely
+    // re-displayed.
+    const old = await original.post('/login', {
+      email: 'same@example.com',
+      password: 'first-password',
+    })
+    if (!redirectTo(old).includes('err=')) return false
+    const fresh = createSession()
+    const newer = await fresh.post('/login', {
+      email: 'same@example.com',
+      password: 'second-password',
+    })
+    return redirectTo(newer).startsWith('/?msg=')
+  },
+
+  'session-survives-logout': async () => {
+    const session = createSession()
+    await session.post('/signup', {
+      name: 'Tester',
+      email: 'tester@example.com',
+      password: 'password123',
+    })
+    await session.post('/cart/add', BAG)
+    await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+
+    const copied = session.rawCookies()
+    await session.fetch('/logout')
+    // A browser drops the cookie on logout. Someone holding a copy does not, so
+    // the old cookie must still be worth something server-side.
+    const replay = await fetch(`${base}/orders`, { headers: { cookie: copied }, redirect: 'manual' })
+    const html = await replay.text()
+    // Positive evidence: the copied cookie still serves the order. The correct
+    // store answers with an empty 303 to /login, so the order is absent.
+    return html.includes('Order RG-')
+  },
+}
+
 /** Sign in as a throwaway account and return the session. */
 async function signedInSession(email = 'tester@example.com'): Promise<ReturnType<typeof createSession>> {
   const session = createSession()
@@ -278,31 +440,58 @@ describe('defect registry coherence', () => {
     expect(pair).toEqual(vatAlone)
   })
 
-  it('every defect the registry ships enabled shows a symptom with the others on', () => {
+  it('every defect the registry ships enabled shows a symptom with the others on', async () => {
     // The invariant D-022 promises, checked against what actually ships rather
     // than against a configuration this test builds by hand — so it fails the
     // moment the registry gains a defect that another one hides.
     resetDefectOverrides()
+    reset()
     const shipped = enabledDefectIds()
     expect(shipped.length, 'nothing ships enabled, so the checks below are vacuous').toBeGreaterThan(0)
 
-    const cart = [{ productId: BAG.productId, weightGrams: 250, quantity: 1 }]
-    const resolveProduct = (id: string) => productById(id, PRODUCTS)
-    const q = applyDefects(quote(cart, resolveProduct, null), {})
-
-    const visible = new Set<string>()
-    if (linesDisagree(q)) visible.add('cart-total-omits-shipping')
-    if (q.vat !== roundMoney(q.goodsTotal * VAT_RATE)) visible.add('vat-includes-shipping')
-
     for (const id of shipped) {
-      // `free-shipping-uses-pre-discount-subtotal` needs a basket over the
-      // threshold and a promo code before it shows anything, so this basket
-      // cannot speak to it either way. Its own characterisation test covers it.
-      if (id === 'free-shipping-uses-pre-discount-subtotal') continue
+      const probe = SYMPTOMS[id]
       expect(
-        visible.has(id),
-        `${id} ships enabled but shows no symptom on /cart alongside ${shipped.join(', ')}`,
+        probe,
+        `${id} ships enabled but SYMPTOMS has no way to see it — add a probe or switch it off`,
+      ).toBeTypeOf('function')
+      // Each probe starts from an empty store. They share one server, and a
+      // leftover account from an earlier probe would make a later one look
+      // like it has no symptom when in fact the account already existed.
+      reset()
+      expect(
+        await probe!(),
+        `${id} ships enabled but shows no symptom with ${shipped.filter((o) => o !== id).join(', ') || 'nothing else'} on`,
       ).toBe(true)
+    }
+  })
+
+  it('every probe fails when its defect is switched off', async () => {
+    // The other half of the shipped-state check. A probe that cannot fail is
+    // not a guard — it is a comment that happens to return true. The first
+    // version of the `session-survives-logout` probe looked for a string the
+    // server never emits ("Sign in to see your orders" against the server's
+    // "Sign in to see orders"), so it returned "no symptom" unconditionally
+    // and the guard below passed on a defect nobody could see.
+    //
+    // So each probe is run twice: with its defect alone, where it must fire,
+    // and with everything off, where it must go quiet. A probe that fires in
+    // both states is measuring something other than the defect.
+    for (const id of Object.keys(SYMPTOMS)) {
+      const probe = SYMPTOMS[id]!
+
+      // The defect, alone.
+      withDefect(id)
+      reset()
+      const on = await probe()
+      expect(on, `${id}: the probe sees no symptom with only this defect on`).toBe(true)
+
+      // Everything off.
+      resetDefectOverrides()
+      for (const known of DEFECT_IDS) setDefectEnabled(known, false)
+      reset()
+      const off = await probe()
+      expect(off, `${id}: the probe still fires with the defect off — it cannot fail`).toBe(false)
     }
   })
 
