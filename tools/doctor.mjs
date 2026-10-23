@@ -21,12 +21,28 @@ import { browserEnv, FONTS_CONF } from './run.mjs'
 const MIN_FREE = 1.5 * 1024 ** 3
 const RECOMMENDED_FREE = 3 * 1024 ** 3
 
+/**
+ * @typedef {'pass'|'warn'|'fail'} Level
+ * @typedef {{level: Level, name: string, detail: string, remedy?: string, note?: string}} Check
+ */
+
+/** @type {Check[]} */
 const checks = []
 
+/**
+ * @param {string} name
+ * @param {string} detail
+ * @param {string} [note]
+ */
 function ok(name, detail, note) {
   checks.push({ level: note ? 'warn' : 'pass', name, detail, note })
 }
 
+/**
+ * @param {string} name
+ * @param {string} detail
+ * @param {string} [remedy]
+ */
 function fail(name, detail, remedy) {
   checks.push({ level: 'fail', name, detail, remedy })
 }
@@ -117,7 +133,10 @@ if (hasLibs) {
     })
   } catch (error) {
     failed = true
-    const output = `${error.stdout ?? ''}${error.stderr ?? ''}`.trim().split('\n')
+    const io = /** @type {{stdout?: string, stderr?: string}} */ (
+      /** @type {unknown} */ (error)
+    )
+    const output = `${io.stdout ?? ''}${io.stderr ?? ''}`.trim().split('\n')
     detail = output.at(-1) ?? 'launch failed'
   }
 

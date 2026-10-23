@@ -9,11 +9,12 @@
   "scripts": {
     "doctor": "node tools/doctor.mjs",
     "setup:browser-libs": "bash tools/setup-browser-libs.sh",
+    "demo": "node demo/server.mjs",
     "dev": "node tools/run.mjs next dev -p 3000",
     "build": "node tools/run.mjs next build",
     "start": "node tools/run.mjs next start -p 3000",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.check.json --noEmit",
     "test:unit": "vitest run",
     "test:e2e": "npm run build && playwright test",
     "check": "npm run lint && npm run typecheck && npm run test:unit",
