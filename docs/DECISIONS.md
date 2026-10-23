@@ -176,3 +176,37 @@ Nothing below is approved yet. Decisions are only marked APPROVED once the PM ha
 **Decision:** Nothing is deleted until the PM has reviewed a written explanation of each candidate and approved specific items. Reclaimable space belongs exclusively to this user (VS Code server versions, pip/npm caches) or requires `sudo` (system logs).
 
 **Rationale:** Deleting tooling directories can break the user's editor, and the space behind them is not ours to reclaim. The ~263 GB that `du` cannot account for belongs to other users and is not ours to touch under any circumstances.
+
+---
+
+## D-014 — Rootless browser libraries extracted to `~/.tooling/syslibs` (no sudo)
+
+**Status:** APPROVED (PM) · **Date:** 2026-10-23
+
+**Context:** The PM's account is not in the sudoers file, so `sudo npx playwright install-deps chromium` is impossible. Chromium could not launch: 16 shared libraries were missing (`libnss3`, `libnspr4`, `libgbm`, `libasound`, `libatk`, `libcairo`, `libpango`, …).
+
+**Decision (approved by PM):** Download the required Ubuntu `.deb` packages from the official archive (`archive.ubuntu.com`, Ubuntu 24.04 noble) with `apt-get download`, extract them with `dpkg -x` into `~/.tooling/syslibs/`, and run Chromium with `LD_LIBRARY_PATH` pointing there. Nothing is installed system-wide.
+
+**Evidence:**
+- 42 packages, **20.1 MB** downloaded; 61 MB extracted
+- `libllvm20` (29.9 MB) and `mesa-libgallium` (10.5 MB) deliberately excluded — they are GPU-acceleration libraries; headless Chromium renders with SwiftShader (software) and does not need them
+- `ldd` on Chromium now reports **zero missing libraries**
+- Playwright launched Chromium, loaded `https://example.com` (HTTP 200, title "Example Domain"), and wrote a valid 4098-byte PNG screenshot
+
+**Consequences:**
+- Nothing is modified outside `~/.tooling/`. Deleting that one directory fully reverts the change.
+- No other program on the machine is affected — the libraries are only visible to processes that opt in via `LD_LIBRARY_PATH`.
+- The extracted libs are tied to Ubuntu 24.04. An OS upgrade could invalidate them; `npm run doctor` must detect and report this rather than fail obscurely.
+- Playwright must be launched with `LD_LIBRARY_PATH` set. This belongs in the `npm run doctor` preflight and in the run scripts.
+
+**Security note:** the Chromium sandbox is **not** disabled — it launches with the default sandbox intact.
+
+---
+
+## D-015 — `LD_LIBRARY_PATH` shim required by the browser runner
+
+**Status:** PROPOSED · **Date:** 2026-10-23
+
+**Decision:** All Playwright invocations (dev server, production runs, Playwright Test e2e) will set `LD_LIBRARY_PATH` to the extracted prefix via the npm scripts, so the requirement is invisible to developers rather than a per-command footgun.
+
+**Open question for PM:** the prefix lives outside the repository (`~/.tooling/`) on purpose — it is a machine-level workaround, not project code. A setup script will regenerate it on a fresh machine.

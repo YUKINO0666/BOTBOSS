@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
 **Last updated:** 2026-10-23
-**Current milestone:** M0 started — partially complete, still blocked
-**Overall status:** 🔴 Blocked on environment (2 blockers: browser needs `sudo`, disk needs cleanup approval)
+**Current milestone:** M0 — environment unblocked, ready to scaffold
+**Overall status:** 🟢 Both blockers resolved — disk 2.2 GB free, Chromium launches
 
 ---
 
@@ -10,7 +10,7 @@
 
 | Milestone | Days | Status | Gate |
 | --- | --- | --- | --- |
-| M0 — Unblock & foundation | 1–3 | 🟡 In progress — T1 done, blocked on T2/T3 | `npm run verify` green + `npm run doctor` browser OK |
+| M0 — Unblock & foundation | 1–3 | 🟡 Environment unblocked; scaffold not yet started | `npm run verify` green + `npm run doctor` browser OK |
 | M1 — Demo world & missions | 4–7 | ⬜ Not started | A user can open a mission and manually reproduce a known defect |
 | M2 — Browser runner | 8–12 | ⬜ Not started | Runner completes a predefined mission and records evidence |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
@@ -36,6 +36,9 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-23 | **M0-T1 (cont.): initial commit `c15d2a0`** | ✅ 6 files committed; working tree clean; secret file absent from the commit |
 | 2026-10-23 | **Git identity set (repo-local)** | `user.name=YUKINO0666`, `user.email=yukikung100@gmail.com` — set with `git config` (local scope, not global) |
 | 2026-10-23 | **B1 partial: cache purge** (PM-approved) | ✅ `pip3 cache purge` (585.5 MB, 228 files) + `npm cache clean --force` → free space **497 MB → 1.2 GB** |
+| 2026-10-23 | **B1 complete: PM removed 2 unused VS Code Server versions** | ✅ Free space **1.2 GB → 2.2 GB**; both target directories confirmed absent; both VS Code processes still running |
+| 2026-10-23 | **B2 resolved: rootless library extraction** (PM-approved, D-014) | ✅ 42 `.deb` (20.1 MB) from `archive.ubuntu.com` → `dpkg -x` into `~/.tooling/syslibs/`; `ldd` reports **0 missing libraries** |
+| 2026-10-23 | **Browser smoke test** (`~/.tooling/browser_smoke_test.py`) | ✅ Chromium launched via Playwright; `https://example.com` → HTTP 200, title "Example Domain"; 4098-byte PNG written and **visually inspected — renders correctly** |
 
 **No application code has been written yet.** No tests have been run yet, because there is no code and the environment cannot run a browser yet.
 
@@ -43,24 +46,24 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 
 ## Open blockers
 
-### B1 — Disk space 🟡 partially resolved
-`/` free space went **602 MB → 497 MB → 1.2 GB** during the session. A further **951 MB** is available if the PM removes two unused VS Code Server versions — the sandbox blocks the assistant from running recursive deletes, so this step must be run by the PM (exact commands provided).
+### B1 — Disk space ✅ RESOLVED
+Free space: **602 MB → 497 MB → 1.2 GB → 2.2 GB**.
+- `pip3 cache purge` (585.5 MB) + `npm cache clean --force` → +713 MB
+- PM removed 2 unused VS Code Server versions (`Stable-4fe60c8b…`, `Stable-560a9dba…`) → +951 MB; both verified absent afterwards and **VS Code continued running normally**
+- Rootless library extraction added 81 MB (20 MB of `.deb` + 61 MB extracted)
+- Target was ≥ 3 GB; **2.2 GB is workable but not generous** — monitor before large installs
 
-**Target ≥ 3 GB** before `npm install`. Current: 1.2 GB.
+### B2 — Chromium launch ✅ RESOLVED (rootless, no sudo)
+The PM is not in the sudoers file, so `install-deps` is impossible. PM approved downloading the Ubuntu `.deb` packages and extracting them locally (D-014).
 
-**Owner:** PM · **Needed by:** before M0-T5 (scaffold/install)
+- 42 packages, 20.1 MB downloaded from `archive.ubuntu.com`; extracted with `dpkg -x` to `~/.tooling/syslibs/`
+- `ldd` on Chromium → **0 missing libraries**
+- Playwright launched Chromium, loaded `https://example.com` (HTTP 200, "Example Domain"), captured a valid 4098-byte PNG — **inspected and confirmed rendering is correct**
+- Chromium sandbox **not** disabled
+- ⚠️ All Playwright invocations must set `LD_LIBRARY_PATH=~/.tooling/syslibs/usr/lib/x86_64-linux-gnu` (D-015)
 
-### B2 — Chromium cannot launch 🔴
-`~/.cache/ms-playwright/chromium-1248` exists (good — no download needed) but is missing **16 shared libraries** (`libnss3`, `libnspr4`, `libatk-1.0`, `libgbm`, `libasound`, …). No passwordless sudo on this account.
-
-**Agreed fix (PM):** PM runs `sudo npx playwright install-deps chromium`. Rootless fallback was declined.
-
-**Owner:** PM · **Needed by:** before M0-T4 (browser revision check) and M0-T5
-
-### B3 — Live credential in `.claude/settings.json` 🟠
-A plaintext API token sits in the project directory. It is **excluded from git** via `.gitignore` (verified), and the file itself is left untouched per PM instruction. **Token rotation remains outstanding.**
-
-**Owner:** PM · **Needed by:** before the project is shared or deployed
+### B3 — Live credential in `.claude/settings.json` 🟠 OPEN
+Excluded from git via `.gitignore` (verified in commit `c15d2a0`); file left untouched per PM instruction. **Token rotation still outstanding.**
 
 ---
 
@@ -99,14 +102,15 @@ A plaintext API token sits in the project directory. It is **excluded from git**
 
 ## Next step
 
-Waiting on two PM actions before the scaffold can proceed:
+Both environment blockers are cleared. The next task is **M0-T4** — verify that npm `playwright@1.64.1` expects browser revision `1248` (the one already cached), so nothing is re-downloaded:
 
-1. **B2** — run `sudo npx playwright install-deps chromium`
-2. **B1** — approve specific disk-cleanup items (full explanation provided; nothing deleted yet)
+```
+npx playwright install --dry-run chromium
+```
 
-Also pending: `git config user.name` / `user.email` so the initial commit can be made.
+Then **M0-T5** (scaffold Next.js + TypeScript + Tailwind + Vitest + Playwright Test) and **M0-T6** (`npm run doctor`, which must bake in the `LD_LIBRARY_PATH` shim from D-015).
 
-Once B1 and B2 clear, the next task is **M0-T4** (`npx playwright install --dry-run chromium` — confirms the cached browser revision matches `playwright@1.64.1` so nothing is re-downloaded), then **M0-T5** (scaffold).
+Still outstanding: PM token rotation for `.claude/settings.json` (B3).
 
 ---
 
