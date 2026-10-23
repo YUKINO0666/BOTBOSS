@@ -35,7 +35,8 @@ test.describe('landing page', () => {
 
     await expect(page).toHaveURL(/\/missions$/)
     await expect(page.getByTestId('missions')).toBeVisible()
-    await expect(page.getByTestId('empty-state')).toBeVisible()
+    await expect(page.getByTestId('mission-list')).toBeVisible()
+    await expect(page.getByTestId('mission-card-m1-price-check')).toBeVisible()
   })
 
   test('Test My Website leads to the authorization gate', async ({ page }) => {

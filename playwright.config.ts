@@ -23,6 +23,14 @@ process.env.LD_LIBRARY_PATH = process.env.LD_LIBRARY_PATH
   : libDir
 process.env.FONTCONFIG_FILE ??= fontsConf
 
+/**
+ * Tests run on their own port so they never collide with a dev server on 3000,
+ * and so a stale server left behind by an earlier run can never serve the
+ * suite. Override with PLAYWRIGHT_PORT if 3010 is taken.
+ */
+const TEST_PORT = Number(process.env.PLAYWRIGHT_PORT ?? 3010)
+const BASE_URL = `http://127.0.0.1:${TEST_PORT}`
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -31,7 +39,7 @@ export default defineConfig({
   workers: 1,
   reporter: process.env.CI ? 'github' : [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'http://127.0.0.1:3000',
+    baseURL: BASE_URL,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
@@ -45,9 +53,15 @@ export default defineConfig({
     // Tests run against the production build, not `next dev`. The dev server
     // opens an HMR WebSocket that logs a console error on every page load,
     // and dev-mode rendering is not what users will actually run.
-    command: 'node tools/run.mjs next start -p 3000',
-    url: 'http://127.0.0.1:3000',
-    reuseExistingServer: !process.env.CI,
+    command: `node tools/run.mjs node_modules/.bin/next start -p ${TEST_PORT}`,
+    url: BASE_URL,
+    // Deliberately NOT the usual `!process.env.CI`. Reusing whatever already
+    // listens on the port means a stale server from an earlier build can serve
+    // the tests, which produces failures that look like product bugs — or worse,
+    // passes against code that is not the code under review. Default to a fresh
+    // server so a stale one fails loudly instead. Opt in explicitly with
+    // PLAYWRIGHT_REUSE_SERVER=1 when iterating against a server you started.
+    reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === '1',
     timeout: 180_000,
   },
 })
