@@ -1,8 +1,17 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Suspense, type ReactElement } from 'react'
 
-import { findMission, MISSIONS } from '@/domain/missions/catalog'
+import { findMission, MISSIONS, isLiveMission } from '@/domain/missions/catalog'
+import type { Mission } from '@/domain/missions/mission'
 import { DEMO_ORIGIN } from '@/domain/targets/allowlist'
+import {
+  PROBE_TIMEOUT_MS,
+  classifyProbeFailure,
+  webWorldState,
+  type DemoProbe,
+} from '@/domain/missions/web-world'
+import { RefreshButton } from './RefreshButton'
 
 /**
  * The arena shell (spec §5 main layout).
@@ -11,6 +20,10 @@ import { DEMO_ORIGIN } from '@/domain/targets/allowlist'
  * the command area are rendered as explicit "not yet" states rather than as
  * fake activity — an arena that animates a progress bar it cannot honour is
  * worse than one that admits what it cannot do yet.
+ *
+ * The Web World is the one region that does I/O, so it is a separate async
+ * component behind a Suspense boundary: the header, squad, evidence and command
+ * regions render immediately, and only the frame waits on the probe.
  */
 
 const SQUAD = [
@@ -21,20 +34,71 @@ const SQUAD = [
 ]
 
 /**
- * Is the demo store actually up?
+ * Is the demo store actually up, and if not, why not?
  *
- * Without this the Web World renders as a blank white box whenever the demo is
- * not running, which reads as a broken application rather than a missing
- * dependency. A short timeout keeps the page responsive when nothing is
- * listening — the connection is refused immediately either way.
+ * The distinction matters: a refused connection means "you have not started
+ * it", a timeout means "it is up but not answering", and a 500 means "it is up
+ * and broken". All three are reported as-is rather than collapsed into one
+ * vague error.
+ *
+ * Runs on the server. The demo store sends no CORS headers, so probing from
+ * the browser would report unreachable even when the store is healthy.
  */
-async function demoIsReachable(): Promise<boolean> {
+async function probeDemo(): Promise<DemoProbe> {
   try {
-    const response = await fetch(DEMO_ORIGIN, { signal: AbortSignal.timeout(1500) })
+    const response = await fetch(DEMO_ORIGIN, { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) })
     return response.ok
-  } catch {
-    return false
+      ? { up: true, status: response.status }
+      : { up: false, reason: 'bad-status', status: response.status }
+  } catch (error) {
+    return { up: false, reason: classifyProbeFailure(error) }
   }
+}
+
+/** Suspense fallback: the frame is being checked, and nothing is known yet. */
+function WebWorldPending() {
+  return (
+    <div
+      className="flex h-[28rem] flex-col items-center justify-center gap-3 bg-slate-900/40 p-8 text-center"
+      data-testid="web-world-pending"
+    >
+      <p className="text-sm font-semibold text-slate-300">Checking the demo store…</p>
+      <p className="max-w-sm text-xs text-slate-500">
+        Waiting for {DEMO_ORIGIN} to answer. No frame is drawn until it does — an empty box here
+        would be indistinguishable from a store that rendered nothing.
+      </p>
+      <p className="text-xs text-slate-600" lang="th">
+        กำลังตรวจว่าเว็บตัวอย่างตอบสนองหรือไม่ — ยังไม่ทราบผล จึงไม่แสดงอะไรที่ยังไม่เกิดขึ้นจริง
+      </p>
+    </div>
+  )
+}
+
+async function WebWorld({ mission }: { mission: Mission }): Promise<ReactElement> {
+  const state = webWorldState(await probeDemo(), DEMO_ORIGIN, mission.targetPath)
+
+  if (state.kind === 'frame') {
+    return <iframe title="Demo store under test" src={state.src} className="h-[28rem] w-full bg-white" data-testid="web-world-frame" />
+  }
+
+  return (
+    <div
+      className="flex h-[28rem] flex-col items-center justify-center gap-3 bg-slate-900/60 p-8 text-center"
+      data-testid="web-world-offline"
+      data-reason={state.reason}
+    >
+      <p className="text-sm font-semibold text-arena-warn">{state.headlineEn}</p>
+      <p className="max-w-sm text-xs text-slate-400">
+        {state.detailEn} The Web World cannot load because nothing usable is listening at{' '}
+        <code className="text-arena-accent">{DEMO_ORIGIN}</code>. This is a missing dependency, not
+        a defect in the site under test — nothing here is simulated.
+      </p>
+      <p className="text-xs text-slate-500" lang="th">
+        {state.hintTh}
+      </p>
+      <RefreshButton />
+    </div>
+  )
 }
 
 export default async function ArenaPage({ params }: { params: Promise<{ missionId: string }> }) {
@@ -43,7 +107,7 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
 
   if (!mission) notFound()
 
-  const demoUp = await demoIsReachable()
+  const deployed = isLiveMission(mission.id)
 
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 p-6" data-testid="arena">
@@ -95,6 +159,32 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
         </div>
       </header>
 
+      {!deployed ? (
+        <section
+          className="rounded-lg border border-arena-warn/50 bg-arena-warn/5 p-4"
+          data-testid="mission-not-deployed"
+          role="status"
+        >
+          <p className="text-sm font-semibold text-arena-warn">
+            Environment not deployed — this mission cannot produce a finding
+          </p>
+          <p className="mt-2 text-sm text-slate-300">
+            The demo store is running with this mission&rsquo;s defects switched off, so it is
+            behaving correctly. Everything you can see here is correct behaviour.{' '}
+            <strong className="text-slate-100">Finding nothing is not a result</strong> — it only
+            says the environment is not ready, and it must not be written up as a negative finding.
+          </p>
+          <p className="mt-2 text-sm text-slate-500" lang="th">
+            เว็บตัวอย่างกำลังรันด้วยบั๊กของภารกิจนี้ในสถานะปิด จึงทำงานถูกต้องทั้งหมด — การไม่พบบั๊กไม่ใช่ผลการทดสอบ
+            แต่เป็นเพียงสัญญาณว่าสภาพแวดล้อมยังไม่พร้อม และห้ามนำไปสรุปว่าเว็บนี้ไม่มีบั๊ก
+          </p>
+          <p className="mt-2 text-xs text-slate-600">
+            The missions list marks which environments are ready. No hint is given here: a hint
+            would describe a bug this environment has not been given.
+          </p>
+        </section>
+      ) : null}
+
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         {/* B. Web World ---------------------------------------------------- */}
         <section className="arena-panel overflow-hidden" data-testid="web-world">
@@ -104,40 +194,12 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
               demo store · <code>{mission.targetPath}</code>
             </span>
           </div>
-          {demoUp ? (
-            <iframe
-              title="Demo store under test"
-              src={`${DEMO_ORIGIN}${mission.targetPath}`}
-              className="h-[28rem] w-full bg-white"
-              data-testid="web-world-frame"
-            />
-          ) : (
-            <div
-              className="flex h-[28rem] flex-col items-center justify-center gap-3 bg-slate-900/60 p-8 text-center"
-              data-testid="web-world-offline"
-            >
-              <p className="text-sm font-semibold text-arena-warn">Demo store is not running</p>
-              <p className="max-w-sm text-xs text-slate-400">
-                The Web World cannot load because nothing is listening at{' '}
-                <code className="text-arena-accent">{DEMO_ORIGIN}</code>. This is a missing
-                dependency, not a defect in the site under test — nothing here is simulated.
-              </p>
-              <p className="text-xs text-slate-500" lang="th">
-                เว็บตัวอย่างยังไม่ได้รัน จึงไม่มีอะไรให้แสดง — เราไม่แสดงเนื้อหาปลอม ๆ แทน
-              </p>
-            </div>
-          )}
+          <Suspense fallback={<WebWorldPending />}>
+            <WebWorld mission={mission} />
+          </Suspense>
           <p className="border-t border-arena-border px-4 py-2 text-xs text-slate-500">
-            {demoUp ? (
-              <>
-                Start it with <code>npm run demo</code>. The frame is a preview only; the runner
-                drives its own browser context.
-              </>
-            ) : (
-              <>
-                Start the demo store with <code>npm run demo</code>, then reload this page.
-              </>
-            )}
+            Start it with <code>npm run demo</code>. The frame is a preview only; the runner drives
+            its own browser context.
           </p>
         </section>
 
@@ -212,7 +274,9 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
           ← All missions ({MISSIONS.length})
         </Link>
         <p className="text-xs text-slate-600">
-          Manual reproduction is the Milestone&nbsp;1 gate. Use the frame above.
+          {deployed
+            ? 'Manual reproduction is the Milestone 1 gate. Use the frame above — anything you see here is the real store, defects included.'
+            : 'This environment is not ready. Use the missions list to find one that is.'}
         </p>
       </footer>
     </main>

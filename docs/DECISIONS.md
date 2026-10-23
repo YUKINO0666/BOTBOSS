@@ -363,3 +363,147 @@ test would either miss real leaks or reject honest criteria. This is enforced by
 `demo/defects.md` exists so a reviewer can check a mission against what it is hiding.
 
 **Related:** D-017 (what the catalogue may contain).
+
+---
+
+## D-019 — M1 ships no "completed" state, because completion cannot yet be stored
+
+**Status:** APPROVED · **Date:** 2026-10-23 · **Approved by:** PM
+
+**Context:** `IMPLEMENTATION_PLAN.md` §5 lists M1-T7 as "Loading / empty / error / completed
+states". Three of the four are implementable in M1. The fourth is not, and the reason is
+structural rather than a matter of effort.
+
+"Completed" has to mean *this mission was finished and the result was kept*. M1 has nowhere to
+keep a result: `src/db/` does not exist until Milestone 5, and the runner that would produce one
+arrives in Milestone 2. The only way to render a completed state today would be to mark missions
+done in component state and draw a ✓ that survives until refresh.
+
+That checkmark would be a claim with nothing behind it — the same failure the rest of this
+project is built to avoid. A player who closed the tab and returned would see their mission
+un-finished, and the product would have told them something untrue in between. The PM was offered
+a session-scoped placeholder as the alternative and chose to defer instead.
+
+**Decision:** M1-T7 delivers **loading, empty and error**. The completed state is deferred to
+Milestone 2 (which produces results) and Milestone 5 (which persists them).
+
+`src/domain/runs/run-status.ts` already models the terminal states, so nothing needs designing
+later — the states become renderable when there is a store to read them from. The M1 arena
+already shows `Not started` in its run-status field, which is the honest pre-completion value.
+
+**Consequence:** M1's e2e suite asserts three of the four states in `e2e/states.spec.ts`, and the
+fourth is documented there as absent on purpose so a later reader does not "fix" it by faking
+one.
+
+**Related:** D-018 (what a mission may tell the player).
+
+---
+
+## D-020 — `src/middleware.ts` owns the 404 for an unknown mission id
+
+**Status:** APPROVED · **Date:** 2026-10-23 · **Approved by:** PM
+
+**Context:** M1-T7 added `loading.tsx` to `src/app/arena/[missionId]/`. That makes the segment
+stream: Next flushes a shell and commits HTTP 200 as soon as navigation starts.
+
+The arena page calls `notFound()` for an unknown mission id. Once the status is on the wire,
+`notFound()` can only swap the content client-side — the response stays **200**.
+
+Measured, not assumed: with `loading.tsx` present, `e2e/arena.spec.ts` "an unknown mission id is
+a 404" returned 200. Removing `loading.tsx` is what restores 404 — and the loading state is
+wanted.
+
+The existing test was correct and predates streaming. Weakening it to accept 200 was rejected:
+a 404 that reports 200 is worse than no 404, because a broken link in a report, a stale
+bookmark, and a monitor checking for dead references would all be told the page exists.
+
+**Decision:** Add `src/middleware.ts`, matching `/arena/:missionId`. An unknown id is rewritten
+to `src/app/not-found.tsx` with `status: 404`. Middleware runs before rendering, so this is the
+one place the status can still be chosen honestly.
+
+The page keeps its own `notFound()`. That is not redundancy: client-side navigation never reaches
+middleware, and only the page can catch that case.
+
+**Scope control:** the matcher is one path pattern and the handler is an id lookup. It validates
+no target, resolves no DNS, reads no secret, and touches nothing but the mission catalogue.
+
+**Related:** M1-T7 in `IMPLEMENTATION_PLAN.md` §5.
+
+---
+
+## D-021 — The mission list is filtered on the server, so `defectIds` never reaches the client
+
+**Status:** APPROVED · **Date:** 2026-10-23 · **Approved by:** PM, as part of D-020
+
+**Context:** M1-T7 needed a reachable empty state on the mission list, which meant adding
+filtering. The obvious implementation is a client component holding `MISSIONS` and slicing it in
+the browser.
+
+That would have leaked the answer key. `defectIds` names the seeded defects a mission is built
+around (D-018), and any client component receiving a whole `Mission` has it serialised into the
+RSC payload — readable in devtools even though nothing renders it.
+
+**Decision:** Filtering happens on the server. `MissionFilters` receives only the two current
+filter values and rewrites the URL; `filterMissions` runs in the domain layer against the
+catalogue and the page renders the result. `defectIds` stays on the server side of the wire.
+
+Enforced in three places, so removing any one of them does not reopen the leak:
+
+| Guard | Where |
+| --- | --- |
+| No client component may import the catalogue, mention `defectIds`, or type props as `Mission` | `tests/unit/demo-defects.test.ts` |
+| Searching a defect id returns nothing | `tests/unit/missions.test.ts`, `e2e/states.spec.ts` |
+| No defect id appears in the served HTML of `/missions` or `/arena/*` | `e2e/states.spec.ts` |
+
+The first guard strips comments before matching. These files explain *why* the answer key must
+stay server-side, and a grep that fires on its own rationale is a guard nobody keeps — it fired
+on its own rationale on the first run.
+
+**Related:** D-017 (what the catalogue may contain), D-018 (what a mission may tell the player).
+
+---
+
+## D-022 — Defects are deployed one at a time, because they mask each other
+
+**Status:** APPROVED · **Date:** 2026-10-23 · **Approved by:** PM ("เอาเลย", on the gate walkthrough)
+
+**Context:** M1's gate is *a user can open a mission and manually reproduce a known defect*. The
+obvious way to reach it is to switch on `m1-price-check`'s three defects together. Measured rather
+than assumed, that does not work:
+
+| Enabled | Shipping | VAT | Total | Total equals its own lines? |
+| --- | --- | --- | --- | --- |
+| nothing (correct) | ฿50 | ฿29.40 | ฿499.40 | yes |
+| `cart-total-omits-shipping` | ฿50 | ฿29.40 | **฿449.40** | **no — short by ฿50** |
+| `vat-includes-shipping` | ฿50 | ฿32.90 | ฿502.90 | yes |
+| both | ฿50 | ฿32.90 | ฿502.90 | yes |
+
+`vat-includes-shipping` recomputes the total from goods + shipping + VAT a moment after
+`cart-total-omits-shipping` drops the shipping, in the same seam. Enable both and the first defect
+repairs itself and becomes unobservable.
+
+**Decision:** Deploy exactly one defect — `cart-total-omits-shipping` — and require that any defect
+added to a live mission be shown to still be observable with everything else on. That check is a
+test (`ships only defects that stay observable once the others are on`), not a review note.
+
+`LIVE_MISSION_IDS` in `src/domain/missions/catalog.ts` records what is deployed. Two invariants
+are enforced, both one-directional:
+
+- no enabled defect lacks a deployed mission that covers it — a bug in a store with no way to
+  find it also makes every unrelated observation ambiguous;
+- every deployed mission has at least one enabled defect — a mission with nothing on is completed
+  by finding nothing, which reads exactly like a real negative result.
+
+Equality of the two sets is deliberately **not** asserted: `defectIds` says what a mission is
+*designed* to surface, which is more than what is switched on today.
+
+**Consequence for the rest of the catalogue.** `m1-price-check` names three defects and ships one.
+A player satisfying the mission by finding the shipped one has still found a real defect. The
+other two stay available and get deployed one at a time, each with the visibility check run first.
+
+**Undeployable missions are labelled, not hidden.** `/missions` marks every mission's environment
+ready or not, and an undeployed arena says plainly that finding nothing is not a result. Silently
+serving a correct store under a mission that promises defects is the exact failure the product
+exists to avoid.
+
+**Related:** D-017 (what the catalogue may contain), D-018, D-021.

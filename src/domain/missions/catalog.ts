@@ -150,3 +150,49 @@ export const MISSIONS: readonly Mission[] = MissionSchema.array().parse([
 export function findMission(id: string): Mission | undefined {
   return MISSIONS.find((m) => m.id === id)
 }
+
+/**
+ * Missions whose environment is deployed — their defects are switched on.
+ *
+ * ## Why this is a list and not a flag on each mission
+ *
+ * A mission can exist in the catalogue before the demo store is configured to
+ * break in the way it is designed to break. That is the normal state of affairs
+ * while building: the mission is written, the defect is written, and the two are
+ * wired together last.
+ *
+ * The danger is a player opening a mission whose defects are all disabled. The
+ * store then behaves correctly, the player finds nothing, and the honest-looking
+ * conclusion is "this mission has no defects". That is a false negative caused by
+ * our deployment state, and it is indistinguishable from the real thing — which is
+ * exactly why the arena has to say so on screen rather than quietly leaving the
+ * player to guess.
+ *
+ * ## Why only one mission is live so far
+ *
+ * Measured, not assumed: `cart-total-omits-shipping` drops the shipping from the
+ * total, but `vat-includes-shipping` recomputes the total correctly a moment
+ * later in the same seam. Enable both and the first defect repairs itself and
+ * becomes unobservable — a mission shipping a bug nobody can see fails the
+ * Milestone 1 gate by construction.
+ *
+ * So the first live mission ships exactly one defect, and the next ones are
+ * enabled one at a time with a measurement that they are still visible.
+ */
+export const LIVE_MISSION_IDS = ['m1-price-check'] as const
+
+export type LiveMissionId = (typeof LIVE_MISSION_IDS)[number]
+
+/** Is this mission's environment deployed? */
+export function isLiveMission(id: string): boolean {
+  return (LIVE_MISSION_IDS as readonly string[]).includes(id)
+}
+
+/**
+ * Defect ids belonging to live missions — the set `demo/defects.mjs` is expected
+ * to have switched on. Cross-checked against the registry by a test so the two
+ * cannot drift in either direction.
+ */
+export function liveDefectIds(): string[] {
+  return MISSIONS.filter((m) => isLiveMission(m.id)).flatMap((m) => m.defectIds)
+}

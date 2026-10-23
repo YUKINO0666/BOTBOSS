@@ -16,7 +16,12 @@
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { DEFECTS, DEFECT_IDS } from '../demo/defects.mjs'
+import {
+  DEFECTS,
+  DEFECT_IDS,
+  enabledDefectIds,
+  isDefectEnabled,
+} from '../demo/defects.mjs'
 
 const OUTPUT = fileURLToPath(new URL('../demo/defects.md', import.meta.url))
 
@@ -78,8 +83,20 @@ export function renderDefectsDoc() {
   lines.push('**This file is not served to the arena and the runner never reads it.** It lives')
   lines.push('in `demo/`, which is outside `src/`, and nothing in `src/` imports it.')
   lines.push('')
-  lines.push(`**All ${DEFECT_IDS.length} defects ship disabled.** \`npm run demo\` runs correct code`)
-  lines.push('until a mission deliberately enables one.')
+  // Computed, never written by hand: this line was once hardcoded as "all
+  // defects ship disabled", which silently became a lie the first time a
+  // mission went live — and a generated answer key that lies is worse than one
+  // that is out of date, because it is regenerated on demand and looks current.
+  const shippedOn = enabledDefectIds()
+  lines.push(
+    shippedOn.length === 0
+      ? '**No defect is enabled.** `npm run demo` runs a correct store.'
+      : `**${shippedOn.length} of ${DEFECT_IDS.length} defects ship enabled:** ` +
+        shippedOn.map((id) => `\`${id}\``).join(', ') +
+        '. Everything else runs correct, so a mission whose environment is not ' +
+        'deployed shows a store that behaves correctly rather than one that breaks in a ' +
+        'designed way.',
+  )
   lines.push('')
   lines.push('| | Count |')
   lines.push('| --- | --- |')
@@ -107,15 +124,15 @@ export function renderDefectsDoc() {
   lines.push('')
   lines.push('## Index')
   lines.push('')
-  lines.push('| Id | Area | Difficulty | Surfaced by |')
-  lines.push('| --- | --- | --- | --- |')
+  lines.push('| Id | Area | Difficulty | Enabled | Surfaced by |')
+  lines.push('| --- | --- | --- | --- | --- |')
   for (const [area, ids] of BY_AREA) {
     for (const id of ids) {
       const defect = defectById(id)
       lines.push(
-        `| \`${id}\` | ${cell(area)} | ${defect.difficulty} | ${defect.missions
-          .map((m) => `\`${m}\``)
-          .join(', ')} |`,
+        `| \`${id}\` | ${cell(area)} | ${defect.difficulty} | ${
+          isDefectEnabled(id) ? '**yes**' : 'no'
+        } | ${defect.missions.map((m) => `\`${m}\``).join(', ')} |`,
       )
     }
   }

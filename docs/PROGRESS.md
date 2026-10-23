@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
 **Last updated:** 2026-10-23
-**Current milestone:** M0 — ✅ complete
-**Overall status:** 🟢 M0 gate passed — `npm run verify` fully green. 🔴 Disk at **908 MB**, below the 1.5 GB threshold; PM is reclaiming 2.6 GB from unused VS Code Server versions (B4).
+**Current milestone:** M1 — 🟡 gate met, pending PM sign-off
+**Overall status:** 🟡 M0 closed; M1's gate — manual reproduction of a known defect — is now demonstrated. 🔴 Disk at **908 MB**, below the 1.5 GB threshold (B4). 🟠 B3 token rotation still outstanding.
 
 ---
 
@@ -11,7 +11,7 @@
 | Milestone | Days | Status | Gate |
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
-| M1 — Demo world & missions | 4–7 | 🟡 **In progress** | A user can open a mission and manually reproduce a known defect |
+| M1 — Demo world & missions | 4–7 | 🟡 **Gate met, pending PM sign-off** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot |
 | M2 — Browser runner | 8–12 | ⬜ Not started | Runner completes a predefined mission and records evidence |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
@@ -46,6 +46,9 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-23 | **M0-T8: Domain layer + tests** | ✅ `run-status.ts` (10 states, transition guard), `result-classification.ts` (5 classifications per spec §6.5); **11 unit tests pass** |
 | 2026-10-23 | **M0-T7: UI shell** | ✅ Landing page + `/missions` + `/target` honest empty/blocked states; visually inspected — [screenshot](screenshots/m0-landing.png) |
 | 2026-10-23 | **M0-T9: `docs/DEVELOPMENT.md`** | ✅ Setup, commands, architecture boundaries, offline notes, 6 troubleshooting cases |
+| 2026-10-23 | **M1-T1–T6: demo store, missions, arena shell** | ✅ Committed as `8b7f1dc`, `98f9b55`, `4938ab2`, `b0d019e`. 14 defects + 5 missions + arena shell, 64 unit / 15 e2e green |
+| 2026-10-23 | **M1-T7: loading / empty / error states** | ✅ 87 unit + 25 e2e green. Two real failures found and fixed — see the verification log below |
+| 2026-10-23 | **M1 gate: first mission deployed** | ✅ `cart-total-omits-shipping` enabled; reproduced by hand over HTTP and photographed — `screenshots/m1-price-check-reproduced.png`. 90 unit + 28 e2e green |
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
 now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
@@ -135,6 +138,160 @@ to triage), `koratHack/` and `~/dsi122lab/*` (the PM's other projects).
 
 *Every command run against this project, with its real output. "Not yet run" entries are deliberate — nothing here is claimed as passing.*
 
+### M1 gate — first mission deployed, defect reproduced by hand 2026-10-23
+
+The gate is *a user can open a mission and manually reproduce a known defect*. This is that, run
+for real rather than inferred from a passing test.
+
+`cart-total-omits-shipping` is enabled in the registry; `m1-price-check` is the deployed mission.
+
+```
+> DEMO_PORT=3198 node demo/server.mjs &
+> curl -X POST http://127.0.0.1:3198/__test__/reset        → 200
+> curl -d "productId=doi-tang-kolo&weightGrams=250" \
+        http://127.0.0.1:3198/cart/add                    → 303
+> curl http://127.0.0.1:3198/cart
+
+  Subtotal — ยอดรวมสินค้า                ฿420
+  Discount — ส่วนลด                     ฿0
+  Shipping — ค่าจัดส่ง                   ฿50
+  VAT 7%   — ภาษีมูลค่าเพิ่ม            ฿29.40
+  Total    — ยอดชำระ                   ฿449.40   ← 420 + 0 + 50 + 29.40 = 499.40
+```
+
+Then driven through a real browser the way a person would — open the shop, submit the add-to-cart
+form, land on `/cart` — and photographed:
+[`screenshots/m1-price-check-reproduced.png`](screenshots/m1-price-check-reproduced.png).
+**The screenshot was opened and inspected**: glyphs render at full height (the font trap of
+D-016 is not biting), and the five summary rows are legible. The total contradicts the four rows
+above it by exactly ฿50 — the shipping the page itself prints.
+
+#### Why only one defect went live
+
+Turning on all three of `m1-price-check`'s defects at once was measured first, and it fails the
+gate by construction:
+
+| Enabled | Shipping | VAT | Total | Total = sum of its own lines? |
+| --- | --- | --- | --- | --- |
+| nothing (correct) | ฿50 | ฿29.40 | ฿499.40 | yes |
+| `cart-total-omits-shipping` | ฿50 | ฿29.40 | **฿449.40** | **no — short ฿50** |
+| `vat-includes-shipping` | ฿50 | ฿32.90 | ฿502.90 | yes |
+| both | ฿50 | ฿32.90 | ฿502.90 | yes |
+
+`vat-includes-shipping` recomputes the total from goods + shipping + VAT in the same seam, which
+silently repairs the first defect. A mission carrying an unobservable bug is not a hard mission —
+it is a broken one. See D-022.
+
+#### A test-isolation trap, found and closed
+
+Enabling a defect in the registry broke three unrelated characterisation tests before it was
+caught: `quantity-zero-keeps-line` expected a total of ฿50 and got ฿0, because
+`cart-total-omits-shipping` was silently rewriting the totals of a test about a different defect.
+
+`withDefect()` had been enabling the named defect and leaving everything else alone. It now forces
+all fourteen off first. The same fix went into `demo-store.test.ts`, which now disables everything
+in `beforeEach` so the correct baseline stays correct — with a test that asserts the registry
+genuinely ships something on, so the guard cannot pass by having nothing to do.
+
+#### Commands run after the change
+
+```
+> npm run docs:defects   → Wrote demo/defects.md (14 defects)
+> npm run check
+  eslint .           → 0 errors, 0 warnings
+  tsc --noEmit       → clean
+  vitest run         → Test Files 7 passed (7), Tests 90 passed (90)   ← was 87
+> npx playwright test → 28 passed (9.7s)                                ← was 25
+```
+
+`demo/defects.md` had hardcoded the sentence "All 14 defects ship disabled", which became false
+the moment a mission went live. The generator now computes that line from the registry and adds an
+**Enabled** column — a generated answer key that lies is worse than one that is out of date,
+because it is regenerated on demand and looks current.
+
+#### Known hazard for the next session
+
+Two `node demo/server.mjs` processes were already listening on 3101 (started 19:23 and 19:29),
+both holding the pre-change registry. A stale server serves the **correct** store while the UI says
+the mission is deployed — a false negative produced entirely by process state, and invisible from
+the code. Restart the demo store after any change to `demo/defects.mjs`.
+
+### M1-T7 results — executed and inspected 2026-10-23
+
+Loading / empty / error states. Implemented on top of commit `b0d019e`.
+
+```
+> npm run lint
+  eslint .            → 0 errors, 0 warnings
+
+> npm run typecheck
+  tsc --noEmit        → clean
+  tsc -p tsconfig.check.json --noEmit → clean
+
+> npm run test:unit
+  Test Files 7 passed (7)
+  Tests     87 passed (87)          ← was 64; +23 new
+
+> npm run build
+  ✓ Compiled successfully
+  Route (app)  ○ / · ○ /_not-found · ƒ /arena/[missionId] · ƒ /missions · ○ /target
+  ƒ Proxy (Middleware)
+
+> npx playwright test
+  25 passed (9.0s)                  ← was 15; +10 new
+```
+
+**Two failures were found during this work and both were real.** Neither was worked around.
+
+#### Failure 1 — `loading.tsx` silently turned a 404 into a 200
+
+`e2e/arena.spec.ts` "an unknown mission id is a 404, not a blank page" began failing the moment
+the segment gained a route-level loading boundary.
+
+Cause, confirmed by experiment rather than inference: with `loading.tsx` present Next flushes a
+shell and commits HTTP 200 at the start of the response; `notFound()` then runs too late to
+change the status, and the page shows the not-found UI over a 200.
+
+The test predates streaming and is correct. It was **not** changed to accept 200 — a 404 that
+reports 200 is worse than no 404, because a broken link in a report and a monitor checking for
+dead references would both be told the page exists.
+
+Fixed by `src/middleware.ts`, which runs before rendering and rewrites an unknown mission id to
+`src/app/not-found.tsx` with `status: 404`. The page keeps its own `notFound()` for client-side
+navigation, which never reaches middleware. **PM-approved** — see D-020.
+
+#### Failure 2 — the loading-state test could not see the loading state
+
+The first version held the RSC request open with `page.route`. The assertion failed with
+*element(s) not found*: holding the request open means no first chunk ever paints, so the browser
+shows its own blank page. The test was not measuring the thing it claimed to.
+
+Measured instead of guessed, by throttling the connection and inspecting what actually arrives:
+
+| Throughput | HTML received in 2.5 s | `web-world-pending` | `arena-loading` |
+| --- | --- | --- | --- |
+| 300 B/s | 0 bytes | no | no |
+| 3,000 B/s | 7,456 bytes | **yes** | no |
+| 30,000 B/s | 30,006 bytes | yes | yes |
+
+So the Web World's pending state paints first and is the one a player actually sees; the
+route-level skeleton follows. The test now throttles via CDP and asserts `web-world-pending`,
+which is both the honest and the reachable one. No production code was modified to make a state
+observable.
+
+#### What the +23 unit and +10 e2e tests cover
+
+| Area | Tests | What they hold |
+| --- | --- | --- |
+| `filter.ts` (9) | unit | difficulty + free text combine; blank/unknown difficulty shows all missions rather than erroring; `defectIds` and `hintTh` are not searchable |
+| `web-world.ts` (8) | unit | refused ≠ timeout ≠ 5xx, each with its own message; a non-2xx is never framed; every failure state carries Thai copy |
+| client leak (1) | unit | no `'use client'` file imports the catalogue, names `defectIds`, or types props as `Mission` |
+| states (10) | e2e | loading under throttling; empty state reachable and clearable; error state matches reality and offers a real re-check; **no defect id anywhere in the served HTML** |
+
+The comment-stripping in the client-leak guard is deliberate: these files explain *why* the
+answer key must stay server-side, and a grep that fires on its own rationale is a guard nobody
+keeps. It fired on its own rationale on the first run.
+
 ### M1 gate results — PM-executed, actual output 2026-10-23
 
 Commands run by the PM in their terminal, output pasted back and inspected:
@@ -223,32 +380,35 @@ tests should run against what users run.
 
 ## Known limitations (as of today)
 
-- M1–M6 are unstarted: there is no demo target, no runner, no planner, no persistence.
-- `/missions` and `/target` render honest empty/blocked states by design — they say what is
-  missing rather than faking progress.
-- No LLM API key is available to the application. The spec's AI-generated test plans cannot be
-  exercised end to end — hence the dual-mode planner (D-004).
-- Arbitrary-URL testing is sequenced last and default-off (D-005).
+- **Only one mission has a deployed environment.** `m1-price-check` ships a single defect; the
+  other four missions and thirteen defects are written and tested but switched off, and the UI
+  labels them so a player does not read "no bugs" into them.
+- **There is no "completed" state**, by decision rather than oversight — see D-019. Completion
+  requires somewhere to store a result, which does not exist until M5.
+- **A stale `npm run demo` process silently serves the correct store** while the UI says a mission
+  is deployed. Restart it after touching `demo/defects.mjs`.
+- M2–M6 are unstarted: no runner, no planner, no persistence, no reports.
+- `/target` renders its honest blocked state — arbitrary-URL testing is sequenced last and
+  default-off (D-005).
+- No LLM API key is available to the application, so the spec's AI-generated test plans cannot
+  be exercised end to end — hence the dual-mode planner (D-004).
 - Disk headroom is 908 MB, still below the 1.5 GB threshold (B4).
 
 ---
 
 ## Next step
 
-**M1 is approved but deliberately not started** — the PM chose to resolve disk space first,
-because every `npm run test:e2e` rebuilds `.next` and needs headroom to do it safely.
+**M1's gate is met.** A user can open `m1-price-check`, add one ฿420 item, and see the printed
+total contradict the printed lines by exactly ฿50 — demonstrated over real HTTP and in a screenshot
+taken through a real browser. D-019, D-020, D-021 and D-022 were put to the PM and approved.
 
-Once `npm run doctor` reports 7/7 PASS, M1 begins (days 4–7). Gate: *a user can open a mission
-and manually reproduce a known defect.*
+**Next:** the remaining four missions. Each is deployed one defect at a time, with the visibility
+check run first, because D-022 established that defects mask each other. `m1-guard-the-gate` is the
+natural next one — its five auth defects are the ones D-017 bounded, so deploying them is the first
+real use of that approval.
 
-Planned first tasks:
-1. **M1-T1** — demo target: a zero-dependency `node:http` server on port 3101 (D-003) with a
-   known, deliberately planted defect
-2. **M1-T2** — mission definition schema in the domain layer (Zod)
-3. **M1-T3** — `/missions` wired to real data instead of the empty state
-4. **M1-T4** — evidence capture is *not* in M1; the gate is manual reproduction by a human
-
-Still outstanding: PM token rotation for `.claude/settings.json` (B3).
+Still outstanding: PM token rotation for `.claude/settings.json` (B3), and restarting any stale
+`npm run demo` process before testing by hand.
 
 ---
 

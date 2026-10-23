@@ -17,16 +17,28 @@
  *    owns the behaviour.
  *  - Turning one off is a one-character edit and instantly visible in review.
  *
- * ## The shipped state is CORRECT
+ * ## The shipped state is CORRECT except where a mission needs otherwise
  *
- * Every entry below has `enabled: false`. The demo is built correct, verified
- * correct by `tests/unit/demo-store.test.ts`, and defects are enabled one at a
- * time as each mission is implemented. A defect with `enabled: true` is a
- * deliberate, reviewed act — never a side effect of some other change.
+ * An entry has `enabled: true` only while a deployed mission is designed to
+ * surface it. That is currently exactly one: `m1-price-check` ships
+ * `cart-total-omits-shipping`. Every other defect is `false`, so a mission that
+ * is not yet deployed shows a correct store rather than a broken one — and the
+ * arena says so on screen, so nobody reads "no bugs here" into it.
  *
- * `setDefectEnabled` exists so a test can enable one defect in-process. It
- * writes to an override set that is empty at startup and is never touched by the
- * server, so `npm run demo` always runs the registry flags and nothing else.
+ * `tests/unit/demo-defects.test.ts` cross-checks the enabled set against
+ * `liveDefectIds()` in the mission catalogue, so the two cannot drift in either
+ * direction. Flipping a flag is therefore never a private decision.
+ *
+ * Note what is *not* enabled: the other two defects of `m1-price-check`.
+ * `vat-includes-shipping` recomputes the total correctly after
+ * `cart-total-omits-shipping` drops the shipping, which repairs the first defect
+ * and makes it invisible. Measured, not assumed — see the note on
+ * `LIVE_MISSION_IDS` in `src/domain/missions/catalog.ts`.
+ *
+ * `setDefectEnabled` exists so a test can flip any entry in-process, including
+ * back off. It writes to an override map that is empty at startup and is never
+ * touched by the server, so `npm run demo` always runs the registry flags and
+ * nothing else.
  *
  * ## Rules
  *
@@ -75,7 +87,7 @@ export const DEFECTS = {
   // -- Pricing ---------------------------------------------------------------
 
   'cart-total-omits-shipping': {
-    enabled: false,
+    enabled: true,
     area: 'pricing',
     difficulty: 'easy',
     titleEn: 'Cart total omits shipping',
@@ -87,7 +99,7 @@ export const DEFECTS = {
   },
 
   'vat-includes-shipping': {
-    enabled: false,
+    enabled: true,
     area: 'pricing',
     difficulty: 'medium',
     titleEn: 'VAT is charged on shipping as well as goods',
@@ -99,7 +111,7 @@ export const DEFECTS = {
   },
 
   'free-shipping-uses-pre-discount-subtotal': {
-    enabled: false,
+    enabled: true,
     area: 'pricing',
     difficulty: 'hard',
     titleEn: 'Free shipping is decided before the discount is applied',

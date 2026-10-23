@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import {
   DEFECTS,
   DEFECT_IDS,
+  applyDefects,
   enabledDefectIds,
   isDefectEnabled,
   resetDefectOverrides,
@@ -14,7 +15,7 @@ import {
 } from '../../demo/defects.mjs'
 import { money, quote } from '../../demo/pricing.mjs'
 import { PRODUCTS, productById } from '../../demo/data.mjs'
-import { MISSIONS } from '../../src/domain/missions/catalog'
+import { MISSIONS, LIVE_MISSION_IDS, liveDefectIds } from '../../src/domain/missions/catalog'
 import { server, reset } from '../../demo/server.mjs'
 
 /**
@@ -57,9 +58,20 @@ afterEach(() => {
   reset()
 })
 
-/** Enable exactly one defect for the duration of the calling test. */
+/**
+ * Enable exactly one defect for the duration of the calling test.
+ *
+ * Everything else is forced *off* first, including defects the registry ships
+ * enabled. Without that, every characterisation test silently picks up whatever
+ * the registry currently has on — `cart-total-omits-shipping` is enabled for the
+ * live mission, and it was quietly rewriting the expected totals in tests for
+ * unrelated defects until this was added. A test that says "with this defect,
+ * the store does X" has to mean *only* this defect.
+ */
 function withDefect(id: string): void {
   if (!DEFECT_IDS.includes(id)) throw new Error(`No such defect: ${id}`)
+  resetDefectOverrides()
+  for (const known of DEFECT_IDS) setDefectEnabled(known, false)
   setDefectEnabled(id, true)
 }
 
@@ -169,11 +181,63 @@ describe('defect registry coherence', () => {
     }
   })
 
-  it('ships with every defect disabled, so the demo is correct out of the box', () => {
-    for (const [id, defect] of Object.entries(DEFECTS)) {
-      expect(defect.enabled, `${id} ships enabled`).toBe(false)
+  it('enables no defect that no deployed mission is responsible for', () => {
+    // One direction only, and deliberately so. `liveDefectIds()` lists what a
+    // deployed mission is *designed* to surface, which can be more than what is
+    // currently switched on — `m1-price-check` names three defects and ships one,
+    // because the other two mask it. Asserting set equality would force the
+    // catalogue and the registry to agree on a design decision they are not both
+    // the owner of.
+    //
+    // What must never happen is the reverse: a defect switched on for a mission
+    // nobody can play. That ships a bug into the demo store with no way to find
+    // it, and makes every unrelated observation ambiguous.
+    const reachable = new Set(liveDefectIds())
+    for (const id of enabledDefectIds()) {
+      expect(reachable.has(id), `${id} is enabled but no deployed mission covers it`).toBe(true)
     }
-    expect(enabledDefectIds()).toEqual([])
+  })
+
+  it('deploys every deployed mission with at least one defect switched on', () => {
+    // The other direction. A mission with nothing enabled shows a correct store;
+    // a player completes it by finding nothing, which is indistinguishable from
+    // a real negative result. That must never be a reachable state.
+    const on = new Set(enabledDefectIds())
+    for (const id of LIVE_MISSION_IDS) {
+      const mission = MISSIONS.find((m) => m.id === id)
+      expect(mission, `${id} is deployed but not in the catalogue`).toBeDefined()
+      expect(
+        mission!.defectIds.some((defectId) => on.has(defectId)),
+        `${id} is deployed with none of its defects enabled`,
+      ).toBe(true)
+    }
+  })
+
+  it('deploys at least one mission, so the Milestone 1 gate is testable at all', () => {
+    expect(LIVE_MISSION_IDS.length).toBeGreaterThan(0)
+  })
+
+  it('ships only defects that stay observable once the others are on', () => {
+    // Enabling `vat-includes-shipping` alongside `cart-total-omits-shipping`
+    // repairs the first one: the total is recomputed from goods + shipping + vat,
+    // so the missing shipping stops being visible at all. A deployed mission
+    // carrying that pair would let a player pass without the defect ever
+    // showing — which fails the Milestone 1 gate by construction.
+    const cart = [{ productId: BAG.productId, weightGrams: 250, quantity: 1 }]
+    const resolveProduct = (id: string) => productById(id, PRODUCTS)
+
+    withDefect('cart-total-omits-shipping')
+    const alone = applyDefects(quote(cart, resolveProduct, null), {})
+    // 420 goods + 50 shipping + 29.40 VAT is 499.40. The total says 449.40.
+    expect(alone.shipping).toBe(50)
+    expect(alone.total).toBe(499.4 - 50)
+
+    withDefect('vat-includes-shipping')
+    const both = applyDefects(quote(cart, resolveProduct, null), {})
+    // 420 + 50 + 32.90 is 502.90, and 449.40 + 50 + 3.50 = 502.90. The gap the
+    // first defect opened is gone, and the total again equals its own lines.
+    expect(both.total).toBe(499.4 - 50 + 50 + 3.5)
+    expect(both.goodsTotal + both.shipping + both.vat).toBe(both.total)
   })
 
   it('refuses to enable an unknown id rather than silently ignoring it', () => {
@@ -201,6 +265,35 @@ describe('defect registry coherence', () => {
       for (const specifier of specifiers) {
         expect(specifier, `${file} imports ${specifier}`).not.toMatch(/^(?:\.\.\/)*demo\//)
       }
+    }
+  })
+
+  it('the answer key is not reachable from any client component', () => {
+    // The import check above proves src/ cannot read demo/defects.mjs. This one
+    // closes the other direction: a 'use client' component that receives a whole
+    // Mission would serialise `defectIds` into the RSC payload, where anyone
+    // with devtools could read the answer to every mission.
+    const clientFiles = execFileSync(
+      'bash',
+      ['-c', "grep -rl --include='*.tsx' --include='*.ts' -e \"^'use client'\" -e '^\"use client\"' src"],
+      { encoding: 'utf8' },
+    )
+      .split('\n')
+      .filter(Boolean)
+
+    for (const file of clientFiles) {
+      // Comments are stripped first. These files explain *why* the answer key
+      // must stay server-side, and a grep for the identifier matches that
+      // explanation — a guard that fires on its own rationale is a guard
+      // nobody will keep. `[^:]` keeps the `//` inside `http://127.0.0.1`.
+      const raw = readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')
+      const code = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+
+      expect(code, `${file} names the answer key`).not.toMatch(/\bdefectIds\b/)
+      expect(code, `${file} may not import the catalogue`).not.toMatch(
+        /from\s+['"][^'"]*missions\/catalog['"]/,
+      )
+      expect(code, `${file} may not type props as a whole Mission`).not.toMatch(/:\s*Mission\b/)
     }
   })
 

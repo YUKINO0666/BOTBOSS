@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { PRODUCTS } from '../../demo/data.mjs'
+import { MISSIONS } from '@/domain/missions/catalog'
+import {
+  filterMissions,
+  parseMissionFilter,
+  NO_FILTER,
+  type MissionFilter,
+} from '@/domain/missions/filter'
 import { DIFFICULTIES, MissionSchema, parseMission } from '@/domain/missions/mission'
 import { DEMO_PRODUCT_IDS, isAllowedDemoPath } from '@/domain/targets/allowlist'
 
@@ -80,5 +87,92 @@ describe('navigation allowlist', () => {
 describe('allowlist stays in step with the demo', () => {
   it('lists exactly the product ids the demo serves', () => {
     expect([...DEMO_PRODUCT_IDS].sort()).toEqual(PRODUCTS.map((p) => p.id).sort())
+  })
+})
+
+describe('mission filtering (M1-T7)', () => {
+  const ids = (filter: MissionFilter) => filterMissions(MISSIONS, filter).map((m) => m.id)
+
+  it('returns everything when no filter is set', () => {
+    expect(ids(NO_FILTER)).toEqual(MISSIONS.map((m) => m.id))
+  })
+
+  it('filters by difficulty', () => {
+    const easy = ids({ query: '', difficulty: 'easy' })
+
+    expect(easy.length).toBeGreaterThan(0)
+    expect(easy.length).toBeLessThan(MISSIONS.length)
+    for (const id of easy) {
+      expect(MISSIONS.find((m) => m.id === id)?.difficulty).toBe('easy')
+    }
+  })
+
+  it('matches free text against the English title, case-insensitively', () => {
+    const result = ids({ query: 'PRICE', difficulty: 'all' })
+
+    expect(result).toContain('m1-price-check')
+  })
+
+  it('matches free text against the Thai title', () => {
+    expect(ids({ query: 'ราคาถูกต้องไหม', difficulty: 'all' })).toContain('m1-price-check')
+  })
+
+  it('combines both filters rather than replacing one with the other', () => {
+    // A query that matches something, narrowed to a difficulty it is not in.
+    expect(ids({ query: 'price', difficulty: 'hard' })).toEqual([])
+    expect(ids({ query: 'price', difficulty: 'easy' })).toEqual(['m1-price-check'])
+  })
+
+  it('can produce an empty result — this is what makes the empty state reachable', () => {
+    expect(ids({ query: 'zzzz-no-such-mission', difficulty: 'all' })).toEqual([])
+  })
+
+  it('does not search the hint, which must stay hidden until an attempt fails', () => {
+    const withHint = MISSIONS.find((m) => m.hintTh)
+    expect(withHint, 'catalogue should have at least one hint').toBeDefined()
+
+    const words = (withHint!.hintTh ?? '').split(/\s+/).filter((w) => w.length > 6)
+    expect(words.length).toBeGreaterThan(0)
+
+    for (const word of words) {
+      expect(ids({ query: word, difficulty: 'all' })).toEqual([])
+    }
+  })
+
+  it('never searches defectIds — a player must not be able to look up the answer', () => {
+    // The single most important assertion in this file: if a defect id were
+    // searchable, typing it would hand over every bug the mission hides.
+    for (const mission of MISSIONS) {
+      for (const defectId of mission.defectIds) {
+        expect(ids({ query: defectId, difficulty: 'all' })).toEqual([])
+      }
+    }
+  })
+})
+
+describe('mission filter parsing', () => {
+  it('reads q and difficulty from the query string', () => {
+    expect(parseMissionFilter({ q: 'price', difficulty: 'hard' })).toEqual({
+      query: 'price',
+      difficulty: 'hard',
+    })
+  })
+
+  it('treats a missing parameter as no filter', () => {
+    expect(parseMissionFilter({})).toEqual(NO_FILTER)
+  })
+
+  it('treats a blank difficulty as no filter rather than as "match nothing"', () => {
+    // What clearing the filter produces. Showing an empty list here would be a
+    // bug that looks like a broken page.
+    expect(parseMissionFilter({ difficulty: '' })).toEqual(NO_FILTER)
+  })
+
+  it('ignores an unrecognised difficulty instead of throwing or emptying the list', () => {
+    expect(parseMissionFilter({ difficulty: 'impossible' }).difficulty).toBe('all')
+  })
+
+  it('takes the first value when a parameter is repeated', () => {
+    expect(parseMissionFilter({ q: ['first', 'second'] }).query).toBe('first')
   })
 })

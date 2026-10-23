@@ -1,19 +1,35 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { server, reset } from '../../demo/server.mjs'
-import { enabledDefectIds } from '../../demo/defects.mjs'
+import {
+  DEFECT_IDS,
+  enabledDefectIds,
+  resetDefectOverrides,
+  setDefectEnabled,
+} from '../../demo/defects.mjs'
 
 /**
- * Behavioural tests for the demo store over real HTTP.
+ * The demo store's CORRECT behaviour, asserted over real HTTP.
  *
- * These assert what the site actually does, including the parts that are
- * deliberately wrong once a seeded defect is enabled. That is the point of a
- * characterisation test: it locks the current behaviour in so nobody can
- * "helpfully" fix a bug that is the product, and so a refactor that changes
- * behaviour is caught rather than discovered later by a confused player.
+ * This is the other half of the pair with `demo-defects.test.ts`. Between them
+ * they say: this is what the store should do, and this is exactly what it does
+ * wrong when a seeded defect is on. A run is only a real finding if the correct
+ * path is known to be correct — otherwise "the agent broke it" and "the agent
+ * found it" are indistinguishable.
  *
- * Each test names the defect it covers, and `DEMO_DEFECT_REGISTRY.test.ts`
- * asserts that every defect in the registry is covered by exactly one of them.
+ * ## Why every defect is forced off here
+ *
+ * `demo/defects.mjs` now ships `cart-total-omits-shipping` enabled, because a
+ * deployed mission needs it. That would silently turn this whole file into a
+ * second copy of the characterisation suite — every correct-behaviour assertion
+ * would start asserting the bug instead, and would keep passing while doing so.
+ *
+ * So the precondition is made explicit here rather than inferred. If a defect is
+ * switched on in the registry, this suite keeps testing the correct path, and
+ * `demo-defects.test.ts` is what must fail to tell you the registry changed.
+ *
+ * `resetDefectOverrides()` alone would not do it: that clears the *override*
+ * map, leaving the registry flag as it is.
  */
 
 /** @type {string} */
@@ -30,7 +46,16 @@ afterAll(async () => {
   await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())))
 })
 
-beforeEach(() => reset())
+beforeEach(() => {
+  reset()
+  resetDefectOverrides()
+  for (const id of DEFECT_IDS) setDefectEnabled(id, false)
+})
+
+afterEach(() => {
+  resetDefectOverrides()
+  reset()
+})
 
 /** A cookie jar so each scenario is a real session, not shared global state. */
 function createSession() {
@@ -318,13 +343,21 @@ describe('demo store — correct behaviour baseline', () => {
   })
 })
 
-describe('demo store — seeded defects', () => {
-  afterEach(() => {
-    // Every defect-enabled test below must leave the registry as it found it.
-    expect(enabledDefectIds().length).toBeGreaterThanOrEqual(0)
-  })
-
-  it('has no defects enabled yet, so the baseline above is the truth', () => {
+describe('demo store — the correct baseline is forced, not assumed', () => {
+  it('holds even though the registry ships a defect on', () => {
+    // If this ever reads [] the setup above stopped forcing defects off, and
+    // every correct-behaviour test in this file would be asserting the bug
+    // instead while still passing. That is the failure this guards.
     expect(enabledDefectIds()).toEqual([])
+
+    const shippedOn = DEFECT_IDS.filter((id) => {
+      setDefectEnabled(id, true)
+      const on = enabledDefectIds().includes(id)
+      setDefectEnabled(id, false)
+      return on
+    })
+    // The registry genuinely does ship something on, so the guard above is
+    // doing real work rather than passing because there was nothing to disable.
+    expect(shippedOn.length).toBeGreaterThan(0)
   })
 })
