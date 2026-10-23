@@ -1,0 +1,69 @@
+# CLAUDE.md — BOT BOSS ARENA
+
+Game-inspired AI software testing arena. Users pick missions, direct AI test agents, inspect evidence, and produce defensible bug reports.
+
+## Source of truth
+
+`docs/PRODUCT_SPEC.md` is authoritative. If code and spec disagree, the spec wins — raise the conflict in `docs/DECISIONS.md` rather than silently choosing.
+
+Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PROGRESS.md` (current milestone and unfinished criteria).
+
+## Current state (2026-10-23)
+
+No application code exists yet. Foundation milestone M0 is blocked on two environment issues that require `sudo` — see `docs/PROGRESS.md` → Open Blockers. Check that file before starting work; do not assume the blockers are still present.
+
+## Commands
+
+```bash
+npm run doctor      # preflight: node, disk, browser launch, env config
+npm run demo        # demo web world → http://127.0.0.1:3101
+npm run dev         # arena app     → http://localhost:3000
+npm run build && npm run start
+
+npm run lint        # ESLint
+npm run typecheck   # tsc --noEmit
+npm run test:unit   # Vitest
+npm run test:e2e    # Playwright Test
+npm run check       # lint + typecheck + unit   — gate before any milestone closes
+npm run verify      # check + test:e2e          — milestone gate
+```
+
+## Rules that are not negotiable
+
+These come from the spec (§9 Security, §12 Operating Rules). Do not relax them to make something pass or finish faster.
+
+1. **Never weaken a test or disable a security check** to obtain a green result. If a test is wrong, fix the test *and* say so.
+2. **Never claim a test passed unless it was actually run** and its output inspected. Paste real output into `docs/PROGRESS.md`.
+3. **Never fabricate test results.** A failed browser action is not a bug — classify it as `confirmed_failure`, `suspected_defect`, `infra_failure`, `blocked`, or `inconclusive`.
+4. **The browser runner executes only Zod-validated actions** from a fixed set (`navigate`, `click`, `fill`, `select`, `read_text`, `screenshot`, `wait_for`, `read_console`). Unknown action types are rejected. There is no path by which a model or a user can execute JavaScript or shell in the browser context.
+5. **Navigation stays inside a validated allowlist.** Resolve DNS and check every resolved address against loopback / private / link-local / CGNAT / cloud-metadata ranges, and re-validate after every redirect. Fail closed.
+6. **Credentials stay server-side.** Never in client components, `NEXT_PUBLIC_*`, logs, screenshots, or reports. The application must never read `.claude/settings.json`.
+7. **Do not invent evidence.** Screenshots and logs come from real execution or they do not exist.
+8. **Label simulated results.** Every run carries `plannerMode: 'llm' | 'scripted'`, surfaced in the UI and the report.
+
+## Architecture boundaries
+
+- `src/domain/` — pure logic, no I/O, no framework imports. Fully unit-testable.
+- `src/runner/` — **server only.** The only place that may import `playwright`.
+- `src/llm/` — **server only.** Enforces structured output; handles timeout/retry/malformed responses.
+- `src/db/` — the only place that touches SQLite. Versioned, non-destructive migrations.
+- `src/app/` — UI only. Must not import `playwright` or read secrets (enforced by ESLint `no-restricted-imports`, not by convention).
+- `demo/` — the system under test. A zero-dependency Node server, deliberately imperfect, with documented seeded defects.
+
+## Dependencies
+
+Versions are pinned exactly and `package-lock.json` is committed. Do not add a dependency without explaining the trade-off and getting approval. Do not add Docker, a database server, or any paid service.
+
+Watch two environment constraints: **disk space is very tight** and **Playwright browsers are pre-downloaded at `~/.cache/ms-playwright`**. Never let a dependency change trigger a browser re-download; verify with `npx playwright install --dry-run chromium` if you touch Playwright versions.
+
+## Workflow
+
+One milestone at a time, from `docs/IMPLEMENTATION_PLAN.md` §5. At the end of every milestone:
+
+1. Run `npm run check` (and `npm run verify` at a gate).
+2. Inspect the actual output.
+3. Update `docs/PROGRESS.md` — milestone status, verification log, blockers, limitations.
+4. Add or update a decision in `docs/DECISIONS.md` if the change was architectural, security-related, or affected the data model.
+5. Report: **Implemented** · **Files changed** · **Commands run** · **Actual results** · **Known limitations** · **Risks** · **Next step**.
+
+Ask the PM before anything touching architecture, security, migrations, credentials, external services, or deployment.

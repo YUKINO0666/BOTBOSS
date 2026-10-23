@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+.tooling/
+
+# Next.js build output
+.next/
+out/
+next-env.d.ts
+
+# Test artifacts
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# Evidence artifacts (screenshots, logs) — quota-managed at runtime, never in git
+storage/
+
+# Secrets — never commit. Keep real values in .env (gitignored) and commit .env.example only.
+.env
+.env.*
+!.env.example
+
+# Tooling credentials (may contain API tokens)
+.claude/settings.json
+.claude/settings.local.json
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
