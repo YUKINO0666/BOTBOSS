@@ -11,21 +11,26 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 ## Current state (2026-10-23)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 93 unit tests, 28 e2e tests.
+result classification), a UI shell across five routes, 113 unit tests, 33 e2e tests.
 `npm run verify` passes.
 
 **M1 is at its gate.** `/missions` renders the real catalogue and `/arena/[missionId]` renders the
-mission against the demo store. Two missions have a deployed environment: `m1-price-check`
-(one seeded defect) and `m1-guard-the-gate` (four auth defects, PM-approved defect by defect).
-Both have been reproduced by hand over real HTTP. The other three missions are labelled as not
-deployable rather than served silently. `/target` still renders its honest blocked state. Read
-`docs/PROGRESS.md` → Current milestone and Next step before starting work; do not assume the
-state recorded here is current.
+mission against the demo store. Three missions have a deployed environment: `m1-price-check`
+(one seeded defect), `m1-guard-the-gate` (four auth defects) and `m1-double-charge` (one checkout
+defect) — each PM-approved defect by defect, each reproduced by hand. The other two missions are
+labelled as not deployable rather than served silently. `/target` still renders its honest
+blocked state. Read `docs/PROGRESS.md` → Current milestone and Next step before starting work;
+do not assume the state recorded here is current.
 
 `npm run demo` exists and runs the store under test on port 3101. **It must be restarted after
 any edit to `demo/defects.mjs`** — the process reads the registry once at startup, so a stale
 server serves a different store than the source describes while the UI still claims the mission
-is deployed.
+is deployed. The same is true of an edit to the store's reset hook: it now answers only to a
+request carrying `X-Demo-Reset: 1`, and a store started before that change answers everything.
+
+The player resets the demo store from the arena — the "Reset demo store" button in the Web World
+header, backed by `POST /api/demo/reset` (D-024). The route is deliberately **not** in the
+runner's navigation allowlist: a test run may never navigate to a reset endpoint.
 
 ## Commands
 

@@ -76,8 +76,8 @@ the measurement over the screenshot.
 | `npm run start` | Serve the production build on port 3000 |
 | `npm run lint` | ESLint (flat config, `eslint-config-next`) |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run test:unit` | Vitest — 93 tests over the domain layer, the demo store and the mission catalogue |
-| `npm run test:e2e` | Builds, then runs Playwright Test — 28 tests |
+| `npm run test:unit` | Vitest — 113 tests over the domain layer, the demo store and the mission catalogue |
+| `npm run test:e2e` | Builds, then runs Playwright Test — 33 tests |
 | `npm run check` | lint + typecheck + unit (fast loop, ~5 s) |
 | `npm run verify` | `check` + e2e (the full gate) |
 | `npm run setup:browser-libs` | Regenerate the rootless browser libraries |
@@ -85,6 +85,35 @@ the measurement over the screenshot.
 `npm run test:e2e` deliberately runs `npm run build` first: tests run against the production
 server, not `next dev`. The dev server opens an HMR WebSocket that logs a console error on
 every page load, and dev-mode rendering is not what users will actually run.
+
+### The e2e suite needs the demo store, and it changes the store's state
+
+The suite expects the demo store on **port 3101**. `playwright.config.ts` starts one if the port
+is free, and **reuses** a store that is already running — a store you started is yours to keep.
+
+Two consequences worth knowing before you run it:
+
+- The reset spec (`e2e/reset-demo.spec.ts`) empties the store's cart, accounts and orders, and
+  leaves it empty. If you have a shop set up that you care about, reset it afterwards.
+- A **reused** store may have been started from an older registry, so it may not be the store the
+  source describes. Anything that depends on the registry must start its own store — which is why
+  the one test that asserts the store's current reset behaviour starts its own store from
+  `demo/server.mjs` on a port of its own.
+
+If port 3010 is taken, run with `PLAYWRIGHT_PORT=3025 npm run test:e2e`.
+
+### Resetting the store by hand
+
+The store's reset hook answers only to a request carrying `X-Demo-Reset: 1`, because it is
+reachable from the player's browser and a bare form post from any website could otherwise empty
+their shop:
+
+```bash
+curl -s -X POST -H "X-Demo-Reset: 1" http://127.0.0.1:3101/__test__/reset
+```
+
+In the arena, the "Reset demo store" button in the Web World header does the same thing
+(`POST /api/demo/reset`, D-024).
 
 ---
 

@@ -154,7 +154,8 @@ No proxy variables are set. **General internet egress works**, which means SSRF 
 - It is the *system under test*. It must not share a process with the harness that judges it, or a crash in one takes out the other and the evidence becomes ambiguous.
 - **Zero npm dependencies** — a `node:http` server plus static files. It costs ~0 disk, starts in milliseconds, and cannot fail because of a dependency tree.
 - It is a real HTTP origin, so SSRF allowlisting, redirect handling, and cookie isolation are genuinely exercised rather than mocked away.
-- It runs on **port 3101**, so its own state can be reset per run (`POST /__test__/reset`).
+- It runs on **port 3101**, so its own state can be reset per run (`POST /__test__/reset` with the
+  `X-Demo-Reset: 1` header — D-024).
 - Same approach works for the "Test My Website" flow, where the target is an external origin instead.
 
 ### 3.3 Directory layout
@@ -283,16 +284,24 @@ Re-sequenced against the spec's 30-day plan: Days 1–3 are **unblock + foundati
 | M1-T6 | Arena shell layout: header, web world (iframe), squad, evidence, command area | e2e screenshot shows all regions; **no console errors** (spec §10.A) |
 | M1-T7 | Loading / empty / error / completed states | e2e asserts each state is reachable |
 | M1-T8 | Deploy a second mission (`m1-guard-the-gate`) with its auth defects | Each defect reproduced over real HTTP against a live `npm run demo`; visibility re-measured with every other defect on |
+| M1-T9 | Deploy a third mission (`m1-double-charge`) with one checkout defect | Reproduced **by hand in a real browser** (screenshot inspected); the masking pair measured, and a guard added so only one of the pair may ship |
+| M1-T10 | A player-facing way to reset the demo store between missions | The button empties the shop in the frame below it, in a real browser; every guard of the route exercised by a test that can fail |
 
 > **Note — how M1-T1/M1-T2 actually came out.** The plan above was written before any code and
 > estimated **3 seeded defects**. The implementation shipped **14**, one injection seam each, with
-> a characterisation test per defect plus a correct-baseline suite — 93 unit tests in total.
+> a characterisation test per defect plus a correct-baseline suite — 113 unit tests in total.
 > `demo/defects.md` is generated from the registry, so it always describes the real set.
 > The estimate was low; the structure the plan asked for — documented expected-vs-actual, an
 > injection seam per defect, a test asserting the *buggy* behaviour — is what was built.
 > M1-T8 was not in the original plan: it exists because D-022 requires each mission to be
 > deployed one defect at a time, with the visibility re-measured, and the plan had assumed a
 > single mission would cover the milestone.
+>
+> M1-T9 and M1-T10 came out of the same place. Three live missions share one store, so the state
+> one mission leaves behind reaches the next — and the third mission's own evidence showed how
+> quickly that turns into a false negative. M1-T10 (the reset button) is the answer to the trap
+> the third mission exposed; D-024 records why it is a server route and not a control inside the
+> store.
 
 ### M2 — Browser runner (Days 8–12)
 *Gate: the runner completes a predefined mission against the demo and records evidence.*

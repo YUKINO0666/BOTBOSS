@@ -89,9 +89,9 @@ export const MISSIONS: readonly Mission[] = MissionSchema.array().parse([
     titleEn: 'Double Charge',
     titleTh: 'ถูกเรียกเก็บสองครั้ง',
     objectiveEn:
-      'Put something in the cart, then try to be charged for it exactly once. Find any path that produces an order you did not intend.',
+      'Put something in the cart and take it through to an order. One basket should mean one order and one charge — so look at the shop again afterwards, and try the ways a real customer changes their mind or confirms twice. Report every path that produces an order or a charge you did not intend.',
     objectiveTh:
-      'ใส่สินค้าลงตะกร้า แล้วพยายามให้ถูกเรียกเก็บเงินแค่ครั้งเดียว หาเส้นทางที่จะทำให้เกิดคำสั่งซ้ำโดยที่คุณไม่ได้ตั้งใจ',
+      'ใส่สินค้าลงตะกร้า แล้วไปจนถึงขั้นตอนการสั่งซื้อ ตะกร้าหนึ่งชุดควรได้หนึ่งคำสั่งซื้อและถูกเรียกเก็บครั้งเดียว — ลองกลับไปดูร้านอีกครั้งหลังสั่งซื้อ และลองทำมันแบบที่ลูกค้าจริงทำ: เปลี่ยนใจ หรือกดยืนยันสองครั้ง แล้วรายงานทุกเส้นทางที่ทำให้เกิดคำสั่งซื้อหรือการเรียกเก็บเงินที่คุณไม่ได้ตั้งใจ',
     targetType: 'demo',
     targetPath: '/cart',
     difficulty: 'hard',
@@ -183,17 +183,39 @@ export function findMission(id: string): Mission | undefined {
  * the same branch as `signup-enumerates-existing-email` and returns before it,
  * so with both on the enumeration defect never gets to speak.
  *
+ * `m1-double-charge` is the third, and it ships one of its three cart and
+ * checkout defects: `checkout-leaves-cart-intact`. Its partner
+ * `double-submit-creates-two-orders` masks it — the checkout branch guards an
+ * *empty* basket, and this defect keeps the basket, so that guard never fires
+ * and a second submit produces a second copy of the basket rather than an
+ * order for nothing. The evidence that tells the two defects apart disappears
+ * when both are on, which is the third masking pair and the same shape as the
+ * other two: one defect standing in front of another.
+ *
+ * The third defect of that mission, `quantity-zero-keeps-line`, is reachable
+ * over HTTP but not through the browser: the cart page's quantity input
+ * carries `min="1"`, so the browser will not submit a zero. A defect a player
+ * cannot reach is not a defect a mission can be about (D-023 rule 3), so it
+ * stays off until the objective and the page can both reach it.
+ *
  * ## One store, several missions
  *
  * The demo store is a single process with a single registry, so every live
  * mission shares one instance of the shop. Its state — cart, accounts, orders —
- * persists across missions until the process is restarted, and
- * `POST /__test__/reset` clears it. A player moving from one live mission to
- * another should restart `npm run demo` in between; the arena does not yet
- * offer a reset button, which is recorded as a known limitation in
- * `docs/PROGRESS.md`.
+ * persists across missions until it is reset, and `POST /__test__/reset`
+ * clears it. The arena reaches that hook through `POST /api/demo/reset`, and
+ * the Web World header carries a "Reset demo store" button so a player can
+ * start a mission from a clean shop without leaving the arena.
+ *
+ * A player moving from one live mission to another should reset the store in
+ * between: a basket left over ฿2,000 makes the missing ฿50 invisible, which
+ * is the exact failure D-022 exists to prevent.
  */
-export const LIVE_MISSION_IDS = ['m1-price-check', 'm1-guard-the-gate'] as const
+export const LIVE_MISSION_IDS = [
+  'm1-price-check',
+  'm1-guard-the-gate',
+  'm1-double-charge',
+] as const
 
 export type LiveMissionId = (typeof LIVE_MISSION_IDS)[number]
 

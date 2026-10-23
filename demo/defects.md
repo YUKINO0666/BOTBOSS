@@ -11,7 +11,7 @@ a characterisation test in `tests/unit/demo-defects.test.ts` that asserts the
 **This file is not served to the arena and the runner never reads it.** It lives
 in `demo/`, which is outside `src/`, and nothing in `src/` imports it.
 
-**5 of 14 defects ship enabled:** `cart-total-omits-shipping`, `signup-accepts-invalid-email`, `login-accepts-wrong-password`, `signup-enumerates-existing-email`, `session-survives-logout`. Everything else runs correct, so a mission whose environment is not deployed shows a store that behaves correctly rather than one that breaks in a designed way.
+**6 of 14 defects ship enabled:** `cart-total-omits-shipping`, `checkout-leaves-cart-intact`, `signup-accepts-invalid-email`, `login-accepts-wrong-password`, `signup-enumerates-existing-email`, `session-survives-logout`. Everything else runs correct, so a mission whose environment is not deployed shows a store that behaves correctly rather than one that breaks in a designed way.
 
 | | Count |
 | --- | --- |
@@ -28,7 +28,7 @@ permissions — this document grants no authorisation to weaken anything:
 
 - the demo binds `127.0.0.1` only;
 - every account, password and address in the demo is invented;
-- `POST /__test__/reset` wipes all of it;
+- `POST /__test__/reset` (with the `X-Demo-Reset: 1` header) wipes all of it;
 - the arena never sends the demo's credentials anywhere — it drives a browser
   against a loopback origin and nothing else.
 
@@ -45,7 +45,7 @@ above stops holding, these five defects must be switched off.
 | `vat-includes-shipping` | pricing | medium | no | `m1-price-check` |
 | `free-shipping-uses-pre-discount-subtotal` | pricing | hard | no | `m1-price-check` |
 | `quantity-zero-keeps-line` | cart | medium | no | `m1-double-charge` |
-| `checkout-leaves-cart-intact` | checkout | hard | no | `m1-double-charge` |
+| `checkout-leaves-cart-intact` | checkout | hard | **yes** | `m1-double-charge` |
 | `double-submit-creates-two-orders` | checkout | medium | no | `m1-double-charge` |
 | `search-stale-after-add` | search | medium | no | `m1-invisible-inventory` |
 | `oversell-ignores-stock` | inventory | medium | no | `m1-invisible-inventory` |

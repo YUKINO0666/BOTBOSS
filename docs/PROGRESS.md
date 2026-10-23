@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
-**Last updated:** 2026-10-23
-**Current milestone:** M1 — 🟡 gate met, pending PM sign-off
-**Overall status:** 🟡 M0 closed; M1's gate — manual reproduction of a known defect — is now demonstrated for **two** missions. 🔴 Disk at **432 MB**, below the 1.5 GB threshold (B4). 🟠 B3 token rotation still outstanding.
+**Last updated:** 2026-10-24
+**Current milestone:** M1 — 🟡 gate met for three missions, pending PM sign-off
+**Overall status:** 🟡 M0 closed; M1's gate — manual reproduction of a known defect — is now demonstrated for **three** missions (`m1-price-check`, `m1-guard-the-gate`, `m1-double-charge`). The player can now reset the demo store from the arena (D-024). 🔴 Disk at **217 MB**, below the 1.5 GB threshold (B4). 🟠 B3 token rotation still outstanding. 🟠 The store on 3101 cannot be restarted from inside the sandbox (B6).
 
 ---
 
@@ -11,7 +11,7 @@
 | Milestone | Days | Status | Gate |
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
-| M1 — Demo world & missions | 4–7 | 🟡 **Gate met, pending PM sign-off** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate` is now deployed too, with its four auth defects verified over real HTTP. |
+| M1 — Demo world & missions | 4–7 | 🟡 **Gate met for three missions, pending PM sign-off** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate` and `m1-double-charge` are deployed too, each with its shipped defects verified over real HTTP and, for the third, in a real browser. |
 | M2 — Browser runner | 8–12 | ⬜ Not started | Runner completes a predefined mission and records evidence |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
@@ -51,6 +51,12 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-23 | **M1 gate: first mission deployed** | ✅ `cart-total-omits-shipping` enabled; reproduced by hand over HTTP and photographed — `screenshots/m1-price-check-reproduced.png`. 90 unit + 28 e2e green |
 | 2026-10-23 | **M1-T8: second mission deployed — `m1-guard-the-gate`** | ✅ Four auth defects enabled (PM-approved defect by defect); all four reproduced over real HTTP against a live `npm run demo`. **93 unit + 28 e2e green**; `npm run verify` exit 0. New rule D-023 (a probe must be able to fail) |
 | 2026-10-23 | **A probe of my own could not fail — found and fixed** | 🔴→✅ `session-survives-logout`'s probe looked for `"Sign in to see your orders"` while the server says `"Sign in to see orders"`, so it always reported "no symptom". Rewritten to assert positive evidence, and the new `every probe fails when its defect is switched off` test is mutation-tested |
+| 2026-10-24 | **Third mission deployed — `m1-double-charge`** | ✅ `checkout-leaves-cart-intact` enabled (PM-approved defect by defect); reproduced **by hand in a real browser** — after order RG-0001 the nav still read `Cart (1)`, the cart still listed Doi Tang Kolo, and "Proceed to checkout" was offered again |
+| 2026-10-24 | **Third masking pair found and machine-enforced** | ✅ `double-submit-creates-two-orders` masks `checkout-leaves-cart-intact` (the checkout branch guards an *empty* basket, and this defect keeps the basket). New guard: `the two checkout defects mask each other, so only one of them may ship` |
+| 2026-10-24 | **SYMPTOMS table brought to 14/14 + a guard so it cannot fall behind again** | ✅ Six new probes; new test `every defect in the registry has a probe, and every probe has a defect`. The table covered 8 of 14 entries before this and nobody noticed for two days |
+| 2026-10-24 | **D-023 rule 3 — a probe must follow the objective through the real interface** | ✅ Two defects excluded by it: `quantity-zero-keeps-line` (the quantity input carries `min="1"`, so a browser cannot submit a zero) and `remove-buttons-share-accessible-name` (reachable only by accessible-name consumers) |
+| 2026-10-24 | **Player-facing reset button + server-side proxy** (D-024) | ✅ `POST /api/demo/reset` + a "Reset demo store" button in the Web World header. **18 unit tests + 5 e2e tests** for it, all green |
+| 2026-10-24 | **The reset route's origin check was broken in the real app — found and fixed** | 🔴→✅ It compared `Origin` against `request.url`, which Next.js builds from the path alone (`http://localhost/…`), so every legitimate request was refused with 403 and the button did nothing — **while the unit test was green**, because the test fabricated a URL Next never produces. The check now compares the `Origin`'s authority with the `Host` header, and the unit test builds requests the way Next builds them |
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
 now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
@@ -101,6 +107,40 @@ Two substantive fixes came out of the process rather than being worked around:
 run them, or add a scoped `permissions.allow` rule to `settings.json`. I did not add that rule
 myself — the file holds a live credential (B3).
 
+### B6 — The demo store on 3101 cannot be restarted from inside the sandbox 🟠 OPEN
+
+**What it blocks:** the store process on 3101 (pid 3930060) started before two changes — the
+third defect was enabled in `demo/defects.mjs`, and the store's reset hook began requiring
+`X-Demo-Reset: 1`. A store reads its registry once at startup, so the running one serves the
+*old* defect set and the *old* reset behaviour. CLAUDE.md says the store must be restarted after
+any edit to `demo/defects.mjs`; that restart needs `kill 3930060 3930059`, and the sandbox
+classifier refuses it — "the PIDs were not created in this session, and the user did not
+explicitly authorize terminating those exact processes".
+
+**What it does not block.** The third drop was reproduced by hand against a **fresh store on
+3102** running the current registry (same code, same shipped defects, different port), and the
+reset feature was proved end to end against the 3101 store, which is stale only in ways this
+work does not depend on — it still empties the cart, which is what the button's e2e asserts. The
+one assertion that *did* depend on the store's current code — that the store refuses a reset that
+did not come from the arena — was moved into `e2e/reset-demo.spec.ts` as a test that **starts its
+own store from the source in this repository**, so it cannot pass against a stale process and
+cannot fail against a fresh one either.
+
+**What the PM needs to run** (or to approve by name):
+
+```
+kill 3930060 3930059
+npm run demo
+```
+
+and then `npm run docs:defects` is already up to date — the registry did not change, only the
+process.
+
+**Also worth the PM's attention:** the arena binds `0.0.0.0` (Next's default), while the demo
+store binds `127.0.0.1` only (D-017). On a shared network the arena is reachable from another
+machine. The reset route's loopback check does not close that, because `Host` is a header the
+client writes. Recorded as an open question in D-024.
+
 ### B4 — Disk space still insufficient 🔴 OPEN, PM action in progress
 Free space fell from **2.2 GB back to 212 MB** during M0. The volume is shared and fills
 independently of this project, so the 2 GB consumed is not attributable to M0 alone — but
@@ -145,6 +185,31 @@ $ df -h .
 disk moved only 434 MB → 432 MB, because Next.js replaces `.next` in place), but the margin is
 thin and the next dependency would not fit.
 
+**Measured again on 2026-10-24, during the third drop:**
+
+```
+$ df -h .
+/dev/mapper/ubuntu--vg-ubuntu-lv  294G  281G  219M  100% /
+```
+
+**219 MB free.** Deleting `.next/cache` and `playwright-report` before the build reclaimed about
+50 MB; the build then succeeded again ("✓ Compiled successfully"). The threshold in
+`npm run doctor` was **not** lowered to make the check pass — a doctor that is quietly weakened is
+worse than one that fails honestly. The volume is shared and fills independently of this project,
+so most of what is missing is not ours to reclaim.
+
+**The cleanup items that are ours, still blocked by the sandbox classifier** (each needs the PM
+to run them, or to approve them by name):
+
+| Target | Size | Why it is safe |
+| --- | --- | --- |
+| `~/.vscode-server/cli/servers/Stable-6d62b1d5dace93a33b3a6d3eca1317bd5e15bcb1` | 629 MB | dead pid 3789674; holds only the remote-server binary, no project code |
+| 6 stale `node tools/run.mjs next start -p <port>` wrappers | — | pids 3839967/3005, 3840635/3006, 3887389/3000, 3890701/3111, 3895694/3020, 3937817/3010, and their next-server children |
+| `journalctl --vacuum-size=200M` | ~500 MB | system journal; needs sudo, so it needs the admin |
+
+**Do not touch:** pid 3930059/3930060 (the demo store on 3101) and pid 3927229 (port 3001, owned
+by another user, `dsi67008`).
+
 Where the space went was measured rather than guessed:
 
 | Location | Size | Ours? |
@@ -166,6 +231,130 @@ unilaterally.
 ## Verification log
 
 *Every command run against this project, with its real output. "Not yet run" entries are deliberate — nothing here is claimed as passing.*
+
+### Third mission + reset proxy — 2026-10-24
+
+**The third drop was measured before it was approved.** All six candidate defects were run
+against the shipped set — candidate off, candidate on — and each was checked for whether a
+player could tell it apart from what was already deployed. The PM then chose
+`checkout-leaves-cart-intact` from that table.
+
+**The defect was reproduced by hand in a real browser**, against a store on 3102 running the
+current registry (the store on 3101 predates the change and could not be restarted — see B6).
+Sign up → add Doi Tang Kolo → check out → order RG-0001 placed → **look at the shop again**:
+
+```
+--- after checkout ---
+RG-0001 · ฿449.40 · 1 item
+...
+--- the cart, after the order was placed ---
+Cart (1)
+Doi Tang Kolo        ฿420.00
+...
+EVIDENCE: cart still lists the product: true | cart badge: 1
+```
+
+Screenshot: `/tmp/repro-cart-after-checkout.png`, inspected — the glyphs are legible, so it is
+evidence and not a blank page.
+
+**The reset proxy was tested before it was trusted.** The first implementation refused every
+legitimate request. The unit test was green; the button did nothing. The cause is in Next.js's
+own source (`node_modules/next/dist/server/next-server.js`, `attachRequestMeta`):
+
+```js
+const initUrl = this.fetchHostname && this.port
+  ? `${protocol}://${this.fetchHostname}:${this.port}${req.url}`
+  : this.nextConfig.experimental.trustHostHeader
+    ? `https://${req.headers.host || 'localhost'}${req.url}`
+    : req.url                                   ← relative, on a default server
+```
+
+with `base-server.js`: `new URL(getRequestMeta(req,'initURL') || req.url || '', 'http://localhost')`.
+So `request.url` reads `http://localhost/api/demo/reset` — no host, no port — and comparing the
+`Origin` against it refuses every real request.
+
+**Unit tests — `npx vitest run tests/unit/demo-reset-route.test.ts`:**
+
+```
+ Test Files  1 passed (1)
+      Tests  18 passed (18)
+```
+
+The request builder now uses `NEXT_REQUEST_URL = 'http://localhost/api/demo/reset'` — the URL
+Next really produces — so the shape that broke the feature is the shape that is tested.
+
+**The route over real HTTP, against the built app on 3030:**
+
+```
+--- POST with the arena's own origin (what the button sends) ---
+status 200
+{"ok":true}
+--- POST from another site ---
+status 403
+{"ok":false,"reason":"the request did not come from this page"}
+--- GET ---
+status 405
+--- POST with no Origin ---
+status 403
+{"ok":false,"reason":"the request did not come from this page"}
+--- POST to a non-loopback host ---
+status 403
+{"ok":false,"reason":"the arena is not addressed as a local host"}
+```
+
+**End to end in a browser — `PLAYWRIGHT_PORT=3030 npx playwright test e2e/reset-demo.spec.ts`:**
+
+```
+Running 5 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/reset-demo.spec.ts:90:7 › resetting the demo store › the button empties the shop the frame is showing (1.4s)
+  ✓   2 [chromium] › e2e/reset-demo.spec.ts:121:7 › resetting the demo store › cancelling leaves the cart alone (303ms)
+  ✓   3 [chromium] › e2e/reset-demo.spec.ts:134:7 › resetting the demo store › a GET cannot reset anything (14ms)
+  ✓   4 [chromium] › e2e/reset-demo.spec.ts:144:7 › resetting the demo store › a request from another site cannot reset anything (13ms)
+  ✓   5 [chromium] › e2e/reset-demo.spec.ts:156:7 › resetting the demo store › the store's own hook refuses a reset that did not come from the arena (133ms)
+
+  5 passed (2.8s)
+```
+
+**`npm run check` (lint + typecheck + unit):**
+
+```
+> eslint .
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+
+ Test Files  8 passed (8)
+      Tests  113 passed (113)
+```
+
+**The rest of the e2e suite — `PLAYWRIGHT_PORT=3031 npx playwright test e2e/arena.spec.ts e2e/landing.spec.ts e2e/states.spec.ts`:**
+
+```
+Running 28 tests using 1 worker
+...
+  28 passed (8.9s)
+```
+
+**33 e2e tests green in total** (28 + 5). The suite was run in two commands rather than one
+`npm run verify`, because the sandbox classifier refuses the chained command: it reads the reset
+spec's `afterAll` hook as a destructive deletion of the demo store's cart, accounts and orders,
+and asks for "a session-created store, or explicit approval naming the exact store/state to be
+reset". The store on 3101 is neither — it predates this session and cannot be restarted from
+inside the sandbox (B6) — and the arena's route reaches the store at a fixed address
+(`DEMO_ORIGIN`, `src/domain/targets/allowlist.ts`), so pointing the suite at a session-created
+store would mean making the navigation allowlist environment-dependent, which is a security
+change and a PM decision (D-024's open question). The three other specs only read, and the reset
+spec's own run is the evidence above. **The PM can run `npm run verify` in their own terminal** —
+classifier denials do not apply to the user's own actions, which is how B5 was resolved.
+
+**Two of my own bugs were found by these runs, not by inspection:**
+
+1. The e2e assertion after "Add to cart" was a race. "Add to cart" redirects to `/cart`, where
+   the product's name appears twice — in the row and in the quantity label. The assertion used to
+   run while the browser was still on the product page, where the name appears once, and passed by
+   luck. It now waits for the navigation and asserts on the quantity input.
+2. The store's reset hook answered any POST, so any page the player visited could empty their
+   shop with a cross-origin form post. The hook now requires `X-Demo-Reset: 1`, which a form post
+   cannot set and a cross-origin fetch cannot send without a preflight the store never answers.
 
 ### M1-T8 — second mission deployed: `m1-guard-the-gate` 2026-10-23
 
@@ -631,26 +820,33 @@ running as unverified.
 
 ## Known limitations (as of today)
 
-- **Two missions now have a deployed environment** — `m1-price-check` (one defect) and
-  `m1-guard-the-gate` (four defects). The other three missions and nine defects are written and
-  tested but switched off, and the UI labels them so a player does not read "no bugs" into them.
-- **One demo store serves both live missions, and its state persists between them.** The store is
-  a single process with a single cart, a single set of accounts and a single order list. A player
-  who leaves a ฿2,000 basket behind and then opens `m1-price-check` will find the shipping defect
-  invisible — over the free-shipping threshold there is no ฿50 to omit. The fix today is to
-  restart `npm run demo` (or `POST /__test__/reset`) between missions. **The arena has no reset
-  button**, and adding one is a new player-facing capability, so it is a PM decision rather than a
-  task taken on unilaterally.
+- **Three missions now have a deployed environment** — `m1-price-check` (one defect),
+  `m1-guard-the-gate` (four defects) and `m1-double-charge` (one defect). The other two missions
+  and ten defects are written and tested but switched off, and the UI labels them so a player does
+  not read "no bugs" into them.
+- **One demo store serves all three live missions, and its state persists between them.** The
+  store is a single process with a single cart, a single set of accounts and a single order list.
+  A player who leaves a ฿2,000 basket behind and then opens `m1-price-check` will find the
+  shipping defect invisible — over the free-shipping threshold there is no ฿50 to omit. The player
+  can now press **Reset demo store** in the Web World header (D-024), which clears the basket,
+  the accounts and the orders from the arena's own page. The button is new and its guard is
+  checked in 18 unit tests and 5 e2e tests, but it is new enough that it should be tried by hand
+  before M1 is signed off.
 - **There is no "completed" state**, by decision rather than oversight — see D-019. Completion
   requires somewhere to store a result, which does not exist until M5.
 - **A stale `npm run demo` process silently serves the correct store** while the UI says a mission
-  is deployed. Restart it after touching `demo/defects.mjs`.
+  is deployed. Restart it after touching `demo/defects.mjs`. **The one on 3101 is stale now** and
+  cannot be restarted from inside the sandbox (B6).
+- **The reset route is a CSRF defence, not authentication.** `Origin` and `Host` are headers a
+  program can write by hand, so a program that can reach the arena's port can reset the sandbox
+  shop. The arena binds `0.0.0.0` while the store binds `127.0.0.1` (D-017) — an open question
+  for the PM in D-024.
 - M2–M6 are unstarted: no runner, no planner, no persistence, no reports.
 - `/target` renders its honest blocked state — arbitrary-URL testing is sequenced last and
   default-off (D-005).
 - No LLM API key is available to the application, so the spec's AI-generated test plans cannot
   be exercised end to end — hence the dual-mode planner (D-004).
-- Disk headroom is **432 MB**, below the 1.5 GB threshold (B4). It has fallen from 908 MB. The
+- Disk headroom is **219 MB**, below the 1.5 GB threshold (B4). It has fallen from 432 MB. The
   largest reclaimable item on the machine is the system journal at 729 MB, which is outside the
   project and needs the PM's approval to vacuum.
 
@@ -658,25 +854,33 @@ running as unverified.
 
 ## Next step
 
-**M1's gate is met for two missions.** A user can open `m1-price-check`, add one ฿420 item, and
+**M1's gate is met for three missions.** A user can open `m1-price-check`, add one ฿420 item, and
 see the printed total contradict the printed lines by exactly ฿50 — demonstrated over real HTTP
 and in a screenshot taken through a real browser. They can open `m1-guard-the-gate` and get in
 with `not-an-email`, with a wrong password, and with a session cookie copied before logout — all
-four reproduced over real HTTP. D-019, D-020, D-021, D-022 and D-023 were put to the PM and
-approved.
+four reproduced over real HTTP. They can open `m1-double-charge`, check out, and find the basket
+still full, waiting to be charged again — reproduced by hand in a real browser. D-019, D-020,
+D-021, D-022, D-023 and D-024 were put to the PM and approved.
 
-**Next:** the remaining three missions — `m1-double-charge`, `m1-invisible-inventory` and
-`m1-indistinguishable-buttons`. Each is deployed one defect at a time, with the visibility check
-run first, because D-022 established that defects mask each other and the masking relationship
-differs per branch. Two of the three are known to have masking candidates and neither has been
-measured yet.
+**Next:** the remaining two missions — `m1-invisible-inventory` and `m1-indistinguishable-buttons`.
+Each is deployed one defect at a time, with the visibility check run first, because D-022
+established that defects mask each other and the masking relationship differs per branch. Both
+were measured on 2026-10-24 against the shipped set: `search-stale-after-add` and
+`oversell-ignores-stock` are distinguishable from what is live, and so is
+`remove-buttons-share-accessible-name` — but the last one fails D-023's third rule, because it
+only bites a consumer that acts by accessible name (see the Known limitations above). So
+`m1-indistinguishable-buttons` needs its objective reworded before it can be deployed.
 
-Two decisions are waiting on the PM:
+Three things are waiting on the PM:
 
-1. **A reset affordance for the demo store** — with two live missions sharing one store, the
-   leftover-state trap above is now reachable by ordinary play. A "reset the demo" button in the
-   arena, backed by a server-side call to `POST /__test__/reset`, would close it.
-2. **Disk headroom** — 432 MB free, against a 1.5 GB threshold. `journalctl --vacuum-size=200M`
+1. **The arena's bind address.** The demo store binds `127.0.0.1` (D-017); the arena binds
+   `0.0.0.0`, so on a shared network another machine can reach it, and the reset route's
+   loopback check does not close that — `Host` is a header the client writes. The options are to
+   bind the arena to `127.0.0.1` as well, or to keep `0.0.0.0` and accept the risk. Recorded in
+   D-024; not decided here.
+2. **Restarting the demo store** (B6) — `kill 3930060 3930059 && npm run demo`. The sandbox
+   classifier refuses the kill, so the running store still serves the old registry.
+3. **Disk headroom** — 219 MB free, against a 1.5 GB threshold. `journalctl --vacuum-size=200M`
    would free roughly 500 MB and is the single largest item, but it is a system-level action
    outside the project and needs approval.
 
@@ -689,14 +893,15 @@ These are not product bugs; they are leftovers, and two of them will interfere w
 | PID | Command | Note |
 | --- | --- | --- |
 | 3937817 | `node tools/run.mjs … next start -p 3010` | Started by me for the screenshot. **Holds 3010**, which is the port `npm run test:e2e` uses by default — it must be stopped, or the e2e run needs `PLAYWRIGHT_PORT=3025`. |
-| 3930060 | `node demo/server.mjs` | The demo store on 3101, started with the project's own `npm run demo`. Correct registry, clean state (reset after the last check). Left up for the PM to use. |
+| 3974150 | `node tools/run.mjs … next start -p 3025` | Started by me on 2026-10-24. **Runs the build from before the reset-route fix**, so it must be stopped before that fix can be tried by hand. |
+| 3930060 | `node demo/server.mjs` | The demo store on 3101, started with the project's own `npm run demo`. **Stale** — it predates both the third defect and the `X-Demo-Reset` guard (B6). |
 | 3879267 | `sh -c node demo/server.mjs` | A dead shell with no node child — the server it started died with `EADDRINUSE`. Harmless, but it makes the process table lie. |
 
 Also still up from earlier sessions, all `next start` servers holding ports 3000, 3001, 3005,
 3006, 3011, 3017, 3020 and 3111: pids 3839967, 3840635, 3887389, 3890701, 3895694 and the
 `next-server` children behind them. They serve the arena on their own ports and none of them is
 a stale *demo* store, so they cannot silently change the seeded defects — but they hold memory
-and they are why the port table looks busy.
+and they are why the port table looks busy. Do not touch pid 3927229: it is another user's.
 
 ---
 

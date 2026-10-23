@@ -113,7 +113,7 @@ export function renderDefectsDoc() {
   lines.push('')
   lines.push('- the demo binds `127.0.0.1` only;')
   lines.push('- every account, password and address in the demo is invented;')
-  lines.push('- `POST /__test__/reset` wipes all of it;')
+  lines.push('- `POST /__test__/reset` (with the `X-Demo-Reset: 1` header) wipes all of it;')
   lines.push("- the arena never sends the demo's credentials anywhere — it drives a browser")
   lines.push('  against a loopback origin and nothing else.')
   lines.push('')

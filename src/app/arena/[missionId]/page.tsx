@@ -12,6 +12,7 @@ import {
   type DemoProbe,
 } from '@/domain/missions/web-world'
 import { RefreshButton } from './RefreshButton'
+import { ResetDemoButton } from './ResetDemoButton'
 
 /**
  * The arena shell (spec §5 main layout).
@@ -188,18 +189,22 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         {/* B. Web World ---------------------------------------------------- */}
         <section className="arena-panel overflow-hidden" data-testid="web-world">
-          <div className="flex items-center justify-between border-b border-arena-border px-4 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-arena-border px-4 py-2">
             <h2 className="text-sm font-semibold">Web World</h2>
-            <span className="text-xs text-slate-500">
-              demo store · <code>{mission.targetPath}</code>
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs text-slate-500">
+                demo store · <code>{mission.targetPath}</code>
+              </span>
+              <ResetDemoButton />
+            </div>
           </div>
           <Suspense fallback={<WebWorldPending />}>
             <WebWorld mission={mission} />
           </Suspense>
           <p className="border-t border-arena-border px-4 py-2 text-xs text-slate-500">
             Start it with <code>npm run demo</code>. The frame is a preview only; the runner drives
-            its own browser context.
+            its own browser context. &ldquo;Reset demo store&rdquo; clears the basket, accounts and
+            orders so a mission starts from the state it promises.
           </p>
         </section>
 

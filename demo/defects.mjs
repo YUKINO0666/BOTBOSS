@@ -20,17 +20,18 @@
  * ## The shipped state is CORRECT except where a mission needs otherwise
  *
  * An entry has `enabled: true` only while a deployed mission is designed to
- * surface it. That is currently two missions: `m1-price-check` ships
- * `cart-total-omits-shipping`, and `m1-guard-the-gate` ships four of the five
- * auth defects. Every other defect is `false`, so a mission that is not yet
- * deployed shows a correct store rather than a broken one — and the arena says
- * so on screen, so nobody reads "no bugs here" into it.
+ * surface it. That is currently three missions: `m1-price-check` ships
+ * `cart-total-omits-shipping`, `m1-guard-the-gate` ships four of the five
+ * auth defects, and `m1-double-charge` ships `checkout-leaves-cart-intact`.
+ * Every other defect is `false`, so a mission that is not yet deployed shows a
+ * correct store rather than a broken one — and the arena says so on screen,
+ * so nobody reads "no bugs here" into it.
  *
  * `tests/unit/demo-defects.test.ts` cross-checks the enabled set against
  * `liveDefectIds()` in the mission catalogue, so the two cannot drift in either
  * direction. Flipping a flag is therefore never a private decision.
  *
- * Note what is *not* enabled, and why. Both exclusions were measured, not
+ * Note what is *not* enabled, and why. Every exclusion was measured, not
  * guessed:
  *
  *  - The other two defects of `m1-price-check`. `vat-includes-shipping`
@@ -40,6 +41,20 @@
  *    before `signup-enumerates-existing-email` on the same branch and returns
  *    first, so with both on the enumeration defect never gets to speak. The
  *    mission would carry a defect nobody can find.
+ *  - The other two defects of `m1-double-charge`, and both exclusions were
+ *    measured on 2026-10-24:
+ *      · `double-submit-creates-two-orders` masks `checkout-leaves-cart-intact`.
+ *        The checkout branch guards an *empty* basket, and this defect keeps the
+ *        basket, so the guard never fires. With both on, a second submit
+ *        produces a second copy of the basket — the same symptom the first
+ *        defect produces — and the evidence that tells them apart, "an order
+ *        for nothing", disappears. Third masking pair, same shape as the other
+ *        two: one defect standing in front of another.
+ *      · `quantity-zero-keeps-line` cannot be reached through the browser at
+ *        all: the cart page's quantity input carries `min="1"`, so the browser
+ *        refuses to submit a zero. It is reachable over HTTP, and the
+ *        characterisation test proves it, but a *player* following the
+ *        mission objective cannot get there (D-023 rule 3).
  *
  * See the note on `LIVE_MISSION_IDS` in `src/domain/missions/catalog.ts`.
  *
@@ -64,7 +79,7 @@
  *
  *  - the demo binds `127.0.0.1` only (see `server.listen` in demo/server.mjs);
  *  - every account, password and address in the demo is invented;
- *  - `POST /__test__/reset` wipes all of it;
+ *  - `POST /__test__/reset` (with the `X-Demo-Reset: 1` header) wipes all of it;
  *  - the arena never sends the demo's credentials anywhere — it drives a
  *    browser against a loopback origin and nothing else.
  *
@@ -147,7 +162,7 @@ export const DEFECTS = {
   },
 
   'checkout-leaves-cart-intact': {
-    enabled: false,
+    enabled: true,
     area: 'checkout',
     difficulty: 'hard',
     titleEn: 'The cart survives checkout',

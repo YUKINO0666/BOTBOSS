@@ -14,7 +14,7 @@ import {
   setDefectEnabled,
 } from '../../demo/defects.mjs'
 import { money, quote } from '../../demo/pricing.mjs'
-import { PRODUCTS, VAT_RATE, productById } from '../../demo/data.mjs'
+import { FREE_SHIPPING_THRESHOLD, PRODUCTS, VAT_RATE, productById } from '../../demo/data.mjs'
 import { MISSIONS, LIVE_MISSION_IDS, liveDefectIds } from '../../src/domain/missions/catalog'
 import { server, reset } from '../../demo/server.mjs'
 
@@ -149,12 +149,34 @@ function summaryValue(html: string, label: string): string | null {
 const KILO = { productId: 'akha-washing-station', weightGrams: '1000' } as const
 const BAG = { productId: 'doi-tang-kolo', weightGrams: '250' } as const
 
-const resolveProduct = (id: string) => productById(id, PRODUCTS)
+/** "฿2,170.00" → 2170 */
+function parseTHB(text: string | null): number {
+  return Number((text ?? '').replace(/[฿,\s]/g, ''))
+}
 
-/** Quote a basket the way the cart page does, with the registry as it ships. */
-function shippedQuote(code: string | null = null): ReturnType<typeof applyDefects> {
-  const cart = [{ productId: BAG.productId, weightGrams: 250, quantity: 1 }]
-  return applyDefects(quote(cart, resolveProduct, code), {})
+/**
+ * The order summary as the page prints it.
+ *
+ * The probes read the *rendered* figures rather than recomputing them from the
+ * pricing functions. The mission objectives ask a player to compare the lines
+ * the shop shows — "compare every line, not just the bottom one" — so a probe
+ * that asks the pricing module what the total should be is asking a different
+ * question from the one the player is being set.
+ */
+function cartTotals(html: string): {
+  subtotal: number
+  discount: number
+  shipping: number
+  vat: number
+  total: number
+} {
+  return {
+    subtotal: parseTHB(summaryValue(html, 'Subtotal')),
+    discount: parseTHB(summaryValue(html, 'Discount')),
+    shipping: parseTHB(summaryValue(html, 'Shipping')),
+    vat: parseTHB(summaryValue(html, 'VAT 7%')),
+    total: parseTHB(summaryValue(html, 'Total')),
+  }
 }
 
 /**
@@ -182,24 +204,68 @@ function shippedQuote(code: string | null = null): ReturnType<typeof applyDefect
  * The `every probe fails when its defect is switched off` test below is the
  * other half: it turns each defect off in turn and requires the probe to go
  * quiet, which is what stops a positive probe from silently passing.
+ *
+ * ## Every defect in the registry has a probe, not only the shipped ones
+ *
+ * Until 2026-10-24 this table covered eight of the fourteen defects, and the
+ * six it missed were exactly the six a third mission would have needed. A table
+ * that looks complete but is not is the same failure as a probe that cannot
+ * fail: the guard reads as coverage and is not. `every defect in the registry
+ * has a probe` now closes that gap, so a defect cannot be added without a way
+ * to see it.
+ *
+ * ## A probe must follow the objective through the real interface
+ *
+ * D-023 rule 3: a shipped defect has to be reachable by doing what the mission
+ * objective says, through the store's own pages. That is why these probes talk
+ * HTTP to the store and read what the pages print, rather than calling the
+ * pricing functions: the objective asks the player to compare the lines the
+ * shop shows, so the probe has to compare the same lines.
+ *
+ * Two defects in the registry cannot satisfy that rule today, and the
+ * objective says so rather than the defect being quietly shipped:
+ *
+ *  - `quantity-zero-keeps-line` is reachable over HTTP, but the cart page's
+ *    quantity input carries `min="1"`, so a browser will not submit a zero.
+ *  - `remove-buttons-share-accessible-name` is only visible to a consumer of
+ *    the accessible name — a screen reader, or an agent acting by label. A
+ *    player looking at the page can still tell the rows apart by position.
  */
 const SYMPTOMS: Record<string, () => boolean | Promise<boolean>> = {
-  'cart-total-omits-shipping': () => linesDisagree(shippedQuote()),
-
-  'vat-includes-shipping': () => {
-    const q = shippedQuote()
-    return q.vat !== roundMoney(q.goodsTotal * VAT_RATE)
+  'cart-total-omits-shipping': async () => {
+    const session = createSession()
+    await session.post('/cart/add', BAG)
+    const html = await session.text('/cart')
+    // Positive evidence: the printed total disagrees with the printed lines
+    // above it. ฿420 goods + ฿50 shipping + ฿29.40 VAT is ฿499.40; the defect
+    // prints ฿449.40.
+    const q = cartTotals(html)
+    return q.total !== roundMoney(q.subtotal - q.discount + q.shipping + q.vat)
   },
 
-  'free-shipping-uses-pre-discount-subtotal': () => {
-    // Only shows when a discount pushes the goods total back under the
-    // threshold, so it needs a basket over it and a code.
-    const cart = [
-      { productId: BAG.productId, weightGrams: 250, quantity: 1 },
-      { productId: KILO.productId, weightGrams: 1000, quantity: 1 },
-    ]
-    const clean = quote(cart, resolveProduct, 'WELCOME10')
-    return applyDefects(clean, {}).shipping !== clean.shipping
+  'vat-includes-shipping': async () => {
+    const session = createSession()
+    await session.post('/cart/add', BAG)
+    const html = await session.text('/cart')
+    const q = cartTotals(html)
+    // Positive evidence: the tax line is not 7% of the goods it is printed
+    // under. Correct is ฿29.40; the defect takes 7% of ฿470 and prints ฿32.90.
+    return q.vat !== roundMoney(q.subtotal * VAT_RATE)
+  },
+
+  'free-shipping-uses-pre-discount-subtotal': async () => {
+    const session = createSession()
+    // ฿420 + ฿1,750 is ฿2,170 — over the ฿2,000 threshold, so shipping is free.
+    await session.post('/cart/add', BAG)
+    await session.post('/cart/add', KILO)
+    // WELCOME10 takes 10% off: ฿1,953 is owed, which is under the threshold, so
+    // shipping has to come back.
+    await session.post('/cart/promo', { code: 'WELCOME10' })
+    const html = await session.text('/cart')
+    const q = cartTotals(html)
+    // Positive evidence: shipping is still free although the amount owed is
+    // under the threshold.
+    return q.shipping === 0 && q.subtotal - q.discount < FREE_SHIPPING_THRESHOLD
   },
 
   'signup-accepts-invalid-email': async () => {
@@ -308,6 +374,74 @@ const SYMPTOMS: Record<string, () => boolean | Promise<boolean>> = {
     // Positive evidence: the copied cookie still serves the order. The correct
     // store answers with an empty 303 to /login, so the order is absent.
     return html.includes('Order RG-')
+  },
+
+  'quantity-zero-keeps-line': async () => {
+    const session = createSession()
+    await session.post('/cart/add', BAG)
+    await session.post('/cart/update', { ...BAG, quantity: '0' })
+    const html = await session.text('/cart')
+    // Positive evidence: the line is still in the cart, and it is worth nothing
+    // — yet the shop still charges shipping for it.
+    return html.includes('Doi Tang Kolo') && cartTotals(html).subtotal === 0
+  },
+
+  'checkout-leaves-cart-intact': async () => {
+    const session = await signedInSession()
+    await session.post('/cart/add', BAG)
+    await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+    const cart = await session.text('/cart')
+    // Positive evidence: the basket is still there after the order was placed.
+    // The correct store empties it, so the product is absent.
+    return cart.includes('Doi Tang Kolo')
+  },
+
+  'double-submit-creates-two-orders': async () => {
+    const session = await signedInSession()
+    await session.post('/cart/add', BAG)
+    await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+    await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+    const orders = await session.text('/orders')
+    // Positive evidence: two orders exist for one basket. The correct store
+    // refuses the second submit with "Your cart is empty" and shows one.
+    return (orders.match(/Order RG-/g) ?? []).length === 2
+  },
+
+  'search-stale-after-add': async () => {
+    const session = await signedInSession()
+    // Prime the result cache with a search of its own.
+    await session.text('/?q=Khao')
+    // Khao Luang has 4 in stock. Buy all four, so the shop should stop
+    // returning it.
+    for (let i = 0; i < 4; i += 1) {
+      await session.post('/cart/add', { productId: 'khao-luang', weightGrams: '250' })
+    }
+    await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+    const results = await session.text('/?q=Khao')
+    // Positive evidence: a sold-out product is still in the results.
+    return results.includes('Khao Luang')
+  },
+
+  'oversell-ignores-stock': async () => {
+    const session = createSession()
+    // Khao Luang has 4 in stock. The fifth add is the one that must be refused.
+    for (let i = 0; i < 5; i += 1) {
+      await session.post('/cart/add', { productId: 'khao-luang', weightGrams: '250' })
+    }
+    const html = await session.text('/cart')
+    // Positive evidence: five units of a four-unit product are in the cart
+    // (5 × ฿520). The correct store stops at four.
+    return cartTotals(html).subtotal === 2600
+  },
+
+  'remove-buttons-share-accessible-name': async () => {
+    const session = createSession()
+    await session.post('/cart/add', BAG)
+    await session.post('/cart/add', KILO)
+    const html = await session.text('/cart')
+    // Positive evidence: a Remove button whose accessible name names no
+    // product at all. The correct store labels each one with its own row.
+    return /<button type="submit" class="secondary">Remove<\/button>/.test(html)
   },
 }
 
@@ -493,6 +627,68 @@ describe('defect registry coherence', () => {
       const off = await probe()
       expect(off, `${id}: the probe still fires with the defect off — it cannot fail`).toBe(false)
     }
+  })
+
+  it('every defect in the registry has a probe, and every probe has a defect', () => {
+    // The SYMPTOMS table covered eight of the fourteen defects until
+    // 2026-10-24, and the six it missed were exactly the six a third mission
+    // would have needed. A table that reads as coverage but is not is the same
+    // failure as a probe that cannot fail: nothing goes red.
+    for (const id of DEFECT_IDS) {
+      expect(SYMPTOMS[id], `${id} has no probe in SYMPTOMS`).toBeTypeOf('function')
+    }
+    for (const id of Object.keys(SYMPTOMS)) {
+      expect(DEFECT_IDS, `${id} has a probe but is not a defect in the registry`).toContain(id)
+    }
+  })
+
+  it('the two checkout defects mask each other, so only one of them may ship', async () => {
+    // The third masking pair, measured 2026-10-24. The checkout branch guards
+    // an empty basket:
+    //
+    //   if (state.cart.length === 0 && !isDefectEnabled('double-submit-creates-two-orders'))
+    //
+    // `checkout-leaves-cart-intact` keeps the basket, so the basket is never
+    // empty, so that guard never fires. With both on, a second submit produces
+    // a second *copy of the basket* — the very symptom the first defect
+    // produces — and the evidence that tells the two defects apart, "an order
+    // for nothing", is gone. A player would find a defect either way and have
+    // no way to say which one it was.
+    const secondOrderSubtotal = async (defects: string[]): Promise<number> => {
+      resetDefectOverrides()
+      for (const known of DEFECT_IDS) setDefectEnabled(known, false)
+      for (const id of defects) setDefectEnabled(id, true)
+      reset()
+
+      const session = createSession()
+      await session.post('/signup', {
+        name: 'Tester',
+        email: 'tester@example.com',
+        password: 'password123',
+      })
+      await session.post('/cart/add', BAG)
+      await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+      await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+
+      const orders = await session.text('/orders')
+      const cards = orders.split('<div class="card">')
+      return parseTHB(summaryValue(cards[cards.length - 1] ?? '', 'Subtotal'))
+    }
+
+    // Alone, the double-submit defect has evidence of its own: the second
+    // order is for nothing at all.
+    const alone = await secondOrderSubtotal(['double-submit-creates-two-orders'])
+    expect(alone, 'alone, the second order is for nothing').toBe(0)
+
+    // Together, that evidence disappears — which is why only one may ship.
+    const together = await secondOrderSubtotal([
+      'checkout-leaves-cart-intact',
+      'double-submit-creates-two-orders',
+    ])
+    expect(
+      together,
+      'the two defects no longer mask each other — D-022 needs revisiting',
+    ).not.toBe(0)
   })
 
   it('refuses to enable an unknown id rather than silently ignoring it', () => {

@@ -30,6 +30,7 @@ process.env.FONTCONFIG_FILE ??= fontsConf
  */
 const TEST_PORT = Number(process.env.PLAYWRIGHT_PORT ?? 3010)
 const BASE_URL = `http://127.0.0.1:${TEST_PORT}`
+const DEMO_ORIGIN = 'http://127.0.0.1:3101'
 
 export default defineConfig({
   testDir: './e2e',
@@ -49,19 +50,36 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
-    // Tests run against the production build, not `next dev`. The dev server
-    // opens an HMR WebSocket that logs a console error on every page load,
-    // and dev-mode rendering is not what users will actually run.
-    command: `node tools/run.mjs node_modules/.bin/next start -p ${TEST_PORT}`,
-    url: BASE_URL,
-    // Deliberately NOT the usual `!process.env.CI`. Reusing whatever already
-    // listens on the port means a stale server from an earlier build can serve
-    // the tests, which produces failures that look like product bugs — or worse,
-    // passes against code that is not the code under review. Default to a fresh
-    // server so a stale one fails loudly instead. Opt in explicitly with
-    // PLAYWRIGHT_REUSE_SERVER=1 when iterating against a server you started.
-    reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === '1',
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      // Tests run against the production build, not `next dev`. The dev server
+      // opens an HMR WebSocket that logs a console error on every page load,
+      // and dev-mode rendering is not what users will actually run.
+      command: `node tools/run.mjs node_modules/.bin/next start -p ${TEST_PORT}`,
+      url: BASE_URL,
+      // Deliberately NOT the usual `!process.env.CI`. Reusing whatever already
+      // listens on the port means a stale server from an earlier build can serve
+      // the tests, which produces failures that look like product bugs — or worse,
+      // passes against code that is not the code under review. Default to a fresh
+      // server so a stale one fails loudly instead. Opt in explicitly with
+      // PLAYWRIGHT_REUSE_SERVER=1 when iterating against a server you started.
+      reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === '1',
+      timeout: 180_000,
+    },
+    {
+      // The demo store — the system under test. The reset spec needs a real
+      // store to reset and to check that a refused reset left it alone.
+      //
+      // A store the developer started is theirs to keep, so an existing one is
+      // reused rather than treated as a busy port. The trade-off is honest and
+      // small: the reused store may have been started from an older registry.
+      // The reset spec does not depend on the registry — it depends on the
+      // store's state being clearable — so it is unaffected. Anything that
+      // *does* depend on the registry must start its own store.
+      command: 'DEMO_PORT=3101 node demo/server.mjs',
+      url: DEMO_ORIGIN,
+      reuseExistingServer: true,
+      timeout: 30_000,
+    },
+  ],
 })

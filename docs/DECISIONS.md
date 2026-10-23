@@ -297,7 +297,9 @@ This approval is conditional, and the conditions are part of the decision, not c
    `server.listen(PORT, '127.0.0.1', …)`.
 2. **No real data.** Every account, password, address and order in the demo is invented. No
    credential, personal detail or payment data exists in it.
-3. **It is resettable.** `POST /__test__/reset` restores the entire initial state.
+3. **It is resettable.** `POST /__test__/reset` restores the entire initial state. It answers
+   only to a request carrying `X-Demo-Reset: 1` (D-024), because the store is reachable from the
+   player's browser and a bare form post from any website could otherwise empty their shop.
 4. **The arena never handles these credentials.** The runner drives a browser against a
    loopback origin and nothing else. Nothing in `src/` imports `demo/`; a test
    (`tests/unit/demo-defects.test.ts`, "the answer key is not reachable from the arena")
@@ -558,6 +560,39 @@ So `m1-guard-the-gate` ships four of its five defects — everything except
 `duplicate-email-overwrites-account`. The PM made that call explicitly, defect by defect, and it
 is recorded in `docs/PROGRESS.md`.
 
+**The third masking pair, in the checkout branch.** On 2026-10-24 the third live mission,
+`m1-double-charge`, was deployed, and it produced a third pair of the same shape:
+
+```
+if (req.method === 'POST' && path === '/checkout') {
+  if (state.cart.length === 0) {                                    ← the guard
+    return redirect(res, '/cart?err=Your cart is empty')
+  }
+  …
+  state.orders.push(order)
+  if (!isDefectEnabled('checkout-leaves-cart-intact')) {
+    state.cart.length = 0                                           ← clears the cart
+  }
+}
+```
+
+`checkout-leaves-cart-intact` keeps the basket after the order is placed, so the basket is never
+empty and the guard at the top of the branch never fires. `double-submit-creates-two-orders` — a
+second submit — therefore produces a second *copy of the basket* rather than "an order for
+nothing". The evidence that tells the two defects apart disappears when both are on: the player
+cannot tell "the shop forgot to empty my basket" from "the shop made two orders".
+
+So `m1-double-charge` ships one of its three defects — `checkout-leaves-cart-intact` — and the
+PM approved that drop defect by defect. The pair is now machine-enforced too, by
+`the two checkout defects mask each other, so only one of them may ship`, which measures the pair
+together rather than each defect alone: alone, a second submit produces nothing; together, it
+produces a second basket.
+
+The third defect of that mission, `quantity-zero-keeps-line`, is a different kind of exclusion and
+is covered by D-023's third rule: it is reachable over HTTP but not through the browser, because
+the quantity input carries `min="1"` and the browser will not submit a zero. A defect a player
+cannot reach is not a defect a mission can be about.
+
 **Undeployable missions are labelled, not hidden.** `/missions` marks every mission's environment
 ready or not, and an undeployed arena says plainly that finding nothing is not a result. Silently
 serving a correct store under a mission that promises defects is the exact failure the product
@@ -603,7 +638,7 @@ The same class of failure had already appeared twice in this repository: D-022's
 said two, and `demo-store.test.ts`'s registry guard asked whether each defect was enabled and then
 asked whether that same defect was enabled.
 
-**Decision:** Two rules, both machine-enforced.
+**Decision:** Three rules, all machine-enforced.
 
 1. **Every probe asserts positive evidence that the defect is present** — the malformed address
    holds a session, the wrong password reaches somebody else's order, the copied cookie still
@@ -614,6 +649,35 @@ asked whether that same defect was enabled.
    everything off, where it must go quiet.** This is the test
    `every probe fails when its defect is switched off`. A probe that fires in both states is
    measuring something other than the defect.
+3. **A probe must follow the objective through the interface a player actually uses.** A defect
+   that exists only in the HTTP layer is not a defect the mission is about, and a mission that
+   names it is asking the player to find something they cannot reach.
+
+**Rule 3 came out of the third drop, and it excluded a defect twice.** The probes were rewritten
+on 2026-10-24 so that each one drives the store the way the mission's objective describes — the
+pricing probes now compare the *rendered* summary lines, because the objective says "compare every
+line, not just the bottom one", and a probe that asked the pricing module what the total should
+be was asking a different question from the one the player is being set.
+
+With that in place, two defects failed the rule:
+
+- `quantity-zero-keeps-line` — the defect keeps a cart line at quantity zero. Over HTTP the line
+  survives and the shipping is still charged. Through the browser the quantity input carries
+  `min="1"`, so the browser refuses to submit a zero and the player cannot reach it at all. The
+  probe is written at the HTTP level, so it fires and the defect looks deployable. It is not
+  deployable *as a mission*, because nobody playing that mission can get there.
+- `remove-buttons-share-accessible-name` — every Remove button in the cart carries the same
+  accessible name. The defect is real and the probe fires, but it only bites a consumer that acts
+  by accessible name; a player reading the buttons on screen sees "Remove" on every row too, and
+  the mission's objective ("using only what the page shows you") does not tell them how to
+  disambiguate. The mission stays undeployed for that reason, and the defect stays off.
+
+Neither exclusion was a guess: both were measured against the running store, and the evidence is
+recorded in `docs/PROGRESS.md`.
+
+**Rule 3 is enforced by a guard, not by review.** `every defect in the registry has a probe, and
+every probe has a defect` keeps `SYMPTOMS` and the registry in step in both directions — before
+this rule the table covered 8 of the 14 registry entries, and nobody noticed for two days.
 
 **Why it is written as a decision rather than a code comment.** A guard that cannot fail is
 indistinguishable from a guard that passes, at the moment you most need to trust it — which is
@@ -632,3 +696,78 @@ AssertionError: session-survives-logout: the probe still fires with the defect o
 The mutation was then reverted and the suite returned to green.
 
 **Related:** D-022 (one defect at a time), D-017 (what the catalogue may contain).
+
+---
+
+## D-024 — The player resets the demo store through the arena, not through the store
+
+**Status:** APPROVED · **Date:** 2026-10-24 · **Approved by:** PM ("สร้างตัวเลือกมาเลย" → server-side proxy)
+
+**Context:** One demo store serves every live mission, and its state — cart, accounts, orders —
+survives from one mission to the next. A player who leaves a ฿2,170 basket behind, or an account
+signed up during the auth mission, changes what the next mission shows them. Two concrete
+consequences, both measured:
+
+- The pricing defect becomes invisible at a basket that qualifies for free shipping, so the arena
+  would be serving a *correct* store under a mission that promises a defect — the one failure this
+  product exists to avoid (D-022).
+- The auth mission's account stays signed in, so a later mission starts with a session it did not
+  ask for.
+
+The store already had a reset hook (`POST /__test__/reset`). What was missing was a way for a
+*person* to reach it. A browser run may not: the hook is deliberately absent from
+`DEMO_ALLOWED_PATHS`, and `tests/unit/missions.test.ts` asserts that it is.
+
+**Decision:** A server-side route, `POST /api/demo/reset`, and a "Reset demo store" button in the
+Web World header.
+
+**Why not a button inside the store.** The store is the system under test. A control in its HTML
+is a control an agent can click — mid-run, wiping the very state its finding depends on. The store
+also sends no CORS headers, so the arena's page cannot call it from the browser at all. The route
+is the arena talking to its own store, server-side, on the store's loopback address.
+
+**What stops someone else pressing it.** Four checks, each answering a different question:
+
+| Check | Question it answers |
+| --- | --- |
+| only POST is exported | can a link, an image or a prefetch do it? |
+| `Origin`'s authority equals the `Host` header's | did this come from the arena's own page? |
+| `Sec-Fetch-Site` is not `cross-site` | did the browser say it crossed sites? |
+| `Host` is a loopback name | is the thing being reset reachable only from here? |
+
+and a fifth, on the store's side: the hook answers only to a request carrying `X-Demo-Reset: 1`.
+A cross-origin form post cannot set a custom header, and a cross-origin fetch cannot send one
+without a preflight the store never answers. Without that header the hook was a back door that any
+page the player visited could open — a form post to `http://127.0.0.1:3101/__test__/reset` was
+enough to empty their shop.
+
+**The bug this decision records, because it is the kind that hides.** The first version compared
+the `Origin` header against `request.url`. That is the obvious comparison and it was wrong:
+Next.js builds `request.url` from the request path alone — `new URL(req.url, 'http://localhost')` —
+so on a server started without a configured hostname it reads `http://localhost/api/demo/reset`,
+with no host and no port. Every legitimate request from the arena's own page was refused with
+403, and the button did nothing.
+
+The unit test passed anyway, because it fabricated `http://127.0.0.1:3025/...` — a URL Next never
+produces. **The test was green and the feature was broken.** The fix compares the authority of
+`Origin` with the `Host` header, which is what the browser actually connected to, and the unit
+test now builds its requests the way Next builds them (`NEXT_REQUEST_URL` in
+`tests/unit/demo-reset-route.test.ts`, with a comment saying why). A second e2e assertion
+now covers the shape that broke it.
+
+**What these checks are, and are not.** They are CSRF and reachability defences, against a page in
+the player's browser. They are not authentication: `Host` and `Origin` are headers a program can
+write by hand, so a program that can reach the arena's port can reset the sandbox shop. The demo
+store holds no secrets and no real money, so the impact is an emptied shop — and the arena's own
+bind address is the open question below.
+
+**Open question for the PM.** The arena is started with `next start`, which binds `0.0.0.0`; the
+demo store binds `127.0.0.1` only (D-017). On a shared network the arena is therefore reachable
+from another machine, and a program there could reset the sandbox. The options are to bind the
+arena to `127.0.0.1` as well, or to keep `0.0.0.0` and accept the risk. **Not decided here** —
+this decision does not change the bind address, and the reset route's loopback check does not
+close the gap, because `Host` is a header the client writes.
+
+**Related:** D-009 (deterministic demo state), D-013 (no deletion without per-item approval),
+D-017 (the demo's loopback binding), D-022 (a correct store under a mission that promises a
+defect).

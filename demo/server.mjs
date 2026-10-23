@@ -803,6 +803,19 @@ const server = createServer(async (req, res) => {
     }
 
     if (path === '/__test__/reset' && req.method === 'POST') {
+      // The reset hook is a back door on purpose, so it is closed to everything
+      // but the arena. A cross-origin form post from a page in the player's
+      // browser cannot set a custom header, and a cross-origin fetch would need
+      // a preflight this server never answers — so only the arena's own
+      // server-side call reaches it.
+      //
+      // The sandbox holds no secrets and no real money, so what is being
+      // protected here is the player's shop state: without this, any website
+      // the player visited could empty their basket behind their back.
+      if (req.headers['x-demo-reset'] !== '1') {
+        res.writeHead(403, { 'content-type': 'application/json; charset=utf-8' })
+        return res.end(JSON.stringify({ ok: false, reason: 'not asked for by the arena' }))
+      }
       reset()
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
       return res.end(JSON.stringify({ ok: true }))
