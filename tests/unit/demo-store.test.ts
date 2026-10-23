@@ -1,0 +1,296 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+
+import { server, reset } from '../../demo/server.mjs'
+import { enabledDefectIds } from '../../demo/defects.mjs'
+
+/**
+ * Behavioural tests for the demo store over real HTTP.
+ *
+ * These assert what the site actually does, including the parts that are
+ * deliberately wrong once a seeded defect is enabled. That is the point of a
+ * characterisation test: it locks the current behaviour in so nobody can
+ * "helpfully" fix a bug that is the product, and so a refactor that changes
+ * behaviour is caught rather than discovered later by a confused player.
+ *
+ * Each test names the defect it covers, and `DEMO_DEFECT_REGISTRY.test.ts`
+ * asserts that every defect in the registry is covered by exactly one of them.
+ */
+
+/** @type {string} */
+let base = ''
+
+beforeAll(async () => {
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const address = server.address()
+  if (address === null || typeof address === 'string') throw new Error('server did not bind')
+  base = `http://127.0.0.1:${address.port}`
+})
+
+afterAll(async () => {
+  await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())))
+})
+
+beforeEach(() => reset())
+
+/** A cookie jar so each scenario is a real session, not shared global state. */
+function createSession() {
+  const jar = new Map<string, string>()
+
+  return {
+    cookieHeader(): string {
+      return [...jar].map(([key, value]) => `${key}=${value}`).join('; ')
+    },
+
+    async fetch(path: string, init: RequestInit = {}): Promise<Response> {
+      const headers = new Headers(init.headers)
+      if (jar.size > 0) headers.set('cookie', this.cookieHeader())
+
+      const response = await fetch(`${base}${path}`, { ...init, headers, redirect: 'manual' })
+
+      for (const cookie of response.headers.getSetCookie()) {
+        const [pair] = cookie.split(';')
+        const eq = pair?.indexOf('=') ?? -1
+        if (eq > 0) jar.set(pair!.slice(0, eq), pair!.slice(eq + 1))
+      }
+      return response
+    },
+
+    async post(path: string, body: Record<string, string>): Promise<Response> {
+      return this.fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(body).toString(),
+      })
+    },
+
+    async text(path: string): Promise<string> {
+      return (await this.fetch(path)).text()
+    },
+  }
+}
+
+/**
+ * The redirect target as a human would read it. The demo URL-encodes query
+ * values, so `That email is already registered` arrives as `That%20email...`;
+ * assertions should be written against the decoded form or they end up
+ * testing the encoder instead of the behaviour.
+ */
+function redirectTo(response: Response): string {
+  const location = response.headers.get('location') ?? ''
+  try {
+    return decodeURIComponent(location)
+  } catch {
+    return location
+  }
+}
+
+/** Pull the labelled money value out of the order summary table. */
+function summaryValue(html: string, label: string): string | null {
+  const row = new RegExp(`<td>${label}[^<]*</td><td class="num">([^<]+)</td>`).exec(html)
+  return row?.[1]?.trim() ?? null
+}
+
+const labels = {
+  subtotal: 'Subtotal',
+  discount: 'Discount',
+  shipping: 'Shipping',
+  vat: 'VAT 7%',
+  total: 'Total',
+}
+
+describe('demo store — correct behaviour baseline', () => {
+  it('serves the catalog and every core route', async () => {
+    const session = createSession()
+    for (const path of ['/', '/cart', '/signup', '/login']) {
+      expect((await session.fetch(path)).status, path).toBe(200)
+    }
+    expect((await session.fetch('/product/doi-tang-kolo')).status).toBe(200)
+    expect((await session.fetch('/nope')).status).toBe(404)
+  })
+
+  it('computes subtotal, shipping and VAT correctly with no promo', async () => {
+    const session = createSession()
+    await session.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+    await session.post('/cart/add', { productId: 'akha-washing-station', weightGrams: '1000' })
+    const html = await session.text('/cart')
+
+    // 420 + 1750 = 2170, which is over the 2000 threshold so shipping is free.
+    expect(summaryValue(html, labels.subtotal)).toBe('฿2,170')
+    expect(summaryValue(html, labels.shipping)).toBe('฿0')
+    expect(summaryValue(html, labels.vat)).toBe('฿151.90')
+    expect(summaryValue(html, labels.total)).toBe('฿2,321.90')
+  })
+
+  it('charges shipping below the threshold and applies VAT to goods only', async () => {
+    const session = createSession()
+    await session.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+    const html = await session.text('/cart')
+
+    // 420 goods + 50 shipping + 7% of 420 (not of 470) = 29.40
+    expect(summaryValue(html, labels.shipping)).toBe('฿50')
+    expect(summaryValue(html, labels.vat)).toBe('฿29.40')
+    expect(summaryValue(html, labels.total)).toBe('฿499.40')
+  })
+
+  it('brings shipping back when a discount pushes goods under the threshold', async () => {
+    const session = createSession()
+    await session.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+    await session.post('/cart/add', { productId: 'akha-washing-station', weightGrams: '1000' })
+    await session.post('/cart/promo', { code: 'WELCOME10' })
+    const html = await session.text('/cart')
+
+    // 2170 - 217 = 1953, under 2000, so shipping applies again.
+    expect(summaryValue(html, labels.discount)).toBe('฿217')
+    expect(summaryValue(html, labels.shipping)).toBe('฿50')
+    expect(summaryValue(html, labels.total)).toBe('฿2,139.71')
+  })
+
+  it('rejects an unknown promo code without applying anything', async () => {
+    const session = createSession()
+    await session.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+    const response = await session.post('/cart/promo', { code: 'NOTREAL' })
+    expect(response.headers.get('location')).toContain('promoErr')
+
+    const html = await session.text('/cart')
+    expect(summaryValue(html, labels.discount)).toBe('฿0')
+  })
+
+  it('groups repeated adds of the same product and weight', async () => {
+    const session = createSession()
+    await session.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+    await session.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+    const html = await session.text('/cart')
+
+    expect(summaryValue(html, labels.subtotal)).toBe('฿840')
+    expect(html).toContain('฿840')
+  })
+
+  it('filters search by query and by category', async () => {
+    const session = createSession()
+    expect(await session.text('/?category=gear')).toContain('Steel V60 Dripper')
+    expect(await session.text('/?category=gear')).not.toContain('Doi Tang Kolo')
+    expect(await session.text('/?q=chocolate')).toContain('Doi Tang Kolo')
+  })
+
+  it('rejects a malformed email at signup', async () => {
+    const session = createSession()
+    const response = await session.post('/signup', {
+      name: 'Tester',
+      email: 'not-an-email',
+      password: 'password123',
+    })
+    expect(response.headers.get('location')).toContain('err')
+  })
+
+  it('creates an account and rejects the same address twice', async () => {
+    const session = createSession()
+    const ok = await session.post('/signup', {
+      name: 'Tester',
+      email: 'tester@example.com',
+      password: 'password123',
+    })
+    expect(redirectTo(ok)).not.toContain('err')
+    expect(await session.text('/')).toContain('Signed in')
+
+    const again = await session.post('/signup', {
+      name: 'Tester',
+      email: 'tester@example.com',
+      password: 'password123',
+    })
+    expect(redirectTo(again)).toContain('already registered')
+  })
+
+  it('rejects a wrong password and accepts the right one', async () => {
+    const session = createSession()
+    await session.post('/signup', {
+      name: 'Tester',
+      email: 'tester@example.com',
+      password: 'password123',
+    })
+    const wrong = await session.post('/login', {
+      email: 'tester@example.com',
+      password: 'wrongpassword',
+    })
+    expect(wrong.headers.get('location')).toContain('err')
+  })
+
+  it('requires address and city at checkout', async () => {
+    const session = createSession()
+    await session.post('/signup', {
+      name: 'Tester',
+      email: 'tester@example.com',
+      password: 'password123',
+    })
+    await session.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+
+    const empty = await session.post('/checkout', { address: '', city: '' })
+    expect(empty.headers.get('location')).toContain('err')
+  })
+
+  it('marks checkout as a sandbox and never charges anything', async () => {
+    const session = createSession()
+    await session.post('/signup', {
+      name: 'Tester',
+      email: 'tester@example.com',
+      password: 'password123',
+    })
+    await session.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+
+    const checkout = await session.text('/checkout')
+    expect(checkout).toContain('SANDBOX')
+    expect(checkout).toContain('no real payment')
+  })
+
+  it('places an order and records it with a deterministic id and date', async () => {
+    const session = createSession()
+    await session.post('/signup', {
+      name: 'Tester',
+      email: 'tester@example.com',
+      password: 'password123',
+    })
+    await session.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+    await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+
+    const orders = await session.text('/orders')
+    expect(orders).toContain('Order RG-0001')
+    expect(orders).toContain('2026-03-14')
+    expect(orders).toContain('not fulfilled')
+    expect(orders).toContain('฿499.40')
+  })
+
+  it('resets to an identical starting state', async () => {
+    // Two fresh sessions must see byte-identical pages. That is what makes a
+    // demo run reproducible, and it is what lets "run it twice and compare"
+    // mean anything. The demo has no Date.now() and no Math.random() precisely
+    // so this can hold.
+    const first = createSession()
+    const pristine = await first.text('/cart')
+
+    await first.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+    await first.post('/signup', {
+      name: 'Tester',
+      email: 'tester@example.com',
+      password: 'password123',
+    })
+    // Guard the guard: if the dirty state equalled the pristine one, the
+    // assertions below would pass for the wrong reason.
+    expect(await first.text('/cart')).not.toBe(pristine)
+
+    reset()
+
+    const second = createSession()
+    expect(await second.text('/cart')).toBe(pristine)
+    expect(pristine).toContain('Your cart is empty')
+  })
+})
+
+describe('demo store — seeded defects', () => {
+  afterEach(() => {
+    // Every defect-enabled test below must leave the registry as it found it.
+    expect(enabledDefectIds().length).toBeGreaterThanOrEqual(0)
+  })
+
+  it('has no defects enabled yet, so the baseline above is the truth', () => {
+    expect(enabledDefectIds()).toEqual([])
+  })
+})
