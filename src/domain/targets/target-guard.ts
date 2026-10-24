@@ -1,4 +1,5 @@
 import { classifyAddress, isBlockedAddress } from './address-range'
+import { isAllowedPath, type PathPolicy } from './allowlist'
 
 /**
  * May a run go to this URL?
@@ -32,6 +33,15 @@ export type TargetDeclaration = {
    * refused, even when it is also loopback.
    */
   addresses: readonly string[]
+  /**
+   * Which of the target's own paths a run may touch.
+   *
+   * The target declares this rather than the guard, because "which pages of
+   * this shop may the run visit" is a fact about the shop. A route that is
+   * not listed is unreachable — that is how the demo's reset endpoint stays
+   * out of a run's reach (D-024).
+   */
+  paths: PathPolicy
 }
 
 /** Why a URL was refused. */
@@ -147,4 +157,83 @@ export function checkPublicAddresses(addresses: readonly string[]): UrlVerdict {
   }
 
   return { ok: true }
+}
+
+/**
+ * Check a path against the target's own path policy.
+ *
+ * A path that is not listed is unreachable — not "allowed but uninteresting".
+ * That is the rule that keeps `POST /__test__/reset` out of a run's reach
+ * (D-024): the route exists, the URL is well formed, the origin is right, and
+ * it is still refused.
+ */
+export function checkPath(path: string, target: TargetDeclaration): UrlVerdict {
+  if (isAllowedPath(path, target.paths)) return { ok: true }
+
+  return {
+    ok: false,
+    code: 'BLOCKED_URL',
+    reason: `the path "${path}" is not in the navigation allowlist`,
+  }
+}
+
+/** One hop of a redirect chain, and what the guard said about it. */
+export type HopVerdict = {
+  /** The URL of the hop. */
+  url: string
+  /** The guard's verdict for that URL. */
+  verdict: UrlVerdict
+}
+
+/**
+ * The verdict on a whole redirect chain.
+ *
+ * `hops` is the chain up to and including the hop that was refused — what
+ * came *before* the refusal, which is the part a report needs.
+ */
+export type ChainVerdict =
+  | { ok: true; hops: readonly string[] }
+  | {
+      ok: false
+      hops: readonly string[]
+      /** The URL that was refused. */
+      blockedAt: string
+      /** Why it was refused. */
+      reason: string
+    }
+
+/**
+ * Judge a redirect chain hop by hop.
+ *
+ * A chain is allowed only when *every* hop is allowed. One bad hop in the
+ * middle of a chain is enough to refuse the whole chain: the browser would
+ * have followed it, so the runner has to treat the chain as the navigation
+ * the run asked for.
+ *
+ * The first refused hop is the one reported — the later hops are consequences
+ * of it, and naming them would hide where the chain went wrong.
+ */
+export function judgeRedirectChain(hops: readonly HopVerdict[]): ChainVerdict {
+  if (hops.length === 0) {
+    // "Nothing was checked" is not "everything was fine". A chain with no hops
+    // is not a chain, and the runner must not treat it as an approved
+    // navigation.
+    return {
+      ok: false,
+      hops: [],
+      blockedAt: '',
+      reason: 'the redirect chain was empty — no hop was checked',
+    }
+  }
+
+  const seen: string[] = []
+
+  for (const hop of hops) {
+    seen.push(hop.url)
+    if (!hop.verdict.ok) {
+      return { ok: false, hops: seen, blockedAt: hop.url, reason: hop.verdict.reason }
+    }
+  }
+
+  return { ok: true, hops: seen }
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { DEMO_PATH_POLICY } from '@/domain/targets/allowlist'
 import {
   checkResolvedAddresses,
   checkUrlShape,
@@ -23,6 +24,7 @@ describe('the navigation guard', () => {
   const target: TargetDeclaration = {
     origin: 'http://127.0.0.1:3101',
     addresses: ['127.0.0.1'],
+    paths: DEMO_PATH_POLICY,
   }
 
   it('refuses a table of hostile URLs', () => {
@@ -153,6 +155,7 @@ describe('the demo target, end to end', () => {
     const named: TargetDeclaration = {
       origin: 'http://localhost:3101',
       addresses: ['127.0.0.1'],
+      paths: DEMO_PATH_POLICY,
     }
     const verdict = await validateTargetUrl('http://localhost:3101/cart', named)
     expect(verdict.ok).toBe(true)
@@ -164,6 +167,7 @@ describe('the demo target, end to end', () => {
     const misdeclared: TargetDeclaration = {
       origin: 'http://localhost:3101',
       addresses: ['10.0.0.5'],
+      paths: DEMO_PATH_POLICY,
     }
     const verdict = await validateTargetUrl('http://localhost:3101/cart', misdeclared)
     expect(verdict.ok).toBe(false)
@@ -178,6 +182,7 @@ describe('the demo target, end to end', () => {
     const unresolvable: TargetDeclaration = {
       origin: 'http://no-such-host.invalid:3101',
       addresses: ['127.0.0.1'],
+      paths: DEMO_PATH_POLICY,
     }
     const verdict = await validateTargetUrl('http://no-such-host.invalid:3101/cart', unresolvable)
     expect(verdict.ok).toBe(false)

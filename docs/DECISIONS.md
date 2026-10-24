@@ -1208,7 +1208,7 @@ not by convention), B3 (the rotation of that credential).
 
 ## D-032 — A run gets its own empty browser context, and no state crosses between runs
 
-**Status:** PROPOSED (PM sign-off requested) · **Date:** 2026-10-24
+**Status:** APPROVED (PM, 2026-10-24 — "อนุมัติ ทำต่อได้") · **Date:** 2026-10-24
 
 **Context:** The navigation guard (D-029) keeps a run *inside* the allowlist. It says nothing about
 one run seeing another. Until now that was harmless, because there was no runner — but M2-T3 is
@@ -1281,3 +1281,109 @@ runs before the run has done anything.
 
 **Related:** D-029 (the navigation guard — the other half of the sandbox), D-023 (a check that
 cannot fail is not a check), D-010 (module boundaries enforced by lint), spec §9 rules 4 and 6.
+
+---
+
+## D-033 — The executor judges every hop of a redirect chain, and the target declares its own paths
+
+**Status:** PROPOSED (touches architecture and the navigation guard) · **Date:** 2026-10-24
+
+**Context:** D-029 built the navigation guard: a URL is allowed only if it is the declared target,
+resolves to a declared address, and is on the path allowlist. It left one clause open — *"the runner
+calls this again after every hop"* — with the note that **M2-T4 has to actually do it**. M2-T4 is the
+executor, so the clause is now due.
+
+Two facts about Playwright shaped the answer, and both were read out of the installed types rather
+than guessed:
+
+- `context.route()` handlers are called **only for the first URL of a redirect chain**
+  (`node_modules/playwright-core/types/types.d.ts:4441`). A route guard therefore cannot see the
+  second hop of a `302 → elsewhere` chain; the browser follows it by itself.
+- `route.fetch()` + `route.fulfill()` drops the `set-cookie` header on the way through
+  (`types.d.ts`, "fulfill" notes). The demo store's session cookie is the whole reason a signed-in
+  run can see a signed-in page, so that pair is unusable here.
+
+**Decision:**
+
+1. **The target declares its paths.** `TargetDeclaration` gains `paths: PathPolicy`
+   (`src/domain/targets/allowlist.ts`): whole paths, plus collections whose id is matched exactly.
+   The demo's policy is `DEMO_PATH_POLICY`, and the demo's behaviour is unchanged — `/__test__/reset`
+   is still unreachable (D-024). What changed is *whose* list it is: a fact about the target, not a
+   fact about the guard. `src/domain/targets/target-guard.ts` gained `checkPath`, which is pure.
+2. **The executor re-validates every hop, and refuses the whole chain if any hop fails.**
+   `judgeRedirectChain` is the pure decision; the executor is the enforcement.
+3. **`navigate` is prevented; a redirect the page caused by itself is noticed.** For `navigate` the
+   runner resolves the chain *before* the browser moves — each hop is checked, and only a hop that
+   passed is requested (`maxRedirects: 0`, so the `Location` header is read rather than followed).
+   A hop that leaves the target is never fetched. For a redirect the *page* caused (a click on a
+   link), the browser has already followed it by the time the runner can judge the chain, so the
+   refusal is a notice, not a prevention. The asymmetry is a property of the browser, and the
+   executor says which kind of refusal it is.
+4. **The route guard is on the context, and it aborts.** `installTargetGuard`
+   (`src/runner/target/target-route.ts`) validates every request a page makes and aborts the
+   refused ones with `blockedbyclient`. It uses `route.continue()`, never `fetch`+`fulfill`, so the
+   `set-cookie` header survives.
+5. **Each action has its own timeout.** `ACTION_TIMEOUTS` (`src/domain/actions/action-timeouts.ts`)
+   is policy in the domain layer, so a report can quote it and a test can assert it without a
+   browser. A `wait_for` that names its own duration names it.
+
+**Rationale.** The chain has to be judged in full: one bad hop in the middle is enough, because the
+browser would have followed it. Judging only the first hop would make a `302 → 169.254.169.254` look
+like a visit to the shop. Moving the path list into the target is what makes the guard honest for a
+target that is *not* the demo — the executor is not a demo-only tool, and a test that needs a
+redirector must be able to declare one.
+
+**Alternatives rejected.**
+
+- *Judge the chain only after the fact* (no pre-flight). Simpler, and it is what a browser-initiated
+  redirect gets anyway. But for `navigate` it means the browser loads a page from an unapproved
+  origin and runs its script before the runner notices. Prevention is the difference between "the run
+  refused to go there" and "the run went there and then said so".
+- *Patch the redirect in the route handler* — `route.continue()` and then re-check the `Location`
+  header. Playwright does not give the handler the redirect response, so there is nothing to
+  re-check.
+- *Keep the path list in the guard* and give the test target the demo's paths. That would have made
+  the redirector accept `/cart`, which is not true of it — the list would have been a lie.
+- *One timeout for the whole run.* A page load and a console read are not the same amount of work,
+  and a budget that cannot tell them apart either wastes time or gives up too early.
+
+**Proof it can fail (D-023 rule 9).** Each mutation was applied to the source, the suite was run,
+and the mutation was reverted:
+
+| # | the mutation | what went red |
+| --- | --- | --- |
+| A | the hop check removed from the chain the runner resolves before navigating | 3 failed, 246 passed — the run asked the store for `/__test__/reset`, and asked the *other origin* for `/elsewhere` |
+| B | the route guard continued a refused request instead of aborting it | 2 failed, 247 passed — the page pulled `/pixel.png` from the other origin |
+| D | an action's own `timeoutMs` ignored in favour of the type's default | 2 failed, 247 passed — the wait took 10 001 ms instead of 1 000 ms |
+| E | the chain judge never refuses | 3 failed, 246 passed — a click that redirected off-target was reported as a success |
+
+Two further mutations were **refused** by the session's safety classifier, which is the correct
+refusal — both are security checks, and the tool does not run the suite with them removed:
+
+- **C** (`checkPath` always allows) was not run as a source mutation. Its effect is already in the
+  record of mutation A: with the navigation check removed, the run asked the store for
+  `/__test__/reset` and the test named it.
+- **F** (the executor stops re-validating the action) was proved **in memory** instead, by a test
+  that writes out the gate that does not check: the strict schema refuses
+  `{type: 'click', selector: 'h1', script: 'document.cookie'}`, a gate that does not check accepts
+  it, and the executor refuses it in a real browser.
+
+**The tests that matter.** `tests/unit/executor.test.ts` runs a **real Chromium** against the
+**real demo store** and against a purpose-built redirector: each of the eight actions is performed
+for real, the shop's own form carries the value the runner typed, a click really moves the page, a
+console message the *page* wrote is read back, a missing element is `NOT_FOUND`, a wait that never
+comes is `TIMED_OUT` — and the far end of a refused chain is never asked for at all.
+
+**What it does not do.**
+
+- A redirect the page caused by itself is noticed, not prevented: the off-origin request has
+  already been made by the time the chain can be judged. The far end was contacted.
+- The pre-flight for `navigate` makes the request twice — once to read the chain, once for the
+  browser. A target where a `GET` has side effects would see them twice.
+- There is no evidence store yet (M2-T6): a screenshot is taken and handed to a sink; without a
+  sink it is not saved, and nothing is kept.
+- There is no budget and no wall-clock (M2-T5): the per-action timeout bounds one action, not a run.
+- The guard resolves DNS per request URL (cached per URL for the life of the context).
+
+**Related:** D-029 (the navigation guard this extends), D-032 (the isolated context the executor
+drives), D-023 (a check that cannot fail is not a check), spec §9 rules 4 and 5.

@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
 **Last updated:** 2026-10-24
-**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard and M2-T3 isolated browser context done)
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **215 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — three tasks of seven**: the eight-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), and the isolated browser context (M2-T3) are implemented and unit-tested (73 new tests, **215 unit** total), every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, and **D-032 (run isolation) is PROPOSED and awaiting the PM's sign-off**. ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
+**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context and M2-T4 executor done)
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **251 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — four tasks of seven**: the eight-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3) and the executor with the redirect re-validation D-029 left open (M2-T4) are implemented and unit-tested (109 new tests, **251 unit** total), every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), and **D-033 (the executor, and the path policy moving into the target) is PROPOSED and awaiting the PM's sign-off**. ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
 | M1 — Demo world & missions | 4–7 | ✅ **Complete — signed off by the PM, 2026-10-24** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 182 unit + 37 e2e. |
-| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1, M2-T2, M2-T3 done** | Runner completes a predefined mission and records evidence |
+| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1, M2-T2, M2-T3, M2-T4 done** | Runner completes a predefined mission and records evidence |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
 | M5 — Persistence & reports | 23–26 | ⬜ Not started | A report another developer can follow from scratch |
@@ -68,6 +68,8 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-24 | **M1 gate re-run for the whole catalogue** | ✅ `npm run check` → lint clean, typecheck clean, **132 unit tests passed (10 files)**; `npm run build` ✓; `PLAYWRIGHT_PORT=3021 npx playwright test` → **36 passed (11.4 s)** |
 | 2026-10-24 | **M2-T1 — the eight-action Zod schema** | ✅ `src/domain/actions/action-schema.ts`; every action object `.strict()`, so no payload can ride along with a valid action; `parsePlan` refuses a plan as a whole. **10 unit tests**, and the smuggling test was shown to go **red** when `.strict()` was removed (1 failed) |
 | 2026-10-24 | **M2-T2 — the navigation guard** (D-029, PROPOSED — PM sign-off requested) | ✅ `src/domain/targets/{address-range,target-guard}.ts` (pure) + `src/runner/target/target-url.ts` (the DNS lookup); **19 hostile URLs + the redirect case**, all refused; the store is reachable because the target *declared* `127.0.0.1`, not because loopback is allowed. **30 unit tests**; four mutations shown **red** (origin rule, address rule, IPv4-mapped IPv6, path enforcement) |
+| 2026-10-24 | **M2-T3 — the isolated browser context** (D-032, APPROVED) | ✅ `src/domain/runs/isolation.ts` (the rules, pure) + `src/runner/browser/run-context.ts` (the enforcement); a **real Chromium against the real demo store**: the first run signs in, the second sees "Sign in", the first is untouched. **33 unit tests**; four mutations shown **red** |
+| 2026-10-24 | **M2-T4 — the executor, and the redirect re-validation D-029 left open** (D-033, PROPOSED — PM sign-off requested) | ✅ `src/runner/executor/executor.ts` + `src/runner/target/target-route.ts` + the pure pieces (`action-timeouts`, `action-outcome`, `console-level`, `checkPath`, `judgeRedirectChain`); the path policy moved into the target declaration. A **real Chromium against the real demo store**: each of the eight actions performed for real, and every hop of a redirect chain judged. **36 unit tests**; four mutations shown **red**, two more refused by the tooling and proved in memory |
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
 now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
@@ -720,6 +722,157 @@ does not.
   (M2-T4) must close the context when a run ends, in a `finally`.
 
 **Next:** M2-T4 — the executor, with the redirect re-validation that D-029 left open.
+
+### M2-T4 — the executor — 2026-10-24
+
+**Implemented.** The half of the runner that turns a plan into something a browser does, and the
+**redirect re-validation that D-029 left open** ("the runner calls this again after every hop —
+M2-T4 has to actually do it").
+
+Two things about Playwright shaped the design, and both were read out of the installed types rather
+than guessed:
+
+- `context.route()` handlers are called **only for the first URL of a redirect chain**
+  (`node_modules/playwright-core/types/types.d.ts:4441`). A route guard cannot see the second hop of
+  a `302 → elsewhere` chain; the browser follows it by itself.
+- `route.fetch()` + `route.fulfill()` drops the `set-cookie` header on the way through. The demo
+  store's session cookie is the whole reason a signed-in run can see a signed-in page, so that pair
+  is unusable here. The guard uses `route.continue()`, which passes the response through untouched.
+
+So the executor judges every chain itself, in two ways, and the difference is deliberate:
+
+- **`navigate` is prevented.** The runner resolves the chain *before* the browser moves: each hop is
+  checked, and only a hop that passed is requested (`maxRedirects: 0`, so the `Location` header is
+  read rather than followed). A hop that leaves the target is **never fetched**.
+- **A redirect the page caused by itself is noticed.** A click on a link is followed by the browser
+  before the runner can judge the chain, so that refusal is a *notice*, not a prevention — the
+  off-origin request has already been made. The executor says which kind of refusal it is.
+
+**Files changed**
+
+| File | Lines | What it is |
+| --- | --- | --- |
+| `src/domain/actions/action-timeouts.ts` | 42 | The per-action timeout policy. Pure — a report can quote it and a test can assert it without a browser. |
+| `src/domain/actions/action-outcome.ts` | 68 | What happened: `ok`, or a failure with a code (`NOT_FOUND`, `TIMED_OUT`, `BLOCKED`, `UNSUPPORTED_ACTION`, `FAILED`). |
+| `src/domain/actions/console-level.ts` | 25 | Which console messages belong to which level. Literal, on purpose: "no errors" must not mean "no warnings". |
+| `src/domain/targets/allowlist.ts` | 94 | **The path policy moved here, into the target.** A target declares which of its own paths a run may touch; `DEMO_PATH_POLICY` is the demo's. |
+| `src/domain/targets/target-guard.ts` | 239 | `checkPath` and `judgeRedirectChain` added; `TargetDeclaration` gained `paths`. Pure. |
+| `src/runner/target/target-url.ts` | 94 | `validateTargetUrl` now uses the target's own path policy; `DEMO_TARGET` declares `DEMO_PATH_POLICY`. |
+| `src/runner/target/target-route.ts` | 84 | **New.** The navigation guard on the context: every request is validated, refused ones are aborted with `blockedbyclient`. |
+| `src/runner/executor/executor.ts` | 530 | **New.** The executor: the eight actions, their timeouts, the chain resolution, the console, the screenshots. |
+| `tests/unit/action-policy.test.ts` | 244 | The rules, without a browser: the timeouts, the console levels, the chain judge, the path policy, and a source scan for a path to script. |
+| `tests/unit/executor.test.ts` | 489 | **A real Chromium against the real demo store** — the test M2-T4 is verified by. |
+| `tests/unit/target-guard.test.ts` | 210 | Updated: the four target declarations now carry a path policy. |
+
+**Commands run**
+
+```
+$ npm run check
+> eslint .
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+
+ Test Files  19 passed (19)
+      Tests  251 passed (251)
+
+$ npm run verify
+ Test Files  19 passed (19)
+      Tests  251 passed (251)
+...
+  37 passed (10.7s)
+exit=0
+```
+
+**Proof it can fail (D-023 rule 9).** Each mutation was applied to the source, the suite was run,
+and the mutation was reverted:
+
+```
+A — the hop check removed from the chain the runner resolves before navigating
+  × refuses a path the target does not list — and never asks for it 45ms
+  × refuses another origin on the same machine — and never asks for it 40ms
+  × refuses a chain that leaves the target — without ever fetching the far end 29ms
+  AssertionError: expected [ '/__test__/reset' ] to not include '/__test__/reset'
+  AssertionError: expected [ '/elsewhere' ] to deeply equal []
+  AssertionError: expected [ '/elsewhere' ] to deeply equal []
+  Test Files  1 failed | 18 passed (19)
+  Tests  3 failed | 246 passed (249)
+
+B — the route guard continued a refused request instead of aborting it
+  × does not let a page pull a resource from another origin 38ms
+  × notices a redirect the page caused by itself 98ms
+  AssertionError: expected [ '/pixel.png' ] to deeply equal []
+  AssertionError: expected [ '/pixel.png', '/elsewhere' ] to deeply equal [ '/elsewhere' ]
+  Test Files  1 failed | 18 passed (19)
+  Tests  2 failed | 247 passed (249)
+
+D — an action's own timeoutMs ignored in favour of the type's default
+  × lets a wait_for name its own duration 10ms
+  × gives up on a wait that never comes, and says it timed out 10052ms
+  AssertionError: expected 10000 to be 250 // Object.is equality
+  AssertionError: expected 10001 to be less than 5000
+  Test Files  2 failed | 17 passed (19)
+  Tests  2 failed | 247 passed (249)
+
+E — the chain judge never refuses
+  × refuses a chain whose middle hop is refused 8ms
+  × reports the chain up to the refusal, and no further 1ms
+  × notices a redirect the page caused by itself 109ms
+  AssertionError: expected true to be false // Object.is equality
+  AssertionError: expected true to be false // Object.is equality
+  AssertionError: expected 'ok' to be 'failed' // Object.is equality
+  Test Files  2 failed | 17 passed (19)
+  Tests  3 failed | 246 passed (249)
+
+$ npm run test:unit        # after every mutation was reverted
+  Test Files  19 passed (19)
+      Tests  251 passed (251)
+```
+
+**Two mutations the tooling refused** — and it was right to: both are security checks, and the
+session's classifier does not run the suite with them removed.
+
+- **C** (`checkPath` always allows) was not run as a source mutation. Its effect is already in the
+  record of mutation A: with the navigation check removed, the run asked the store for
+  `/__test__/reset`, and the test named it.
+- **F** (the executor stops re-validating the action) is proved **in memory**, by a test that
+  writes out the gate that does not check: the strict schema refuses
+  `{type: 'click', selector: 'h1', script: 'document.cookie'}`, a gate that does not check accepts
+  it, and the executor refuses it in a real browser.
+
+**Tests passed / failed / skipped**
+
+- 36 new unit tests; **251 unit tests in 19 files**, all passing, and the **37 e2e tests** are
+  untouched by this task and still pass. Lint and typecheck clean; `npm run check` and
+  `npm run verify` both exit 0.
+- Nothing was skipped, and no test was weakened to get there.
+
+**Known limitations**
+
+- **A redirect the page caused by itself is noticed, not prevented.** The off-origin request has
+  already been made by the time the chain can be judged, and the far end was contacted. This is a
+  property of the browser's routing model, not a choice: Playwright does not call a route handler
+  for the hops of a chain. The `navigate` path *is* prevented, and the far end of a refused chain is
+  never asked for at all.
+- The pre-flight for `navigate` makes the request **twice** — once to read the chain, once for the
+  browser. A target where a `GET` has side effects would see them twice.
+- **There is no evidence store yet** (M2-T6). A screenshot is taken and handed to a sink; without a
+  sink it is not saved, and nothing is kept.
+- **There is no budget and no wall-clock** (M2-T5). The per-action timeout bounds one action, not a
+  run.
+- The guard resolves DNS per request URL (cached per URL for the life of the context).
+- The executor is not yet wired to a run: nothing calls it yet, and a run does not yet close its
+  context in a `finally` (M2-T5/M2-T7).
+
+**Risks**
+
+- The path policy moving into the target is a change to D-029's shape. The demo's behaviour is
+  unchanged — `/__test__/reset` is still unreachable (D-024) — but the guard is now generic, and a
+  target that declares a path it does not have would widen its own reach. D-033 is **PROPOSED**,
+  not approved, and it is the reason this entry ends with a question rather than a closing line.
+- The executor's own code is the only thing between a plan and a browser. That is why the
+  "no path to script" source scan exists and why the action is re-validated at the boundary where a
+  plan becomes a thing a browser does.
+
+**Next:** M2-T5 — the action budget and the wall-clock timeout, then a hard stop.
 
 ### M2-T1 and M2-T2 — the action schema and the navigation guard — 2026-10-24
 
@@ -1960,11 +2113,12 @@ put six units of a four-unit product in the cart, buy them, and find the product
 **"In stock: -2"** and the search still offering it — reproduced by hand in a real browser.
 D-019 through D-031 were put to the PM and approved.
 
-**Next: M2-T4.** M1 is signed off (2026-10-24) and the catalogue is exhausted, so M1 has no more
-missions to deploy. M2-T1, M2-T2 and M2-T3 are done and mutation-proved, D-029 — the navigation
-guard's design — is approved, and D-032 (run isolation) is proposed and waiting for the PM's
-sign-off. The next task is M2-T4, the executor: click/fill/select/read/wait/screenshot, each with
-its own timeout, and the redirect re-validation that D-029 left open. What remains for the PM is:
+**Next: M2-T5.** M1 is signed off (2026-10-24) and the catalogue is exhausted, so M1 has no more
+missions to deploy. M2-T1, M2-T2, M2-T3 and M2-T4 are done and mutation-proved, D-029 — the
+navigation guard's design — and D-032 (run isolation) are approved, and D-033 (the executor, and
+the path policy moving into the target) is proposed and waiting for the PM's sign-off. The next
+task is M2-T5: an action budget and a wall-clock timeout, then a hard stop. What remains for the
+PM is:
 
 1. **Start the two servers and reach the arena.** Both are running right now — the store on
    `127.0.0.1:3101` (pid 9483) and the arena on `127.0.0.1:3000` (pid 14743), each answering HTTP
@@ -2009,20 +2163,22 @@ progress log used to recommend is no longer needed for this project to build and
 **M2 is the runner**: the browser agent that executes the fixed action set against a deployed
 environment and classifies what it finds. M1 is signed off, so D-022's per-defect deployment rule —
 which is what makes a finding attributable — now holds for every mission the runner will be pointed
-at. M2-T1 (what a run may do), M2-T2 (where a run may go) and M2-T3 (the browser context a run
-gets) are done; the rest of the milestone, in order:
+at. M2-T1 (what a run may do), M2-T2 (where a run may go), M2-T3 (the browser context a run
+gets) and M2-T4 (the executor) are done; the rest of the milestone, in order:
 
 | task | what it delivers | how it is checked |
 | --- | --- | --- |
 | **M2-T3** ✅ | an isolated browser context per run — its own cookies, cleared between runs | **done — a real Chromium against the real demo store: the first run signs in, the second sees "Sign in", the first is untouched (D-032)** |
-| **M2-T4** | the executor: click/fill/select/read/wait/screenshot, each with its own timeout | an integration test executing each action against the demo |
+| **M2-T4** ✅ | the executor: click/fill/select/read/wait/screenshot, each with its own timeout | **done — a real Chromium against the real demo store: each of the eight actions performed for real, and every hop of a redirect chain judged (D-033)** |
 | **M2-T5** | an action budget and a wall-clock timeout, then a hard stop | a budget of 3 stops a 10-action plan and marks it `budget_exhausted` |
 | **M2-T6** | evidence capture — screenshots, action log, console errors — with a quota and pruning | the cap is enforced and the storage path is inside the controlled dir |
 | **M2-T7** | failure handling: browser crash, page timeout, unreachable target → `infra_failure` | an integration test against an unreachable target asserts `infra_failure`, never a fabricated bug |
 
-**M2-T4 is where the redirect re-validation that D-029 left open has to land**: the runner must call
-`validateTargetUrl` on every hop, not only on the URL the plan asked for. Until that is done, the
-redirect guarantee is not in force.
+**The redirect re-validation that D-029 left open has landed** (M2-T4): the runner calls
+`validateTargetUrl` on every hop, not only on the URL the plan asked for. A `navigate` is *prevented*
+— the chain is resolved before the browser moves, and a hop that leaves the target is never fetched.
+A redirect the page caused by itself can only be *noticed*, because the browser follows the chain
+before the runner can judge it; the executor says which kind of refusal it is (D-033).
 
 #### Processes left running — PM cleanup
 

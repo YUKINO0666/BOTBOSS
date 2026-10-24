@@ -11,7 +11,7 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 ## Current state (2026-10-24)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 215 unit tests, 37 e2e tests.
+result classification), a UI shell across five routes, 251 unit tests, 37 e2e tests.
 `npm run verify` passes.
 
 **M1 is signed off** (PM, 2026-10-24). `/missions` renders the real catalogue and
@@ -25,18 +25,25 @@ in `src/domain/missions/deployment-notice.ts` and is pinned by a unit guard (D-0
 `/target` still renders its honest blocked state. Read `docs/PROGRESS.md` → Current milestone and
 Next step before starting work; do not assume the state recorded here is current.
 
-**M2 has started — three tasks of seven.** The eight-action Zod schema
+**M2 has started — four tasks of seven.** The eight-action Zod schema
 (`src/domain/actions/action-schema.ts`: every action object is `.strict()`, so no payload can ride
 along with an otherwise-valid action), the navigation guard (`src/domain/targets/` for the
-rules, `src/runner/target/target-url.ts` for the DNS lookup) and the isolated browser context
+rules, `src/runner/target/target-url.ts` for the DNS lookup), the isolated browser context
 (`src/domain/runs/isolation.ts` for the rules, `src/runner/browser/run-context.ts` for the
-enforcement). A target **declares** the addresses it
-lives at, so the demo store is reachable because it declared `127.0.0.1` — not because loopback is
-allowed, and `127.0.0.2` is refused (D-029, **approved** by the PM). A run's browser context is
-ephemeral and checked to be empty before the run gets it, and a run owns exactly one context
-(D-032, PROPOSED). There is no executor and no evidence yet. The next task is M2-T4, the executor:
-click/fill/select/read/wait/screenshot, each with its own timeout, and the redirect re-validation
-that D-029 left open.
+enforcement) and the executor (`src/runner/executor/executor.ts`). A target **declares** the
+addresses it lives at and the paths of itself a run may touch, so the demo store is reachable
+because it declared `127.0.0.1` — not because loopback is allowed, and `127.0.0.2` is refused
+(D-029, **approved** by the PM). A run's browser context is ephemeral and checked to be empty
+before the run gets it, and a run owns exactly one context (D-032, **approved** by the PM).
+
+**The executor judges every hop of a redirect chain, and the two cases are not the same** (D-033,
+PROPOSED). A `navigate` is **prevented**: the chain is resolved before the browser moves, and a hop
+that leaves the target is never fetched. A redirect the *page* caused by itself can only be
+**noticed** — Playwright calls a route handler only for the first URL of a chain
+(`node_modules/playwright-core/types/types.d.ts:4441`), so the browser follows the rest itself. Do
+not use `route.fetch()` + `route.fulfill()` for the guard: it drops `set-cookie`, and the demo
+store's session cookie is the whole reason a signed-in run sees a signed-in page. The next task is
+M2-T5: the action budget and the wall-clock timeout, then a hard stop.
 
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once

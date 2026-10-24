@@ -1,7 +1,8 @@
 import { lookup } from 'node:dns/promises'
 
-import { DEMO_ORIGIN, isAllowedDemoPath } from '@/domain/targets/allowlist'
+import { DEMO_ORIGIN, DEMO_PATH_POLICY } from '@/domain/targets/allowlist'
 import {
+  checkPath,
   checkResolvedAddresses,
   checkUrlShape,
   type TargetDeclaration,
@@ -30,6 +31,7 @@ import {
 export const DEMO_TARGET: TargetDeclaration = {
   origin: DEMO_ORIGIN,
   addresses: ['127.0.0.1'],
+  paths: DEMO_PATH_POLICY,
 }
 
 /**
@@ -85,13 +87,8 @@ export async function validateTargetUrl(
 
   const parsed = new URL(url)
   const path = `${parsed.pathname}${parsed.search}`
-  if (!isAllowedDemoPath(path)) {
-    return {
-      ok: false,
-      code: 'BLOCKED_URL',
-      reason: `the path "${path}" is not in the navigation allowlist`,
-    }
-  }
+  const permitted = checkPath(path, target)
+  if (!permitted.ok) return permitted
 
   return { ok: true }
 }
