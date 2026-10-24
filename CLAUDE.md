@@ -11,12 +11,12 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 ## Current state (2026-10-24)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 174 unit tests, 36 e2e tests.
+result classification), a UI shell across five routes, 174 unit tests, 37 e2e tests.
 `npm run verify` passes.
 
-**M1 is at its gate.** `/missions` renders the real catalogue and `/arena/[missionId]` renders the
-mission against the demo store. **All five** missions have a deployed environment:
-`m1-price-check` (one seeded defect), `m1-guard-the-gate` (four auth defects),
+**M1 is signed off** (PM, 2026-10-24). `/missions` renders the real catalogue and
+`/arena/[missionId]` renders the mission against the demo store. **All five** missions have a
+deployed environment: `m1-price-check` (one seeded defect), `m1-guard-the-gate` (four auth defects),
 `m1-double-charge` (one checkout defect), `m1-indistinguishable-buttons` (one accessibility
 defect) and `m1-invisible-inventory` (two inventory defects) — each PM-approved defect by defect,
 each reproduced by hand. The catalogue holds no mission that is not deployed, so the
@@ -30,9 +30,18 @@ Next step before starting work; do not assume the state recorded here is current
 along with an otherwise-valid action) and the navigation guard (`src/domain/targets/` for the
 rules, `src/runner/target/target-url.ts` for the DNS lookup). A target **declares** the addresses it
 lives at, so the demo store is reachable because it declared `127.0.0.1` — not because loopback is
-allowed, and `127.0.0.2` is refused (D-029, PROPOSED — PM sign-off requested). There is no runner
-yet: no browser, no executor, no evidence. The next task is M2-T3, an isolated browser context per
-run.
+allowed, and `127.0.0.2` is refused (D-029, **approved** by the PM). There is no runner yet: no
+browser, no executor, no evidence. The next task is M2-T3, an isolated browser context per run.
+
+**Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
+the second serves whatever is in `.next`, which may be a build of older source. That mistake once
+produced three unrelated-looking failures from one stale build (D-030), and
+`e2e/build-freshness.spec.ts` now fails loudly if it happens again.
+
+**The credential in `.claude/settings.json` belongs to the lab, not to this project** (D-006, B3).
+No part of the application may read that file — the lint rule covers every file under `src/`,
+including `src/runner/**` (D-031). `node tools/check-settings.mjs` reports that file's shape
+without printing a value; it is how a rotation is checked.
 
 `npm run demo` exists and runs the store under test on port 3101. **It must be restarted after
 any edit to `demo/defects.mjs` or `demo/pricing.mjs`** — the process reads the registry and the

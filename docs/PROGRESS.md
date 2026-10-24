@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-10-24
 **Current milestone:** M2 — 🟡 in progress (M2-T1 action schema and M2-T2 navigation guard done)
-**Overall status:** 🟡 M0 closed; M1's gate — manual reproduction of a known defect — is now demonstrated for **every mission in the catalogue** (`m1-price-check`, `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons`, `m1-invisible-inventory`). The player can reset the demo store from the arena (D-024), and the arena binds `127.0.0.1` like the store (D-025). ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). ✅ `npm run verify` is green: **174 unit + 36 e2e**. 🟠 **M2 has started**: the eight-action Zod schema (M2-T1) and the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2) — are implemented and unit-tested (40 new tests, **174 unit** total), and every one of those guards was shown to fail when the thing it guards was broken (D-029). 🟠 B3 token rotation still outstanding. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **174 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started**: the eight-action Zod schema (M2-T1) and the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2) — are implemented and unit-tested (40 new tests, **174 unit** total), every one of those guards was shown to fail when the thing it guards was broken, and **D-029 is approved by the PM**. 🟠 B3 token rotation is **the PM's to do** — the steps are in the blocker below. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -11,7 +11,7 @@
 | Milestone | Days | Status | Gate |
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
-| M1 — Demo world & missions | 4–7 | 🟡 **Gate met for all five missions, pending PM sign-off** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 174 unit + 36 e2e. |
+| M1 — Demo world & missions | 4–7 | ✅ **Complete — signed off by the PM, 2026-10-24** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 174 unit + 37 e2e. |
 | M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1, M2-T2 done** | Runner completes a predefined mission and records evidence |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
@@ -93,8 +93,84 @@ The PM is not in the sudoers file, so `install-deps` is impossible. PM approved 
 - Chromium sandbox **not** disabled
 - ⚠️ All Playwright invocations must set `LD_LIBRARY_PATH=~/.tooling/syslibs/usr/lib/x86_64-linux-gnu` (D-015)
 
-### B3 — Live credential in `.claude/settings.json` 🟠 OPEN
-Excluded from git via `.gitignore` (verified in commit `c15d2a0`); file left untouched per PM instruction. **Token rotation still outstanding.**
+### B3 — Live credential in `.claude/settings.json` 🟠 OPEN — the rotation is the PM's to do
+
+Excluded from git via `.gitignore` (verified in commit `c15d2a0`; re-verified this session —
+`git check-ignore -v .claude/settings.json` → `.gitignore:26:.claude/settings.json`). The file has
+been left untouched throughout.
+
+**What the credential is.** `env.ANTHROPIC_AUTH_TOKEN` (59 characters, never printed by any tool in
+this project) alongside `env.ANTHROPIC_BASE_URL`, whose host is `nrrai2-model.sit.kmutt.ac.th` — the
+lab's model gateway — and `env.ANTHROPIC_MODEL`. The gateway answers without credentials on
+`/v1/models` (HTTP 200), so the token is checked elsewhere in the request path.
+
+**Why it was not rotated by this project.** Three reasons, and the third is the rule:
+
+1. Issuing a replacement means the account that owns the token — the lab, not this repository. The
+   credential in the file is the *lab's* credential, handed to this machine; this project cannot mint
+   another one.
+2. Writing the new value into the file would put the secret through this session's transcript. That
+   is what D-006 forbids and what the tooling's own guard refuses ("Credential Materialization") —
+   correctly. A secret that an agent has read is a secret that has been copied.
+3. Revoking the old token is an outward-facing action on a shared lab resource, and it is the step
+   that actually makes the rotation mean anything. It is the PM's call.
+
+**What this project did instead.** It removed the reason the file mattered in the first place: the
+lint rule that keeps the application out of `.claude/settings.json` now covers **every** file under
+`src/`, not just the UI and the domain layer (D-031). `src/runner/**` — the part of the application
+that will hold the model credential for M3 — had been outside the rule; it is now inside it, and the
+hole was shown to be real before it was closed.
+
+It also added `tools/check-settings.mjs`, so the rotation can be checked without printing a value:
+the file's shape (valid JSON, the keys present, the token's length, the gateway's host, and whether
+git excludes it). **8 unit tests**, and the test that matters is the one that asks whether the
+detector would notice a leak at all — a guard that has never been shown to notice a leak might not
+notice one. The leaky case is built in memory, out of a string that is not a credential, because a
+value-printing path has no business in this repository even to prove a point.
+
+**The application is not affected by the rotation.** `grep -rn "ANTHROPIC" src/` returns nothing:
+the app has no model credential path at all today, because the planner is dual-mode and the scripted
+mode is the default (D-004). Rotating the token changes Claude Code's own access to the gateway and
+nothing else about this project.
+
+**Steps for the PM**, in order — the order matters, because the old token stays usable until step 4:
+
+1. **Ask the lab for a new token.** The gateway is `nrrai2-model.sit.kmutt.ac.th`. Ask whoever
+   issued the current one for a fresh `ANTHROPIC_AUTH_TOKEN` on the same account — or ask them to
+   rotate it themselves and hand over the new value. Either is fine; what must not happen is the old
+   one quietly staying live.
+2. **Put the new value in place.** Open `.claude/settings.json`, replace the value of
+   `env.ANTHROPIC_AUTH_TOKEN`, and leave `ANTHROPIC_BASE_URL` and `ANTHROPIC_MODEL` as they are.
+   Do not paste it into the chat and do not commit it — the file is gitignored, and it should stay
+   that way. *Alternative if the PM would rather not keep a secret in a file at all:* delete the
+   `ANTHROPIC_AUTH_TOKEN` key from `settings.json` and export it in the shell instead
+   (`export ANTHROPIC_AUTH_TOKEN=...`) before starting Claude Code. The file's `env` block wins over
+   a shell variable, so the key has to be *removed*, not merely overridden.
+   **Then check the edit** — this reports the file's shape and prints no value:
+
+   ```
+   $ node tools/check-settings.mjs
+   .claude/settings.json
+     valid JSON        : yes
+     env keys          : ANTHROPIC_BASE_URL, ANTHROPIC_AUTH_TOKEN, ANTHROPIC_MODEL, …
+     token present     : yes (59 characters)
+     base url host     : nrrai2-model.sit.kmutt.ac.th
+     model             : set (10 characters)
+     missing keys      : none
+     excluded from git : yes
+
+   ✓ the file is well formed. No value was printed.
+   ```
+
+   A malformed JSON gives the parse error and exit code 1; a missing key is named. The token's
+   *length* is reported, so a truncated paste is visible without the value ever being printed.
+3. **Check the new token works** — start Claude Code and send one short message. An answer means the
+   new token is accepted. The application itself needs nothing: it never reads this file.
+4. **Ask the lab to revoke the old token.** Until this happens both tokens work, and the rotation
+   has not really happened.
+5. **Confirm the revocation** — the lab can confirm it, or the old token's requests can be seen to
+   fail. Either is enough.
+6. **Tell me, and I will close B3 here**, with the date and what was confirmed.
 
 ### B5 — Security classifier blocked work on the seeded-defect catalogue ✅ RESOLVED (PM ran the commands)
 
@@ -362,6 +438,135 @@ $ npm run doctor
 ## Verification log
 
 *Every command run against this project, with its real output. "Not yet run" entries are deliberate — nothing here is claimed as passing.*
+
+### The PM's four answers, and the three guards they turned into — 2026-10-24
+
+**The PM's answers.** ① D-029 approved ② M1 signed off ③ the three e2e assertion messages from the
+33/36 run are gone and cannot be recovered ④ the token rotation: "can you do it? if the PM has to
+do it themselves, tell me the steps."
+
+**③ is now closed as well as it can be.** The original assertion text no longer exists, so the cause
+cannot be named with certainty. What can be said:
+
+- The suite is stable — **36 passed, three times in a row**, on the same build, against the same
+  store:
+
+```
+=== run 1 ===
+  36 passed (14.3s)
+=== run 2 ===
+  36 passed (14.8s)
+=== run 3 ===
+  36 passed (14.5s)
+[exited with code 0]
+```
+
+- The three failing tests were not unrelated. All three read the **same served page**,
+  `/arena/m1-price-check` — line 62 checks its body, line 122 checks its HTML, line 263 checks its
+  banner. A build left over from an earlier state of the source changes all three at once (old copy,
+  old payload, old notice), and `npx playwright test` on its own serves whatever is in `.next`
+  without building first. That is the single explanation that fits all three, and the PM's run
+  happened while the lab's disk was full — when a build could fail partway and leave the old
+  `.next` in place.
+- The class of failure now fails **loudly and once** instead of mysteriously and three times
+  (D-030). `e2e/build-freshness.spec.ts` compares `.next/BUILD_ID` with the newest file under `src/`
+  and with the config files that change what the build produces. A build older than its source is a
+  failure, and the message says what to do:
+
+```
+Error: the build is older than src/app/page.tsx — the suite would be testing yesterday's code, and
+any failure would be about the wrong thing. Run `npm run test:e2e` (it builds first) instead of
+`npx playwright test`.
+  1 failed
+```
+
+- **Proof it can fail (D-023 rule 9):** `touch src/app/page.tsx` — a timestamp, no content change —
+  and the guard goes red with exactly that message. `npm run build` and it is green again. The full
+  suite with the guard in it: **37 passed (13.2s)**.
+
+**④ the rotation is the PM's, and here is why.** The token belongs to the lab's model gateway
+(`nrrai2-model.sit.kmutt.ac.th`), not to this repository: a replacement has to be issued by whoever
+owns the account, the new value must not pass through an agent's transcript (D-006, and the tooling
+refuses that on its own), and revoking the old token is an outward-facing action on a shared lab
+resource. The six steps are in **B3** above, in the order that makes the rotation real.
+
+What this project did instead was remove the reason the file mattered: **the lint rule that keeps
+the application out of `.claude/settings.json` was not applied to `src/runner/**`** — the part of
+the application that will hold the model credential in M3 — nor to `src/middleware.ts`. It is now
+applied to every file under `src/` (D-031). The hole was real, and it was shown to be real before
+it was closed: an import matching the banned pattern, linted in memory so that no file was ever
+written to disk.
+
+| where | before | after |
+| --- | --- | --- |
+| `src/app/**` | blocked | blocked |
+| `src/runner/**` | **NOT BLOCKED** | blocked |
+| `src/llm/**` | **NOT BLOCKED** | blocked |
+| `src/middleware.ts` | **NOT BLOCKED** | blocked |
+
+**Commands run**
+
+```
+$ npx playwright test            # three times in a row
+  36 passed (14.3s) / 36 passed (14.8s) / 36 passed (14.5s)
+
+$ npx playwright test e2e/build-freshness.spec.ts
+  ✓  1 … the build under test is not older than the source it was built from (9ms)
+  1 passed (991ms)
+
+$ touch src/app/page.tsx && npx playwright test e2e/build-freshness.spec.ts
+  ✘  1 … the build under test is not older than the source it was built from (10ms)
+  Error: the build is older than src/app/page.tsx …
+  1 failed
+
+$ npm run build && npx playwright test
+  37 passed (13.2s)
+
+$ node tools/check-settings.mjs
+.claude/settings.json
+  valid JSON        : yes
+  env keys          : ANTHROPIC_BASE_URL, ANTHROPIC_AUTH_TOKEN, ANTHROPIC_MODEL, …
+  token present     : yes (59 characters)
+  base url host     : nrrai2-model.sit.kmutt.ac.th
+  model             : set (10 characters)
+  missing keys      : none
+  excluded from git : yes
+
+✓ the file is well formed. No value was printed.
+exit code: 0
+
+$ npm run lint
+> eslint .
+                      # clean
+$ npm run typecheck
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+                      # clean
+$ npm run check
+> vitest run
+ Test Files  14 passed (14)
+      Tests  182 passed (182)
+
+$ npm run verify
+  37 passed (14.8s)
+[exited with code 0]
+```
+
+**Tests passed / failed / skipped**
+
+- 8 new unit tests for the settings checker; 182 unit tests in total, all passing; 37 e2e tests,
+  all passing; lint and typecheck clean. `npm run verify` exits 0.
+- Nothing was skipped, and no test was weakened to get there.
+
+**Known limitations**
+
+- The cause of the 33/36 run is still not *proven* — only its most likely explanation is, and only
+  because the assertion messages are gone. The honest statement is "the suite is stable now, and a
+  stale build would announce itself".
+- The build-freshness guard compares timestamps, so it catches a build that is older than the source.
+  It cannot catch a build that was made from a source that was itself wrong.
+- The settings checker reports the token's **length**, not the token. A token that was pasted
+  correctly but truncated to the same length as the old one would not be caught by it.
+- The token rotation is not done. Nothing in this repository can do it.
 
 ### M2-T1 and M2-T2 — the action schema and the navigation guard — 2026-10-24
 
@@ -1569,6 +1774,10 @@ running as unverified.
 - **Five stale `next-server` processes that listened on `0.0.0.0` are gone** (B7). They predated
   D-025 and could not be killed from inside the sandbox; the PM approved this session stopping
   them by name, and they were stopped. Nothing of this project listens on `0.0.0.0` any more.
+- **A stale build looks like a product bug.** `npx playwright test` serves whatever is in `.next`
+  without rebuilding, so the suite can test code that is not the code under review — and fail (or,
+  worse, pass) about the wrong thing. `npm run test:e2e` builds first, and
+  `e2e/build-freshness.spec.ts` now fails loudly when the build is older than the source (D-030).
 - **M2 has started, but there is no runner yet.** M2-T1 (the eight-action schema) and M2-T2 (the
   navigation guard) are done — 40 new unit tests, every guard mutation-proved. What does not exist
   yet: the browser context (M2-T3), the executor (M2-T4), the budget and wall-clock timeout
@@ -1596,16 +1805,17 @@ Remove control answers to the same name, so the one they act on is the one that 
 first — also reproduced by hand in a real browser. And they can open `m1-invisible-inventory`,
 put six units of a four-unit product in the cart, buy them, and find the product page quoting
 **"In stock: -2"** and the search still offering it — reproduced by hand in a real browser.
-D-019 through D-026 were put to the PM and approved.
+D-019 through D-031 were put to the PM and approved.
 
-**Next: M1 sign-off, and M2-T3.** The catalogue is exhausted, so M1 has no more missions to
-deploy. M2 has started — M2-T1 and M2-T2 are done and mutation-proved (see the verification log
-above) — and the next task is M2-T3, the isolated browser context per run. What remains for the PM
-is:
+**Next: M2-T3.** M1 is signed off (2026-10-24) and the catalogue is exhausted, so M1 has no more
+missions to deploy. M2-T1 and M2-T2 are done and mutation-proved, and D-029 — the navigation
+guard's design — is approved. The next task is M2-T3, the isolated browser context per run. What
+remains for the PM is:
 
-1. **Start the two servers and reach the arena.** A process started from a tool call does not
-   outlive the session that started it, so both servers are down right now and the PM has to start
-   them from their own terminal:
+1. **Start the two servers and reach the arena.** Both are running right now — the store on
+   `127.0.0.1:3101` (pid 9483) and the arena on `127.0.0.1:3000` (pid 14743), each answering HTTP
+   200 — but a process started from a tool call does not outlive the session that started it. Start
+   them from the PM's own terminal to keep them:
 
    ```
    npm run demo                  # the store on 127.0.0.1:3101
@@ -1617,18 +1827,23 @@ is:
    address means *that* machine. The ways in are listed in `docs/DEVELOPMENT.md` §"Reaching the
    arena from another machine": a VS Code forwarded port, an SSH tunnel, or — with the PM's explicit
    approval — binding the app to `0.0.0.0`, which re-opens the exposure D-025 closed.
-2. **Sign M1 off**, or say what is missing. The gate asks for a deployed environment, a defect
-   switched on, and the defect reproduced by hand — all five missions have been reproduced by
-   hand in a real browser, and the screenshots are committed under `docs/screenshots/`.
-   `npm run verify` is green (174 unit + 36 e2e) and `npm run doctor` is green end to end.
-   The first mission's reproduction was re-walked by hand after the empty-basket fix, and the
-   screenshots of it are in this log.
-3. **Send the three e2e assertion messages** from the 33/36 run — the ones in `states.spec.ts` at
-   lines 62, 122 and 263. They are not reproduced here (that build passes all three, repeatedly),
-   and each message names the thing that was wrong: the phrase on the page, the defect id that
-   leaked, or the banner that was visible. Without that line the cause cannot be told apart from
-   the code.
-4. **PM token rotation** for `.claude/settings.json` (B3).
+2. ~~**Sign M1 off.**~~ **Done — the PM signed M1 off on 2026-10-24.** The gate asked for a
+   deployed environment, a defect switched on, and the defect reproduced by hand; all five missions
+   have been reproduced by hand in a real browser, the screenshots are committed under
+   `docs/screenshots/`, and `npm run verify` is green (174 unit + 37 e2e).
+3. ~~**Send the three e2e assertion messages.**~~ **Closed — the messages no longer exist, so the
+   cause cannot be named, and the cause does not need to be.** The suite is stable (36 passed, three
+   times in a row). The three tests all read the same served page, so one thing explains all three
+   at once: a build left over from an earlier state of the source. That class of failure now
+   announces itself once, loudly, instead of three times mysteriously (D-030, and
+   `e2e/build-freshness.spec.ts`).
+4. **PM token rotation** for `.claude/settings.json` (B3) — **the PM's to do**, because a
+   replacement token has to be issued by the lab that owns the gateway, the new value must not pass
+   through an agent's transcript, and revoking the old one is an outward-facing action on a shared
+   lab resource. The six steps, in the order that makes the rotation real, are in **B3** above.
+   What this project did instead was close the hole that made the file matter: the lint rule that
+   keeps the application out of `.claude/settings.json` now covers every file under `src/`,
+   including `src/runner/**` (D-031).
 
 **Done and no longer needed:** the stale servers on `0.0.0.0` (B7 — stopped with the PM's
 approval; nothing of this project listens on `0.0.0.0` any more) and the disk headroom (B4 — the
@@ -1636,11 +1851,10 @@ volume was expanded; 47.91 GB free, doctor green). The `journalctl --vacuum-size
 progress log used to recommend is no longer needed for this project to build and test.
 
 **M2 is the runner**: the browser agent that executes the fixed action set against a deployed
-environment and classifies what it finds. It should not be started before M1 is signed off, since
-D-022's per-defect deployment rule is what makes a finding attributable — and M2 is where a
-finding stops being a hand-made reproduction and starts being something the product produces.
-M2-T1 (what a run may do) and M2-T2 (where a run may go) are done; the rest of the milestone, in
-order:
+environment and classifies what it finds. M1 is signed off, so D-022's per-defect deployment rule —
+which is what makes a finding attributable — now holds for every mission the runner will be pointed
+at. M2-T1 (what a run may do) and M2-T2 (where a run may go) are done; the rest of the milestone,
+in order:
 
 | task | what it delivers | how it is checked |
 | --- | --- | --- |

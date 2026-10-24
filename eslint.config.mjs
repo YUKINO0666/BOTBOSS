@@ -37,6 +37,16 @@ const config = [
   ...next,
   ...nextTypescript,
   {
+    // Every part of the application may never read the tooling credential
+    // (D-006). This comes first so the narrower blocks below can add their
+    // own patterns — in flat config the last matching block wins for a rule,
+    // so a later block with fewer patterns would otherwise *weaken* this one.
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [NO_TOOLING_SECRETS] }],
+    },
+  },
+  {
     // UI must never reach the browser runner or read credentials.
     files: ['src/app/**/*.{ts,tsx}'],
     rules: {

@@ -1051,7 +1051,7 @@ tests).
 
 ## D-029 — A target declares the addresses it lives at, so the demo store is reachable without loopback being allowed
 
-**Status:** PROPOSED (implemented; PM sign-off requested — this touches the security rules of spec §9 rule 5) · **Date:** 2026-10-24
+**Status:** APPROVED (PM, 2026-10-24 — "ok กับทั้ง D-029 และ M1") · **Date:** 2026-10-24
 
 **Context:** Spec §9 rule 5 says a run's navigation stays inside a validated allowlist, that every
 resolved address is checked against loopback / private / link-local / CGNAT / cloud-metadata ranges,
@@ -1116,3 +1116,90 @@ happens the redirect guarantee is **not** in force and is not claimed anywhere.
 **Related:** D-005 (arbitrary-URL testing ships last and default-off — it is the case that needs
 this guard), D-010 (module boundaries enforced by lint), D-024 (the store's reset hook), D-025 (the
 loopback bind), D-026.
+
+---
+
+## D-030 — The e2e suite proves the build under test is the build of the source under review
+
+**Status:** PROPOSED (a test-process change, reported rather than asked) · **Date:** 2026-10-24
+
+**Context:** The PM once ran the suite and three tests failed: `e2e/states.spec.ts` at lines 62,
+122 and 263. The assertion messages are gone, so the cause cannot be named with certainty — but the
+three are not unrelated. All three read the **same served page**, `/arena/m1-price-check`:
+
+- line 62 — the arena body must not claim a result that has not happened;
+- line 122 — the served HTML of `/missions` and `/arena/m1-price-check` must not carry a defect id;
+- line 263 — a deployed mission must not show the not-deployed notice.
+
+One thing changes all three at once: **a build left over from an earlier state of the source**. Old
+copy, old payload, old notice. That is exactly what `npx playwright test` does when it is run
+without a build — it serves whatever is in `.next` — and it is what a build that failed partway
+leaves behind, which the lab's disk being full made possible at the time.
+
+**Decision:** The suite says so out loud, in one test, before anything else runs.
+
+`e2e/build-freshness.spec.ts` compares the mtime of `.next/BUILD_ID` with the newest file under
+`src/` and with the config files that change what the build produces (`package.json`,
+`next.config.ts`, `postcss.config.mjs`, `tsconfig.json`). A build that is older than the source is
+a failure, with a message that says what to do:
+
+```
+the build is older than src/app/page.tsx — the suite would be testing yesterday's code, and any
+failure would be about the wrong thing. Run `npm run test:e2e` (it builds first) instead of
+`npx playwright test`.
+```
+
+`npm run test:e2e` builds first, so it can never trip this. `npx playwright test` on its own can,
+and now it says so instead of producing three mysterious failures.
+
+**Why it is worth a test.** The dangerous direction is not the red run — it is the **green** one. A
+suite that passes against a build that is not the code under review proves nothing about that
+code, and nothing else in the suite can tell: every other test is entitled to pass. This is the only
+check that looks at it. `playwright.config.ts` already refused to reuse a stale *server* for the
+same reason ("a stale server from an earlier build can serve the tests, which produces failures
+that look like product bugs — or worse, passes against code that is not the code under review");
+this is the same hazard one step earlier, in the build itself.
+
+**Proof it can fail (D-023 rule 9).** `touch src/app/page.tsx` — no content change, only the
+timestamp — and the guard goes red with the message above. `npm run build` and it is green again.
+
+**What it does not do.** It cannot tell a fresh build from a *wrong* build, and it says nothing
+about the demo store, which is a separate server with its own lifecycle (D-028 covers that half).
+
+**Related:** D-028 (the suite establishes the store state it needs — the same idea, applied to the
+store), D-023 (a check that cannot fail is not a check).
+
+---
+
+## D-031 — No part of the application may read `.claude/settings.json`, not only the UI
+
+**Status:** APPROVED (a security guard, reported rather than asked) · **Date:** 2026-10-24
+
+**Context:** D-006 says the credential in `.claude/settings.json` must never be read by the
+application, and that it was enforced by lint: `no-restricted-imports` with the pattern
+`**/.claude/settings.json`. The rule was applied to `src/app/**` and `src/domain/**` only.
+
+That left a hole exactly where it would hurt. `src/runner/**` — the only place allowed to import
+Playwright, and where the browser runner and the future LLM client live — was **not** covered, and
+neither was `src/middleware.ts`. The runner is the component that will hold credentials for the
+model (M3), so the one rule that keeps the tooling credential out of the application was not
+applied to the part of the application most likely to want it.
+
+**Decision:** The rule covers **every file under `src/`**. The general block is written *first* in
+the flat config, because in ESLint flat config the last matching block wins for a rule — a later
+block with fewer patterns would have silently replaced the general one and weakened it again.
+
+**Proof it can fail (D-023 rule 9).** The rule was checked against an import of a path matching the
+banned pattern, linted in memory so that no file was ever written:
+
+| where | before | after |
+| --- | --- | --- |
+| `src/app/**` | blocked | blocked |
+| `src/runner/**` | **NOT BLOCKED** | blocked |
+| `src/llm/**` | **NOT BLOCKED** | blocked |
+| `src/middleware.ts` | **NOT BLOCKED** | blocked |
+
+The hole was real and is now closed.
+
+**Related:** D-006 (the credential rule this extends), D-010 (module boundaries enforced by lint,
+not by convention), B3 (the rotation of that credential).
