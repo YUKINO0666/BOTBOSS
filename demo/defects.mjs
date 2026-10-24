@@ -189,7 +189,7 @@ export const DEFECTS = {
   // -- Search and inventory --------------------------------------------------
 
   'search-stale-after-add': {
-    enabled: false,
+    enabled: true,
     area: 'search',
     difficulty: 'medium',
     titleEn: 'Search returns stale results after stock changes',
@@ -197,11 +197,12 @@ export const DEFECTS = {
     expected: 'Search reflects the current catalogue on every request.',
     actual: 'Search results are cached and keep serving the previous result set.',
     missions: ['m1-invisible-inventory'],
-    repro: 'Search for a term, sell the last unit of a matching item out, then search again.',
+    repro:
+      'Search for a term, sell the last unit of a matching item out, then search for the same term again — the shop still serves the results it had before the sale.',
   },
 
   'oversell-ignores-stock': {
-    enabled: false,
+    enabled: true,
     area: 'inventory',
     difficulty: 'medium',
     titleEn: 'More can be ordered than is in stock',
@@ -209,7 +210,8 @@ export const DEFECTS = {
     expected: 'The cart refuses a quantity above the remaining stock.',
     actual: 'The cart accepts it, and stock is driven negative by the resulting order.',
     missions: ['m1-invisible-inventory'],
-    repro: 'Add Khao Luang repeatedly — it has 4 in stock — and keep going.',
+    repro:
+      'Add Khao Luang repeatedly — it has 4 in stock — and keep going. The cart takes them all, and the order drives the stock below zero.',
   },
 
   // -- Accessibility ---------------------------------------------------------

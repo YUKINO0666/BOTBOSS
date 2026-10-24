@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { Suspense, type ReactElement } from 'react'
 
 import { findMission, MISSIONS, isLiveMission } from '@/domain/missions/catalog'
+import { deploymentNotice, type NoticeParagraph } from '@/domain/missions/deployment-notice'
 import type { Mission } from '@/domain/missions/mission'
 import { DEMO_ORIGIN } from '@/domain/targets/allowlist'
 import {
@@ -26,6 +27,30 @@ import { ResetDemoButton } from './ResetDemoButton'
  * component behind a Suspense boundary: the header, squad, evidence and command
  * regions render immediately, and only the frame waits on the probe.
  */
+
+/**
+ * A paragraph of the deployment notice, with its key phrase in bold.
+ *
+ * The phrase is looked up in the text rather than assumed to be there: a phrase
+ * that is not in the paragraph loses the emphasis, never the sentence. The
+ * notice's wording lives in the domain layer, so this only decides how it is
+ * drawn.
+ */
+function emphasise(paragraph: NoticeParagraph): ReactElement {
+  const { text, emphasis } = paragraph
+  if (!emphasis) return <>{text}</>
+
+  const at = text.indexOf(emphasis)
+  if (at < 0) return <>{text}</>
+
+  return (
+    <>
+      {text.slice(0, at)}
+      <strong className="text-slate-100">{emphasis}</strong>
+      {text.slice(at + emphasis.length)}
+    </>
+  )
+}
 
 const SQUAD = [
   { role: 'Planner', roleTh: 'ผู้วางแผน', duty: 'Proposes a sequence of tests from the objective.', dutyTh: 'เสนอลำดับการทดสอบจากเป้าหมายของภารกิจ' },
@@ -109,6 +134,7 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
   if (!mission) notFound()
 
   const deployed = isLiveMission(mission.id)
+  const notice = deploymentNotice(deployed)
 
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 p-6" data-testid="arena">
@@ -160,29 +186,26 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
         </div>
       </header>
 
-      {!deployed ? (
+      {notice ? (
         <section
           className="rounded-lg border border-arena-warn/50 bg-arena-warn/5 p-4"
           data-testid="mission-not-deployed"
           role="status"
         >
-          <p className="text-sm font-semibold text-arena-warn">
-            Environment not deployed — this mission cannot produce a finding
-          </p>
-          <p className="mt-2 text-sm text-slate-300">
-            The demo store is running with this mission&rsquo;s defects switched off, so it is
-            behaving correctly. Everything you can see here is correct behaviour.{' '}
-            <strong className="text-slate-100">Finding nothing is not a result</strong> — it only
-            says the environment is not ready, and it must not be written up as a negative finding.
-          </p>
-          <p className="mt-2 text-sm text-slate-500" lang="th">
-            เว็บตัวอย่างกำลังรันด้วยบั๊กของภารกิจนี้ในสถานะปิด จึงทำงานถูกต้องทั้งหมด — การไม่พบบั๊กไม่ใช่ผลการทดสอบ
-            แต่เป็นเพียงสัญญาณว่าสภาพแวดล้อมยังไม่พร้อม และห้ามนำไปสรุปว่าเว็บนี้ไม่มีบั๊ก
-          </p>
-          <p className="mt-2 text-xs text-slate-600">
-            The missions list marks which environments are ready. No hint is given here: a hint
-            would describe a bug this environment has not been given.
-          </p>
+          <p className="text-sm font-semibold text-arena-warn">{notice.title}</p>
+          {notice.paragraphs.map((paragraph) => (
+            <p
+              key={paragraph.text}
+              className={
+                paragraph.lang === 'th'
+                  ? 'mt-2 text-sm text-slate-500'
+                  : 'mt-2 text-sm text-slate-300'
+              }
+              lang={paragraph.lang}
+            >
+              {emphasise(paragraph)}
+            </p>
+          ))}
         </section>
       ) : null}
 

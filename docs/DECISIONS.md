@@ -842,3 +842,86 @@ store's.
 
 **Related:** D-014 (rootless Chromium), D-017 (the demo's loopback binding), D-022 (a correct
 store under a mission that promises a defect), D-024 (the reset route).
+
+---
+
+## D-026 — The seeded search defect caches per query, and the probe walks the player's route
+
+**Status:** APPROVED · **Date:** 2026-10-24 · **Approved by:** PM ("ทำต่อได้เลย", for the fifth mission)
+
+**Context:** The fifth mission, `m1-invisible-inventory`, was deployed with two defects:
+`search-stale-after-add` and `oversell-ignores-stock`. Their masking was measured against the
+seven defects already shipping, not assumed — the two touch different parts of the shop (the
+result set of a search, and the stock check on the way into the cart) and neither hides the
+other. The measurement is in `docs/PROGRESS.md`.
+
+Then the fifth mission's *stale search* turned out to be unfinishable, and the reason was not the
+defect. The store's search cache held **one** result:
+
+```js
+if (state.searchCache && state.searchCache.key === key) return state.searchCache.items
+const items = searchProducts(query, category)
+state.searchCache = { key, items }        // ← the previous search is gone
+```
+
+The nav's "Shop" link is an empty search, and so is the home page the login redirect lands on.
+A player who searched for a product, bought it out, and then went back to the shop the ordinary
+way — click "Shop", type the same term — replaced the cached result on the way, and the second
+search recomputed it correctly. Measured, not assumed:
+
+| Path the player takes | Result set after the sale |
+| --- | --- |
+| Repeat the same search directly | 1 product — Khao Luang, sold out, still offered |
+| Click "Shop" in the nav first, then search | 0 products — the shop behaves correctly |
+
+The probe passed the whole time, because the probe never took the second path. This is D-023
+rule 3 in its other direction: not only must a probe follow the objective through the interface a
+player uses, it must not follow a *shorter* one that the player has no reason to take.
+
+**Decision:** Two changes, and the second is the one that matters.
+
+1. **The cache holds a result per query** — a `Map` keyed by `query|category` instead of a single
+   slot. This is what the defect's own description has always claimed: *"Search results are cached
+   and keep serving the previous result set"*, and the code comment above the seam says *"a cache
+   that only invalidates on explicit reset"*. A one-slot cache was a weaker defect than the
+   registry describes, and a weaker defect than the mission needs. The defect's *class* is
+   unchanged — a stale result set, still the same symptom, still the same way to find it — and
+   no probe's expectation changed.
+2. **The probe walks the player's route**: it clicks back to the shop before the second search,
+   and a second test walks the same route against a store with the defect off and asserts the
+   sold-out product is gone. The pair is the characterisation: the defect shows, and a correct
+   store does not.
+
+**The guard was shown to fail (D-023, rule 9).** Reverting the cache to its one-slot shape while
+the new probe was in place turned three tests red — the characterisation pair and
+`every probe fails when its defect is switched off`, the D-022 guard itself. Reverted, all green.
+
+**The second half of this decision: the notice a mission shows when it is not deployed.** With
+all five missions now deployed, the catalogue holds no undeployed mission, and the e2e guard
+*"a mission that is not deployed says finding nothing is not a result"* could no longer be
+exercised. It used to fail on purpose, on the grounds that a check which cannot run is as
+worthless as one which cannot fail — and that is a good rule, but it does not follow that a
+property of the *catalogue* should block the milestone. Three changes instead:
+
+- the notice's wording moved to `src/domain/missions/deployment-notice.ts`, beside the rest of
+  the player-facing copy, and `deploymentNotice(deployed)` returns it or `null`. The decision and
+  the copy are separate: a deployed mission must get no notice at all, because the notice claims
+  a finding is impossible, and there it is not;
+- `tests/unit/deployment-notice.test.ts` pins the guarantee — "Finding nothing is not a result",
+  "must not be written up as a negative finding", and the Thai of both. It is written to fail if
+  the sentence is reworded away: the guarantee has to survive a copy edit, not merely exist. It
+  was shown to go red with the sentence removed, and green again with it restored;
+- the e2e spec keeps the full banner assertions for any mission that is not deployed, and adds a
+  check that runs for **every** mission: the arena's treatment must match the catalogue. When the
+  catalogue has no undeployed mission, the spec says so in its report instead of pretending the
+  branch was exercised.
+
+**What this does not do.** The false-negative state still cannot be produced from today's
+catalogue, so the e2e half of that guard is exercised only when a mission is listed before its
+environment exists — which is how the catalogue grows again. The unit guard keeps the wording
+pinned in the meantime; the *wiring* (the banner appears on a mission that is not deployed) is
+covered by the e2e the day that happens.
+
+**Related:** D-018 (a criterion states a guarantee, not a hint), D-022 (defects mask each other),
+D-023 (a symptom probe must be able to fail, and must follow the objective through the interface
+a player uses).

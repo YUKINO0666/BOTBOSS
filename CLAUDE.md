@@ -11,17 +11,19 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 ## Current state (2026-10-24)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 124 unit tests, 35 e2e tests.
+result classification), a UI shell across five routes, 132 unit tests, 36 e2e tests.
 `npm run verify` passes.
 
 **M1 is at its gate.** `/missions` renders the real catalogue and `/arena/[missionId]` renders the
-mission against the demo store. Four missions have a deployed environment: `m1-price-check`
-(one seeded defect), `m1-guard-the-gate` (four auth defects), `m1-double-charge` (one checkout
-defect) and `m1-indistinguishable-buttons` (one accessibility defect) — each PM-approved defect
-by defect, each reproduced by hand. The remaining mission is labelled as not deployable rather
-than served silently. `/target` still renders its honest blocked state. Read `docs/PROGRESS.md` →
-Current milestone and Next step before starting work; do not assume the state recorded here is
-current.
+mission against the demo store. **All five** missions have a deployed environment:
+`m1-price-check` (one seeded defect), `m1-guard-the-gate` (four auth defects),
+`m1-double-charge` (one checkout defect), `m1-indistinguishable-buttons` (one accessibility
+defect) and `m1-invisible-inventory` (two inventory defects) — each PM-approved defect by defect,
+each reproduced by hand. The catalogue holds no mission that is not deployed, so the
+"environment not deployed" notice is currently unreachable in the running app; its wording lives
+in `src/domain/missions/deployment-notice.ts` and is pinned by a unit guard (D-026).
+`/target` still renders its honest blocked state. Read `docs/PROGRESS.md` → Current milestone and
+Next step before starting work; do not assume the state recorded here is current.
 
 `npm run demo` exists and runs the store under test on port 3101. **It must be restarted after
 any edit to `demo/defects.mjs`** — the process reads the registry once at startup, so a stale
@@ -79,7 +81,7 @@ These come from the spec (§9 Security, §12 Operating Rules). Do not relax them
 6. **Credentials stay server-side.** Never in client components, `NEXT_PUBLIC_*`, logs, screenshots, or reports. The application must never read `.claude/settings.json`.
 7. **Do not invent evidence.** Screenshots and logs come from real execution or they do not exist.
 8. **Label simulated results.** Every run carries `plannerMode: 'llm' | 'scripted'`, surfaced in the UI and the report.
-9. **A check that cannot fail is not a check.** Every guard written for this project must be shown to fail when the thing it guards is broken — restore the defect, confirm the test goes red, revert. This applies to the seeded-defect probes in `tests/unit/demo-defects.test.ts` (D-023) and to any check added later. A green suite that cannot go red proves nothing about what it measures.
+9. **A check that cannot fail is not a check.** Every guard written for this project must be shown to fail when the thing it guards is broken — restore the defect, confirm the test goes red, revert. This applies to the seeded-defect probes in `tests/unit/demo-defects.test.ts` (D-023) and to any check added later. A green suite that cannot go red proves nothing about what it measures. A probe must also walk **the route the player's objective describes** (D-023 rule 3): a probe that takes a shortcut the player cannot take will be green while the player sees a correct product (D-026).
 
 ## Architecture boundaries
 

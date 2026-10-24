@@ -288,10 +288,11 @@ Re-sequenced against the spec's 30-day plan: Days 1–3 are **unblock + foundati
 | M1-T10 | A player-facing way to reset the demo store between missions | The button empties the shop in the frame below it, in a real browser; every guard of the route exercised by a test that can fail |
 | M1-T11 | Deploy a fourth mission (`m1-indistinguishable-buttons`) with one accessibility defect | Reproduced **by hand in a real browser** (accessibility tree read, screenshot inspected); the objective rewritten to point at what the defect actually changes, and the probe rewritten to ask the page the same question |
 | M1-T12 | Bind the arena to the loopback interface, like the demo store | `ss -ltnp` shows `127.0.0.1:<port>`, never `0.0.0.0:<port>`; an e2e test fails if the running server answers on the machine's routable address |
+| M1-T13 | Deploy the fifth mission (`m1-invisible-inventory`) with two inventory defects | Reproduced **by hand in a real browser** (screenshot inspected): the cart took 6 units of a 4-unit product, the product page read "In stock: -2", and the search still offered the sold-out product. Masking measured against the seven already shipping, with the *defect-off* contrast recorded as the column that makes the *defect-on* column mean something |
 
 > **Note — how M1-T1/M1-T2 actually came out.** The plan above was written before any code and
 > estimated **3 seeded defects**. The implementation shipped **14**, one injection seam each, with
-> a characterisation test per defect plus a correct-baseline suite — 124 unit tests in total.
+> a characterisation test per defect plus a correct-baseline suite — 132 unit tests in total.
 > `demo/defects.md` is generated from the registry, so it always describes the real set.
 > The estimate was low; the structure the plan asked for — documented expected-vs-actual, an
 > injection seam per defect, a test asserting the *buggy* behaviour — is what was built.
@@ -312,6 +313,14 @@ Re-sequenced against the spec's 30-day plan: Days 1–3 are **unblock + foundati
 > — the arena bound `0.0.0.0` while the store bound `127.0.0.1`, and five stale servers were
 > listening on every interface of the machine. D-025 records where the address is decided: one
 > place, `tools/run.mjs`, so the four ways of starting the arena cannot disagree.
+>
+> M1-T13 came out of the catalogue running out, not out of a plan. Deploying the fifth mission
+> made every mission in the catalogue live, which removed the state the false-negative e2e guard
+> needed to run — so the guard was re-armed in the domain layer instead of deleted (D-026). The
+> fifth mission also exposed a defect in a defect: the seeded stale search cached one result in
+> one slot, and the nav's "Shop" link replaced it, so a player walking home the ordinary way saw
+> a correct shop. The cache is now keyed per query, and the probe walks the route the objective
+> describes (D-023 rule 3).
 
 ### M2 — Browser runner (Days 8–12)
 *Gate: the runner completes a predefined mission against the demo and records evidence.*

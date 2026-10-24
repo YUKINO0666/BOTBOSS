@@ -76,8 +76,8 @@ the measurement over the screenshot.
 | `npm run start` | Serve the production build on port 3000, bound to `127.0.0.1` |
 | `npm run lint` | ESLint (flat config, `eslint-config-next`) |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run test:unit` | Vitest — 124 tests over the domain layer, the demo store and the mission catalogue |
-| `npm run test:e2e` | Builds, then runs Playwright Test — 35 tests |
+| `npm run test:unit` | Vitest — 132 tests over the domain layer, the demo store and the mission catalogue |
+| `npm run test:e2e` | Builds, then runs Playwright Test — 36 tests |
 | `npm run check` | lint + typecheck + unit (fast loop, ~5 s) |
 | `npm run verify` | `check` + e2e (the full gate) |
 | `npm run setup:browser-libs` | Regenerate the rootless browser libraries |

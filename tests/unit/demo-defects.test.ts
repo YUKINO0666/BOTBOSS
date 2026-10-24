@@ -76,6 +76,19 @@ function withDefect(id: string): void {
 }
 
 /**
+ * Turn every defect off — the correct store.
+ *
+ * `withDefect()` needs a real id, so it cannot be used to reach "nothing is
+ * on". The comparison tests need exactly that: the same journey against a
+ * store that behaves correctly, so the difference the defect makes is the only
+ * thing that differs.
+ */
+function withNoDefects(): void {
+  resetDefectOverrides()
+  for (const known of DEFECT_IDS) setDefectEnabled(known, false)
+}
+
+/**
  * Does the order summary contradict itself?
  *
  * The cart page prints subtotal, discount, shipping, VAT and total. A player
@@ -424,6 +437,13 @@ const SYMPTOMS: Record<string, () => boolean | Promise<boolean>> = {
       await session.post('/cart/add', { productId: 'khao-luang', weightGrams: '250' })
     }
     await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+    // Walk back the way a player walks back: the nav's "Shop" link is an empty
+    // search. The first version of this probe skipped that click, and the
+    // store's single-slot cache made the symptom vanish on the way — the
+    // probe was green while the player saw a correct shop. A probe has to
+    // follow the objective through the interface the player actually uses
+    // (D-023, rule 3).
+    await session.text('/')
     const results = await session.text('/?q=Khao')
     // Positive evidence: a sold-out product is still in the results.
     return results.includes('Khao Luang')
@@ -935,8 +955,42 @@ describe('search and inventory defects', () => {
     for (let i = 0; i < 4; i += 1) await session.post('/cart/add', { productId: 'khao-luang', weightGrams: '250' })
     await session.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
 
+    // The way back: the nav's "Shop" link is an empty search, so the cache
+    // sees a new key on the way. A player takes that route, so the probe does.
+    await session.text('/')
+
     // Correct behaviour: gone. Defect: still listed from the cache.
     expect(await session.text('/?q=Khao')).toContain('Khao Luang')
+  })
+
+  it('search-stale-after-add: a correct store drops the sold-out product on the same path', async () => {
+    // The other half of the characterisation pair. The defect's own description
+    // says the results "keep serving the previous result set" — the cache has
+    // to survive the journey back, not just the repeat of one search. Without
+    // this, a single-slot cache would pass the test above while the player saw
+    // a correct shop.
+    withDefect('search-stale-after-add')
+    const broken = await signedInSession()
+    await broken.text('/?q=Khao')
+    for (let i = 0; i < 4; i += 1) {
+      await broken.post('/cart/add', { productId: 'khao-luang', weightGrams: '250' })
+    }
+    await broken.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+    await broken.text('/')
+    expect(await broken.text('/?q=Khao')).toContain('Khao Luang')
+
+    // Same journey, defect off, from a clean shop so the stock is the same
+    // starting point on both sides of the comparison.
+    reset()
+    withNoDefects()
+    const correct = await signedInSession()
+    await correct.text('/?q=Khao')
+    for (let i = 0; i < 4; i += 1) {
+      await correct.post('/cart/add', { productId: 'khao-luang', weightGrams: '250' })
+    }
+    await correct.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+    await correct.text('/')
+    expect(await correct.text('/?q=Khao')).not.toContain('Khao Luang')
   })
 
   it('oversell-ignores-stock: more can be added than exists', async () => {

@@ -76,7 +76,7 @@ const PORT = Number(process.env.DEMO_PORT ?? 3101)
  * @property {string|null} promoCode
  * @property {User[]} users
  * @property {Order[]} orders
- * @property {{key: string, items: import('./data.mjs').Product[]}|null} searchCache
+ * @property {Map<string, import('./data.mjs').Product[]>} searchCache
  * @property {Record<string, number>} stock
  * @property {number} seq
  */
@@ -101,8 +101,8 @@ function freshState() {
     users: [],
     orders: [],
     // Search results are recomputed on every request. The seeded defect makes
-    // this a cache instead; until it is enabled the field stays empty.
-    searchCache: null,
+    // this a cache instead; until it is enabled the map stays empty.
+    searchCache: new Map(),
     stock: Object.fromEntries(PRODUCTS.map((p) => [p.id, p.stock])),
     seq: 0,
   }
@@ -254,6 +254,15 @@ function searchProducts(query, category) {
  * Search results. Correct behaviour recomputes on every request — the seeded
  * defect swaps this for a cache that only invalidates on explicit reset.
  *
+ * The cache is keyed by the search itself, so every query keeps serving the
+ * result set it was given the first time. A single-slot cache — one entry,
+ * overwritten by the next search — was a weaker defect than this one claims to
+ * be, and an unfindable one: the nav's "Shop" link is an empty search, so
+ * clicking it on the way back from the checkout replaced the cached result and
+ * the sold-out product disappeared from the results again. The probe passed
+ * and the player saw nothing. Measured, not assumed — see docs/DECISIONS.md
+ * D-026.
+ *
  * @param {string} query
  * @param {string} category
  * @returns {import('./data.mjs').Product[]}
@@ -262,9 +271,10 @@ function resultsFor(query, category) {
   // seam: search-stale-after-add
   if (isDefectEnabled('search-stale-after-add')) {
     const key = `${query}|${category ?? ''}`
-    if (state.searchCache && state.searchCache.key === key) return state.searchCache.items
+    const cached = state.searchCache.get(key)
+    if (cached) return cached
     const items = searchProducts(query, category)
-    state.searchCache = { key, items }
+    state.searchCache.set(key, items)
     return items
   }
   return searchProducts(query, category)

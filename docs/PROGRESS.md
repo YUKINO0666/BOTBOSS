@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
 **Last updated:** 2026-10-24
-**Current milestone:** M1 — 🟡 gate met for four missions, pending PM sign-off
-**Overall status:** 🟡 M0 closed; M1's gate — manual reproduction of a known defect — is now demonstrated for **four** missions (`m1-price-check`, `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons`). The player can reset the demo store from the arena (D-024), and the arena now binds `127.0.0.1` like the store (D-025). 🔴 Disk at **613 MB**, below the 1.5 GB threshold (B4). 🟠 B3 token rotation still outstanding. 🟠 Five stale `next-server` processes are still listening on `0.0.0.0` and cannot be killed from inside the sandbox (B7).
+**Current milestone:** M1 — 🟡 gate met for **all five** missions, pending PM sign-off
+**Overall status:** 🟡 M0 closed; M1's gate — manual reproduction of a known defect — is now demonstrated for **every mission in the catalogue** (`m1-price-check`, `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons`, `m1-invisible-inventory`). The player can reset the demo store from the arena (D-024), and the arena binds `127.0.0.1` like the store (D-025). 🔴 Disk at **613 MB**, below the 1.5 GB threshold (B4). 🟠 B3 token rotation still outstanding. 🟠 Five *more* stale `next-server` processes are listening on `0.0.0.0` and cannot be killed from inside the sandbox (B7).
 
 ---
 
@@ -11,7 +11,7 @@
 | Milestone | Days | Status | Gate |
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
-| M1 — Demo world & missions | 4–7 | 🟡 **Gate met for four missions, pending PM sign-off** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge` and `m1-indistinguishable-buttons` are deployed too, each with its shipped defects verified over real HTTP and, for the last two, in a real browser. |
+| M1 — Demo world & missions | 4–7 | 🟡 **Gate met for all five missions, pending PM sign-off** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** |
 | M2 — Browser runner | 8–12 | ⬜ Not started | Runner completes a predefined mission and records evidence |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
@@ -61,6 +61,11 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-24 | **The mission objective was rewritten, because the old one pointed at something the defect does not change** | ✅ The words painted on the button are "Remove" in both states, so "using only what the page shows you" could never find the defect. The objective now asks for the name each control *announces* — and the probe was rewritten to ask the page the same question the player is asked |
 | 2026-10-24 | **The arena now binds `127.0.0.1`** (D-025) | ✅ `tools/run.mjs` adds `--hostname 127.0.0.1` to any Next server command; 9 unit cases on the argument, plus an e2e test that fails if the running server answers on the machine's routable address `10.4.53.25` |
 | 2026-10-24 | **The store on 3101 was restarted with the current registry** | ✅ The PM approved the restart by name; the store now serves the third drop, the a11y drop, and the `X-Demo-Reset` gate (403 without the header, 200 with it) |
+| 2026-10-24 | **Fifth mission deployed — `m1-invisible-inventory`** | ✅ Two defects enabled, `search-stale-after-add` and `oversell-ignores-stock` (PM: "ทำต่อได้เลย"); masking measured against the seven already shipping, not assumed. Reproduced **by hand in a real browser**: the cart took 6 units of a 4-unit product, the product page then read **"In stock: -2"**, and a later search still offered the sold-out product |
+| 2026-10-24 | **The stale-search defect was unfinishable, and the probe never saw it** (D-026) | 🔴→✅ The cache held **one** result, and the nav's "Shop" link replaced it — a player who went back to the shop the ordinary way saw a *correct* shop, while the probe (which repeated the search directly) stayed green. The cache is now per query, the probe walks the player's route, and the one-slot shape was restored on purpose to show the new tests go **red** (3 failed) before being reverted |
+| 2026-10-24 | **The objective was rewritten for the fifth mission** | ✅ The old one ("buy the shop out of one product, then look for it again") pointed at the stale search but not at the oversell, so half the mission was unreachable from its own instructions. It now asks for a search, for more than the shop says it has, for the purchase, and for the second search |
+| 2026-10-24 | **The false-negative guard was re-armed** (D-026) | ✅ With all five missions deployed, the catalogue holds no undeployed mission and the e2e that proved the "finding nothing is not a result" notice could not be run. The notice's wording moved to the domain layer, a unit guard pins the guarantee (shown red with the sentence removed), and the e2e now checks every mission's treatment against the catalogue |
+| 2026-10-24 | **M1 gate re-run for the whole catalogue** | ✅ `npm run check` → lint clean, typecheck clean, **132 unit tests passed (10 files)**; `npm run build` ✓; `PLAYWRIGHT_PORT=3021 npx playwright test` → **36 passed (11.4 s)** |
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
 now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
@@ -151,38 +156,45 @@ started as a **background task** in this session, so it was stopped with the har
 `npm run demo` then started a fresh one. **Use TaskStop for a store this session started; use
 `kill` only for a process the PM has named.**
 
-### B7 — Five stale `next-server` processes are still listening on `0.0.0.0` 🟠 OPEN, PM action needed
+### B7 — Five *more* stale `next-server` processes are still listening on `0.0.0.0` 🟠 OPEN, PM action needed
 
-**What it is.** D-025 changed the arena's bind address to `127.0.0.1`. Five servers started
-*before* that change are still running and still bound to every interface:
+**What it is.** D-025 changed the arena's bind address to `127.0.0.1`. Servers started *before*
+that change are still running and still bound to every interface.
+
+**The six the PM killed — done.** The PM ran `kill 3887397 3937825 3974157 3977327 3890709
+4069889` on 2026-10-24. Verified afterwards: none of those pids is listening any more, and the
+ports they held (3000, 3010, 3025, 3030, 3111, 3041) are free.
+
+**Five that were never in the table — still open.** The process table below only ever listed the
+servers of the *last* session, so five older ones were missed. Measured on 2026-10-24:
 
 ```
 $ ss -ltnp | grep next-server
-LISTEN 0 511  0.0.0.0:3000  0.0.0.0:*  users:(("next-server (v1",pid=3887397,fd=21))
-LISTEN 0 511  0.0.0.0:3010  0.0.0.0:*  users:(("next-server (v1",pid=3937825,fd=21))
-LISTEN 0 511  0.0.0.0:3025  0.0.0.0:*  users:(("next-server (v1",pid=3974157,fd=21))
-LISTEN 0 511  0.0.0.0:3030  0.0.0.0:*  users:(("next-server (v1",pid=3977327,fd=21))
-LISTEN 0 511  0.0.0.0:3111  0.0.0.0:*  users:(("next-server (v1",pid=3890709,fd=21))
+LISTEN 0 511  0.0.0.0:3006  0.0.0.0:*  users:(("next-server (v1",pid=3840646,fd=21))
+LISTEN 0 511  0.0.0.0:3005  0.0.0.0:*  users:(("next-server (v1",pid=3839977,fd=21))
+LISTEN 0 511  0.0.0.0:3011  0.0.0.0:*  users:(("next-server (v1",pid=3881368,fd=21))
+LISTEN 0 511  0.0.0.0:3017  0.0.0.0:*  users:(("next-server (v1",pid=3881916,fd=21))
+LISTEN 0 511  0.0.0.0:3020  0.0.0.0:*  users:(("next-server (v1",pid=3895702,fd=21))
 ```
 
-The machine's `eth0` is `10.4.53.25`, so those five are reachable from the network — which is
-exactly the exposure D-025 closes for anything started from now on. They are stale builds of this
-app from earlier in the session, serving nothing anyone is using.
-
-**Why it was not done here.** The sandbox classifier refused to terminate them: "processes not
-created by the agent in this session (only the 3101 store restart was named by the user); killing
-jobs the agent did not create requires the user to name the exact targets". That refusal is
-correct — the PM named one store, not five servers.
+All five are this project's own servers — `readlink /proc/<pid>/cwd` points at the repository —
+started between 19:27 and 21:33 on 2026-10-23. They serve stale builds of this app and nobody is
+using them, but the machine's `eth0` is `10.4.53.25`, so they are reachable from the network:
+the same exposure D-025 closes for anything started from now on.
 
 **What the PM needs to run:**
 
 ```
-kill 3887397 3937825 3974157 3977327 3890709
+kill 3840646 3839977 3881368 3881916 3895702
 ```
 
-**What it does and does not block.** It does not affect the code: every arena started from now
-on binds loopback, and the e2e guard tests the server it started. It does leave five open doors
-on this machine until the PM runs the command above.
+**Why it was not done here.** The sandbox classifier refused to terminate them: "processes not
+created by the agent in this session; killing jobs the agent did not create requires the user to
+name the exact targets". That refusal is correct — the PM named six other pids, not these five.
+
+**What it does and does not block.** It does not affect the code: every arena started from now on
+binds loopback, and the e2e guard tests the server it started. It does leave five open doors on
+this machine until the PM runs the command above.
 
 ### B4 — Disk space still insufficient 🔴 OPEN, PM action in progress
 Free space fell from **2.2 GB back to 212 MB** during M0. The volume is shared and fills
@@ -285,6 +297,140 @@ unilaterally.
 ## Verification log
 
 *Every command run against this project, with its real output. "Not yet run" entries are deliberate — nothing here is claimed as passing.*
+
+### Fifth mission — `m1-invisible-inventory` — 2026-10-24
+
+**D-022 masking check first, before anything was enabled.** Each new defect was switched on alone
+against the already-shipped set, and the contrast was measured with the defect switched back off:
+
+```
+==============================================================================
+S1  shipped set + search-stale-after-add
+==============================================================================
+  search #1  -> 1 product(s), lists Khao Luang: true
+  cart       -> quantity 4, subtotal ฿2,080
+  checkout   -> 303 /orders?msg=Order placed (simulated)
+  product pg -> In stock: 0
+  search #2  -> 1 product(s), lists Khao Luang: true
+               card label: Out of stock
+  SYMPTOM VISIBLE: YES
+  contrast (search defect OFF) -> 0 product(s), lists Khao Luang: false
+
+==============================================================================
+S1b  shipped set + search-stale-after-add, natural player path (click "Shop" first)
+==============================================================================
+  nav "Shop" -> 5 product(s)
+  search again -> 1 product(s), lists Khao Luang: true
+  SYMPTOM VISIBLE ON THE NATURAL PATH: YES
+
+==============================================================================
+S2  shipped set + oversell-ignores-stock
+==============================================================================
+  product pg -> In stock: 4
+  add #1 -> /cart?msg=Added to cart
+  … (six adds, all accepted)
+  cart       -> quantity 6, subtotal ฿3,120
+  SYMPTOM VISIBLE: YES
+  contrast (oversell defect OFF) -> quantity 4, subtotal ฿2,080
+                                  stock error shown: false
+
+==============================================================================
+S3  shipped set + both candidates
+==============================================================================
+  SYMPTOM VISIBLE (stale search): true
+  SYMPTOM VISIBLE (oversell):    true
+```
+
+The contrast lines are the point: with the defect off the correct store refuses the 5th unit
+(`quantity 4`, no stock error shown) and drops the sold-out product from the search (`0 products`).
+With it on, the symptom appears. Nothing here is "the defect is on, therefore the symptom is
+there" — the *off* column is what makes the *on* column mean anything.
+
+**The stale-search defect was unfinishable before D-026.** The first version of the seeded defect
+cached one search result in one slot. The nav's "Shop" link is an empty search, so a player who
+walked home the ordinary way replaced the cache with the full catalogue and the symptom
+disappeared. Measured, before the fix:
+
+| path | result |
+| --- | --- |
+| search the same term again | 1 product — the stale result, symptom visible |
+| click "Shop" first, then search | 0 products — the symptom vanished |
+
+A defect that only shows up if the player skips the nav is not a defect a mission can be built
+on. The cache is now keyed by `query|category` (D-026), so each search keeps its own result, and
+the S1b block above is the proof that the symptom survives the natural path.
+
+**Both defects reproduced by hand in a real browser**, following the objective as written:
+
+```
+=== 1. search the shop for Khao Luang ===
+  result heading: 1 product
+  card says     : In stock: 4
+  (text visible: 14 nodes, none blank)
+=== 2. put more of it in the cart than the shop says it has ===
+  after one add -> the shop sent the player to /cart, qty 1
+  after setting qty 5 -> qty 5
+  the shop refused?  -> NO — the cart took it
+  after one more "Add to cart" -> qty 6
+  cart says     : qty 6, Subtotal — ยอดรวมสินค้า฿3,120
+=== 3. buy what is in the cart ===
+  order line     : Order RG-0001 … Subtotal ฿3,120 / Discount ฿0 / Shipping ฿0 / VAT ฿218.40 / Total ฿3,338.40
+=== 4. look at the product again ===
+  product page says: In stock: -2
+=== 5. search for it again, the ordinary way home ===
+  home page says  : 6 products
+  result heading  : 1 product
+  Khao Luang is still offered: true
+  card says       : Out of stock
+```
+
+A product with four units was sold six; the shop quoted **"In stock: -2"**; and the search still
+offered the sold-out product while its own card said "Out of stock". Both numbers come from the
+pages a player sees, read in a real Chromium — not from the store's internals.
+
+**Both new guards were shown to fail (rule 9 / D-023).** Each was broken on purpose, the suite
+was run, and the break was reverted:
+
+| what was broken on purpose | result |
+| --- | --- |
+| the cache was put back to one slot (D-026) | **3 tests failed** — the stale-search characterisation, the probe, and the S1b path guard |
+| the guarantee sentence was removed from the notice | **3 tests failed** in `tests/unit/deployment-notice.test.ts` |
+
+Neither break is still in the tree; the suite is green with both restored.
+
+**The gate.** Re-run after the documentation, with the store on 4132002 and the build from this
+tree:
+
+```
+$ npm run check
+> eslint .
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+ Test Files  10 passed (10)
+      Tests  132 passed (132)
+
+$ npm run build
+✓ Compiled successfully in 292ms
+✓ Generating static pages (5/5) in 388ms
+Route (app) … ƒ /api/demo/reset · ƒ /arena/[missionId] · ƒ /missions
+
+$ PLAYWRIGHT_PORT=3021 npx playwright test
+Running 36 tests using 1 worker
+  …
+  ✓  35 [chromium] › e2e/states.spec.ts:230:7 › deployment honesty › a mission that is not deployed says finding nothing is not a result (68ms)
+  ✓  36 [chromium] › e2e/states.spec.ts:263:7 › deployment honesty › a deployed mission shows no such warning (178ms)
+
+  36 passed (11.4s)
+```
+
+The e2e run used port 3021 rather than the default 3010, because the arena this session started
+was already holding 3010 and `reuseExistingServer` is off by default on purpose — a stale server
+serving the tests is worse than a loud failure.
+
+**The catalogue is now exhausted.** Every mission in it has a deployed environment, which removed
+the state the false-negative e2e guard used to need. Rather than delete the guard or invent a
+mission, the guarantee moved into the domain layer (`src/domain/missions/deployment-notice.ts`)
+where a unit guard pins it, and the e2e spec records an explicit annotation that the branch was
+not exercised. See D-026 and Known limitations.
 
 ### Fourth mission + loopback bind — 2026-10-24
 
@@ -997,12 +1143,12 @@ running as unverified.
 
 ## Known limitations (as of today)
 
-- **Four missions now have a deployed environment** — `m1-price-check` (one defect),
-  `m1-guard-the-gate` (four defects), `m1-double-charge` (one defect) and
-  `m1-indistinguishable-buttons` (one defect). The remaining mission and nine defects are written
-  and tested but switched off, and the UI labels them so a player does not read "no bugs" into
-  them.
-- **One demo store serves all four live missions, and its state persists between them.** The
+- **All five missions now have a deployed environment** — `m1-price-check` (one defect),
+  `m1-guard-the-gate` (four defects), `m1-double-charge` (one defect),
+  `m1-indistinguishable-buttons` (one defect) and `m1-invisible-inventory` (two defects).
+  Nine defects ship enabled; the other five in the registry are written and tested but switched
+  off, and the UI labels them so a player does not read "no bugs" into them.
+- **One demo store serves all five live missions, and its state persists between them.** The
   store is a single process with a single cart, a single set of accounts and a single order list.
   A player who leaves a ฿2,000 basket behind and then opens `m1-price-check` will find the
   shipping defect invisible — over the free-shipping threshold there is no ฿50 to omit. The player
@@ -1010,6 +1156,12 @@ running as unverified.
   the accounts and the orders from the arena's own page. The button is new and its guard is
   checked in 19 unit tests and 5 e2e tests, but it is new enough that it should be tried by hand
   before M1 is signed off.
+- **The fifth mission's two defects share one product.** `oversell-ignores-stock` and
+  `search-stale-after-add` both act on *Khao Luang*, because the stale search only becomes
+  visible once the product is actually sold out. That is why the stale-search defect was
+  unfinishable before D-026: the one-slot cache was replaced by the nav's empty "Shop" search
+  on the way a player walks home. The cache is now per query, and the two defects are
+  distinguishable in either order (measured — D-026).
 - **The fourth mission's defect is not visible in what the page prints.** The words on the button
   are "Remove" whether the defect is on or off, so the player has to read the *announced* name —
   DevTools → Elements → Accessible name, or a screen reader. The objective and the hint both say
@@ -1017,6 +1169,15 @@ running as unverified.
   player to find than a wrong number.
 - **There is no "completed" state**, by decision rather than oversight — see D-019. Completion
   requires somewhere to store a result, which does not exist until M5.
+- **The not-deployed notice is guarded in two places, and only one of them still runs.** The
+  e2e spec can only exercise the notice while the catalogue holds a mission whose environment is
+  missing — and it no longer does, because all five missions are deployed. That spec now records
+  an honest annotation saying the branch was not exercised, rather than failing on a property of
+  the catalogue. The guarantee itself ("finding nothing is not a result") is pinned by
+  `tests/unit/deployment-notice.test.ts`, which can still fail today and was shown to fail
+  (D-026). The wiring is still guarded: the per-mission e2e check asserts that a deployed
+  mission shows no notice, so the day a mission is listed before its environment exists, the
+  e2e branch comes back to life.
 - **A stale `npm run demo` process silently serves the correct store** while the UI says a mission
   is deployed. Restart it after touching `demo/defects.mjs`. The store on 3101 is current as of
   this session; the trap is still there for the next edit.
@@ -1025,7 +1186,8 @@ running as unverified.
   shop. The arena now binds `127.0.0.1` like the store (D-025), which closes the *network* gap —
   what remains is a *local* one, and the demo store holds no secrets and no real money.
 - **Five stale `next-server` processes still listen on `0.0.0.0`** (B7). They predate D-025 and
-  cannot be killed from inside the sandbox; the PM's `kill` is the only way to close them.
+  cannot be killed from inside the sandbox; the PM's `kill` is the only way to close them. The six
+  the PM killed on 2026-10-24 are gone; these five were never in the table below.
 - M2–M6 are unstarted: no runner, no planner, no persistence, no reports.
 - `/target` renders its honest blocked state — arbitrary-URL testing is sequenced last and
   default-off (D-005).
@@ -1039,60 +1201,66 @@ running as unverified.
 
 ## Next step
 
-**M1's gate is met for four missions.** A user can open `m1-price-check`, add one ฿420 item, and
-see the printed total contradict the printed lines by exactly ฿50 — demonstrated over real HTTP
-and in a screenshot taken through a real browser. They can open `m1-guard-the-gate` and get in
-with `not-an-email`, with a wrong password, and with a session cookie copied before logout — all
-four reproduced over real HTTP. They can open `m1-double-charge`, check out, and find the basket
-still full, waiting to be charged again — reproduced by hand in a real browser. They can open
-`m1-indistinguishable-buttons`, put three products in the cart, and find that every Remove
-control answers to the same name, so the one they act on is the one that happens to be first —
-also reproduced by hand in a real browser. D-019, D-020, D-021, D-022, D-023, D-024 and D-025 were
-put to the PM and approved.
+**M1's gate is met for the whole catalogue.** A user can open `m1-price-check`, add one ฿420
+item, and see the printed total contradict the printed lines by exactly ฿50 — demonstrated over
+real HTTP and in a screenshot taken through a real browser. They can open `m1-guard-the-gate` and
+get in with `not-an-email`, with a wrong password, and with a session cookie copied before
+logout — all four reproduced over real HTTP. They can open `m1-double-charge`, check out, and find
+the basket still full, waiting to be charged again — reproduced by hand in a real browser. They
+can open `m1-indistinguishable-buttons`, put three products in the cart, and find that every
+Remove control answers to the same name, so the one they act on is the one that happens to be
+first — also reproduced by hand in a real browser. And they can open `m1-invisible-inventory`,
+put six units of a four-unit product in the cart, buy them, and find the product page quoting
+**"In stock: -2"** and the search still offering it — reproduced by hand in a real browser.
+D-019 through D-026 were put to the PM and approved.
 
-**Next:** the last mission, `m1-invisible-inventory`, with `search-stale-after-add` and
-`oversell-ignores-stock`. Both were measured on 2026-10-24 against the shipped set and are
-distinguishable from what is live, so it can be deployed one defect at a time with the visibility
-check run first, because D-022 established that defects mask each other and the masking
-relationship differs per branch. With that mission deployed, every mission in the catalogue has a
-deployed environment, and M1's gate is met for the whole catalogue.
+**Next: M1 sign-off, then M2.** The catalogue is exhausted, so M1 has no more missions to
+deploy. What remains for the PM is:
 
-Two things are waiting on the PM:
-
-1. **The five stale `next-server` processes** (B7) — `kill 3887397 3937825 3974157 3977327
-   3890709`. They predate D-025 and still listen on `0.0.0.0`, so the arena is still reachable
-   from the network *through those five* even though every arena started from now on binds
-   loopback. The sandbox classifier refuses to terminate processes the PM has not named.
-2. **Disk headroom** — 613 MB free, against a 1.5 GB threshold.
+1. **Sign M1 off**, or say what is missing. The gate asks for a deployed environment, a defect
+   switched on, and the defect reproduced by hand — all five missions have been reproduced by
+   hand in a real browser, and the screenshots are on disk.
+2. **Kill the five stale `next-server` processes** (B7) —
+   `kill 3840646 3839977 3881368 3881916 3895702`. They predate D-025 and still listen on
+   `0.0.0.0`, so the arena is still reachable from the network *through those five* even though
+   every arena started from now on binds loopback. The sandbox classifier refuses to terminate
+   processes the PM has not named.
+3. **Disk headroom** — 613 MB free, against a 1.5 GB threshold.
    `journalctl --vacuum-size=200M` would free roughly 500 MB and is the single largest item, but
    it is a system-level action outside the project and needs approval.
+4. **PM token rotation** for `.claude/settings.json` (B3).
 
-Still outstanding: PM token rotation for `.claude/settings.json` (B3).
+**M2 is the runner**: the browser agent that executes the fixed action set against a deployed
+environment and classifies what it finds. It should not be started before M1 is signed off, since
+D-022's per-defect deployment rule is what makes a finding attributable — and M2 is where a
+finding stops being a hand-made reproduction and starts being something the product produces.
 
 #### Processes left running — PM cleanup
 
-These are not product bugs; they are leftovers, and two of them will interfere with a test run:
+These are not product bugs; they are leftovers, and one of them interferes with a test run.
 
 | PID | Command | Note |
 | --- | --- | --- |
-| 3887397 | `next-server` on `0.0.0.0:3000` | Stale build from an earlier session. Binds every interface — see B7. |
-| 3937825 | `next-server` on `0.0.0.0:3010` | Stale. **Holds 3010**, the port `npm run test:e2e` uses by default. |
-| 3974157 | `next-server` on `0.0.0.0:3025` | Stale. |
-| 3977327 | `next-server` on `0.0.0.0:3030` | Stale. |
-| 3890709 | `next-server` on `0.0.0.0:3111` | Stale. |
-| 4069889 | `next-server` on `0.0.0.0:3041` | Started by me while checking the bind by hand, **before** the wrapper fix. Binds every interface — see B7. |
-| 4070154 | `next-server` on `127.0.0.1:3042` | Started by me to check the bind. Binds loopback correctly; harmless, and it can be killed. |
-| 4067728 | `node demo/server.mjs` | The demo store on 3101, started with the project's own `npm run demo`. **Current** — it serves the fourth drop, and it refuses a reset that does not carry `X-Demo-Reset: 1` (403). |
+| 3840646 | `next-server` on `0.0.0.0:3006` | Stale build from 2026-10-23. Binds every interface — see B7. |
+| 3839977 | `next-server` on `0.0.0.0:3005` | Stale. Binds every interface — see B7. |
+| 3881368 | `next-server` on `0.0.0.0:3011` | Stale. Binds every interface — see B7. |
+| 3881916 | `next-server` on `0.0.0.0:3017` | Stale. Binds every interface — see B7. |
+| 3895702 | `next-server` on `0.0.0.0:3020` | Stale. Binds every interface — see B7. |
+| 4070154 | `next-server` on `127.0.0.1:3042` | Started by me while checking the bind by hand. Binds loopback correctly; harmless, and it can be killed. |
+| 4132002 | `node demo/server.mjs` | The demo store on 3101, started detached with `nohup` so it survives the session. **Current** — it serves the fifth drop (nine defects enabled), and it refuses a reset that does not carry `X-Demo-Reset: 1` (403). |
+| 4134011 | `next-server` on `127.0.0.1:3010` | The arena, serving the current build. Binds loopback (D-025). |
 
-The demo store was restarted twice today: once with the PM's approval (B6) and once with
-`TaskStop`, because the a11y defect was enabled after the first restart. **Use `TaskStop` for a
-store this session started; use `kill` only for a process the PM has named.**
+The six pids the PM killed on 2026-10-24 (3887397, 3937825, 3974157, 3977327, 3890709, 4069889)
+are gone, and their ports are free. The store was restarted today with `nohup` rather than
+`TaskStop`, because a `TaskStop` store dies when the session's background-task lifecycle ends —
+which is exactly what happened twice today. **Use `TaskStop` for a store this session started;
+use `kill` only for a process the PM has named.**
 
-Also still up from earlier sessions, all `next start` servers holding ports 3001, 3005, 3006,
-3011, 3017 and 3020: pids 3839967, 3840635, 3887389, 3890701, 3895694 and the `next-server`
-children behind them. They serve the arena on their own ports and none of them is a stale *demo*
-store, so they cannot silently change the seeded defects — but they hold memory and they are why
-the port table looks busy. Do not touch pid 3927229: it is another user's.
+Also still up from earlier sessions, all `next start` servers: the parents of the five stale
+servers above (3839967, 3840635, 3887389, 3890701, 3895694) and their `next-server` children.
+They serve the arena on their own ports and none of them is a stale *demo* store, so they cannot
+silently change the seeded defects — but they hold memory and they are why the port table looks
+busy. Do not touch pid 3927229: it is another user's.
 
 ---
 

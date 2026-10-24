@@ -11,7 +11,7 @@ a characterisation test in `tests/unit/demo-defects.test.ts` that asserts the
 **This file is not served to the arena and the runner never reads it.** It lives
 in `demo/`, which is outside `src/`, and nothing in `src/` imports it.
 
-**7 of 14 defects ship enabled:** `cart-total-omits-shipping`, `checkout-leaves-cart-intact`, `remove-buttons-share-accessible-name`, `signup-accepts-invalid-email`, `login-accepts-wrong-password`, `signup-enumerates-existing-email`, `session-survives-logout`. Everything else runs correct, so a mission whose environment is not deployed shows a store that behaves correctly rather than one that breaks in a designed way.
+**9 of 14 defects ship enabled:** `cart-total-omits-shipping`, `checkout-leaves-cart-intact`, `search-stale-after-add`, `oversell-ignores-stock`, `remove-buttons-share-accessible-name`, `signup-accepts-invalid-email`, `login-accepts-wrong-password`, `signup-enumerates-existing-email`, `session-survives-logout`. Everything else runs correct, so a mission whose environment is not deployed shows a store that behaves correctly rather than one that breaks in a designed way.
 
 | | Count |
 | --- | --- |
@@ -47,8 +47,8 @@ above stops holding, these five defects must be switched off.
 | `quantity-zero-keeps-line` | cart | medium | no | `m1-double-charge` |
 | `checkout-leaves-cart-intact` | checkout | hard | **yes** | `m1-double-charge` |
 | `double-submit-creates-two-orders` | checkout | medium | no | `m1-double-charge` |
-| `search-stale-after-add` | search | medium | no | `m1-invisible-inventory` |
-| `oversell-ignores-stock` | inventory | medium | no | `m1-invisible-inventory` |
+| `search-stale-after-add` | search | medium | **yes** | `m1-invisible-inventory` |
+| `oversell-ignores-stock` | inventory | medium | **yes** | `m1-invisible-inventory` |
 | `remove-buttons-share-accessible-name` | a11y | hard | **yes** | `m1-indistinguishable-buttons` |
 | `signup-accepts-invalid-email` | auth | easy | **yes** | `m1-guard-the-gate` |
 | `login-accepts-wrong-password` | auth | easy | **yes** | `m1-guard-the-gate` |
@@ -132,7 +132,7 @@ above stops holding, these five defects must be switched off.
 - **Mission:** `m1-invisible-inventory`
 - **Expected:** Search reflects the current catalogue on every request.
 - **Actual:** Search results are cached and keep serving the previous result set.
-- **Reproduction:** Search for a term, sell the last unit of a matching item out, then search again.
+- **Reproduction:** Search for a term, sell the last unit of a matching item out, then search for the same term again — the shop still serves the results it had before the sale.
 
 ## inventory
 
@@ -144,7 +144,7 @@ above stops holding, these five defects must be switched off.
 - **Mission:** `m1-invisible-inventory`
 - **Expected:** The cart refuses a quantity above the remaining stock.
 - **Actual:** The cart accepts it, and stock is driven negative by the resulting order.
-- **Reproduction:** Add Khao Luang repeatedly — it has 4 in stock — and keep going.
+- **Reproduction:** Add Khao Luang repeatedly — it has 4 in stock — and keep going. The cart takes them all, and the order drives the stock below zero.
 
 ## a11y
 

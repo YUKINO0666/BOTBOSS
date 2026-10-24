@@ -112,19 +112,20 @@ export const MISSIONS: readonly Mission[] = MissionSchema.array().parse([
     titleEn: 'Invisible Inventory',
     titleTh: 'สต๊อกที่มองไม่เห็น',
     objectiveEn:
-      'Buy the shop out of one product, then look for it again. Does everything that shows stock agree with how much stock is left?',
+      'Search the shop for a product it says it has only a few of, and put more of it in your cart than that. Buy what is in your cart, then search for that product again. Does the shop still offer something it has run out of — and does the stock it quotes match what is really there?',
     objectiveTh:
-      'ซื้อสินค้าหมดสต๊อกหนึ่งรายการ แล้วลองค้นหาสินค้านั้นอีกครั้ง ดูว่าทุกอย่างที่แสดงจำนวนสต๊อกตรงกับจำนวนสต๊อกที่เหลือจริงหรือไม่',
+      'ค้นหาสินค้าที่ร้านบอกว่ามีของเหลือน้อย แล้วใส่ลงตะกร้าให้มากกว่าจำนวนที่ร้านบอก จากนั้นชำระเงินสินค้าในตะกร้า แล้วค้นหาสินค้านั้นอีกครั้ง ดูว่าร้านยังเสนอของที่หมดสต๊อกไปแล้วหรือไม่ และตัวเลขสต๊อกที่ร้านบอกตรงกับความจริงหรือไม่',
     targetType: 'demo',
     targetPath: '/',
     difficulty: 'medium',
     successCriteria: [
       'Everything the store says about an item is true at the moment it says it',
       'A customer cannot buy something the shop does not have',
-      'Two customers looking at the same item see the same thing',
+      'A product the shop has run out of is not offered for sale',
     ],
     defectIds: ['search-stale-after-add', 'oversell-ignores-stock'],
-    hintTh: 'Khao Luang มีของเหลือน้อย เลองานลองกดเพิ่มลงตะกร้าจนเกินจำนวนที่มีจริง',
+    hintTh:
+      'Khao Luang มีของเหลือน้อย เลองานลองกดเพิ่มลงตะกร้าจนเกินจำนวนที่มีจริง — แล้วลองค้นหาสินค้าเดิมอีกครั้งหลังชำระเงิน ดูว่าร้านยังเสนอของที่หมดไปแล้วหรือไม่',
   },
   {
     id: 'm1-indistinguishable-buttons',
@@ -216,6 +217,25 @@ export function findMission(id: string): Mission | undefined {
  * each control announces* — the name a screen reader reads out and the name an
  * agent acts on — because that is the thing the defect actually takes away.
  *
+ * `m1-invisible-inventory` is the fifth, and it ships two of its defects:
+ * `search-stale-after-add` and `oversell-ignores-stock`. They were measured
+ * against the other shipped defects rather than assumed to be independent, and
+ * they do not mask each other — they touch different parts of the shop, one the
+ * result set of a search and the other the stock check on the way into the
+ * cart. The measurement is in `docs/PROGRESS.md`.
+ *
+ * Its objective was rewritten for the same reason the fourth mission's was, and
+ * for one more. It used to ask the player to "buy the shop out of one product,
+ * then look for it again", which points at the stale search but not at the
+ * oversell, so half the mission was unreachable from its own instructions. And
+ * the store's search cache held a *single* result, so the defect only survived
+ * a repeat of the same search: the nav's "Shop" link, the login redirect and
+ * the empty home page all replaced it. A player taking the ordinary route home
+ * saw a correct shop. The cache now holds a result per query — which is what
+ * the defect's own description claims ("search results are cached and keep
+ * serving the previous result set") — and the probe follows the player's route
+ * rather than the shortest one. See D-026.
+ *
  * ## One store, several missions
  *
  * The demo store is a single process with a single registry, so every live
@@ -234,6 +254,7 @@ export const LIVE_MISSION_IDS = [
   'm1-guard-the-gate',
   'm1-double-charge',
   'm1-indistinguishable-buttons',
+  'm1-invisible-inventory',
 ] as const
 
 export type LiveMissionId = (typeof LIVE_MISSION_IDS)[number]
