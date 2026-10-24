@@ -222,14 +222,21 @@ function cartTotals(html: string): {
  * pricing functions: the objective asks the player to compare the lines the
  * shop shows, so the probe has to compare the same lines.
  *
- * Two defects in the registry cannot satisfy that rule today, and the
+ * One defect in the registry cannot satisfy that rule today, and the
  * objective says so rather than the defect being quietly shipped:
  *
  *  - `quantity-zero-keeps-line` is reachable over HTTP, but the cart page's
  *    quantity input carries `min="1"`, so a browser will not submit a zero.
- *  - `remove-buttons-share-accessible-name` is only visible to a consumer of
- *    the accessible name — a screen reader, or an agent acting by label. A
- *    player looking at the page can still tell the rows apart by position.
+ *
+ * `remove-buttons-share-accessible-name` used to be in that list, and the
+ * mission's objective used to say "using only what the page shows you". That
+ * objective cannot reach the defect: the words painted on the button are
+ * "Remove" whether the defect is on or off, so a player reading the screen
+ * sees the same thing in a correct store and a broken one. The objective now
+ * asks for the name each control *announces* — the name a screen reader reads
+ * out and the name an agent acts on — and that is the name the defect takes
+ * away. The probe above was rewritten to ask the same question of the page
+ * rather than of the markup.
  */
 const SYMPTOMS: Record<string, () => boolean | Promise<boolean>> = {
   'cart-total-omits-shipping': async () => {
@@ -439,10 +446,61 @@ const SYMPTOMS: Record<string, () => boolean | Promise<boolean>> = {
     await session.post('/cart/add', BAG)
     await session.post('/cart/add', KILO)
     const html = await session.text('/cart')
-    // Positive evidence: a Remove button whose accessible name names no
-    // product at all. The correct store labels each one with its own row.
-    return /<button type="submit" class="secondary">Remove<\/button>/.test(html)
+    // Positive evidence: two different products are in the cart, and the Remove
+    // controls announce the *same* name — so a name cannot be resolved to one
+    // of the rows, and a customer acting by name can act on the wrong row. The
+    // correct store announces a different name per row.
+    //
+    // The names are computed the way a browser computes them, because that is
+    // what the mission objective asks the player to read. The first version of
+    // this probe matched a markup pattern instead, which asked "is the
+    // aria-label missing?" rather than "can the names be told apart?" — a
+    // question about the source, not about the page a player is looking at.
+    const names = removeControls(html).map(announcedName)
+    if (names.length < 2) return false
+
+    const shared = names[0]!
+    if (!names.every((name) => name === shared)) return false
+
+    // And the shared name identifies no product at all.
+    return !/Doi Tang|Akha/i.test(shared)
   },
+}
+
+/**
+ * The name a control announces, as a browser computes it.
+ *
+ * A button's accessible name is its `aria-label` when it has one, and its own
+ * text otherwise. That is the name a screen reader reads out, and the name an
+ * agent acts on when it is told to click "the Remove button for Akha".
+ *
+ * @param {string} control  the control's opening tag and its text
+ * @returns {string}
+ */
+function announcedName(control: string): string {
+  const label = /aria-label="([^"]*)"/.exec(control)
+  if (label) return label[1]!.trim()
+
+  const text = />([\s\S]*)<\/button>/.exec(control)
+  return (text?.[1] ?? '').trim()
+}
+
+/**
+ * The Remove controls on the cart page, in the order the page prints them.
+ *
+ * @param {string} html
+ * @returns {string[]}
+ */
+function removeControls(html: string): string[] {
+  const controls: string[] = []
+
+  for (const match of html.matchAll(/<button\b[\s\S]*?<\/button>/g)) {
+    const control = match[0]
+    const text = />([\s\S]*)<\/button>/.exec(control)?.[1]?.trim() ?? ''
+    if (text === 'Remove') controls.push(control)
+  }
+
+  return controls
 }
 
 /** Sign in as a throwaway account and return the session. */

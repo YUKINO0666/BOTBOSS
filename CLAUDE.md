@@ -8,19 +8,20 @@ Game-inspired AI software testing arena. Users pick missions, direct AI test age
 
 Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PROGRESS.md` (current milestone and unfinished criteria).
 
-## Current state (2026-10-23)
+## Current state (2026-10-24)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 113 unit tests, 33 e2e tests.
+result classification), a UI shell across five routes, 124 unit tests, 35 e2e tests.
 `npm run verify` passes.
 
 **M1 is at its gate.** `/missions` renders the real catalogue and `/arena/[missionId]` renders the
-mission against the demo store. Three missions have a deployed environment: `m1-price-check`
-(one seeded defect), `m1-guard-the-gate` (four auth defects) and `m1-double-charge` (one checkout
-defect) — each PM-approved defect by defect, each reproduced by hand. The other two missions are
-labelled as not deployable rather than served silently. `/target` still renders its honest
-blocked state. Read `docs/PROGRESS.md` → Current milestone and Next step before starting work;
-do not assume the state recorded here is current.
+mission against the demo store. Four missions have a deployed environment: `m1-price-check`
+(one seeded defect), `m1-guard-the-gate` (four auth defects), `m1-double-charge` (one checkout
+defect) and `m1-indistinguishable-buttons` (one accessibility defect) — each PM-approved defect
+by defect, each reproduced by hand. The remaining mission is labelled as not deployable rather
+than served silently. `/target` still renders its honest blocked state. Read `docs/PROGRESS.md` →
+Current milestone and Next step before starting work; do not assume the state recorded here is
+current.
 
 `npm run demo` exists and runs the store under test on port 3101. **It must be restarted after
 any edit to `demo/defects.mjs`** — the process reads the registry once at startup, so a stale
@@ -32,12 +33,16 @@ The player resets the demo store from the arena — the "Reset demo store" butto
 header, backed by `POST /api/demo/reset` (D-024). The route is deliberately **not** in the
 runner's navigation allowlist: a test run may never navigate to a reset endpoint.
 
+**The arena binds `127.0.0.1`, not `0.0.0.0`** (D-025). `tools/run.mjs` adds `--hostname
+127.0.0.1` to any Next server command it starts, so the app is not reachable from another
+machine; `BOT_BOSS_HOST` overrides it. Open the arena at `http://127.0.0.1:3000`.
+
 ## Commands
 
 ```bash
 npm run doctor              # preflight: node, disk, browser launch, env config
 npm run setup:browser-libs  # (re)generate the rootless Chromium libraries + font config
-npm run dev                 # arena app     → http://localhost:3000
+npm run dev                 # arena app     → http://127.0.0.1:3000
 npm run build && npm run start
 npm run demo                # the store under test (port 3101, loopback only)
 npm run docs:defects        # regenerate demo/defects.md from the registry

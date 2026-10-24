@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest'
+
+import { HOST, isNextServerCommand, withHostname } from '../../tools/run.mjs'
+
+/**
+ * The arena must bind the loopback interface, not every interface.
+ *
+ * The demo store has always bound 127.0.0.1 (D-017). The arena used to bind
+ * 0.0.0.0, which on a shared network meant a second machine could open the
+ * app — and open the store's reset route with it (D-024). The bind address is
+ * therefore decided in one place, `tools/run.mjs`, rather than in each command
+ * that happens to start the server.
+ *
+ * These checks exist so that removing that decision breaks a test rather than
+ * quietly widening the app's reach (D-023). The e2e suite proves the running
+ * server is unreachable off-loopback; this file proves the argument that makes
+ * it so is still being passed.
+ */
+describe('the arena bind address', () => {
+  it.skipIf(Boolean(process.env.BOT_BOSS_HOST))('is loopback by default', () => {
+    expect(HOST).toBe('127.0.0.1')
+  })
+
+  it('is added to a production server', () => {
+    expect(withHostname(['next', 'start', '-p', '3000'])).toEqual([
+      'next',
+      'start',
+      '-p',
+      '3000',
+      '--hostname',
+      '127.0.0.1',
+    ])
+  })
+
+  it('is added to a development server', () => {
+    expect(withHostname(['next', 'dev', '-p', '3000'])).toContain('--hostname')
+  })
+
+  it('is added when the binary is called by its path', () => {
+    // This is how the e2e suite starts the server.
+    const args = withHostname(['node_modules/.bin/next', 'start', '-p', '3010'])
+    expect(args).toContain('--hostname')
+    expect(args[args.indexOf('--hostname') + 1]).toBe('127.0.0.1')
+  })
+
+  it('is not added to a build, which has no such option', () => {
+    // `next build --hostname` is an error, not a bind.
+    expect(withHostname(['next', 'build'])).toEqual(['next', 'build'])
+  })
+
+  it('is not added to the demo store', () => {
+    // The store binds itself, to 127.0.0.1 (D-017).
+    expect(withHostname(['node', 'demo/server.mjs'])).toEqual(['node', 'demo/server.mjs'])
+  })
+
+  it('does not override a hostname the caller chose', () => {
+    expect(withHostname(['next', 'start', '--hostname', '0.0.0.0'])).toEqual([
+      'next',
+      'start',
+      '--hostname',
+      '0.0.0.0',
+    ])
+    expect(withHostname(['next', 'start', '-H', '0.0.0.0'])).toEqual([
+      'next',
+      'start',
+      '-H',
+      '0.0.0.0',
+    ])
+    expect(withHostname(['next', 'start', '--hostname=0.0.0.0'])).toEqual([
+      'next',
+      'start',
+      '--hostname=0.0.0.0',
+    ])
+  })
+
+  it('honours a deliberate override', () => {
+    expect(withHostname(['next', 'start'], '10.4.53.25')).toEqual([
+      'next',
+      'start',
+      '--hostname',
+      '10.4.53.25',
+    ])
+  })
+
+  it('is added to the command line the wrapper actually builds', () => {
+    // The wrapper calls `spawn(argv[0], argv.slice(1))`, so the binary is the
+    // *first* element of the array it hands over. The first version of this
+    // helper looked for the binary among the *arguments* — one place off — and
+    // nothing noticed, because the unit test passed a shape the wrapper never
+    // built. The e2e guard caught it: the arena answered on the machine's
+    // routable address, which is exactly what D-025 forbids.
+    const argv = ['node_modules/.bin/next', 'start', '-p', '3010']
+
+    expect(withHostname(argv)).toEqual([...argv, '--hostname', '127.0.0.1'])
+  })
+
+  it('recognises a server command by its subcommand', () => {
+    expect(isNextServerCommand(['next', 'start'])).toBe(true)
+    expect(isNextServerCommand(['next', 'dev'])).toBe(true)
+    expect(isNextServerCommand(['next', 'build'])).toBe(false)
+    expect(isNextServerCommand(['npm', 'start'])).toBe(false)
+  })
+})

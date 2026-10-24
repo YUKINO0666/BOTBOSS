@@ -46,8 +46,17 @@ const ARENA_ORIGIN = 'http://127.0.0.1:3025'
  * is a URL Next never produces. The route's origin check then passed here and
  * failed in the real application, where the button did nothing at all. The
  * constant below is the real shape, so the shape is what is tested.
+ *
+ * The arena now binds a hostname (D-025), and with one configured Next builds
+ * the URL in full instead: `http://<hostname>:<port><path>`. Both shapes
+ * occur, so both are tested — the route must not depend on either, because it
+ * compares the `Origin` header with the `Host` header, and those are present
+ * in both.
  */
 const NEXT_REQUEST_URL = 'http://localhost/api/demo/reset'
+
+/** The same route, with the arena's hostname configured (D-025). */
+const NEXT_REQUEST_URL_WITH_HOST = 'http://127.0.0.1:3025/api/demo/reset'
 
 /**
  * A request shaped the way a browser sends it.
@@ -114,6 +123,26 @@ describe('POST /api/demo/reset — who may reset the store', () => {
     const request = browserRequest()
     expect(request.url).toBe(NEXT_REQUEST_URL)
     expect(request.headers.get('origin')).toBe(ARENA_ORIGIN)
+
+    const response = await resetRoute.POST(request)
+
+    expect(response.status).toBe(200)
+    expect(store).toHaveBeenCalledTimes(1)
+  })
+
+  it('works when Next.js reports the request URL in full', async () => {
+    // The other shape, and the one the arena now produces: with a hostname
+    // configured (D-025) Next builds `http://<hostname>:<port><path>`, so the
+    // request URL carries the authority the browser connected to.
+    //
+    // The route must not care which of the two shapes it is handed. It
+    // compares the `Origin` header with the `Host` header — both are there in
+    // both shapes — and a route that started depending on `request.url` again
+    // would break the moment the bind address changed.
+    const store = stubStore(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+
+    const request = browserRequest({ url: NEXT_REQUEST_URL_WITH_HOST })
+    expect(request.url).toBe(NEXT_REQUEST_URL_WITH_HOST)
 
     const response = await resetRoute.POST(request)
 

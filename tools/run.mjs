@@ -7,6 +7,11 @@
  * extracted into ~/.tooling/syslibs rather than installed system-wide.
  * Every process that may launch a browser must go through this wrapper.
  *
+ * The wrapper is also where the arena's bind address is decided: a Next server
+ * command (`next start` / `next dev`) is given `--hostname 127.0.0.1` unless
+ * the caller chose a hostname itself, so the app is not reachable from another
+ * machine (D-024). `BOT_BOSS_HOST` moves it.
+ *
  * Usage: node tools/run.mjs <command> [...args]
  */
 import { spawn } from 'node:child_process'
@@ -25,6 +30,59 @@ export const LIB_DIR =
  */
 export const FONTS_CONF =
   process.env.BOT_BOSS_FONTS_CONF ?? join(homedir(), '.tooling', 'fonts.conf')
+
+/**
+ * The address the arena binds to.
+ *
+ * The demo store has always bound 127.0.0.1 (D-017). The arena used to bind
+ * 0.0.0.0, which on a shared network let any other machine reach it — and
+ * reach the store's reset route with it (D-024). Loopback is the default here,
+ * so the arena is only reachable from the machine it runs on.
+ *
+ * `BOT_BOSS_HOST` overrides it for a developer who genuinely needs the app on
+ * the network. Nothing in the product depends on that; the tests do not.
+ */
+export const HOST = process.env.BOT_BOSS_HOST ?? '127.0.0.1'
+
+/**
+ * Is this a Next.js *server* invocation (`next start` / `next dev`)?
+ *
+ * `next build` runs the same binary but has no `--hostname` option, so the
+ * check has to be about the subcommand, not just the binary.
+ *
+ * @param {string[]} argv  the whole command line, the binary first
+ * @returns {boolean}
+ */
+export function isNextServerCommand(argv) {
+  const bin = argv[0] ?? ''
+  if (!/(^|\/)next$/.test(bin)) return false
+  return argv.slice(1).some((arg) => arg === 'start' || arg === 'dev')
+}
+
+/**
+ * Add the bind address to a Next.js server command.
+ *
+ * `argv` is the whole command line — the binary first, then its arguments.
+ *
+ * The command comes back unchanged when it is not a Next server, or when the
+ * caller already chose a hostname — an explicit choice always wins, so a
+ * developer can still bind 0.0.0.0 by hand. The array is returned as it came
+ * in that case, so the caller can tell "changed" from "unchanged" by identity.
+ *
+ * @param {string[]} argv
+ * @param {string} [host]
+ * @returns {string[]}
+ */
+export function withHostname(argv, host = HOST) {
+  if (!isNextServerCommand(argv)) return argv
+
+  const alreadyChosen = argv.some(
+    (arg) => arg === '-H' || arg === '--hostname' || arg.startsWith('--hostname='),
+  )
+  if (alreadyChosen) return argv
+
+  return [...argv, '--hostname', host]
+}
 
 /**
  * Builds the environment overrides this machine needs to run a browser.
@@ -60,7 +118,14 @@ if (invokedDirectly) {
     process.exit(2)
   }
 
-  const child = spawn(command, args, {
+  const argv = [command, ...args]
+  const bound = withHostname(argv)
+  if (bound !== argv) {
+    console.log(`[run] binding the arena to ${HOST}`)
+  }
+
+  // The binary stays `command`; only the arguments change.
+  const child = spawn(command, bound.slice(1), {
     stdio: 'inherit',
     env: { ...process.env, ...browserEnv() },
   })

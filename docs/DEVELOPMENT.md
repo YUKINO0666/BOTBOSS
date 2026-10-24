@@ -71,13 +71,13 @@ the measurement over the screenshot.
 | Command | What it does |
 | --- | --- |
 | `npm run doctor` | 7 preflight checks; exit 1 on any failure |
-| `npm run dev` | Next.js dev server on port 3000 |
+| `npm run dev` | Next.js dev server on port 3000, bound to `127.0.0.1` |
 | `npm run build` | Production build |
-| `npm run start` | Serve the production build on port 3000 |
+| `npm run start` | Serve the production build on port 3000, bound to `127.0.0.1` |
 | `npm run lint` | ESLint (flat config, `eslint-config-next`) |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run test:unit` | Vitest — 113 tests over the domain layer, the demo store and the mission catalogue |
-| `npm run test:e2e` | Builds, then runs Playwright Test — 33 tests |
+| `npm run test:unit` | Vitest — 124 tests over the domain layer, the demo store and the mission catalogue |
+| `npm run test:e2e` | Builds, then runs Playwright Test — 35 tests |
 | `npm run check` | lint + typecheck + unit (fast loop, ~5 s) |
 | `npm run verify` | `check` + e2e (the full gate) |
 | `npm run setup:browser-libs` | Regenerate the rootless browser libraries |
@@ -143,6 +143,31 @@ node tools/run.mjs node_modules/.bin/next start -p 3000
 
 `next` is **not** on your `PATH` outside npm scripts. Always call the binary by path, or use
 `npm run start`.
+
+### The arena binds loopback, and `run.mjs` is where that is decided
+
+The arena listens on `127.0.0.1`, not on `0.0.0.0` (D-025) — the demo store has always done the
+same (D-017), and on a shared network a wide bind put the app and the store's reset route in
+reach of other machines.
+
+`tools/run.mjs` adds `--hostname 127.0.0.1` to any Next **server** command it starts, unless the
+caller already chose a hostname. So the four ways of starting the arena — `npm run dev`,
+`npm run start`, the Playwright `webServer`, and the command above — all get it, and there is one
+place to change.
+
+Two things to know:
+
+- `next build` has no such option, so the wrapper leaves it alone. Only `next start` and
+  `next dev` are touched.
+- To put the app on the network on purpose, set `BOT_BOSS_HOST` (`BOT_BOSS_HOST=0.0.0.0 npm run
+  dev`). Nothing in the product needs that, and the demo store's auth defects are only safe while
+  the demo binds loopback.
+
+Check what you actually got:
+
+```bash
+ss -ltnp | grep next-server     # want 127.0.0.1:3000, not 0.0.0.0:3000
+```
 
 ---
 

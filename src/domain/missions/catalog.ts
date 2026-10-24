@@ -131,19 +131,20 @@ export const MISSIONS: readonly Mission[] = MissionSchema.array().parse([
     titleEn: 'Indistinguishable Buttons',
     titleTh: 'ปุ่มที่แยกไม่ออก',
     objectiveEn:
-      'Fill the cart with several different products, then try to remove one of them using only what the page shows you. Which item did you actually remove?',
+      'Put three different products in the cart, then work with the Remove controls by the name each one announces — the name a screen reader reads out, rather than the words painted on the button. Ask for one specific product to be removed that way, then look at the cart again. Is the product you named the one that went?',
     objectiveTh:
-      'ใส่สินค้าหลายรายการลงตะกร้า แล้วลองลบออกเพียงรายการเดียว โดยใช้เฉพาะสิ่งที่หน้าเว็บแสดงให้เห็น คุณลบสินค้าตัวไหนจริง ๆ',
+      'ใส่สินค้า 3 รายการที่ต่างกันลงตะกร้า แล้วลองกดปุ่มลบโดยอิงจาก "ชื่อ" ที่ปุ่มประกาศ (accessible name — ชื่อที่ screen reader อ่านออกมา) ไม่ใช่คำที่เขียนกำกับไว้บนปุ่ม จากนั้นขอให้ลบสินค้าเฉพาะตัวหนึ่งด้วยวิธีนั้น แล้วกลับมาดูตะกร้าอีกครั้ง สินค้าที่คุณเอียกชื่อเป็นตัวที่หายไปจริงหรือ',
     targetType: 'demo',
     targetPath: '/cart',
     difficulty: 'hard',
     successCriteria: [
-      'Every control the page offers can be told apart from every other',
-      'A control acts on the thing its own label says it acts on',
-      'Someone using only what is on screen can tell what their click just did',
+      'Every control the page offers can be told apart from every other by the name it announces',
+      'A control acts on the thing its own name says it acts on',
+      'A customer who acts on a control by name cannot act on a different control by mistake',
     ],
     defectIds: ['remove-buttons-share-accessible-name'],
-    hintTh: 'ลองอ่านข้อความบนปุ่มทุกปุ่มที่มี ไม่ใช่แค่ดูว่าปุ่มไหนถูกกด',
+    hintTh:
+      'ลองอ่านชื่อที่ปุ่มประกาศ (accessible name) ไม่ใช่ข้อความที่มองเห็นบนปุ่ม — เปิด DevTools (F12) แล้วดูช่อง Accessible name ใน Computed Properties ของปุ่ม หรือเปิด screen reader แล้วอ่านชื่อปุ่มทีละอัน',
   },
 ])
 
@@ -198,6 +199,23 @@ export function findMission(id: string): Mission | undefined {
  * cannot reach is not a defect a mission can be about (D-023 rule 3), so it
  * stays off until the objective and the page can both reach it.
  *
+ * `m1-indistinguishable-buttons` is the fourth, and it ships its one defect in
+ * full: `remove-buttons-share-accessible-name`. It was measured against the
+ * other shipped defects rather than assumed to be independent, and the
+ * measurement is in `tests/unit/demo-defects.test.ts` — the symptom is still
+ * there with all the others on. It has to be, and it is, for a structural
+ * reason: the defect removes the accessible name from the Remove controls on
+ * the cart page, while the other shipped defects change totals, the checkout
+ * branch and the auth forms. They touch different lines of the same page.
+ *
+ * The mission's objective was rewritten before it was deployed. It used to ask
+ * the player to remove a product "using only what the page shows you", which
+ * cannot work: the words painted on the button are "Remove" whether the
+ * defect is on or off, so a player reading the screen would see the same thing
+ * in a correct store and a broken one. The objective now asks for the *name
+ * each control announces* — the name a screen reader reads out and the name an
+ * agent acts on — because that is the thing the defect actually takes away.
+ *
  * ## One store, several missions
  *
  * The demo store is a single process with a single registry, so every live
@@ -215,6 +233,7 @@ export const LIVE_MISSION_IDS = [
   'm1-price-check',
   'm1-guard-the-gate',
   'm1-double-charge',
+  'm1-indistinguishable-buttons',
 ] as const
 
 export type LiveMissionId = (typeof LIVE_MISSION_IDS)[number]

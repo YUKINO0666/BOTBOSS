@@ -593,6 +593,23 @@ is covered by D-023's third rule: it is reachable over HTTP but not through the 
 the quantity input carries `min="1"` and the browser will not submit a zero. A defect a player
 cannot reach is not a defect a mission can be about.
 
+**The fourth live mission, measured and free of a masking pair.** On 2026-10-24
+`m1-indistinguishable-buttons` was deployed with `remove-buttons-share-accessible-name`, and it
+is the first live mission that ships **every** defect it names — there is no second defect to
+mask, and none was found to mask this one. That is a measurement, not an assumption: the defect
+removes the accessible name from the Remove controls on the cart page, while the other shipped
+defects change the cart's totals, the checkout branch and the auth forms. The symptom survives
+with all the others on, and the shipped-state test in `tests/unit/demo-defects.test.ts` says so
+on every run: it enables each shipped defect with the other shipped defects still on and
+requires the symptom to be there.
+
+Its objective had to be rewritten before it could be deployed, and that is D-023's third rule
+again, in the other direction. The old objective asked the player to remove a product "using
+only what the page shows you" — but the words painted on the button are "Remove" whether the
+defect is on or off, so the objective pointed at something the defect does not change. The
+objective now asks for the name each control *announces*, which is exactly what the defect takes
+away.
+
 **Undeployable missions are labelled, not hidden.** `/missions` marks every mission's environment
 ready or not, and an undeployed arena says plainly that finding nothing is not a result. Silently
 serving a correct store under a mission that promises defects is the exact failure the product
@@ -761,13 +778,67 @@ write by hand, so a program that can reach the arena's port can reset the sandbo
 store holds no secrets and no real money, so the impact is an emptied shop — and the arena's own
 bind address is the open question below.
 
-**Open question for the PM.** The arena is started with `next start`, which binds `0.0.0.0`; the
-demo store binds `127.0.0.1` only (D-017). On a shared network the arena is therefore reachable
-from another machine, and a program there could reset the sandbox. The options are to bind the
-arena to `127.0.0.1` as well, or to keep `0.0.0.0` and accept the risk. **Not decided here** —
-this decision does not change the bind address, and the reset route's loopback check does not
-close the gap, because `Host` is a header the client writes.
+**Open question for the PM — answered in D-025.** The arena is started with `next start`, which
+binds `0.0.0.0`; the demo store binds `127.0.0.1` only (D-017). On a shared network the arena is
+therefore reachable from another machine, and a program there could reset the sandbox. **The PM
+decided on 2026-10-24: the arena binds `127.0.0.1` as well — see D-025.** The reset route's
+loopback check does not close that gap by itself, because `Host` is a header the client writes; the
+bind address is what closes it.
 
 **Related:** D-009 (deterministic demo state), D-013 (no deletion without per-item approval),
 D-017 (the demo's loopback binding), D-022 (a correct store under a mission that promises a
 defect).
+
+---
+
+## D-025 — The arena binds the loopback interface, decided in one place
+
+**Status:** APPROVED · **Date:** 2026-10-24 · **Approved by:** PM ("ทำตามคำแนะนำได้เลย" → bind the arena to 127.0.0.1)
+
+**Context:** The demo store has always bound `127.0.0.1` (D-017). The arena did not: `next start`
+binds `0.0.0.0` by default, so the app was reachable from every interface the machine had. This
+was measured, not assumed — on this machine `eth0` is `10.4.53.25`, and five stale `next-server`
+processes were listening on `0.0.0.0` (ports 3000, 3010, 3025, 3030 and 3111) while the store
+alone listened on `127.0.0.1:3101`. So the app, and with it D-024's reset route, was open to the
+network.
+
+**Decision:** The arena binds `127.0.0.1`, and the address is decided in exactly one place:
+`tools/run.mjs`. Any Next *server* command (`next start`, `next dev`) run through the wrapper is
+given `--hostname 127.0.0.1` unless the caller already chose a hostname. `BOT_BOSS_HOST` overrides
+it for a developer who genuinely needs the app on the network.
+
+**Why in the wrapper and not in the npm scripts.** Four places start the arena: `npm run dev`,
+`npm run start`, the Playwright `webServer`, and the manual command in `docs/DEVELOPMENT.md`. A
+flag in each is four chances to forget one, and the forgotten one is the one that is running. The
+wrapper is already the only way to start a browser on this machine (D-014), so it is already on
+every path that starts the app.
+
+**Why not an environment variable.** Next does not read one. The compiled CLI takes the address
+from the option — `next start` → `options.hostname` → `server.listen(port, hostname)` — and
+`grep -rn "process.env.HOSTNAME" node_modules/next/dist/cli node_modules/next/dist/server/lib`
+returns nothing. `PORT` is read; the host is not.
+
+**The side effect, and why it matters.** With a hostname configured, Next builds `request.url` in
+full — `${protocol}://${fetchHostname}:${port}${req.url}` — where before it was the request path
+alone. D-024's route compares the `Origin` header with the `Host` header and never reads
+`request.url`, so it is unaffected. But `tests/unit/demo-reset-route.test.ts` now covers **both**
+shapes, because a test that describes only the shape the server used to produce is a test that
+will describe nothing the server produces. That is D-024's own lesson, learned the expensive way.
+
+**The guards (D-023).** Two, and the second is the one that matters:
+
+- `tests/unit/run-bind.test.ts` — nine cases on the argument, including "not added to a build"
+  (`next build --hostname` is an error, not a bind) and "does not override a hostname the caller
+  chose".
+- `e2e/arena-bind.spec.ts` — connects to the machine's routable address and fails if the arena
+  answers there. This one goes red if the bind is ever widened, and it tests the *running
+  server* rather than the intention behind it.
+
+**What this does not do.** The arena is still reachable by anything on this machine, and `Host`
+and `Origin` are still headers a local program can write by hand. This closes the network gap,
+not the local one. The demo store's five auth defects stay safe only while the preconditions in
+`demo/defects.mjs` hold; the arena's bind address was never one of them, and now it matches the
+store's.
+
+**Related:** D-014 (rootless Chromium), D-017 (the demo's loopback binding), D-022 (a correct
+store under a mission that promises a defect), D-024 (the reset route).

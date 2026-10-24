@@ -20,9 +20,10 @@
  * ## The shipped state is CORRECT except where a mission needs otherwise
  *
  * An entry has `enabled: true` only while a deployed mission is designed to
- * surface it. That is currently three missions: `m1-price-check` ships
+ * surface it. That is currently four missions: `m1-price-check` ships
  * `cart-total-omits-shipping`, `m1-guard-the-gate` ships four of the five
- * auth defects, and `m1-double-charge` ships `checkout-leaves-cart-intact`.
+ * auth defects, `m1-double-charge` ships `checkout-leaves-cart-intact`, and
+ * `m1-indistinguishable-buttons` ships `remove-buttons-share-accessible-name`.
  * Every other defect is `false`, so a mission that is not yet deployed shows a
  * correct store rather than a broken one — and the arena says so on screen,
  * so nobody reads "no bugs here" into it.
@@ -214,15 +215,17 @@ export const DEFECTS = {
   // -- Accessibility ---------------------------------------------------------
 
   'remove-buttons-share-accessible-name': {
-    enabled: false,
+    enabled: true,
     area: 'a11y',
     difficulty: 'hard',
     titleEn: 'Every Remove button has the same name',
     titleTh: 'ปุ่มลบทุกปุ่มใช้ชื่อเดียวกันหมด',
     expected: 'Each control is distinguishable — by visible text or an accessible name including the product.',
-    actual: 'Every row offers a button labelled only "Remove", so acting by label hits the wrong row.',
+    actual:
+      'Every row offers a button labelled only "Remove", so acting by label hits the wrong row. The words painted on the button are the same in both states; what is gone is the name a screen reader announces.',
     missions: ['m1-indistinguishable-buttons'],
-    repro: 'Put three different products in the cart and read the buttons.',
+    repro:
+      'Put three different products in the cart, then read the name each Remove button announces — DevTools → Elements → the button → Accessible name, or a screen reader.',
   },
 
   // -- Auth and session (see the security scope note above) -------------------

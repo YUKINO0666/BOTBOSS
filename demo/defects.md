@@ -11,7 +11,7 @@ a characterisation test in `tests/unit/demo-defects.test.ts` that asserts the
 **This file is not served to the arena and the runner never reads it.** It lives
 in `demo/`, which is outside `src/`, and nothing in `src/` imports it.
 
-**6 of 14 defects ship enabled:** `cart-total-omits-shipping`, `checkout-leaves-cart-intact`, `signup-accepts-invalid-email`, `login-accepts-wrong-password`, `signup-enumerates-existing-email`, `session-survives-logout`. Everything else runs correct, so a mission whose environment is not deployed shows a store that behaves correctly rather than one that breaks in a designed way.
+**7 of 14 defects ship enabled:** `cart-total-omits-shipping`, `checkout-leaves-cart-intact`, `remove-buttons-share-accessible-name`, `signup-accepts-invalid-email`, `login-accepts-wrong-password`, `signup-enumerates-existing-email`, `session-survives-logout`. Everything else runs correct, so a mission whose environment is not deployed shows a store that behaves correctly rather than one that breaks in a designed way.
 
 | | Count |
 | --- | --- |
@@ -49,7 +49,7 @@ above stops holding, these five defects must be switched off.
 | `double-submit-creates-two-orders` | checkout | medium | no | `m1-double-charge` |
 | `search-stale-after-add` | search | medium | no | `m1-invisible-inventory` |
 | `oversell-ignores-stock` | inventory | medium | no | `m1-invisible-inventory` |
-| `remove-buttons-share-accessible-name` | a11y | hard | no | `m1-indistinguishable-buttons` |
+| `remove-buttons-share-accessible-name` | a11y | hard | **yes** | `m1-indistinguishable-buttons` |
 | `signup-accepts-invalid-email` | auth | easy | **yes** | `m1-guard-the-gate` |
 | `login-accepts-wrong-password` | auth | easy | **yes** | `m1-guard-the-gate` |
 | `duplicate-email-overwrites-account` | auth | medium | no | `m1-guard-the-gate` |
@@ -155,8 +155,8 @@ above stops holding, these five defects must be switched off.
 - **Difficulty:** hard
 - **Mission:** `m1-indistinguishable-buttons`
 - **Expected:** Each control is distinguishable — by visible text or an accessible name including the product.
-- **Actual:** Every row offers a button labelled only "Remove", so acting by label hits the wrong row.
-- **Reproduction:** Put three different products in the cart and read the buttons.
+- **Actual:** Every row offers a button labelled only "Remove", so acting by label hits the wrong row. The words painted on the button are the same in both states; what is gone is the name a screen reader announces.
+- **Reproduction:** Put three different products in the cart, then read the name each Remove button announces — DevTools → Elements → the button → Accessible name, or a screen reader.
 
 ## auth
 

@@ -236,7 +236,7 @@ Every run carries `plannerMode: 'llm' | 'scripted'`, printed in the UI and stamp
 
 ```bash
 npm run doctor      # preflight: node version, free disk, browser launch, allowlist config
-npm run dev         # arena app  → http://localhost:3000
+npm run dev         # arena app  → http://127.0.0.1:3000
 npm run demo        # demo web world → http://127.0.0.1:3101
 npm run build       # production build (used for automation runs — faster, no dev HMR)
 npm run start       # serve production build
@@ -286,10 +286,12 @@ Re-sequenced against the spec's 30-day plan: Days 1–3 are **unblock + foundati
 | M1-T8 | Deploy a second mission (`m1-guard-the-gate`) with its auth defects | Each defect reproduced over real HTTP against a live `npm run demo`; visibility re-measured with every other defect on |
 | M1-T9 | Deploy a third mission (`m1-double-charge`) with one checkout defect | Reproduced **by hand in a real browser** (screenshot inspected); the masking pair measured, and a guard added so only one of the pair may ship |
 | M1-T10 | A player-facing way to reset the demo store between missions | The button empties the shop in the frame below it, in a real browser; every guard of the route exercised by a test that can fail |
+| M1-T11 | Deploy a fourth mission (`m1-indistinguishable-buttons`) with one accessibility defect | Reproduced **by hand in a real browser** (accessibility tree read, screenshot inspected); the objective rewritten to point at what the defect actually changes, and the probe rewritten to ask the page the same question |
+| M1-T12 | Bind the arena to the loopback interface, like the demo store | `ss -ltnp` shows `127.0.0.1:<port>`, never `0.0.0.0:<port>`; an e2e test fails if the running server answers on the machine's routable address |
 
 > **Note — how M1-T1/M1-T2 actually came out.** The plan above was written before any code and
 > estimated **3 seeded defects**. The implementation shipped **14**, one injection seam each, with
-> a characterisation test per defect plus a correct-baseline suite — 113 unit tests in total.
+> a characterisation test per defect plus a correct-baseline suite — 124 unit tests in total.
 > `demo/defects.md` is generated from the registry, so it always describes the real set.
 > The estimate was low; the structure the plan asked for — documented expected-vs-actual, an
 > injection seam per defect, a test asserting the *buggy* behaviour — is what was built.
@@ -302,6 +304,14 @@ Re-sequenced against the spec's 30-day plan: Days 1–3 are **unblock + foundati
 > quickly that turns into a false negative. M1-T10 (the reset button) is the answer to the trap
 > the third mission exposed; D-024 records why it is a server route and not a control inside the
 > store.
+>
+> M1-T11 and M1-T12 came out of the same place again. The fourth mission is the first one whose
+> defect is not visible in what the page prints, so its objective had to be rewritten before it
+> could be deployed: the words on the button are the same either way, and the thing the defect
+> removes is the *name* the control announces. M1-T12 is the answer to a question D-024 left open
+> — the arena bound `0.0.0.0` while the store bound `127.0.0.1`, and five stale servers were
+> listening on every interface of the machine. D-025 records where the address is decided: one
+> place, `tools/run.mjs`, so the four ways of starting the arena cannot disagree.
 
 ### M2 — Browser runner (Days 8–12)
 *Gate: the runner completes a predefined mission against the demo and records evidence.*
