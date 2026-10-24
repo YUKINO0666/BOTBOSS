@@ -169,6 +169,48 @@ Check what you actually got:
 ss -ltnp | grep next-server     # want 127.0.0.1:3000, not 0.0.0.0:3000
 ```
 
+### Reaching the arena from another machine
+
+The arena binds loopback. That means:
+
+- **From the machine itself** — open `http://127.0.0.1:3000`. Always works.
+- **From a laptop on the same network** — `http://127.0.0.1:3000` will *not* work, and neither
+  will `http://10.4.53.25:3000`. The first address means *your* machine; the second is refused on
+  purpose, because the app is not published on the network. You need a tunnel, and there are
+  three ways to get one.
+
+**1. A forwarded port in VS Code (easiest).** With the remote connected, open the **Ports** tab
+in the bottom panel → **Forward a Port** → `3000` → click the globe icon on the row. VS Code
+opens a tunnel to this machine and gives you a local URL. The tunnel terminates here, so the
+arena can stay on loopback.
+
+**2. An SSH tunnel (no IDE needed).** On your laptop:
+
+```bash
+ssh -N -L 3000:127.0.0.1:3000 <user>@<this-machine>
+```
+
+Leave it running and open `http://127.0.0.1:3000/missions`. This machine is `dsi213`, address
+`10.4.53.25`; the user is whoever owns the checkout (`git config user.name`).
+
+**3. Binding the app to every interface (needs a deliberate decision).**
+
+```bash
+BOT_BOSS_HOST=0.0.0.0 npm run start
+```
+
+Then `http://10.4.53.25:3000` works from anywhere on the network. This re-opens exactly the
+exposure D-025 closed — the app *and* the demo store's reset route become reachable by other
+machines — and the e2e guard `the arena is not reachable from the network` fails while it is in
+that state. Use it only while you are on a trusted network, and put it back afterwards.
+
+To check which one you have:
+
+```bash
+ss -ltnp | grep -E 'next-server|:3101'
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/missions   # 200 from here
+```
+
 ---
 
 ## 5. Architecture boundaries
@@ -212,6 +254,30 @@ the browser bypassed `tools/run.mjs` — see §4.
 ### `spawn next ENOENT`
 
 `next` is not on `PATH`. Use `npm run start`, or call `node_modules/.bin/next` explicitly.
+
+### The arena URL does not load in my browser
+
+Two different causes, and they look the same from the browser.
+
+**"This site can't be reached" / the connection is refused.** Almost always: the browser is on
+*another* machine. `127.0.0.1` means the machine the browser is running on, not the one running
+the app — and the app deliberately does not listen on the lab address. See
+§"Reaching the arena from another machine" above. Check from the machine itself:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/missions
+```
+
+`200` here and nothing in the browser means the browser is elsewhere — fix the tunnel, not the
+app.
+
+**The page loads but is blank, or the text is invisible.** That is the font trap of §2, not a
+server problem: a page whose DOM is correct but whose every glyph has zero height. Run
+`npm run doctor`, and check that the process serving the app went through `tools/run.mjs`.
+
+**The page loads but shows the old build.** A server started before the last `npm run build`
+keeps serving the build it started with. Restart it — `npm run start` again — rather than
+trusting it.
 
 ### E2E tests fail with `ERR_CONNECTION_REFUSED`
 

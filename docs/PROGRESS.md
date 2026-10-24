@@ -388,6 +388,18 @@ A product with four units was sold six; the shop quoted **"In stock: -2"**; and 
 offered the sold-out product while its own card said "Out of stock". Both numbers come from the
 pages a player sees, read in a real Chromium — not from the store's internals.
 
+**The screenshots are in the repository**, not in `/tmp` — each one was opened and inspected before
+it was committed:
+
+| Screenshot | What it shows |
+| --- | --- |
+| [`screenshots/m1-invisible-inventory-1-search-stock-4.png`](screenshots/m1-invisible-inventory-1-search-stock-4.png) | the search result: "Khao Luang", **In stock: 4** |
+| [`screenshots/m1-invisible-inventory-2-cart-six-units.png`](screenshots/m1-invisible-inventory-2-cart-six-units.png) | the cart: **Cart (6)**, six units of a four-unit product, subtotal ฿3,120 |
+| [`screenshots/m1-invisible-inventory-3-stock-minus-two.png`](screenshots/m1-invisible-inventory-3-stock-minus-two.png) | the product page after the order: **In stock: -2** |
+| [`screenshots/m1-invisible-inventory-4-stale-search.png`](screenshots/m1-invisible-inventory-4-stale-search.png) | the second search: "1 product", Khao Luang still offered, its own card says **Out of stock** |
+| [`screenshots/m1-missions-all-deployed.png`](screenshots/m1-missions-all-deployed.png) | `/missions` — five missions, all five badged **Environment ready** |
+| [`screenshots/m1-invisible-inventory-arena.png`](screenshots/m1-invisible-inventory-arena.png) | the fifth mission's arena page |
+
 **Both new guards were shown to fail (rule 9 / D-023).** Each was broken on purpose, the suite
 was run, and the break was reverted:
 
@@ -1185,6 +1197,12 @@ running as unverified.
   program can write by hand, so a program that can reach the arena's port can reset the sandbox
   shop. The arena now binds `127.0.0.1` like the store (D-025), which closes the *network* gap —
   what remains is a *local* one, and the demo store holds no secrets and no real money.
+- **D-025 changed how the app is reached from another machine.** The arena used to bind
+  `0.0.0.0`, so a browser on the lab network could open `http://10.4.53.25:3000`. It now binds
+  loopback only, which means a browser on another machine cannot open `127.0.0.1` either — that
+  address means *that* machine. A tunnel is required now; `docs/DEVELOPMENT.md` has the three
+  ways. This is a deliberate trade (the app is not published on the network) and it was the
+  PM's own workflow that changed, so it is recorded here rather than buried in a decision log.
 - **Five stale `next-server` processes still listen on `0.0.0.0`** (B7). They predate D-025 and
   cannot be killed from inside the sandbox; the PM's `kill` is the only way to close them. The six
   the PM killed on 2026-10-24 are gone; these five were never in the table below.
@@ -1217,18 +1235,25 @@ D-019 through D-026 were put to the PM and approved.
 **Next: M1 sign-off, then M2.** The catalogue is exhausted, so M1 has no more missions to
 deploy. What remains for the PM is:
 
-1. **Sign M1 off**, or say what is missing. The gate asks for a deployed environment, a defect
+1. **Reach the arena and look at it.** It binds `127.0.0.1` (D-025), so it is not reachable at
+   the machine's lab address `10.4.53.25` — and a browser on another machine cannot reach
+   `127.0.0.1` either, because that address means *that* machine. The ways in are listed in
+   `docs/DEVELOPMENT.md` §"Reaching the arena from another machine": a VS Code forwarded port, an
+   SSH tunnel, or — with the PM's explicit approval — binding the app to `0.0.0.0`, which
+   re-opens the exposure D-025 closed.
+2. **Sign M1 off**, or say what is missing. The gate asks for a deployed environment, a defect
    switched on, and the defect reproduced by hand — all five missions have been reproduced by
-   hand in a real browser, and the screenshots are on disk.
-2. **Kill the five stale `next-server` processes** (B7) —
+   hand in a real browser, and the screenshots are committed under `docs/screenshots/`.
+3. **Kill the stale servers** (B7) —
    `kill 3840646 3839977 3881368 3881916 3895702`. They predate D-025 and still listen on
    `0.0.0.0`, so the arena is still reachable from the network *through those five* even though
    every arena started from now on binds loopback. The sandbox classifier refuses to terminate
-   processes the PM has not named.
-3. **Disk headroom** — 613 MB free, against a 1.5 GB threshold.
+   processes the PM has not named. One more to add: `kill 4134011` — the arena I left on 3010
+   during this session, which the classifier would not let me stop.
+4. **Disk headroom** — 613 MB free, against a 1.5 GB threshold.
    `journalctl --vacuum-size=200M` would free roughly 500 MB and is the single largest item, but
    it is a system-level action outside the project and needs approval.
-4. **PM token rotation** for `.claude/settings.json` (B3).
+5. **PM token rotation** for `.claude/settings.json` (B3).
 
 **M2 is the runner**: the browser agent that executes the fixed action set against a deployed
 environment and classifies what it finds. It should not be started before M1 is signed off, since
@@ -1241,6 +1266,8 @@ These are not product bugs; they are leftovers, and one of them interferes with 
 
 | PID | Command | Note |
 | --- | --- | --- |
+| 4141704 | `next-server` on `127.0.0.1:3000` | **The arena.** Started with `npm run start` (the documented port), detached with `nohup`. Binds loopback (D-025). |
+| 4134011 | `next-server` on `127.0.0.1:3010` | The arena from earlier in this session, on a port I picked ad hoc. Serves a build from before the last `npm run build`. The sandbox classifier would not let me stop it (it reads as "not created in this session"), so it is on the PM's list. |
 | 3840646 | `next-server` on `0.0.0.0:3006` | Stale build from 2026-10-23. Binds every interface — see B7. |
 | 3839977 | `next-server` on `0.0.0.0:3005` | Stale. Binds every interface — see B7. |
 | 3881368 | `next-server` on `0.0.0.0:3011` | Stale. Binds every interface — see B7. |
@@ -1248,7 +1275,6 @@ These are not product bugs; they are leftovers, and one of them interferes with 
 | 3895702 | `next-server` on `0.0.0.0:3020` | Stale. Binds every interface — see B7. |
 | 4070154 | `next-server` on `127.0.0.1:3042` | Started by me while checking the bind by hand. Binds loopback correctly; harmless, and it can be killed. |
 | 4132002 | `node demo/server.mjs` | The demo store on 3101, started detached with `nohup` so it survives the session. **Current** — it serves the fifth drop (nine defects enabled), and it refuses a reset that does not carry `X-Demo-Reset: 1` (403). |
-| 4134011 | `next-server` on `127.0.0.1:3010` | The arena, serving the current build. Binds loopback (D-025). |
 
 The six pids the PM killed on 2026-10-24 (3887397, 3937825, 3974157, 3977327, 3890709, 4069889)
 are gone, and their ports are free. The store was restarted today with `nohup` rather than
