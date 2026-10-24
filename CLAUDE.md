@@ -11,7 +11,7 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 ## Current state (2026-10-24)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 174 unit tests, 37 e2e tests.
+result classification), a UI shell across five routes, 215 unit tests, 37 e2e tests.
 `npm run verify` passes.
 
 **M1 is signed off** (PM, 2026-10-24). `/missions` renders the real catalogue and
@@ -25,13 +25,18 @@ in `src/domain/missions/deployment-notice.ts` and is pinned by a unit guard (D-0
 `/target` still renders its honest blocked state. Read `docs/PROGRESS.md` → Current milestone and
 Next step before starting work; do not assume the state recorded here is current.
 
-**M2 has started — two tasks of seven.** The eight-action Zod schema
+**M2 has started — three tasks of seven.** The eight-action Zod schema
 (`src/domain/actions/action-schema.ts`: every action object is `.strict()`, so no payload can ride
-along with an otherwise-valid action) and the navigation guard (`src/domain/targets/` for the
-rules, `src/runner/target/target-url.ts` for the DNS lookup). A target **declares** the addresses it
+along with an otherwise-valid action), the navigation guard (`src/domain/targets/` for the
+rules, `src/runner/target/target-url.ts` for the DNS lookup) and the isolated browser context
+(`src/domain/runs/isolation.ts` for the rules, `src/runner/browser/run-context.ts` for the
+enforcement). A target **declares** the addresses it
 lives at, so the demo store is reachable because it declared `127.0.0.1` — not because loopback is
-allowed, and `127.0.0.2` is refused (D-029, **approved** by the PM). There is no runner yet: no
-browser, no executor, no evidence. The next task is M2-T3, an isolated browser context per run.
+allowed, and `127.0.0.2` is refused (D-029, **approved** by the PM). A run's browser context is
+ephemeral and checked to be empty before the run gets it, and a run owns exactly one context
+(D-032, PROPOSED). There is no executor and no evidence yet. The next task is M2-T4, the executor:
+click/fill/select/read/wait/screenshot, each with its own timeout, and the redirect re-validation
+that D-029 left open.
 
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once
@@ -42,7 +47,7 @@ produced three unrelated-looking failures from one stale build (D-030), and
 No part of the application may read that file — the lint rule covers every file under `src/`,
 including `src/runner/**` (D-031). `node tools/check-settings.mjs` reports that file's shape
 without printing a value; it is how a rotation is checked. The PM rotated the credential on
-2026-10-24; only the lab's confirmation that the old token was revoked is still outstanding.
+2026-10-24 and confirmed the old token was changed — B3 is closed.
 
 `npm run demo` exists and runs the store under test on port 3101. **It must be restarted after
 any edit to `demo/defects.mjs` or `demo/pricing.mjs`** — the process reads the registry and the
@@ -88,8 +93,8 @@ There is **no sudo** and **no usable system font**. Chromium works only because
 `~/.tooling/syslibs` (extracted `.deb` libraries) and `~/.tooling/fonts.conf` exist. Any
 process that launches a browser must inherit `LD_LIBRARY_PATH` **and** `FONTCONFIG_FILE`.
 
-`tools/run.mjs` applies both, `playwright.config.ts` applies both, and `browserEnv()` is
-exported for anything else. **Launching a browser without these produces a page whose DOM is
+`tools/run.mjs` applies both, `playwright.config.ts` applies both, `vitest.config.mts` applies both
+(one unit test launches a real browser), and `browserEnv()` is exported for anything else. **Launching a browser without these produces a page whose DOM is
 correct but whose every glyph is invisible** — a silent failure that looks like a product bug.
 `tools/browser-check.mjs` guards it by asserting text height ≥ 8 px. See
 `docs/DEVELOPMENT.md` §2 and `docs/DECISIONS.md` D-014/D-015/D-016.

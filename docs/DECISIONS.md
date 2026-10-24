@@ -1203,3 +1203,81 @@ The hole was real and is now closed.
 
 **Related:** D-006 (the credential rule this extends), D-010 (module boundaries enforced by lint,
 not by convention), B3 (the rotation of that credential).
+
+---
+
+## D-032 — A run gets its own empty browser context, and no state crosses between runs
+
+**Status:** PROPOSED (PM sign-off requested) · **Date:** 2026-10-24
+
+**Context:** The navigation guard (D-029) keeps a run *inside* the allowlist. It says nothing about
+one run seeing another. Until now that was harmless, because there was no runner — but M2-T3 is
+the task that opens real browser contexts, and the first thing a runner does with a browser is
+inherit whatever the browser already had.
+
+The failure this prevents is not a crash. It is a **lie**. The demo store issues `session=<uuid>`
+and shows "Signed in as …" to a browser holding it. A context that carried the previous run's
+cookie would report "the site was signed in" for a run that never signed in, and "the cart had
+three items" for a run that bought nothing. A finding that cannot be reproduced from a clean
+browser is not a finding — it is a ghost, and a report built on ghosts is not defensible.
+
+**Decision:** Isolation is written three times, on purpose.
+
+1. **As a contract** — `RUN_ISOLATION_REQUIREMENTS` in `src/domain/runs/isolation.ts`: six clauses,
+   as data, so they can be counted and quoted in a report.
+2. **As checks** — `findPolicyBreaches` (how the context is *asked for*), `findFreshnessBreaches`
+   (what the context *holds* when it is handed over), `findSharedState` (whether two runs hold the
+   same thing). All pure, all unit-tested without a browser.
+3. **As enforcement** — `RunBrowser` in `src/runner/browser/run-context.ts`, which refuses in this
+   order: a leaky policy (before the browser is even asked), a run that already holds a context,
+   and a context that comes back holding anything (closed, then refused).
+
+**The rules.** The context is ephemeral — never a profile directory on disk, because a directory
+on disk is shared state by definition. Nothing is restored: no cookie, no localStorage, no
+IndexedDB. Service workers are blocked, so a worker cannot answer a later run from its cache. No
+device permission is granted, no header is inherited, no proxy is inherited. A run owns exactly
+one context, and no context is ever handed to two runs.
+
+**Two choices worth naming.**
+
+- *Fingerprints, not values.* Isolation has to compare values — two cookies with the same name and
+  different values are **not** shared state, and a comparator that looked at names alone would
+  call every signed-in run a leak. But a cookie value can be a session credential, so the
+  comparison is made on a short SHA-256 digest. The digest can tell two values apart and cannot be
+  replayed; the credential never leaves the browser (spec §9 rule 6).
+- *No `evaluate`, anywhere.* The observation is read through `context.storageState()`, which is
+  exactly the surface that could carry state into a later run. Nothing in the runner evaluates
+  script in a page, so the runner keeps no path to JavaScript in the browser context (spec §9
+  rule 4). The state that cannot be read without evaluating script is `sessionStorage` — and a
+  context with no page cannot have any.
+
+**Proof it can fail (D-023 rule 9).** Each mutation was applied to the source, the suite was run,
+and the mutation was reverted:
+
+| # | the mutation | what went red |
+| --- | --- | --- |
+| M1 | the one-context-per-run check removed | `is one per run` — 1 failed, 6 passed |
+| M2 | service workers allowed | `is created with the isolation policy` — 1 failed, 6 passed |
+| M3 | the freshness observation made blind | `is closed and refused when it comes back holding something` — 1 failed, 212 passed |
+| M5 | a persistent profile opened in the runner | `never opens a persistent profile directory` — 1 failed, 214 passed |
+
+M4 (comparing cookies by name instead of by fingerprint) was **not** run as a source mutation: the
+session's safety classifier refused to run the suite with that guard removed, which is the correct
+refusal — the guard is a security check. It is proved in memory instead, by a test that writes the
+name-only comparator out and shows that it would call two independent sessions a leak, while the
+real comparator does not.
+
+**The test that matters.** `tests/unit/run-context-isolation.test.ts` runs a **real Chromium**
+against the **real demo store**: the first run signs up, holds a session cookie and sees
+"Signed in as …"; the second run starts from nothing and sees "Sign in"; the first run's session
+is untouched by the second run's existence; and a run that ends leaves nothing behind. A fake
+cookie jar would prove nothing here — the leak that matters is a real session cookie.
+
+**What it does not do.** It cannot see `sessionStorage` (that would need in-page script). It says
+nothing about the store's own server-side state, which is shared by design (D-028): two runs
+against one store see the same catalogue, and only their browser-side state is kept apart. And a
+run's *own* writes — a cart it filled, a session it opened — are not leaks; the freshness check
+runs before the run has done anything.
+
+**Related:** D-029 (the navigation guard — the other half of the sandbox), D-023 (a check that
+cannot fail is not a check), D-010 (module boundaries enforced by lint), spec §9 rules 4 and 6.

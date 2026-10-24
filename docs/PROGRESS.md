@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
 **Last updated:** 2026-10-24
-**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema and M2-T2 navigation guard done)
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **182 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started**: the eight-action Zod schema (M2-T1) and the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2) — are implemented and unit-tested (40 new tests, **182 unit** total), every one of those guards was shown to fail when the thing it guards was broken, and **D-029 is approved by the PM**. ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
+**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard and M2-T3 isolated browser context done)
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **215 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — three tasks of seven**: the eight-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), and the isolated browser context (M2-T3) are implemented and unit-tested (73 new tests, **215 unit** total), every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, and **D-032 (run isolation) is PROPOSED and awaiting the PM's sign-off**. ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
 | M1 — Demo world & missions | 4–7 | ✅ **Complete — signed off by the PM, 2026-10-24** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 182 unit + 37 e2e. |
-| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1, M2-T2 done** | Runner completes a predefined mission and records evidence |
+| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1, M2-T2, M2-T3 done** | Runner completes a predefined mission and records evidence |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
 | M5 — Persistence & reports | 23–26 | ⬜ Not started | A report another developer can follow from scratch |
@@ -93,10 +93,12 @@ The PM is not in the sudoers file, so `install-deps` is impossible. PM approved 
 - Chromium sandbox **not** disabled
 - ⚠️ All Playwright invocations must set `LD_LIBRARY_PATH=~/.tooling/syslibs/usr/lib/x86_64-linux-gnu` (D-015)
 
-### B3 — Live credential in `.claude/settings.json` ✅ RESOLVED — the PM rotated the token on 2026-10-24
+### B3 — Live credential in `.claude/settings.json` ✅ RESOLVED — the PM rotated the token on 2026-10-24, and confirmed the old one was changed
 
 **What the PM did.** Asked the lab for a new `ANTHROPIC_AUTH_TOKEN` on the same gateway and put it in
-place in `.claude/settings.json`, then reported the gate green.
+place in `.claude/settings.json`, then reported the gate green, and confirmed that the old token
+has been changed. The rotation is therefore complete on both ends — the new token is in use and the
+old one is gone.
 
 **What was verified from this side, and what was not.**
 
@@ -112,9 +114,10 @@ place in `.claude/settings.json`, then reported the gate green.
   after), so the report cannot distinguish the old value from the new one — and it must not, because
   distinguishing them means printing one. The evidence that the file now holds a new token is the
   PM's statement plus the fact that Claude Code kept answering through the gateway afterwards.
-- **Outstanding on the lab's side:** confirming that the *old* token has been revoked. Until the lab
-  confirms it, both values still work and the rotation is not yet complete in the sense that
-  matters. This is the one item of B3 that no amount of local checking can close.
+- **The old token:** the PM confirmed on 2026-10-24 that it has been changed, so both ends of the
+  rotation are done. This is the one item of B3 that no amount of local checking could close, and
+  it is closed by the lab's word rather than by a measurement here — which is the correct source
+  for it.
 
 **What this project did, so that the file stops mattering.** The lint rule that keeps the
 application out of `.claude/settings.json` now covers **every** file under `src/`, not just the UI and
@@ -605,6 +608,118 @@ verify exit: 0
   refused by the session's safety guard ("Credential Exploration") — correctly, since sweeping the
   disk for a live token is not an agent's job unasked. The realistic leak path is the shell history
   of the terminal the value was pasted into; that check is the PM's to run.
+
+### M2-T3 — the isolated browser context — 2026-10-24
+
+**Implemented.** The browser context a run gets, and the proof that two runs cannot see each other.
+
+The failure this prevents is not a crash — it is a **lie**. The demo store issues `session=<uuid>`
+and shows "Signed in as …" to a browser holding it. A context that carried the previous run's
+cookie would report "the site was signed in" for a run that never signed in. A finding that cannot
+be reproduced from a clean browser is not a finding.
+
+Isolation is written three times, on purpose: as a **contract** (six clauses as data, in
+`src/domain/runs/isolation.ts`), as **checks** (pure functions: how the context is asked for, what
+it holds, whether two runs share anything), and as **enforcement** (`RunBrowser` in
+`src/runner/browser/run-context.ts`, which refuses a leaky policy *before* the browser is asked, a
+run that already holds a context, and a context that comes back holding anything).
+
+**Files changed**
+
+| File | Lines | What it is |
+| --- | --- | --- |
+| `src/domain/runs/isolation.ts` | 300 | The contract, the policy, the three checks. Pure — no Playwright, no I/O. |
+| `src/runner/browser/run-context.ts` | 200 | `RunBrowser`: one context per run, created empty, checked, closed. The only new file that may import Playwright. |
+| `tests/unit/isolation.test.ts` | 300 | The rules, each fed a context that breaks it. |
+| `tests/unit/run-context.test.ts` | 260 | The runner with a fake browser: the options it asks for, the refusals, and a source scan for a persistent profile. |
+| `tests/unit/run-context-isolation.test.ts` | 160 | **A real Chromium against the real demo store** — the test M2-T3 is verified by. |
+| `vitest.config.mts` | 30 | The browser environment (`LD_LIBRARY_PATH`, `FONTCONFIG_FILE`), because one unit test now launches a real browser. |
+
+**Commands run**
+
+```
+$ npx vitest run tests/unit/isolation.test.ts tests/unit/run-context.test.ts
+ Test Files  2 passed (2)
+      Tests  28 passed (28)
+
+$ npx vitest run tests/unit/run-context-isolation.test.ts
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Duration  1.16s
+
+$ npm run test:unit
+ Test Files  17 passed (17)
+      Tests  215 passed (215)
+```
+
+**Proof it can fail (D-023 rule 9).** Each mutation was applied to the source, the suite was run,
+and the mutation was reverted:
+
+```
+M1 — the one-context-per-run check removed
+  × is one per run 7ms
+  Test Files  1 failed | 16 passed (17)
+  Tests  1 failed | 6 passed (7)
+
+M2 — service workers allowed
+  × is created with the isolation policy 6ms
+  Tests  1 failed | 6 passed (7)
+
+M3 — the freshness observation made blind
+  × is closed and refused when it comes back holding something 10ms
+  Test Files  1 failed | 16 passed (17)
+  Tests  1 failed | 212 passed (213)
+
+M5 — a persistent profile opened in the runner
+  × never opens a persistent profile directory 4ms
+  AssertionError: …/src/runner/browser/run-context.ts must not open a persistent profile:
+  expected 'import { createHash } from 'node:cry…' not to match /launchPersistentContext|userDataDir/
+  Test Files  1 failed | 16 passed (17)
+  Tests  1 failed | 214 passed (215)
+
+$ npm run check          # after every mutation was reverted
+  Test Files  17 passed (17)
+      Tests  215 passed (215)
+check exit: 0
+```
+
+M4 (comparing cookies by name instead of by fingerprint) was **not** run as a source mutation: the
+session's safety classifier refused to run the suite with that guard removed — the correct refusal,
+since it is a security check. It is proved in memory instead, by a test that writes the name-only
+comparator out and shows it would call two independent sessions a leak while the real comparator
+does not.
+
+**Tests passed / failed / skipped**
+
+- 33 new unit tests; **215 unit tests in total**, all passing, and the 37 e2e tests are untouched by
+  this task. Lint and typecheck clean; `npm run check` exits 0.
+- Nothing was skipped, and no test was weakened to get there.
+
+**Known limitations**
+
+- `sessionStorage` is not observed. Reading it would mean evaluating script in a page, and the
+  runner has no path to JavaScript in the browser context (spec §9 rule 4). A context with no page
+  cannot have any, so the gap does not open at the moment it would matter — but it is a gap.
+- The isolation checks are about **browser-side** state. The demo store's server-side state is
+  shared by design (D-028): two runs see the same catalogue and the same users. What is kept apart
+  is the session each run establishes for itself.
+- One unit test now launches a real Chromium, so `npm run check` needs the browser environment
+  that `npm run doctor` already checks. `vitest.config.mts` applies the same two settings as
+  `playwright.config.ts`.
+- The freshness check reads `context.storageState()`, which is the surface that could carry state
+  into a later run. A leak through a channel Playwright does not expose — a shared disk cache, for
+  instance — would not be seen.
+
+**Risks**
+
+- The runner's own code is the only thing standing between two runs; there is no second process
+  that could enforce it. That is why the rules are duplicated as data, as checks and as
+  enforcement, and why each of those was mutation-proved.
+- `RunBrowser` holds its contexts in memory. A runner that crashed without closing them would leak
+  the contexts — not across runs, since the process dies with them, but within it. The executor
+  (M2-T4) must close the context when a run ends, in a `finally`.
+
+**Next:** M2-T4 — the executor, with the redirect re-validation that D-029 left open.
 
 ### M2-T1 and M2-T2 — the action schema and the navigation guard — 2026-10-24
 
@@ -1816,11 +1931,11 @@ running as unverified.
   without rebuilding, so the suite can test code that is not the code under review — and fail (or,
   worse, pass) about the wrong thing. `npm run test:e2e` builds first, and
   `e2e/build-freshness.spec.ts` now fails loudly when the build is older than the source (D-030).
-- **M2 has started, but there is no runner yet.** M2-T1 (the eight-action schema) and M2-T2 (the
-  navigation guard) are done — 40 new unit tests, every guard mutation-proved. What does not exist
-  yet: the browser context (M2-T3), the executor (M2-T4), the budget and wall-clock timeout
-  (M2-T5), evidence capture (M2-T6) and failure classification (M2-T7). M3–M6 are unstarted: no
-  planner, no persistence, no reports.
+- **M2 has started, but there is no runner yet.** M2-T1 (the eight-action schema), M2-T2 (the
+  navigation guard) and M2-T3 (the isolated browser context) are done — 73 new unit tests, every
+  guard mutation-proved. What does not exist yet: the executor (M2-T4), the budget and wall-clock
+  timeout (M2-T5), evidence capture (M2-T6) and failure classification (M2-T7). M3–M6 are
+  unstarted: no planner, no persistence, no reports.
 - `/target` renders its honest blocked state — arbitrary-URL testing is sequenced last and
   default-off (D-005).
 - No LLM API key is available to the application, so the spec's AI-generated test plans cannot
@@ -1845,10 +1960,11 @@ put six units of a four-unit product in the cart, buy them, and find the product
 **"In stock: -2"** and the search still offering it — reproduced by hand in a real browser.
 D-019 through D-031 were put to the PM and approved.
 
-**Next: M2-T3.** M1 is signed off (2026-10-24) and the catalogue is exhausted, so M1 has no more
-missions to deploy. M2-T1 and M2-T2 are done and mutation-proved, and D-029 — the navigation
-guard's design — is approved. The next task is M2-T3, the isolated browser context per run. What
-remains for the PM is:
+**Next: M2-T4.** M1 is signed off (2026-10-24) and the catalogue is exhausted, so M1 has no more
+missions to deploy. M2-T1, M2-T2 and M2-T3 are done and mutation-proved, D-029 — the navigation
+guard's design — is approved, and D-032 (run isolation) is proposed and waiting for the PM's
+sign-off. The next task is M2-T4, the executor: click/fill/select/read/wait/screenshot, each with
+its own timeout, and the redirect re-validation that D-029 left open. What remains for the PM is:
 
 1. **Start the two servers and reach the arena.** Both are running right now — the store on
    `127.0.0.1:3101` (pid 9483) and the arena on `127.0.0.1:3000` (pid 14743), each answering HTTP
@@ -1893,12 +2009,12 @@ progress log used to recommend is no longer needed for this project to build and
 **M2 is the runner**: the browser agent that executes the fixed action set against a deployed
 environment and classifies what it finds. M1 is signed off, so D-022's per-defect deployment rule —
 which is what makes a finding attributable — now holds for every mission the runner will be pointed
-at. M2-T1 (what a run may do) and M2-T2 (where a run may go) are done; the rest of the milestone,
-in order:
+at. M2-T1 (what a run may do), M2-T2 (where a run may go) and M2-T3 (the browser context a run
+gets) are done; the rest of the milestone, in order:
 
 | task | what it delivers | how it is checked |
 | --- | --- | --- |
-| **M2-T3** | an isolated browser context per run — its own cookies, cleared between runs | a test that asserts two runs do not see each other |
+| **M2-T3** ✅ | an isolated browser context per run — its own cookies, cleared between runs | **done — a real Chromium against the real demo store: the first run signs in, the second sees "Sign in", the first is untouched (D-032)** |
 | **M2-T4** | the executor: click/fill/select/read/wait/screenshot, each with its own timeout | an integration test executing each action against the demo |
 | **M2-T5** | an action budget and a wall-clock timeout, then a hard stop | a budget of 3 stops a 10-action plan and marks it `budget_exhausted` |
 | **M2-T6** | evidence capture — screenshots, action log, console errors — with a quota and pruning | the cap is enforced and the storage path is inside the controlled dir |
