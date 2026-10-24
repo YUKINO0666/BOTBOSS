@@ -1082,7 +1082,7 @@ These are not product bugs; they are leftovers, and two of them will interfere w
 | 3890709 | `next-server` on `0.0.0.0:3111` | Stale. |
 | 4069889 | `next-server` on `0.0.0.0:3041` | Started by me while checking the bind by hand, **before** the wrapper fix. Binds every interface — see B7. |
 | 4070154 | `next-server` on `127.0.0.1:3042` | Started by me to check the bind. Binds loopback correctly; harmless, and it can be killed. |
-| 4066587 → now a later pid | `node demo/server.mjs` | The demo store on 3101, started with the project's own `npm run demo`. **Current** — it serves the fourth drop. |
+| 4067728 | `node demo/server.mjs` | The demo store on 3101, started with the project's own `npm run demo`. **Current** — it serves the fourth drop, and it refuses a reset that does not carry `X-Demo-Reset: 1` (403). |
 
 The demo store was restarted twice today: once with the PM's approval (B6) and once with
 `TaskStop`, because the a11y defect was enabled after the first restart. **Use `TaskStop` for a
