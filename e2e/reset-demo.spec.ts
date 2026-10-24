@@ -87,7 +87,23 @@ test.describe('resetting the demo store', () => {
     })
   })
 
-  test('the button empties the shop the frame is showing', async ({ page }) => {
+  test('the button empties the shop the frame is showing', async ({ page, request }) => {
+    // Start from an empty shop, and say so.
+    //
+    // The store on 3101 is shared and reused (see playwright.config.ts), so
+    // whatever a developer left in the cart — or a previous run — is still in
+    // it. The assertion below counts the units of one product, so a basket
+    // that already held one would make "add one" read as "two", and the test
+    // would be measuring a basket the test did not build. Clearing it first
+    // makes the precondition explicit instead of inherited.
+    //
+    // The store's own reset hook is the way to do that; the arena's button is
+    // what this file is testing, so it cannot be the thing that sets up.
+    await request.post(`${DEMO_ORIGIN}/__test__/reset`, {
+      headers: ARENA_HEADER,
+      failOnStatusCode: false,
+    })
+
     await page.goto('/arena/m1-price-check')
     const frame = await storeFrame(page)
 

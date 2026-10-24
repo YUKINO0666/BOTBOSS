@@ -72,10 +72,12 @@ export default defineConfig({
       //
       // A store the developer started is theirs to keep, so an existing one is
       // reused rather than treated as a busy port. The trade-off is honest and
-      // small: the reused store may have been started from an older registry.
-      // The reset spec does not depend on the registry — it depends on the
-      // store's state being clearable — so it is unaffected. Anything that
-      // *does* depend on the registry must start its own store.
+      // small: the reused store may have been started from an older registry,
+      // and it may hold whatever a developer left in the cart. The reset spec
+      // does not depend on the registry — it depends on the store's state
+      // being clearable — and it now clears that state itself before it
+      // starts, so a dirty store cannot fail it. Anything that *does* depend
+      // on the registry must start its own store.
       command: 'DEMO_PORT=3101 node demo/server.mjs',
       url: DEMO_ORIGIN,
       reuseExistingServer: true,
