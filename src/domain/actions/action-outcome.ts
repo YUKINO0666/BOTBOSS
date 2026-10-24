@@ -41,7 +41,21 @@ export type ActionResult =
   | { type: 'fill'; selector: string; text: string }
   | { type: 'select'; selector: string; value: string }
   | { type: 'read_text'; selector: string; text: string }
-  | { type: 'screenshot'; label: string; /** Where it was saved, when it was. */ savedAs?: string }
+  | {
+      type: 'screenshot'
+      label: string
+      /** Where it was saved, when it was. */
+      savedAs?: string
+      /**
+       * Why it was not saved, when it was not.
+       *
+       * A screenshot the store refused — because the quota was full, or
+       * because the label was not a name it could use — is evidence that does
+       * not exist, and the run has to say so rather than leave the report
+       * pointing at a file that was never written.
+       */
+      saveRefused?: string
+    }
   | { type: 'wait_for'; selector?: string; waitedMs?: number }
   | { type: 'read_console'; messages: readonly { type: string; text: string }[] }
   | {
@@ -115,3 +129,25 @@ export type ActionOutcome =
 export function isOk(outcome: ActionOutcome): outcome is { status: 'ok'; result: ActionResult } {
   return outcome.status === 'ok'
 }
+
+/**
+ * What happened to a screenshot the runner took.
+ *
+ * Two answers, not one: the screenshot was written somewhere, or it was not
+ * and there is a reason. A sink that answered "it was fine" for a file it
+ * never wrote would let the report claim evidence that does not exist
+ * (spec §9 rule 7).
+ */
+export type ScreenshotSaveResult =
+  | {
+      /** The screenshot was written. */
+      saved: true
+      /** Where it is. */
+      path: string
+    }
+  | {
+      /** The screenshot was not written. */
+      saved: false
+      /** Why not, in words a report can quote. */
+      reason: string
+    }

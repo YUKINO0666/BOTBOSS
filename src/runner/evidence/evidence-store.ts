@@ -1,0 +1,524 @@
+import { appendFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+
+import {
+  DEFAULT_EVIDENCE_QUOTA,
+  decideEvidenceWrite,
+  type EvidenceItem,
+  type EvidenceKind,
+  type EvidenceQuota,
+} from '@/domain/evidence/evidence-policy'
+import { safeArtifactName, safeRunId } from '@/domain/evidence/evidence-names'
+import type { ScreenshotSaveResult } from '@/domain/actions/action-outcome'
+import {
+  boundConsoleLine,
+  droppedConsoleNote,
+  MAX_CONSOLE_LINES,
+  type ConsoleLogLine,
+} from '@/domain/evidence/console-log'
+import { formatActionLogEntry, type ActionLogEntry } from '@/domain/evidence/action-log'
+import { fingerprintBytes } from '@/runner/evidence/digest'
+
+/**
+ * Where the evidence lives.
+ *
+ * Three things are written — the **action log**, the **console log** and the
+ * **screenshots** — and they are written under one root, in one place, with
+ * one rule about space.
+ *
+ * The rule is the PM's (D-036): **100 MB for the whole store, 10 MB for one
+ * run.** When the store is full the oldest run's evidence goes first, and the
+ * run that is running right now goes last. The policy that decides is
+ * `src/domain/evidence/evidence-policy.ts` and it is pure; this module is the
+ * half that touches the disk.
+ *
+ * Two properties this module is responsible for:
+ *
+ * 1. **Every path is inside the root.** A run id and a screenshot label both
+ *    come from outside the runner, and both become part of a path. They are
+ *    sanitised *and* the resolved path is checked against the root, so a
+ *    name that slipped through the first check still cannot escape the second.
+ * 2. **A refused write is a refusal, not a silent drop.** When the quota
+ *    says no, the caller is told why, and the reason is kept.
+ *
+ * Server-only, like everything in `src/runner/`.
+ */
+
+/** Where the store lives when nothing says otherwise. */
+export const DEFAULT_EVIDENCE_ROOT = 'storage'
+
+/** The name of the action log inside a run's directory. */
+const ACTION_LOG_NAME = 'actions.jsonl'
+
+/** The name of the console log inside a run's directory. */
+const CONSOLE_LOG_NAME = 'console.log'
+
+/** The name of the directory a run's screenshots live in. */
+const SCREENSHOT_DIR_NAME = 'screenshots'
+
+/** How the store is set up. */
+export type EvidenceStoreOptions = {
+  /** Where the store lives. Defaults to `storage` under the working directory. */
+  root?: string
+  /** The limits. Defaults to 100 MB for the store and 10 MB for a run. */
+  quota?: EvidenceQuota
+  /** The clock, so that a test can decide what "oldest" means. */
+  now?: () => number
+}
+
+/** A write that was refused, and why. */
+export type EvidenceRefusal = {
+  /** What was being written. */
+  path: string
+  /** Why it was refused, in words. */
+  reason: string
+}
+
+/**
+ * The evidence store.
+ *
+ * Opened with `EvidenceStore.open`, which creates the root and reads what is
+ * already there — the store has to know the size of everything it holds
+ * before it can decide whether one more thing fits.
+ */
+export class EvidenceStore {
+  readonly #root: string
+  readonly #quota: EvidenceQuota
+  readonly #now: () => number
+  /** Every file the store holds, keyed by its path relative to the root. */
+  readonly #items = new Map<string, EvidenceItem>()
+  /** The writes that were refused, with the reason. */
+  readonly #refusals: EvidenceRefusal[] = []
+  /** How many console lines each run's log holds. */
+  readonly #consoleLines = new Map<string, number>()
+  /** How many console lines each run's log dropped. */
+  readonly #consoleDropped = new Map<string, number>()
+  /** The runs whose dropped-message note has already been written. */
+  readonly #noted = new Set<string>()
+
+  private constructor(root: string, quota: EvidenceQuota, now: () => number) {
+    this.#root = root
+    this.#quota = quota
+    this.#now = now
+  }
+
+  /** Open the store, reading what is already in it. */
+  static async open(options: EvidenceStoreOptions = {}): Promise<EvidenceStore> {
+    const root = path.resolve(options.root ?? path.join(process.cwd(), DEFAULT_EVIDENCE_ROOT))
+    const store = new EvidenceStore(root, options.quota ?? DEFAULT_EVIDENCE_QUOTA, options.now ?? Date.now)
+    await store.#scan()
+    return store
+  }
+
+  /** Where the store lives. */
+  get root(): string {
+    return this.#root
+  }
+
+  /** The limits the store works inside. */
+  get quota(): EvidenceQuota {
+    return this.#quota
+  }
+
+  /** Every file the store holds. */
+  list(): EvidenceItem[] {
+    return [...this.#items.values()]
+  }
+
+  /** How many bytes the store holds. */
+  get bytes(): number {
+    return [...this.#items.values()].reduce((sum, item) => sum + item.bytes, 0)
+  }
+
+  /** The writes that were refused, with the reason. */
+  get refusals(): readonly EvidenceRefusal[] {
+    return this.#refusals
+  }
+
+  /**
+   * Write a screenshot.
+   *
+   * The name is the label plus a digest of the bytes, so two different
+   * screenshots with the same label do not overwrite each other and the same
+   * screenshot written twice does not produce two files.
+   */
+  async writeScreenshot(
+    runId: string,
+    label: string,
+    bytes: Buffer,
+  ): Promise<ScreenshotSaveResult> {
+    const safeId = safeRunId(runId)
+    if (safeId === null) {
+      return { saved: false, reason: `the run id "${runId}" is not a name the store may use` }
+    }
+
+    const safeLabel = safeArtifactName(label) ?? 'screenshot'
+    const digest = fingerprintBytes(bytes).slice(0, 8)
+    const relative = path.posix.join('runs', safeId, SCREENSHOT_DIR_NAME, `${safeLabel}-${digest}.png`)
+    const full = this.#tryResolveInside(relative)
+    if (full === null) {
+      const reason = `the evidence path "${relative}" would leave the store, so it was not written`
+      this.#refusals.push({ path: relative, reason })
+      return { saved: false, reason }
+    }
+    const existing = this.#items.get(relative)
+
+    const decision = decideEvidenceWrite(
+      [...this.#items.values()],
+      { bytes: bytes.byteLength, ...(existing === undefined ? {} : { replaces: existing }) },
+      this.#quota,
+      safeId,
+    )
+
+    if (!decision.allowed) {
+      this.#refusals.push({ path: relative, reason: decision.reason })
+      return { saved: false, reason: decision.reason }
+    }
+
+    await this.#applyPrune(decision.prune)
+    await mkdir(path.dirname(full), { recursive: true })
+    await writeFile(full, bytes)
+
+    this.#items.set(relative, {
+      runId: safeId,
+      kind: 'screenshot',
+      path: relative,
+      bytes: bytes.byteLength,
+      createdAt: this.#now(),
+    })
+
+    return { saved: true, path: relative }
+  }
+
+  /**
+   * Append one line to a run's action log.
+   *
+   * Returns whether the line was written. A line that was not written is
+   * counted as a refusal, not dropped in silence — an action log with a hole
+   * in it and no note is a log that lies about the run.
+   */
+  async appendAction(runId: string, entry: ActionLogEntry): Promise<boolean> {
+    const safeId = safeRunId(runId)
+    if (safeId === null) {
+      this.#refusals.push({
+        path: ACTION_LOG_NAME,
+        reason: `the run id "${runId}" is not a name the store may use`,
+      })
+      return false
+    }
+
+    const line = `${formatActionLogEntry(entry)}\n`
+    const relative = path.posix.join('runs', safeId, ACTION_LOG_NAME)
+    const full = this.#resolveInside(relative)
+    const existing = this.#items.get(relative)
+    const size = (existing?.bytes ?? 0) + Buffer.byteLength(line)
+
+    const decision = decideEvidenceWrite(
+      [...this.#items.values()],
+      { bytes: size, ...(existing === undefined ? {} : { replaces: existing }) },
+      this.#quota,
+      safeId,
+    )
+
+    if (!decision.allowed) {
+      this.#refusals.push({ path: relative, reason: decision.reason })
+      return false
+    }
+
+    await this.#applyPrune(decision.prune)
+    await mkdir(path.dirname(full), { recursive: true })
+    await appendFile(full, line)
+
+    this.#items.set(relative, {
+      runId: safeId,
+      kind: 'action-log',
+      path: relative,
+      bytes: size,
+      createdAt: existing?.createdAt ?? this.#now(),
+    })
+
+    return true
+  }
+
+  /**
+   * Append one console message to a run's console log.
+   *
+   * The log keeps the first `MAX_CONSOLE_LINES` messages. The rest are
+   * counted, and the count is written down when the store closes — so a
+   * reader can tell that the log is short, and by how much.
+   */
+  async appendConsole(
+    runId: string,
+    message: { type: string; text: string },
+  ): Promise<boolean> {
+    const safeId = safeRunId(runId)
+    if (safeId === null) {
+      this.#refusals.push({
+        path: CONSOLE_LOG_NAME,
+        reason: `the run id "${runId}" is not a name the store may use`,
+      })
+      return false
+    }
+
+    const lines = this.#consoleLines.get(safeId) ?? 0
+    if (lines >= MAX_CONSOLE_LINES) {
+      this.#consoleDropped.set(safeId, (this.#consoleDropped.get(safeId) ?? 0) + 1)
+      return false
+    }
+
+    const line = this.#consoleLine(boundConsoleLine(message))
+    const relative = path.posix.join('runs', safeId, CONSOLE_LOG_NAME)
+    const full = this.#resolveInside(relative)
+    const existing = this.#items.get(relative)
+    const size = (existing?.bytes ?? 0) + Buffer.byteLength(line)
+
+    const decision = decideEvidenceWrite(
+      [...this.#items.values()],
+      { bytes: size, ...(existing === undefined ? {} : { replaces: existing }) },
+      this.#quota,
+      safeId,
+    )
+
+    if (!decision.allowed) {
+      this.#refusals.push({ path: relative, reason: decision.reason })
+      this.#consoleDropped.set(safeId, (this.#consoleDropped.get(safeId) ?? 0) + 1)
+      return false
+    }
+
+    await this.#applyPrune(decision.prune)
+    await mkdir(path.dirname(full), { recursive: true })
+    await appendFile(full, line)
+
+    this.#items.set(relative, {
+      runId: safeId,
+      kind: 'console-log',
+      path: relative,
+      bytes: size,
+      createdAt: existing?.createdAt ?? this.#now(),
+    })
+    this.#consoleLines.set(safeId, lines + 1)
+
+    return true
+  }
+
+  /**
+   * Write down how many console messages were dropped, and close the store.
+   *
+   * The note is the last thing written, so it is the thing a reader sees
+   * after reading the messages.
+   *
+   * The store may serve more than one run, so `close()` may be called again:
+   * a run whose note has already been written is left alone, and a run that
+   * has not had one yet gets it.
+   */
+  async close(): Promise<void> {
+    for (const [runId, dropped] of this.#consoleDropped) {
+      if (dropped <= 0 || this.#noted.has(runId)) continue
+      const note = this.#consoleLine(droppedConsoleNote(dropped))
+      const relative = path.posix.join('runs', runId, CONSOLE_LOG_NAME)
+      const full = this.#resolveInside(relative)
+      const existing = this.#items.get(relative)
+      const size = (existing?.bytes ?? 0) + Buffer.byteLength(note)
+
+      const decision = decideEvidenceWrite(
+        [...this.#items.values()],
+        { bytes: size, ...(existing === undefined ? {} : { replaces: existing }) },
+        this.#quota,
+        runId,
+      )
+      if (!decision.allowed) continue
+
+      await this.#applyPrune(decision.prune)
+      await mkdir(path.dirname(full), { recursive: true })
+      await appendFile(full, note)
+      this.#items.set(relative, {
+        runId,
+        kind: 'console-log',
+        path: relative,
+        bytes: size,
+        createdAt: existing?.createdAt ?? this.#now(),
+      })
+      this.#noted.add(runId)
+    }
+  }
+
+  /** The run's action log, as text. */
+  async readActionLog(runId: string): Promise<string | undefined> {
+    const safeId = safeRunId(runId)
+    if (safeId === null) return undefined
+    const relative = path.posix.join('runs', safeId, ACTION_LOG_NAME)
+    const full = this.#resolveInside(relative)
+    try {
+      return await readFileText(full)
+    } catch {
+      return undefined
+    }
+  }
+
+  /** The run's console log, as text. */
+  async readConsoleLog(runId: string): Promise<string | undefined> {
+    const safeId = safeRunId(runId)
+    if (safeId === null) return undefined
+    const relative = path.posix.join('runs', safeId, CONSOLE_LOG_NAME)
+    const full = this.#resolveInside(relative)
+    try {
+      return await readFileText(full)
+    } catch {
+      return undefined
+    }
+  }
+
+  // --- inside ------------------------------------------------------------
+
+  /** Read what is already in the store, so the quota knows what it holds. */
+  async #scan(): Promise<void> {
+    await mkdir(this.#root, { recursive: true })
+    const runsDir = path.join(this.#root, 'runs')
+
+    let runIds: string[]
+    try {
+      runIds = await readdir(runsDir)
+    } catch {
+      return
+    }
+
+    for (const runId of runIds) {
+      if (safeRunId(runId) === null) continue
+      const runDir = path.join(runsDir, runId)
+      await this.#scanRun(runId, runDir)
+    }
+  }
+
+  /** Read one run's files. */
+  async #scanRun(runId: string, runDir: string): Promise<void> {
+    for (const [name, kind] of [
+      [ACTION_LOG_NAME, 'action-log'],
+      [CONSOLE_LOG_NAME, 'console-log'],
+    ] as const) {
+      const full = path.join(runDir, name)
+      const info = await statOrUndefined(full)
+      if (info === undefined || !info.isFile()) continue
+
+      const relative = path.posix.join('runs', runId, name)
+      this.#items.set(relative, {
+        runId,
+        kind,
+        path: relative,
+        bytes: info.size,
+        createdAt: info.mtimeMs,
+      })
+      if (kind === 'console-log') {
+        this.#consoleLines.set(runId, await countLines(full))
+      }
+    }
+
+    const shotDir = path.join(runDir, SCREENSHOT_DIR_NAME)
+    let shots: string[]
+    try {
+      shots = await readdir(shotDir)
+    } catch {
+      return
+    }
+
+    for (const shot of shots) {
+      const full = path.join(shotDir, shot)
+      const info = await statOrUndefined(full)
+      if (info === undefined || !info.isFile()) continue
+
+      const relative = path.posix.join('runs', runId, SCREENSHOT_DIR_NAME, shot)
+      this.#items.set(relative, {
+        runId,
+        kind: 'screenshot',
+        path: relative,
+        bytes: info.size,
+        createdAt: info.mtimeMs,
+      })
+    }
+  }
+
+  /** Delete the files the policy said had to go. */
+  async #applyPrune(items: readonly EvidenceItem[]): Promise<void> {
+    for (const item of items) {
+      const full = this.#resolveInside(item.path)
+      await rm(full, { force: true })
+      this.#items.delete(item.path)
+
+      // A pruned console log is gone: the run's counter starts again from
+      // nothing, so the next message is the first line of a new file.
+      if (item.kind === 'console-log') {
+        this.#consoleLines.delete(item.runId)
+        this.#consoleDropped.delete(item.runId)
+      }
+    }
+  }
+
+  /**
+   * Resolve a path and refuse anything outside the root.
+   *
+   * The names are sanitised before they get here, so this is the second lock
+   * on the same door: a path that resolves outside the store never reaches
+   * the disk, whatever produced it.
+   */
+  #resolveInside(relative: string): string {
+    const full = path.resolve(this.#root, relative)
+    const withSeparator = this.#root.endsWith(path.sep) ? this.#root : this.#root + path.sep
+    if (!full.startsWith(withSeparator)) {
+      throw new Error(`the evidence path "${relative}" resolves outside the store's root`)
+    }
+    return full
+  }
+
+  /**
+   * The same check, without the exception.
+   *
+   * A refusal is an answer the run can report, not a crash: a screenshot
+   * whose name turned out to be unusable is evidence that does not exist, and
+   * the run says so.
+   */
+  #tryResolveInside(relative: string): string | null {
+    try {
+      return this.#resolveInside(relative)
+    } catch {
+      return null
+    }
+  }
+
+  /** One console line, as text. */
+  #consoleLine(line: ConsoleLogLine): string {
+    return `${JSON.stringify(line)}\n`
+  }
+}
+
+/** Read a file's text, or `undefined` when it is not there. */
+async function readFileText(full: string): Promise<string | undefined> {
+  try {
+    return await readFile(full, 'utf8')
+  } catch {
+    return undefined
+  }
+}
+
+/** A file's size and age, or `undefined` when it is not there. */
+async function statOrUndefined(
+  full: string,
+): Promise<{ size: number; mtimeMs: number; isFile(): boolean } | undefined> {
+  try {
+    return await stat(full)
+  } catch {
+    return undefined
+  }
+}
+
+/** How many lines a file holds. */
+async function countLines(full: string): Promise<number> {
+  try {
+    const text = await readFileText(full)
+    if (text === undefined || text.length === 0) return 0
+    return text.split('\n').filter((line) => line.length > 0).length
+  } catch {
+    return 0
+  }
+}
+
+/** The kinds of file the store holds — re-exported so a test can pin them. */
+export const EVIDENCE_KINDS: readonly EvidenceKind[] = ['screenshot', 'action-log', 'console-log']

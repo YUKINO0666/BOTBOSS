@@ -11,7 +11,7 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 ## Current state (2026-10-25)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 321 unit tests, 37 e2e tests.
+result classification), a UI shell across five routes, 373 unit tests, 37 e2e tests.
 `npm run verify` passes.
 
 **M1 is signed off** (PM, 2026-10-24). `/missions` renders the real catalogue and
@@ -25,14 +25,15 @@ in `src/domain/missions/deployment-notice.ts` and is pinned by a unit guard (D-0
 `/target` still renders its honest blocked state. Read `docs/PROGRESS.md` → Current milestone and
 Next step before starting work; do not assume the state recorded here is current.
 
-**M2 has started — five tasks of seven.** The eleven-action Zod schema
+**M2 has started — six tasks of seven.** The eleven-action Zod schema
 (`src/domain/actions/action-schema.ts`: every action object is `.strict()`, so no payload can ride
 along with an otherwise-valid action), the navigation guard (`src/domain/targets/` for the
 rules, `src/runner/target/target-url.ts` for the DNS lookup), the isolated browser context
 (`src/domain/runs/isolation.ts` for the rules, `src/runner/browser/run-context.ts` for the
-enforcement), the executor (`src/runner/executor/executor.ts`) and the action budget with the wall
+enforcement), the executor (`src/runner/executor/executor.ts`), the action budget with the wall
 clock (`src/domain/runs/budget.ts` for the policy, `src/runner/plan/plan-runner.ts` for the
-enforcement). A target **declares** the
+enforcement) and the evidence store (`src/domain/evidence/` for the policy,
+`src/runner/evidence/evidence-store.ts` for the disk). A target **declares** the
 addresses it lives at and the paths of itself a run may touch, so the demo store is reachable
 because it declared `127.0.0.1` — not because loopback is allowed, and `127.0.0.2` is refused
 (D-029, **approved** by the PM). A run's browser context is ephemeral and checked to be empty
@@ -53,8 +54,20 @@ than the budget runs exactly as far as the budget allows. The wall clock reaches
 that has already started: the remaining time is a cap on the action's own timeout, and a cap may
 only ever tighten it (`capTimeout` in `src/domain/actions/action-timeouts.ts`). A run that stopped
 short is `inconclusive`, never `completed` — the plan did not finish, so the mission was not
-checked. The next task is M2-T6: evidence capture — screenshots, the action log and console errors —
-with a quota and pruning.
+checked. The next task is M2-T7: failure handling — a browser crash, a page timeout and an
+unreachable target must become `infra_failure`, never a fabricated bug.
+
+**A run writes its evidence to `storage/`, and what the runner typed is never written down**
+(D-036, PROPOSED; the PM chose the numbers and the rule). The store holds `actions.jsonl` (one line
+per action), `console.log` (the messages the page printed) and `screenshots/` (only when the plan
+asks). **What the runner typed is replaced by a length and a 16-hex digest** — the target's own
+words are kept, cut to a limit that says so; the plan's input is not, because the thing a plan
+types into a login form is a password. The store is bounded at **100 MB for the whole store and
+10 MB for one run**; when the cap is reached the oldest run's evidence goes first and the run that
+is running right now goes last. Every path is sanitised *and* checked against the store's root, so
+a name cannot walk out of it. A screenshot the store refused is reported as `saveRefused` — evidence
+that does not exist is never reported as evidence. The store is single-process for now; nothing
+reads the evidence back into the UI or the report yet.
 
 **The AI may scan an authorized target, and the plan is confirmed before the run** (D-035,
 PROPOSED; the PM's answers were "vulnerability scan — pen-test style" and "the user confirms the
@@ -137,7 +150,7 @@ These come from the spec (§9 Security, §12 Operating Rules). Do not relax them
 1. **Never weaken a test or disable a security check** to obtain a green result. If a test is wrong, fix the test *and* say so.
 2. **Never claim a test passed unless it was actually run** and its output inspected. Paste real output into `docs/PROGRESS.md`.
 3. **Never fabricate test results.** A failed browser action is not a bug — classify it as `confirmed_failure`, `suspected_defect`, `infra_failure`, `blocked`, or `inconclusive`.
-4. **The browser runner executes only Zod-validated actions** from a fixed set (`navigate`, `click`, `fill`, `select`, `read_text`, `screenshot`, `wait_for`, `read_console`). Unknown action types are rejected. There is no path by which a model or a user can execute JavaScript or shell in the browser context.
+4. **The browser runner executes only Zod-validated actions** from a fixed set (`navigate`, `click`, `fill`, `select`, `read_text`, `screenshot`, `wait_for`, `read_console`, `read_response`, `read_source`, `read_cookies`). Unknown action types are rejected. There is no path by which a model or a user can execute JavaScript or shell in the browser context.
 5. **Navigation stays inside a validated allowlist.** Resolve DNS and check every resolved address against loopback / private / link-local / CGNAT / cloud-metadata ranges, and re-validate after every redirect. Fail closed.
 6. **Credentials stay server-side.** Never in client components, `NEXT_PUBLIC_*`, logs, screenshots, or reports. The application must never read `.claude/settings.json`.
 7. **Do not invent evidence.** Screenshots and logs come from real execution or they do not exist.

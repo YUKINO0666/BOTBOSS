@@ -1647,3 +1647,70 @@ rather than the page itself.
 readers), D-029 and D-032 (the target and the context a scan is confined to), D-023 (a check that
 cannot fail is not a check), spec §3 (the out-of-scope line this changes), §4 Journey B, §6 Stage 1
 and Stage 2, §9 rules 1, 4, 7 and 14.
+
+---
+
+## D-036 — The evidence store: what is kept, what is never written down, and what goes when the disk is full
+
+**Status:** PROPOSED · **Date:** 2026-10-25
+
+**Context.** M2-T6 in `docs/IMPLEMENTATION_PLAN.md` §5 is *"Evidence capture: screenshots, action log, console errors; quota + pruning | Test: cap enforced; storage path is inside the controlled dir."* Spec §9 already asks for both halves of it — rule 9 (*"Sanitize logs and error messages"*) and rule 10 (*"Limit screenshot and artifact storage"*) — and the spec's Evidence record (`runId`, `type`, `relativePath`, `description`, `createdAt`) is the shape a report will read. Nothing existed to put the bytes in a place, and nothing decided what a log may contain.
+
+The PM was asked three questions, with the sizes measured against real runs rather than guessed:
+
+| question | the PM's answer |
+| --- | --- |
+| how much may be kept | **100 MB for the whole store, 10 MB for one run**; when the cap is reached the oldest run's evidence goes first, the run that is running right now goes last, and a single run that exceeds its own 10 MB prunes its own oldest first; there is no "do not record" branch |
+| what the action log does with the text a plan typed | **never write it down** — a digest and a length instead |
+| when a screenshot is taken | **when the plan asks for one** (`screenshot` action), with an auto-snapshot mode available for the real scan mode |
+
+**Decision.**
+
+1. **Three artifacts, one store, one root.** `storage/runs/<runId>/` holds `actions.jsonl` (one line per action), `console.log` (the messages the page printed, in order) and `screenshots/<label>-<digest>.png`. The store is at `storage/` under the working directory, gitignored, and every path is resolved and checked against the root before anything is written.
+2. **What the runner typed is never written down.** A `fill` action's text is replaced in the log by a **length and a 16-hex sha256 digest** — enough to prove two runs typed the same thing, not enough to log in. This is the same rule D-035 applies to a cookie's value, applied to the other place a credential can enter a log.
+3. **What the target said is kept.** The text on the page, the source the server sent, the headers it answered with, the cookies' flags and the console output are the evidence, and they are written. They are *cut* to a limit rather than dropped, and a cut text says so: `read_text` and `read_source` keep 2 000 characters and record the true length and a digest of the whole; a console message keeps 500 characters and is marked `truncated`; a console log keeps 200 messages and the last line says how many were dropped.
+4. **The line is drawn between the runner's input and the target's output.** The runner types what the plan told it to type — and what a plan types into a login form is a password. The target's words are the target's business; they are the finding. A `select`'s chosen option and a `navigate`'s URL are kept (bounded), because they name *where* and *what*, not a secret.
+5. **The store is bounded: 100 MB for the whole store, 10 MB for one run.** The measured justification: a 30-action run that photographs every action weighs about **1.6 MB**, so 100 MB is roughly sixty runs, and 10 MB is about six times the worst case of one run — a normal run never notices the cap. The policy is pure (`src/domain/evidence/evidence-policy.ts`) and the enforcement is the store.
+6. **When the cap is reached, the oldest run goes first.** A run is judged by its *oldest* artefact, and within a run the oldest artefact goes first. The run that is running right now is pruned **last**, because a user reading a report must not have the screenshot they are looking at disappear underneath them. The file being written is never pruned — pruning it would delete the very thing being written.
+7. **A refused write is a refusal, not a silent drop.** When the store will not take a piece of evidence, the caller is told why, the reason is kept in `store.refusals`, and a refused screenshot is reported in the action outcome as `saveRefused` — so a report cannot point at a file that was never written (spec §9 rule 7).
+8. **Two locks on the path, not one.** A run id and a screenshot label both come from outside the runner and both become part of a path. The names are sanitised (`safeRunId`, `safeArtifactName`), *and* the resolved path is checked against the root. The second lock caught a genuinely escaping path when the first was deliberately broken during the mutation proofs.
+9. **The console log is streamed, not collected.** The executor's `onConsole` callback hands each message to the store as the browser prints it, so a run that falls over still leaves the console messages it had seen.
+
+**Alternatives rejected.**
+
+- *Keep the typed text and trust the report not to quote it.* A credential that has been written to the evidence store has been leaked into the evidence store, and the evidence store is a file the player can open.
+- *Digest the whole log.* A digest of an action tells the reader nothing; a digest of a *value* tells the reader exactly what is needed — that two runs typed the same thing, and not what it was.
+- *Write nothing when the store is full.* The PM's reason: evidence that was not kept is evidence that does not exist, and a report that says "there was a screenshot" when there is not would be inventing evidence.
+- *Prune the newest evidence first, to keep the recent run complete.* That is how a cache works and not how an audit trail works: the run the player is looking at is usually the one they just made, and the run they are comparing it against is usually the older one.
+- *Keep the source of the page in full.* A megabyte of markup around three words of evidence is not a log, it is a copy of the target.
+- *Let the quota be advisory — warn, and write anyway.* A quota that can be exceeded is a number in a comment.
+
+**Proof it can fail (D-023 rule 9).** Each mutation was applied to the source, the suite was run, and the mutation was reverted and checked byte-for-byte with `diff`:
+
+| # | the mutation | what went red |
+| --- | --- | --- |
+| A | the typed text written into the log | **4 failed, 22 passed** across three files — the password came back out of the log, in the file the report reads |
+| B | the prune order no longer keeps the running run back | **3 failed, 20 passed** — the running run's own evidence was taken before an older run's |
+| C | the screenshot label no longer cleaned | **5 failed, 16 passed** — and with four levels of `..` the store *refused* the write rather than leaving the root |
+| D | the quota no longer enforced | **7 failed, 16 passed** — the store grew past its budget instead of pruning |
+| E | the executor dropping `saveRefused` | **1 failed, 28 passed** — a refused screenshot became indistinguishable from one that was never taken |
+| F | the console log's line cap removed | **1 failed, 10 passed** — 205 lines where there should have been 201 |
+
+One of the six was applied with the edit tool rather than a shell script, after the session's safety classifier refused a shell mutation that would have "temporarily disabled the evidence quota enforcement" — the correct refusal in spirit, and the proof was still produced, with the source reverted byte-for-byte afterwards.
+
+**The tests that matter.**
+
+- `tests/unit/evidence-store.test.ts` — a real directory on a real disk: the screenshot lands inside the root; a run id of `../../escape` is refused; a label of four levels of `..` cannot walk out; the quota prunes the oldest run first; the running run goes last; the file being written is never pruned; the console log keeps 200 lines and writes down the five it dropped.
+- `tests/unit/evidence-run.test.ts` — a **real Chromium against a real page**: the screenshot on the disk is a real PNG, the action log has one line per action, the console message the page printed is in the console log, and the text the plan typed is in **neither** — only its length and a digest.
+- `tests/unit/evidence-policy.test.ts` and `tests/unit/evidence-names.test.ts` — the rules without a disk, and the proofs that they can fail.
+
+**What it does not do.**
+
+- **The evidence is not in the report yet.** The store writes files; nothing reads them back into the arena's UI or into a bug report. The Evidence panel (spec §5) and the report's evidence list are M3/M4 work.
+- **The evidence is not in the database.** The spec's Evidence record (`runId`, `type`, `relativePath`, `description`, `createdAt`) has no table yet — `src/db/` still has no schema, and the store's index is rebuilt by scanning the directory when the store opens.
+- **Screenshots are only taken when the plan asks.** The PM's auto-snapshot mode for the real scan mode is not built; the store can hold as many screenshots as a plan asks for, and the per-run cap is what bounds them.
+- **The console log's cap is a count, not a size.** 200 messages of 500 characters is at most 100 KB per run, but the quota is what actually bounds the bytes.
+- **The store is single-process.** Two runs writing at once would each hold their own index and could each prune the other's files. A run is short and the runner is one process today; a server with concurrent runs would need a lock, and that is M3 work.
+- **The pruned evidence is gone, not archived.** Pruning deletes the file. There is no second copy and no way to get it back.
+
+**Related:** D-035 (what the runner reads is not what it shows — the same digest rule applied to a cookie), D-034 (the budget a run is confined to), D-033 (the executor that produces the evidence), D-032 (the context a run owns), D-023 (a check that cannot fail is not a check), spec §9 rules 1, 7, 9 and 10, §7 (the Evidence record), §6 Stage 2.

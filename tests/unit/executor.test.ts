@@ -339,7 +339,7 @@ describe('the executor against the demo shop', () => {
       const executor = await openExecutor(demoTarget(), {
         saveScreenshot: async (label, bytes) => {
           saved.push({ label, bytes: bytes.length })
-          return `/tmp/${label}.png`
+          return { saved: true, path: `/tmp/${label}.png` }
         },
       })
       await executor.execute({ type: 'navigate', url: `${demoBase()}/` })
@@ -351,6 +351,29 @@ describe('the executor against the demo shop', () => {
       expect(outcome.result.savedAs).toBe('/tmp/the-shop.png')
       expect(saved).toHaveLength(1)
       expect(saved[0]?.bytes).toBeGreaterThan(0)
+    },
+    60_000,
+  )
+
+  it(
+    'says so when the evidence sink refuses the screenshot',
+    async () => {
+      const executor = await openExecutor(demoTarget(), {
+        saveScreenshot: async () => ({
+          saved: false,
+          reason: 'the store is full',
+        }),
+      })
+      await executor.execute({ type: 'navigate', url: `${demoBase()}/` })
+
+      const outcome = await executor.execute({ type: 'screenshot', label: 'the-shop' })
+
+      expect(outcome.status).toBe('ok')
+      if (outcome.status !== 'ok' || outcome.result.type !== 'screenshot') return
+      // A screenshot that was refused is evidence that does not exist, and
+      // the run says which it was rather than pointing at nothing.
+      expect(outcome.result.savedAs).toBeUndefined()
+      expect(outcome.result.saveRefused).toBe('the store is full')
     },
     60_000,
   )

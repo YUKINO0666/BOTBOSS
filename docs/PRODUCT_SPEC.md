@@ -284,6 +284,29 @@ Reject unknown action types and invalid arguments.
 
 Do not allow the model to produce executable JavaScript or shell commands for direct execution.
 
+#### Evidence capture
+
+Execution writes three things as it goes, and they are what the verification stage judges and what the
+report quotes:
+
+- the **action log** — one line per action: what the plan did, and what came back;
+- the **console log** — the messages the page printed, in the order it printed them;
+- the **screenshots** — taken when the plan asks for them, and labelled with what the plan said they
+  show.
+
+Two rules decide what goes into them.
+
+1. **What the runner typed is never written down.** The text a plan types into a field is replaced
+   by a digest and a length. The target's own words — the text on the page, the source it sent, the
+   headers it answered with, the cookie flags, the console output — are kept, cut to a limit that
+   says when it cut them.
+2. **The store is bounded.** Evidence is capped for the store and for each run. When the cap is
+   reached, the oldest run's evidence is removed first and the run that is running right now is
+   removed last. Every file is written inside the store's own directory.
+
+A screenshot the store refused is evidence that does not exist, and the run says so rather than
+leaving the report pointing at a file that was never written.
+
 ### Stage 3 — Exploration
 
 The Explorer and Chaos Tester may suggest additional tests based on evidence.

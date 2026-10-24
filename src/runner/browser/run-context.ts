@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto'
-
 import type { Browser, BrowserContext } from 'playwright'
 
 import {
@@ -10,6 +8,7 @@ import {
   type IsolationBreach,
   type IsolationSnapshot,
 } from '@/domain/runs/isolation'
+import { fingerprint } from '@/runner/evidence/digest'
 
 /**
  * The half of run isolation that has to hold a browser.
@@ -30,10 +29,11 @@ import {
  * credential (the demo store issues `session=<uuid>`). Comparing digests tells
  * two values apart without the value ever leaving the browser, and a digest
  * cannot be replayed, so it is safe to log or to put in a report.
+ *
+ * The digest itself lives in `@/runner/evidence/digest`, because the evidence
+ * store needs the same one.
  */
-export function fingerprint(value: string): string {
-  return createHash('sha256').update(value).digest('hex').slice(0, 16)
-}
+export { fingerprint }
 
 /**
  * What a context holds right now.

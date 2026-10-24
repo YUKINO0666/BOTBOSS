@@ -7,6 +7,7 @@ import type {
   ActionFailureCode,
   ActionOutcome,
   ActionResult,
+  ScreenshotSaveResult,
 } from '@/domain/actions/action-outcome'
 import { capTimeout, timeoutForAction } from '@/domain/actions/action-timeouts'
 import { cookieMatchesDomain, redactHeaders } from '@/domain/actions/response-evidence'
@@ -19,7 +20,7 @@ import {
 } from '@/domain/targets/target-guard'
 import { DEMO_TARGET, validateTargetUrl } from '@/runner/target/target-url'
 import { installTargetGuard, type TargetGuard } from '@/runner/target/target-route'
-import { fingerprint } from '@/runner/browser/run-context'
+import { fingerprint } from '@/runner/evidence/digest'
 
 /**
  * The half of a run that has to hold a browser.
@@ -55,8 +56,15 @@ const DEFAULT_SETTLE_TIMEOUT_MS = 1_000
 /** How much of a document `read_source` returns when no limit is asked for. */
 const DEFAULT_SOURCE_LIMIT = 20_000
 
-/** Where a screenshot goes. M2-T6 supplies the real evidence store. */
-export type ScreenshotSink = (label: string, bytes: Buffer) => Promise<string | undefined>
+/**
+ * Where a screenshot goes.
+ *
+ * The sink answers two things — where the file is, or why there is no file —
+ * because a screenshot the store refused is evidence that does not exist, and
+ * the run must say so rather than let the report point at a file that was
+ * never written.
+ */
+export type ScreenshotSink = (label: string, bytes: Buffer) => Promise<ScreenshotSaveResult>
 
 /** How the executor is set up. */
 export type ExecutorOptions = {
@@ -64,6 +72,13 @@ export type ExecutorOptions = {
   target?: TargetDeclaration
   /** Where a screenshot is written. Without one, the shot is taken and kept. */
   saveScreenshot?: ScreenshotSink
+  /**
+   * Called for every console message, as it arrives.
+   *
+   * Streaming rather than collecting, so that a run which falls over still
+   * leaves the console messages it had seen.
+   */
+  onConsole?: (message: { type: string; text: string }) => void
   /** How long to wait for a page to settle. */
   settleTimeoutMs?: number
   /** The most hops a redirect chain may have. */
@@ -136,7 +151,9 @@ export class ActionExecutor {
     const executor = new ActionExecutor(context, page, target, guard, options)
 
     page.on('console', (message) => {
-      executor.#console.push({ type: message.type(), text: message.text() })
+      const entry = { type: message.type(), text: message.text() }
+      executor.#console.push(entry)
+      options.onConsole?.(entry)
     })
 
     page.on('response', (response) => {
@@ -341,12 +358,16 @@ export class ActionExecutor {
     const bytes = await this.#page.screenshot({ timeout })
     const label = action.label ?? 'screenshot'
 
-    const savedAs =
+    const saved =
       this.#saveScreenshot === undefined ? undefined : await this.#saveScreenshot(label, bytes)
 
     return {
       status: 'ok',
-      result: { type: 'screenshot', label, ...(savedAs === undefined ? {} : { savedAs }) },
+      result: {
+        type: 'screenshot',
+        label,
+        ...(saved === undefined ? {} : saved.saved ? { savedAs: saved.path } : { saveRefused: saved.reason }),
+      },
     }
   }
 

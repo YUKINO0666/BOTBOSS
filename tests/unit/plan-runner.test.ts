@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Action } from '@/domain/actions/action-schema'
 import type { ActionOutcome } from '@/domain/actions/action-outcome'
+import type { ActionLogEntry } from '@/domain/evidence/action-log'
 import { statusForStop } from '@/domain/runs/budget'
 import { PlanRunner, type ActionRunner } from '@/runner/plan/plan-runner'
 
@@ -168,5 +169,90 @@ describe('the plan runner', () => {
 
     expect(result.actionsUsed).toBe(4)
     expect(result.outcomes).toHaveLength(4)
+  })
+})
+
+describe('the plan runner and the action log', () => {
+  it('writes one line per action, with what came back', async () => {
+    const { runner } = fakeRunner()
+    const lines: ActionLogEntry[] = []
+    const plan = new PlanRunner(runner, {
+      budget: { maxActions: 5, maxDurationMs: 10_000 },
+      actionLog: {
+        write: async (entry) => {
+          lines.push(entry)
+          return true
+        },
+      },
+    })
+
+    const result = await plan.run([read, read])
+
+    expect(lines).toHaveLength(2)
+    expect(result.evidence.logged).toBe(2)
+    expect(result.evidence.refused).toBe(0)
+    expect(lines[0]?.action.selector).toBe('h1')
+    expect(lines[0]?.outcome.status).toBe('ok')
+  })
+
+  it('never writes down the text the runner typed', async () => {
+    const { runner } = fakeRunner()
+    const lines: ActionLogEntry[] = []
+    const plan = new PlanRunner(runner, {
+      budget: { maxActions: 5, maxDurationMs: 10_000 },
+      actionLog: {
+        write: async (entry) => {
+          lines.push(entry)
+          return true
+        },
+      },
+    })
+
+    await plan.run([{ type: 'fill', selector: '#password', text: 'hunter2-the-password' }])
+
+    expect(JSON.stringify(lines)).not.toContain('hunter2-the-password')
+    expect(lines[0]?.action.typed?.length).toBe('hunter2-the-password'.length)
+  })
+
+  it('counts a line the store refused, rather than dropping it in silence', async () => {
+    const { runner } = fakeRunner()
+    const plan = new PlanRunner(runner, {
+      budget: { maxActions: 5, maxDurationMs: 10_000 },
+      actionLog: { write: async () => false },
+    })
+
+    const result = await plan.run([read, read])
+
+    expect(result.evidence.logged).toBe(0)
+    expect(result.evidence.refused).toBe(2)
+  })
+
+  it('writes a line for an action the executor refused', async () => {
+    // A plan that asked for something outside the permitted set is worth
+    // seeing in the record, even though nothing was executed.
+    const runner: ActionRunner = {
+      execute: async () => ({
+        status: 'failed',
+        code: 'UNSUPPORTED_ACTION',
+        reason: '"delete_everything" is not one of the permitted actions',
+      }),
+    }
+    const lines: ActionLogEntry[] = []
+    const plan = new PlanRunner(runner, {
+      budget: { maxActions: 5, maxDurationMs: 10_000 },
+      actionLog: {
+        write: async (entry) => {
+          lines.push(entry)
+          return true
+        },
+      },
+    })
+
+    await plan.run([{ type: 'delete_everything' } as unknown as Action])
+
+    expect(lines).toHaveLength(1)
+    expect(lines[0]?.action.type).toBe('unknown')
+    expect(lines[0]?.action.attemptedType).toBe('delete_everything')
+    expect(lines[0]?.outcome.status).toBe('failed')
   })
 })

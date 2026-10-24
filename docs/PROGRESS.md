@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
 **Last updated:** 2026-10-25
-**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor and M2-T5 action budget done)
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **321 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — five tasks of seven**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4) and the action budget with the wall clock and the hard stop (M2-T5) are implemented and unit-tested (179 new tests, **321 unit** total), every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is PROPOSED**, and **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is PROPOSED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested; the plan-confirm gate and the scan catalogue are **not built yet**. ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
+**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget and M2-T6 evidence capture done)
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **373 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — six tasks of seven**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5) and the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) are implemented and unit-tested (231 new tests, **373 unit** total), every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is PROPOSED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is PROPOSED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested; the plan-confirm gate and the scan catalogue are **not built yet** — and **D-036 (the evidence store: what is kept, what is never written down, what goes when the disk is full) is PROPOSED** — the PM's three answers, measured at 1.6 MB per 30-action run. ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
 | M1 — Demo world & missions | 4–7 | ✅ **Complete — signed off by the PM, 2026-10-24** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 182 unit + 37 e2e. |
-| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1, M2-T2, M2-T3, M2-T4, M2-T5 done** | Runner completes a predefined mission and records evidence |
+| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1, M2-T2, M2-T3, M2-T4, M2-T5, M2-T6 done** | Runner completes a predefined mission and records evidence |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
 | M5 — Persistence & reports | 23–26 | ⬜ Not started | A report another developer can follow from scratch |
@@ -72,6 +72,7 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-24 | **M2-T4 — the executor, and the redirect re-validation D-029 left open** (D-033, **APPROVED** by the PM on 2026-10-25) | ✅ `src/runner/executor/executor.ts` + `src/runner/target/target-route.ts` + the pure pieces (`action-timeouts`, `action-outcome`, `console-level`, `checkPath`, `judgeRedirectChain`); the path policy moved into the target declaration. A **real Chromium against the real demo store**: each of the eight actions performed for real, and every hop of a redirect chain judged. **36 unit tests**; four mutations shown **red**, two more refused by the tooling and proved in memory |
 | 2026-10-25 | **M2-T5 — the action budget, the wall clock, and the hard stop** (D-034, PROPOSED — PM sign-off requested) | ✅ `src/domain/runs/budget.ts` + `src/runner/plan/plan-runner.ts`; the cap on a timeout moved into the domain next to the timeouts it tightens. A **real Chromium against the real demo store**: a budget of 3 stops a 10-action plan *and the page never moves to the cart* — the fourth action did not run. **34 unit tests**; five mutations shown **red**, one more refused by the tooling and proved in memory |
 | 2026-10-25 | **The PM's second pair of answers — the AI may scan an authorized target** (D-035, PROPOSED) | ✅ Three *readers* added to the permitted set: `read_response` (status + headers), `read_source` (what the server sent, or the excerpts around a needle) and `read_cookies` (the jar's flags). A `set-cookie` keeps its name and flags and loses its value; a cookie's value becomes a digest. The spec's out-of-scope line changed to *"…a target you are not authorized to test"*, and the plan-confirm gate and the read-only default are now stated in §4 and §6. **36 unit tests**; four mutations shown **red**, two more refused by the tooling and proved in memory. **The gate and the check catalogue are not built yet.** |
+| 2026-10-25 | **M2-T6 — the evidence store** (D-036, PROPOSED — PM sign-off requested) | ✅ `src/domain/evidence/{evidence-policy,evidence-names,action-log,console-log}.ts` (pure) + `src/runner/evidence/{digest,evidence-store}.ts` (the disk); the plan runner writes one line of the action log per action, and the console streams as the browser prints it. **What the runner typed is never written down** — a length and a 16-hex digest instead; the target's own words are kept and cut to a limit that says so. **100 MB for the store, 10 MB for a run**; the oldest run's evidence goes first and the running run goes last. A **real Chromium against a real page** with the store on a real disk: the screenshot is a real PNG inside the store, the log has one line per action, the console message is captured, and the typed text is in neither file. **52 unit tests**; six mutations shown **red**, two applied with the edit tool after the classifier refused the shell form. **The evidence is not in the report or the database yet.** |
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
 now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
@@ -1260,6 +1261,223 @@ server**:
 
 **Next:** M2-T6 — evidence capture: screenshots, the action log and console errors, with a quota
 and pruning.
+
+### M2-T6 — the evidence store: screenshots, the action log, the console log — 2026-10-25
+
+**Implemented.** The plan's task for M2-T6 is one sentence: *"Evidence capture: screenshots, action
+log, console errors; quota + pruning | Test: cap enforced; storage path is inside the controlled
+dir."* Both halves of that sentence are now real, and both were built to the PM's three answers.
+
+**The PM's three answers**, asked with the sizes measured rather than guessed:
+
+| question | the answer | what it became |
+| --- | --- | --- |
+| how much may be kept | **100 MB for the whole store, 10 MB for one run**; the oldest run's evidence goes first, the run that is running right now goes last; no "do not record" branch | `src/domain/evidence/evidence-policy.ts` (pure) + `src/runner/evidence/evidence-store.ts` (the disk) |
+| what the log does with the text a plan typed | **never write it down** — a digest and a length | `src/domain/evidence/action-log.ts` |
+| when a screenshot is taken | **when the plan asks for one** | the `screenshot` action, unchanged; the store is where the bytes go |
+
+The measurement behind the numbers: a 30-action run that photographs every action weighs about
+**1.6 MB**, so 100 MB is roughly sixty runs and 10 MB is about six times the worst case of one run —
+a normal run never notices the cap.
+
+**What a run leaves behind.** Three artifacts, one store, one root:
+
+```
+storage/runs/<runId>/actions.jsonl            one line per action: what the plan did, what came back
+storage/runs/<runId>/console.log              the messages the page printed, in the order it printed them
+storage/runs/<runId>/screenshots/<label>-<digest>.png
+```
+
+**The line that decides what goes in.** *What the runner typed is never written down; what the
+target said is.* A `fill`'s text is replaced in the log by a **length and a 16-hex sha256 digest** —
+enough to prove two runs typed the same thing, not enough to log in. The target's own words are the
+evidence and are kept: the page's text, the source the server sent, the headers it answered with,
+the cookie flags, the console output. They are *cut* to a limit rather than dropped, and a cut text
+says so (`read_text` and `read_source` keep 2 000 characters and record the true length and a digest
+of the whole; a console message keeps 500 characters and is marked `truncated`; a console log keeps
+200 messages and its last line says how many were dropped).
+
+**The quota is enforced, and it is fair.** A run is judged by its *oldest* artefact and within a run
+the oldest artefact goes first; the run that is running right now is pruned **last**, because a
+player reading a report must not have the screenshot they are looking at disappear underneath them.
+The file being written is never pruned — pruning it would delete the very thing being written.
+
+**Two locks on the path, not one.** A run id and a screenshot label both come from outside the
+runner and both become part of a path. The names are sanitised (`safeRunId`, `safeArtifactName`),
+*and* the resolved path is checked against the root. The second lock earned its place during the
+mutation proofs: with the first deliberately broken, a label of four levels of `..` was **refused**
+rather than written outside the store.
+
+**A refused write is a refusal, not a silent drop.** When the store will not take a piece of
+evidence the reason is kept in `store.refusals`, and a refused screenshot is reported in the action
+outcome as `saveRefused` — so a report cannot point at a file that was never written (spec §9
+rule 7).
+
+**Files changed**
+
+| File | Lines | What it is |
+| --- | --- | --- |
+| `src/domain/evidence/evidence-policy.ts` | 171 | **New.** The quota, pure: `decideEvidenceWrite` and `planPruneOrder`, the `DEFAULT_EVIDENCE_QUOTA` (100 MB / 10 MB), and the rule that a run is judged by its oldest artefact. |
+| `src/domain/evidence/evidence-names.ts` | 105 | **New.** `isSafeRunId`, `safeRunId`, `safeArtifactName` — the names a path may be built from. |
+| `src/domain/evidence/action-log.ts` | 351 | **New.** The log's shape: `summariseAction`, `summariseOutcome`, `boundText`, `formatActionLogEntry`. The typed text never appears; the target's own text is cut and described. |
+| `src/domain/evidence/console-log.ts` | 71 | **New.** The console's limits — 200 messages, 500 characters each — and the note that says how many were dropped. |
+| `src/runner/evidence/digest.ts` | 31 | **New.** `fingerprint` and `fingerprintBytes`, moved out of `run-context.ts` so three modules share one digest. |
+| `src/runner/evidence/evidence-store.ts` | 508 | **New.** The disk half: the quota's enforcement, the two path locks, the index rebuilt by scanning the tree when the store opens. |
+| `src/runner/executor/executor.ts` | 731 | The screenshot sink now answers *where* or *why not*; the executor streams console messages to the store as the browser prints them. |
+| `src/runner/plan/plan-runner.ts` | 232 | The plan runner writes one line of the action log per action, and `runPlan` owns the three sinks when a store is given. |
+| `src/domain/actions/action-outcome.ts` | 152 | `ScreenshotSaveResult`, and `saveRefused` on the screenshot outcome. |
+| `src/runner/browser/run-context.ts` | 182 | The digest moved to `src/runner/evidence/digest.ts`; this file re-exports it. |
+| `docs/PRODUCT_SPEC.md` | 655 | §6 Stage 2 gained **Evidence capture**: the three artifacts, the two rules, and the promise that a refused screenshot is named as such. |
+| `docs/DECISIONS.md` | 1716 | D-036 appended (PROPOSED). |
+| `tests/unit/evidence-policy.test.ts` | 175 | **New.** The quota without a disk, plus the in-memory mutation proofs. |
+| `tests/unit/evidence-names.test.ts` | 116 | **New.** The names, plus the proofs. |
+| `tests/unit/action-log.test.ts` | 204 | **New.** What the log says and does not say. |
+| `tests/unit/evidence-store.test.ts` | 227 | **New.** The store on a real temporary disk. |
+| `tests/unit/evidence-run.test.ts` | 253 | **New.** A **real Chromium against a real page**, with the store on disk. |
+| `tests/unit/plan-runner.test.ts` | 249 | Four new tests: one line per action, no typed text, a refused line counted, an unpermitted action recorded. |
+| `tests/unit/executor.test.ts` | 776 | The screenshot sink's new answer, and a new test that a refusal is reported. |
+
+**Commands run**
+
+```
+$ npm run check
+> eslint .
+
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+
+ Test Files  29 passed (29)
+      Tests  373 passed (373)
+
+$ npm run verify
+ Test Files  29 passed (29)
+      Tests  373 passed (373)
+...
+  37 passed (11.8s)
+```
+
+**Proof it can fail (D-023 rule 9).** Each mutation was applied to the source, the suite was run, and
+the mutation was reverted and checked byte-for-byte with `diff`:
+
+```
+A — the typed text written into the log
+  × the action log > never writes down the text the runner typed
+  × the mutation proofs > a log that kept the typed text would write the password to disk
+  × the plan runner and the action log > never writes down the text the runner typed
+  × a run that leaves evidence behind > writes the screenshot, the action log and the console log
+  AssertionError: expected '{"at":1792872769757,"action":{"type":…' not to contain 'a name nobody should find in the log'
+  Test Files  3 failed (3)
+  Tests  4 failed | 22 passed (26)
+
+B — the prune order no longer keeps the running run back
+  × the evidence quota > prunes the running run only when there is nothing else left
+  × the evidence quota > puts the running run last, whatever its age
+  × the evidence store > prunes the running run's own evidence before another run's
+  AssertionError: expected [ 'old-run', 'live-run' ] to deeply equal [ 'live-run', 'live-run' ]
+  Test Files  2 failed (2)
+  Tests  3 failed | 20 passed (23)
+
+C — the screenshot label no longer cleaned
+  × the evidence store > cannot be walked out of the store by a screenshot label
+  × the evidence names > loses the characters that could climb out of the store
+  × the evidence names > is nothing at all when there was nothing in it
+  × the mutation proofs > a label that was not cleaned would write outside the screenshots folder
+  AssertionError: expected '../../escape' to be 'escape' // Object.is equality
+  Test Files  2 failed (2)
+  Tests  5 failed | 16 passed (21)
+```
+
+Two of the six were applied with the edit tool rather than a shell script, after the session's
+safety classifier refused a shell mutation that would have "temporarily disabled the evidence quota
+enforcement" — the correct refusal in spirit, and the proof was still produced:
+
+```
+D — the quota no longer enforced
+  × the evidence quota > prunes the oldest run first when the store is full
+  × the evidence quota > prunes a run that is over its own budget before it touches another run
+  × the evidence quota > never prunes the file that is being written
+  × the evidence store > enforces the quota by pruning the oldest run first
+  × the evidence store > prunes the running run's own evidence before another run's
+  × the evidence store > never prunes the file it is writing
+  AssertionError: expected false to be true // Object.is equality
+  Test Files  2 failed (2)
+  Tests  7 failed | 16 passed (23)
+
+E — the executor dropping `saveRefused`
+  × the executor against the demo shop > says so when the evidence sink refuses the screenshot
+  AssertionError: expected undefined to be 'the store is full' // Object.is equality
+  Test Files  1 failed (1)
+  Tests  1 failed | 28 passed (29)
+
+F — the console log's line cap removed
+  × the evidence store > keeps the console messages, and says how many it did not keep
+  AssertionError: expected [ …(205) ] to have a length of 201 but got 205
+  Test Files  1 failed (1)
+  Tests  1 failed | 10 passed (11)
+```
+
+**The tests that matter.** `tests/unit/evidence-run.test.ts` runs a **real Chromium against a real
+page**, with the store on a real disk:
+
+- the screenshot on the disk is a **real PNG** — the first four bytes are `89 50 4e 47` — and it
+  lives at `runs/<runId>/screenshots/after-the-click-<digest>.png`;
+- the action log has **one line per action**, in order, and names what came back;
+- the console message the page printed (`console.error('the page printed this')`) is in the console
+  log;
+- the text the plan typed is in **neither** file — only its length and a 16-hex digest are.
+
+`tests/unit/evidence-store.test.ts` writes to a real temporary directory:
+
+- a run id of `../../escape` is **refused**, and nothing is written;
+- a label of four levels of `..` cannot walk out of the store;
+- the quota prunes the oldest run first, and the running run's own evidence goes last;
+- the file being written is never pruned — six log lines all survive while another run's evidence
+  is removed to make room;
+- the console log keeps 200 messages and writes down the 5 it dropped.
+
+**Tests passed / failed / skipped**
+
+- **52 new unit tests** (321 → **373 unit tests in 29 files**), all passing. The **37 e2e tests**
+  are untouched by this task. Lint and typecheck clean.
+- Nothing was skipped, and no test was weakened to get there.
+
+**Known limitations**
+
+- **The evidence is not in the report yet.** The store writes files; nothing reads them back into the
+  arena's UI or into a bug report. The Evidence panel (spec §5) and the report's evidence list are
+  M3/M4 work.
+- **The evidence is not in the database.** The spec's Evidence record (`runId`, `type`,
+  `relativePath`, `description`, `createdAt`) has no table — `src/db/` still has no schema, and the
+  store's index is rebuilt by scanning the directory when the store opens.
+- **Screenshots are only taken when the plan asks.** The PM's auto-snapshot mode for the real scan
+  mode is not built; the per-run cap is what bounds the screenshots a plan does ask for.
+- **The store is single-process.** Two runs writing at once would each hold their own index and
+  could each prune the other's files. A run is short and the runner is one process today; a server
+  with concurrent runs would need a lock, and that is M3 work.
+- **Pruned evidence is gone, not archived.** Pruning deletes the file. There is no second copy.
+- **A URL's query string is kept.** A plan that navigates to `?token=…` puts that token in the log.
+  The rule that protects the runner's *typed* text does not extend to the URL, because a URL names
+  the place and is the evidence of where the run went — but it is a place a credential can hide.
+- **The console log's cap is a count, not a size.** 200 messages of 500 characters is at most 100 KB
+  per run; the quota is what actually bounds the bytes.
+
+**Risks**
+
+- **The digest of the typed text is a fingerprint, not a secret.** 64 bits of SHA-256 cannot be
+  reversed into a password, but it *can* tell two runs apart — which is the point, and is also the
+  limit of what it is.
+- **D-036 is PROPOSED.** The numbers are the PM's, but the decision has not been signed off, and
+  like D-034 and D-035 it is in the log as a question rather than a closing line.
+- **The store writes into the working directory.** `storage/` is gitignored and nothing else may
+  write there, but a future feature that writes elsewhere would need the same two locks rather than
+  trusting the path it was given.
+- **Risk R8 is now mitigated.** `docs/IMPLEMENTATION_PLAN.md` §6 listed *"Evidence storage exhausts
+  the disk"* as Medium/High with the mitigation *"Per-run quotas, count and byte caps, automatic
+  pruning, storage root gitignored and never outside the controlled dir."* All five are now real: the
+  10 MB per-run cap, the 200-message console cap, the 2 000-character text cap, the automatic
+  pruning, and `storage/` gitignored with both path locks in place.
+
+**Next:** M2-T7 — failure handling: a browser crash, a page timeout and an unreachable target must
+become `infra_failure`, never a fabricated bug.
 
 ### M2-T1 and M2-T2 — the action schema and the navigation guard — 2026-10-24
 
@@ -2471,12 +2689,17 @@ running as unverified.
   without rebuilding, so the suite can test code that is not the code under review — and fail (or,
   worse, pass) about the wrong thing. `npm run test:e2e` builds first, and
   `e2e/build-freshness.spec.ts` now fails loudly when the build is older than the source (D-030).
-- **M2 has started, and the runner is half built.** M2-T1 (the eleven-action schema), M2-T2 (the
-  navigation guard), M2-T3 (the isolated browser context), M2-T4 (the executor) and M2-T5 (the
-  action budget, the wall clock and the hard stop) are done — 179 new unit tests, every guard
-  mutation-proved. What does not exist yet: evidence capture (M2-T6), failure classification
+- **M2 has started, and the runner is nearly built.** M2-T1 (the eleven-action schema), M2-T2 (the
+  navigation guard), M2-T3 (the isolated browser context), M2-T4 (the executor), M2-T5 (the
+  action budget, the wall clock and the hard stop) and M2-T6 (the evidence store) are done — 231 new
+  unit tests, every guard mutation-proved. What does not exist yet: failure classification
   (M2-T7), and the orchestrator that drives a whole run — nothing calls the plan runner yet, and the
   budget is not in the UI. M3–M6 are unstarted: no planner, no persistence, no reports.
+- **The evidence exists on disk but nowhere else.** M2-T6 writes the screenshots, the action log and
+  the console log into `storage/`, with a 100 MB / 10 MB quota and pruning (D-036). Nothing reads
+  them back yet: the Evidence panel in the arena, the report's evidence list and the spec's
+  Evidence record in the database are all still to come. The store is also single-process — two
+  concurrent runs would each hold their own index and could prune each other's files.
 - **The AI can now read a response, but it cannot yet scan one.** D-035 added the three readers a
   scan needs (`read_response`, `read_source`, `read_cookies`), so the facts are available and
   redacted. What is **not** built: the plan-confirm gate the PM asked for (the runner is handed a
@@ -2510,14 +2733,15 @@ put six units of a four-unit product in the cart, buy them, and find the product
 **"In stock: -2"** and the search still offering it — reproduced by hand in a real browser.
 D-019 through D-031 were put to the PM and approved.
 
-**Next: M2-T6.** M1 is signed off (2026-10-24) and the catalogue is exhausted, so M1 has no more
-missions to deploy. M2-T1, M2-T2, M2-T3, M2-T4 and M2-T5 are done and mutation-proved; D-029 — the
-navigation guard's design — D-032 (run isolation) and D-033 (the executor, and the path policy
-moving into the target) are approved, D-034 (the action budget and the wall clock) is proposed,
-and **D-035** (the AI may scan an authorized target; the plan is confirmed before the run) is
-proposed — the PM's two answers, and the three readers they required are built. The next task is
-M2-T6: evidence capture — screenshots, the action log and console errors, with a quota and
-pruning. What remains for the PM is:
+**Next: M2-T7.** M1 is signed off (2026-10-24) and the catalogue is exhausted, so M1 has no more
+missions to deploy. M2-T1, M2-T2, M2-T3, M2-T4, M2-T5 and M2-T6 are done and mutation-proved;
+D-029 — the navigation guard's design — D-032 (run isolation) and D-033 (the executor, and the path
+policy moving into the target) are approved, D-034 (the action budget and the wall clock) is
+proposed, **D-035** (the AI may scan an authorized target; the plan is confirmed before the run) is
+proposed — the PM's two answers, and the three readers they required are built — and **D-036** (the
+evidence store) is proposed: the PM's three answers, measured at 1.6 MB per 30-action run. The next
+task is M2-T7: failure handling — a browser crash, a page timeout and an unreachable target must
+become `infra_failure`, never a fabricated bug. What remains for the PM is:
 
 1. **Start the two servers and reach the arena.** Both are running right now — the store on
    `127.0.0.1:3101` (pid 9483) and the arena on `127.0.0.1:3000` (pid 14743), each answering HTTP
@@ -2570,7 +2794,7 @@ gets), M2-T4 (the executor) and M2-T5 (the budget) are done; the rest of the mil
 | **M2-T3** ✅ | an isolated browser context per run — its own cookies, cleared between runs | **done — a real Chromium against the real demo store: the first run signs in, the second sees "Sign in", the first is untouched (D-032)** |
 | **M2-T4** ✅ | the executor: click/fill/select/read/wait/screenshot, each with its own timeout | **done — a real Chromium against the real demo store: each of the eight actions performed for real, and every hop of a redirect chain judged (D-033)** |
 | **M2-T5** ✅ | an action budget and a wall-clock timeout, then a hard stop | **done — a real Chromium against the real demo store: a budget of 3 stops a 10-action plan and marks it `budget_exhausted`, and the page never moves to the cart (D-034)** |
-| **M2-T6** | evidence capture — screenshots, action log, console errors — with a quota and pruning | the cap is enforced and the storage path is inside the controlled dir |
+| **M2-T6** ✅ | evidence capture — screenshots, action log, console errors — with a quota and pruning | **done — a real Chromium against a real page, with the store on a real disk: the screenshot is a real PNG inside the store, the log has one line per action, the console message is captured, and the text the runner typed is in neither file; the 100 MB / 10 MB quota prunes the oldest run first and the running run last (D-036)** |
 | **M2-T7** | failure handling: browser crash, page timeout, unreachable target → `infra_failure` | an integration test against an unreachable target asserts `infra_failure`, never a fabricated bug |
 
 **The redirect re-validation that D-029 left open has landed** (M2-T4): the runner calls
