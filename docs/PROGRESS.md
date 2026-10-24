@@ -397,6 +397,20 @@ $ curl -s http://127.0.0.1:3101/cart | grep -oE '<td>(Subtotal|Shipping|Total)[^
 <td>Total — ยอดชำระ</td><td class="num">฿0
 ```
 
+**The by-hand reproduction, after the fix — the gate evidence.** The PM walked the mission's route
+in a browser on 2026-10-24: reset the store, added one product, and read the receipt. The numbers
+were right; the screenshot was not taken in that pass, so it was captured afterwards from the same
+running store with `tools/capture.mjs` — real execution, inspected, not a drawing.
+
+| Screenshot | What it shows |
+| --- | --- |
+| [`m1-price-check-1-empty-basket.png`](screenshots/m1-price-check-1-empty-basket.png) | The clean start: "Your cart is empty." and **every** line of the receipt ฿0 — Subtotal, Discount, Shipping, VAT, Total. Before the fix this page said ฿50 for shipping. |
+| [`m1-price-check-2-defect-total.png`](screenshots/m1-price-check-2-defect-total.png) | One ฿420 item: Subtotal ฿420 · Discount ฿0 · **Shipping ฿50** · VAT ฿29.40 · **Total ฿449.40**. The correct total would be ฿499.40 — the shipping is printed and is missing from the total. **That is the defect, visible in one screen.** |
+| [`m1-price-check-arena-after-fix.png`](screenshots/m1-price-check-arena-after-fix.png) | The arena: the mission's objective and success criteria, the real store in the frame below it, the AI Squad idle ("runner arrives in Milestone 2"), the evidence panel saying "No evidence collected yet", and the command buttons **disabled** — "Unavailable until the runner exists — disabled rather than faked". |
+
+The two shop screenshots are the store's own page (`http://127.0.0.1:3101/cart`) because the
+arena's frame is a preview box; the numbers are the shop's, which is where the defect lives.
+
 **Two new checks, and the proof that they can fail** (D-023 rule 9). The fix was reverted by hand
 and the suite was re-run; both new checks went red and nothing else did:
 
@@ -1426,6 +1440,8 @@ deploy. What remains for the PM is:
    switched on, and the defect reproduced by hand — all five missions have been reproduced by
    hand in a real browser, and the screenshots are committed under `docs/screenshots/`.
    `npm run verify` is green (134 unit + 36 e2e) and `npm run doctor` is green end to end.
+   The first mission's reproduction was re-walked by hand after the empty-basket fix, and the
+   screenshots of it are in this log.
 3. **Send the three e2e assertion messages** from the 33/36 run — the ones in `states.spec.ts` at
    lines 62, 122 and 263. They are not reproduced here (that build passes all three, repeatedly),
    and each message names the thing that was wrong: the phrase on the page, the defect id that
