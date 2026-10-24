@@ -126,7 +126,20 @@ export function quote(lines, resolveProduct, code) {
   const subtotal = cartSubtotal(lines, resolveProduct)
   const discount = discountFor(code, subtotal)
   const goodsTotal = subtotal - discount
-  const shipping = shippingFor(goodsTotal)
+  // Nothing to deliver means nothing to ship.
+  //
+  // Without this, an empty basket quoted ฿50 of shipping against a ฿0 total —
+  // a summary that contradicts its own lines on a basket with nothing in it,
+  // and a basket a customer would rightly refuse to pay for. It also put the
+  // seeded pricing defect's symptom on the empty basket, where a player could
+  // "reproduce" a pricing finding without buying anything.
+  //
+  // The basket is checked by *lines*, not by its value. The seeded defect
+  // `quantity-zero-keeps-line` keeps a line at quantity zero, so its basket is
+  // not empty — the lines are there, they are simply worth nothing — and the
+  // shipping is still charged. That is the symptom the registry describes, and
+  // it now comes from the defect rather than from the pricing rules.
+  const shipping = lines.length === 0 ? 0 : shippingFor(goodsTotal)
   const vat = vatFor(goodsTotal)
   const total = money(goodsTotal + shipping + vat)
   return { subtotal, discount, goodsTotal, shipping, vat, total }

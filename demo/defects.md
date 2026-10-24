@@ -97,7 +97,7 @@ above stops holding, these five defects must be switched off.
 - **Difficulty:** medium
 - **Mission:** `m1-double-charge`
 - **Expected:** Setting a quantity to zero removes the line, or is rejected.
-- **Actual:** The line survives at quantity zero, and shipping is still charged for an empty basket.
+- **Actual:** The line survives at quantity zero, so the basket still carries a ฿50 shipping charge for goods that are worth nothing.
 - **Reproduction:** Add one item, set its quantity to 0, and observe the line and the total.
 
 ## checkout

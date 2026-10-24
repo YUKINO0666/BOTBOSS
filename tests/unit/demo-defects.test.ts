@@ -876,6 +876,24 @@ describe('pricing defects', () => {
     expect(summaryValue(html, 'Total')).toBe('฿449.40')
   })
 
+  it('cart-total-omits-shipping: an empty basket cannot reproduce the symptom', async () => {
+    withDefect('cart-total-omits-shipping')
+    const session = createSession()
+    const html = await session.text('/cart')
+
+    // The defect drops the shipping from the printed total. It needs a purchase
+    // to be visible at all: on an empty basket there is no shipping to drop, so
+    // the summary reads ฿0 across the board and agrees with itself.
+    //
+    // This matters because the summary's lines are what a player files a
+    // finding from. While an empty basket also showed ฿50 of shipping, "the
+    // total does not add up" was reproducible on a basket with nothing in it —
+    // and a player could file it having bought nothing, which is a finding
+    // about the store's arithmetic rather than about the defect.
+    expect(summaryValue(html, 'Shipping')).toBe('฿0')
+    expect(summaryValue(html, 'Total')).toBe('฿0')
+  })
+
   it('vat-includes-shipping: the tax line is 7% of goods plus shipping', async () => {
     withDefect('vat-includes-shipping')
     const session = createSession()
@@ -912,7 +930,7 @@ describe('cart and checkout defects', () => {
 
     expect(html).toContain('Doi Tang Kolo')
     expect(summaryValue(html, 'Subtotal')).toBe('฿0')
-    // ฿50 of shipping for an empty basket.
+    // The basket holds a line, so it is not empty and it is still shipped: ฿50.
     expect(summaryValue(html, 'Total')).toBe('฿50')
   })
 

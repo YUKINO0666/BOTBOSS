@@ -157,7 +157,7 @@ export const DEFECTS = {
     titleEn: 'A quantity of zero keeps the line in the cart',
     titleTh: 'จำนวน 0 ยังค้างอยู่ในตะกร้า',
     expected: 'Setting a quantity to zero removes the line, or is rejected.',
-    actual: 'The line survives at quantity zero, and shipping is still charged for an empty basket.',
+    actual: 'The line survives at quantity zero, so the basket still carries a ฿50 shipping charge for goods that are worth nothing.',
     missions: ['m1-double-charge'],
     repro: 'Add one item, set its quantity to 0, and observe the line and the total.',
   },

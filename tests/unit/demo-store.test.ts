@@ -158,6 +158,22 @@ describe('demo store — correct behaviour baseline', () => {
     expect(summaryValue(html, labels.total)).toBe('฿499.40')
   })
 
+  it('charges nothing at all for an empty basket', async () => {
+    const session = createSession()
+    const html = await session.text('/cart')
+
+    // Nothing to deliver, nothing to ship. The flat ฿50 used to appear on an
+    // empty basket, which made the summary contradict its own lines — ฿50 of
+    // shipping against a ฿0 total — and gave the seeded pricing defect a way
+    // to "reproduce" itself without buying anything. Both are wrong, and the
+    // second one is worse: a finding a player could file without a purchase is
+    // not a finding.
+    expect(summaryValue(html, labels.subtotal)).toBe('฿0')
+    expect(summaryValue(html, labels.shipping)).toBe('฿0')
+    expect(summaryValue(html, labels.vat)).toBe('฿0')
+    expect(summaryValue(html, labels.total)).toBe('฿0')
+  })
+
   it('brings shipping back when a discount pushes goods under the threshold', async () => {
     const session = createSession()
     await session.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
