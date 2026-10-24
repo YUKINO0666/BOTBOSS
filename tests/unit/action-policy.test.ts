@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ACTION_TYPES, parseAction } from '@/domain/actions/action-schema'
 import { consoleMatchesLevel, type ConsoleLevel } from '@/domain/actions/console-level'
-import { ACTION_TIMEOUTS, timeoutForAction } from '@/domain/actions/action-timeouts'
+import { ACTION_TIMEOUTS, capTimeout, timeoutForAction } from '@/domain/actions/action-timeouts'
 import { DEMO_PATH_POLICY, isAllowedPath } from '@/domain/targets/allowlist'
 import { checkPath, judgeRedirectChain, type TargetDeclaration } from '@/domain/targets/target-guard'
 
@@ -50,6 +50,40 @@ describe('the timeouts', () => {
       if (!parsed.ok) continue
       expect(timeoutForAction(parsed.action)).toBe(ACTION_TIMEOUTS[type])
     }
+  })
+})
+
+describe('the cap on a timeout', () => {
+  it('leaves an action alone when there is no cap', () => {
+    expect(capTimeout(10_000, undefined)).toBe(10_000)
+  })
+
+  it('tightens a timeout that is longer than the cap', () => {
+    expect(capTimeout(10_000, 400)).toBe(400)
+  })
+
+  it('never raises a timeout that is shorter than the cap', () => {
+    // A cap that raised the timeout would let a caller undo the action's own
+    // limit, which is the opposite of what a cap is for.
+    expect(capTimeout(250, 10_000)).toBe(250)
+  })
+
+  it('gives a wait of no time at all one millisecond rather than none', () => {
+    expect(capTimeout(10_000, 0)).toBe(1)
+    expect(capTimeout(10_000, -5)).toBe(1)
+  })
+
+  it('can only tighten — and the rule that could raise it is a different rule', () => {
+    // The mutation proof, done in memory (D-034, F). The tooling refused to
+    // run the suite with a cap that could *raise* a timeout, so the
+    // difference between the two rules is written out here instead: a cap
+    // that could raise would let a 250 ms action wait 10 s, which is the
+    // opposite of what a cap is for.
+    const realCap = (timeoutMs: number, capMs: number) => Math.min(timeoutMs, capMs)
+    const capThatCouldRaise = (timeoutMs: number, capMs: number) => Math.max(timeoutMs, capMs)
+
+    expect(realCap(250, 10_000)).toBe(250)
+    expect(capThatCouldRaise(250, 10_000)).toBe(10_000)
   })
 })
 

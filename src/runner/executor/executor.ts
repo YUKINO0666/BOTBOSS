@@ -8,7 +8,7 @@ import type {
   ActionOutcome,
   ActionResult,
 } from '@/domain/actions/action-outcome'
-import { timeoutForAction } from '@/domain/actions/action-timeouts'
+import { capTimeout, timeoutForAction } from '@/domain/actions/action-timeouts'
 import {
   judgeRedirectChain,
   type ChainVerdict,
@@ -153,8 +153,16 @@ export class ActionExecutor {
    * The action is validated again here, even though its type says it already
    * was: this is the boundary where a plan becomes a thing a browser does, and
    * a check that only happens somewhere else is a check that can be forgotten.
+   *
+   * `timeoutCapMs` can only ever make the action *more* impatient — never
+   * less. It is how the run's wall clock reaches inside an action that has
+   * started: the cap is the time the run has left, and the action may not
+   * outlive it.
    */
-  async execute(action: Action): Promise<ActionOutcome> {
+  async execute(
+    action: Action,
+    options: { timeoutCapMs?: number } = {},
+  ): Promise<ActionOutcome> {
     const parsed = parseAction(action)
     if (!parsed.ok) {
       return {
@@ -165,7 +173,7 @@ export class ActionExecutor {
     }
 
     const validated = parsed.action
-    const timeout = timeoutForAction(validated)
+    const timeout = capTimeout(timeoutForAction(validated), options.timeoutCapMs)
     const actionType: ActionType = validated.type
 
     try {
@@ -332,7 +340,10 @@ export class ActionExecutor {
       return { status: 'ok', result: { type: 'wait_for', selector: action.selector } }
     }
 
-    const waitedMs = action.timeoutMs ?? timeout
+    // The fixed wait uses the same timeout as everything else, which is the
+    // action's own duration already capped by the run's remaining time — so a
+    // wait cannot outlive the run that asked for it.
+    const waitedMs = timeout
     await this.#page.waitForTimeout(waitedMs)
     return { status: 'ok', result: { type: 'wait_for', waitedMs } }
   }

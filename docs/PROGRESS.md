@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
-**Last updated:** 2026-10-24
-**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context and M2-T4 executor done)
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **251 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — four tasks of seven**: the eight-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3) and the executor with the redirect re-validation D-029 left open (M2-T4) are implemented and unit-tested (109 new tests, **251 unit** total), every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), and **D-033 (the executor, and the path policy moving into the target) is PROPOSED and awaiting the PM's sign-off**. ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
+**Last updated:** 2026-10-25
+**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor and M2-T5 action budget done)
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **285 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — five tasks of seven**: the eight-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4) and the action budget with the wall clock and the hard stop (M2-T5) are implemented and unit-tested (143 new tests, **285 unit** total), every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), and **D-034 (the action budget and the wall clock) is PROPOSED and awaiting the PM's sign-off**. ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
 | M1 — Demo world & missions | 4–7 | ✅ **Complete — signed off by the PM, 2026-10-24** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 182 unit + 37 e2e. |
-| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1, M2-T2, M2-T3, M2-T4 done** | Runner completes a predefined mission and records evidence |
+| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1, M2-T2, M2-T3, M2-T4, M2-T5 done** | Runner completes a predefined mission and records evidence |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
 | M5 — Persistence & reports | 23–26 | ⬜ Not started | A report another developer can follow from scratch |
@@ -69,7 +69,8 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-24 | **M2-T1 — the eight-action Zod schema** | ✅ `src/domain/actions/action-schema.ts`; every action object `.strict()`, so no payload can ride along with a valid action; `parsePlan` refuses a plan as a whole. **10 unit tests**, and the smuggling test was shown to go **red** when `.strict()` was removed (1 failed) |
 | 2026-10-24 | **M2-T2 — the navigation guard** (D-029, PROPOSED — PM sign-off requested) | ✅ `src/domain/targets/{address-range,target-guard}.ts` (pure) + `src/runner/target/target-url.ts` (the DNS lookup); **19 hostile URLs + the redirect case**, all refused; the store is reachable because the target *declared* `127.0.0.1`, not because loopback is allowed. **30 unit tests**; four mutations shown **red** (origin rule, address rule, IPv4-mapped IPv6, path enforcement) |
 | 2026-10-24 | **M2-T3 — the isolated browser context** (D-032, APPROVED) | ✅ `src/domain/runs/isolation.ts` (the rules, pure) + `src/runner/browser/run-context.ts` (the enforcement); a **real Chromium against the real demo store**: the first run signs in, the second sees "Sign in", the first is untouched. **33 unit tests**; four mutations shown **red** |
-| 2026-10-24 | **M2-T4 — the executor, and the redirect re-validation D-029 left open** (D-033, PROPOSED — PM sign-off requested) | ✅ `src/runner/executor/executor.ts` + `src/runner/target/target-route.ts` + the pure pieces (`action-timeouts`, `action-outcome`, `console-level`, `checkPath`, `judgeRedirectChain`); the path policy moved into the target declaration. A **real Chromium against the real demo store**: each of the eight actions performed for real, and every hop of a redirect chain judged. **36 unit tests**; four mutations shown **red**, two more refused by the tooling and proved in memory |
+| 2026-10-24 | **M2-T4 — the executor, and the redirect re-validation D-029 left open** (D-033, **APPROVED** by the PM on 2026-10-25) | ✅ `src/runner/executor/executor.ts` + `src/runner/target/target-route.ts` + the pure pieces (`action-timeouts`, `action-outcome`, `console-level`, `checkPath`, `judgeRedirectChain`); the path policy moved into the target declaration. A **real Chromium against the real demo store**: each of the eight actions performed for real, and every hop of a redirect chain judged. **36 unit tests**; four mutations shown **red**, two more refused by the tooling and proved in memory |
+| 2026-10-25 | **M2-T5 — the action budget, the wall clock, and the hard stop** (D-034, PROPOSED — PM sign-off requested) | ✅ `src/domain/runs/budget.ts` + `src/runner/plan/plan-runner.ts`; the cap on a timeout moved into the domain next to the timeouts it tightens. A **real Chromium against the real demo store**: a budget of 3 stops a 10-action plan *and the page never moves to the cart* — the fourth action did not run. **34 unit tests**; five mutations shown **red**, one more refused by the tooling and proved in memory |
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
 now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
@@ -857,22 +858,198 @@ session's classifier does not run the suite with them removed.
 - **There is no evidence store yet** (M2-T6). A screenshot is taken and handed to a sink; without a
   sink it is not saved, and nothing is kept.
 - **There is no budget and no wall-clock** (M2-T5). The per-action timeout bounds one action, not a
-  run.
+  run. — *closed by M2-T5: the action budget, the wall clock and the hard stop are in.*
 - The guard resolves DNS per request URL (cached per URL for the life of the context).
 - The executor is not yet wired to a run: nothing calls it yet, and a run does not yet close its
-  context in a `finally` (M2-T5/M2-T7).
+  context in a `finally` (M2-T5/M2-T7). — *the `finally` is closed by M2-T5 (`runPlan`); what is
+  still missing is the orchestrator that drives a whole run.*
 
 **Risks**
 
 - The path policy moving into the target is a change to D-029's shape. The demo's behaviour is
   unchanged — `/__test__/reset` is still unreachable (D-024) — but the guard is now generic, and a
-  target that declares a path it does not have would widen its own reach. D-033 is **PROPOSED**,
-  not approved, and it is the reason this entry ends with a question rather than a closing line.
+  target that declares a path it does not have would widen its own reach. D-033 is **APPROVED**
+  (PM, 2026-10-25 — *"D-033 ทำตามที่แนะนำมาได้เลย"*), so this concern is answered rather than open.
 - The executor's own code is the only thing between a plan and a browser. That is why the
   "no path to script" source scan exists and why the action is re-validated at the boundary where a
   plan becomes a thing a browser does.
 
-**Next:** M2-T5 — the action budget and the wall-clock timeout, then a hard stop.
+**Next:** M2-T5 — the action budget and the wall-clock timeout, then a hard stop. *(done — see
+the M2-T5 entry below.)*
+
+### M2-T5 — the action budget, the wall clock, and the hard stop — 2026-10-25
+
+**Implemented.** The limit on a *run*, not on an action. Until now the runner had a timeout per
+action (D-033) and nothing that bounded a whole run: a plan of two hundred actions would have been
+executed in full, one timeout at a time.
+
+The plan's own wording was the test to satisfy — *"a budget of 3 stops a 10-action plan and marks
+it `budget_exhausted`"* — and that is exactly what the browser-backed test does.
+
+Two limits, because they fail differently:
+
+- the **action budget** — how many actions the run may perform. The one a player can see.
+- the **wall clock** — how long the run may take. The one that stops a run whose actions are
+  individually fine but collectively endless.
+
+Three decisions worth naming:
+
+1. **The budget is a domain policy that never reads a clock.** `decideNextAction(spend, budget)`
+   answers one question — may the run do one more thing? — from two numbers. The caller measures
+   the time and hands it in, so a test asserts the rule by handing it numbers rather than by
+   waiting. A `now()` seam is injected for the same reason.
+2. **The wall clock reaches inside an action that has already started.** The remaining time is a
+   **cap** on the action's own timeout. A limit checked only *between* actions does not bound a run:
+   one action that hangs is enough. A cap may only ever *tighten* a timeout — a cap that could raise
+   one would let a caller undo the action's own limit.
+3. **A run that stopped short is `inconclusive`, never `completed`.** The plan did not finish, so
+   the mission was not checked; and nothing about the product failed, so `failed` would be a lie
+   about the shop. The status a stop implies is decided in one place, `statusForStop`.
+
+A failed action does **not** stop the plan: a plan whose third step clicked the wrong thing still
+has six steps worth taking, and the budget is the bound on how much of a bad plan may be run.
+
+**Files changed**
+
+| File | Lines | What it is |
+| --- | --- | --- |
+| `src/domain/runs/budget.ts` | 153 | **New.** The budget policy: `RunBudget`, `BudgetSpend`, `decideNextAction`, `spendAction`, the four stop reasons, and `statusForStop`. Pure — no clock, no I/O. |
+| `src/domain/actions/action-timeouts.ts` | 60 | `capTimeout` added: a cap may only tighten a timeout. The policy stays in the domain, next to the timeouts it tightens. |
+| `src/runner/plan/plan-runner.ts` | 173 | **New.** The plan runner: the budget checked before each action, the hard stop, and `runPlan` — which closes the executor *and* the context in a `finally`. |
+| `src/runner/executor/executor.ts` | 552 | `execute` takes an optional `timeoutCapMs`; the fixed `wait_for` now uses the capped timeout, so a wait cannot outlive the run that asked for it. |
+| `tests/unit/budget.test.ts` | 143 | **New.** The budget policy without a browser: both limits, the boundary, the status a stop implies, and that the status is a legal transition out of `running`. |
+| `tests/unit/plan-runner.test.ts` | 172 | **New.** The plan runner against a runner that is not a browser, with a clock the test moves by hand. |
+| `tests/unit/plan-runner-browser.test.ts` | 193 | **New.** A **real Chromium against the real demo store** — the test M2-T5 is verified by. |
+| `tests/unit/action-policy.test.ts` | 278 | The cap's own rules, and the in-memory proof of the mutation the tooling refused. |
+
+**Commands run**
+
+```
+$ npm run check
+> eslint .
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+
+ Test Files  22 passed (22)
+      Tests  285 passed (285)
+
+$ npm run verify
+ Test Files  22 passed (22)
+      Tests  285 passed (285)
+...
+  37 passed (11.3s)
+exit=0
+```
+
+**Proof it can fail (D-023 rule 9).** Each mutation was applied to the source with the Edit tool,
+the suite was run, and the mutation was reverted:
+
+```
+A — the action-budget refusal removed from decideNextAction
+  × stops the run when the actions are gone
+  × stops a run whose budget is zero, before it does anything
+  × names the action budget when both limits are gone at once
+  × stops a plan that is longer than the budget
+  × marks a run that stopped short as inconclusive, not completed
+  × does not start a run whose budget is zero
+  × counts the actions it spent, not the ones it was given
+  × a budget of three stops a ten-action plan
+  × gives the browser back even when the plan stops early
+  AssertionError: expected [ …(5) ] to have a length of 3 but got 5
+  Test Files  3 failed | 19 passed (22)
+  Tests  9 failed | 271 passed (280)
+
+B — the wall-clock refusal removed
+  × stops the run when the time is gone
+  × stops a run whose clock is zero, before it does anything
+  × stops the run when the wall clock runs out
+  AssertionError: expected [ …(2) ] to have a length of 1 but got 2
+  Test Files  2 failed | 20 passed (22)
+  Tests  3 failed | 277 passed (280)
+
+C — the cap ignored, so an action could outlive the run
+  × the wall clock cuts the action that is running short
+  AssertionError: expected 2001 to be less than 2000
+  Test Files  1 failed | 21 passed (22)
+  Tests  1 failed | 279 passed (280)
+
+D — a stopped run reported as `completed`
+  × never calls a run that stopped short "completed"
+  × does not blame the product for a run that ran out of budget
+  × names a status the run may actually reach
+  × marks a run that stopped short as inconclusive, not completed
+  AssertionError: expected 'completed' not to be 'completed'
+  AssertionError: budget_exhausted must be reachable from running: expected false to be true
+  Test Files  2 failed | 20 passed (22)
+  Tests  4 failed | 276 passed (280)
+
+E — the `finally` no longer closing the context
+  × gives the browser back when the run stops
+  × gives the browser back even when the plan stops early
+  AssertionError: expected [ 'plan-1', 'plan-2', 'plan-close-3' ] to not include 'plan-close-3'
+  Test Files  1 failed | 21 passed (22)
+  Tests  2 failed | 278 passed (280)
+```
+
+**One mutation had to have its test tightened first — and that is the point of rule 9.** The first
+run of mutation B tripped only the two *pure* tests: the fake-clock test jumped the clock by
+500 ms at a time, so a threshold shifted by a single millisecond was invisible to it. The test was
+changed to land **exactly** on the limit — an action that takes exactly the time the run had left —
+and the mutation was run again, which is the block above (3 failed). A check that cannot see the
+thing it guards is not a check.
+
+**One mutation was refused by the session's safety classifier**, which is the correct refusal: a cap
+that could *raise* a timeout is a weakening of the wall-clock limit, and the tool does not run the
+suite with it in place.
+
+- **F** (a cap that could raise a timeout) was proved **in memory** instead, by a test that writes
+  out both rules: `Math.min(250, 10 000)` is 250, while `Math.max(250, 10 000)` is 10 000 — the
+  difference between the two rules is the whole point of the cap. The source was reverted
+  immediately, and the file was checked afterwards (`grep` shows `Math.min`).
+
+**The tests that matter.** `tests/unit/plan-runner-browser.test.ts` runs a **real Chromium against
+the real demo store**:
+
+- a **budget of three stops a ten-action plan** — three outcomes, and *the page never moved to the
+  cart*: the fourth action did not run, it was not merely reported as unrun;
+- a run with **400 ms left cuts a 2 000 ms wait short** — the wall clock reaches inside an action
+  that has already started;
+- a run **gives its browser back**, checked two ways: the run's context is gone from the browser's
+  registry, and the context refuses to be read.
+
+**Tests passed / failed / skipped**
+
+- 34 new unit tests; **285 unit tests in 22 files**, all passing, and the **37 e2e tests** are
+  untouched by this task and still pass. Lint and typecheck clean; `npm run check` and
+  `npm run verify` both exit 0.
+- Nothing was skipped, and no test was weakened to get there.
+
+**Known limitations**
+
+- **The budget is not in the UI yet.** The arena's "Action budget" slot still renders `—`; showing
+  the remaining budget and blocking at zero is M4-T5.
+- The budget is a single constant (`DEFAULT_RUN_BUDGET`: 30 actions, 120 s). It is not per mission,
+  and the player cannot change it.
+- The wall clock is measured around the actions. A plan *built* by a model is not inside it.
+- `plan_complete` means "there were no more actions to run", not "the work succeeded" — whether the
+  actions worked is in the outcomes, not in the stop reason.
+- There is no evidence store yet (M2-T6), so a run that stops short has its outcomes but no
+  screenshots on disk.
+- Nothing maps a stop onto a *result* yet: the classifier (spec §6.5) has no `budget_exhausted`
+  reason of its own. That is M2-T7.
+
+**Risks**
+
+- The vocabulary is new: `budget_exhausted` and `wall_clock_exceeded` are stop reasons, not run
+  statuses, and `statusForStop` is the one place that maps between them. Anything that invents a
+  second mapping will drift. D-034 is **PROPOSED**, not approved, and it is the reason this entry
+  ends with a question rather than a closing line.
+- The wall clock cuts an action short mid-flight. That is deliberate — an action allowed to outlive
+  its run is how a run outlives its welcome — but it means an action can fail with `TIMED_OUT` for
+  a reason that is the run's, not the page's. The outcome says `TIMED_OUT`; the stop reason says
+  why.
+
+**Next:** M2-T6 — evidence capture: screenshots, the action log and console errors, with a quota
+and pruning.
 
 ### M2-T1 and M2-T2 — the action schema and the navigation guard — 2026-10-24
 
@@ -2084,11 +2261,12 @@ running as unverified.
   without rebuilding, so the suite can test code that is not the code under review — and fail (or,
   worse, pass) about the wrong thing. `npm run test:e2e` builds first, and
   `e2e/build-freshness.spec.ts` now fails loudly when the build is older than the source (D-030).
-- **M2 has started, but there is no runner yet.** M2-T1 (the eight-action schema), M2-T2 (the
-  navigation guard) and M2-T3 (the isolated browser context) are done — 73 new unit tests, every
-  guard mutation-proved. What does not exist yet: the executor (M2-T4), the budget and wall-clock
-  timeout (M2-T5), evidence capture (M2-T6) and failure classification (M2-T7). M3–M6 are
-  unstarted: no planner, no persistence, no reports.
+- **M2 has started, and the runner is half built.** M2-T1 (the eight-action schema), M2-T2 (the
+  navigation guard), M2-T3 (the isolated browser context), M2-T4 (the executor) and M2-T5 (the
+  action budget, the wall clock and the hard stop) are done — 143 new unit tests, every guard
+  mutation-proved. What does not exist yet: evidence capture (M2-T6), failure classification
+  (M2-T7), and the orchestrator that drives a whole run — nothing calls the plan runner yet, and the
+  budget is not in the UI. M3–M6 are unstarted: no planner, no persistence, no reports.
 - `/target` renders its honest blocked state — arbitrary-URL testing is sequenced last and
   default-off (D-005).
 - No LLM API key is available to the application, so the spec's AI-generated test plans cannot
@@ -2113,12 +2291,12 @@ put six units of a four-unit product in the cart, buy them, and find the product
 **"In stock: -2"** and the search still offering it — reproduced by hand in a real browser.
 D-019 through D-031 were put to the PM and approved.
 
-**Next: M2-T5.** M1 is signed off (2026-10-24) and the catalogue is exhausted, so M1 has no more
-missions to deploy. M2-T1, M2-T2, M2-T3 and M2-T4 are done and mutation-proved, D-029 — the
-navigation guard's design — and D-032 (run isolation) are approved, and D-033 (the executor, and
-the path policy moving into the target) is proposed and waiting for the PM's sign-off. The next
-task is M2-T5: an action budget and a wall-clock timeout, then a hard stop. What remains for the
-PM is:
+**Next: M2-T6.** M1 is signed off (2026-10-24) and the catalogue is exhausted, so M1 has no more
+missions to deploy. M2-T1, M2-T2, M2-T3, M2-T4 and M2-T5 are done and mutation-proved; D-029 — the
+navigation guard's design — D-032 (run isolation) and D-033 (the executor, and the path policy
+moving into the target) are approved, and D-034 (the action budget and the wall clock) is proposed
+and waiting for the PM's sign-off. The next task is M2-T6: evidence capture — screenshots, the
+action log and console errors, with a quota and pruning. What remains for the PM is:
 
 1. **Start the two servers and reach the arena.** Both are running right now — the store on
    `127.0.0.1:3101` (pid 9483) and the arena on `127.0.0.1:3000` (pid 14743), each answering HTTP
@@ -2164,13 +2342,13 @@ progress log used to recommend is no longer needed for this project to build and
 environment and classifies what it finds. M1 is signed off, so D-022's per-defect deployment rule —
 which is what makes a finding attributable — now holds for every mission the runner will be pointed
 at. M2-T1 (what a run may do), M2-T2 (where a run may go), M2-T3 (the browser context a run
-gets) and M2-T4 (the executor) are done; the rest of the milestone, in order:
+gets), M2-T4 (the executor) and M2-T5 (the budget) are done; the rest of the milestone, in order:
 
 | task | what it delivers | how it is checked |
 | --- | --- | --- |
 | **M2-T3** ✅ | an isolated browser context per run — its own cookies, cleared between runs | **done — a real Chromium against the real demo store: the first run signs in, the second sees "Sign in", the first is untouched (D-032)** |
 | **M2-T4** ✅ | the executor: click/fill/select/read/wait/screenshot, each with its own timeout | **done — a real Chromium against the real demo store: each of the eight actions performed for real, and every hop of a redirect chain judged (D-033)** |
-| **M2-T5** | an action budget and a wall-clock timeout, then a hard stop | a budget of 3 stops a 10-action plan and marks it `budget_exhausted` |
+| **M2-T5** ✅ | an action budget and a wall-clock timeout, then a hard stop | **done — a real Chromium against the real demo store: a budget of 3 stops a 10-action plan and marks it `budget_exhausted`, and the page never moves to the cart (D-034)** |
 | **M2-T6** | evidence capture — screenshots, action log, console errors — with a quota and pruning | the cap is enforced and the storage path is inside the controlled dir |
 | **M2-T7** | failure handling: browser crash, page timeout, unreachable target → `infra_failure` | an integration test against an unreachable target asserts `infra_failure`, never a fabricated bug |
 

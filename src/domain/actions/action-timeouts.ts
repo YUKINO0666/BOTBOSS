@@ -40,3 +40,21 @@ export function timeoutForAction(action: Action): number {
   }
   return ACTION_TIMEOUTS[action.type]
 }
+
+/**
+ * Apply a cap to an action's own timeout.
+ *
+ * The cap can only ever *tighten* the timeout. A cap that raised it would let
+ * a caller undo the action's own limit, which is the opposite of what a cap
+ * is for — the cap exists so that the run's remaining time reaches inside an
+ * action that has already started (D-034).
+ *
+ * A cap of zero or less means "no time at all". One millisecond is used rather
+ * than zero, because Playwright reports a timeout for a real wait and rejects
+ * a nonsense argument for no wait at all.
+ */
+export function capTimeout(timeoutMs: number, capMs: number | undefined): number {
+  if (capMs === undefined) return timeoutMs
+  if (capMs <= 0) return 1
+  return Math.min(timeoutMs, capMs)
+}

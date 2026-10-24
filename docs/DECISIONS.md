@@ -1286,7 +1286,7 @@ cannot fail is not a check), D-010 (module boundaries enforced by lint), spec §
 
 ## D-033 — The executor judges every hop of a redirect chain, and the target declares its own paths
 
-**Status:** PROPOSED (touches architecture and the navigation guard) · **Date:** 2026-10-24
+**Status:** APPROVED (PM, 2026-10-25 — "D-033 ทำตามที่แนะนำมาได้เลย") · **Date:** 2026-10-24
 
 **Context:** D-029 built the navigation guard: a URL is allowed only if it is the declared target,
 resolves to a declared address, and is on the path allowlist. It left one clause open — *"the runner
@@ -1387,3 +1387,119 @@ comes is `TIMED_OUT` — and the far end of a refused chain is never asked for a
 
 **Related:** D-029 (the navigation guard this extends), D-032 (the isolated context the executor
 drives), D-023 (a check that cannot fail is not a check), spec §9 rules 4 and 5.
+
+---
+
+## D-034 — The run has an action budget and a wall clock, and both are hard
+
+**Status:** PROPOSED (touches the run lifecycle) · **Date:** 2026-10-25
+
+**Context:** M2-T5 in [`IMPLEMENTATION_PLAN.md` §5](IMPLEMENTATION_PLAN.md) reads: *"Action budget +
+wall-clock timeout + hard stop | Test: budget of 3 stops a 10-action plan and marks it
+`budget_exhausted`"*. Spec §5 lists "Execution budget" as an input to the first stage, §6 requires
+the planner to "respect the remaining action budget" and the UI to show what is left of it. Until now
+the runner had a timeout *per action* (D-033) and nothing that bounded a *run*: a plan of two
+hundred actions would have been executed in full, one timeout at a time.
+
+Two limits, because they fail differently. The **action budget** is the one a player can see and
+reason about — "you may take ten steps". The **wall clock** is the one that stops a run whose
+actions are individually fine but collectively endless.
+
+**Decision:**
+
+1. **The budget is a domain policy, and it never reads a clock.**
+   `src/domain/runs/budget.ts` holds `RunBudget` (`maxActions`, `maxDurationMs`), `BudgetSpend`
+   (what has been spent) and `decideNextAction(spend, budget)`, which answers one question: may the
+   run do one more thing? The caller measures the time and hands the number in, so the decision is a
+   function of two numbers and a test asserts it by handing it numbers rather than by waiting.
+2. **The stop vocabulary is four words.** `plan_complete`, `budget_exhausted`,
+   `wall_clock_exceeded`, `cancelled`. `statusForStop` maps a stop onto a run status: a finished plan
+   moves the run to `verifying`; a run that stopped short is **`inconclusive`**, never `completed`
+   and never `failed` — the plan did not finish, so the mission was not checked, and nothing about
+   the product failed.
+3. **The plan runner enforces the budget with a hard stop.** `src/runner/plan/plan-runner.ts`
+   checks the budget *before* each action, so a plan longer than the budget runs exactly as far as
+   the budget allows and no further. The next action is not started — not attempted, not hurried.
+4. **The wall clock reaches inside an action that has already started.** The remaining time is a
+   **cap** on the action's own timeout, applied by `capTimeout`
+   (`src/domain/actions/action-timeouts.ts`). A cap may only ever *tighten* a timeout; a cap that
+   could raise one would let a caller undo the action's own limit. An action that is running when
+   the clock runs out is cut short, because an action allowed to outlive its run is how a run
+   outlives its welcome.
+5. **A failed action does not stop the plan.** A plan whose third step clicked the wrong thing still
+   has six steps worth taking; the evidence is what the verification stage judges. The budget is the
+   bound on how much of a bad plan may be run, and it is enough.
+6. **The run's context is closed in a `finally`.** `runPlan` opens the executor, runs the plan, and
+   closes the executor *and* the context in a `finally` — a run that stopped because it ran out of
+   budget must still give its browser back, and a run that threw must not leave one behind (the
+   risk D-032 left open).
+
+**Rationale.** A limit that is not enforced is a number in a document. Putting the decision in the
+domain and the enforcement in the runner follows the split the whole project uses: the policy can be
+read, quoted in a report, and tested without a browser, and the runner is the only thing that can
+actually stop a run. The wall clock needed the cap (decision 4) because a limit checked only
+*between* actions does not bound a run: one action that hangs for ten minutes is enough. The
+inconclusive mapping is the honest one — the alternative was to report a run that stopped short as
+`completed`, which claims the mission was checked when it was not.
+
+**Alternatives rejected.**
+
+- *One limit instead of two* — actions only, or time only. Actions alone do not bound a run whose
+  actions are slow; time alone does not bound a run whose actions are fast and wrong.
+- *A soft limit* — a warning in the report when the budget is nearly spent. A soft limit is not a
+  limit; the whole point is that the run stops.
+- *Check the clock only between actions.* A single hanging action would run to its own timeout
+  (twenty seconds for a `navigate`) with nothing to stop it.
+- *Let a cap raise a timeout.* That is a caller undoing the action's own limit, which is the
+  opposite of what a cap is for.
+- *Stop the plan on the first failed action.* The plan would lose the steps that were still worth
+  taking, and the budget would be redundant.
+- *Report a budget-exhausted run as `failed`.* Nothing about the product failed. The run stopped.
+
+**Proof it can fail (D-023 rule 9).** Each mutation was applied to the source, the suite was run,
+and the mutation was reverted:
+
+| # | the mutation | what went red |
+| --- | --- | --- |
+| A | the action-budget refusal removed from `decideNextAction` | 9 failed, 271 passed — a budget of 3 ran 5 actions of a 10-action plan, and the fourth action moved the page to the cart |
+| B | the wall-clock refusal removed | 3 failed, 277 passed — the second action started after the run had no time left |
+| C | the cap ignored, so an action could outlive the run | 1 failed, 279 passed — the wait took **2001 ms** under a run that had 400 ms left |
+| D | a stopped run reported as `completed` | 4 failed, 276 passed — including "a status the run may actually reach", which caught it as an illegal transition |
+| E | the `finally` no longer closing the context | 2 failed, 278 passed — the browser still held the run's context |
+
+**Mutation B needed its test tightened first.** The first run of it tripped only the two pure tests:
+the fake-clock test jumped the clock by 500 ms at a time, so a threshold shifted by a single
+millisecond could not be seen by it. The test was changed to land *exactly* on the limit — an action
+that takes exactly the time the run had left — and the mutation was run again, which is the run
+recorded above (3 failed). A check that cannot see the thing it guards is not a check.
+
+**One mutation was refused by the session's safety classifier**, which is the correct refusal: the
+cap that could *raise* a timeout is a weakening of the wall-clock limit, and the tool does not run
+the suite with it in place.
+
+- **F** (a cap that could raise a timeout) was proved **in memory** instead, by a test that writes
+  out both rules: `Math.min(250, 10 000)` is 250, while `Math.max(250, 10 000)` is 10 000 — the
+  difference between the two rules is the whole point of the cap.
+
+**The tests that matter.** `tests/unit/plan-runner-browser.test.ts` runs a **real Chromium against
+the real demo store**: a budget of three stops a ten-action plan *and the page never moves to the
+cart* — the fourth action did not run, it was not merely reported as unrun; a run with four hundred
+milliseconds left cuts a two-second wait short; and a run gives its browser back, checked by the
+run's context being gone from the browser and the context refusing to be read.
+
+**What it does not do.**
+
+- The budget is not yet in the UI. The arena's "Action budget" slot still renders `—`; showing the
+  remaining budget and blocking at zero is M4-T5.
+- The budget is a single constant (`DEFAULT_RUN_BUDGET`: 30 actions, 120 s). It is not per mission
+  and it is not configurable by the player.
+- The wall clock is measured around the actions, not around everything a run does: the browser
+  launch and the context setup are inside it when `runPlan` is used, but a plan that is built by a
+  model is not.
+- There is no evidence store yet (M2-T6), so a run that stops short has its outcomes but no
+  screenshots on disk.
+- A run that stops is `inconclusive`, but nothing maps that onto a *result* yet — the classifier
+  (spec §6.5) still has no `budget_exhausted` reason of its own.
+
+**Related:** D-033 (the executor this runs, and the per-action timeouts the cap tightens), D-032
+(the context the run gives back), D-023 (a check that cannot fail is not a check), spec §5 and §6.

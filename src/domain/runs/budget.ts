@@ -1,0 +1,153 @@
+import type { RunStatus } from './run-status'
+
+/**
+ * The limits a run works inside.
+ *
+ * Spec §5 lists "Execution budget" as an input to the first stage, and §6
+ * requires the planner to "respect the remaining action budget" and the UI to
+ * show what is left of it. This module is where that budget lives.
+ *
+ * Two limits, because they fail differently:
+ *
+ * 1. **The action budget** — how many actions the run may perform. It is the
+ *    limit a player can see and reason about: "you may take ten steps".
+ * 2. **The wall clock** — how long the run may take. It is the limit that
+ *    stops a run whose actions are individually fine but collectively endless.
+ *
+ * Both are *hard*. When either is gone the run stops; it does not "carry on
+ * a bit". A soft limit is not a limit.
+ *
+ * Pure: it never reads a clock. The caller measures the time and hands the
+ * number in, so a decision can be tested by handing it a number rather than
+ * by waiting for one.
+ */
+
+/** The limits a run works inside. */
+export type RunBudget = {
+  /** The most actions the run may perform. */
+  maxActions: number
+  /** The most wall-clock time the run may take, in milliseconds. */
+  maxDurationMs: number
+}
+
+/**
+ * The budget a mission gets when nothing else is said.
+ *
+ * Thirty actions and two minutes: enough for a short mission to be walked
+ * properly, small enough that a plan that loops cannot hold the arena open.
+ */
+export const DEFAULT_RUN_BUDGET: RunBudget = {
+  maxActions: 30,
+  maxDurationMs: 120_000,
+}
+
+/**
+ * Why a run stopped.
+ *
+ * `plan_complete` is the only one of the four that means the plan finished.
+ * The other three are ways a run ends without its plan being finished, and
+ * each of them says so in words a report can quote.
+ */
+export const STOP_REASONS = [
+  'plan_complete',
+  'budget_exhausted',
+  'wall_clock_exceeded',
+  'cancelled',
+] as const
+
+export type StopReason = (typeof STOP_REASONS)[number]
+
+/** What a run has spent so far. */
+export type BudgetSpend = {
+  /** How many actions have been performed. */
+  actionsUsed: number
+  /** How long the run has been going, in milliseconds. */
+  elapsedMs: number
+}
+
+/**
+ * May the run do one more thing?
+ *
+ * The decision carries what is left, because the caller needs it: the
+ * remaining time is the cap on the next action's timeout, and the remaining
+ * actions are what the UI shows.
+ */
+export type BudgetDecision =
+  | {
+      allowed: true
+      /** How many actions are still available. */
+      remainingActions: number
+      /** How much time is left, in milliseconds. */
+      remainingMs: number
+    }
+  | {
+      allowed: false
+      /** Which limit stopped the run. */
+      reason: 'budget_exhausted' | 'wall_clock_exceeded'
+      /** The reason in words a report can quote. */
+      detail: string
+    }
+
+/**
+ * Decide whether the run may perform one more action.
+ *
+ * The action budget is checked first, and the wall clock second. When both
+ * are gone the *action budget* is reported, because it is the deliberate
+ * limit — the wall clock running out at the same moment is a coincidence, and
+ * a report that named the coincidence would name neither of them clearly.
+ */
+export function decideNextAction(spend: BudgetSpend, budget: RunBudget): BudgetDecision {
+  const remainingActions = budget.maxActions - spend.actionsUsed
+  const remainingMs = budget.maxDurationMs - spend.elapsedMs
+
+  if (remainingActions <= 0) {
+    return {
+      allowed: false,
+      reason: 'budget_exhausted',
+      detail: `the run used all ${budget.maxActions} of its actions`,
+    }
+  }
+
+  if (remainingMs <= 0) {
+    return {
+      allowed: false,
+      reason: 'wall_clock_exceeded',
+      detail: `the run used all ${budget.maxDurationMs} ms of its time`,
+    }
+  }
+
+  return { allowed: true, remainingActions, remainingMs }
+}
+
+/**
+ * Record that one more action was performed.
+ *
+ * Only the count changes; the elapsed time is the caller's to measure.
+ */
+export function spendAction(spend: BudgetSpend): BudgetSpend {
+  return { actionsUsed: spend.actionsUsed + 1, elapsedMs: spend.elapsedMs }
+}
+
+/**
+ * The run status a stop implies.
+ *
+ * A run that ran out of budget did **not** finish its plan, so it must not be
+ * reported as `completed` — that would claim the mission was checked when it
+ * was not. It is not `failed` either: nothing about the product failed, the
+ * run simply stopped early. `inconclusive` is the honest word, and it is the
+ * one the classifier already uses for "we do not know".
+ *
+ * A finished plan moves the run on to verification, which is the next stage
+ * of the lifecycle in spec §6.
+ */
+export function statusForStop(reason: StopReason): RunStatus {
+  switch (reason) {
+    case 'plan_complete':
+      return 'verifying'
+    case 'budget_exhausted':
+    case 'wall_clock_exceeded':
+      return 'inconclusive'
+    case 'cancelled':
+      return 'cancelled'
+  }
+}
