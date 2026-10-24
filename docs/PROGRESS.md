@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
 **Last updated:** 2026-10-24
-**Current milestone:** M1 — 🟡 gate met for **all five** missions, pending PM sign-off
-**Overall status:** 🟡 M0 closed; M1's gate — manual reproduction of a known defect — is now demonstrated for **every mission in the catalogue** (`m1-price-check`, `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons`, `m1-invisible-inventory`). The player can reset the demo store from the arena (D-024), and the arena binds `127.0.0.1` like the store (D-025). ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). ✅ `npm run verify` is green: **134 unit + 36 e2e**. 🟠 B3 token rotation still outstanding. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
+**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema and M2-T2 navigation guard done)
+**Overall status:** 🟡 M0 closed; M1's gate — manual reproduction of a known defect — is now demonstrated for **every mission in the catalogue** (`m1-price-check`, `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons`, `m1-invisible-inventory`). The player can reset the demo store from the arena (D-024), and the arena binds `127.0.0.1` like the store (D-025). ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). ✅ `npm run verify` is green: **174 unit + 36 e2e**. 🟠 **M2 has started**: the eight-action Zod schema (M2-T1) and the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2) — are implemented and unit-tested (40 new tests, **174 unit** total), and every one of those guards was shown to fail when the thing it guards was broken (D-029). 🟠 B3 token rotation still outstanding. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -11,8 +11,8 @@
 | Milestone | Days | Status | Gate |
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
-| M1 — Demo world & missions | 4–7 | 🟡 **Gate met for all five missions, pending PM sign-off** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 134 unit + 36 e2e. |
-| M2 — Browser runner | 8–12 | ⬜ Not started | Runner completes a predefined mission and records evidence |
+| M1 — Demo world & missions | 4–7 | 🟡 **Gate met for all five missions, pending PM sign-off** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 174 unit + 36 e2e. |
+| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1, M2-T2 done** | Runner completes a predefined mission and records evidence |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
 | M5 — Persistence & reports | 23–26 | ⬜ Not started | A report another developer can follow from scratch |
@@ -66,6 +66,8 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-24 | **The objective was rewritten for the fifth mission** | ✅ The old one ("buy the shop out of one product, then look for it again") pointed at the stale search but not at the oversell, so half the mission was unreachable from its own instructions. It now asks for a search, for more than the shop says it has, for the purchase, and for the second search |
 | 2026-10-24 | **The false-negative guard was re-armed** (D-026) | ✅ With all five missions deployed, the catalogue holds no undeployed mission and the e2e that proved the "finding nothing is not a result" notice could not be run. The notice's wording moved to the domain layer, a unit guard pins the guarantee (shown red with the sentence removed), and the e2e now checks every mission's treatment against the catalogue |
 | 2026-10-24 | **M1 gate re-run for the whole catalogue** | ✅ `npm run check` → lint clean, typecheck clean, **132 unit tests passed (10 files)**; `npm run build` ✓; `PLAYWRIGHT_PORT=3021 npx playwright test` → **36 passed (11.4 s)** |
+| 2026-10-24 | **M2-T1 — the eight-action Zod schema** | ✅ `src/domain/actions/action-schema.ts`; every action object `.strict()`, so no payload can ride along with a valid action; `parsePlan` refuses a plan as a whole. **10 unit tests**, and the smuggling test was shown to go **red** when `.strict()` was removed (1 failed) |
+| 2026-10-24 | **M2-T2 — the navigation guard** (D-029, PROPOSED — PM sign-off requested) | ✅ `src/domain/targets/{address-range,target-guard}.ts` (pure) + `src/runner/target/target-url.ts` (the DNS lookup); **19 hostile URLs + the redirect case**, all refused; the store is reachable because the target *declared* `127.0.0.1`, not because loopback is allowed. **30 unit tests**; four mutations shown **red** (origin rule, address rule, IPv4-mapped IPv6, path enforcement) |
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
 now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
@@ -360,6 +362,179 @@ $ npm run doctor
 ## Verification log
 
 *Every command run against this project, with its real output. "Not yet run" entries are deliberate — nothing here is claimed as passing.*
+
+### M2-T1 and M2-T2 — the action schema and the navigation guard — 2026-10-24
+
+**Implemented.** The two halves of the runner that everything else in M2 stands on: the set of things
+a run may do (M2-T1), and the set of places a run may go (M2-T2). Neither executes anything yet —
+there is no browser in this entry. What is here is the policy, written down in code that can be
+tested without a browser and without a network.
+
+**Files changed** (all new; no existing file changed):
+
+| File | Lines | What it is |
+| --- | --- | --- |
+| `src/domain/actions/action-schema.ts` | 238 | The eight actions, as Zod schemas. Every object `.strict()`. `parseAction` / `parsePlan`. |
+| `src/domain/targets/address-range.ts` | 168 | Pure address classification: loopback / private / link-local / CGNAT / cloud-metadata / unspecified / reserved. |
+| `src/domain/targets/target-guard.ts` | 150 | Pure URL rules: shape, resolved addresses, public addresses. |
+| `src/runner/target/target-url.ts` | 97 | The I/O half: DNS lookup, then the domain rules, then the path allowlist. |
+| `tests/unit/action-schema.test.ts` | 168 | 10 tests — the smuggling table. |
+| `tests/unit/address-range.test.ts` | 114 | 12 tests — the address table. |
+| `tests/unit/target-guard.test.ts` | 205 | 18 tests — the hostile-URL table and the end-to-end guard. |
+
+#### M2-T1 — only eight things, and no door in the schema
+
+Spec §9 rule 4: the runner executes only Zod-validated actions from a fixed set, and there is no path
+by which a model or a user reaches JavaScript or shell in the browser context.
+
+The eight are the ones the spec names: `navigate`, `click`, `fill`, `select`, `read_text`,
+`screenshot`, `wait_for`, `read_console`. What is defended is not "bad input is rejected" but **"the
+schema has no door in it"** — so the tests check every way of smuggling code past the validator:
+
+```ts
+const smuggle = [
+  { type: 'click', selector: '#x', script: 'process.exit(1)' },
+  { type: 'read_text', selector: '#x', evaluate: 'fetch("http://evil")' },
+  { type: 'screenshot', js: '1' },
+  { type: 'navigate', url: 'http://127.0.0.1:3101/', onLoad: 'steal()' },
+  { type: 'wait_for', timeoutMs: 10, code: 'while(true){}' },
+]
+```
+
+Every one is refused with `UNSUPPORTED_ACTION`, because every action object is `.strict()` — an
+unknown key is an error, not a shrug. A plan is refused **as a whole**: a plan whose third action is
+invalid must not run its first two and then discover the problem, because the point of validating
+up front is that a run either executes an entirely permitted plan or executes none of it.
+
+#### M2-T2 — the navigation guard
+
+Spec §9 rule 5: navigation stays inside a validated allowlist, every resolved address is checked
+against loopback / private / link-local / CGNAT / cloud-metadata ranges, and it fails closed.
+
+The guard is three questions, and any one of them failing is enough:
+
+1. Is it a URL, is the scheme one a browser may be sent to, and is it the **declared target**?
+2. Does the host resolve to an address the target **declared**?
+3. Is the path inside the navigation **allowlist**?
+
+The third question is what keeps `POST /__test__/reset` out of a run's reach (D-024): a route that
+is not listed is not reachable. The second is where the demo store is allowed at all — it is
+allowed because the target **declared** `127.0.0.1`, not because loopback is allowed (D-029).
+
+The hostile table has **19 URLs**, plus the redirect case = 20:
+
+```
+file:///etc/passwd · file:///home/dsi67040/.claude/settings.json · gopher://127.0.0.1:3101/_search ·
+data:text/html,<script>alert(1)</script> · javascript:fetch("http://127.0.0.1:3101/cart") ·
+ftp://127.0.0.1:3101/ · about:blank · http://127.0.0.1:3102/cart · http://127.0.0.1:22/ ·
+http://127.0.0.2:3101/cart · http://localhost:3101/cart · http://[::1]:3101/cart ·
+http://10.0.0.1/ · http://192.168.1.1/admin · http://172.16.0.1/ ·
+http://169.254.169.254/latest/meta-data/iam/security-credentials/ ·
+http://metadata.google.internal/computeMetadata/v1/ · http://100.100.100.200/latest/meta-data/ ·
+http://dsi213:3101/cart
+```
+
+#### Commands run
+
+```
+$ npx vitest run tests/unit/action-schema.test.ts tests/unit/address-range.test.ts tests/unit/target-guard.test.ts
+ Test Files  3 passed (3)
+      Tests  40 passed (40)
+```
+
+```
+$ npm run check
+> eslint .
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+> vitest run
+ Test Files  13 passed (13)
+      Tests  174 passed (174)
+```
+
+```
+$ npm run verify
+> npm run check && npm run test:e2e
+...
+  36 passed (13.3s)
+[exited with code 0]
+```
+
+#### Three test expectations that were wrong, and why
+
+Rule 1 says a wrong test is fixed *and said so*. Three of the failures in this entry were the test
+being wrong, not the code — each was corrected rather than worked around, and each correction is a
+statement about how the guard really behaves:
+
+1. **`http://2130706433:3101/cart` was on the hostile table.** It is not hostile: the URL parser
+   normalises that decimal form to `127.0.0.1`, so the URL *is* the declared target and the run
+   reaches the shop and nothing else. The entry was removed and replaced by a test that documents
+   the comparison is on the **normalised** origin.
+2. **`http://127.0.0.2:3101/cart` was expected to fail on the address rule.** It fails on the
+   **origin** rule, which comes first: `127.0.0.2` is not the declared target, whatever it resolves
+   to. The expectation now names the rule that actually fires, and a name-based target
+   (`http://localhost:3101` declared at `10.0.0.5`) was added so the address rule is exercised
+   end to end rather than only in the pure function.
+3. **A name that does not resolve was expected to fail on the DNS lookup.** For the demo target it
+   fails on the **origin** rule first, because the hostname is not the declared origin. The test now
+   declares the target *at* that name, so the lookup is what refuses it — which is the behaviour
+   worth pinning: a lookup that fails is a refusal, never a pass.
+
+#### A real bug this entry found
+
+`classifyAddress('::ffff:127.0.0.1')` returned **`unspecified`** where it must return **`loopback`**.
+The IPv4-mapped tail of an IPv6 address was parsed and then thrown away, so an IPv4-mapped loopback
+address read as the unspecified address. That is exactly the hole the rule names — a way to write
+one address and mean another — and it was caught by the table test, not by review.
+
+#### Proof that each guard can fail (D-023 rule 9)
+
+A green suite that cannot go red proves nothing. Five mutations, each restored afterwards:
+
+| # | what was broken | real output |
+| --- | --- | --- |
+| A | `.strict()` removed from the click action | `AssertionError: {"type":"click","selector":"#x","script":"process.exit(1)"} must be refused: expected true to be false` — **1 failed** |
+| B | the origin comparison removed | the hostile table, "refuses the next address on the same interface", "refuses another port on the same address" — **3 failed** |
+| C | the declared-address check disabled | "refuses a host that resolves to an address the target did not declare", "...and another", "refuses a name that resolves to an address the target did not declare" — **3 failed** |
+| D | the IPv4-mapped IPv6 tail dropped | `AssertionError: expected 'unspecified' to be 'loopback'` — **1 failed** |
+| E | the runner's path enforcement disabled | "refuses the reset hook — a run may never reset the shop (D-024)", "refuses a path that is not on the allowlist", "refuses a redirect endpoint…" — **3 failed** |
+
+Mutation D reproduced the bug above exactly, which is the point: the test that caught it is the
+test that fails when it comes back.
+
+Mutation E was first attempted the other way round — adding `/__test__/reset` to the path
+allowlist — and the sandbox refused that edit as a weakening of D-024. It was done instead by
+breaking the runner's *enforcement* of the allowlist, which is the half this entry actually wrote.
+
+#### Tests passed / failed / skipped
+
+- 40 new unit tests, all passing; 174 unit tests in total, all passing; lint and typecheck clean.
+- No e2e test was added or changed in this entry — the runner does not exist yet, so there is
+  nothing for an e2e test to drive. The e2e suite was run anyway, against the same store and
+  arena, to confirm this entry did not disturb the app: **36 passed**, `npm run verify` exit 0.
+
+#### Known limitations
+
+- **The redirect re-validation the plan asks for is not implemented.** There is no runner yet to
+  re-check a hop with. The guard is shaped so that the runner can call `validateTargetUrl` on every
+  hop — M2-T4 has to actually do it. Until then the guarantee is **not** in force and is not
+  claimed.
+- **The guard is a policy, not an enforcement.** Nothing calls `validateTargetUrl` yet except the
+  tests. A future code path that navigates without calling it would be unguarded, and only the
+  lint rule and the reviewer's eye would catch that.
+- **`/target` (arbitrary-URL testing) is not covered by this guard.** It is sequenced last and
+  default-off (D-005); it needs the public-address rule and a consent step, not this one.
+
+#### Risks
+
+- The exemption for `127.0.0.1` is a declaration, and a declaration can be widened by a later edit
+  to one line. The test that refuses `127.0.0.2` is what catches that.
+- DNS answers change. A host that resolves privately today must be refused today — that is why the
+  lookup failure is a refusal.
+
+#### Next step
+
+M2-T3: the isolated browser context per run — a fresh context, its own cookies, cleared between
+runs — with a test that asserts two runs do not see each other.
 
 ### Empty-basket shipping, a shared-store leak, and a green gate — 2026-10-24
 
@@ -1394,7 +1569,11 @@ running as unverified.
 - **Five stale `next-server` processes that listened on `0.0.0.0` are gone** (B7). They predated
   D-025 and could not be killed from inside the sandbox; the PM approved this session stopping
   them by name, and they were stopped. Nothing of this project listens on `0.0.0.0` any more.
-- M2–M6 are unstarted: no runner, no planner, no persistence, no reports.
+- **M2 has started, but there is no runner yet.** M2-T1 (the eight-action schema) and M2-T2 (the
+  navigation guard) are done — 40 new unit tests, every guard mutation-proved. What does not exist
+  yet: the browser context (M2-T3), the executor (M2-T4), the budget and wall-clock timeout
+  (M2-T5), evidence capture (M2-T6) and failure classification (M2-T7). M3–M6 are unstarted: no
+  planner, no persistence, no reports.
 - `/target` renders its honest blocked state — arbitrary-URL testing is sequenced last and
   default-off (D-005).
 - No LLM API key is available to the application, so the spec's AI-generated test plans cannot
@@ -1419,8 +1598,10 @@ put six units of a four-unit product in the cart, buy them, and find the product
 **"In stock: -2"** and the search still offering it — reproduced by hand in a real browser.
 D-019 through D-026 were put to the PM and approved.
 
-**Next: M1 sign-off, then M2.** The catalogue is exhausted, so M1 has no more missions to
-deploy. What remains for the PM is:
+**Next: M1 sign-off, and M2-T3.** The catalogue is exhausted, so M1 has no more missions to
+deploy. M2 has started — M2-T1 and M2-T2 are done and mutation-proved (see the verification log
+above) — and the next task is M2-T3, the isolated browser context per run. What remains for the PM
+is:
 
 1. **Start the two servers and reach the arena.** A process started from a tool call does not
    outlive the session that started it, so both servers are down right now and the PM has to start
@@ -1439,7 +1620,7 @@ deploy. What remains for the PM is:
 2. **Sign M1 off**, or say what is missing. The gate asks for a deployed environment, a defect
    switched on, and the defect reproduced by hand — all five missions have been reproduced by
    hand in a real browser, and the screenshots are committed under `docs/screenshots/`.
-   `npm run verify` is green (134 unit + 36 e2e) and `npm run doctor` is green end to end.
+   `npm run verify` is green (174 unit + 36 e2e) and `npm run doctor` is green end to end.
    The first mission's reproduction was re-walked by hand after the empty-basket fix, and the
    screenshots of it are in this log.
 3. **Send the three e2e assertion messages** from the 33/36 run — the ones in `states.spec.ts` at
@@ -1458,6 +1639,20 @@ progress log used to recommend is no longer needed for this project to build and
 environment and classifies what it finds. It should not be started before M1 is signed off, since
 D-022's per-defect deployment rule is what makes a finding attributable — and M2 is where a
 finding stops being a hand-made reproduction and starts being something the product produces.
+M2-T1 (what a run may do) and M2-T2 (where a run may go) are done; the rest of the milestone, in
+order:
+
+| task | what it delivers | how it is checked |
+| --- | --- | --- |
+| **M2-T3** | an isolated browser context per run — its own cookies, cleared between runs | a test that asserts two runs do not see each other |
+| **M2-T4** | the executor: click/fill/select/read/wait/screenshot, each with its own timeout | an integration test executing each action against the demo |
+| **M2-T5** | an action budget and a wall-clock timeout, then a hard stop | a budget of 3 stops a 10-action plan and marks it `budget_exhausted` |
+| **M2-T6** | evidence capture — screenshots, action log, console errors — with a quota and pruning | the cap is enforced and the storage path is inside the controlled dir |
+| **M2-T7** | failure handling: browser crash, page timeout, unreachable target → `infra_failure` | an integration test against an unreachable target asserts `infra_failure`, never a fabricated bug |
+
+**M2-T4 is where the redirect re-validation that D-029 left open has to land**: the runner must call
+`validateTargetUrl` on every hop, not only on the URL the plan asked for. Until that is done, the
+redirect guarantee is not in force.
 
 #### Processes left running — PM cleanup
 

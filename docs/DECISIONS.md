@@ -1046,3 +1046,73 @@ failure belongs to somebody else.
 **Related:** D-009 (deterministic demo state, reset before every run — the same idea, applied to
 the runner), D-024 (the store's reset hook), D-025 (the servers the suite starts are the ones it
 tests).
+
+---
+
+## D-029 — A target declares the addresses it lives at, so the demo store is reachable without loopback being allowed
+
+**Status:** PROPOSED (implemented; PM sign-off requested — this touches the security rules of spec §9 rule 5) · **Date:** 2026-10-24
+
+**Context:** Spec §9 rule 5 says a run's navigation stays inside a validated allowlist, that every
+resolved address is checked against loopback / private / link-local / CGNAT / cloud-metadata ranges,
+and that the check fails closed. The implementation plan (M2-T2) repeats that list.
+
+The product then puts the system under test on `127.0.0.1` — D-025 bound both the arena and the
+store to the loopback interface. So the general rule blocks the very shop the runner is supposed to
+test, and something has to give.
+
+There are two ways out, and only one of them is safe:
+
+1. **Carve out loopback** — "loopback is allowed". This hands every run the whole machine: every
+   process listening on `127.0.0.1`, including the arena's own surfaces and whatever else the
+   developer happens to have open. The rule quietly becomes "reachable unless it is a private
+   network".
+2. **Declare the target** — a target says which addresses it lives at, and only those addresses are
+   reachable for it. The general rule stays exactly as the spec wrote it, and the exemption is
+   narrow, explicit and reviewable.
+
+**Decision:** Option 2. A `TargetDeclaration` names one origin and the addresses that origin lives
+at. `127.0.0.1` is reachable because the demo target **declared** `127.0.0.1`, not because loopback
+is allowed. The next address on the same interface — `127.0.0.2` — is a different target and is
+refused, even though it is also loopback and would also answer on the same port.
+
+Four rules follow from that, and each is tested:
+
+- **The comparison is on the normalised origin, not on the text that was written.**
+  `http://2130706433:3101/cart` is `http://127.0.0.1:3101/cart` once the URL is parsed, so it *is*
+  the declared target and is permitted. What matters is where a URL actually points; refusing it
+  would be refusing the shop under test, and permitting it reaches nothing new.
+- **A name is allowed only when it resolves to a declared address.** `http://localhost:3101` is
+  permitted for a target declared at that origin with address `127.0.0.1`, and refused for a target
+  declared with a different address — the origin rule cannot see that difference, so the address
+  rule is what refuses it. Every answer a host gives is judged: a host that answers with both
+  `127.0.0.1` and `10.0.0.5` is refused.
+- **A lookup that fails is a refusal, never a pass.** Fail closed.
+- **The path allowlist is enforced on the same pass.** That is what keeps `POST /__test__/reset` out
+  of a run's reach (D-024) — a route that is not listed is not reachable.
+
+**The rules live in `src/domain/targets/`, the lookup in `src/runner/target/`.** `target-guard.ts`
+and `address-range.ts` are pure: they take addresses as data and never resolve anything. So the
+whole guard can be tested against a table of addresses with no network at all, and the I/O half is
+three lines in one file. This is the module boundary the project already set out (D-010), applied
+to a security rule rather than to a UI.
+
+**Proof it can fail (D-023 rule 9).** Five mutations, each restored afterwards, each producing the
+red it was supposed to:
+
+| what was broken | what went red |
+| --- | --- |
+| `.strict()` removed from the click action | "refuses an action that carries code in an extra key" — 1 failed |
+| the origin comparison removed | the hostile-URL table, "refuses the next address on the same interface", "refuses another port on the same address" — 3 failed |
+| the declared-address check disabled | "refuses a host that resolves to an address the target did not declare", "...and another", "refuses a name that resolves to an address the target did not declare" — 3 failed |
+| the IPv4-mapped IPv6 tail dropped (the bug this session found) | "judges an IPv4-mapped IPv6 address by the address it carries" — 1 failed |
+| the runner's path enforcement disabled | "refuses the reset hook — a run may never reset the shop (D-024)", "refuses a path that is not on the allowlist", "refuses a redirect endpoint..." — 3 failed |
+
+**What this decision does *not* yet deliver.** The plan's "re-validate after **every** redirect" is
+not implemented, because there is no runner yet to re-check a hop with. The guard is shaped so that
+the runner can call `validateTargetUrl` on every hop — M2-T4 has to actually do it. Until that
+happens the redirect guarantee is **not** in force and is not claimed anywhere.
+
+**Related:** D-005 (arbitrary-URL testing ships last and default-off — it is the case that needs
+this guard), D-010 (module boundaries enforced by lint), D-024 (the store's reset hook), D-025 (the
+loopback bind), D-026.

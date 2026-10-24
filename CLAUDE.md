@@ -11,7 +11,7 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 ## Current state (2026-10-24)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 134 unit tests, 36 e2e tests.
+result classification), a UI shell across five routes, 174 unit tests, 36 e2e tests.
 `npm run verify` passes.
 
 **M1 is at its gate.** `/missions` renders the real catalogue and `/arena/[missionId]` renders the
@@ -24,6 +24,15 @@ each reproduced by hand. The catalogue holds no mission that is not deployed, so
 in `src/domain/missions/deployment-notice.ts` and is pinned by a unit guard (D-026).
 `/target` still renders its honest blocked state. Read `docs/PROGRESS.md` → Current milestone and
 Next step before starting work; do not assume the state recorded here is current.
+
+**M2 has started — two tasks of seven.** The eight-action Zod schema
+(`src/domain/actions/action-schema.ts`: every action object is `.strict()`, so no payload can ride
+along with an otherwise-valid action) and the navigation guard (`src/domain/targets/` for the
+rules, `src/runner/target/target-url.ts` for the DNS lookup). A target **declares** the addresses it
+lives at, so the demo store is reachable because it declared `127.0.0.1` — not because loopback is
+allowed, and `127.0.0.2` is refused (D-029, PROPOSED — PM sign-off requested). There is no runner
+yet: no browser, no executor, no evidence. The next task is M2-T3, an isolated browser context per
+run.
 
 `npm run demo` exists and runs the store under test on port 3101. **It must be restarted after
 any edit to `demo/defects.mjs` or `demo/pricing.mjs`** — the process reads the registry and the
