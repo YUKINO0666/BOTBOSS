@@ -26,6 +26,15 @@ export const ACTION_TIMEOUTS: Readonly<Record<Action['type'], number>> = {
   wait_for: 10_000,
   /** Reading a buffer of messages is not work that waits. */
   read_console: 5_000,
+  /**
+   * Reading a response's headers can cost a round trip to the browser, but it
+   * is not the same work as loading a page.
+   */
+  read_response: 5_000,
+  /** Reading a whole document out of a live page is work that waits. */
+  read_source: 10_000,
+  /** The cookie jar is already in the browser. */
+  read_cookies: 5_000,
 }
 
 /**

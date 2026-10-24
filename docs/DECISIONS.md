@@ -1503,3 +1503,147 @@ run's context being gone from the browser and the context refusing to be read.
 
 **Related:** D-033 (the executor this runs, and the per-action timeouts the cap tightens), D-032
 (the context the run gives back), D-023 (a check that cannot fail is not a check), spec §5 and §6.
+
+---
+
+## D-035 — The AI may scan an authorized target, the plan is confirmed before the run, and what the runner reads is not what it shows
+
+**Status:** PROPOSED (touches the action set and the spec's scope) · **Date:** 2026-10-25
+
+**Context.** The PM asked for the product to split into two modes — one to *play* (and learn), one to
+*test for real* — and asked whether the web app as built follows that shape. The answer was: the
+*shape* is already the spec's (§4, Journey A and Journey B, and the landing page's two calls to
+action), but the game loop does not exist yet, and the spec's out-of-scope list said **"Automated
+security penetration testing"** — which is the one line in the spec that contradicts what the PM
+now wants. The PM answered two questions:
+
+1. *"ต้องการให้ AI หา B. vulnerability scan — หาช่องโหว่/เจาะระบบแบบ pen-test ได้ด้วย"* — the AI must be
+   able to find vulnerabilities, pen-test style.
+2. *"ห้ผู้ใช้ยืนยันแผนก่อน"* — the user confirms the plan before the run.
+
+Answer 1 is a **scope change** and it has to be written into the spec rather than quietly built,
+because the spec is the source of truth. Answer 2 is already in the spec (Journey B step 7,
+"Confirm the plan before execution") but nothing enforced it; this decision makes it a gate.
+
+**The conflict, stated plainly.** "Pen-testing" in the broadest sense means attacking a system you do
+not own. That is not what this product does and never will be: it tests a target the user declares
+and authorizes, inside a browser, through a bounded set of actions, with the plan confirmed first
+and every action in the log. The out-of-scope line therefore changes from *"Automated security
+penetration testing"* to *"Automated security testing of a target you are not authorized to test."*
+The boundary moves from "is this a penetration test?" to "do you have permission, and did you say
+so?" — which is the boundary that was always meant.
+
+**Decision.**
+
+1. **The runner may read the response, not only the rendered page.** Three actions are added to the
+   permitted set, all `.strict()` like the other eight:
+
+   | action | what it reads | what a check needs it for |
+   | --- | --- | --- |
+   | `read_response` | a response's status, status text and headers | a missing `Content-Security-Policy`, a version in `Server`, a `200` where a `403` belonged |
+   | `read_source` | the document's source, or the excerpts around a given text | a reflected payload, a token in a hidden field, a missing meta tag |
+   | `read_cookies` | the browser's cookies and their flags | a session cookie without `HttpOnly`, without `Secure`, without `SameSite` |
+
+   These are facts about the *response*. A page's visible text cannot show any of them, so a scan
+   that only reads rendered pages is a scan of the words on the page.
+2. **What the runner reads is not what it shows.** A `Set-Cookie` keeps its name and its flags and
+   loses its value; a cookie in the jar keeps its flags and has its value replaced by a digest.
+   The flags are the evidence a hardening check is about — "the cookie exists" cannot say "the
+   cookie is not `HttpOnly`", which is the finding worth reporting — and the value is the session
+   credential, which is never shown (spec §9 rule 1). `src/domain/actions/response-evidence.ts`
+   holds the policy; it is pure, and it is a file a test can point at.
+3. **The headers are read with `allHeaders()`, not `headers()`.** Playwright's `headers()` leaves
+   the cookie-related headers out, so a scan that used it could never see the `Set-Cookie` it is
+   looking for — the check would report "no cookie was set" about a page that set one.
+4. **The source is what the server sent, not what the page's script left behind.** `read_source`
+   reads the navigation response's body; the live DOM is the fallback when the body is gone (a
+   redirect, a discarded body). A page that deletes a marker from the DOM the moment it parses
+   must not be able to hide it from the scan.
+5. **The plan is confirmed before the run, and the confirmation is a gate.** A plan that was not
+   confirmed does not run. In the play mode the plans are the missions, confirmed by the project;
+   in the real mode the plan is written for *this* target and confirmed by *this* user. The spec's
+   Journey B already said this; this decision makes it binding and puts it in §6 Stage 1.
+6. **The default plan is read-only.** Reading a target — its pages, its responses, its headers, its
+   cookie flags — is what a scan is. Anything that changes state (signing in, adding to a basket,
+   submitting a form, logging out) must be named in the confirmed plan and justified by the
+   objective. Destructive actions, purchases, real payments, account deletion and external form
+   submissions stay out unless the user authorizes them and the plan says so (spec §9 rule 7 and
+   rule 14; Journey B's "do not permit … by default").
+7. **The runner still executes only Zod-validated actions, and still has no path to script.** The
+   new actions are *readers*: `read_source` is a string, not an evaluation, and the executor's
+   source is still checked by a unit test for `evaluate`, `waitForFunction`, `addInitScript`,
+   `exposeFunction`, `exposeBinding`, `new Function` and `eval`. The rule that made this project
+   safe is not relaxed by adding readers.
+
+**Alternatives rejected.**
+
+- *Let the model run JavaScript to read a response.* That is the door the whole design is built
+  shut; a `page.evaluate` would be a shell with a nicer name.
+- *Redact every header, to be safe.* That removes the evidence. A `Location` header is the
+  evidence of an open-redirect check and a `Server` header is the evidence of a version-disclosure
+  check; redacting them would make the scan useless while protecting nothing, since neither
+  carries a credential.
+- *Show the cookie's value, and trust the report not to quote it.* A credential that has been read
+  into the evidence store has been leaked into the evidence store.
+- *Fingerprint the whole response instead of redacting one header.* A digest of a body tells the
+  reader nothing; a digest of a *value* tells the reader exactly what is needed — that two cookies
+  are the same cookie, and not which one they are.
+- *Read the live DOM instead of the server's body.* Simpler, and it lets a page hide itself.
+- *Confirm the plan after the run starts.* A confirmation that comes afterwards is a report, not a
+  gate.
+
+**Proof it can fail (D-023 rule 9).** Each mutation was applied to the source, the suite was run, and
+the mutation was reverted:
+
+| # | the mutation | what went red |
+| --- | --- | --- |
+| A | `set-cookie` no longer redacted in `redactHeaders` | **5 failed, 38 passed** — the value `abc123` came back out of the header |
+| B | `response.headers()` used instead of `response.allHeaders()` | **1 failed, 27 passed** — the `set-cookie` header was not there at all, so the cookie check had nothing to read |
+| C | the cookie's value reported as it is, instead of digested | **2 failed, 26 passed** — including the demo shop's own session cookie, which came back as `b909c258-46cd-40ba-8777-70ed335f505d` |
+| D | `read_source` reading the live DOM instead of the server's body | **2 failed, 26 passed** — the marker the page deleted on parse was not found |
+
+Two more were proved **in memory** rather than by touching the source, because the session's safety
+classifier refused to run the suite with the guard broken (the correct refusal — the same reason
+D-034's mutation F was refused):
+
+- **E** — the excerpt limit ignored: the real search returns 3 excerpts and says `truncated`; a
+  search that ignores the limit returns all 50 and says nothing was cut.
+- **F** — the domain match without the dot: `notexample.com` is not a subdomain of `example.com`,
+  and a match that dropped the dot would claim a foreign cookie.
+
+The classifier also refused a *repeat* of mutation A (the first run had already produced the output
+above, and the file was reverted and verified byte-for-byte), so the log records one run per
+mutation rather than two.
+
+**The tests that matter.** `tests/unit/executor.test.ts` runs a **real Chromium against a real
+server**: the `set-cookie` comes back as `session=<redacted>; Path=/; HttpOnly; SameSite=Lax` and
+the raw value appears nowhere in the result; the cookie jar shows `httpOnly: true`, `secure: false`
+(the shop serves plain HTTP and the cookie does not say `Secure` — a real finding, not a test
+fixture), `sameSite: 'Lax'` and a 16-character digest; `read_source` finds a marker that the page's
+own script deleted from the DOM; and `read_response` of the *last* response reads the page's image
+rather than the page itself.
+
+**What it does not do.**
+
+- **The plan-confirm gate is not built yet.** This decision makes it binding and puts it in the
+  spec; the UI that shows a plan and waits for a confirmation is M3/M4 work, and the runner has no
+  way to tell a confirmed plan from an unconfirmed one — it is handed a plan either way.
+- **The read-only default is not enforced by the runner.** There is no flag that says "this plan may
+  only read"; a plan that fills a field still fills it. The runner enforces the *target* and the
+  *budget*; the read-only default is currently a rule about what the planner writes.
+- **There is no scan catalogue.** The three actions make the facts *available*; no check has been
+  written against them yet (missing security headers, cookie flags, reflected input, open
+  redirect, error disclosure). That is the next piece of the real mode.
+- **`read_source` reads one document.** It does not read a JavaScript bundle or a sub-resource's
+  body, and it does not follow what the page fetched.
+- **The redaction is one header.** `set-cookie` is the credential-bearing header in common use; a
+  target that puts a session in `Authorization` or in a custom header would need the list extended,
+  and `REDACTED_HEADERS` is the place where that decision is recorded.
+- **`read_response` reads the headers Playwright has.** A response the browser served from its
+  cache, or one whose headers were never received, has nothing to read; the action fails with
+  `NOT_FOUND` rather than inventing a header.
+
+**Related:** D-034 (the budget a scan runs inside), D-033 (the executor that gained the three
+readers), D-029 and D-032 (the target and the context a scan is confined to), D-023 (a check that
+cannot fail is not a check), spec §3 (the out-of-scope line this changes), §4 Journey B, §6 Stage 1
+and Stage 2, §9 rules 1, 4, 7 and 14.

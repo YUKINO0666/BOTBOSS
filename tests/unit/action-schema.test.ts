@@ -16,12 +16,12 @@ import {
  * into the browser and the runner would have no way to refuse it.
  *
  * So these tests do not check that one bad action fails. They check that
- * *every* way of smuggling code fails, and that the eight permitted actions
- * are still permitted — a schema that rejects everything is not a safe
- * schema, it is a broken one.
+ * *every* way of smuggling code fails, and that the permitted actions are
+ * still permitted — a schema that rejects everything is not a safe schema, it
+ * is a broken one.
  */
 describe('the action schema', () => {
-  it('permits exactly the eight actions the spec names', () => {
+  it('permits exactly the actions the spec names', () => {
     expect([...ACTION_TYPES]).toEqual([
       'navigate',
       'click',
@@ -31,6 +31,9 @@ describe('the action schema', () => {
       'screenshot',
       'wait_for',
       'read_console',
+      'read_response',
+      'read_source',
+      'read_cookies',
     ])
   })
 
@@ -45,6 +48,11 @@ describe('the action schema', () => {
       { type: 'wait_for', selector: '.total' },
       { type: 'wait_for', timeoutMs: 500 },
       { type: 'read_console' },
+      { type: 'read_response' },
+      { type: 'read_response', of: 'last' },
+      { type: 'read_source' },
+      { type: 'read_source', contains: 'admin' },
+      { type: 'read_cookies' },
     ]
 
     for (const action of minimal) {
@@ -53,25 +61,30 @@ describe('the action schema', () => {
     }
   })
 
-  it('refuses an action type outside the eight', () => {
+  it('refuses an action type outside the permitted set', () => {
     const parsed = parseAction({ type: 'evaluate', script: 'alert(1)' })
 
     expect(parsed.ok).toBe(false)
     if (parsed.ok) return
     expect(parsed.code).toBe('UNSUPPORTED_ACTION')
     expect(parsed.attemptedType).toBe('evaluate')
-    expect(parsed.reason).toContain('not one of the eight')
+    expect(parsed.reason).toContain('not one of the permitted actions')
   })
 
   it('refuses an action that carries code in an extra key', () => {
-    // The smuggling case: the action is one of the eight, and the payload is
-    // attached to it. A schema that is not strict accepts this.
+    // The smuggling case: the action is one of the permitted ones, and the
+    // payload is attached to it. A schema that is not strict accepts this.
     const smuggle = [
       { type: 'click', selector: '#x', script: 'process.exit(1)' },
       { type: 'read_text', selector: '#x', evaluate: 'fetch("http://evil")' },
       { type: 'screenshot', js: '1' },
       { type: 'navigate', url: 'http://127.0.0.1:3101/', onLoad: 'steal()' },
       { type: 'wait_for', timeoutMs: 10, code: 'while(true){}' },
+      // The three observation actions are doors too: a plan must not be able
+      // to attach a payload to a `read_source` and have the runner look at it.
+      { type: 'read_response', script: '1' },
+      { type: 'read_source', evaluate: '1' },
+      { type: 'read_cookies', onRead: 'steal()' },
     ]
 
     for (const action of smuggle) {
@@ -94,6 +107,11 @@ describe('the action schema', () => {
       { type: 'wait_for' },
       { type: 'read_console', level: 'shout' },
       { type: 'screenshot', label: 'x'.repeat(200) },
+      { type: 'read_response', of: 'everything' },
+      { type: 'read_source', contains: '' },
+      { type: 'read_source', maxLength: 0 },
+      { type: 'read_source', maxLength: 200_001 },
+      { type: 'read_cookies', domain: 'x'.repeat(256) },
     ]
 
     for (const action of broken) {
@@ -149,7 +167,7 @@ describe('a plan', () => {
 })
 
 describe('the action type is what the executor switches on', () => {
-  it('every action carries one of the eight types', () => {
+  it('every action carries one of the permitted types', () => {
     const actions: Action[] = [
       { type: 'navigate', url: 'http://127.0.0.1:3101/' },
       { type: 'click', selector: '#x' },
@@ -159,6 +177,9 @@ describe('the action type is what the executor switches on', () => {
       { type: 'screenshot' },
       { type: 'wait_for', timeoutMs: 1 },
       { type: 'read_console' },
+      { type: 'read_response' },
+      { type: 'read_source' },
+      { type: 'read_cookies' },
     ]
 
     for (const action of actions) {

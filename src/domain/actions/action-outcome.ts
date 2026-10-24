@@ -21,7 +21,7 @@ export type ActionFailureCode =
   | 'TIMED_OUT'
   /** The navigation guard refused the URL. The run did not go there. */
   | 'BLOCKED'
-  /** The action was not one of the eight permitted ones. */
+  /** The action was not one of the permitted ones. */
   | 'UNSUPPORTED_ACTION'
   /** The browser refused, or the action failed for some other reason. */
   | 'FAILED'
@@ -44,6 +44,55 @@ export type ActionResult =
   | { type: 'screenshot'; label: string; /** Where it was saved, when it was. */ savedAs?: string }
   | { type: 'wait_for'; selector?: string; waitedMs?: number }
   | { type: 'read_console'; messages: readonly { type: string; text: string }[] }
+  | {
+      type: 'read_response'
+      /** Which response was read. */
+      of: 'last' | 'navigation'
+      /** The URL the response was for. */
+      url: string
+      /** The status code. */
+      status: number
+      /** The status line's text. */
+      statusText: string
+      /**
+       * The headers, with the credential-bearing ones redacted.
+       *
+       * A `Set-Cookie` keeps its name and its attributes and loses its value
+       * (see `response-evidence.ts`).
+       */
+      headers: Readonly<Record<string, string>>
+    }
+  | {
+      type: 'read_source'
+      /** The document's length, in characters — before any truncation. */
+      length: number
+      /** Whether what was returned was cut short. */
+      truncated: boolean
+      /** The text that was returned: the whole document, or the excerpts. */
+      text: string
+      /** When a needle was asked for: whether the document contained it. */
+      found?: boolean
+    }
+  | {
+      type: 'read_cookies'
+      cookies: readonly {
+        name: string
+        domain: string
+        path: string
+        /** Whether script can read the cookie. */
+        httpOnly: boolean
+        /** Whether the cookie is only sent over HTTPS. */
+        secure: boolean
+        sameSite?: string
+        /** When it expires; `-1` for a session cookie. */
+        expires: number
+        /**
+         * A digest of the value — enough to tell two cookies apart, not
+         * enough to use one.
+         */
+        valueFingerprint: string
+      }[]
+    }
 
 /** The outcome of executing one action. */
 export type ActionOutcome =
@@ -53,7 +102,7 @@ export type ActionOutcome =
       /**
        * Which action failed, so the log can name it.
        *
-       * Absent only when the thing that failed was not one of the eight — an
+       * Absent only when the thing that failed was not a permitted action — an
        * action that never parsed has no type to name.
        */
       actionType?: ActionType

@@ -55,7 +55,7 @@ function siteTarget(): TargetDeclaration {
   return {
     origin: `http://127.0.0.1:${sitePort}`,
     addresses: ['127.0.0.1'],
-    paths: { allowed: ['/', '/hop'] },
+    paths: { allowed: ['/', '/hop', '/cookie', '/pixel.png', '/with-image', '/vanishing'] },
   }
 }
 
@@ -87,6 +87,38 @@ beforeAll(async () => {
     if (url.pathname === '/hop') {
       res.writeHead(302, { location: `http://127.0.0.1:${elsewherePort}/elsewhere` })
       res.end()
+      return
+    }
+    // A page that hands the browser a cookie whose flags are the finding.
+    if (url.pathname === '/cookie') {
+      res.writeHead(200, {
+        'content-type': 'text/html; charset=utf-8',
+        'set-cookie': 'session=super-secret-value; Path=/; HttpOnly; SameSite=Lax',
+      })
+      res.end('<!doctype html><title>Cookie</title><h1>Cookie</h1>')
+      return
+    }
+    // A sub-resource of the site itself, so "the last response" and "the
+    // response of the page" are two different things.
+    if (url.pathname === '/pixel.png') {
+      res.writeHead(200, { 'content-type': 'image/png' })
+      res.end(Buffer.from('89504e470d0a1a0a', 'hex'))
+      return
+    }
+    if (url.pathname === '/with-image') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+      res.end(
+        '<!doctype html><title>With image</title><h1>With image</h1><img src="/pixel.png" alt="a pixel from here" />',
+      )
+      return
+    }
+    // A page whose own script deletes a piece of its markup: what the server
+    // sent and what the DOM holds are two different things.
+    if (url.pathname === '/vanishing') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+      res.end(`<!doctype html><title>Vanishing</title>
+<div id="gone">the-server-only-marker</div>
+<script>document.getElementById('gone').remove()</script>`)
       return
     }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
@@ -365,7 +397,7 @@ describe('the executor against the demo shop', () => {
   )
 
   it(
-    'refuses an action that is not one of the eight',
+    'refuses an action that is not one of the permitted actions',
     async () => {
       const executor = await openExecutor(demoTarget())
 
@@ -442,6 +474,261 @@ describe('the executor and the page’s own requests', () => {
       expect(executor.refusals.map((refusal) => refusal.url)).toContain(
         `http://127.0.0.1:${elsewherePort}/pixel.png`,
       )
+    },
+    60_000,
+  )
+})
+
+/**
+ * The three observation actions.
+ *
+ * These are what a vulnerability scan needs and what a mission does not: the
+ * *response* rather than the rendered page. The status code, the headers and
+ * the raw source are where "the cookie has no `Secure` flag" and "the
+ * payload came back unescaped" live — neither of them is visible in the text
+ * a user can read.
+ */
+describe('the executor and the response', () => {
+  it(
+    'reads the status and the headers of the page it is on',
+    async () => {
+      const executor = await openExecutor(siteTarget())
+      await executor.execute({ type: 'navigate', url: `${siteBase()}/` })
+
+      const outcome = await executor.execute({ type: 'read_response' })
+
+      expect(outcome.status).toBe('ok')
+      if (outcome.status !== 'ok' || outcome.result.type !== 'read_response') return
+      expect(outcome.result.of).toBe('navigation')
+      expect(outcome.result.url).toBe(`${siteBase()}/`)
+      expect(outcome.result.status).toBe(200)
+      expect(outcome.result.statusText).toBe('OK')
+      expect(outcome.result.headers['content-type']).toContain('text/html')
+    },
+    60_000,
+  )
+
+  it(
+    'redacts the cookie’s value and keeps its flags',
+    async () => {
+      const executor = await openExecutor(siteTarget())
+      await executor.execute({ type: 'navigate', url: `${siteBase()}/cookie` })
+
+      const outcome = await executor.execute({ type: 'read_response' })
+
+      expect(outcome.status).toBe('ok')
+      if (outcome.status !== 'ok' || outcome.result.type !== 'read_response') return
+      const setCookie = outcome.result.headers['set-cookie']
+      expect(setCookie).toBe('session=<redacted>; Path=/; HttpOnly; SameSite=Lax')
+      // The value never leaves the runner — not in the header, not anywhere
+      // else in the result.
+      expect(JSON.stringify(outcome.result)).not.toContain('super-secret-value')
+    },
+    60_000,
+  )
+
+  it(
+    'reads the most recent response of any kind when asked for the last one',
+    async () => {
+      const executor = await openExecutor(siteTarget())
+      await executor.execute({ type: 'navigate', url: `${siteBase()}/with-image` })
+
+      const outcome = await executor.execute({ type: 'read_response', of: 'last' })
+
+      expect(outcome.status).toBe('ok')
+      if (outcome.status !== 'ok' || outcome.result.type !== 'read_response') return
+      expect(outcome.result.of).toBe('last')
+      // The image, not the page: "the last response" is the most recent one of
+      // any kind, and a scan that only ever saw the document would miss a
+      // sub-resource that answers with something interesting.
+      expect(outcome.result.url).toBe(`${siteBase()}/pixel.png`)
+      expect(outcome.result.headers['content-type']).toBe('image/png')
+    },
+    60_000,
+  )
+
+  it(
+    'says so when there is no response to read',
+    async () => {
+      const executor = await openExecutor(siteTarget())
+
+      const navigation = await executor.execute({ type: 'read_response' })
+      expect(navigation.status).toBe('failed')
+      if (navigation.status !== 'failed') return
+      expect(navigation.code).toBe('NOT_FOUND')
+      expect(navigation.reason).toContain('has not navigated')
+
+      const last = await executor.execute({ type: 'read_response', of: 'last' })
+      expect(last.status).toBe('failed')
+      if (last.status !== 'failed') return
+      expect(last.code).toBe('NOT_FOUND')
+      expect(last.reason).toContain('has not made a request')
+    },
+    60_000,
+  )
+})
+
+describe('the executor and the source', () => {
+  it(
+    'finds a needle in the source, and says it found it',
+    async () => {
+      const executor = await openExecutor(siteTarget())
+      await executor.execute({ type: 'navigate', url: `${siteBase()}/vanishing` })
+
+      const outcome = await executor.execute({
+        type: 'read_source',
+        contains: 'the-server-only-marker',
+      })
+
+      expect(outcome.status).toBe('ok')
+      if (outcome.status !== 'ok' || outcome.result.type !== 'read_source') return
+      expect(outcome.result.found).toBe(true)
+      expect(outcome.result.text).toContain('the-server-only-marker')
+    },
+    60_000,
+  )
+
+  it(
+    'reads what the server sent, not what the page’s own script left behind',
+    async () => {
+      const executor = await openExecutor(siteTarget())
+      await executor.execute({ type: 'navigate', url: `${siteBase()}/vanishing` })
+
+      // The page deleted the marker from the DOM as soon as it parsed, so the
+      // live document no longer holds it…
+      const inDom = await executor.execute({ type: 'read_text', selector: '#gone' })
+      expect(inDom.status).toBe('failed')
+      if (inDom.status !== 'failed') return
+      expect(inDom.code).toBe('NOT_FOUND')
+
+      // …but the server did send it, and the source still has it.
+      const source = await executor.execute({
+        type: 'read_source',
+        contains: 'the-server-only-marker',
+      })
+      expect(source.status).toBe('ok')
+      if (source.status !== 'ok' || source.result.type !== 'read_source') return
+      expect(source.result.found).toBe(true)
+    },
+    60_000,
+  )
+
+  it(
+    'says so when the needle is not there',
+    async () => {
+      const executor = await openExecutor(siteTarget())
+      await executor.execute({ type: 'navigate', url: `${siteBase()}/` })
+
+      const outcome = await executor.execute({
+        type: 'read_source',
+        contains: 'a-needle-that-is-not-in-the-page',
+      })
+
+      expect(outcome.status).toBe('ok')
+      if (outcome.status !== 'ok' || outcome.result.type !== 'read_source') return
+      expect(outcome.result.found).toBe(false)
+      expect(outcome.result.text).toBe('')
+    },
+    60_000,
+  )
+
+  it(
+    'cuts the source short at the limit, and says that it did',
+    async () => {
+      const executor = await openExecutor(siteTarget())
+      await executor.execute({ type: 'navigate', url: `${siteBase()}/vanishing` })
+
+      const outcome = await executor.execute({ type: 'read_source', maxLength: 50 })
+
+      expect(outcome.status).toBe('ok')
+      if (outcome.status !== 'ok' || outcome.result.type !== 'read_source') return
+      expect(outcome.result.text).toHaveLength(50)
+      expect(outcome.result.length).toBeGreaterThan(50)
+      expect(outcome.result.truncated).toBe(true)
+    },
+    60_000,
+  )
+})
+
+describe('the executor and the cookies', () => {
+  it(
+    'shows the flags and a digest, never the value',
+    async () => {
+      const executor = await openExecutor(siteTarget())
+      await executor.execute({ type: 'navigate', url: `${siteBase()}/cookie` })
+
+      const outcome = await executor.execute({ type: 'read_cookies' })
+
+      expect(outcome.status).toBe('ok')
+      if (outcome.status !== 'ok' || outcome.result.type !== 'read_cookies') return
+      expect(outcome.result.cookies).toHaveLength(1)
+
+      const cookie = outcome.result.cookies[0]
+      expect(cookie?.name).toBe('session')
+      expect(cookie?.domain).toBe('127.0.0.1')
+      expect(cookie?.path).toBe('/')
+      expect(cookie?.httpOnly).toBe(true)
+      // The store serves plain HTTP, and the cookie does not say `Secure` —
+      // which is exactly the kind of thing a scan is for.
+      expect(cookie?.secure).toBe(false)
+      expect(cookie?.sameSite).toBe('Lax')
+
+      // A digest, enough to tell two cookies apart and not enough to use one.
+      expect(cookie?.valueFingerprint).toMatch(/^[0-9a-f]{16}$/)
+      expect(JSON.stringify(outcome.result)).not.toContain('super-secret-value')
+    },
+    60_000,
+  )
+
+  it(
+    'reads only the cookies of the domain it was asked about',
+    async () => {
+      const executor = await openExecutor(siteTarget())
+      await executor.execute({ type: 'navigate', url: `${siteBase()}/cookie` })
+
+      const mine = await executor.execute({ type: 'read_cookies', domain: '127.0.0.1' })
+      expect(mine.status).toBe('ok')
+      if (mine.status !== 'ok' || mine.result.type !== 'read_cookies') return
+      expect(mine.result.cookies).toHaveLength(1)
+
+      const theirs = await executor.execute({ type: 'read_cookies', domain: 'example.com' })
+      expect(theirs.status).toBe('ok')
+      if (theirs.status !== 'ok' || theirs.result.type !== 'read_cookies') return
+      expect(theirs.result.cookies).toEqual([])
+    },
+    60_000,
+  )
+
+  it(
+    'reads the demo shop’s own session cookie after a sign-up',
+    async () => {
+      const executor = await openExecutor(demoTarget())
+      await executor.execute({ type: 'navigate', url: `${demoBase()}/signup` })
+      await executor.execute({ type: 'fill', selector: '#name', text: 'Tester' })
+      await executor.execute({
+        type: 'fill',
+        selector: '#email',
+        text: 'tester@example.com',
+      })
+      await executor.execute({
+        type: 'fill',
+        selector: '#password',
+        text: 'hunter2hunter2',
+      })
+      await executor.execute({
+        type: 'click',
+        selector: 'form[action="/signup"] button[type="submit"]',
+      })
+
+      const outcome = await executor.execute({ type: 'read_cookies' })
+
+      expect(outcome.status).toBe('ok')
+      if (outcome.status !== 'ok' || outcome.result.type !== 'read_cookies') return
+      const session = outcome.result.cookies.find((cookie) => cookie.name === 'session')
+      expect(session).toBeDefined()
+      expect(session?.httpOnly).toBe(true)
+      expect(session?.sameSite).toBe('Lax')
+      expect(session?.valueFingerprint).toMatch(/^[0-9a-f]{16}$/)
     },
     60_000,
   )

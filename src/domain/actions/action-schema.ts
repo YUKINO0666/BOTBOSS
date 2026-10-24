@@ -19,7 +19,15 @@ import { z } from 'zod'
  * Deliberately framework-free: no Next.js, no Playwright, no I/O.
  */
 
-/** The eight action types. Nothing outside this list may be executed. */
+/**
+ * The permitted action types. Nothing outside this list may be executed.
+ *
+ * The first eight are what a mission needs: *do* things and *see* the page.
+ * The last three are what a **vulnerability scan** needs — to see the
+ * *response* rather than the rendered page, because most web-hardening
+ * findings live in the status code, the headers and the raw source, not in
+ * the text a user can read (D-035).
+ */
 export const ACTION_TYPES = [
   'navigate',
   'click',
@@ -29,6 +37,9 @@ export const ACTION_TYPES = [
   'screenshot',
   'wait_for',
   'read_console',
+  'read_response',
+  'read_source',
+  'read_cookies',
 ] as const
 
 export type ActionType = (typeof ACTION_TYPES)[number]
@@ -120,6 +131,71 @@ const ReadConsoleAction = z
   })
   .strict()
 
+/**
+ * Read a response: its status and its headers.
+ *
+ * A rendered page cannot tell you that the server sent no
+ * `Content-Security-Policy`, or that it answered `200` to a request it should
+ * have refused, or that it advertised its version in `Server`. Those are
+ * response facts, and a scan that cannot see them is a scan of the words on
+ * the page.
+ *
+ * The headers are redacted before they leave the runner (see
+ * `response-evidence.ts`): a `Set-Cookie` keeps its attributes and loses its
+ * value.
+ */
+const ReadResponseAction = z
+  .object({
+    type: z.literal('read_response'),
+    /**
+     * Which response to read.
+     *
+     * `navigation` — the response of the page the browser is on (the default).
+     * `last` — the most recent response of any kind, which is a sub-resource
+     * when the page fetched something after it loaded.
+     */
+    of: z.enum(['last', 'navigation']).optional(),
+  })
+  .strict()
+
+/**
+ * Read the page's source.
+ *
+ * The source is what the *server* sent, before the page's own script changed
+ * it — and it is where a reflected payload shows up. A check that needs to
+ * know "did my input come back in the page" asks for the source with a
+ * `contains` needle, and gets the excerpts rather than the whole document.
+ *
+ * It is a string, not an evaluation: the runner reads the source, it never
+ * runs anything in it (spec §9 rule 4).
+ */
+const ReadSourceAction = z
+  .object({
+    type: z.literal('read_source'),
+    /** Return only the parts that contain this text. */
+    contains: z.string().min(1).max(200).optional(),
+    /** The most to return, in characters. */
+    maxLength: z.number().int().positive().max(200_000).optional(),
+  })
+  .strict()
+
+/**
+ * Read the cookies the browser holds.
+ *
+ * A cookie's *flags* are the finding: a session cookie without `HttpOnly` is
+ * readable by script, one without `Secure` travels over plain HTTP, one
+ * without `SameSite` rides along on someone else's request. The *value* is a
+ * credential, so it is replaced by a digest — enough to tell two cookies
+ * apart, not enough to use one.
+ */
+const ReadCookiesAction = z
+  .object({
+    type: z.literal('read_cookies'),
+    /** Only the cookies of this domain. */
+    domain: z.string().max(255).optional(),
+  })
+  .strict()
+
 export const ActionSchema = z.discriminatedUnion('type', [
   NavigateAction,
   ClickAction,
@@ -129,13 +205,16 @@ export const ActionSchema = z.discriminatedUnion('type', [
   ScreenshotAction,
   WaitForAction,
   ReadConsoleAction,
+  ReadResponseAction,
+  ReadSourceAction,
+  ReadCookiesAction,
 ])
 
 export type Action = z.infer<typeof ActionSchema>
 
 /** Why an action was refused. */
 export type ActionRejectionCode =
-  /** The action type is not one of the eight, or its arguments are wrong. */
+  /** The action type is not one of the permitted ones, or its arguments are wrong. */
   | 'UNSUPPORTED_ACTION'
 
 export type ActionParseResult =
@@ -190,7 +269,7 @@ export function parseAction(input: unknown): ActionParseResult {
 
   const reason =
     attemptedType !== undefined && !(ACTION_TYPES as readonly string[]).includes(attemptedType)
-      ? `"${attemptedType}" is not one of the eight permitted actions`
+      ? `"${attemptedType}" is not one of the permitted actions`
       : `the arguments of "${attemptedType ?? 'this action'}" are not valid: ${parsed.error.issues
           .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
           .join('; ')}`

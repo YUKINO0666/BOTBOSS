@@ -1,5 +1,5 @@
 import { errors } from 'playwright'
-import type { BrowserContext, Page, Request } from 'playwright'
+import type { BrowserContext, Page, Request, Response } from 'playwright'
 
 import { consoleMatchesLevel } from '@/domain/actions/console-level'
 import { parseAction, type Action, type ActionType } from '@/domain/actions/action-schema'
@@ -9,6 +9,8 @@ import type {
   ActionResult,
 } from '@/domain/actions/action-outcome'
 import { capTimeout, timeoutForAction } from '@/domain/actions/action-timeouts'
+import { cookieMatchesDomain, redactHeaders } from '@/domain/actions/response-evidence'
+import { excerptAround } from '@/domain/actions/source-excerpt'
 import {
   judgeRedirectChain,
   type ChainVerdict,
@@ -17,15 +19,16 @@ import {
 } from '@/domain/targets/target-guard'
 import { DEMO_TARGET, validateTargetUrl } from '@/runner/target/target-url'
 import { installTargetGuard, type TargetGuard } from '@/runner/target/target-route'
+import { fingerprint } from '@/runner/browser/run-context'
 
 /**
  * The half of a run that has to hold a browser.
  *
- * The executor takes an action from the fixed set of eight and performs it,
- * with a timeout of its own, and says plainly what happened. It is the only
- * place in the application that turns a plan into something a browser does.
+ * The executor takes an action from the permitted set and performs it, with a
+ * timeout of its own, and says plainly what happened. It is the only place in
+ * the application that turns a plan into something a browser does.
  *
- * Two properties are load-bearing:
+ * Three properties are load-bearing:
  *
  * 1. **No path to script.** The executor calls Playwright's own APIs with
  *    values the schema allowed — a CSS selector, a string to type, a URL to
@@ -35,6 +38,10 @@ import { installTargetGuard, type TargetGuard } from '@/runner/target/target-rou
  * 2. **Every navigation is judged.** A URL is checked before the browser goes
  *    anywhere, and every hop of a redirect chain is checked again. A chain is
  *    allowed only when *all* of it is.
+ * 3. **What comes back is smaller than what was read.** A response's
+ *    `Set-Cookie` keeps its attributes and loses its value, and a cookie's
+ *    value is replaced by a digest. The runner may read a credential; it may
+ *    not show one (spec §9 rule 6).
  *
  * Server-only, like everything in `src/runner/`.
  */
@@ -44,6 +51,9 @@ const DEFAULT_MAX_HOPS = 5
 
 /** How long to wait for a page to settle after an action that may navigate. */
 const DEFAULT_SETTLE_TIMEOUT_MS = 1_000
+
+/** How much of a document `read_source` returns when no limit is asked for. */
+const DEFAULT_SOURCE_LIMIT = 20_000
 
 /** Where a screenshot goes. M2-T6 supplies the real evidence store. */
 export type ScreenshotSink = (label: string, bytes: Buffer) => Promise<string | undefined>
@@ -68,10 +78,12 @@ type ObservedNavigation = {
   status: number
   /** Every URL in the chain, oldest first. */
   chain: readonly string[]
+  /** The response itself, so its headers can be read afterwards. */
+  response: Response
 }
 
 /**
- * Executes the eight permitted actions against one page.
+ * Executes the permitted actions against one page.
  *
  * Created with `ActionExecutor.open`, which takes the page it drives and puts
  * the navigation guard on the context behind it.
@@ -87,6 +99,8 @@ export class ActionExecutor {
 
   readonly #console: { type: string; text: string }[] = []
   readonly #navigations: ObservedNavigation[] = []
+  /** Every response the browser made, newest last. */
+  readonly #responses: Response[] = []
   #navigationWaiters: (() => void)[] = []
 
   private constructor(
@@ -126,7 +140,7 @@ export class ActionExecutor {
     })
 
     page.on('response', (response) => {
-      executor.#observe(response.request(), response.url(), response.status())
+      executor.#observe(response)
     })
 
     return executor
@@ -194,6 +208,12 @@ export class ActionExecutor {
           return await this.#waitFor(validated, timeout)
         case 'read_console':
           return await this.#readConsole(validated)
+        case 'read_response':
+          return await this.#readResponse(validated)
+        case 'read_source':
+          return await this.#readSource(validated)
+        case 'read_cookies':
+          return await this.#readCookies(validated)
         default:
           // Fail closed. The schema and the executor are written together, so
           // this is unreachable today — but an action type the executor does
@@ -216,7 +236,7 @@ export class ActionExecutor {
     await this.#page.close()
   }
 
-  // --- the eight actions -------------------------------------------------
+  // --- the actions -------------------------------------------------------
 
   /**
    * Go to a URL.
@@ -360,6 +380,149 @@ export class ActionExecutor {
     return { status: 'ok', result: { type: 'read_console', messages } }
   }
 
+  /**
+   * Read a response: its status and its headers.
+   *
+   * The headers come from `allHeaders()`, not from `headers()` — Playwright's
+   * `headers()` leaves the cookie-related headers out, so a scan that used it
+   * could never see the `Set-Cookie` it is looking for. The cookie's *value*
+   * is redacted before it leaves the runner; its name and its flags are the
+   * evidence, and they stay.
+   */
+  async #readResponse(
+    action: Extract<Action, { type: 'read_response' }>,
+  ): Promise<ActionOutcome> {
+    const of = action.of ?? 'navigation'
+    const response =
+      of === 'navigation'
+        ? this.#navigations[this.#navigations.length - 1]?.response
+        : this.#responses[this.#responses.length - 1]
+
+    if (response === undefined) {
+      return {
+        status: 'failed',
+        actionType: 'read_response',
+        code: 'NOT_FOUND',
+        reason:
+          of === 'navigation'
+            ? 'the browser has not navigated anywhere yet, so there is no response to read'
+            : 'the browser has not made a request yet, so there is no response to read',
+      }
+    }
+
+    return {
+      status: 'ok',
+      result: {
+        type: 'read_response',
+        of,
+        url: response.url(),
+        status: response.status(),
+        statusText: response.statusText(),
+        headers: redactHeaders(await response.allHeaders()),
+      },
+    }
+  }
+
+  /**
+   * Read the document's source.
+   *
+   * A page's *rendered* text cannot say whether the server sent a security
+   * header, whether a payload came back unescaped, or whether a token is
+   * sitting in a hidden field. Those are facts about the source.
+   *
+   * With a `contains` needle, the answer is the excerpts around the needle
+   * and whether it was there at all — not the whole document, which would be
+   * megabytes of markup around three words of evidence.
+   */
+  async #readSource(
+    action: Extract<Action, { type: 'read_source' }>,
+  ): Promise<ActionOutcome> {
+    const source = await this.#documentSource()
+    const limit = action.maxLength ?? DEFAULT_SOURCE_LIMIT
+
+    if (action.contains !== undefined) {
+      const found = excerptAround(source, action.contains)
+      return {
+        status: 'ok',
+        result: {
+          type: 'read_source',
+          length: source.length,
+          truncated: found.truncated,
+          text: found.excerpts.join('\n---\n'),
+          found: found.found,
+        },
+      }
+    }
+
+    return {
+      status: 'ok',
+      result: {
+        type: 'read_source',
+        length: source.length,
+        truncated: source.length > limit,
+        text: source.slice(0, limit),
+      },
+    }
+  }
+
+  /**
+   * Read the cookies the browser holds.
+   *
+   * A cookie's *flags* are the finding: a session cookie without `HttpOnly`
+   * can be read by script, one without `Secure` travels over plain HTTP, one
+   * without `SameSite` rides along on someone else's request. The value is a
+   * credential, so it is replaced by a digest — enough to tell two cookies
+   * apart, not enough to use one.
+   */
+  async #readCookies(
+    action: Extract<Action, { type: 'read_cookies' }>,
+  ): Promise<ActionOutcome> {
+    const jar = await this.#context.cookies()
+    const wanted = action.domain
+
+    const cookies = jar
+      .filter(
+        (cookie) => wanted === undefined || cookieMatchesDomain(cookie.domain, wanted),
+      )
+      .map((cookie) => ({
+        name: cookie.name,
+        domain: cookie.domain,
+        path: cookie.path,
+        httpOnly: cookie.httpOnly,
+        secure: cookie.secure,
+        sameSite: cookie.sameSite,
+        expires: cookie.expires,
+        valueFingerprint: fingerprint(cookie.value),
+      }))
+
+    return { status: 'ok', result: { type: 'read_cookies', cookies } }
+  }
+
+  /**
+   * The document's source: the body the server sent, when it can still be
+   * read.
+   *
+   * The server's body is the better source than the live DOM — it is what a
+   * reflected payload shows up in, and it is what "view source" would show.
+   * When the body is gone (a redirect, a body the browser has already
+   * discarded) the live document is the next best thing, and saying so
+   * beats failing a check for the wrong reason.
+   */
+  async #documentSource(): Promise<string> {
+    const navigation = this.#navigations[this.#navigations.length - 1]
+
+    if (navigation !== undefined) {
+      try {
+        const body = await navigation.response.text()
+        if (body.length > 0) return body
+      } catch {
+        // The body is not available; fall through to the live document.
+      }
+    }
+
+    return this.#page.content()
+  }
+
   // --- navigation --------------------------------------------------------
 
   /**
@@ -487,8 +650,11 @@ export class ActionExecutor {
     })
   }
 
-  /** Record a navigation the browser made. */
-  #observe(request: Request, url: string, status: number): void {
+  /** Record a response the browser made. */
+  #observe(response: Response): void {
+    this.#responses.push(response)
+
+    const request = response.request()
     if (!request.isNavigationRequest()) return
 
     const chain: string[] = []
@@ -498,7 +664,12 @@ export class ActionExecutor {
       current = current.redirectedFrom()
     }
 
-    this.#navigations.push({ url, status, chain })
+    this.#navigations.push({
+      url: response.url(),
+      status: response.status(),
+      chain,
+      response,
+    })
 
     const waiters = this.#navigationWaiters
     this.#navigationWaiters = []

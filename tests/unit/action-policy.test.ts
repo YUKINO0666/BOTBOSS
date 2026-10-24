@@ -105,6 +105,12 @@ function sampleFor(type: (typeof ACTION_TYPES)[number]): Record<string, unknown>
       return { selector: 'h1' }
     case 'read_console':
       return {}
+    case 'read_response':
+      return {}
+    case 'read_source':
+      return {}
+    case 'read_cookies':
+      return {}
   }
 }
 

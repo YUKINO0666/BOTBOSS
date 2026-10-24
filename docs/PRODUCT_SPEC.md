@@ -102,7 +102,7 @@ B2B subscriptions, full white-label features, multi-tenant administration, and e
 - Public leaderboards.
 - Full enterprise RBAC.
 - Full CI/CD integrations.
-- Automated security penetration testing.
+- Automated security testing of a target you are not authorized to test.
 - Claims of comprehensive website coverage.
 
 ---
@@ -142,6 +142,12 @@ No external API key or account is required for the basic demo.
 The initial implementation must use a conservative target allowlist and restrict access to private, loopback, link-local, and cloud metadata addresses. Validate redirects and resolved IP addresses to reduce SSRF risk.
 
 Do not permit destructive actions, purchases, real payments, account deletion, or external form submissions by default.
+
+**The plan is confirmed before the run, and the confirmation is a gate rather than a courtesy.** The user sees the plan — every action it will execute — and approves it before the browser opens. A plan that was not confirmed does not run. This is the boundary between the two modes: in the play mode the missions are already written and confirmed by the project; in the real mode the plan is written for *this* target and confirmed by *this* user.
+
+**A real-mode test may read the response, not only the rendered page.** A scan looks at status codes, response headers, cookies and their flags, and the raw source — the facts that a page's visible text cannot show. What it may *show* is smaller than what it read: a cookie's value is never displayed, and a credential-bearing header keeps its name and flags while losing its value.
+
+**The default plan is read-only.** Reading a target — its pages, its responses, its headers, its cookie flags — is what a scan is. Anything that changes state (signing in, adding to a basket, submitting a form, logging out) must be named in the plan the user confirmed, and must be justified by the objective. Destructive actions, purchases, real payments, account deletion and external form submissions stay out unless the user explicitly authorizes them and the plan says so.
 
 ---
 
@@ -253,6 +259,8 @@ Output:
 - Expected assertions.
 - Risk classification.
 
+The plan is shown to the user before anything is executed, and the run does not start until the user confirms it. A plan is never confirmed on the user's behalf.
+
 ### Stage 2 — Execution
 
 The browser runner executes only supported actions from a validated schema.
@@ -266,6 +274,11 @@ Initial supported actions:
 - Capture a screenshot.
 - Wait for a supported page condition.
 - Inspect allowed console or network errors.
+- Read a response's status and headers.
+- Read a page's source, or the excerpts around a given text.
+- Read the browser's cookies and their flags.
+
+The last three are what a security scan needs and what a mission does not: they are facts about the *response* rather than the rendered page, and they are what a hardening check — a missing header, an unflagged cookie, a reflected payload — is written against.
 
 Reject unknown action types and invalid arguments.
 

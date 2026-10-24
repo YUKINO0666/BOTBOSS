@@ -11,7 +11,7 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 ## Current state (2026-10-25)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 285 unit tests, 37 e2e tests.
+result classification), a UI shell across five routes, 321 unit tests, 37 e2e tests.
 `npm run verify` passes.
 
 **M1 is signed off** (PM, 2026-10-24). `/missions` renders the real catalogue and
@@ -25,7 +25,7 @@ in `src/domain/missions/deployment-notice.ts` and is pinned by a unit guard (D-0
 `/target` still renders its honest blocked state. Read `docs/PROGRESS.md` → Current milestone and
 Next step before starting work; do not assume the state recorded here is current.
 
-**M2 has started — five tasks of seven.** The eight-action Zod schema
+**M2 has started — five tasks of seven.** The eleven-action Zod schema
 (`src/domain/actions/action-schema.ts`: every action object is `.strict()`, so no payload can ride
 along with an otherwise-valid action), the navigation guard (`src/domain/targets/` for the
 rules, `src/runner/target/target-url.ts` for the DNS lookup), the isolated browser context
@@ -55,6 +55,19 @@ only ever tighten it (`capTimeout` in `src/domain/actions/action-timeouts.ts`). 
 short is `inconclusive`, never `completed` — the plan did not finish, so the mission was not
 checked. The next task is M2-T6: evidence capture — screenshots, the action log and console errors —
 with a quota and pruning.
+
+**The AI may scan an authorized target, and the plan is confirmed before the run** (D-035,
+PROPOSED; the PM's answers were "vulnerability scan — pen-test style" and "the user confirms the
+plan first"). Three *readers* were added to the permitted set — `read_response` (status + headers),
+`read_source` (the document the server sent, or the excerpts around a needle) and `read_cookies`
+(the jar's cookies and their flags) — because a scan reads the *response*, and a page's visible
+text cannot show a missing header or an unflagged cookie. What the runner reads is not what it
+shows: a `set-cookie` keeps its name and flags and loses its value, and a cookie's value is
+replaced by a digest (`src/domain/actions/response-evidence.ts`). The spec's out-of-scope line
+changed from "Automated security penetration testing" to "Automated security testing of a target
+you are not authorized to test", and the spec now states the plan-confirm gate and the read-only
+default. The gate and the catalogue of checks are **not built yet** — the runner is handed a plan
+either way, and it cannot tell a confirmed plan from an unconfirmed one.
 
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once

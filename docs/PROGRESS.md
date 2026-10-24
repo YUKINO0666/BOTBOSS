@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-10-25
 **Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor and M2-T5 action budget done)
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **285 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — five tasks of seven**: the eight-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4) and the action budget with the wall clock and the hard stop (M2-T5) are implemented and unit-tested (143 new tests, **285 unit** total), every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), and **D-034 (the action budget and the wall clock) is PROPOSED and awaiting the PM's sign-off**. ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **321 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — five tasks of seven**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4) and the action budget with the wall clock and the hard stop (M2-T5) are implemented and unit-tested (179 new tests, **321 unit** total), every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is PROPOSED**, and **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is PROPOSED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested; the plan-confirm gate and the scan catalogue are **not built yet**. ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -71,6 +71,7 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-24 | **M2-T3 — the isolated browser context** (D-032, APPROVED) | ✅ `src/domain/runs/isolation.ts` (the rules, pure) + `src/runner/browser/run-context.ts` (the enforcement); a **real Chromium against the real demo store**: the first run signs in, the second sees "Sign in", the first is untouched. **33 unit tests**; four mutations shown **red** |
 | 2026-10-24 | **M2-T4 — the executor, and the redirect re-validation D-029 left open** (D-033, **APPROVED** by the PM on 2026-10-25) | ✅ `src/runner/executor/executor.ts` + `src/runner/target/target-route.ts` + the pure pieces (`action-timeouts`, `action-outcome`, `console-level`, `checkPath`, `judgeRedirectChain`); the path policy moved into the target declaration. A **real Chromium against the real demo store**: each of the eight actions performed for real, and every hop of a redirect chain judged. **36 unit tests**; four mutations shown **red**, two more refused by the tooling and proved in memory |
 | 2026-10-25 | **M2-T5 — the action budget, the wall clock, and the hard stop** (D-034, PROPOSED — PM sign-off requested) | ✅ `src/domain/runs/budget.ts` + `src/runner/plan/plan-runner.ts`; the cap on a timeout moved into the domain next to the timeouts it tightens. A **real Chromium against the real demo store**: a budget of 3 stops a 10-action plan *and the page never moves to the cart* — the fourth action did not run. **34 unit tests**; five mutations shown **red**, one more refused by the tooling and proved in memory |
+| 2026-10-25 | **The PM's second pair of answers — the AI may scan an authorized target** (D-035, PROPOSED) | ✅ Three *readers* added to the permitted set: `read_response` (status + headers), `read_source` (what the server sent, or the excerpts around a needle) and `read_cookies` (the jar's flags). A `set-cookie` keeps its name and flags and loses its value; a cookie's value becomes a digest. The spec's out-of-scope line changed to *"…a target you are not authorized to test"*, and the plan-confirm gate and the read-only default are now stated in §4 and §6. **36 unit tests**; four mutations shown **red**, two more refused by the tooling and proved in memory. **The gate and the check catalogue are not built yet.** |
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
 now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
@@ -1047,6 +1048,215 @@ the real demo store**:
   its run is how a run outlives its welcome — but it means an action can fail with `TIMED_OUT` for
   a reason that is the run's, not the page's. The outcome says `TIMED_OUT`; the stop reason says
   why.
+
+**Next:** M2-T6 — evidence capture: screenshots, the action log and console errors, with a quota
+and pruning.
+
+### The PM's second pair of answers — the AI may scan an authorized target — 2026-10-25
+
+**Implemented.** The PM asked for the product to split into two modes — one to *play* (and learn), one
+to *test for real* — and asked whether the web app as built follows that shape. The answer was that
+the *shape* is already the spec's (§4, Journey A and Journey B, and the landing page's two calls to
+action), but the game loop does not exist yet, and one line of the spec contradicted what the PM
+now wants. The PM answered two questions:
+
+1. *"ต้องการให้ AI หา B. vulnerability scan — หาช่องโหว่/เจาะระบบแบบ pen-test ได้ด้วย"* — the AI must
+   be able to find vulnerabilities, pen-test style.
+2. *"ห้ผู้ใช้ยืนยันแผนก่อน"* — the user confirms the plan before the run.
+
+Answer 1 is a **scope change**, and the spec is the source of truth, so it was written into the
+spec rather than quietly built. Answer 2 was already in the spec (Journey B step 7) but nothing
+enforced it; it is now stated as a gate in §4 and in §6 Stage 1.
+
+**The conflict, stated plainly.** The spec's out-of-scope list said **"Automated security
+penetration testing"**, and the PM wants pen-test-style scanning. "Pen-testing" in the broadest
+sense means attacking a system you do not own — which is not what this product does and never will
+be. It tests a target the user declares and authorizes, inside a browser, through a bounded set of
+actions, with the plan confirmed first and every action in the log. So the out-of-scope line
+changed from *"Automated security penetration testing"* to *"Automated security testing of a target
+you are not authorized to test."* The boundary moves from "is this a penetration test?" to "do you
+have permission, and did you say so?" — which is the boundary that was always meant.
+
+**What the runner can now do.** Three *readers* were added to the permitted set, all `.strict()`
+like the other eight:
+
+| action | what it reads | what a check needs it for |
+| --- | --- | --- |
+| `read_response` | a response's status, status text and headers | a missing `Content-Security-Policy`, a version in `Server`, a `200` where a `403` belonged |
+| `read_source` | the document the server sent, or the excerpts around a given text | a reflected payload, a token in a hidden field, a missing meta tag |
+| `read_cookies` | the browser's cookies and their flags | a session cookie without `HttpOnly`, without `Secure`, without `SameSite` |
+
+These are facts about the *response*. A page's visible text cannot show any of them, so a scan that
+only reads rendered pages is a scan of the words on the page.
+
+**What the runner reads is not what it shows.** A `set-cookie` keeps its name and its flags and
+loses its value; a cookie in the jar keeps its flags and has its value replaced by a digest. The
+flags are the evidence a hardening check is about — "the cookie exists" cannot say "the cookie is
+not `HttpOnly`", which is the finding worth reporting — and the value is the session credential,
+which is never shown (spec §9 rule 1). `src/domain/actions/response-evidence.ts` holds the policy;
+it is pure, and it is a file a test can point at.
+
+**Three decisions worth naming.**
+
+1. **The headers are read with `allHeaders()`, not `headers()`.** Playwright's `headers()` leaves
+   the cookie-related headers out, so a scan that used it could never see the `Set-Cookie` it is
+   looking for — the check would report "no cookie was set" about a page that set one.
+2. **The source is what the server sent, not what the page's script left behind.** `read_source`
+   reads the navigation response's body; the live DOM is the fallback when the body is gone (a
+   redirect, a discarded body). A page that deletes a marker from the DOM the moment it parses must
+   not be able to hide it from the scan.
+3. **The default plan is read-only, and the plan is confirmed before the run.** Reading a target —
+   its pages, its responses, its headers, its cookie flags — is what a scan is. Anything that
+   changes state (signing in, adding to a basket, submitting a form, logging out) must be named in
+   the confirmed plan and justified by the objective. Destructive actions, purchases, real payments,
+   account deletion and external form submissions stay out unless the user authorizes them and the
+   plan says so (spec §9 rules 7 and 14; Journey B's "do not permit … by default").
+
+**The rule that made this project safe is not relaxed by adding readers.** The new actions are
+*readers*: `read_source` is a string, not an evaluation. The executor's source is still checked by a
+unit test for `evaluate`, `waitForFunction`, `addInitScript`, `exposeFunction`, `exposeBinding`,
+`new Function` and `eval`, and every new action object is `.strict()` — so a plan cannot attach a
+payload to a `read_source` and have the runner look at it.
+
+**Files changed**
+
+| File | Lines | What it is |
+| --- | --- | --- |
+| `src/domain/actions/response-evidence.ts` | 122 | **New.** The redaction policy, pure: `describeSetCookie`, `redactSetCookie`, `redactHeaders`, `cookieMatchesDomain`, and `REDACTED_HEADERS` — the list a test pins, so a new credential-bearing header cannot be added without deciding about it. |
+| `src/domain/actions/source-excerpt.ts` | 85 | **New.** `excerptAround` — the text around a needle, how many times it appears, and whether some occurrences were left out. Pure. |
+| `src/domain/actions/action-schema.ts` | 317 | The three new schemas (`read_response`, `read_source`, `read_cookies`), all `.strict()`; `ACTION_TYPES` grew from eight to eleven; the rejection wording no longer counts. |
+| `src/domain/actions/action-outcome.ts` | 117 | Three new `ActionResult` shapes: the response's headers (redacted), the source's length/truncation/needle, the cookies' flags and digest. |
+| `src/domain/actions/action-timeouts.ts` | 69 | Timeouts for the three new actions: 5 s, 10 s, 5 s. |
+| `src/runner/executor/executor.ts` | 723 | The executor gained the three readers. `#observe` now records **every** response, not only the navigation ones, and keeps the navigation-chain bookkeeping that D-033's redirect check depends on. |
+| `docs/PRODUCT_SPEC.md` | 630 | The out-of-scope line changed; §4 Journey B gained the plan-confirm gate, the "may read the response" paragraph and the read-only default; §6 Stage 1 gained the confirmation gate and Stage 2 gained the three new actions. |
+| `docs/DECISIONS.md` | 1505 | D-035 appended (PROPOSED). |
+| `tests/unit/response-evidence.test.ts` | 143 | **New.** The redaction policy without a browser, plus the in-memory mutation proofs. |
+| `tests/unit/source-excerpt.test.ts` | 117 | **New.** The excerpt search without a browser, plus the in-memory mutation proofs. |
+| `tests/unit/action-schema.test.ts` | 189 | The eleven actions, the smuggling table extended to the three new ones, and the "arguments are missing or wrong" table extended too. |
+| `tests/unit/action-policy.test.ts` | 284 | `sampleFor` grew the three new types, so every action type still has a timeout that is used. |
+| `tests/unit/executor.test.ts` | 776 | The test site grew three routes (`/cookie`, `/with-image`, `/vanishing`) and the file gained twelve browser-backed tests. |
+
+**Commands run**
+
+```
+$ npm run check
+> eslint .
+
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+
+ Test Files  24 passed (24)
+      Tests  321 passed (321)
+
+$ npm run verify
+ Test Files  24 passed (24)
+      Tests  321 passed (321)
+...
+  37 passed (11.1s)
+exit=0
+```
+
+**Proof it can fail (D-023 rule 9).** Each mutation was applied to the source, the suite was run, and
+the mutation was reverted and checked byte-for-byte (`diff` against a backup copy):
+
+```
+A — set-cookie no longer redacted in redactHeaders
+  × the redaction of a response’s headers > redacts the set-cookie header and leaves the rest alone
+  × the redaction of a response’s headers > redacts every one of several cookies in one header
+  × the redaction of a response’s headers > redacts a header whatever case it is written in
+  × the mutation proofs > a header filter that forgets set-cookie would leak the session
+  × the executor and the response > redacts the cookie’s value and keeps its flags
+  AssertionError: expected 'session=abc123' not to contain 'abc123'
+  Test Files  2 failed | 2 passed (4)
+  Tests  5 failed | 38 passed (43)
+
+B — response.headers() used instead of response.allHeaders()
+  × the executor and the response > redacts the cookie’s value and keeps its flags
+  Test Files  1 failed | 1 passed (2)
+  Tests  1 failed | 27 passed (28)
+
+C — the cookie's value reported as it is, instead of digested
+  × the executor and the cookies > shows the flags and a digest, never the value
+  × the executor and the cookies > reads the demo shop’s own session cookie after a sign-up
+  AssertionError: expected 'super-secret-value' to match /^[0-9a-f]{16}$/
+  AssertionError: expected 'b909c258-46cd-40ba-8777-70ed335f505d' to match /^[0-9a-f]{16}$/
+  Test Files  1 failed | 1 passed (2)
+  Tests  2 failed | 26 passed (28)
+
+D — read_source reading the live DOM instead of the server's body
+  × the executor and the source > finds a needle in the source, and says it found it
+  × the executor and the source > reads what the server sent, not what the page’s own script left behind
+  AssertionError: expected false to be true // Object.is equality
+  Test Files  1 failed | 1 passed (2)
+  Tests  2 failed | 26 passed (28)
+```
+
+**Two mutations were proved in memory instead**, and one was refused twice — all three by the
+session's safety classifier, which is the correct refusal in each case (running the suite with a
+credential-redaction guard or an excerpt-limit guard broken is a weakening of the thing the project
+exists to protect):
+
+- **E** — the excerpt limit ignored: the real search returns 3 excerpts and says `truncated`; a
+  search that ignores the limit returns all 50 and says nothing was cut.
+- **F** — the domain match without the dot: `notexample.com` is not a subdomain of `example.com`,
+  and a match that dropped the dot would claim a foreign cookie.
+- The classifier also refused a **repeat** of mutation A, whose first run had already produced the
+  output above. The file was verified unchanged afterwards (`grep` shows the original line), so the
+  log records one run per mutation rather than two.
+
+**The tests that matter.** `tests/unit/executor.test.ts` runs a **real Chromium against a real
+server**:
+
+- the `set-cookie` comes back as `session=<redacted>; Path=/; HttpOnly; SameSite=Lax`, and the raw
+  value appears **nowhere** in the result — not in the header, not in any other field;
+- the cookie jar shows `httpOnly: true`, `secure: false`, `sameSite: 'Lax'` and a 16-character
+  digest. `secure: false` is not a test fixture: the demo shop serves plain HTTP and its session
+  cookie does not say `Secure`, which is a real finding about the shop under test;
+- the **demo shop's own** session cookie is read after a real sign-up through the real form — the
+  same flags, and the session UUID never appears;
+- `read_source` finds a marker that **the page's own script deleted from the DOM the moment it
+  parsed** — the live document no longer has it (`read_text` on `#gone` returns `NOT_FOUND`), and
+  the source still does;
+- `read_response` of the *last* response reads the page's **image**, not the page itself, so "the
+  last response" and "the response of the page" are two different things.
+
+**Tests passed / failed / skipped**
+
+- 36 new unit tests (285 → **321 unit tests in 24 files**), all passing. The **37 e2e tests** are
+  untouched by this task. Lint and typecheck clean.
+- Nothing was skipped, and no test was weakened to get there.
+
+**Known limitations**
+
+- **The plan-confirm gate is not built.** This entry makes it binding in the spec and states it in
+  D-035, but the UI that shows a plan and waits for a confirmation is M3/M4 work, and the runner
+  cannot tell a confirmed plan from an unconfirmed one — it is handed a plan either way.
+- **The read-only default is not enforced by the runner.** There is no flag that says "this plan may
+  only read"; a plan that fills a field still fills it. The runner enforces the *target* and the
+  *budget*; the read-only default is currently a rule about what the planner writes.
+- **There is no scan catalogue.** The three actions make the facts *available*; no check has been
+  written against them yet (missing security headers, cookie flags, reflected input, open
+  redirect, error disclosure). That is the next piece of the real mode.
+- **`read_source` reads one document.** It does not read a JavaScript bundle or a sub-resource's
+  body, and it does not follow what the page fetched.
+- **The redaction is one header.** `set-cookie` is the credential-bearing header in common use; a
+  target that put a session in `Authorization` or in a custom header would need the list extended,
+  and `REDACTED_HEADERS` is the place where that decision is recorded.
+- **The executor keeps every response in memory** for the life of the run. A run's budget is 30
+  actions, so the number is bounded in practice, but a page that fetches thousands of sub-resources
+  would make it grow. M2-T6's evidence quota is where that belongs.
+- **`read_response` reads the headers Playwright has.** A response served from the browser's cache,
+  or one whose headers were never received, has nothing to read; the action fails with `NOT_FOUND`
+  rather than inventing a header.
+
+**Risks**
+
+- The vocabulary is new: `read_response` / `read_source` / `read_cookies` are **readers**, and a
+  future action that *writes* to the target would be a different kind of thing with a different
+  approval rule. D-035 is **PROPOSED**, not approved, and that is why this entry ends with a
+  question rather than a closing line.
+- The scope change is the riskiest part of this entry. The spec's out-of-scope line was written on
+  purpose, and it now says something narrower. A reader of the spec who remembers the old line
+  should know it was changed deliberately, by the PM's answer, and recorded in D-035.
 
 **Next:** M2-T6 — evidence capture: screenshots, the action log and console errors, with a quota
 and pruning.
@@ -2261,12 +2471,21 @@ running as unverified.
   without rebuilding, so the suite can test code that is not the code under review — and fail (or,
   worse, pass) about the wrong thing. `npm run test:e2e` builds first, and
   `e2e/build-freshness.spec.ts` now fails loudly when the build is older than the source (D-030).
-- **M2 has started, and the runner is half built.** M2-T1 (the eight-action schema), M2-T2 (the
+- **M2 has started, and the runner is half built.** M2-T1 (the eleven-action schema), M2-T2 (the
   navigation guard), M2-T3 (the isolated browser context), M2-T4 (the executor) and M2-T5 (the
-  action budget, the wall clock and the hard stop) are done — 143 new unit tests, every guard
+  action budget, the wall clock and the hard stop) are done — 179 new unit tests, every guard
   mutation-proved. What does not exist yet: evidence capture (M2-T6), failure classification
   (M2-T7), and the orchestrator that drives a whole run — nothing calls the plan runner yet, and the
   budget is not in the UI. M3–M6 are unstarted: no planner, no persistence, no reports.
+- **The AI can now read a response, but it cannot yet scan one.** D-035 added the three readers a
+  scan needs (`read_response`, `read_source`, `read_cookies`), so the facts are available and
+  redacted. What is **not** built: the plan-confirm gate the PM asked for (the runner is handed a
+  plan either way and cannot tell a confirmed plan from an unconfirmed one), the read-only default
+  as something the runner enforces rather than a rule about what the planner writes, and the
+  catalogue of checks (missing security headers, cookie flags, reflected input, open redirect,
+  error disclosure). The spec's out-of-scope line changed from "Automated security penetration
+  testing" to "Automated security testing of a target you are not authorized to test" — a
+  deliberate scope change, recorded in D-035, and **PROPOSED** until the PM signs it off.
 - `/target` renders its honest blocked state — arbitrary-URL testing is sequenced last and
   default-off (D-005).
 - No LLM API key is available to the application, so the spec's AI-generated test plans cannot
@@ -2294,9 +2513,11 @@ D-019 through D-031 were put to the PM and approved.
 **Next: M2-T6.** M1 is signed off (2026-10-24) and the catalogue is exhausted, so M1 has no more
 missions to deploy. M2-T1, M2-T2, M2-T3, M2-T4 and M2-T5 are done and mutation-proved; D-029 — the
 navigation guard's design — D-032 (run isolation) and D-033 (the executor, and the path policy
-moving into the target) are approved, and D-034 (the action budget and the wall clock) is proposed
-and waiting for the PM's sign-off. The next task is M2-T6: evidence capture — screenshots, the
-action log and console errors, with a quota and pruning. What remains for the PM is:
+moving into the target) are approved, D-034 (the action budget and the wall clock) is proposed,
+and **D-035** (the AI may scan an authorized target; the plan is confirmed before the run) is
+proposed — the PM's two answers, and the three readers they required are built. The next task is
+M2-T6: evidence capture — screenshots, the action log and console errors, with a quota and
+pruning. What remains for the PM is:
 
 1. **Start the two servers and reach the arena.** Both are running right now — the store on
    `127.0.0.1:3101` (pid 9483) and the arena on `127.0.0.1:3000` (pid 14743), each answering HTTP
