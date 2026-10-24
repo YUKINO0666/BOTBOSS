@@ -41,7 +41,8 @@ produced three unrelated-looking failures from one stale build (D-030), and
 **The credential in `.claude/settings.json` belongs to the lab, not to this project** (D-006, B3).
 No part of the application may read that file — the lint rule covers every file under `src/`,
 including `src/runner/**` (D-031). `node tools/check-settings.mjs` reports that file's shape
-without printing a value; it is how a rotation is checked.
+without printing a value; it is how a rotation is checked. The PM rotated the credential on
+2026-10-24; only the lab's confirmation that the old token was revoked is still outstanding.
 
 `npm run demo` exists and runs the store under test on port 3101. **It must be restarted after
 any edit to `demo/defects.mjs` or `demo/pricing.mjs`** — the process reads the registry and the

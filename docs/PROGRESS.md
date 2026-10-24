@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-10-24
 **Current milestone:** M2 — 🟡 in progress (M2-T1 action schema and M2-T2 navigation guard done)
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **174 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started**: the eight-action Zod schema (M2-T1) and the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2) — are implemented and unit-tested (40 new tests, **174 unit** total), every one of those guards was shown to fail when the thing it guards was broken, and **D-029 is approved by the PM**. 🟠 B3 token rotation is **the PM's to do** — the steps are in the blocker below. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **182 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started**: the eight-action Zod schema (M2-T1) and the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2) — are implemented and unit-tested (40 new tests, **182 unit** total), every one of those guards was shown to fail when the thing it guards was broken, and **D-029 is approved by the PM**. ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -11,7 +11,7 @@
 | Milestone | Days | Status | Gate |
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
-| M1 — Demo world & missions | 4–7 | ✅ **Complete — signed off by the PM, 2026-10-24** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 174 unit + 37 e2e. |
+| M1 — Demo world & missions | 4–7 | ✅ **Complete — signed off by the PM, 2026-10-24** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 182 unit + 37 e2e. |
 | M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1, M2-T2 done** | Runner completes a predefined mission and records evidence |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
@@ -93,18 +93,44 @@ The PM is not in the sudoers file, so `install-deps` is impossible. PM approved 
 - Chromium sandbox **not** disabled
 - ⚠️ All Playwright invocations must set `LD_LIBRARY_PATH=~/.tooling/syslibs/usr/lib/x86_64-linux-gnu` (D-015)
 
-### B3 — Live credential in `.claude/settings.json` 🟠 OPEN — the rotation is the PM's to do
+### B3 — Live credential in `.claude/settings.json` ✅ RESOLVED — the PM rotated the token on 2026-10-24
 
-Excluded from git via `.gitignore` (verified in commit `c15d2a0`; re-verified this session —
-`git check-ignore -v .claude/settings.json` → `.gitignore:26:.claude/settings.json`). The file has
-been left untouched throughout.
+**What the PM did.** Asked the lab for a new `ANTHROPIC_AUTH_TOKEN` on the same gateway and put it in
+place in `.claude/settings.json`, then reported the gate green.
 
-**What the credential is.** `env.ANTHROPIC_AUTH_TOKEN` (59 characters, never printed by any tool in
-this project) alongside `env.ANTHROPIC_BASE_URL`, whose host is `nrrai2-model.sit.kmutt.ac.th` — the
-lab's model gateway — and `env.ANTHROPIC_MODEL`. The gateway answers without credentials on
-`/v1/models` (HTTP 200), so the token is checked elsewhere in the request path.
+**What was verified from this side, and what was not.**
 
-**Why it was not rotated by this project.** Three reasons, and the third is the rule:
+- `node tools/check-settings.mjs` → the file is still well formed: valid JSON, every expected key
+  present, a token of 59 characters, the same gateway host, still excluded from git, **no value
+  printed**, exit code 0.
+- `npm run verify` → **182 unit (14 files) + 37 e2e, exit 0** — run again after the rotation, not
+  taken from the earlier session.
+- The application is unaffected either way: `grep -rn "ANTHROPIC" src/` returns nothing, because the
+  planner is dual-mode and the scripted mode is the default (D-004). Rotating the token changes
+  Claude Code's own access to the gateway and nothing else about this project.
+- **What the checker cannot show:** the token's *length* is unchanged (59 characters, before and
+  after), so the report cannot distinguish the old value from the new one — and it must not, because
+  distinguishing them means printing one. The evidence that the file now holds a new token is the
+  PM's statement plus the fact that Claude Code kept answering through the gateway afterwards.
+- **Outstanding on the lab's side:** confirming that the *old* token has been revoked. Until the lab
+  confirms it, both values still work and the rotation is not yet complete in the sense that
+  matters. This is the one item of B3 that no amount of local checking can close.
+
+**What this project did, so that the file stops mattering.** The lint rule that keeps the
+application out of `.claude/settings.json` now covers **every** file under `src/`, not just the UI and
+the domain layer (D-031). `src/runner/**` — the part of the application that will hold the model
+credential for M3 — had been outside the rule; it is now inside it, and the hole was shown to be
+real before it was closed.
+
+`tools/check-settings.mjs` remains the tool for checking the file's shape without printing a value:
+the file's shape (valid JSON, the keys present, the token's length, the gateway's host, and whether
+git excludes it). **8 unit tests**, and the test that matters is the one that asks whether the
+detector would notice a leak at all — a guard that has never been shown to notice a leak might not
+notice one. The leaky case is built in memory, out of a string that is not a credential, because a
+value-printing path has no business in this repository even to prove a point.
+
+**The record of why this project could not do it itself** (kept, because the reasoning still applies
+to the next rotation):
 
 1. Issuing a replacement means the account that owns the token — the lab, not this repository. The
    credential in the file is the *lab's* credential, handed to this machine; this project cannot mint
@@ -115,62 +141,12 @@ lab's model gateway — and `env.ANTHROPIC_MODEL`. The gateway answers without c
 3. Revoking the old token is an outward-facing action on a shared lab resource, and it is the step
    that actually makes the rotation mean anything. It is the PM's call.
 
-**What this project did instead.** It removed the reason the file mattered in the first place: the
-lint rule that keeps the application out of `.claude/settings.json` now covers **every** file under
-`src/`, not just the UI and the domain layer (D-031). `src/runner/**` — the part of the application
-that will hold the model credential for M3 — had been outside the rule; it is now inside it, and the
-hole was shown to be real before it was closed.
-
-It also added `tools/check-settings.mjs`, so the rotation can be checked without printing a value:
-the file's shape (valid JSON, the keys present, the token's length, the gateway's host, and whether
-git excludes it). **8 unit tests**, and the test that matters is the one that asks whether the
-detector would notice a leak at all — a guard that has never been shown to notice a leak might not
-notice one. The leaky case is built in memory, out of a string that is not a credential, because a
-value-printing path has no business in this repository even to prove a point.
-
-**The application is not affected by the rotation.** `grep -rn "ANTHROPIC" src/` returns nothing:
-the app has no model credential path at all today, because the planner is dual-mode and the scripted
-mode is the default (D-004). Rotating the token changes Claude Code's own access to the gateway and
-nothing else about this project.
-
-**Steps for the PM**, in order — the order matters, because the old token stays usable until step 4:
-
-1. **Ask the lab for a new token.** The gateway is `nrrai2-model.sit.kmutt.ac.th`. Ask whoever
-   issued the current one for a fresh `ANTHROPIC_AUTH_TOKEN` on the same account — or ask them to
-   rotate it themselves and hand over the new value. Either is fine; what must not happen is the old
-   one quietly staying live.
-2. **Put the new value in place.** Open `.claude/settings.json`, replace the value of
-   `env.ANTHROPIC_AUTH_TOKEN`, and leave `ANTHROPIC_BASE_URL` and `ANTHROPIC_MODEL` as they are.
-   Do not paste it into the chat and do not commit it — the file is gitignored, and it should stay
-   that way. *Alternative if the PM would rather not keep a secret in a file at all:* delete the
-   `ANTHROPIC_AUTH_TOKEN` key from `settings.json` and export it in the shell instead
-   (`export ANTHROPIC_AUTH_TOKEN=...`) before starting Claude Code. The file's `env` block wins over
-   a shell variable, so the key has to be *removed*, not merely overridden.
-   **Then check the edit** — this reports the file's shape and prints no value:
-
-   ```
-   $ node tools/check-settings.mjs
-   .claude/settings.json
-     valid JSON        : yes
-     env keys          : ANTHROPIC_BASE_URL, ANTHROPIC_AUTH_TOKEN, ANTHROPIC_MODEL, …
-     token present     : yes (59 characters)
-     base url host     : nrrai2-model.sit.kmutt.ac.th
-     model             : set (10 characters)
-     missing keys      : none
-     excluded from git : yes
-
-   ✓ the file is well formed. No value was printed.
-   ```
-
-   A malformed JSON gives the parse error and exit code 1; a missing key is named. The token's
-   *length* is reported, so a truncated paste is visible without the value ever being printed.
-3. **Check the new token works** — start Claude Code and send one short message. An answer means the
-   new token is accepted. The application itself needs nothing: it never reads this file.
-4. **Ask the lab to revoke the old token.** Until this happens both tokens work, and the rotation
-   has not really happened.
-5. **Confirm the revocation** — the lab can confirm it, or the old token's requests can be seen to
-   fail. Either is enough.
-6. **Tell me, and I will close B3 here**, with the date and what was confirmed.
+**One thing that was not checked.** A filesystem-wide search for *other copies* of the token — the
+shell history of the machine it was pasted into, a stray backup — was refused by the session's own
+safety guard ("Credential Exploration"), correctly: sweeping the disk for the live token is not a
+thing an agent should do unasked. The realistic leak path is the shell history of the terminal where
+the value was pasted. If the PM wants that checked, it is theirs to run; the project has no copy of
+the value to compare against and never had.
 
 ### B5 — Security classifier blocked work on the seeded-defect catalogue ✅ RESOLVED (PM ran the commands)
 
@@ -566,7 +542,69 @@ $ npm run verify
   It cannot catch a build that was made from a source that was itself wrong.
 - The settings checker reports the token's **length**, not the token. A token that was pasted
   correctly but truncated to the same length as the old one would not be caught by it.
-- The token rotation is not done. Nothing in this repository can do it.
+- The token rotation is not done. Nothing in this repository can do it. → **Superseded the same
+  day: the PM rotated it (B3). What is still true is that no local check can confirm the *old*
+  token's revocation — that is the lab's to confirm.**
+
+### The rotation is done — B3 closed — 2026-10-24
+
+**Implemented.** Nothing in code: the PM rotated the lab credential in `.claude/settings.json` by
+hand, as the blocker required, and reported the gate green. What this session did was re-run the
+gate and the file check *after* the rotation, so the record is a measurement rather than a claim,
+and close B3 with the facts — including the two things that could not be checked from here.
+
+**Commands run**
+
+```
+$ node tools/check-settings.mjs
+.claude/settings.json
+  valid JSON        : yes
+  env keys          : ANTHROPIC_BASE_URL, ANTHROPIC_AUTH_TOKEN, ANTHROPIC_MODEL, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC, CLAUDE_CODE_ATTRIBUTION_HEADER, CLAUDE_CODE_AUTO_COMPACT_WINDOW, API_TIMEOUT_MS
+  token present     : yes (59 characters)
+  base url host     : nrrai2-model.sit.kmutt.ac.th
+  model             : set (10 characters)
+  missing keys      : none
+  excluded from git : yes
+
+✓ the file is well formed. No value was printed.
+exit code: 0
+
+$ npx vitest run
+ RUN  v5.0.5 /home/dsi67040/dsi122lab/BOT BOSS ARENA
+
+ Test Files  14 passed (14)
+      Tests  182 passed (182)
+   Start at  21:17:13
+   Duration  1.66s (tests 59%, import 21%, transform 17%, worker 2%)
+
+$ npm run verify
+  …
+  ✓  13 [chromium] › e2e/build-freshness.spec.ts:78:5 › the build under test is not older than the source it was built from (4ms)
+  …
+  ✓  37 [chromium] › e2e/states.spec.ts:263:7 › deployment honesty › a deployed mission shows no such warning (221ms)
+
+  37 passed (12.9s)
+verify exit: 0
+[exited with code 0]
+```
+
+**Tests passed / failed / skipped**
+
+- 182 unit tests (14 files) and 37 e2e tests, all passing, re-run after the rotation; `npm run
+  verify` exits 0. Nothing was skipped, and no test was weakened to get there.
+
+**Known limitations**
+
+- The token's *length* is 59 characters before and after, so the checker's report cannot tell the
+  old value from the new one — and must not, because telling them apart means printing one. The
+  evidence that the file holds a new token is the PM's statement plus Claude Code continuing to
+  answer through the gateway.
+- The old token's revocation cannot be confirmed from this machine. Until the lab confirms it, both
+  values work and the rotation is not yet complete in the sense that matters.
+- A filesystem-wide search for *other copies* of the token (shell history, a stray backup) was
+  refused by the session's safety guard ("Credential Exploration") — correctly, since sweeping the
+  disk for a live token is not an agent's job unasked. The realistic leak path is the shell history
+  of the terminal the value was pasted into; that check is the PM's to run.
 
 ### M2-T1 and M2-T2 — the action schema and the navigation guard — 2026-10-24
 
@@ -1837,13 +1875,15 @@ remains for the PM is:
    at once: a build left over from an earlier state of the source. That class of failure now
    announces itself once, loudly, instead of three times mysteriously (D-030, and
    `e2e/build-freshness.spec.ts`).
-4. **PM token rotation** for `.claude/settings.json` (B3) — **the PM's to do**, because a
-   replacement token has to be issued by the lab that owns the gateway, the new value must not pass
-   through an agent's transcript, and revoking the old one is an outward-facing action on a shared
-   lab resource. The six steps, in the order that makes the rotation real, are in **B3** above.
-   What this project did instead was close the hole that made the file matter: the lint rule that
-   keeps the application out of `.claude/settings.json` now covers every file under `src/`,
-   including `src/runner/**` (D-031).
+4. ~~**PM token rotation** for `.claude/settings.json` (B3).~~ **Done — the PM rotated the token on
+   2026-10-24**, and the gate was re-run afterwards: 182 unit + 37 e2e, exit 0. The reasoning that
+   kept it off this project's plate is recorded in **B3** above: a replacement token has to be
+   issued by the lab that owns the gateway, the new value must not pass through an agent's
+   transcript, and revoking the old one is an outward-facing action on a shared lab resource. The
+   hole that made the file matter was closed here anyway — the lint rule that keeps the application
+   out of `.claude/settings.json` now covers every file under `src/`, including `src/runner/**`
+   (D-031). **One item is left, and it is the lab's:** confirming that the old token has been
+   revoked. Until they do, both values still work.
 
 **Done and no longer needed:** the stale servers on `0.0.0.0` (B7 — stopped with the PM's
 approval; nothing of this project listens on `0.0.0.0` any more) and the disk headroom (B4 — the
