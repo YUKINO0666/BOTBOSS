@@ -11,7 +11,7 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 ## Current state (2026-10-24)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 132 unit tests, 36 e2e tests.
+result classification), a UI shell across five routes, 134 unit tests, 36 e2e tests.
 `npm run verify` passes.
 
 **M1 is at its gate.** `/missions` renders the real catalogue and `/arena/[missionId]` renders the
@@ -26,10 +26,16 @@ in `src/domain/missions/deployment-notice.ts` and is pinned by a unit guard (D-0
 Next step before starting work; do not assume the state recorded here is current.
 
 `npm run demo` exists and runs the store under test on port 3101. **It must be restarted after
-any edit to `demo/defects.mjs`** — the process reads the registry once at startup, so a stale
-server serves a different store than the source describes while the UI still claims the mission
-is deployed. The same is true of an edit to the store's reset hook: it now answers only to a
-request carrying `X-Demo-Reset: 1`, and a store started before that change answers everything.
+any edit to `demo/defects.mjs` or `demo/pricing.mjs`** — the process reads the registry and the
+pricing rules once at startup, so a stale server serves a different store than the source
+describes while the UI still claims the mission is deployed. The same is true of an edit to
+the store's reset hook: it now answers only to a request carrying `X-Demo-Reset: 1`, and a store
+started before that change answers everything.
+
+**An empty basket is charged nothing** (D-027). The store used to charge ฿50 shipping on an empty
+basket, which masked `cart-total-omits-shipping` — the defect a player is sent to find first —
+exactly when the player starts from a clean shop. Do not reintroduce a flat shipping charge on an
+empty basket.
 
 The player resets the demo store from the arena — the "Reset demo store" button in the Web World
 header, backed by `POST /api/demo/reset` (D-024). The route is deliberately **not** in the

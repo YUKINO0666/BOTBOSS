@@ -925,3 +925,124 @@ covered by the e2e the day that happens.
 **Related:** D-018 (a criterion states a guarantee, not a hint), D-022 (defects mask each other),
 D-023 (a symptom probe must be able to fail, and must follow the objective through the interface
 a player uses).
+
+---
+
+## D-027 — An empty basket is not a sale, so it is not charged shipping
+
+**Status:** APPROVED · **Date:** 2026-10-24 · **Approved by:** PM ("รันต่อ", after the question was answered)
+
+**Context:** The PM asked why `cart-total-omits-shipping` could not be reproduced with an empty
+basket, and what the right behaviour for an empty basket is. The answer turned out to be that the
+store was wrong, and that it was wrong in a way that hid the defect the first mission is about.
+
+`demo/pricing.mjs` computed the shipping from the goods total without asking whether there was
+anything to ship:
+
+```js
+const shipping = shippingFor(goodsTotal)   // goodsTotal === 0  →  ฿50
+```
+
+So an empty basket cost ฿50 to have delivered. That is not a harmless rounding artefact, for two
+reasons that are worth separating:
+
+1. **It is wrong on its own terms.** No courier charges ฿50 to deliver nothing. The store's own
+   free-shipping threshold (฿1,000) is a rule about *orders*, and an order of nothing is not an
+   order.
+2. **It hid a defect.** `cart-total-omits-shipping` omits the shipping from the total. It is
+   observable only when there is something in the basket to omit the shipping from — and the arena
+   gives the player a **Reset demo store** button (D-024), so the state a player is put into by
+   following the instructions is precisely the state in which the defect cannot be seen. The
+   mission a player is sent to first was the one mission whose defect was hardest to reach.
+
+**Decision:** An empty basket is charged nothing for shipping.
+
+```js
+const shipping = lines.length === 0 ? 0 : shippingFor(goodsTotal)
+```
+
+The condition is on the **lines**, not on the total, and that distinction is deliberate. A basket
+whose only line has quantity zero is not an empty basket: the line is still there (that is the
+`quantity-zero-keeps-line` defect, and it is a defect precisely because the line survives), so the
+basket still carries a ฿50 charge for goods that are worth nothing. Keying the rule on
+`goodsTotal` instead would have quietly repaired that defect as a side effect of fixing the empty
+basket — the same thing D-022 warns about, where one change repairs another and makes it
+unobservable.
+
+**What this does not change.** The defect `m1-price-check` is about is untouched, and is still
+visible over real HTTP with a real basket: `Subtotal ฿420 · Shipping ฿50 · VAT ฿29.40 · Total
+฿449.40` — the ฿50 is printed and is still missing from the total. That is the symptom, and it
+survives.
+
+**What had to change with it.** The registry's own wording. `quantity-zero-keeps-line` described
+itself as *"The line survives at quantity zero, and shipping is still charged for an empty
+basket."* After this decision that sentence is false — an empty basket is not charged — so the
+description now says what is actually true: *"The line survives at quantity zero, so the basket
+still carries a ฿50 shipping charge for goods that are worth nothing."* `demo/defects.md` is
+generated from the registry and was regenerated to match. **A defect's description is part of what
+the player is told; it must not describe a symptom the store does not have.**
+
+**The guard.** Two checks, both written to be able to fail (D-023 rule 9):
+
+- `tests/unit/demo-store.test.ts` — *"charges nothing at all for an empty basket"*: the baseline
+  behaviour, all five lines of the receipt are ฿0.
+- `tests/unit/demo-defects.test.ts` — *"cart-total-omits-shipping: an empty basket cannot
+  reproduce the symptom"*: the defect's own probe must not be satisfiable through an empty basket.
+  Without this check, a future change to the pricing rules could make the first mission's defect
+  unreachable again without any test noticing.
+
+Both were shown to go red with the fix reverted (`expected '฿50' to be '฿0'`, 2 failed / 49 passed)
+and green again with it restored.
+
+**Related:** D-022 (defects mask each other — a change that repairs one defect silently makes it
+unobservable), D-023 (a probe must be able to fail, and must reach the defect the way a player
+does), D-024 (the reset button that puts the player in an empty basket in the first place).
+
+---
+
+## D-028 — The e2e suite establishes the store state it needs, because the store is shared
+
+**Status:** APPROVED (a test fix, reported rather than asked) · **Date:** 2026-10-24
+
+**Context:** The demo store has one cart for everybody, and it is deliberately reused rather than
+restarted for the suite (`playwright.config.ts`, `reuseExistingServer: true`) so that a developer
+keeps the store they started. The e2e run therefore inherits whatever state that store was left in.
+
+`e2e/reset-demo.spec.ts` did not account for that. Its first test adds one unit of a product
+through the store's own page and then asserts the cart holds exactly one unit:
+
+```ts
+await expect(frame.getByLabel('Qty for Doi Tang Kolo')).toHaveValue('1')
+```
+
+With a basket that already held one unit of the same product, the assertion saw `2` and failed —
+not because the arena's reset button is broken, but because the test was counting a basket it had
+not built. This is the failure this session hit, and it is the same class of failure the PM's
+33/36 run had: a test whose result depends on state the test did not create.
+
+**Decision:** A test that depends on the store's state must establish that state itself, and it
+must do it through a route the test is not testing. The spec now clears the store through the
+store's own reset hook before it starts:
+
+```ts
+await request.post(`${DEMO_ORIGIN}/__test__/reset`, { headers: ARENA_HEADER, failOnStatusCode: false })
+```
+
+**The assertion was not touched.** The check is still exactly "after adding one unit, the cart
+holds one unit" — the same claim, from a basket the test built. Nothing was weakened; the
+precondition was made explicit instead of inherited. The spec's own `afterAll` already reset the
+store, so this only moves the same hygiene to the front of the file.
+
+**Proof it can fail (D-023 rule 9).** With the store deliberately left holding one unit of Doi
+Tang Kolo, the suite failed on that assertion before the change (`Expected: "1"`, `Received: "2"`)
+and passed 36/36 after it, from the same dirty store. The comment in `playwright.config.ts` that
+claimed the reset spec was "unaffected" by a reused store was wrong and was corrected.
+
+**The rule this establishes, for the rest of the suite:** ambient state is not a precondition. If a
+test needs the store to be empty, it empties it; if it needs the store to be down, it starts its own
+on its own port (`startOwnStore` in the same file). A test that inherits state is a test whose
+failure belongs to somebody else.
+
+**Related:** D-009 (deterministic demo state, reset before every run — the same idea, applied to
+the runner), D-024 (the store's reset hook), D-025 (the servers the suite starts are the ones it
+tests).

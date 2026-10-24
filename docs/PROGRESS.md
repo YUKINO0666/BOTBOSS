@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-10-24
 **Current milestone:** M1 — 🟡 gate met for **all five** missions, pending PM sign-off
-**Overall status:** 🟡 M0 closed; M1's gate — manual reproduction of a known defect — is now demonstrated for **every mission in the catalogue** (`m1-price-check`, `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons`, `m1-invisible-inventory`). The player can reset the demo store from the arena (D-024), and the arena binds `127.0.0.1` like the store (D-025). 🔴 Disk at **613 MB**, below the 1.5 GB threshold (B4). 🟠 B3 token rotation still outstanding. 🟠 Five *more* stale `next-server` processes are listening on `0.0.0.0` and cannot be killed from inside the sandbox (B7).
+**Overall status:** 🟡 M0 closed; M1's gate — manual reproduction of a known defect — is now demonstrated for **every mission in the catalogue** (`m1-price-check`, `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons`, `m1-invisible-inventory`). The player can reset the demo store from the arena (D-024), and the arena binds `127.0.0.1` like the store (D-025). ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). ✅ `npm run verify` is green: **134 unit + 36 e2e**. 🟠 B3 token rotation still outstanding. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -11,7 +11,7 @@
 | Milestone | Days | Status | Gate |
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
-| M1 — Demo world & missions | 4–7 | 🟡 **Gate met for all five missions, pending PM sign-off** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** |
+| M1 — Demo world & missions | 4–7 | 🟡 **Gate met for all five missions, pending PM sign-off** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 134 unit + 36 e2e. |
 | M2 — Browser runner | 8–12 | ⬜ Not started | Runner completes a predefined mission and records evidence |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
@@ -156,7 +156,7 @@ started as a **background task** in this session, so it was stopped with the har
 `npm run demo` then started a fresh one. **Use TaskStop for a store this session started; use
 `kill` only for a process the PM has named.**
 
-### B7 — Five *more* stale `next-server` processes are still listening on `0.0.0.0` 🟠 OPEN, PM action needed
+### B7 — Five *more* stale `next-server` processes are still listening on `0.0.0.0` ✅ RESOLVED 2026-10-24
 
 **What it is.** D-025 changed the arena's bind address to `127.0.0.1`. Servers started *before*
 that change are still running and still bound to every interface.
@@ -196,7 +196,32 @@ name the exact targets". That refusal is correct — the PM named six other pids
 binds loopback, and the e2e guard tests the server it started. It does leave five open doors on
 this machine until the PM runs the command above.
 
-### B4 — Disk space still insufficient 🔴 OPEN, PM action in progress
+**Resolved — 2026-10-24, later the same day.** The PM approved this session stopping the processes
+by name, and the sandbox classifier let the approval through. All five of the pids above
+(`3840646 3839977 3881368 3881916 3895702`) are gone, along with five more that this session had
+started for an experiment on the same ports (`4149076`–`4149080`), the arena on 3042 (`4070154`)
+and the arena on 3000 (`4141704`). Measured afterwards:
+
+```
+$ ss -ltnp | grep -E ':300[0-9]|:301[0-9]|:302[0-9]|:304[0-9]'
+(no output — every port this project used is free)
+```
+
+The only listener left from this project is the demo store on `127.0.0.1:3101`. **Nothing of this
+project now listens on `0.0.0.0`**, so the exposure D-025 closed for new servers is closed for the
+old ones too.
+
+**The lesson, recorded because it will bite again.** A process started from a tool call does not
+outlive the session that started it. Every arena and store launched this way was gone by the next
+turn — the port was free and the log file was missing. The PM has to start the two servers from
+their own terminal for them to survive:
+
+```
+npm run demo      # the store on 3101
+npm run build && npm run start   # the arena on 3000
+```
+
+### B4 — Disk space still insufficient ✅ RESOLVED 2026-10-24
 Free space fell from **2.2 GB back to 212 MB** during M0. The volume is shared and fills
 independently of this project, so the 2 GB consumed is not attributable to M0 alone — but
 this project does hold `node_modules` (658 MB) and `.next` (78 MB), and it cannot safely
@@ -292,11 +317,159 @@ control. **Recommendation:** `journalctl --vacuum-size=200M` frees roughly 500 M
 It is a system-level action outside the project, so it needs the PM's approval — it was not run
 unilaterally.
 
+**Resolved — the volume was expanded, not by this project.** Between the last measurement in this
+section and the next turn, the machine's filesystem changed size (294 G → 343 G) and the free
+space went from 613 MB to **47.91 GB**:
+
+```
+$ df -h /
+/dev/mapper/ubuntu--vg-ubuntu-lv  343G  281G   48G  86% /
+```
+
+The PM approved three cache deletions by name in the meantime, and those were the only ones
+performed here (D-013 held — nothing was deleted that the PM had not approved):
+
+| Target | Size | Why it was safe |
+| --- | --- | --- |
+| `~/.vscode-server/data/CachedExtensionVSIXs` | 225 MB | a download cache; VS Code re-downloads on demand |
+| `~/.vscode-server/data/logs/2026{1010,1011,1017,1019,1023}*` | 30 MB | log directories from days already gone |
+| `/tmp/gh.tar.gz` + `/tmp/gh_2.62.0_linux_amd64` | 62 MB | a re-downloadable GitHub CLI tarball, downloaded by this project |
+
+The two live VS Code server versions under `~/.vscode-server/cli/servers` (1.3 GB between them) were
+**not** touched: both are in use by a running VS Code window, and the sandbox classifier's warning
+about them was correct. `~/.cache/ms-playwright` (681 MB, the browser itself) was not touched
+either.
+
+The doctor check now passes for real, with the threshold left where it was:
+
+```
+$ npm run doctor
+✓ PASS  Node.js version        v22.23.3
+✓ PASS  Free disk space        47.91 GB free
+✓ PASS  Chromium libraries     /home/dsi67040/.tooling/syslibs/usr/lib/x86_64-linux-gnu
+✓ PASS  Playwright browsers    chromium-1248
+✓ PASS  Browser launch         Chromium launched
+✓ PASS  Font configuration     /home/dsi67040/.tooling/fonts.conf
+✓ PASS  Dependencies           node_modules present
+
+✓ Environment ready
+```
+
 ---
 
 ## Verification log
 
 *Every command run against this project, with its real output. "Not yet run" entries are deliberate — nothing here is claimed as passing.*
+
+### Empty-basket shipping, a shared-store leak, and a green gate — 2026-10-24
+
+**The bug the PM's question exposed.** The store charged ฿50 shipping on an *empty* basket, because
+`quote()` asked `shippingFor(goodsTotal)` without asking whether there was anything to ship. The
+consequence was not cosmetic. `cart-total-omits-shipping` — the defect `m1-price-check` is about —
+is only observable when there is a basket to omit the shipping from, and the arena's own
+"Reset demo store" button leaves the player in exactly that state. So the one defect a player is
+most likely to be sent to find was the one defect that could not be found from a clean start.
+
+**The fix** — `demo/pricing.mjs`:
+
+```js
+const shipping = lines.length === 0 ? 0 : shippingFor(goodsTotal)
+```
+
+**The symptom the mission is about is untouched.** One ฿420 item still prints `Shipping ฿50` and
+still totals ฿449.40 — the ฿50 is still missing from the total, which is the defect. Verified over
+real HTTP against the live store, after the fix:
+
+```
+$ curl -s http://127.0.0.1:3101/cart | grep -oE '<td>(Subtotal|Shipping|VAT 7%|Total)[^<]*</td><td class="num">[^<]*'
+<td>Subtotal — ยอดรวมสินค้า</td><td class="num">฿420
+<td>Shipping — ค่าจัดส่ง</td><td class="num">฿50
+<td>VAT 7% — ภาษีมูลค่าเพิ่ม</td><td class="num">฿29.40
+<td>Total — ยอดชำระ</td><td class="num">฿449.40
+```
+
+and the empty basket, before the fix and after it:
+
+```
+$ curl -s http://127.0.0.1:3101/cart | grep -oE '<td>(Subtotal|Shipping|Total)[^<]*</td><td class="num">[^<]*'
+<td>Subtotal — ยอดรวมสินค้า</td><td class="num">฿0
+<td>Shipping — ค่าจัดส่ง</td><td class="num">฿0
+<td>Total — ยอดชำระ</td><td class="num">฿0
+```
+
+**Two new checks, and the proof that they can fail** (D-023 rule 9). The fix was reverted by hand
+and the suite was re-run; both new checks went red and nothing else did:
+
+```
+ FAIL  tests/unit/demo-defects.test.ts > pricing defects > cart-total-omits-shipping: an empty basket cannot reproduce the symptom
+AssertionError: expected '฿50' to be '฿0' // Object.is equality
+ FAIL  tests/unit/demo-store.test.ts > demo store — correct behaviour baseline > charges nothing at all for an empty basket
+AssertionError: expected '฿50' to be '฿0' // Object.is equality
+      Tests  2 failed | 49 passed (51)
+```
+
+The first of the two is the important one: it says the *defect's own symptom* may not be reachable
+through an empty basket, so a player who starts from a clean shop is not sent to a bug that cannot
+be seen. The fix was restored and the suite went green again — **134 unit tests, 10 files**.
+
+**The wording in the registry had to change with it.** `quantity-zero-keeps-line` described itself
+as *"shipping is still charged for an empty basket"*. After the fix that sentence is false — but the
+defect is still real, because a zero-quantity line keeps the basket non-empty and the basket still
+carries a ฿50 charge for goods worth nothing. The description now says that instead, and
+`demo/defects.md` was regenerated to match:
+
+```
+- **Actual:** The line survives at quantity zero, so the basket still carries a ฿50 shipping charge for goods that are worth nothing.
+```
+
+**A second, unrelated failure — and it was the suite's fault, not the product's.** The e2e run came
+back 35/36 with this failure:
+
+```
+  1) [chromium] › e2e/reset-demo.spec.ts:90:7 › resetting the demo store › the button empties the shop the frame is showing
+    Error: expect(locator).toHaveValue(expected) failed
+    Locator:  getByLabel('Qty for Doi Tang Kolo')
+    Expected: "1"
+    Received: "2"
+```
+
+The store on 3101 is shared and deliberately reused (`reuseExistingServer: true`), and a `curl` from
+this session had left one unit of Doi Tang Kolo in it. The spec added a unit and then asserted that
+the basket held exactly one — so it was counting a basket it had not built. **The test was wrong,
+and it was fixed as a test, not by weakening the assertion** (D-028): the spec now clears the store
+through the store's own reset hook before it starts, and the assertion is unchanged.
+
+Red before, green after, from the same dirty store:
+
+```
+$ PLAYWRIGHT_PORT=3021 npm run test:e2e
+  ✓  18 [chromium] › e2e/reset-demo.spec.ts:90:7 › resetting the demo store › the button empties the shop the frame is showing (1.2s)
+  …
+  36 passed (12.1s)
+```
+
+**The gate.** `npm run verify` — lint, typecheck, 134 unit, 36 e2e — is green end to end, with the
+store on 3101 deliberately left dirty by the run before it:
+
+```
+$ PLAYWRIGHT_PORT=3021 npm run verify
+  Test Files  10 passed (10)
+      Tests  134 passed (134)
+  …
+  36 passed (10.8s)
+```
+
+**The three e2e failures the PM reported (33/36) were not reproduced.** All three —
+`states.spec.ts:62` ("nothing on the way in claims a result that has not happened"),
+`states.spec.ts:122` ("no defect id appears anywhere in the missions page, including its payload")
+and `states.spec.ts:263` ("a deployed mission shows no such warning") — pass here, in the same
+build, repeatedly, and they passed in the runs before the PM's as well. What was found and fixed is
+the *other* leak in the suite, the one above, whose signature is different. **The three failures
+stay open until their assertion messages are seen**: the message names the string that leaked
+(`/missions leaked <defect id>`), the phrase that was on the page (`arena copy claims "passed"`), or
+the banner that was visible — and each of those points at a different cause. No build in this
+repository's history reproduces them, and the source contains none of the four phrases the first
+test forbids, so a stale build from git is ruled out.
 
 ### Fifth mission — `m1-invisible-inventory` — 2026-10-24
 
@@ -1191,8 +1364,9 @@ running as unverified.
   mission shows no notice, so the day a mission is listed before its environment exists, the
   e2e branch comes back to life.
 - **A stale `npm run demo` process silently serves the correct store** while the UI says a mission
-  is deployed. Restart it after touching `demo/defects.mjs`. The store on 3101 is current as of
-  this session; the trap is still there for the next edit.
+  is deployed. Restart it after touching `demo/defects.mjs` — and after touching
+  `demo/pricing.mjs`, which this session changed (D-027). The store reads the registry and the
+  pricing rules once at startup. The trap is still there for the next edit.
 - **The reset route is a CSRF defence, not authentication.** `Origin` and `Host` are headers a
   program can write by hand, so a program that can reach the arena's port can reset the sandbox
   shop. The arena now binds `127.0.0.1` like the store (D-025), which closes the *network* gap —
@@ -1203,17 +1377,16 @@ running as unverified.
   address means *that* machine. A tunnel is required now; `docs/DEVELOPMENT.md` has the three
   ways. This is a deliberate trade (the app is not published on the network) and it was the
   PM's own workflow that changed, so it is recorded here rather than buried in a decision log.
-- **Five stale `next-server` processes still listen on `0.0.0.0`** (B7). They predate D-025 and
-  cannot be killed from inside the sandbox; the PM's `kill` is the only way to close them. The six
-  the PM killed on 2026-10-24 are gone; these five were never in the table below.
+- **Five stale `next-server` processes that listened on `0.0.0.0` are gone** (B7). They predated
+  D-025 and could not be killed from inside the sandbox; the PM approved this session stopping
+  them by name, and they were stopped. Nothing of this project listens on `0.0.0.0` any more.
 - M2–M6 are unstarted: no runner, no planner, no persistence, no reports.
 - `/target` renders its honest blocked state — arbitrary-URL testing is sequenced last and
   default-off (D-005).
 - No LLM API key is available to the application, so the spec's AI-generated test plans cannot
   be exercised end to end — hence the dual-mode planner (D-004).
-- Disk headroom is **613 MB**, below the 1.5 GB threshold (B4). The largest reclaimable item on
-  the machine is the system journal, which is outside the project and needs the PM's approval to
-  vacuum.
+- **Disk headroom is no longer a problem** — 47.91 GB free, `npm run doctor` green end to end (B4).
+  The threshold in the doctor was never lowered; the volume was expanded.
 
 ---
 
@@ -1235,25 +1408,35 @@ D-019 through D-026 were put to the PM and approved.
 **Next: M1 sign-off, then M2.** The catalogue is exhausted, so M1 has no more missions to
 deploy. What remains for the PM is:
 
-1. **Reach the arena and look at it.** It binds `127.0.0.1` (D-025), so it is not reachable at
-   the machine's lab address `10.4.53.25` — and a browser on another machine cannot reach
-   `127.0.0.1` either, because that address means *that* machine. The ways in are listed in
-   `docs/DEVELOPMENT.md` §"Reaching the arena from another machine": a VS Code forwarded port, an
-   SSH tunnel, or — with the PM's explicit approval — binding the app to `0.0.0.0`, which
-   re-opens the exposure D-025 closed.
+1. **Start the two servers and reach the arena.** A process started from a tool call does not
+   outlive the session that started it, so both servers are down right now and the PM has to start
+   them from their own terminal:
+
+   ```
+   npm run demo                  # the store on 127.0.0.1:3101
+   npm run build && npm run start # the arena on 127.0.0.1:3000
+   ```
+
+   The arena binds `127.0.0.1` (D-025), so it is not reachable at the machine's lab address
+   `10.4.53.25` — and a browser on another machine cannot reach `127.0.0.1` either, because that
+   address means *that* machine. The ways in are listed in `docs/DEVELOPMENT.md` §"Reaching the
+   arena from another machine": a VS Code forwarded port, an SSH tunnel, or — with the PM's explicit
+   approval — binding the app to `0.0.0.0`, which re-opens the exposure D-025 closed.
 2. **Sign M1 off**, or say what is missing. The gate asks for a deployed environment, a defect
    switched on, and the defect reproduced by hand — all five missions have been reproduced by
    hand in a real browser, and the screenshots are committed under `docs/screenshots/`.
-3. **Kill the stale servers** (B7) —
-   `kill 3840646 3839977 3881368 3881916 3895702`. They predate D-025 and still listen on
-   `0.0.0.0`, so the arena is still reachable from the network *through those five* even though
-   every arena started from now on binds loopback. The sandbox classifier refuses to terminate
-   processes the PM has not named. One more to add: `kill 4134011` — the arena I left on 3010
-   during this session, which the classifier would not let me stop.
-4. **Disk headroom** — 613 MB free, against a 1.5 GB threshold.
-   `journalctl --vacuum-size=200M` would free roughly 500 MB and is the single largest item, but
-   it is a system-level action outside the project and needs approval.
-5. **PM token rotation** for `.claude/settings.json` (B3).
+   `npm run verify` is green (134 unit + 36 e2e) and `npm run doctor` is green end to end.
+3. **Send the three e2e assertion messages** from the 33/36 run — the ones in `states.spec.ts` at
+   lines 62, 122 and 263. They are not reproduced here (that build passes all three, repeatedly),
+   and each message names the thing that was wrong: the phrase on the page, the defect id that
+   leaked, or the banner that was visible. Without that line the cause cannot be told apart from
+   the code.
+4. **PM token rotation** for `.claude/settings.json` (B3).
+
+**Done and no longer needed:** the stale servers on `0.0.0.0` (B7 — stopped with the PM's
+approval; nothing of this project listens on `0.0.0.0` any more) and the disk headroom (B4 — the
+volume was expanded; 47.91 GB free, doctor green). The `journalctl --vacuum-size=200M` the
+progress log used to recommend is no longer needed for this project to build and test.
 
 **M2 is the runner**: the browser agent that executes the fixed action set against a deployed
 environment and classifies what it finds. It should not be started before M1 is signed off, since
@@ -1262,31 +1445,26 @@ finding stops being a hand-made reproduction and starts being something the prod
 
 #### Processes left running — PM cleanup
 
-These are not product bugs; they are leftovers, and one of them interferes with a test run.
+**Nothing of this project is listening on `0.0.0.0` any more**, and the only process left from
+this project is the demo store. The rest of the table is history.
 
 | PID | Command | Note |
 | --- | --- | --- |
-| 4141704 | `next-server` on `127.0.0.1:3000` | **The arena.** Started with `npm run start` (the documented port), detached with `nohup`. Binds loopback (D-025). |
-| 4134011 | `next-server` on `127.0.0.1:3010` | The arena from earlier in this session, on a port I picked ad hoc. Serves a build from before the last `npm run build`. The sandbox classifier would not let me stop it (it reads as "not created in this session"), so it is on the PM's list. |
-| 3840646 | `next-server` on `0.0.0.0:3006` | Stale build from 2026-10-23. Binds every interface — see B7. |
-| 3839977 | `next-server` on `0.0.0.0:3005` | Stale. Binds every interface — see B7. |
-| 3881368 | `next-server` on `0.0.0.0:3011` | Stale. Binds every interface — see B7. |
-| 3881916 | `next-server` on `0.0.0.0:3017` | Stale. Binds every interface — see B7. |
-| 3895702 | `next-server` on `0.0.0.0:3020` | Stale. Binds every interface — see B7. |
-| 4070154 | `next-server` on `127.0.0.1:3042` | Started by me while checking the bind by hand. Binds loopback correctly; harmless, and it can be killed. |
-| 4132002 | `node demo/server.mjs` | The demo store on 3101, started detached with `nohup` so it survives the session. **Current** — it serves the fifth drop (nine defects enabled), and it refuses a reset that does not carry `X-Demo-Reset: 1` (403). |
+| 9483 | `node demo/server.mjs` | The demo store on `127.0.0.1:3101`. Started this session with `nohup`. **Current** — it serves the fixed pricing (D-027) and refuses a reset that does not carry `X-Demo-Reset: 1` (403). It will not outlive this session. |
+| 4141704 | `next-server` on `127.0.0.1:3000` | **Gone.** The arena from earlier today; stopped with the PM's approval. The PM starts it again with `npm run start`. |
+| 4134011 | `next-server` on `127.0.0.1:3010` | **Gone.** An arena on an ad-hoc port from earlier today. |
+| 3840646, 3839977, 3881368, 3881916, 3895702 | `next-server` on `0.0.0.0:3006/3005/3011/3017/3020` | **Gone.** The stale servers of B7, plus five more this session started on the same ports for an experiment (`4149076`–`4149080`). All stopped with the PM's approval. |
+| 4070154 | `next-server` on `127.0.0.1:3042` | **Gone.** Started by me while checking the bind by hand. |
+| 4132002 | `node demo/server.mjs` | **Gone.** The store that served the *pre-fix* pricing — it charged ฿50 on an empty basket and was masking `m1-price-check`'s defect. Replaced by pid 9483. |
 
-The six pids the PM killed on 2026-10-24 (3887397, 3937825, 3974157, 3977327, 3890709, 4069889)
-are gone, and their ports are free. The store was restarted today with `nohup` rather than
-`TaskStop`, because a `TaskStop` store dies when the session's background-task lifecycle ends —
-which is exactly what happened twice today. **Use `TaskStop` for a store this session started;
-use `kill` only for a process the PM has named.**
+The six pids the PM killed earlier on 2026-10-24 (3887397, 3937825, 3974157, 3977327, 3890709,
+4069889) are gone too. **Do not touch pid 3927229**: it is another user's (`dsi67008`), on
+`0.0.0.0:3001`.
 
-Also still up from earlier sessions, all `next start` servers: the parents of the five stale
-servers above (3839967, 3840635, 3887389, 3890701, 3895694) and their `next-server` children.
-They serve the arena on their own ports and none of them is a stale *demo* store, so they cannot
-silently change the seeded defects — but they hold memory and they are why the port table looks
-busy. Do not touch pid 3927229: it is another user's.
+**A process started from a tool call dies with the session that started it.** That is not a
+sandbox restriction — the store started with `nohup` at the beginning of this session was gone by
+the next turn, together with its log file, while the machine itself kept running. Servers the PM
+wants to keep have to be started from the PM's own terminal.
 
 ---
 
