@@ -71,7 +71,8 @@ describe('the orchestrator and the gate', () => {
     expect(run.stop.reason).toBe('blocked')
     expect(run.actionsUsed).toBe(0)
     expect(run.outcomes).toEqual([])
-    expect(run.gate.ok).toBe(false)
+    expect(run.gate).toBeDefined()
+    expect(run.gate?.ok).toBe(false)
   })
 
   it('leaves a record of the plan it refused', async () => {
@@ -180,5 +181,115 @@ describe('the orchestrator and a browser that will not open', () => {
     expect(run.stop.reason).toBe('infra_failure')
     expect(run.stop.detail).toContain('the browser is not installed')
     expect(run.outcomes).toEqual([])
+  })
+})
+
+describe('the orchestrator and a plan that is not a plan', () => {
+  // M3-T3: "invalid plans rejected and repaired, never executed raw".
+  //
+  // The refusal has to happen **before** a browser is opened and before the
+  // gate is asked, because neither of them can be the thing that notices a
+  // plan nobody wrote: the gate judges meanings, and the executor judges
+  // actions one at a time.
+  it('refuses a plan with an action nobody wrote, without opening a browser', async () => {
+    const store = await openStore()
+    const orchestrator = new RunOrchestrator({ browser: refuseBrowser(), evidence: store })
+
+    const plan = {
+      missionId: 'm1-price-check',
+      target: DEMO_TARGET,
+      steps: [{ action: { type: 'evaluate', code: 'alert(1)' }, risk: 'read' }],
+      checks: [],
+    } as unknown as TestPlan
+
+    const run = await orchestrator.run({
+      runId: 'invalid-1',
+      request: { plan },
+      plannerMode: 'scripted',
+    })
+
+    expect(run.status).toBe('blocked')
+    expect(run.stop.reason).toBe('blocked')
+    expect(run.stop.detail).toContain('evaluate')
+    expect(run.actionsUsed).toBe(0)
+    expect(run.outcomes).toEqual([])
+    // The gate was never asked: it judges meanings, and this was not a plan
+    // to have a meaning.
+    expect(run.gate).toBeUndefined()
+  })
+
+  it('refuses a plan with a check of a kind nobody wrote', async () => {
+    const store = await openStore()
+    const orchestrator = new RunOrchestrator({ browser: refuseBrowser(), evidence: store })
+
+    const plan = {
+      missionId: 'm1-price-check',
+      target: DEMO_TARGET,
+      steps: [{ action: { type: 'read_text', selector: 'h1' }, risk: 'read' }],
+      checks: [{ kind: 'vibes', step: 0 }],
+    } as unknown as TestPlan
+
+    const run = await orchestrator.run({
+      runId: 'invalid-2',
+      request: { plan },
+      plannerMode: 'scripted',
+    })
+
+    expect(run.status).toBe('blocked')
+    expect(run.stop.detail).toContain('vibes')
+  })
+
+  it('refuses a plan that is not whole, because a repair is a change', async () => {
+    // A step with no risk class is an omission the planner fills in before
+    // the human is shown the plan. The orchestrator does not fill it in: a
+    // change after the approval is a different plan from the approved one.
+    const store = await openStore()
+    const orchestrator = new RunOrchestrator({ browser: refuseBrowser(), evidence: store })
+
+    const plan = {
+      missionId: 'm1-price-check',
+      target: DEMO_TARGET,
+      steps: [{ action: { type: 'read_text', selector: 'h1' } }],
+      checks: [],
+    } as unknown as TestPlan
+
+    const run = await orchestrator.run({
+      runId: 'half-1',
+      request: { plan },
+      plannerMode: 'scripted',
+    })
+
+    expect(run.status).toBe('blocked')
+    expect(run.stop.detail).toContain('not whole')
+    expect(run.stop.detail).toContain('risk class')
+  })
+
+  it('leaves a record saying the plan was refused', async () => {
+    // D-036's promise covers a refused run too, and a refused plan has a
+    // record of its own shape: it was refused, and here is why.
+    const store = await openStore()
+    const orchestrator = new RunOrchestrator({ browser: refuseBrowser(), evidence: store })
+
+    const plan = {
+      missionId: 'm1-price-check',
+      target: DEMO_TARGET,
+      steps: [{ action: { type: 'evaluate', code: 'alert(1)' }, risk: 'read' }],
+      checks: [],
+    } as unknown as TestPlan
+
+    await orchestrator.run({
+      runId: 'invalid-3',
+      request: { plan },
+      plannerMode: 'scripted',
+    })
+
+    const record = await store.readPlan('invalid-3')
+    expect(record).toBeDefined()
+    expect(record).toContain('"refused": true')
+    expect(record).toContain('evaluate')
+    expect(record).toContain('"plannerMode": "scripted"')
+    // The plan that was refused is not written down as a plan — it was not
+    // one.
+    expect(record).not.toContain('"steps"')
   })
 })

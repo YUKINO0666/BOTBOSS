@@ -1,10 +1,16 @@
 import type { ActionOutcome } from '@/domain/actions/action-outcome'
-import { buildPlanRecord, formatPlanRecord } from '@/domain/evidence/plan-record'
+import {
+  buildPlanRecord,
+  buildRefusedPlanRecord,
+  formatPlanRecord,
+  formatRefusedPlanRecord,
+} from '@/domain/evidence/plan-record'
 import type { Fingerprint } from '@/domain/evidence/action-log'
 import { statusForStop, type RunBudget, type StopReason } from '@/domain/runs/budget'
 import { transition, type RunStatus } from '@/domain/runs/run-status'
 import { judgePlan, type PlanGateVerdict } from '@/domain/plans/plan-gate'
-import type { PlanRequest, PlannerMode } from '@/domain/plans/plan'
+import type { PlanRequest, PlannerMode, TestPlan } from '@/domain/plans/plan'
+import { parseTestPlan } from '@/domain/plans/plan-schema'
 import { verifyPlan, type VerificationReport } from '@/domain/verification/verifier'
 import {
   buildVerificationRecord,
@@ -18,26 +24,33 @@ import { runPlan } from '@/runner/plan/plan-runner'
 /**
  * The run, from the arena's request to a stored result.
  *
- * The pieces below the orchestrator each know one thing: the gate knows
- * whether a plan may run, the plan runner knows how to run a plan, the
- * evidence store knows what to keep, and the verifier knows what the run's
- * observations mean. **This is where they are put in order**, and the order is
- * the point:
+ * The pieces below the orchestrator each know one thing: the validator knows
+ * whether a plan is a plan, the gate knows whether a plan may run, the plan
+ * runner knows how to run a plan, the evidence store knows what to keep, and
+ * the verifier knows what the run's observations mean. **This is where they
+ * are put in order**, and the order is the point:
  *
- * 1. **The gate comes first.** A plan that was not confirmed, or one that
+ * 1. **The plan is validated first.** A plan that is not a plan — an action
+ *    nobody wrote, a check of a kind nobody wrote, a check about a step that
+ *    does not exist — is refused *before a browser is opened* (M3-T3). It is
+ *    refused rather than repaired here, because a repair is a change, and a
+ *    change after the approval is a different plan from the one that was
+ *    approved. Repairs belong to the **planner**, which repairs before the
+ *    human is shown the plan.
+ * 2. **The gate comes next.** A plan that was not confirmed, or one that
  *    changed after it was confirmed, or one that calls a click read-only, is
  *    refused *before a browser is opened*. A run that never started must not
  *    leave a browser behind, and must not touch the target at all (D-035).
- * 2. **The plan is written down before it runs.** The record — the plan, the
+ * 3. **The plan is written down before it runs.** The record — the plan, the
  *    checks, the risk summary and the confirmation — goes to the evidence
  *    store first, so a run that dies mid-way still leaves behind what it was
  *    asked to do (D-036).
- * 3. **The run happens in its own context**, and the context is given back
+ * 4. **The run happens in its own context**, and the context is given back
  *    whatever happens (D-032).
- * 4. **The status comes from why the run stopped**, not from whether the
+ * 5. **The status comes from why the run stopped**, not from whether the
  *    actions worked. A plan that ran out of budget did not check the mission,
  *    so it is `inconclusive` and never `completed` (D-034).
- * 5. **The verification stage comes last**, and only for a run that finished
+ * 6. **The verification stage comes last**, and only for a run that finished
  *    its plan. The status machine says the same thing: a run that ran out of
  *    budget never reached verification, so there is nothing to judge and
  *    nothing to say.
@@ -71,8 +84,14 @@ export type RunRequest = {
 export type OrchestratedRun = {
   /** The run's name. */
   runId: string
-  /** The mission the plan was for. */
-  missionId: string
+  /**
+   * The mission the plan was for.
+   *
+   * Absent when the plan was refused before it said: a plan that is not a
+   * plan may not have named a mission, and a run does not claim one on its
+   * behalf.
+   */
+  missionId?: string
   /** Where the plan came from (rule 8). */
   plannerMode: PlannerMode
   /** Where the run got to. */
@@ -85,8 +104,8 @@ export type OrchestratedRun = {
   actionsUsed: number
   /** How long the run took, in milliseconds. */
   elapsedMs: number
-  /** What the gate said. */
-  gate: PlanGateVerdict
+  /** What the gate said. Absent when the gate was never asked. */
+  gate?: PlanGateVerdict
   /**
    * What the verification stage found.
    *
@@ -155,12 +174,42 @@ export class RunOrchestrator {
    */
   async run(request: RunRequest): Promise<OrchestratedRun> {
     const startedAt = this.#now()
-    const { plan } = request.request
 
-    // 1. The gate, before anything is opened.
-    const gate = judgePlan(request.request, this.#fingerprint)
+    // 1. The plan is validated before anything else looks at it.
+    //
+    // A plan that is not a plan never reaches the gate and never reaches a
+    // browser. The check is here rather than only in the planner because the
+    // planner is not the only door: a plan can arrive from a file, from a
+    // model, or from a caller that built one by hand.
+    const validation = parseTestPlan(request.request.plan)
+    if (!validation.ok) {
+      return this.#refused(request, startedAt, validation.reason)
+    }
+    if (validation.repaired.length > 0) {
+      // A repair is a change, and a change after the approval is a different
+      // plan from the one the person said yes to. So the orchestrator refuses
+      // a plan that is not whole, and says what was missing.
+      return this.#refused(
+        request,
+        startedAt,
+        `the plan is not whole: ${validation.repaired.join('; ')}`,
+      )
+    }
+
+    // The plan that runs is the validated one. It is the same plan the
+    // approval was bound to, and it is the plan every later stage reads.
+    const plan: TestPlan = validation.plan
+    const planRequest: PlanRequest = {
+      plan,
+      ...(request.request.confirmation === undefined
+        ? {}
+        : { confirmation: request.request.confirmation }),
+    }
+
+    // 2. The gate, before anything is opened.
+    const gate = judgePlan(planRequest, this.#fingerprint)
     if (!gate.ok) {
-      const record = await this.#writePlan(request)
+      const record = await this.#writePlan(request, plan, planRequest)
       return {
         runId: request.runId,
         missionId: plan.missionId,
@@ -181,10 +230,10 @@ export class RunOrchestrator {
       }
     }
 
-    // 2. The plan is written down before it runs.
-    const record = await this.#writePlan(request)
+    // 3. The plan is written down before it runs.
+    const record = await this.#writePlan(request, plan, planRequest)
 
-    // 3. The run, in its own context.
+    // 4. The run, in its own context.
     let run: RunContext
     try {
       run = await this.#browser.openContext(request.runId)
@@ -213,7 +262,7 @@ export class RunOrchestrator {
       }
     }
 
-    const result = await runPlan(run, request.request, {
+    const result = await runPlan(run, planRequest, {
       ...(this.#budget === undefined ? {} : { budget: this.#budget }),
       now: this.#now,
       startedAt,
@@ -221,10 +270,10 @@ export class RunOrchestrator {
       ...(this.#evidence === undefined ? {} : { evidence: this.#evidence }),
     })
 
-    // 4. The status comes from why the run stopped.
+    // 5. The status comes from why the run stopped.
     const stopped = statusForStop(result.stop.reason)
 
-    // 5. The verification stage, for a run that finished its plan.
+    // 6. The verification stage, for a run that finished its plan.
     //
     // A run that stopped early — out of budget, out of time, with a dead
     // browser — never reached verification, and the status says why. Judging
@@ -260,6 +309,44 @@ export class RunOrchestrator {
   }
 
   /**
+   * A run that was refused before it started.
+   *
+   * The refusal is a **blocked** run: the plan did not run, nothing was
+   * touched, and no browser was opened. The record says why (D-036) — a
+   * refused run still leaves a trace, in the shape that fits: a plan that was
+   * never a plan has no steps to write down, so the record says it was
+   * refused.
+   */
+  async #refused(
+    request: RunRequest,
+    startedAt: number,
+    reason: string,
+  ): Promise<OrchestratedRun> {
+    const record = await this.#writeRefusedPlan(request, reason)
+
+    return {
+      runId: request.runId,
+      missionId: missionIdOf(request.request.plan),
+      plannerMode: request.plannerMode,
+      status: statusForStop('blocked'),
+      stop: { reason: 'blocked', detail: reason },
+      outcomes: [],
+      actionsUsed: 0,
+      elapsedMs: this.#now() - startedAt,
+      evidence: {
+        plan: record,
+        verification: {
+          saved: false,
+          reason: 'the plan was refused before it ran, so there was nothing to verify',
+        },
+        logged: 0,
+        refused: 0,
+      },
+      cleanup: { failures: [] },
+    }
+  }
+
+  /**
    * Write the plan record, and say whether it was written.
    *
    * A store that refuses the record is told, and the run says so — the record
@@ -268,20 +355,46 @@ export class RunOrchestrator {
    */
   async #writePlan(
     request: RunRequest,
+    plan: TestPlan,
+    planRequest: PlanRequest,
   ): Promise<{ saved: boolean; path?: string; reason?: string }> {
     if (this.#evidence === undefined) {
       return { saved: false, reason: 'the run kept no evidence store, so it wrote no plan record' }
     }
 
-    const record = buildPlanRecord(request.request.plan, {
-      ...(request.request.confirmation === undefined
+    const record = buildPlanRecord(plan, {
+      ...(planRequest.confirmation === undefined
         ? {}
-        : { confirmation: request.request.confirmation }),
+        : { confirmation: planRequest.confirmation }),
       fingerprint: this.#fingerprint,
       plannerMode: request.plannerMode,
     })
 
     return this.#evidence.writePlan(request.runId, formatPlanRecord(record))
+  }
+
+  /**
+   * Write down that the plan was refused, and say whether it was written.
+   *
+   * The same file as the plan record, and the same promise: a refused run
+   * leaves a record (D-036).
+   */
+  async #writeRefusedPlan(
+    request: RunRequest,
+    reason: string,
+  ): Promise<{ saved: boolean; path?: string; reason?: string }> {
+    if (this.#evidence === undefined) {
+      return { saved: false, reason: 'the run kept no evidence store, so it wrote no plan record' }
+    }
+
+    const missionId = missionIdOf(request.request.plan)
+    const record = buildRefusedPlanRecord({
+      reason,
+      ...(missionId === undefined ? {} : { missionId }),
+      plannerMode: request.plannerMode,
+    })
+
+    return this.#evidence.writePlan(request.runId, formatRefusedPlanRecord(record))
   }
 
   /**
@@ -318,4 +431,16 @@ export class RunOrchestrator {
 /** What an error says, in one line. */
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
+}
+
+/**
+ * The mission a plan was meant for, when it said so.
+ *
+ * A plan that was refused because it is not a plan may not have said — and
+ * the answer is `undefined` rather than a made-up name, because a run that
+ * cannot say which mission it was for cannot claim one.
+ */
+function missionIdOf(plan: TestPlan): string | undefined {
+  const missionId: unknown = (plan as { missionId?: unknown }).missionId
+  return typeof missionId === 'string' && missionId.trim() !== '' ? missionId : undefined
 }

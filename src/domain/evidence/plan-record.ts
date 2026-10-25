@@ -204,6 +204,56 @@ function summariseCheck(check: PlanCheck, fingerprint: Fingerprint): LoggedPlanC
   }
 }
 
+/**
+ * A plan that was refused before it could run.
+ *
+ * D-036 says a run writes its plan down *before* it runs, so that **even a
+ * refused run leaves a record**. That promise is kept here too, with a
+ * different shape: a plan that was refused because it was **not a plan** has
+ * no steps to write down, so the record says that instead of pretending to be
+ * a plan.
+ *
+ * The two shapes live in the same file (`plan.json`), so a reader has to
+ * look at `refused` before it reads anything else. That is deliberate: the
+ * refusal is the first thing a reader needs to know.
+ */
+export type RefusedPlanRecord = {
+  /** Always `true`: this record is about a refusal. */
+  refused: true
+  /** Why the plan was refused, in words. */
+  reason: string
+  /** Which mission the plan was meant for, when it said so. */
+  missionId?: string
+  /** Where the plan came from (rule 8). */
+  plannerMode: PlannerMode
+}
+
+/**
+ * Describe a refused plan for the record.
+ *
+ * The reason is the whole record. Nothing else about the plan is written
+ * down, because a plan that did not survive validation has no steps worth
+ * writing — and the one thing that could have been in it (what the runner
+ * would have typed) is exactly what must never be written down (D-036).
+ */
+export function buildRefusedPlanRecord(options: {
+  reason: string
+  missionId?: string
+  plannerMode: PlannerMode
+}): RefusedPlanRecord {
+  return {
+    refused: true,
+    reason: options.reason,
+    ...(options.missionId === undefined ? {} : { missionId: options.missionId }),
+    plannerMode: options.plannerMode,
+  }
+}
+
+/** The refused record, as text. */
+export function formatRefusedPlanRecord(record: RefusedPlanRecord): string {
+  return `${JSON.stringify(record, null, 2)}\n`
+}
+
 /** The record, as text. */
 export function formatPlanRecord(record: PlanRecord): string {
   return `${JSON.stringify(record, null, 2)}\n`

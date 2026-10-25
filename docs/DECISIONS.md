@@ -2037,3 +2037,93 @@ written then, with the same two-sided test.
 **Related:** D-041 (the verification stage and its catalogue), D-035 (the permitted action set and
 the plan-confirm gate), D-036 (what is never written down), spec §6 Stage 4, §9 rules 4 and 6.
 
+
+---
+
+## D-043 — The validated plan: what a plan may be missing, and who fills it in
+
+**Status:** **PROPOSED** (awaiting PM) · **Date:** 2026-10-26
+
+**Context.** M3-T3 says it in one line: *"Planner → validated plan (steps + expected assertions +
+risk class); invalid plans rejected and repaired, never executed raw."* The line has three parts and
+two of them are choices the implementation plan does not make for us.
+
+Until now a plan was a TypeScript literal, so the compiler checked it. The moment a plan can come
+from a model (M3-T1), a file, or a caller that built one by hand, that is no longer enough — and
+the hole is not hypothetical. **The verifier's `switch` on an assertion's kind has no `default`**,
+so an assertion of a kind nobody wrote reaches it and the verification stage *throws* instead of
+refusing. A plan nobody can understand has to be refused, loudly, before anything runs.
+
+The validator itself is built (`src/domain/plans/plan-schema.ts`), and so is the planner seam
+(`src/domain/plans/planner.ts`, M3-T2's no-key path). Two things in it are choices:
+
+1. **What may be repaired.** A repair is a change to the plan, and the confirmation is bound to a
+   digest of the plan (D-035, D-041). A repair made *after* the approval is a plan the person did
+   not approve.
+2. **An assertion about a step that could never answer it.** The spec (§6 Stage 4) says an
+   assertion the runner could not judge is *inconclusive*, never a failure — but that rule is about
+   what the **run** saw. An assertion aimed at the wrong kind of step is a property of the **plan**,
+   and it is known before the run starts.
+
+**Decision — pending the PM's answer.**
+
+**Question 1 — where the repair happens.**
+
+| option | the rule | what happens | what it costs |
+| --- | --- | --- | --- |
+| **A (built)** | the **planner** repairs; the **runner refuses** a plan that is not whole | the person is shown a whole plan, and a half-plan that reaches the runner is `blocked` with *"the plan is not whole"* | a caller that forgets to plan properly is refused rather than helped |
+| **B** | the runner repairs as well | any half-plan runs, and the repair is written into the evidence | the person may approve a plan with a missing risk class, and the run uses a filled-in one — the approval is not exactly what ran |
+| **C** | nothing is ever repaired | every plan must arrive whole | the "repaired" half of M3-T3 is dropped |
+
+**Question 2 — an assertion that could never be judged.**
+
+| option | the rule | what happens | what it costs |
+| --- | --- | --- | --- |
+| **A (built)** | **refused** when the plan is validated | *"check 0 wants what step 2 read, but that step navigates"* — the plan is refused while it can still be fixed | a plan with a badly aimed assertion is refused rather than reported inconclusive |
+| **B** | allowed; it comes back `inconclusive` | the run proceeds and the assertion has no answer | a plan that can never be judged produces an inconclusive run **forever** — a failure mode no amount of running again will fix |
+
+**What is already settled and not part of the question.**
+
+- **Only omissions are repaired, and only upwards.** A step with no risk class gets the least its
+  action can carry (`riskFloor`). A click is a `write` whatever a plan says, so an omitted risk is
+  only ever filled in upwards, never downwards. A plan that *claims* a click is `read` is not an
+  omission — it is a claim, and the gate refuses claims like that (D-035). The validator must not
+  quietly "fix" it into a `write`, because that would hide the claim from the person who has to
+  approve it.
+- **The validator decides shape, the gate decides meaning.** Whether the plan was confirmed,
+  whether a reason is good enough, whether anything destructive is allowed: those stay in the gate
+  (`src/domain/plans/plan-gate.ts`). The validator answers one question — *is this a plan the
+  runner can run?* — and the gate answers the other one.
+- **A refused plan still leaves a record** (D-036). The record has its own shape, because a plan
+  that was refused because it was *not a plan* has no steps to write down: `plan.json` then says
+  `"refused": true`, the reason, and where the plan came from.
+
+**Proof it can fail (D-023 rule 9).** Three mutations, applied in a throwaway worktree, run, and
+reverted — see the verification log in `docs/PROGRESS.md`.
+
+**Alternatives rejected.**
+
+- *Validate the actions only, and leave the assertions to the verifier.* The verifier's switch has
+  no default, so an assertion of an unknown kind crashes the verification stage instead of
+  refusing the plan. The crash happens **after** the run, against a target that was touched for
+  nothing.
+- *Validate only at the planner.* The planner is one door. A plan can also arrive from a file, from
+  a model, or from a caller that built one by hand, and the runner is where the browser opens.
+- *Repair silently, without saying what was filled in.* A plan the person approved would not be
+  the plan the report describes.
+- *Let the verifier's `switch` grow a `default` that throws.* It would turn a crash into an error
+  message, and it would leave the crash in place for the run: the plan would still have been
+  executed against the target before anything noticed.
+
+**What it does not do.**
+
+- **It does not report.** The reporting stage is still unbuilt.
+- **It does not make the model planner work.** M3-T1 (the LLM adapter) is still unbuilt, so the
+  `llm` planner refuses rather than falling back to the scripted one and calling itself `llm`
+  (rule 8).
+- **It does not give the arena a way to start a run.** The planner and the orchestrator are
+  reachable from code; no route in `src/app/` starts a run yet.
+
+**Related:** D-035 (the plan-confirm gate and the permitted action set), D-036 (the evidence
+store), D-041 (the verification stage and the assertion catalogue), spec §6 Stage 1 and Stage 4,
+§9 rules 3, 4 and 7.

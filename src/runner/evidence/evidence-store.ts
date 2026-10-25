@@ -694,4 +694,5 @@ export const EVIDENCE_KINDS: readonly EvidenceKind[] = [
   'action-log',
   'console-log',
   'plan',
+  'verification',
 ]

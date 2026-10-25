@@ -261,6 +261,35 @@ Output:
 
 The plan is shown to the user before anything is executed, and the run does not start until the user confirms it. A plan is never confirmed on the user's behalf.
 
+#### The plan is validated, not taken on trust
+
+A plan may be written by a person, by a model or by a file, so it is **validated as a whole**
+before it is shown and again before it runs. The validation is one place, and it answers one
+question: *is this a plan the runner can run?*
+
+**Refused** — the plan is refused, nothing runs, and the refusal is recorded:
+
+- a step that is not one of the permitted actions, or an action carrying a field it does not have;
+- an assertion of a kind nobody wrote, or one carrying a field it does not have;
+- an assertion about a step the plan does not have;
+- an assertion about a step that could **never** answer it — a text assertion about a step that
+  navigates, a URL assertion about a step that reads. Such a plan could only ever come back
+  *inconclusive*, so it is refused while it can still be fixed.
+
+**Repaired** — the plan is made whole, and what was filled in is said:
+
+- a step with **no risk class** is given the least its action can carry. A click may change the
+  target's state whatever a plan says, so an omitted risk is only ever filled in *upwards*.
+
+The repair is a change, and a change after the approval is a different plan from the one that was
+approved. So the repair happens in the **planner**, before the plan is shown, and the runner
+**refuses** a plan that is not whole rather than quietly completing it. A plan the runner had to
+repair is not the plan a person said yes to.
+
+What the validation does **not** decide is left to the gate: whether the plan was confirmed, whether
+a reason is good enough, whether anything destructive is allowed. The validator says a plan is
+well-formed; the gate says a plan may run.
+
 ### Stage 2 — Execution
 
 The browser runner executes only supported actions from a validated schema.
@@ -413,6 +442,11 @@ cannot promote its own guess into a confirmed bug.
 reached, a read that found nothing, a page that printed no number: in each of those the assertion
 has no answer. *"We could not look"* is not *"there was nothing to find"*, and it is not a failure
 of the target either.
+
+The one case where the two answers meet is decided **before** the run: an assertion about a step
+that could never answer it — a text assertion about a step that navigates, a URL assertion about a
+step that reads — is refused when the plan is validated, rather than allowed to come back
+inconclusive forever. It is the same distinction, kept at the point where it can still be fixed.
 
 **A plan with no assertions verifies nothing**, and says so rather than reporting a pass.
 
@@ -616,6 +650,7 @@ Keep modules small and interfaces explicit. Avoid unnecessary microservices and 
 - A report contains reproduction steps and evidence.
 - A failed test is not automatically classified as a confirmed bug.
 - An assertion the runner could not judge is inconclusive, not a failure.
+- An invalid plan is refused before anything runs, and the refusal is recorded.
 - Rerunning a test produces a new run record.
 
 ### D. User experience
