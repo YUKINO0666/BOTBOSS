@@ -19,6 +19,20 @@ export type ActionFailureCode =
   | 'NOT_FOUND'
   /** The action did not finish within its own timeout. */
   | 'TIMED_OUT'
+  /**
+   * The target did not answer at all.
+   *
+   * The connection was refused, the name did not resolve, or the target went
+   * quiet before it said anything. Nothing was tested, because the thing under
+   * test was never reached — so this is never a defect of the product.
+   */
+  | 'TARGET_UNREACHABLE'
+  /**
+   * The browser, the page or the context fell over.
+   *
+   * The run's machinery broke, not the thing under test.
+   */
+  | 'BROWSER_CRASHED'
   /** The navigation guard refused the URL. The run did not go there. */
   | 'BLOCKED'
   /** The action was not one of the permitted ones. */

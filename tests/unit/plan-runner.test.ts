@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Action } from '@/domain/actions/action-schema'
-import type { ActionOutcome } from '@/domain/actions/action-outcome'
+import type { ActionFailureCode, ActionOutcome } from '@/domain/actions/action-outcome'
 import type { ActionLogEntry } from '@/domain/evidence/action-log'
 import { statusForStop } from '@/domain/runs/budget'
 import { PlanRunner, type ActionRunner } from '@/runner/plan/plan-runner'
@@ -26,7 +26,7 @@ type Call = {
 }
 
 /** A runner that records what it was asked to do. */
-function fakeRunner(options: { fails?: boolean; clock?: () => void } = {}) {
+function fakeRunner(options: { fails?: boolean; code?: ActionFailureCode; clock?: () => void } = {}) {
   const calls: Call[] = []
 
   const runner: ActionRunner = {
@@ -38,7 +38,7 @@ function fakeRunner(options: { fails?: boolean; clock?: () => void } = {}) {
         return {
           status: 'failed',
           actionType: action.type,
-          code: 'NOT_FOUND',
+          code: options.code ?? 'NOT_FOUND',
           reason: 'nothing on the page matches',
         }
       }
@@ -172,8 +172,60 @@ describe('the plan runner', () => {
   })
 })
 
-describe('the plan runner and the action log', () => {
-  it('writes one line per action, with what came back', async () => {
+describe('the plan runner and a failure of the machinery', () => {
+  it('stops the plan when the browser fell over', async () => {
+    // A dead browser cannot run the next action, and the next action would
+    // fail for the same reason. Running it would put two failures in the log
+    // where one happened — and each would look like a defect of the shop.
+    const { runner, calls } = fakeRunner({ fails: true, code: 'BROWSER_CRASHED' })
+    const plan = new PlanRunner(runner, { budget: { maxActions: 5, maxDurationMs: 10_000 } })
+
+    const result = await plan.run([read, read, read])
+
+    expect(result.outcomes).toHaveLength(1)
+    expect(result.actionsUsed).toBe(1)
+    expect(result.stop.reason).toBe('infra_failure')
+    expect(calls).toHaveLength(1)
+  })
+
+  it('stops the plan when the target never answered', async () => {
+    const { runner, calls } = fakeRunner({ fails: true, code: 'TARGET_UNREACHABLE' })
+    const plan = new PlanRunner(runner, { budget: { maxActions: 5, maxDurationMs: 10_000 } })
+
+    const result = await plan.run([read, read, read])
+
+    expect(result.outcomes).toHaveLength(1)
+    expect(result.stop.reason).toBe('infra_failure')
+    expect(statusForStop(result.stop.reason)).toBe('infra_failure')
+    expect(calls).toHaveLength(1)
+  })
+
+  it('keeps going when the page is at fault', async () => {
+    // A page that is there and does not do what it was asked is a fact about
+    // the product. Stopping the run there would hide every later step of the
+    // plan behind the first mistake.
+    const { runner, calls } = fakeRunner({ fails: true, code: 'TIMED_OUT' })
+    const plan = new PlanRunner(runner, { budget: { maxActions: 5, maxDurationMs: 10_000 } })
+
+    const result = await plan.run([read, read, read])
+
+    expect(result.outcomes).toHaveLength(3)
+    expect(result.stop.reason).toBe('plan_complete')
+    expect(calls).toHaveLength(3)
+  })
+
+  it('says why it stopped, in words a report can quote', async () => {
+    const { runner } = fakeRunner({ fails: true, code: 'BROWSER_CRASHED' })
+    const plan = new PlanRunner(runner, { budget: { maxActions: 5, maxDurationMs: 10_000 } })
+
+    const result = await plan.run([read])
+
+    expect(result.stop.detail.length).toBeGreaterThan(0)
+    expect(result.stop.detail).toContain('the browser')
+  })
+})
+
+describe('the plan runner and the action log', () => {  it('writes one line per action, with what came back', async () => {
     const { runner } = fakeRunner()
     const lines: ActionLogEntry[] = []
     const plan = new PlanRunner(runner, {

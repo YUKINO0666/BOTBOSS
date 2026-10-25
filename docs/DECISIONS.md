@@ -1714,3 +1714,77 @@ One of the six was applied with the edit tool rather than a shell script, after 
 - **The pruned evidence is gone, not archived.** Pruning deletes the file. There is no second copy and no way to get it back.
 
 **Related:** D-035 (what the runner reads is not what it shows — the same digest rule applied to a cookie), D-034 (the budget a run is confined to), D-033 (the executor that produces the evidence), D-032 (the context a run owns), D-023 (a check that cannot fail is not a check), spec §9 rules 1, 7, 9 and 10, §7 (the Evidence record), §6 Stage 2.
+
+---
+
+## D-037 — Whose failure it is: a broken browser is not a broken shop, and a timeout says who went quiet
+
+**Status:** PROPOSED · **Date:** 2026-10-25
+
+**Context.** M2-T7 in `docs/IMPLEMENTATION_PLAN.md` §5 is *"Failure handling: browser crash, page timeout, target unreachable → `infra_failure`, **never** a fabricated bug | Integration test with an unreachable target asserts status is `infra_failure`."* Spec §6 Stage 5 already draws the line — *"A failed browser action is not automatically a product bug"* — and names five classifications to tell apart.
+
+Nothing implemented that line. Every failure the runner saw was the same shape: a code of `FAILED` and a message. A browser that fell over, a shop that hung, and a button that was not on the page all produced the same line in the action log, and a player reading that log could not tell which had happened.
+
+Three real defects were found by measurement, not by reading the code:
+
+1. **Nothing said whose failure it was.** There was no table, so there was no answer — and the answer is the whole point.
+2. **The chain resolution had no timeout of its own.** A target that accepted the connection and then said nothing held the run for Playwright's default of **thirty seconds** — measured at **31 524 ms** against a cap of 1 500 ms. The run's wall clock could not reach it.
+3. **A dead browser made the run throw.** `runPlan` threw from its `finally`, so the run lost its result *and* leaked its context: a broken run was not even a record.
+
+The plan's own wording put "page timeout" in the same bucket as "browser crash" and "target unreachable". That conflates two different facts, so it was put to the PM with the two halves measured against each other:
+
+| question | the PM's answer |
+| --- | --- |
+| a page that answers and then hangs — whose failure is it? | **split it by whether the target has answered or not (recommended)** — a target that answered and then stalled is the *product's* failure, and the runner must not excuse it as the infrastructure's |
+
+**Decision.**
+
+1. **Every failure is judged, and the judgement is a pure table.** `src/domain/runs/failure.ts` maps a failure code to a **kind**, an **attribution** (whose failure it is), a **classification**, a **fatal** flag and a **status**. Pure: no clock, no filesystem, no browser. The rule it enforces is the spec's: **a failure of the machinery is never a defect of the product.**
+2. **Two new codes.** `BROWSER_CRASHED` (the browser, its page or its context fell over) and `TARGET_UNREACHABLE` (the connection was refused, the name did not resolve, the target went quiet before answering).
+3. **The split is on whether the target answered** — the PM's rule, and the load-bearing one:
+   - `TARGET_UNREACHABLE` — the document never arrived. Nothing about the page was tested, so this is **infrastructure**: the run is `infra_failure` and the plan stops.
+   - `TIMED_OUT` — the document arrived and the page then hung or stalled. That is a fact about the page, so this is a **`suspected_defect`**: the run continues, and the report may carry it.
+   - `NOT_FOUND` — the page was there and did not have the element the action named. Also a `suspected_defect`, and never a `confirmed_failure`: the runner saw a failure, not a proved bug.
+4. **A fatal failure stops the plan.** Every action after a dead browser or an unreachable target would fail for the same reason, and each of those failures would look like a defect of the shop in the log. A run that keeps going after the machinery broke is a run that invents findings. The stop reason is `infra_failure`, and `statusForStop('infra_failure')` is `infra_failure`.
+5. **The crash is detected by behaviour, not by text.** `page.isClosed()` and `browser.isConnected()` — not a match on an error message. Measured: Playwright's `errors.TargetClosedError` is a **type-only** export, not a runtime one, and the message varies with the reason the browser closed (`name: 'Error'`, `constructor.name: 'TargetClosedError2'`). A string match would have matched some closes and missed others.
+6. **The chain check may use at most half of the action's time.** The chain resolution makes a second request to the target — a duplicate of the one the browser is about to make — and against a target that answers but never finishes, that duplicate waits for the whole body. Left with the entire budget it consumed everything and left the navigation about a millisecond, and the run could not tell a silent target from a slow one. The whole action still shares one deadline, so the action's own timeout is never exceeded.
+7. **The page is closed before the guard is uninstalled.** Measured: `unrouteAll({behavior:'ignoreErrors'})` timed out after 5 s, `unrouteAll()` timed out after 5 s, and `page.close()` (2 ms) followed by `unroute()` (1 ms) worked. `unroute` waits for an in-flight interception, so the page has to be gone first.
+8. **The cleanup never takes the run down.** Closing the page, uninstalling the guard, closing the console chain, closing the store and closing the run are each caught, and what failed is kept in `cleanup.failures`. A run whose browser fell over still leaves a result.
+9. **The action log says whose failure it was.** Every failed line carries an `attribution`, because the log is what a report quotes, and a report that lists a failure without saying whose invites the reader to assume it was the product's.
+10. **The run's status for a broken run is `infra_failure`**, and it is a status a `running` run may reach and a `completed` or `failed` run may not.
+
+**Alternatives rejected.**
+
+- *Keep the plan's wording: every timeout is an infrastructure failure.* It excuses a shop that hangs — which is exactly the defect the arena exists to find. A shop whose page never loads would be filed as "the connection was flaky", forever.
+- *Treat every failure as `suspected_defect`.* That is the failure mode the whole project is built against: it turns a dead browser into a filed bug against the product.
+- *Treat a timeout as an infrastructure failure whenever the run is unsure.* "Unsure" is not a classification. The runner can tell the two apart, and when it genuinely cannot, it says `unknown` and the classification is `inconclusive`.
+- *Match Playwright's error strings to detect a crash.* The message varies with the close reason and the error class is not exported at runtime. A check that matches half the crashes is worse than no check, because it looks like one.
+- *Let the chain resolution have its own generous timeout.* Thirty seconds per hop, multiplied by the hops, against a run whose wall clock is two minutes. The check exists to keep the browser inside the target; it must not be the thing that runs past the clock.
+- *Give the navigation whatever is left after the chain.* That is what it had before this decision, and it is why a slow target read as a silent one: the navigation was left with about a millisecond and never saw the response arrive.
+
+**Proof it can fail (D-023 rule 9).** Each mutation was applied to the source, the suite was run, and the mutation was reverted. The mutations were run in a **throwaway git worktree** (`/tmp/mutproof`), so the working tree was never overwritten — the session's safety classifier refused the in-place mutation, correctly, and the proof was produced a safer way.
+
+| # | the mutation | what went red |
+| --- | --- | --- |
+| A | the table calls an unreachable target the *target's* fault | **1 failed, 14 passed** — `expected 'target' to be 'infrastructure'` |
+| B | the browser-gone check always says the browser is alive | **1 failed, 7 passed** — a crashed browser came back as `FAILED` instead of `BROWSER_CRASHED` |
+| C | the chain may use the whole action's time | **2 failed, 6 passed** — the slow target read as `TARGET_UNREACHABLE` instead of `TIMED_OUT`: the PM's split disappeared |
+| D | a fatal failure does not stop the plan | **8 failed, 16 passed** — the plan ran on after the browser fell over, putting failures that were not findings into the log |
+| E | the guard is uninstalled before the page is closed | **1 failed, 7 passed** — and the failing test **hung** for the full 60 s, which is the measurement behind the ordering rule |
+
+**The tests that matter.**
+
+- `tests/unit/failure.test.ts` — the table, without a browser: a crashed browser and an unreachable target are the infrastructure's; a timeout after the target answered is the target's; a missing element is a suspected defect; a refused URL and an unsupported action are blocked; an unknown failure is `inconclusive`; **no code is ever a `confirmed_failure`**; no infrastructure failure is ever a `suspected_defect`.
+- `tests/unit/failure-run.test.ts` — **a real Chromium against real servers**: a target that never answers is an `infra_failure` and the plan stops; a target that answers and then stalls is a `suspected_defect` and the plan does not stop; a real browser that is closed under the runner is `BROWSER_CRASHED`; a run whose browser died still leaves a result; the action log records `attribution: 'infrastructure'`.
+- `tests/unit/plan-runner.test.ts` — the same rules against a runner that is not a browser: a fatal failure stops the plan, a non-fatal failure does not, and the stop says why in words a report can quote.
+
+**What it does not do.**
+
+- **A failure is still not a finding.** Nothing here produces a `confirmed_failure`. The table's job is to keep a failure of the machinery out of the findings, not to promote a page's failure into a bug.
+- **The verification stage is not built.** A plan whose actions ran — some of them failed — moves the run to `verifying`, and what happens there is still M3 work. The classification of the *run* (as opposed to the classification of a failure) is not decided yet.
+- **A run that answers and then stalls is only a `suspected_defect`.** The runner saw the page not finish loading; it did not prove the shop is broken, and a report must not say it did.
+- **`TIMED_OUT` on a non-navigation action is the target's fault.** Only a `navigate` can tell a silent target from a stalled page, because only a navigation has a response to observe. A `click` that times out is a `suspected_defect` — the page was loaded already.
+- **The crash check is a point-in-time question.** A browser that dies between the check and the next action is caught by the next action's own failure; there is no heartbeat.
+- **The unreachable target's own error is not distinguished from the connection's.** A refused connection, an unresolvable name and a silent target all read as `TARGET_UNREACHABLE` — they are all "the target did not answer", and the reason is quoted in the log.
+
+**Related:** D-036 (what is written down, and what is never written down), D-034 (the budget and the wall clock this decision makes reach inside an action), D-033 (the executor and the redirect check), D-029 (the navigation guard and the addresses a target declares), D-023 (a check that cannot fail is not a check), spec §9 rules 1, 3 and 7, §6 Stage 2 and Stage 5, §12.

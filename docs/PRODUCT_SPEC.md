@@ -307,6 +307,42 @@ Two rules decide what goes into them.
 A screenshot the store refused is evidence that does not exist, and the run says so rather than
 leaving the report pointing at a file that was never written.
 
+#### When a run fails
+
+A run fails in ways that belong to different people, and the runner must say which is which.
+
+Every failure is judged before the run decides anything. The judgement names the kind of failure,
+**whose failure it is**, the classification it carries, and whether the run may go on:
+
+| the failure | whose it is | what it is | may the run go on |
+| --- | --- | --- | --- |
+| the browser, its page or its context fell over | the machinery | infrastructure failure | **no** |
+| the target never answered — refused, unresolvable, or gone quiet before answering | the machinery | infrastructure failure | **no** |
+| the target answered and then the page stalled | **the product** | suspected defect | yes |
+| the page was there and did not have the element the action named | **the product** | suspected defect | yes |
+| the navigation guard refused the URL | the guard | blocked | yes |
+| the action was not one of the permitted ones | the runner | blocked | yes |
+| the runner cannot tell | nobody knows | inconclusive | yes |
+
+The split that matters is **whether the target answered**. A document that never arrived says
+nothing about the page, so it is the infrastructure's failure and the run ends as
+`infra_failure`. A document that arrived and then never finished loading is a fact about the
+page, so it is a suspected defect — calling that the infrastructure's would excuse a shop that
+hangs, which is exactly the defect the arena exists to find.
+
+Two rules follow from the table:
+
+1. **A failure of the machinery stops the run.** Every action after a dead browser or an
+   unreachable target would fail for the same reason, and each of those failures would look like
+   a defect of the product in the log. A run that keeps going after the machinery broke invents
+   findings.
+2. **A failure is never a confirmed defect.** The runner saw a failure; it did not prove a bug.
+   Confirming one is the verification stage's work, and it is not the runner's.
+
+The crash is detected by behaviour — is the page closed, is the browser still connected — and not
+by matching an error message, because the message depends on why the browser closed and the
+error class is not exported at runtime.
+
 ### Stage 3 — Exploration
 
 The Explorer and Chaos Tester may suggest additional tests based on evidence.
@@ -341,6 +377,11 @@ A failed browser action is not automatically a product bug. Distinguish:
 - Test infrastructure failure.
 - Blocked test.
 - Inconclusive result.
+
+The distinction is drawn by the execution stage, which judges every failure as it happens (see
+Stage 2, *When a run fails*). The report repeats that judgement and never softens it: a failure of
+the machinery is reported as an infrastructure failure, and a page that answered and then stalled
+is reported as a suspected defect.
 
 ---
 

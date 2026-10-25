@@ -11,7 +11,7 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 ## Current state (2026-10-25)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 373 unit tests, 37 e2e tests.
+result classification), a UI shell across five routes, 400 unit tests, 37 e2e tests.
 `npm run verify` passes.
 
 **M1 is signed off** (PM, 2026-10-24). `/missions` renders the real catalogue and
@@ -25,15 +25,17 @@ in `src/domain/missions/deployment-notice.ts` and is pinned by a unit guard (D-0
 `/target` still renders its honest blocked state. Read `docs/PROGRESS.md` → Current milestone and
 Next step before starting work; do not assume the state recorded here is current.
 
-**M2 has started — six tasks of seven.** The eleven-action Zod schema
+**M2 has started — seven tasks of seven.** The eleven-action Zod schema
 (`src/domain/actions/action-schema.ts`: every action object is `.strict()`, so no payload can ride
 along with an otherwise-valid action), the navigation guard (`src/domain/targets/` for the
 rules, `src/runner/target/target-url.ts` for the DNS lookup), the isolated browser context
 (`src/domain/runs/isolation.ts` for the rules, `src/runner/browser/run-context.ts` for the
 enforcement), the executor (`src/runner/executor/executor.ts`), the action budget with the wall
 clock (`src/domain/runs/budget.ts` for the policy, `src/runner/plan/plan-runner.ts` for the
-enforcement) and the evidence store (`src/domain/evidence/` for the policy,
-`src/runner/evidence/evidence-store.ts` for the disk). A target **declares** the
+enforcement), the evidence store (`src/domain/evidence/` for the policy,
+`src/runner/evidence/evidence-store.ts` for the disk) and the failure handling
+(`src/domain/runs/failure.ts` for the judgement, `src/runner/executor/executor.ts` and
+`src/runner/plan/plan-runner.ts` for the enforcement). A target **declares** the
 addresses it lives at and the paths of itself a run may touch, so the demo store is reachable
 because it declared `127.0.0.1` — not because loopback is allowed, and `127.0.0.2` is refused
 (D-029, **approved** by the PM). A run's browser context is ephemeral and checked to be empty
@@ -54,8 +56,31 @@ than the budget runs exactly as far as the budget allows. The wall clock reaches
 that has already started: the remaining time is a cap on the action's own timeout, and a cap may
 only ever tighten it (`capTimeout` in `src/domain/actions/action-timeouts.ts`). A run that stopped
 short is `inconclusive`, never `completed` — the plan did not finish, so the mission was not
-checked. The next task is M2-T7: failure handling — a browser crash, a page timeout and an
-unreachable target must become `infra_failure`, never a fabricated bug.
+checked.
+
+**A failure is judged before the run decides anything, and the split is on whether the target
+answered** (D-037, PROPOSED; the PM's answer to *"a page that answers and then hangs — whose
+failure is it?"*). The judgement is pure and lives in `src/domain/runs/failure.ts`: a kind, an
+**attribution** (whose failure it is), a classification, a fatal flag and a status. A browser that
+fell over and a target that never answered are the **infrastructure's** — `infra_failure`, and the
+plan stops, because every later action would fail the same way and each would look like a defect
+of the product. A target that **answered** and then stalled is the **product's** — a
+`suspected_defect`, and the plan goes on. No failure is ever a `confirmed_failure`. Three things
+the implementation must keep: the crash is detected **behaviourally** (`page.isClosed()`,
+`browser.isConnected()`), never by matching Playwright's error text — `errors.TargetClosedError`
+is a type-only export and the message varies with the close reason; the **chain resolution may
+use at most half of the action's time** (it makes a duplicate request to the target, and against a
+target that answers but never finishes that duplicate waits for the whole body — left with the
+whole budget it consumed everything and left the navigation a millisecond, so a slow target read
+as a silent one); and the **page is closed before the guard is uninstalled**, because `unroute`
+waits for an in-flight interception (measured: `unrouteAll` timed out after 5 s; `page.close()`
+then `unroute()` took 2 ms and 1 ms).
+
+**All seven tasks of M2 are done.** What remains is the milestone's own gate: *"the runner
+completes a predefined mission against the demo and records evidence"* — the run orchestrator, from
+the arena's request to a stored result, with the plan-confirm gate D-035 names in front of it.
+The plan (`docs/IMPLEMENTATION_PLAN.md` §5) lists no task after M2-T7, so this is the gate, not an
+invented task number.
 
 **A run writes its evidence to `storage/`, and what the runner typed is never written down**
 (D-036, PROPOSED; the PM chose the numbers and the rule). The store holds `actions.jsonl` (one line

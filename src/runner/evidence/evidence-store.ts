@@ -176,8 +176,11 @@ export class EvidenceStore {
     }
 
     await this.#applyPrune(decision.prune)
-    await mkdir(path.dirname(full), { recursive: true })
-    await writeFile(full, bytes)
+    const written = await this.#write(relative, async () => {
+      await mkdir(path.dirname(full), { recursive: true })
+      await writeFile(full, bytes)
+    })
+    if (!written) return { saved: false, reason: 'the screenshot could not be written to the disk' }
 
     this.#items.set(relative, {
       runId: safeId,
@@ -226,8 +229,11 @@ export class EvidenceStore {
     }
 
     await this.#applyPrune(decision.prune)
-    await mkdir(path.dirname(full), { recursive: true })
-    await appendFile(full, line)
+    const written = await this.#write(relative, async () => {
+      await mkdir(path.dirname(full), { recursive: true })
+      await appendFile(full, line)
+    })
+    if (!written) return false
 
     this.#items.set(relative, {
       runId: safeId,
@@ -286,8 +292,11 @@ export class EvidenceStore {
     }
 
     await this.#applyPrune(decision.prune)
-    await mkdir(path.dirname(full), { recursive: true })
-    await appendFile(full, line)
+    const written = await this.#write(relative, async () => {
+      await mkdir(path.dirname(full), { recursive: true })
+      await appendFile(full, line)
+    })
+    if (!written) return false
 
     this.#items.set(relative, {
       runId: safeId,
@@ -329,8 +338,12 @@ export class EvidenceStore {
       if (!decision.allowed) continue
 
       await this.#applyPrune(decision.prune)
-      await mkdir(path.dirname(full), { recursive: true })
-      await appendFile(full, note)
+      const written = await this.#write(relative, async () => {
+        await mkdir(path.dirname(full), { recursive: true })
+        await appendFile(full, note)
+      })
+      if (!written) continue
+
       this.#items.set(relative, {
         runId,
         kind: 'console-log',
@@ -369,6 +382,33 @@ export class EvidenceStore {
   }
 
   // --- inside ------------------------------------------------------------
+
+  /**
+   * Write to the disk, turning a failure into a refusal.
+   *
+   * The store must never take the run down with it. A full disk, a read-only
+   * directory or a path that vanished is a reason the piece of evidence could
+   * not be kept — not a reason the run should end without a result (spec §9
+   * rule 11, "handle failed and interrupted runs without corrupting saved
+   * records").
+   *
+   * So the failure is caught, written down as a refusal, and reported as "not
+   * saved" — which is what the run then tells the report.
+   */
+  async #write(relative: string, work: () => Promise<void>): Promise<boolean> {
+    try {
+      await work()
+      return true
+    } catch (error) {
+      this.#refusals.push({
+        path: relative,
+        reason: `the file could not be written: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      })
+      return false
+    }
+  }
 
   /** Read what is already in the store, so the quota knows what it holds. */
   async #scan(): Promise<void> {

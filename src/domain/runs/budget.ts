@@ -44,8 +44,8 @@ export const DEFAULT_RUN_BUDGET: RunBudget = {
 /**
  * Why a run stopped.
  *
- * `plan_complete` is the only one of the four that means the plan finished.
- * The other three are ways a run ends without its plan being finished, and
+ * `plan_complete` is the only one of the five that means the plan finished.
+ * The other four are ways a run ends without its plan being finished, and
  * each of them says so in words a report can quote.
  */
 export const STOP_REASONS = [
@@ -53,6 +53,7 @@ export const STOP_REASONS = [
   'budget_exhausted',
   'wall_clock_exceeded',
   'cancelled',
+  'infra_failure',
 ] as const
 
 export type StopReason = (typeof STOP_REASONS)[number]
@@ -137,6 +138,11 @@ export function spendAction(spend: BudgetSpend): BudgetSpend {
  * run simply stopped early. `inconclusive` is the honest word, and it is the
  * one the classifier already uses for "we do not know".
  *
+ * A run that stopped because the machinery broke is `infra_failure`: the
+ * browser fell over, or the target never answered. Nothing about the product
+ * was tested, and saying anything else would be claiming a finding the run
+ * never made.
+ *
  * A finished plan moves the run on to verification, which is the next stage
  * of the lifecycle in spec §6.
  */
@@ -149,5 +155,7 @@ export function statusForStop(reason: StopReason): RunStatus {
       return 'inconclusive'
     case 'cancelled':
       return 'cancelled'
+    case 'infra_failure':
+      return 'infra_failure'
   }
 }

@@ -75,9 +75,12 @@ export async function validateTargetUrl(
   try {
     addresses = await resolveHost(host)
   } catch (error) {
+    // A name that does not resolve is not a policy refusal — it is a fact
+    // about the connection. The two are reported apart, because only one of
+    // them means the thing under test was never reached (D-037).
     return {
       ok: false,
-      code: 'BLOCKED_URL',
+      code: 'TARGET_UNREACHABLE',
       reason: `the host "${host}" could not be resolved: ${(error as Error).message}`,
     }
   }

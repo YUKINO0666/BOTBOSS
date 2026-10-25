@@ -49,7 +49,19 @@ export type UrlVerdict =
   | { ok: true }
   | {
       ok: false
-      code: 'BLOCKED_URL'
+      /**
+       * Why the URL was refused.
+       *
+       * The two are not the same thing, and the difference decides what the
+       * run may claim afterwards:
+       *
+       * - `BLOCKED_URL` is a **policy** refusal: the run was not allowed to go
+       *   there. Nothing is wrong with the target.
+       * - `TARGET_UNREACHABLE` is a **fact about the connection**: the host
+       *   could not be resolved. The target could not be reached, so nothing
+       *   about it was tested.
+       */
+      code: 'BLOCKED_URL' | 'TARGET_UNREACHABLE'
       /** The reason, in words a report can quote. */
       reason: string
       /** The class of the address that caused the refusal, when it was one. */
@@ -200,6 +212,16 @@ export type ChainVerdict =
       blockedAt: string
       /** Why it was refused. */
       reason: string
+      /**
+       * Whether the chain was refused by policy or because the target could
+       * not be reached.
+       *
+       * Carried through from the hop that was refused, because the two mean
+       * different things afterwards: a policy refusal says the run was not
+       * allowed to go there, and an unreachable target says the thing under
+       * test was never reached.
+       */
+      code: 'BLOCKED_URL' | 'TARGET_UNREACHABLE'
     }
 
 /**
@@ -223,6 +245,7 @@ export function judgeRedirectChain(hops: readonly HopVerdict[]): ChainVerdict {
       hops: [],
       blockedAt: '',
       reason: 'the redirect chain was empty — no hop was checked',
+      code: 'BLOCKED_URL',
     }
   }
 
@@ -231,7 +254,13 @@ export function judgeRedirectChain(hops: readonly HopVerdict[]): ChainVerdict {
   for (const hop of hops) {
     seen.push(hop.url)
     if (!hop.verdict.ok) {
-      return { ok: false, hops: seen, blockedAt: hop.url, reason: hop.verdict.reason }
+      return {
+        ok: false,
+        hops: seen,
+        blockedAt: hop.url,
+        reason: hop.verdict.reason,
+        code: hop.verdict.code,
+      }
     }
   }
 

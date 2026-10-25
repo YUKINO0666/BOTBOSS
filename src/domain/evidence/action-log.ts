@@ -1,5 +1,6 @@
 import type { Action, ActionType } from '@/domain/actions/action-schema'
 import type { ActionFailureCode, ActionOutcome } from '@/domain/actions/action-outcome'
+import { judgeFailure, type FailureAttribution } from '@/domain/runs/failure'
 
 /**
  * What the action log says.
@@ -160,6 +161,14 @@ export type LoggedOutcome =
       /** Which action failed. Absent when the action never parsed. */
       type?: ActionType
       code: ActionFailureCode
+      /**
+       * Whose failure it was.
+       *
+       * Written into the log because the log is what a report quotes, and a
+       * report that lists a failure without saying whose it was invites the
+       * reader to assume it was the product's (D-037).
+       */
+      attribution: FailureAttribution
       reason: string
     }
 
@@ -259,6 +268,7 @@ export function summariseOutcome(
       status: 'failed',
       ...(outcome.actionType === undefined ? {} : { type: outcome.actionType }),
       code: outcome.code,
+      attribution: judgeFailure({ code: outcome.code }).attribution,
       reason: outcome.reason.slice(0, MAX_LOGGED_REASON),
     }
   }

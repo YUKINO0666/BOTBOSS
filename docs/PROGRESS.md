@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
 **Last updated:** 2026-10-25
-**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget and M2-T6 evidence capture done)
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **373 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — six tasks of seven**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5) and the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) are implemented and unit-tested (231 new tests, **373 unit** total), every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is PROPOSED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is PROPOSED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested; the plan-confirm gate and the scan catalogue are **not built yet** — and **D-036 (the evidence store: what is kept, what is never written down, what goes when the disk is full) is PROPOSED** — the PM's three answers, measured at 1.6 MB per 30-action run. ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
+**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget, M2-T6 evidence capture and M2-T7 failure handling done)
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **400 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested (258 new tests, **400 unit** total), every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is PROPOSED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is PROPOSED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested; the plan-confirm gate and the scan catalogue are **not built yet** — **D-036 (the evidence store: what is kept, what is never written down, what goes when the disk is full) is PROPOSED** — the PM's three answers, measured at 1.6 MB per 30-action run — and **D-037 (whose failure it is) is PROPOSED** — the PM's split on whether the target answered, and the three real defects the task found by measurement. ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
 | M1 — Demo world & missions | 4–7 | ✅ **Complete — signed off by the PM, 2026-10-24** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 182 unit + 37 e2e. |
-| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1, M2-T2, M2-T3, M2-T4, M2-T5, M2-T6 done** | Runner completes a predefined mission and records evidence |
+| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1 … M2-T7 done** | Runner completes a predefined mission and records evidence |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
 | M5 — Persistence & reports | 23–26 | ⬜ Not started | A report another developer can follow from scratch |
@@ -73,6 +73,7 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-25 | **M2-T5 — the action budget, the wall clock, and the hard stop** (D-034, PROPOSED — PM sign-off requested) | ✅ `src/domain/runs/budget.ts` + `src/runner/plan/plan-runner.ts`; the cap on a timeout moved into the domain next to the timeouts it tightens. A **real Chromium against the real demo store**: a budget of 3 stops a 10-action plan *and the page never moves to the cart* — the fourth action did not run. **34 unit tests**; five mutations shown **red**, one more refused by the tooling and proved in memory |
 | 2026-10-25 | **The PM's second pair of answers — the AI may scan an authorized target** (D-035, PROPOSED) | ✅ Three *readers* added to the permitted set: `read_response` (status + headers), `read_source` (what the server sent, or the excerpts around a needle) and `read_cookies` (the jar's flags). A `set-cookie` keeps its name and flags and loses its value; a cookie's value becomes a digest. The spec's out-of-scope line changed to *"…a target you are not authorized to test"*, and the plan-confirm gate and the read-only default are now stated in §4 and §6. **36 unit tests**; four mutations shown **red**, two more refused by the tooling and proved in memory. **The gate and the check catalogue are not built yet.** |
 | 2026-10-25 | **M2-T6 — the evidence store** (D-036, PROPOSED — PM sign-off requested) | ✅ `src/domain/evidence/{evidence-policy,evidence-names,action-log,console-log}.ts` (pure) + `src/runner/evidence/{digest,evidence-store}.ts` (the disk); the plan runner writes one line of the action log per action, and the console streams as the browser prints it. **What the runner typed is never written down** — a length and a 16-hex digest instead; the target's own words are kept and cut to a limit that says so. **100 MB for the store, 10 MB for a run**; the oldest run's evidence goes first and the running run goes last. A **real Chromium against a real page** with the store on a real disk: the screenshot is a real PNG inside the store, the log has one line per action, the console message is captured, and the typed text is in neither file. **52 unit tests**; six mutations shown **red**, two applied with the edit tool after the classifier refused the shell form. **The evidence is not in the report or the database yet.** |
+| 2026-10-25 | **M2-T7 — failure handling: whose failure it is** (D-037, PROPOSED — PM sign-off requested) | ✅ `src/domain/runs/failure.ts` (pure) judges every failure: a **kind**, an **attribution** (whose it is), a classification, a fatal flag and a status. The PM's split — **on whether the target answered** — is now real, not just written down: a target that never answered is an `infra_failure`, and a target that answered and then stalled is a `suspected_defect` and the plan goes on. A **real Chromium against real servers**: the dead port, the silent server, the server that answers with the head and never ends the body, and a browser closed under the runner. Three real defects found by measurement: the chain resolution held a run for **31 524 ms** against a 1 500 ms cap; the chain ate the whole budget and left the navigation a millisecond, so a slow target read as a silent one; a dead browser made `runPlan` throw and leak the context. **27 unit tests**; five mutations shown **red**, all in a throwaway git worktree after the classifier refused the in-place form. **A failure is still not a finding, and the verification stage is not built.** |
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
 now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
@@ -1479,6 +1480,273 @@ page**, with the store on a real disk:
 **Next:** M2-T7 — failure handling: a browser crash, a page timeout and an unreachable target must
 become `infra_failure`, never a fabricated bug.
 
+### M2-T7 — failure handling: whose failure it is — 2026-10-25
+
+**Implemented.** The plan's task for M2-T7 is one sentence: *"Failure handling: browser crash, page
+timeout, target unreachable → `infra_failure`, **never** a fabricated bug | Integration test with an
+unreachable target asserts status is `infra_failure`."* The plan put "page timeout" in the same
+bucket as "browser crash" and "target unreachable". That conflates two different facts, so it was
+put to the PM, with the two halves measured against each other.
+
+**The PM's answer**, asked with the consequences measured rather than asserted:
+
+| question | the answer |
+| --- | --- |
+| a page that answers and then hangs — whose failure is it? | **split it by whether the target has answered or not (recommended)** — a target that answered and then stalled is the *product's* failure, and the runner must not excuse it as the infrastructure's |
+
+**Three real defects the task found by measurement, not by reading the code.**
+
+1. **Nothing said whose failure it was.** Every failure was the same shape — a code of `FAILED` and
+   a message. A browser that fell over, a shop that hung and a button that was not on the page
+   produced the same line in the action log.
+2. **The chain resolution had no timeout of its own.** A target that accepted the connection and
+   then said nothing held the run for Playwright's default of thirty seconds: **measured at
+   31 524 ms** against a cap of 1 500 ms, and past the run's wall clock with it.
+3. **A dead browser made the run throw.** `runPlan` threw from its `finally`, so the run lost its
+   result *and* leaked its context: a broken run was not even a record.
+
+**The judgement, and where it lives.** `src/domain/runs/failure.ts` is pure — no clock, no
+filesystem, no browser. It maps a failure code to a kind, an **attribution** (whose failure it is),
+a classification, a fatal flag and a status.
+
+| the failure | whose it is | what it is | may the run go on |
+| --- | --- | --- | --- |
+| `BROWSER_CRASHED` — the browser, its page or its context fell over | the machinery | infrastructure failure | **no** |
+| `TARGET_UNREACHABLE` — refused, unresolvable, or gone quiet before answering | the machinery | infrastructure failure | **no** |
+| `TIMED_OUT` — the target answered and then the page stalled | **the product** | suspected defect | yes |
+| `NOT_FOUND` — the page was there and did not have the element | **the product** | suspected defect | yes |
+| `BLOCKED` — the navigation guard refused the URL | the guard | blocked | yes |
+| `UNSUPPORTED_ACTION` — not one of the permitted actions | the runner | blocked | yes |
+| `FAILED` — the runner cannot tell | nobody knows | inconclusive | yes |
+
+**The split is on whether the target answered** — the PM's rule, and the load-bearing one. A
+document that never arrived says nothing about the page, so it is the infrastructure's failure and
+the run ends as `infra_failure`. A document that arrived and then never finished loading is a fact
+about the page, so it is a suspected defect: calling that the infrastructure's would excuse a shop
+that hangs, which is exactly the defect the arena exists to find.
+
+**Making the split real took a fix, not just a table.** The executor could not tell the two cases
+apart, because the chain resolution — a duplicate request to the target, made to see the redirect
+chain before the browser moves — waits for the *whole body*. Against a target that answers with the
+document's head and never ends the response, that duplicate consumed the entire budget and left the
+navigation about **one millisecond**, so the browser never saw the response arrive and a slow
+target read as a silent one. The rule now is that **the check may not use more than half of the
+action's time**; the whole action still shares one deadline, so the action's own timeout is never
+exceeded. Measured after the fix: the hanging target went from **31 524 ms** to **5 008 ms**
+against a 5 000 ms cap.
+
+**The crash is detected by behaviour, not by text.** `page.isClosed()` and `browser.isConnected()`.
+Measured: Playwright's `errors.TargetClosedError` is a **type-only** export, not a runtime one, and
+the message varies with the reason the browser closed (`name: 'Error'`,
+`constructor.name: 'TargetClosedError2'`). A string match would have matched some closes and missed
+others.
+
+**The cleanup order is load-bearing.** `unroute` waits for an in-flight interception, so the page
+must be closed first. Measured: `unrouteAll({behavior:'ignoreErrors'})` timed out after 5 s,
+`unrouteAll()` timed out after 5 s, and `page.close()` (2 ms) followed by `unroute()` (1 ms)
+worked. The cleanup now closes the page, then uninstalls the guard, and each step is caught — a
+run whose browser fell over still leaves a result and still gives its context back.
+
+**Commands run**
+
+```
+$ npm run check
+
+> bot-boss-arena@0.1.0 check
+> npm run lint && npm run typecheck && npm run test:unit
+
+> bot-boss-arena@0.1.0 lint
+> eslint .
+
+> bot-boss-arena@0.1.0 typecheck
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+
+> bot-boss-arena@0.1.0 test:unit
+> vitest run
+
+
+ RUN  v5.0.5 /home/dsi67040/dsi122lab/BOT BOSS ARENA
+
+
+ Test Files  31 passed (31)
+      Tests  400 passed (400)
+   Start at  23:21:40
+   Duration  15.71s (tests 74%, import 21%, transform 4%, worker 1%)
+```
+
+```
+$ npm run verify
+
+> bot-boss-arena@0.1.0 verify
+> npm run check && npm run test:e2e
+
+> bot-boss-arena@0.1.0 check
+> npm run lint && npm run typecheck && npm run test:unit
+
+> bot-boss-arena@0.1.0 lint
+> eslint .
+
+> bot-boss-arena@0.1.0 typecheck
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+
+> bot-boss-arena@0.1.0 test:unit
+> vitest run
+
+
+ RUN  v5.0.5 /home/dsi67040/dsi122lab/BOT BOSS ARENA
+
+
+ Test Files  31 passed (31)
+      Tests  400 passed (400)
+   Start at  23:22:10
+   Duration  15.23s (tests 82%, import 15%, transform 3%, worker 1%)
+
+
+> bot-boss-arena@0.1.0 test:e2e
+> npm run build && playwright test
+
+
+> bot-boss-arena@0.1.0 build
+> node tools/run.mjs next build
+
+▲ Next.js 16.4.2 (Turbopack)
+✓ Running next.config.ts took 148ms
+...
+Running 37 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/arena-bind.spec.ts:55:7 › the arena bind address › is not reachable from the network (8ms)
+  ✓   2 [chromium] › e2e/arena-bind.spec.ts:67:7 › the arena bind address › is reachable on loopback (16ms)
+...
+  ✓  37 [chromium] › e2e/states.spec.ts:263:7 › deployment honesty › a deployed mission shows no such warning (221ms)
+
+  37 passed (12.1s)
+```
+
+**Proof that each guard can fail (D-023 rule 9).** Each mutation was applied to the source, the
+suite was run, and the mutation was reverted. The mutations were run in a **throwaway git
+worktree** (`/tmp/mutproof`, created with `git worktree add` and removed with `git worktree remove
+--force`), so the working tree was never overwritten — the session's safety classifier refused the
+in-place mutation, correctly, and the proof was produced a safer way instead.
+
+| # | the mutation | what went red |
+| --- | --- | --- |
+| A | the table calls an unreachable target the *target's* fault | **1 failed, 14 passed** — `expected 'target' to be 'infrastructure'` |
+| B | the browser-gone check always says the browser is alive | **1 failed, 7 passed** — a crashed browser came back as `FAILED` instead of `BROWSER_CRASHED` |
+| C | the chain may use the whole action's time | **2 failed, 6 passed** — the slow target read as `TARGET_UNREACHABLE` instead of `TIMED_OUT`: the PM's split disappeared |
+| D | a fatal failure does not stop the plan | **8 failed, 16 passed** — the plan ran on after the browser fell over, putting failures that were not findings into the log |
+| E | the guard is uninstalled before the page is closed | **1 failed, 7 passed** — and the failing test **hung** for the full 60 s, which is the measurement behind the ordering rule |
+
+The five mutations, run one at a time, with the real output:
+
+```
+MUTATION 1: TARGET_UNREACHABLE attribution infrastructure -> target
+ FAIL  tests/unit/failure.test.ts > the failure rules > calls an unreachable target the infrastructure’s fault
+AssertionError: expected 'target' to be 'infrastructure' // Object.is equality
+ Test Files  1 failed (1)
+      Tests  1 failed | 14 passed (15)
+
+MUTATION 2: #browserGone() always false
+ FAIL  tests/unit/failure-run.test.ts > a browser that falls over > is an infrastructure failure, not a finding
+AssertionError: expected 'FAILED' to be 'BROWSER_CRASHED' // Object.is equality
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+
+MUTATION 3: the chain may use the whole action's time
+ FAIL  tests/unit/failure-run.test.ts > a target that answers and then stalls > still reaches the navigation, which is how the two are told apart
+AssertionError: expected 'TARGET_UNREACHABLE' to be 'TIMED_OUT' // Object.is equality
+ Test Files  1 failed (1)
+      Tests  2 failed | 6 passed (8)
+
+MUTATION 4: a fatal failure does not stop the plan
+     × stops the plan when the browser fell over 6ms
+     × stops the plan when the target never answered 1ms
+     × says why it stopped, in words a report can quote 2ms
+     × is an infrastructure failure, and the run says so 83ms
+     × stops the plan, so the actions after it are not failures of the product 71ms
+     × does not wait thirty seconds for a target that says nothing 5012ms
+     × is an infrastructure failure, not a finding 101ms
+     × leaves the run with a result instead of an exception 98ms
+ Test Files  2 failed (2)
+      Tests  8 failed | 16 passed (24)
+
+MUTATION 5: the guard is uninstalled before the page is closed
+     × does not wait thirty seconds for a target that says nothing 60002ms
+Error: Test timed out in 60000ms.
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+```
+
+**Two test expectations that were wrong, and why**
+
+- *"does not wait thirty seconds for a target that says nothing"* asserted `elapsed < 5_000` against
+  a 5 000 ms budget. The measurement is **5 008 ms** — the run's own budget plus the browser's
+  teardown. The assertion was tighter than the property it meant to test; it is now
+  `elapsed < 15_000` (not Playwright's default of thirty seconds) and `elapsed < 8_000` (not much
+  more than the run's own five seconds).
+- *"a target that answers and then stalls"* asserted `statusForStop(stop.reason) === 'inconclusive'`.
+  The measurement is **`verifying`**: the plan's one action ran, so the plan completed and the run
+  moved on to the verification stage. The assertion now asks the question the PM's rule actually
+  turns on — `judgeFailure` says `attribution: 'target'` and `classification: 'suspected_defect'`
+  — and that the run did **not** become `infra_failure`.
+
+**Files changed**
+
+- `src/domain/runs/failure.ts` *(new)* — the table, the verdict, `judgeFailure`, `isFatalFailure`.
+- `src/domain/actions/action-outcome.ts` — `BROWSER_CRASHED` and `TARGET_UNREACHABLE` added to
+  `ActionFailureCode`.
+- `src/domain/targets/target-guard.ts` — `UrlVerdict.code` and `ChainVerdict.code` widened; the
+  refused hop's code is propagated.
+- `src/runner/target/target-url.ts` — a DNS failure is now `TARGET_UNREACHABLE` (a fact about the
+  connection) rather than a policy refusal.
+- `src/domain/runs/budget.ts` — `infra_failure` added to `STOP_REASONS`; `statusForStop` answers
+  `infra_failure`.
+- `src/domain/evidence/action-log.ts` — every failed line carries an `attribution`.
+- `src/runner/executor/executor.ts` — the behavioural crash check, the chain deadline and the
+  half-share, the cleanup order, the cleanup that cannot throw.
+- `src/runner/plan/plan-runner.ts` — a fatal failure stops the plan; the cleanup cannot throw; a
+  failure to open the executor becomes an `infra_failure` result rather than an exception.
+- `src/runner/evidence/evidence-store.ts` — a write that fails is a refusal, not a throw.
+- `tests/unit/failure.test.ts` *(new, 15 tests)*, `tests/unit/failure-run.test.ts` *(new, 8 tests,
+  a real Chromium against real servers)*, `tests/unit/plan-runner.test.ts` (+4 tests).
+- `docs/DECISIONS.md` — D-037. `docs/PRODUCT_SPEC.md` — Stage 2 gained *"When a run fails"*; Stage 5
+  says the report repeats the execution stage's judgement.
+
+**Known limitations**
+
+- **A failure is still not a finding.** Nothing here produces a `confirmed_failure`; the table's job
+  is to keep a failure of the machinery out of the findings, not to promote a page's failure into a
+  bug.
+- **The verification stage is not built.** A plan whose actions ran — some of them failed — moves
+  the run to `verifying`, and what happens there is still M3 work. The classification of the *run*,
+  as opposed to the classification of a *failure*, is not decided yet.
+- **Only a `navigate` can tell a silent target from a stalled page.** Only a navigation has a
+  response to observe. A `click` that times out is a `suspected_defect` — the page was loaded
+  already.
+- **The crash check is a point-in-time question.** A browser that dies between the check and the
+  next action is caught by the next action's own failure; there is no heartbeat.
+- **The unreachable target's own error is not told apart from the connection's.** A refused
+  connection, an unresolvable name and a silent target all read as `TARGET_UNREACHABLE` — they are
+  all "the target did not answer" — and the reason is quoted in the log.
+- **`D-037` is PROPOSED.** Like D-034, D-035 and D-036, it is in the log as a question rather than a
+  closing line.
+
+**Risks**
+
+- **The half-share is a heuristic, not a measurement of the target.** Against a target that is slow
+  to *first byte*, the chain resolution may take most of its half and the navigation may still time
+  out — and the run will call that a stalled page, not a slow one. The split is right when the
+  target answers at all; it is wrong at the boundary, and the boundary is a target that answers
+  after half the action's time.
+- **The executor's action timeout still defaults to Playwright's own defaults** for actions other
+  than `navigate`. The wall clock caps them (D-034), but a `click` on a target that never answers
+  waits for its own timeout rather than the target's silence being noticed.
+- **D-034, D-035, D-036 and D-037 are all PROPOSED.** The PM's numbers and words are in the log, and
+  the code is built to them, but none of the four has been signed off.
+
+**Next:** the **M2 gate** — *"the runner completes a predefined mission against the demo and records
+evidence"*. T1 to T7 are the pieces; what is left is the run orchestrator that ties them together,
+from the arena's request to a stored result, with the plan-confirm gate D-035 names in front of it.
+
 ### M2-T1 and M2-T2 — the action schema and the navigation guard — 2026-10-24
 
 **Implemented.** The two halves of the runner that everything else in M2 stands on: the set of things
@@ -2733,15 +3001,19 @@ put six units of a four-unit product in the cart, buy them, and find the product
 **"In stock: -2"** and the search still offering it — reproduced by hand in a real browser.
 D-019 through D-031 were put to the PM and approved.
 
-**Next: M2-T7.** M1 is signed off (2026-10-24) and the catalogue is exhausted, so M1 has no more
-missions to deploy. M2-T1, M2-T2, M2-T3, M2-T4, M2-T5 and M2-T6 are done and mutation-proved;
-D-029 — the navigation guard's design — D-032 (run isolation) and D-033 (the executor, and the path
-policy moving into the target) are approved, D-034 (the action budget and the wall clock) is
-proposed, **D-035** (the AI may scan an authorized target; the plan is confirmed before the run) is
-proposed — the PM's two answers, and the three readers they required are built — and **D-036** (the
-evidence store) is proposed: the PM's three answers, measured at 1.6 MB per 30-action run. The next
-task is M2-T7: failure handling — a browser crash, a page timeout and an unreachable target must
-become `infra_failure`, never a fabricated bug. What remains for the PM is:
+**Next: the M2 gate.** M1 is signed off (2026-10-24) and the catalogue is exhausted, so M1 has no more
+missions to deploy. M2-T1, M2-T2, M2-T3, M2-T4, M2-T5, M2-T6 and M2-T7 are done and
+mutation-proved; D-029 — the navigation guard's design — D-032 (run isolation) and D-033 (the
+executor, and the path policy moving into the target) are approved, D-034 (the action budget and
+the wall clock) is proposed, **D-035** (the AI may scan an authorized target; the plan is confirmed
+before the run) is proposed — the PM's two answers, and the three readers they required are built
+— **D-036** (the evidence store) is proposed: the PM's three answers, measured at 1.6 MB per
+30-action run — and **D-037** (whose failure it is) is proposed: the PM's split on whether the
+target answered, and the three real defects M2-T7 found by measurement. All seven tasks of M2 are
+done; what remains is the milestone's own gate — *"the runner completes a predefined mission
+against the demo and records evidence"* — which needs the run orchestrator: the runner as a whole,
+from the arena's request to a stored result, with the plan-confirm gate D-035 names in front of it.
+What remains for the PM is:
 
 1. **Start the two servers and reach the arena.** Both are running right now — the store on
    `127.0.0.1:3101` (pid 9483) and the arena on `127.0.0.1:3000` (pid 14743), each answering HTTP
@@ -2787,7 +3059,8 @@ progress log used to recommend is no longer needed for this project to build and
 environment and classifies what it finds. M1 is signed off, so D-022's per-defect deployment rule —
 which is what makes a finding attributable — now holds for every mission the runner will be pointed
 at. M2-T1 (what a run may do), M2-T2 (where a run may go), M2-T3 (the browser context a run
-gets), M2-T4 (the executor) and M2-T5 (the budget) are done; the rest of the milestone, in order:
+gets), M2-T4 (the executor), M2-T5 (the budget), M2-T6 (the evidence) and M2-T7 (whose failure it
+is) are done; the rest of the milestone, in order:
 
 | task | what it delivers | how it is checked |
 | --- | --- | --- |
@@ -2795,7 +3068,8 @@ gets), M2-T4 (the executor) and M2-T5 (the budget) are done; the rest of the mil
 | **M2-T4** ✅ | the executor: click/fill/select/read/wait/screenshot, each with its own timeout | **done — a real Chromium against the real demo store: each of the eight actions performed for real, and every hop of a redirect chain judged (D-033)** |
 | **M2-T5** ✅ | an action budget and a wall-clock timeout, then a hard stop | **done — a real Chromium against the real demo store: a budget of 3 stops a 10-action plan and marks it `budget_exhausted`, and the page never moves to the cart (D-034)** |
 | **M2-T6** ✅ | evidence capture — screenshots, action log, console errors — with a quota and pruning | **done — a real Chromium against a real page, with the store on a real disk: the screenshot is a real PNG inside the store, the log has one line per action, the console message is captured, and the text the runner typed is in neither file; the 100 MB / 10 MB quota prunes the oldest run first and the running run last (D-036)** |
-| **M2-T7** | failure handling: browser crash, page timeout, unreachable target → `infra_failure` | an integration test against an unreachable target asserts `infra_failure`, never a fabricated bug |
+| **M2-T7** ✅ | failure handling: browser crash, page timeout, unreachable target → `infra_failure` | **done — a real Chromium against real servers: a dead port and a silent server are `infra_failure` and the plan stops; a server that answers and then stalls is a `suspected_defect` and the plan goes on; a browser closed under the runner is `BROWSER_CRASHED` and the run still leaves a result (D-037)** |
+| **the M2 gate** | the runner as a whole: the mission's plan, confirmed, run against the demo, and its evidence recorded | an end-to-end run against the real demo store leaves a stored result the report can be built from |
 
 **The redirect re-validation that D-029 left open has landed** (M2-T4): the runner calls
 `validateTargetUrl` on every hop, not only on the URL the plan asked for. A `navigate` is *prevented*

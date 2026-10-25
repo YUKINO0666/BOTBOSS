@@ -57,6 +57,34 @@ const DEFAULT_SETTLE_TIMEOUT_MS = 1_000
 const DEFAULT_SOURCE_LIMIT = 20_000
 
 /**
+ * Chromium's network error codes that mean the target never answered.
+ *
+ * These are Chromium's own names for the failure, and they are the only place
+ * a connection failure shows up: Playwright raises a plain `Error` whose
+ * message carries the code. The list is deliberately short and deliberate —
+ * every name in it means *nothing came back*, which is what makes the run's
+ * failure the connection's rather than the product's.
+ *
+ * `ERR_CONNECTION_RESET` and `ERR_EMPTY_RESPONSE` are **not** in the list: a
+ * reset means something answered and then hung up, which is a fact about the
+ * target's behaviour, not about a target that was never there.
+ */
+const UNREACHABLE_NET_ERRORS = [
+  'net::ERR_CONNECTION_REFUSED',
+  'net::ERR_CONNECTION_TIMED_OUT',
+  'net::ERR_NAME_NOT_RESOLVED',
+  'net::ERR_NAME_RESOLUTION_FAILED',
+  'net::ERR_ADDRESS_UNREACHABLE',
+  'net::ERR_INTERNET_DISCONNECTED',
+  'net::ERR_NETWORK_CHANGED',
+] as const
+
+/** True when the message carries one of Chromium's "nothing came back" codes. */
+function hasUnreachableNetError(message: string): boolean {
+  return UNREACHABLE_NET_ERRORS.some((code) => message.includes(code))
+}
+
+/**
  * Where a screenshot goes.
  *
  * The sink answers two things — where the file is, or why there is no file —
@@ -116,6 +144,8 @@ export class ActionExecutor {
   readonly #navigations: ObservedNavigation[] = []
   /** Every response the browser made, newest last. */
   readonly #responses: Response[] = []
+  /** What could not be closed, when something could not be closed. */
+  readonly #cleanupFailures: string[] = []
   #navigationWaiters: (() => void)[] = []
 
   private constructor(
@@ -176,6 +206,11 @@ export class ActionExecutor {
   /** The console messages seen so far. */
   get consoleMessages(): readonly { type: string; text: string }[] {
     return this.#console
+  }
+
+  /** What could not be closed, when something could not be closed. */
+  get cleanupFailures(): readonly string[] {
+    return this.#cleanupFailures
   }
 
   /**
@@ -247,10 +282,38 @@ export class ActionExecutor {
     }
   }
 
-  /** Close the page and take the guard off the context. */
+  /**
+   * Close the page and take the guard off the context.
+   *
+   * **The page goes first, and the order is not cosmetic.** Taking the guard
+   * off a context that still has a request in flight waits for that request:
+   * measured against a target that accepts the connection and then says
+   * nothing, `unrouteAll()` never returned within five seconds, and a run with
+   * the guard uninstalled first hung for the full minute of its test timeout,
+   * holding its browser and never producing a result. Closing the page cancels
+   * the request, and the guard comes off in a millisecond.
+   *
+   * Closing a run whose browser has fallen over is itself a failure:
+   * `unroute()` talks to a browser that is not there, and the page cannot be
+   * closed by a browser that is not there. Throwing here would replace the
+   * run's result with an exception — so the failures are caught and written
+   * down instead. A run that could not be cleaned up says so.
+   */
   async close(): Promise<void> {
-    await this.#guard.uninstall()
-    await this.#page.close()
+    const steps: readonly (readonly [string, () => Promise<void>])[] = [
+      ['the page', () => this.#page.close()],
+      ['the navigation guard', () => this.#guard.uninstall()],
+    ]
+
+    for (const [what, work] of steps) {
+      try {
+        await work()
+      } catch (error) {
+        this.#cleanupFailures.push(
+          `${what} could not be closed: ${error instanceof Error ? error.message : String(error)}`,
+        )
+      }
+    }
   }
 
   // --- the actions -------------------------------------------------------
@@ -262,12 +325,28 @@ export class ActionExecutor {
    * only a hop that passed the check is requested. A hop that would leave the
    * target is refused without ever being fetched, so the browser never loads a
    * page from somewhere it was not allowed to go.
+   *
+   * The whole action — resolving the chain *and* moving the browser — shares
+   * one deadline. Resolving the chain used to have no timeout of its own, so a
+   * target that accepted the connection and then said nothing held the run for
+   * Playwright's default thirty seconds: twenty-one times over a 1 500 ms
+   * cap, and over the run's wall clock with it.
+   *
+   * The **check may not use more than half of the action's time.** The chain
+   * resolution makes a second request to the target — a duplicate of the one
+   * the browser is about to make — and against a target that answers but never
+   * finishes, that duplicate waits for the whole body. Left with the entire
+   * budget, it would consume everything and leave the navigation no time at
+   * all, and a run that could not load the page could not tell a silent
+   * target from a slow one.
    */
   async #navigate(
     action: Extract<Action, { type: 'navigate' }>,
     timeout: number,
   ): Promise<ActionOutcome> {
-    const chain = await this.#resolveChain(action.url)
+    const startedAt = Date.now()
+    const deadline = startedAt + timeout
+    const chain = await this.#resolveChain(action.url, startedAt + Math.floor(timeout / 2))
     if (!chain.ok) {
       return this.#blocked('navigate', chain)
     }
@@ -275,7 +354,27 @@ export class ActionExecutor {
     const finalUrl = chain.hops[chain.hops.length - 1] ?? action.url
     const mark = this.#navigationCount
 
-    await this.#page.goto(finalUrl, { timeout, waitUntil: 'load' })
+    try {
+      await this.#page.goto(finalUrl, {
+        timeout: this.#remaining(deadline),
+        waitUntil: 'load',
+      })
+    } catch (error) {
+      // A timeout before the target said anything is the target's silence, not
+      // the page's fault: the document never arrived, so nothing about the
+      // page was tested. A timeout *after* the document arrived is about the
+      // page, and it stays a timeout.
+      if (error instanceof errors.TimeoutError && this.#navigationCount === mark) {
+        return {
+          status: 'failed',
+          actionType: 'navigate',
+          code: 'TARGET_UNREACHABLE',
+          reason: `the target did not answer within ${timeout} ms: ${error.message}`,
+        }
+      }
+      throw error
+    }
+
     await this.#settle(mark)
 
     const observed = await this.#judgeObservedChain('navigate')
@@ -288,6 +387,17 @@ export class ActionExecutor {
       hops: chain.hops,
     }
     return { status: 'ok', result }
+  }
+
+  /**
+   * The milliseconds left before a deadline — never less than one.
+   *
+   * Playwright reads a timeout of zero as "wait forever", so a deadline that
+   * has already passed must not be handed over as zero: a run whose time is
+   * gone has to stop, not hang.
+   */
+  #remaining(deadline: number): number {
+    return Math.max(1, deadline - Date.now())
   }
 
   /** Click an element, and judge the navigation it may have caused. */
@@ -553,8 +663,11 @@ export class ActionExecutor {
    * runner sees the `Location` header instead of the browser following it.
    * A hop that the guard refuses is never requested at all: the runner stops
    * at the refusal rather than at the end of the chain.
+   *
+   * Every hop shares the action's deadline, so a chain that dangles cannot
+   * outlive the action that asked for it.
    */
-  async #resolveChain(url: string): Promise<ChainVerdict> {
+  async #resolveChain(url: string, deadline: number): Promise<ChainVerdict> {
     const hops: HopVerdict[] = []
     let current = url
 
@@ -563,7 +676,7 @@ export class ActionExecutor {
       hops.push({ url: current, verdict })
       if (!verdict.ok) return judgeRedirectChain(hops)
 
-      const location = await this.#locationOf(current)
+      const location = await this.#locationOf(current, this.#remaining(deadline))
       if (location === undefined) return judgeRedirectChain(hops)
 
       if (hop === this.#maxHops) {
@@ -590,10 +703,15 @@ export class ActionExecutor {
    * A request that fails outright is treated as "does not redirect" — the
    * browser will hit the same wall, and the browser's own error is the honest
    * one to report.
+   *
+   * The request carries the action's own timeout. Without one, Playwright's
+   * default of thirty seconds applied, and a target that answered nothing held
+   * the run for thirty seconds — past the run's wall clock, and past the cap
+   * the action was given.
    */
-  async #locationOf(url: string): Promise<string | undefined> {
+  async #locationOf(url: string, timeout: number): Promise<string | undefined> {
     try {
-      const response = await this.#context.request.get(url, { maxRedirects: 0 })
+      const response = await this.#context.request.get(url, { maxRedirects: 0, timeout })
       const status = response.status()
       const location = response.headers()['location']
       await response.dispose()
@@ -718,6 +836,19 @@ export class ActionExecutor {
     actionType: ActionType,
     chain: Extract<ChainVerdict, { ok: false }>,
   ): ActionOutcome {
+    // A chain that was refused by policy and a target that could not be
+    // reached are different facts, and the run must not confuse them: the
+    // first says the run was not allowed to go there, the second says the
+    // thing under test was never reached.
+    if (chain.code === 'TARGET_UNREACHABLE') {
+      return {
+        status: 'failed',
+        actionType,
+        code: 'TARGET_UNREACHABLE',
+        reason: `the target could not be reached: ${chain.reason}`,
+      }
+    }
+
     return {
       status: 'failed',
       actionType,
@@ -726,17 +857,43 @@ export class ActionExecutor {
     }
   }
 
-  /** The browser refused, or the action ran out of time. */
+  /**
+   * Is the browser still there?
+   *
+   * Asked of the browser rather than read out of the error's message. A
+   * message is a promise about wording, and Playwright's wording varies with
+   * why the target closed — "Target page, context or browser has been closed",
+   * "Browser closed", "Page crashed" — while the browser's own answer does
+   * not vary at all.
+   */
+  #browserGone(): boolean {
+    if (this.#page.isClosed()) return true
+    const browser = this.#context.browser()
+    return browser !== null && !browser.isConnected()
+  }
+
+  /**
+   * The browser refused, or the action ran out of time.
+   *
+   * The order matters. The browser being gone is the strongest signal there
+   * is, so it is asked first: a run whose browser fell over must never be
+   * reported as a timeout, and a timeout must never be reported as a defect
+   * of the product.
+   */
   #failure(action: Action, error: unknown): ActionOutcome {
     const message = error instanceof Error ? error.message : String(error)
 
     let code: ActionFailureCode = 'FAILED'
-    if (error instanceof errors.TimeoutError) {
+    if (this.#browserGone()) {
+      code = 'BROWSER_CRASHED'
+    } else if (error instanceof errors.TimeoutError) {
       code = 'TIMED_OUT'
     } else if (message.includes('ERR_BLOCKED_BY_CLIENT')) {
       code = 'BLOCKED'
     } else if (message.includes('did not find some options')) {
       code = 'NOT_FOUND'
+    } else if (hasUnreachableNetError(message)) {
+      code = 'TARGET_UNREACHABLE'
     }
 
     return { status: 'failed', actionType: action.type, code, reason: message }

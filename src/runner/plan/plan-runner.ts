@@ -16,6 +16,7 @@ import {
   type RunBudget,
   type StopReason,
 } from '@/domain/runs/budget'
+import { judgeFailure } from '@/domain/runs/failure'
 import { ActionExecutor, type ExecutorOptions } from '@/runner/executor/executor'
 import type { RunContext } from '@/runner/browser/run-context'
 import { fingerprint } from '@/runner/evidence/digest'
@@ -119,6 +120,15 @@ export type PlanRunResult = {
     /** How many lines of the action log were refused. */
     refused: number
   }
+  /**
+   * What could not be closed, when something could not be closed.
+   *
+   * A run whose browser fell over still has to give its context back, and a
+   * context that cannot be closed is worth saying out loud rather than
+   * swallowing: a swallowed failure here is a run that leaves a browser
+   * behind and claims it did not.
+   */
+  cleanup: { failures: readonly string[] }
 }
 
 /**
@@ -173,6 +183,7 @@ export class PlanRunner {
           actionsUsed: spend.actionsUsed,
           elapsedMs: this.#now() - this.#startedAt,
           evidence: { logged: this.#logged, refused: this.#refused },
+          cleanup: { failures: [] },
         }
       }
 
@@ -181,6 +192,24 @@ export class PlanRunner {
       })
       outcomes.push(outcome)
       await this.#log(action, outcome)
+
+      // A failure of the machinery ends the run. A browser that fell over or a
+      // target that never answered would fail every action after it the same
+      // way, and each of those failures would be written into the log as if
+      // the product had failed — which is how a run invents findings.
+      if (outcome.status === 'failed') {
+        const verdict = judgeFailure({ code: outcome.code, reason: outcome.reason })
+        if (verdict.fatal) {
+          return {
+            outcomes,
+            stop: { reason: 'infra_failure', detail: verdict.detail },
+            actionsUsed: spend.actionsUsed + 1,
+            elapsedMs: this.#now() - this.#startedAt,
+            evidence: { logged: this.#logged, refused: this.#refused },
+            cleanup: { failures: [] },
+          }
+        }
+      }
 
       spend = { ...spendAction(spend), elapsedMs: this.#now() - this.#startedAt }
     }
@@ -194,6 +223,7 @@ export class PlanRunner {
       actionsUsed: spend.actionsUsed,
       elapsedMs: this.#now() - this.#startedAt,
       evidence: { logged: this.#logged, refused: this.#refused },
+      cleanup: { failures: [] },
     }
   }
 
@@ -226,10 +256,16 @@ export class PlanRunner {
 /**
  * Run a plan in a run's browser context, and close the context afterwards.
  *
- * The context is closed in a `finally`: a run that stopped because it ran out
- * of budget must still give its browser back, and a run that threw must not
- * leave one behind. This is the boundary of a run — the one place where a
- * context's lifetime is decided (D-032).
+ * The context is closed whatever happens: a run that stopped because it ran out
+ * of budget must still give its browser back, and a run whose browser fell
+ * over must not leave one behind. This is the boundary of a run — the one place
+ * where a context's lifetime is decided (D-032).
+ *
+ * **The cleanup never throws.** Closing a dead browser fails — `unroute()`
+ * talks to a browser that is not there — and a throw here would replace the
+ * run's result with an exception. A run whose browser fell over still has a
+ * result: an `infra_failure` that says what happened and what could not be
+ * closed (D-037).
  *
  * With an evidence store, the run writes three things: the **screenshots**
  * the plan asked for, the **console messages** the page printed, and one line
@@ -244,6 +280,7 @@ export async function runPlan(
   const now = options.now ?? Date.now
   const startedAt = options.startedAt ?? now()
   const store = options.evidence
+  const cleanupFailures: string[] = []
 
   // The console messages are written in the order the browser printed them,
   // so the writes are chained rather than fired at once.
@@ -264,23 +301,67 @@ export async function runPlan(
       ? options.actionLog
       : { write: (entry) => store.appendAction(run.runId, entry) }
 
-  const executor = await ActionExecutor.open(run.context, executorOptions)
+  let result: PlanRunResult | undefined
+
   try {
-    const runner = new PlanRunner(executor, {
-      budget: options.budget,
-      now,
-      startedAt,
-      executor: executorOptions,
-      actionLog,
-      fingerprint: options.fingerprint,
-    })
-    return await runner.run(actions)
-  } finally {
-    // The console first, so the last message is written before the store
-    // writes down how many it dropped.
-    await consoleChain
-    if (store !== undefined) await store.close()
-    await executor.close()
-    await run.close()
+    const executor = await ActionExecutor.open(run.context, executorOptions)
+    try {
+      const runner = new PlanRunner(executor, {
+        budget: options.budget,
+        now,
+        startedAt,
+        executor: executorOptions,
+        actionLog,
+        fingerprint: options.fingerprint,
+      })
+      result = await runner.run(actions)
+    } finally {
+      await executor.close()
+      cleanupFailures.push(...executor.cleanupFailures)
+    }
+  } catch (error) {
+    // The browser could not even be given a page. The run never started, so
+    // nothing about the target was tested — and saying so is more useful than
+    // throwing: the caller gets a run it can record, and the reason is in the
+    // detail.
+    result = {
+      outcomes: [],
+      stop: {
+        reason: 'infra_failure',
+        detail: `the browser could not be opened: ${describeError(error)}`,
+      },
+      actionsUsed: 0,
+      elapsedMs: now() - startedAt,
+      evidence: { logged: 0, refused: 0 },
+      cleanup: { failures: [] },
+    }
   }
+
+  // The console first, so the last message is written before the store writes
+  // down how many it dropped.
+  await consoleChain.catch((error: unknown) => {
+    cleanupFailures.push(`the console log could not be written: ${describeError(error)}`)
+  })
+  if (store !== undefined) {
+    await store.close().catch((error: unknown) => {
+      cleanupFailures.push(`the evidence store could not be closed: ${describeError(error)}`)
+    })
+  }
+  await run.close().catch((error: unknown) => {
+    cleanupFailures.push(`the browser context could not be closed: ${describeError(error)}`)
+  })
+
+  if (result === undefined) {
+    // Unreachable: the try either produced a result or threw, and the throw
+    // was turned into a result above. It is here so that the function's
+    // return type is honest.
+    throw new Error('the plan run ended without a result and without a reason')
+  }
+
+  return { ...result, cleanup: { failures: cleanupFailures } }
+}
+
+/** What an error says, in one line. */
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }
