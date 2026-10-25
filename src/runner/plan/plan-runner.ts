@@ -17,6 +17,8 @@ import {
   type StopReason,
 } from '@/domain/runs/budget'
 import { judgeFailure } from '@/domain/runs/failure'
+import { judgePlan } from '@/domain/plans/plan-gate'
+import type { PlanRequest } from '@/domain/plans/plan'
 import { ActionExecutor, type ExecutorOptions } from '@/runner/executor/executor'
 import type { RunContext } from '@/runner/browser/run-context'
 import { fingerprint } from '@/runner/evidence/digest'
@@ -33,7 +35,7 @@ import type { EvidenceStore } from '@/runner/evidence/evidence-store'
  * wall clock is spent the action that is running is cut short, because an
  * action that is allowed to outlive the run is how a run outlives its welcome.
  *
- * Two things this runner deliberately does **not** do:
+ * Three things this runner deliberately does **not** do:
  *
  * 1. It does not stop on a failed action. A plan whose third step clicked the
  *    wrong thing still has six steps that may be worth taking; the evidence
@@ -41,6 +43,9 @@ import type { EvidenceStore } from '@/runner/evidence/evidence-store'
  *    much of a bad plan may be run, and it is enough.
  * 2. It does not repair a plan, reorder it, or invent actions. It runs the
  *    actions it was given, in order, until one of them runs out.
+ * 3. It does not run a plan that was not confirmed, or one that understates
+ *    what it does. The gate is checked here, before the first action, and a
+ *    plan that fails it does not run at all (D-035).
  *
  * The **evidence** is written as the run goes, not afterwards: one line of the
  * action log per action, the console messages as they arrive, and the
@@ -168,12 +173,30 @@ export class PlanRunner {
    * budget runs exactly as far as the budget allows and no further. The
    * action that is running when the wall clock runs out is cut short by the
    * cap it is given — the remaining time is the most it may take.
+   *
+   * **The gate comes before the first action.** A plan that was not confirmed,
+   * or one that calls a click read-only, or one that changed after it was
+   * confirmed, does not run at all: the run is `blocked`, with nothing
+   * performed and nothing written (D-035).
    */
-  async run(actions: readonly Action[]): Promise<PlanRunResult> {
+  async run(request: PlanRequest): Promise<PlanRunResult> {
+    const gate = judgePlan(request, this.#fingerprint)
+    if (!gate.ok) {
+      return {
+        outcomes: [],
+        stop: { reason: 'blocked', detail: gate.reason },
+        actionsUsed: 0,
+        elapsedMs: this.#now() - this.#startedAt,
+        evidence: { logged: 0, refused: 0 },
+        cleanup: { failures: [] },
+      }
+    }
+
     const outcomes: ActionOutcome[] = []
     let spend: BudgetSpend = { actionsUsed: 0, elapsedMs: this.#now() - this.#startedAt }
 
-    for (const action of actions) {
+    for (const step of request.plan.steps) {
+      const action = step.action
       const decision = decideNextAction(spend, this.#budget)
 
       if (!decision.allowed) {
@@ -271,22 +294,52 @@ export class PlanRunner {
  * the plan asked for, the **console messages** the page printed, and one line
  * of the **action log** per action. The store's quota decides what survives
  * (D-036).
+ *
+ * **The gate comes first.** A plan that was not confirmed — or one that
+ * changed after it was confirmed, or one that calls a click read-only — is
+ * refused here, before the executor is opened, so a plan the user never
+ * approved does not even get a browser (D-035).
  */
 export async function runPlan(
   run: RunContext,
-  actions: readonly Action[],
+  request: PlanRequest,
   options: PlanRunOptions = {},
 ): Promise<PlanRunResult> {
   const now = options.now ?? Date.now
   const startedAt = options.startedAt ?? now()
   const store = options.evidence
   const cleanupFailures: string[] = []
+  const fingerprintFn = options.fingerprint ?? fingerprint
+
+  // The gate, before anything is opened. The plan's own target is part of
+  // what the confirmation covers, so the executor is given the plan's target
+  // and not a default one.
+  const gate = judgePlan(request, fingerprintFn)
+  if (!gate.ok) {
+    // The context is the caller's to give back: a plan that was refused must
+    // not leave a browser behind either.
+    const failures: string[] = []
+    await run.close().catch((error: unknown) => {
+      failures.push(`the browser context could not be closed: ${describeError(error)}`)
+    })
+    return {
+      outcomes: [],
+      stop: { reason: 'blocked', detail: gate.reason },
+      actionsUsed: 0,
+      elapsedMs: now() - startedAt,
+      evidence: { logged: 0, refused: 0 },
+      cleanup: { failures },
+    }
+  }
 
   // The console messages are written in the order the browser printed them,
   // so the writes are chained rather than fired at once.
   let consoleChain: Promise<unknown> = Promise.resolve()
 
-  const executorOptions: ExecutorOptions = { ...options.executor }
+  const executorOptions: ExecutorOptions = {
+    ...options.executor,
+    target: options.executor?.target ?? request.plan.target,
+  }
 
   if (store !== undefined) {
     executorOptions.saveScreenshot = async (label, bytes) =>
@@ -312,9 +365,9 @@ export async function runPlan(
         startedAt,
         executor: executorOptions,
         actionLog,
-        fingerprint: options.fingerprint,
+        fingerprint: fingerprintFn,
       })
-      result = await runner.run(actions)
+      result = await runner.run(request)
     } finally {
       await executor.close()
       cleanupFailures.push(...executor.cleanupFailures)

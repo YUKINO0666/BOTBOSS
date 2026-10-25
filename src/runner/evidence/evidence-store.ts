@@ -53,6 +53,9 @@ const ACTION_LOG_NAME = 'actions.jsonl'
 /** The name of the console log inside a run's directory. */
 const CONSOLE_LOG_NAME = 'console.log'
 
+/** The name of the plan record inside a run's directory. */
+const PLAN_NAME = 'plan.json'
+
 /** The name of the directory a run's screenshots live in. */
 const SCREENSHOT_DIR_NAME = 'screenshots'
 
@@ -311,6 +314,65 @@ export class EvidenceStore {
   }
 
   /**
+   * Write the run's plan record.
+   *
+   * The record says what the run was asked to do and who confirmed it (D-035).
+   * It is written **once**, at the start: the plan does not change while the
+   * run is going, so a second copy would be a second thing to keep in step.
+   *
+   * A refusal is a refusal, not a silent drop: the caller is told, and the
+   * run then says the record was not kept.
+   */
+  async writePlan(runId: string, text: string): Promise<{ saved: boolean; path?: string; reason?: string }> {
+    const safeId = safeRunId(runId)
+    if (safeId === null) {
+      const reason = `the run id "${runId}" is not a name the store may use`
+      this.#refusals.push({ path: PLAN_NAME, reason })
+      return { saved: false, reason }
+    }
+
+    const relative = path.posix.join('runs', safeId, PLAN_NAME)
+    const full = this.#tryResolveInside(relative)
+    if (full === null) {
+      const reason = `the evidence path "${relative}" would leave the store, so it was not written`
+      this.#refusals.push({ path: relative, reason })
+      return { saved: false, reason }
+    }
+
+    const bytes = Buffer.byteLength(text)
+    const existing = this.#items.get(relative)
+
+    const decision = decideEvidenceWrite(
+      [...this.#items.values()],
+      { bytes, ...(existing === undefined ? {} : { replaces: existing }) },
+      this.#quota,
+      safeId,
+    )
+
+    if (!decision.allowed) {
+      this.#refusals.push({ path: relative, reason: decision.reason })
+      return { saved: false, reason: decision.reason }
+    }
+
+    await this.#applyPrune(decision.prune)
+    const written = await this.#write(relative, async () => {
+      await mkdir(path.dirname(full), { recursive: true })
+      await writeFile(full, text)
+    })
+    if (!written) return { saved: false, reason: 'the plan record could not be written to the disk' }
+
+    this.#items.set(relative, {
+      runId: safeId,
+      kind: 'plan',
+      path: relative,
+      bytes,
+      createdAt: existing?.createdAt ?? this.#now(),
+    })
+
+    return { saved: true, path: relative }
+  }
+
+  /**
    * Write down how many console messages were dropped, and close the store.
    *
    * The note is the last thing written, so it is the thing a reader sees
@@ -381,6 +443,19 @@ export class EvidenceStore {
     }
   }
 
+  /** The run's plan record, as text. */
+  async readPlan(runId: string): Promise<string | undefined> {
+    const safeId = safeRunId(runId)
+    if (safeId === null) return undefined
+    const relative = path.posix.join('runs', safeId, PLAN_NAME)
+    const full = this.#resolveInside(relative)
+    try {
+      return await readFileText(full)
+    } catch {
+      return undefined
+    }
+  }
+
   // --- inside ------------------------------------------------------------
 
   /**
@@ -434,6 +509,7 @@ export class EvidenceStore {
     for (const [name, kind] of [
       [ACTION_LOG_NAME, 'action-log'],
       [CONSOLE_LOG_NAME, 'console-log'],
+      [PLAN_NAME, 'plan'],
     ] as const) {
       const full = path.join(runDir, name)
       const info = await statOrUndefined(full)
@@ -561,4 +637,9 @@ async function countLines(full: string): Promise<number> {
 }
 
 /** The kinds of file the store holds — re-exported so a test can pin them. */
-export const EVIDENCE_KINDS: readonly EvidenceKind[] = ['screenshot', 'action-log', 'console-log']
+export const EVIDENCE_KINDS: readonly EvidenceKind[] = [
+  'screenshot',
+  'action-log',
+  'console-log',
+  'plan',
+]

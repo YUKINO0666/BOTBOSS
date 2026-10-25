@@ -1788,3 +1788,121 @@ The plan's own wording put "page timeout" in the same bucket as "browser crash" 
 - **The unreachable target's own error is not distinguished from the connection's.** A refused connection, an unresolvable name and a silent target all read as `TARGET_UNREACHABLE` — they are all "the target did not answer", and the reason is quoted in the log.
 
 **Related:** D-036 (what is written down, and what is never written down), D-034 (the budget and the wall clock this decision makes reach inside an action), D-033 (the executor and the redirect check), D-029 (the navigation guard and the addresses a target declares), D-023 (a check that cannot fail is not a check), spec §9 rules 1, 3 and 7, §6 Stage 2 and Stage 5, §12.
+
+---
+
+## D-038 — The basket is in a run's reach, and the reset hook is not
+
+**Status:** APPROVED (PM, 2026-10-25 — the PM chose "ตะกร้าทั้งชุด" over "แค่ /cart/add" and "ไม่แตะ allowlist") · **Date:** 2026-10-25
+
+**Context.** The M2 gate is *"the runner completes a predefined mission against the demo and records evidence"* (`docs/IMPLEMENTATION_PLAN.md` §5). The mission is `m1-price-check` — *"Add two products to the cart and check whether the total you are shown is the total you would actually pay."* The run could not do it, and the reason was measured rather than guessed:
+
+```
+refusals: [{ url: "http://127.0.0.1:36451/cart/add",
+             reason: "the path \"/cart/add\" is not in the navigation allowlist" }]
+url after click: chrome-error://chromewebdata/
+cartEmpty: true
+```
+
+The browser tried, the guard said no, the browser landed on its error page, and the basket stayed empty. Worse: the click was written down as **`ok`** — see D-040, which is what that measurement uncovered.
+
+The cause was the path policy. `DEMO_ALLOWED_PATHS` was written for M2-T2 (the SSRF guard) and listed the demo's *read* pages, plus the three state-changing POSTs that happened to be needed at the time — `/signup`, `/login` and `/checkout`. The basket's four operations were missed. The allowlist already permitted state-changing POSTs; the gap was not a principle, it was an omission.
+
+**Decision.**
+
+1. **The basket's four operations are in the demo target's policy**: `/cart/add`, `/cart/update`, `/cart/remove`, `/cart/promo` are added to `DEMO_ALLOWED_PATHS` (`src/domain/targets/allowlist.ts`). The PM chose the whole basket over `/cart/add` alone, so that every mission is walkable by a run and the policy is not widened again per mission.
+2. **`/__test__/reset` stays out.** A run may never reset the store it is testing (D-024). The route exists, the arena's "Reset demo store" button uses it, and a browser run cannot reach it.
+3. **The allowlist is a path policy, not a permission.** What makes these four reachable safely is the gate in front of them (D-035): each is reachable only through a `click`, whose risk floor is `write`, so a plan that reaches one must carry that step as `write`, must say why, and must carry a confirmation bound to a digest of the exact plan. The path policy answers "is this URL inside the target"; the gate answers "is this step allowed to happen".
+4. **The four endpoints touch only the demo's in-memory state** — the basket and the promo code. They cannot reach the filesystem, another origin, or anything outside the store.
+5. **The query string is still dropped before matching**, so `/cart/add?x=1` is the same endpoint, and `/__test__/reset?x=1` is still unreachable.
+6. **`new URL()` normalises the path before the check**, so `/cart/../etc/passwd` is judged as `/etc/passwd` and refused — a path cannot climb out through the collection prefix.
+
+**Measured consequence.** All five missions become walkable by a run; before this decision one was. `m1-double-charge` needs `/cart/update` and `/cart/remove`, `m1-invisible-inventory` needs `/cart/update`, `m1-indistinguishable-buttons` needs `/cart/remove`.
+
+**The known cost, stated plainly.** The demo's basket is **global** (`state.cart`), and so is the promo code (`state.promoCode`). A run that fills the basket changes what the player sees until the store is reset — the arena's "Reset demo store" button (D-024) is the way out. This is not a new kind of effect: `POST /checkout` places an order, and an order is equally global, and that path was already allowed.
+
+**Alternatives rejected.**
+
+- *Add only `/cart/add`.* One endpoint instead of four, but three of the five missions still cannot be walked by a run, and the policy would have to be widened again when their plans are written.
+- *Change nothing and make the gate's mission `m1-guard-the-gate`.* No change to the security posture at all, and the mission would walk — it needs only `/signup` and `/login`. But the gate would then prove a journey that touches no basket, and the strongest evidence the shop can produce (฿823.90 shown against ฿873.90 owed) would not be exercised by the milestone's own gate.
+- *Let a run reach any path of the target and rely on the plan gate alone.* The path policy is the last line. The gate decides whether a **known** step may run; it does not decide whether an unknown URL is safe to fetch.
+
+**Proof it can fail (D-023 rule 9).** The M2 gate test is itself the proof: before the change it failed at `expect(run.outcomes.every((outcome) => outcome.status === 'ok')).toBe(true)`, with the two "add to cart" clicks reported `BLOCKED` — the run was honest and the mission was not walkable. `tests/unit/missions.test.ts` still refuses `/__test__/reset`, `/admin` and `/cart/../etc/passwd` after the change.
+
+**Related:** D-040 (a refused navigation is a refusal — the bug this measurement uncovered), D-035 (the gate in front of the plan), D-033 (the target declares its own paths), D-029 (the addresses a target declares), D-024 (the reset route is out of a run's reach), spec §9 rules 5 and 7, §6 Stage 2.
+
+---
+
+## D-039 — The plan that was shown is part of the evidence
+
+**Status:** PROPOSED (a data-model change; no question needed) · **Date:** 2026-10-25
+
+**Context.** The evidence store (D-036) holds the action log, the console log and the screenshots — but not the **plan**. A run that leaves evidence and cannot say what it was asked to do cannot show its own working, and a report built on it cannot show that a person approved it (D-035). The plan is the one artefact that says both.
+
+**Decision.**
+
+1. **A fourth evidence artefact: `plan.json`,** one per run, written by the store like any other artefact — the run id is sanitised *and* the resolved path is checked against the store's root, the quota counts it, and the pruning order treats it like any other file (D-036's rules 5, 6 and 8).
+2. **It is written before the browser opens.** A run that dies in the first second still leaves behind what it was asked to do. The orchestrator writes it immediately after the gate and before `openContext`.
+3. **A refused plan still writes its record.** "Nobody confirmed this" is a fact about the run, and a run that was blocked is exactly the run a reader needs to see. The record has the confirmation field *absent* rather than empty — the difference between "not confirmed" and "confirmed by nobody".
+4. **What it holds:** the mission, the target (origin, addresses, the paths it was allowed to touch), every step (its action, the risk it **really** carries, and the reason it is there), the risk summary, whether the plan is read-only, the confirmation (`by`, `at`, `digest`) when there is one, and the `plannerMode`.
+5. **It inherits D-036's rule: what the runner typed is never written down.** A step's action is described by the same `summariseAction` the action log uses, so a `fill` carries the *length* and a digest of the text and never the text itself. The thing a plan types into a login form is a password, and a password in the evidence store is a password in a file the player can open.
+6. **The risk recorded is the *effective* risk** — the higher of what the step declared and what its action cannot avoid. A plan that calls a click read-only is refused by the gate, so it never runs; and if it somehow did, the record would still say `write`, because that is what the click really was.
+7. **`plannerMode` is in the record** (rule 8: label simulated results). A reader told "a model found this" and a reader told "this was scripted" draw different conclusions from the same finding, and the evidence is where that label has to live.
+8. **The record is pure.** `src/domain/evidence/plan-record.ts` takes the digest function as an argument, so the domain layer needs no crypto and no I/O, and the whole thing is testable without a disk.
+
+**Alternatives rejected.**
+
+- *Keep the plan in the action log only.* The log says what the run did; it does not say what it was asked to do, nor who said yes, nor what the risk was before the fact. A reader cannot check the approval against the run afterwards.
+- *Write the plan only when it ran.* Then a blocked run leaves nothing, and the most interesting refusal in the system — the one a person wanted to look at — is the one with no evidence.
+- *Write the plan after the run.* A run that dies mid-way would leave no plan, which is the opposite of what an audit trail is for.
+- *Keep the typed text in the plan record.* Rejected for the same reason D-036 rejected it in the log: the plan's input is the runner's input.
+
+**Proof it can fail (D-023 rule 9).** `tests/unit/orchestrator.test.ts` asserts that the record contains the mission, the confirmer's name, the timestamp, the digest and the planner mode — and that it does **not** contain `hunter2-the-password`, while it does contain `"length": 19`. `tests/unit/mission-plans.test.ts` asserts that every step of the predefined mission is permitted by the action schema, that no step is below its risk floor, that every write has a reason, and that every URL is inside the target's origin and path policy.
+
+**What it does not do.**
+
+- **Nothing reads the evidence back yet.** The store writes files; the arena's UI and the bug report do not show them. That is M3/M4 work (spec §5's Evidence panel).
+- **The plan record is not in the database.** The spec's Evidence record (`runId`, `type`, `relativePath`, `description`, `createdAt`) still has no table; `src/db/` has no schema, and the store's index is rebuilt by scanning the directory when the store opens.
+- **The record proves what was asked for, not that the run did it.** The action log is what says that.
+
+**Related:** D-036 (what is written down, and what is never written down), D-035 (the plan-confirm gate and the digest it is bound to), D-034 (the budget the plan was written against), spec §9 rules 7 and 8, §7 (the Evidence record), §6 Stage 2.
+
+---
+
+## D-040 — A refused navigation is a refusal, not a success
+
+**Status:** PROPOSED (a runner correctness fix; reported rather than asked) · **Date:** 2026-10-25
+
+**Context.** The measurement in D-038 exposed a bug in the runner itself. A click whose form post the guard refused was written down as **`ok`** — the click happened, the browser moved to its error page, and the run said everything was fine. **A success that did nothing is worse than a failure**: a report built on it would claim the journey worked when the run never made it (spec §9 rule 7).
+
+Why it was invisible: the guard aborts the request, and **an aborted request produces no response** — so the executor's chain check, which judges the chains it *recorded* from responses, never saw it. The refusal was in the guard's list and in nobody's log.
+
+**Decision.**
+
+1. **The guard records whether the request it refused was the page moving.** `GuardedRequest` gains `navigation`. A form submission, a link and a redirect the page caused itself are navigations; a picture, a stylesheet and a script are not. The test is Playwright's `isNavigationRequest()` plus a check that the frame is the page's main frame — so an iframe is not mistaken for the page (a run has no business being blocked by a decoration, but it does have to be told when it was not allowed to go where it was going).
+2. **An action that caused a refused navigation is `failed`, with the code `BLOCKED`,** and the reason quotes the URL and the guard's own reason: *"the request to … was refused: …"*.
+3. **Only a refused *navigation* fails the action.** A refused decoration leaves the action `ok`: the page is still there, and saying otherwise would be inventing a failure. Both halves are tested.
+4. **The check is a mark-and-look.** The executor notes the length of the refusal list before the action and looks at what was appended after it, so a refusal from an earlier action is never blamed on a later one. It applies to `click` and to `navigate`.
+5. **It is not the same check as the redirect one.** The guard never saw the hops of a redirect chain — Playwright calls a route handler only for the first URL of a chain (D-033) — so those are still judged afterwards by `#judgeObservedChain`. The two answer different questions: *"did the guard say no to something the run tried?"* and *"did the page go somewhere the target does not declare?"* Both end in `BLOCKED`, for different reasons, and the reason text says which.
+
+**Alternatives rejected.**
+
+- *Leave the click as `ok` and let the log speak for itself.* The log cannot speak: the refusal was never written to it.
+- *Treat every refusal as a failure of the action.* A page that lost a stylesheet would be reported as a broken journey, and the run would invent failures.
+- *Let the browser's error page be the evidence.* `chrome-error://chromewebdata/` says nothing about *why*, and a run's evidence has to say why.
+
+**Proof it can fail (D-023 rule 9).** The mutation was applied to the source, the suite was run, and the mutation was reverted and re-checked:
+
+| # | the mutation | what went red |
+| --- | --- | --- |
+| A | the check removed from `#click` | **1 failed, 30 skipped** — `AssertionError: expected 'ok' to be 'failed'` |
+
+**The tests that matter.** `tests/unit/executor.test.ts` — a click whose form the guard refused is a failure with the code `BLOCKED`, the reason names the path, and the request never left the browser (`siteHits` does not contain `POST /away`); a page that merely lost a picture is still a page, and the refusal is recorded with `navigation: false`.
+
+**What it does not do.**
+
+- **It does not say the target is broken.** `BLOCKED` is a refusal by the runner's own policy, which is `blocked`, not a defect of the shop.
+- **It does not catch a refused hop of a redirect chain.** The guard never saw those hops; the chain check does, and it says so.
+- **It does not stop the plan.** A blocked action is a failed action; the plan runner's rules about failures are D-037's, and they are unchanged.
+
+**Related:** D-038 (the measurement that uncovered it), D-037 (whose failure it is), D-033 (the redirect chain and the target's declared paths), D-029 (the guard and the addresses), spec §9 rules 5 and 7, §6 Stage 5.

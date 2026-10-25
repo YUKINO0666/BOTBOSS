@@ -9,6 +9,7 @@ import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import { RunBrowser } from '@/runner/browser/run-context'
 import { ActionExecutor } from '@/runner/executor/executor'
 import { PlanRunner, runPlan, type ActionRunner } from '@/runner/plan/plan-runner'
+import { confirmedRequest } from './helpers/plan'
 
 /**
  * The plan runner, against a real browser and a real shop.
@@ -76,20 +77,25 @@ describe('the plan runner and the budget', () => {
         budget: { maxActions: 3, maxDurationMs: 30_000 },
       })
 
-      const result = await plan.run([
-        { type: 'navigate', url: `${demoBase()}/` },
-        { type: 'read_text', selector: 'h1' },
-        { type: 'read_text', selector: 'h1' },
-        // The fourth action would have moved the page to the cart. It must
-        // not have run at all.
-        { type: 'navigate', url: `${demoBase()}/cart` },
-        { type: 'read_text', selector: 'h1' },
-        { type: 'read_text', selector: 'h1' },
-        { type: 'navigate', url: `${demoBase()}/cart` },
-        { type: 'read_text', selector: 'h1' },
-        { type: 'read_text', selector: 'h1' },
-        { type: 'navigate', url: `${demoBase()}/cart` },
-      ])
+      const result = await plan.run(
+        confirmedRequest(
+          [
+            { type: 'navigate', url: `${demoBase()}/` },
+            { type: 'read_text', selector: 'h1' },
+            { type: 'read_text', selector: 'h1' },
+            // The fourth action would have moved the page to the cart. It must
+            // not have run at all.
+            { type: 'navigate', url: `${demoBase()}/cart` },
+            { type: 'read_text', selector: 'h1' },
+            { type: 'read_text', selector: 'h1' },
+            { type: 'navigate', url: `${demoBase()}/cart` },
+            { type: 'read_text', selector: 'h1' },
+            { type: 'read_text', selector: 'h1' },
+            { type: 'navigate', url: `${demoBase()}/cart` },
+          ],
+          { target: demoTarget() },
+        ),
+      )
 
       expect(result.outcomes).toHaveLength(3)
       expect(result.actionsUsed).toBe(3)
@@ -111,12 +117,17 @@ describe('the plan runner and the budget', () => {
       })
 
       const startedAt = Date.now()
-      const result = await plan.run([
-        // A wait of two seconds, under a run that has four hundred
-        // milliseconds left. The wait may not outlive the run.
-        { type: 'wait_for', timeoutMs: 2_000 },
-        { type: 'read_text', selector: 'h1' },
-      ])
+      const result = await plan.run(
+        confirmedRequest(
+          [
+            // A wait of two seconds, under a run that has four hundred
+            // milliseconds left. The wait may not outlive the run.
+            { type: 'wait_for', timeoutMs: 2_000 },
+            { type: 'read_text', selector: 'h1' },
+          ],
+          { target: demoTarget() },
+        ),
+      )
       const elapsed = Date.now() - startedAt
 
       expect(result.outcomes).toHaveLength(1)
@@ -138,7 +149,7 @@ describe('the plan runner and the budget', () => {
 
       const result = await runPlan(
         run,
-        [{ type: 'navigate', url: `${demoBase()}/` }],
+        confirmedRequest([{ type: 'navigate', url: `${demoBase()}/` }], { target: demoTarget() }),
         {
           budget: { maxActions: 5, maxDurationMs: 30_000 },
           executor: { target: demoTarget() },
@@ -162,12 +173,12 @@ describe('the plan runner and the budget', () => {
 
       const result = await runPlan(
         run,
-        [
+        confirmedRequest([
           { type: 'navigate', url: `${demoBase()}/` },
           { type: 'read_text', selector: 'h1' },
           { type: 'read_text', selector: 'h1' },
           { type: 'read_text', selector: 'h1' },
-        ],
+        ], { target: demoTarget() }),
         {
           budget: { maxActions: 2, maxDurationMs: 30_000 },
           executor: { target: demoTarget() },

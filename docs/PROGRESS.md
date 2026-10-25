@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
 **Last updated:** 2026-10-25
-**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget, M2-T6 evidence capture and M2-T7 failure handling done)
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **400 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested (258 new tests, **400 unit** total), every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested; the plan-confirm gate and the scan catalogue are **not built yet** — **D-036 (the evidence store: what is kept, what is never written down, what goes when the disk is full) is APPROVED** — the PM's three answers, measured at 1.6 MB per 30-action run — and **D-037 (whose failure it is) is APPROVED** — the PM's split on whether the target answered, and the three real defects the task found by measurement. ✅ **The PM approved all four on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
+**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget, M2-T6 evidence capture and M2-T7 failure handling done; **the M2 gate itself — the run orchestrator with the plan-confirm gate in front of it — is built and its own test passes**)
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **430 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven, and the gate itself is built**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested, and on top of them the **run orchestrator** puts the plan-confirm gate in front of the run, writes the plan down as `plan.json` before the run starts, and walks the predefined `m1-price-check` mission against the real shop with a real browser (258 new tests, **430 unit** total), every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested — **D-036 (the evidence store) is APPROVED**, **D-037 (whose failure it is) is APPROVED**, and **D-038 (the demo's basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. ✅ **The PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
 | M1 — Demo world & missions | 4–7 | ✅ **Complete — signed off by the PM, 2026-10-24** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 182 unit + 37 e2e. |
-| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1 … M2-T7 done** | Runner completes a predefined mission and records evidence |
+| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1 … M2-T7 done, and the gate itself is built** | Runner completes a predefined mission and records evidence — **met**: the orchestrator runs the predefined `m1-price-check` plan against the real shop with a real Chromium, and the evidence (`plan.json`, `actions.jsonl`, a screenshot) is on a real disk. The verification stage that *judges* that evidence is still M3 work |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
 | M5 — Persistence & reports | 23–26 | ⬜ Not started | A report another developer can follow from scratch |
@@ -74,6 +74,7 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-25 | **The PM's second pair of answers — the AI may scan an authorized target** (D-035, **APPROVED** 2026-10-25) | ✅ Three *readers* added to the permitted set: `read_response` (status + headers), `read_source` (what the server sent, or the excerpts around a needle) and `read_cookies` (the jar's flags). A `set-cookie` keeps its name and flags and loses its value; a cookie's value becomes a digest. The spec's out-of-scope line changed to *"…a target you are not authorized to test"*, and the plan-confirm gate and the read-only default are now stated in §4 and §6. **36 unit tests**; four mutations shown **red**, two more refused by the tooling and proved in memory. **The gate and the check catalogue are not built yet.** |
 | 2026-10-25 | **M2-T6 — the evidence store** (D-036, **APPROVED** 2026-10-25) | ✅ `src/domain/evidence/{evidence-policy,evidence-names,action-log,console-log}.ts` (pure) + `src/runner/evidence/{digest,evidence-store}.ts` (the disk); the plan runner writes one line of the action log per action, and the console streams as the browser prints it. **What the runner typed is never written down** — a length and a 16-hex digest instead; the target's own words are kept and cut to a limit that says so. **100 MB for the store, 10 MB for a run**; the oldest run's evidence goes first and the running run goes last. A **real Chromium against a real page** with the store on a real disk: the screenshot is a real PNG inside the store, the log has one line per action, the console message is captured, and the typed text is in neither file. **52 unit tests**; six mutations shown **red**, two applied with the edit tool after the classifier refused the shell form. **The evidence is not in the report or the database yet.** |
 | 2026-10-25 | **M2-T7 — failure handling: whose failure it is** (D-037, **APPROVED** 2026-10-25) | ✅ `src/domain/runs/failure.ts` (pure) judges every failure: a **kind**, an **attribution** (whose it is), a classification, a fatal flag and a status. The PM's split — **on whether the target answered** — is now real, not just written down: a target that never answered is an `infra_failure`, and a target that answered and then stalled is a `suspected_defect` and the plan goes on. A **real Chromium against real servers**: the dead port, the silent server, the server that answers with the head and never ends the body, and a browser closed under the runner. Three real defects found by measurement: the chain resolution held a run for **31 524 ms** against a 1 500 ms cap; the chain ate the whole budget and left the navigation a millisecond, so a slow target read as a silent one; a dead browser made `runPlan` throw and leak the context. **27 unit tests**; five mutations shown **red**, all in a throwaway git worktree after the classifier refused the in-place form. **A failure is still not a finding, and the verification stage is not built.** |
+| 2026-10-25 | **The M2 gate — the run orchestrator, the plan-confirm gate, and the plan as evidence** | ✅ `src/runner/orchestrator/run-orchestrator.ts` puts the gate (D-035) **in front of** the run: a plan that was not confirmed is refused **before a browser is opened** and before the target is touched. The plan is written down first, as `plan.json`, so even a refused run leaves a record — and the typed text is in it as a length and a digest, never as itself (D-036). The predefined `m1-price-check` plan walks the real shop with a real Chromium and the evidence lands on a real disk; the summary lines disagree with the shop's own arithmetic (฿823.90 shown against ฿873.90 owed, short by exactly the shipping). **The gate found a real runner bug**: a click whose request the guard refused was written down as `ok` — a success that did nothing. Fixed (D-040) and the fix was shown to go **red**. **D-038 (the basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. **30 new unit tests** (430 total); `npm run verify` green: **430 unit + 37 e2e**. **The verification stage is still not built.** |
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
 now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
@@ -1751,6 +1752,191 @@ plan-confirm gate D-035 names in front of it** — the run does not start until 
 confirmed, and the confirmation (who, and when) is recorded in the evidence — rather than leaving
 the gate for a later milestone.
 
+### The M2 gate — the run orchestrator, the plan-confirm gate, and the plan as evidence — 2026-10-25
+
+**Implemented.** The gate is one sentence: *"the runner completes a predefined mission against the
+demo and records evidence."* Three things were built for it, and one of them turned out to be a
+decision rather than a piece of code.
+
+**The order the orchestrator runs in is the point.** `src/runner/orchestrator/run-orchestrator.ts`:
+
+1. **The gate comes first.** `judgePlan` decides whether the plan may run *before a browser is
+   opened* — a plan that was never confirmed, one that changed after it was confirmed, or one that
+   calls a click read-only is refused with **no browser and no request to the target**. A run that
+   never started must not leave a browser behind and must not touch the shop.
+2. **The plan is written down before it runs.** `plan.json` goes to the evidence store first, so a
+   run that dies in the first second still leaves behind what it was asked to do — and a *refused*
+   plan leaves a record too, because "nobody confirmed this" is a fact about the run.
+3. **The run happens in its own context**, and the context is given back whatever happens.
+4. **The status comes from why the run stopped**, not from whether the actions worked.
+
+**The plan-confirm gate** (`src/domain/plans/plan-gate.ts`, pure) refuses five things, and each
+refusal has a test:
+
+| the gate says | when |
+| --- | --- |
+| `NOT_CONFIRMED` | nobody confirmed the plan, or the confirmer has no name |
+| `PLAN_CHANGED` | the plan no longer matches the digest the confirmation is bound to — a step added, a target moved, a reason changed |
+| `RISK_TOO_LOW` | a step declares less risk than its action cannot avoid (`click` is `write` whatever a plan says) |
+| `MISSING_REASON` | a step above `read` does not say why it is there |
+| `DESTRUCTIVE_NOT_AUTHORISED` | a step may remove or spend, and the plan does not authorise it |
+
+The digest covers the mission, the target and every step — its index, its **effective** risk, its
+reason and its action — so a confirmation is a confirmation *of a plan*, not of an intention.
+
+**The predefined mission** (`src/domain/plans/mission-plans.ts`) is `m1-price-check`: navigate to
+the shop, click the ฿420 coffee's button, navigate back, click the ฿350 blend's button, go to the
+cart, read the five summary lines, and take a screenshot of the order summary. Eleven steps, two of
+them `write`.
+
+**What the run gathered, and why it is worth keeping.** The expectation is *computed from the shop's
+own correct rules* (`demo/pricing.mjs`'s `quote()`), not written down as a number:
+
+| | subtotal | discount | shipping | VAT | total |
+| --- | --- | --- | --- | --- | --- |
+| what the shop **showed** | ฿770 | ฿0 | ฿50 | ฿53.90 | **฿823.90** |
+| what the shop's own rules say | ฿770 | ฿0 | ฿50 | ฿53.90 | **฿873.90** |
+
+`expected.total - total === shipping` — the lines do not add up to the total the shop asked for,
+and they are short by exactly the shipping. That is the seeded defect, seen from the evidence the
+run gathered rather than from a probe that knew where to look.
+
+**A real runner bug the gate found.** The first run of the gate **could not add anything to the
+basket**, and the measurement showed why:
+
+```
+refusals: [{ url: "http://127.0.0.1:36451/cart/add",
+             reason: "the path \"/cart/add\" is not in the navigation allowlist" }]
+url after click: chrome-error://chromewebdata/
+cartEmpty: true
+```
+
+The browser tried, the guard said no, the browser landed on its error page, and the basket stayed
+empty. **And the click was written down as `ok`** — a success that did nothing, which is worse than
+a failure, because a report built on it would claim a journey that never happened (spec §9 rule 7).
+The cause was that the guard aborts the request and *an aborted request produces no response*, so
+the executor's chain check — which judges the chains it recorded from responses — never saw it.
+
+**Two decisions came out of it.**
+
+| the decision | the PM's answer (2026-10-25) | the record |
+| --- | --- | --- |
+| which paths of the demo a run may reach | **"ตะกร้าทั้งชุด"** — `/cart/add`, `/cart/update`, `/cart/remove`, `/cart/promo` — over "แค่ /cart/add" and "ไม่แตะ allowlist" | D-038 (APPROVED) |
+| a click whose request the guard refused | a failure with the code `BLOCKED`; a refused *decoration* stays a success | D-040 (PROPOSED) |
+
+**Files changed**
+
+| File | Lines | What it is |
+| --- | --- | --- |
+| `src/domain/plans/plan.ts` | 240 | the plan, its risk classes, its risk floor, the digest a confirmation is bound to |
+| `src/domain/plans/plan-gate.ts` | 189 | the gate — pure, five refusals, no clock and no browser |
+| `src/domain/plans/mission-plans.ts` | 132 | the predefined `m1-price-check` plan |
+| `src/domain/evidence/plan-record.ts` | 126 | the plan as it is written down — typed text replaced by a length and a digest |
+| `src/runner/orchestrator/run-orchestrator.ts` | 237 | the run, from the request to a stored result |
+| `src/runner/target/target-route.ts` | +34 | the guard records whether the refusal was the page *moving* |
+| `src/runner/executor/executor.ts` | +46 | an action that caused a refused navigation is `BLOCKED` |
+| `src/runner/plan/plan-runner.ts` | +67 | the gate in front of the plan; a refused plan closes the context |
+| `src/runner/evidence/evidence-store.ts` | +83 | `plan.json` — written, read back, quota-checked, pruned like any other artefact |
+| `src/domain/targets/allowlist.ts` | +14 | the basket's four operations are in the demo's policy |
+| `src/domain/runs/budget.ts` | +12 | `blocked` is a stop reason, and its status is `blocked` |
+| `src/domain/evidence/evidence-policy.ts` | +2 | `plan` is an evidence kind |
+| `tests/unit/plan-gate.test.ts` | 196 | the five refusals, and the digest's determinism |
+| `tests/unit/mission-plans.test.ts` | 138 | every step is permitted, never below its floor, every write has a reason |
+| `tests/unit/orchestrator.test.ts` | 184 | no browser is opened for a refused plan; the record never carries the typed text |
+| `tests/unit/orchestrator-browser.test.ts` | 217 | **the gate** — a real Chromium, the real shop, the evidence on a real disk |
+| `tests/unit/executor.test.ts` | +70 | a refused navigation is a failure; a refused decoration is not |
+| `tests/unit/helpers/plan.ts` | 41 | a confirmed plan, built for the tests that need one |
+
+**Commands run** — the actual output, inspected:
+
+```
+$ npm run test:unit -- tests/unit/orchestrator-browser.test.ts --reporter=verbose
+ ✓ tests/unit/orchestrator-browser.test.ts > the M2 gate — a predefined mission against the demo > completes the mission, records the evidence, and shows the disagreement 370ms
+ ✓ tests/unit/orchestrator-browser.test.ts > the M2 gate — a predefined mission against the demo > refuses the same plan when nobody confirmed it, and touches nothing 12ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+```
+
+```
+$ npm run test:unit -- tests/unit/executor.test.ts --reporter=verbose
+ ✓ tests/unit/executor.test.ts > the executor and the page’s own requests > calls a click whose form the guard refused a failure, not a success 1105ms
+ ✓ tests/unit/executor.test.ts > the executor and the page’s own requests > calls a page that merely lost a picture a page, not a failure 61ms
+ ...
+ Test Files  1 passed (1)
+      Tests  31 passed (31)
+```
+
+**Proof the new check can fail (D-023 rule 9).** The check was removed from `#click`, the suite was
+run, and the check was put back:
+
+```
+$ npm run test:unit -- tests/unit/executor.test.ts -t "the guard refused"
+ ❯ tests/unit/executor.test.ts > the executor and the page’s own requests > calls a click whose form the guard refused a failure, not a success 1158ms
+ FAIL  tests/unit/executor.test.ts > the executor and the page’s own requests > calls a click whose form the guard refused a failure, not a success
+AssertionError: expected 'ok' to be 'failed' // Object.is equality
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 30 skipped (31)
+```
+
+```
+$ npm run test:unit -- tests/unit/executor.test.ts -t "the guard refused"   # after the revert
+ Test Files  1 passed (1)
+      Tests  1 passed | 30 skipped (31)
+```
+
+```
+$ npm run check
+> eslint .
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+> vitest run
+ Test Files  35 passed (35)
+      Tests  430 passed (430)
+```
+
+```
+$ npm run verify
+  37 passed (11.5s)
+```
+
+**Known limitations**
+
+- **The verification stage is still not built.** A run that completed its plan is `verifying`; what
+  happens there — comparing what the run saw against what should be true, and turning that into a
+  classification — is M3 work (M3-T5, M3-T6). The gate gathers the evidence; it does not yet judge
+  it.
+- **Nothing reads the evidence back.** The store writes files; the arena's UI and the bug report do
+  not show them (M3/M4, spec §5's Evidence panel). The evidence table in `src/db/` does not exist yet.
+- **The arena cannot start a run.** The orchestrator is a runner-side class with a port for the
+  browser; no route calls it yet. The player drives the store by hand today.
+- **Only one mission has a predefined plan.** `m1-price-check` is the mission the gate walks; the
+  other four are walkable by a run (D-038) but have no plan written down yet.
+- **The demo's basket is global**, so a run that fills it changes what the player sees until the
+  store is reset — the arena's "Reset demo store" button (D-024) is the way out.
+- **The plan record is not in the database.** The store's index is rebuilt by scanning the directory
+  when the store opens.
+
+**Risks**
+
+- **A widened path policy is a widened path policy.** The basket's four endpoints are now inside
+  the demo target's reach. They touch only the demo's in-memory basket and promo code, each is
+  reachable only through a `click` (risk floor `write`), and the reset hook stays out — but the
+  guard's last line is four paths wider than it was, and D-038 is where that is written down.
+- **The orchestrator is not yet on any route**, so none of this can be reached by a player or by an
+  attacker. The risk is contained until the arena starts runs — and that is also when the
+  verification stage (M3-T5) has to exist, because a run that gathers evidence nobody judges is a
+  run whose findings are not yet findings.
+- **The plan record inherits D-036's rule by construction**, not by review: it reuses
+  `summariseAction`. A future change that builds a record by hand would break that, and nothing
+  would notice.
+
+**Next:** the **verification stage** — the part that turns what the run gathered into a
+classification (`confirmed_failure` / `suspected_defect` / `inconclusive`), with the deterministic
+assertions of M3-T5 written against the shop's own rules. The evidence for `m1-price-check` is
+already gathered and provably disagrees with the shop's arithmetic; what is missing is the code that
+says so, on the record, in words a report can quote.
+
 ### M2-T1 and M2-T2 — the action schema and the navigation guard — 2026-10-24
 
 **Implemented.** The two halves of the runner that everything else in M2 stands on: the set of things
@@ -3005,21 +3191,21 @@ put six units of a four-unit product in the cart, buy them, and find the product
 **"In stock: -2"** and the search still offering it — reproduced by hand in a real browser.
 D-019 through D-031 were put to the PM and approved.
 
-**Next: the M2 gate.** M1 is signed off (2026-10-24) and the catalogue is exhausted, so M1 has no more
+**Next: the verification stage.** M1 is signed off (2026-10-24) and the catalogue is exhausted, so M1 has no more
 missions to deploy. M2-T1, M2-T2, M2-T3, M2-T4, M2-T5, M2-T6 and M2-T7 are done and
-mutation-proved; D-029 — the navigation guard's design — D-032 (run isolation) and D-033 (the
-executor, and the path policy moving into the target) are approved, D-034 (the action budget and
-the wall clock) is proposed, **D-035** (the AI may scan an authorized target; the plan is confirmed
-before the run) is proposed — the PM's two answers, and the three readers they required are built
-— **D-036** (the evidence store) is proposed: the PM's three answers, measured at 1.6 MB per
-30-action run — and **D-037** (whose failure it is) is proposed: the PM's split on whether the
-target answered, and the three real defects M2-T7 found by measurement. All seven tasks of M2 are
-done, and **the PM approved D-034, D-035, D-036 and D-037 on 2026-10-25** ("ลงนามทั้ง 4"). What
-remains is the milestone's own gate — *"the runner completes a predefined mission against the demo
-and records evidence"* — which needs the run orchestrator: the runner as a whole, from the arena's
-request to a stored result. The PM chose to build it **with the plan-confirm gate D-035 names in
-front of it**, so that D-035 stops being a sentence in the spec and becomes a gate the runner
-enforces.
+mutation-proved, and **the M2 gate itself is now built**: the run orchestrator, the plan-confirm gate
+in front of it, the plan written down as evidence, and a predefined `m1-price-check` mission walked
+against the real shop with a real Chromium. D-029 (the navigation guard's design), D-032 (run
+isolation), D-033 (the executor, and the path policy moving into the target), D-034 (the action
+budget and the wall clock), D-035 (the AI may scan an authorized target; the plan is confirmed
+before the run), D-036 (the evidence store) and D-037 (whose failure it is) are approved — **the PM
+approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4") — and **D-038** (the demo's basket is in a
+run's reach) is approved as well, after the gate test measured that a run could not add anything to
+the cart. What is left is the **verification stage**: the part that takes what the run gathered and
+turns it into a classification, with the deterministic assertions of M3-T5 written against the
+shop's own rules. The evidence for `m1-price-check` is already gathered and provably disagrees with
+the shop's arithmetic; what is missing is the code that says so, on the record, in words a report
+can quote.
 What remains for the PM is:
 
 1. **Start the two servers and reach the arena.** Both are running right now — the store on
@@ -3076,7 +3262,7 @@ is) are done; the rest of the milestone, in order:
 | **M2-T5** ✅ | an action budget and a wall-clock timeout, then a hard stop | **done — a real Chromium against the real demo store: a budget of 3 stops a 10-action plan and marks it `budget_exhausted`, and the page never moves to the cart (D-034)** |
 | **M2-T6** ✅ | evidence capture — screenshots, action log, console errors — with a quota and pruning | **done — a real Chromium against a real page, with the store on a real disk: the screenshot is a real PNG inside the store, the log has one line per action, the console message is captured, and the text the runner typed is in neither file; the 100 MB / 10 MB quota prunes the oldest run first and the running run last (D-036)** |
 | **M2-T7** ✅ | failure handling: browser crash, page timeout, unreachable target → `infra_failure` | **done — a real Chromium against real servers: a dead port and a silent server are `infra_failure` and the plan stops; a server that answers and then stalls is a `suspected_defect` and the plan goes on; a browser closed under the runner is `BROWSER_CRASHED` and the run still leaves a result (D-037)** |
-| **the M2 gate** | the runner as a whole: the mission's plan, **confirmed** (D-035), run against the demo, and its evidence recorded | an end-to-end run against the real demo store leaves a stored result the report can be built from, and an unconfirmed plan does not run |
+| **the M2 gate** ✅ | the runner as a whole: the mission's plan, **confirmed** (D-035), run against the demo, and its evidence recorded | **done — a real Chromium against the real demo store: the predefined `m1-price-check` plan runs, `plan.json` records the plan and who confirmed it, `actions.jsonl` has one line per action, a screenshot is on the disk, and the summary lines disagree with the shop's own rules (฿823.90 shown against ฿873.90 owed). An unconfirmed plan is `blocked` before a browser is opened, and the shop is never asked anything. The gate's own test found a real runner bug — a click the guard refused was written down as `ok` — now fixed (D-038, D-040)** |
 
 **The redirect re-validation that D-029 left open has landed** (M2-T4): the runner calls
 `validateTargetUrl` on every hop, not only on the URL the plan asked for. A `navigate` is *prevented*

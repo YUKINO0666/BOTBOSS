@@ -1,0 +1,240 @@
+import type { Action } from '@/domain/actions/action-schema'
+import type { TargetDeclaration } from '@/domain/targets/target-guard'
+
+/**
+ * The plan, and what it is allowed to do.
+ *
+ * A plan is not a list of actions. It is a list of actions **with what each
+ * one may do to the target**, and the difference is the whole point of D-035:
+ *
+ * > The default plan is read-only. Anything that changes state must be named
+ * > in the plan the user confirmed, and must be justified by the objective.
+ *
+ * So the plan carries a **risk class** per step, and the runner refuses any
+ * plan that understates one. That refusal is the enforcement: a plan cannot
+ * quietly call a click read-only, because a click may submit a form, sign in,
+ * add to a basket or log out.
+ *
+ * The plan also carries the **confirmation**. The confirmation is a fact —
+ * *who* approved it and *when* — bound to the exact plan that was shown, by a
+ * digest. Change one step, one reason or one target after the approval, and
+ * the digest no longer matches and the plan does not run. A confirmation is of
+ * a plan, not of an intention.
+ *
+ * Pure: it takes a fingerprint function rather than reaching for crypto, so
+ * the domain stays free of `node:crypto` and of I/O.
+ */
+
+/**
+ * How much a step may do to the target.
+ *
+ * - `read` — it looks and it does not change anything.
+ * - `write` — it may change the target's state (signing in, adding to a
+ *   basket, submitting a form).
+ * - `destructive` — it may remove data, spend money, or do something outside
+ *   the target's own bounds. Nothing destructive happens without an explicit
+ *   authorisation on the plan.
+ */
+export type RiskClass = 'read' | 'write' | 'destructive'
+
+/**
+ * Where a plan came from.
+ *
+ * Rule 8: **label simulated results.** A plan written down in the source is
+ * `scripted`; a plan a model produced is `llm`. Every run says which, in the
+ * evidence and in the report, because a reader who is told "a model found this"
+ * and a reader who is told "this was scripted" draw different conclusions
+ * from the same finding.
+ */
+export type PlannerMode = 'llm' | 'scripted'
+
+/** The risk classes, least to most. */
+export const RISK_CLASSES: readonly RiskClass[] = ['read', 'write', 'destructive']
+
+/**
+ * A digest function — a short, non-reversible digest of a value.
+ *
+ * The caller supplies it (the runner uses SHA-256, truncated to 16 hex
+ * characters) so that this module needs no crypto and no I/O.
+ */
+export type Fingerprint = (value: string) => string
+
+/** One step of a plan. */
+export type PlanStep = {
+  /** What the step does. */
+  action: Action
+  /**
+   * The risk the step carries.
+   *
+   * It may not be lower than the action's own floor: a `click` may change the
+   * target's state whatever the plan says, so a `click` declared `read` is
+   * refused rather than believed.
+   */
+  risk: RiskClass
+  /**
+   * Why the step is there.
+   *
+   * Required for anything above `read`: the justification is what the user
+   * reads before approving, and what a report quotes afterwards.
+   */
+  why?: string
+}
+
+/** The plan for one run of one mission. */
+export type TestPlan = {
+  /** Which mission the plan is for. */
+  missionId: string
+  /** The target the plan may go to. Part of what is confirmed. */
+  target: TargetDeclaration
+  /** The steps, in order. */
+  steps: readonly PlanStep[]
+  /**
+   * Whether the plan may do anything destructive.
+   *
+   * A separate switch on purpose. "This plan clicks a button" and "this plan
+   * is allowed to delete an account" are different permissions, and a plan
+   * that asks for the second one should have to say so in its own field
+   * rather than in a reason somebody wrote.
+   */
+  authorisesDestructive?: boolean
+}
+
+/**
+ * The fact that a plan was approved.
+ *
+ * `by` is a name — a person, or the project for a mission whose plan the
+ * project wrote. It is never a credential and never a secret.
+ */
+export type PlanConfirmation = {
+  /** Who approved the plan. */
+  by: string
+  /** When, in milliseconds since the epoch. */
+  at: number
+  /** The digest of the plan that was shown. */
+  digest: string
+}
+
+/** A plan and the approval that says it may run. */
+export type ConfirmedPlan = {
+  /** The plan. */
+  plan: TestPlan
+  /** The approval. */
+  confirmation: PlanConfirmation
+}
+
+/**
+ * What a run is asked to do.
+ *
+ * The confirmation is **optional** here on purpose. The gate has to be able
+ * to say *"there is no confirmation"*, so the type that reaches the gate must
+ * be able to be missing one — a type that required the confirmation would
+ * make the check impossible to write.
+ */
+export type PlanRequest = {
+  /** The plan. */
+  plan: TestPlan
+  /** The approval, when there is one. */
+  confirmation?: PlanConfirmation
+}
+
+/**
+ * The least risk an action can carry.
+ *
+ * `click` is the only action that may change the target's state by itself:
+ * it can submit a form, sign in, add to a basket, log out. Everything else
+ * either looks (`read_*`, `screenshot`, `wait_for`) or changes the *page*
+ * without changing the *target* (`fill` and `select` put a value in a field;
+ * what lands on the server is a `click`'s doing, and that click is named).
+ *
+ * `navigate` is a GET. It reads.
+ */
+export function riskFloor(action: Action): RiskClass {
+  return action.type === 'click' ? 'write' : 'read'
+}
+
+/**
+ * The risk a step really carries.
+ *
+ * The higher of what the step declares and what the action cannot avoid. The
+ * floor is what makes the default read-only honest: a plan may raise a step's
+ * risk, and it may not lower one.
+ */
+export function effectiveRisk(step: PlanStep): RiskClass {
+  const floor = riskFloor(step.action)
+  return RISK_CLASSES.indexOf(step.risk) >= RISK_CLASSES.indexOf(floor) ? step.risk : floor
+}
+
+/** How many steps of each risk a plan has. */
+export type RiskSummary = {
+  /** Steps that only look. */
+  read: number
+  /** Steps that may change the target's state. */
+  write: number
+  /** Steps that may remove or spend. */
+  destructive: number
+}
+
+/** Count the plan's steps by the risk they really carry. */
+export function summariseRisk(plan: TestPlan): RiskSummary {
+  const summary: RiskSummary = { read: 0, write: 0, destructive: 0 }
+  for (const step of plan.steps) {
+    const risk = effectiveRisk(step)
+    if (risk === 'destructive') summary.destructive += 1
+    else if (risk === 'write') summary.write += 1
+    else summary.read += 1
+  }
+  return summary
+}
+
+/**
+ * Is the plan read-only?
+ *
+ * A plan is read-only when nothing in it can change the target's state. This
+ * is the *default*: a plan that does not ask to change anything does not
+ * change anything.
+ */
+export function isReadOnly(plan: TestPlan): boolean {
+  return summariseRisk(plan).write === 0 && summariseRisk(plan).destructive === 0
+}
+
+/** The indices of the steps that may change the target's state. */
+export function stateChangingSteps(plan: TestPlan): readonly number[] {
+  const indices: number[] = []
+  plan.steps.forEach((step, index) => {
+    if (effectiveRisk(step) !== 'read') indices.push(index)
+  })
+  return indices
+}
+
+/**
+ * The digest of a plan — what a confirmation is bound to.
+ *
+ * It covers everything the person approving the plan was shown: the mission,
+ * the target, and each step's action, its real risk and its reason. Change
+ * any of them and the approval no longer covers the plan.
+ */
+export function planDigest(plan: TestPlan, fingerprint: Fingerprint): string {
+  const steps = plan.steps
+    .map(
+      (step, index) =>
+        `${index}|${effectiveRisk(step)}|${step.why ?? ''}|${JSON.stringify(step.action)}`,
+    )
+    .join('\n')
+
+  const target = `${plan.target.origin}|${plan.target.addresses.join(',')}|${JSON.stringify(plan.target.paths)}`
+
+  return fingerprint(`${plan.missionId}\n${target}\n${steps}\n${plan.authorisesDestructive === true}`)
+}
+
+/** A plan and the approval that says it may run, made in one step. */
+export function confirmPlan(
+  plan: TestPlan,
+  by: string,
+  at: number,
+  fingerprint: Fingerprint,
+): ConfirmedPlan {
+  return {
+    plan,
+    confirmation: { by, at, digest: planDigest(plan, fingerprint) },
+  }
+}

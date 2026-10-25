@@ -1,0 +1,237 @@
+import type { ActionOutcome } from '@/domain/actions/action-outcome'
+import { buildPlanRecord, formatPlanRecord } from '@/domain/evidence/plan-record'
+import type { Fingerprint } from '@/domain/evidence/action-log'
+import { statusForStop, type RunBudget, type StopReason } from '@/domain/runs/budget'
+import type { RunStatus } from '@/domain/runs/run-status'
+import { judgePlan, type PlanGateVerdict } from '@/domain/plans/plan-gate'
+import type { PlanRequest, PlannerMode } from '@/domain/plans/plan'
+import type { RunContext } from '@/runner/browser/run-context'
+import { fingerprint } from '@/runner/evidence/digest'
+import type { EvidenceStore } from '@/runner/evidence/evidence-store'
+import { runPlan } from '@/runner/plan/plan-runner'
+
+/**
+ * The run, from the arena's request to a stored result.
+ *
+ * The pieces below the orchestrator each know one thing: the gate knows
+ * whether a plan may run, the plan runner knows how to run a plan, the
+ * evidence store knows what to keep. **This is where they are put in order**,
+ * and the order is the point:
+ *
+ * 1. **The gate comes first.** A plan that was not confirmed, or one that
+ *    changed after it was confirmed, or one that calls a click read-only, is
+ *    refused *before a browser is opened*. A run that never started must not
+ *    leave a browser behind, and must not touch the target at all (D-035).
+ * 2. **The plan is written down before it runs.** The record — the plan, the
+ *    risk summary and the confirmation — goes to the evidence store first, so
+ *    a run that dies mid-way still leaves behind what it was asked to do
+ *    (D-036).
+ * 3. **The run happens in its own context**, and the context is given back
+ *    whatever happens (D-032).
+ * 4. **The status comes from why the run stopped**, not from whether the
+ *    actions worked. A plan that ran out of budget did not check the mission,
+ *    so it is `inconclusive` and never `completed` (D-034).
+ *
+ * Server-only, like everything in `src/runner/`.
+ */
+
+/**
+ * Where a run's browser context comes from.
+ *
+ * A port, not the `RunBrowser` class, so the orchestrator can be tested
+ * without launching a browser — and so the real browser can be proved to
+ * satisfy it.
+ */
+export type ContextOpener = {
+  /** Open a fresh context for a run. */
+  openContext(runId: string): Promise<RunContext>
+}
+
+/** What the arena asks for. */
+export type RunRequest = {
+  /** The run's own name. It becomes the run's directory in the evidence. */
+  runId: string
+  /** The plan, and the confirmation that says it may run. */
+  request: PlanRequest
+  /** Where the plan came from — `scripted` for a plan written in the source. */
+  plannerMode: PlannerMode
+}
+
+/** What a run did. */
+export type OrchestratedRun = {
+  /** The run's name. */
+  runId: string
+  /** The mission the plan was for. */
+  missionId: string
+  /** Where the plan came from (rule 8). */
+  plannerMode: PlannerMode
+  /** Where the run got to. */
+  status: RunStatus
+  /** Why the run stopped. */
+  stop: { reason: StopReason; detail: string }
+  /** One outcome per action the run performed. */
+  outcomes: readonly ActionOutcome[]
+  /** How many actions were performed. */
+  actionsUsed: number
+  /** How long the run took, in milliseconds. */
+  elapsedMs: number
+  /** What the gate said. */
+  gate: PlanGateVerdict
+  /** What the evidence store was told. */
+  evidence: {
+    /** Whether the plan record was written, and where. */
+    plan: { saved: boolean; path?: string; reason?: string }
+    /** How many lines of the action log were written. */
+    logged: number
+    /** How many lines of the action log were refused. */
+    refused: number
+  }
+  /** What could not be closed, when something could not be closed. */
+  cleanup: { failures: readonly string[] }
+}
+
+/** How the orchestrator is set up. */
+export type RunOrchestratorOptions = {
+  /** Where the run's context comes from. */
+  browser: ContextOpener
+  /** Where the evidence goes. Without one, the run keeps no evidence. */
+  evidence?: EvidenceStore
+  /** The limits the run works inside. */
+  budget?: RunBudget
+  /** The clock. Injected so a test can decide what "now" means. */
+  now?: () => number
+  /** The digest used to stand in for what the runner typed. */
+  fingerprint?: Fingerprint
+}
+
+/**
+ * Runs a plan, with the gate in front of it.
+ *
+ * Built with `new RunOrchestrator(options)`; the browser and the evidence
+ * store are the ones it is given.
+ */
+export class RunOrchestrator {
+  readonly #browser: ContextOpener
+  readonly #evidence: EvidenceStore | undefined
+  readonly #budget: RunBudget | undefined
+  readonly #now: () => number
+  readonly #fingerprint: Fingerprint
+
+  constructor(options: RunOrchestratorOptions) {
+    this.#browser = options.browser
+    this.#evidence = options.evidence
+    this.#budget = options.budget
+    this.#now = options.now ?? Date.now
+    this.#fingerprint = options.fingerprint ?? fingerprint
+  }
+
+  /**
+   * Run a plan, and say what happened.
+   *
+   * The function never throws for anything the run could meet: a browser that
+   * will not open, a target that will not answer and a plan that was never
+   * confirmed all come back as a run with a status. A run that cannot be
+   * described is a run that cannot be recorded, and a lost record is worse
+   * than an honest `infra_failure`.
+   */
+  async run(request: RunRequest): Promise<OrchestratedRun> {
+    const startedAt = this.#now()
+    const { plan } = request.request
+
+    // 1. The gate, before anything is opened.
+    const gate = judgePlan(request.request, this.#fingerprint)
+    if (!gate.ok) {
+      const record = await this.#writePlan(request)
+      return {
+        runId: request.runId,
+        missionId: plan.missionId,
+        plannerMode: request.plannerMode,
+        status: statusForStop('blocked'),
+        stop: { reason: 'blocked', detail: gate.reason },
+        outcomes: [],
+        actionsUsed: 0,
+        elapsedMs: this.#now() - startedAt,
+        gate,
+        evidence: { plan: record, logged: 0, refused: 0 },
+        cleanup: { failures: [] },
+      }
+    }
+
+    // 2. The plan is written down before it runs.
+    const record = await this.#writePlan(request)
+
+    // 3. The run, in its own context.
+    let run: RunContext
+    try {
+      run = await this.#browser.openContext(request.runId)
+    } catch (error) {
+      const detail = `the browser could not be opened: ${describeError(error)}`
+      return {
+        runId: request.runId,
+        missionId: plan.missionId,
+        plannerMode: request.plannerMode,
+        status: statusForStop('infra_failure'),
+        stop: { reason: 'infra_failure', detail },
+        outcomes: [],
+        actionsUsed: 0,
+        elapsedMs: this.#now() - startedAt,
+        gate,
+        evidence: { plan: record, logged: 0, refused: 0 },
+        cleanup: { failures: [] },
+      }
+    }
+
+    const result = await runPlan(run, request.request, {
+      ...(this.#budget === undefined ? {} : { budget: this.#budget }),
+      now: this.#now,
+      startedAt,
+      fingerprint: this.#fingerprint,
+      ...(this.#evidence === undefined ? {} : { evidence: this.#evidence }),
+    })
+
+    // 4. The status comes from why the run stopped.
+    return {
+      runId: request.runId,
+      missionId: plan.missionId,
+      plannerMode: request.plannerMode,
+      status: statusForStop(result.stop.reason),
+      stop: result.stop,
+      outcomes: result.outcomes,
+      actionsUsed: result.actionsUsed,
+      elapsedMs: result.elapsedMs,
+      gate,
+      evidence: { plan: record, logged: result.evidence.logged, refused: result.evidence.refused },
+      cleanup: result.cleanup,
+    }
+  }
+
+  /**
+   * Write the plan record, and say whether it was written.
+   *
+   * A store that refuses the record is told, and the run says so — the record
+   * is evidence, and evidence that does not exist is never reported as
+   * evidence (rule 7).
+   */
+  async #writePlan(
+    request: RunRequest,
+  ): Promise<{ saved: boolean; path?: string; reason?: string }> {
+    if (this.#evidence === undefined) {
+      return { saved: false, reason: 'the run kept no evidence store, so it wrote no plan record' }
+    }
+
+    const record = buildPlanRecord(request.request.plan, {
+      ...(request.request.confirmation === undefined
+        ? {}
+        : { confirmation: request.request.confirmation }),
+      fingerprint: this.#fingerprint,
+      plannerMode: request.plannerMode,
+    })
+
+    return this.#evidence.writePlan(request.runId, formatPlanRecord(record))
+  }
+}
+
+/** What an error says, in one line. */
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}

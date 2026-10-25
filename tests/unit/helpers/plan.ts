@@ -1,0 +1,41 @@
+import type { Action } from '@/domain/actions/action-schema'
+import { confirmPlan, riskFloor, type PlanRequest, type TestPlan } from '@/domain/plans/plan'
+import type { TargetDeclaration } from '@/domain/targets/target-guard'
+import { fingerprint } from '@/runner/evidence/digest'
+import { DEMO_TARGET } from '@/runner/target/target-url'
+
+/**
+ * A plan the gate will let through.
+ *
+ * The gate (D-035) is not optional furniture: a plan that was never confirmed
+ * does not run at all, so every test that wants a run has to *confirm* one.
+ * This helper does the confirming the way the arena does it — the digest is
+ * computed from the plan, so the confirmation is bound to exactly this plan.
+ *
+ * The steps carry their own risk floor: a `click` is a `write` whatever the
+ * plan says, and a `write` needs a reason. A test that wants a click to run
+ * says why it is there, which is what the real plans do.
+ */
+export function confirmedRequest(
+  steps: readonly Action[],
+  options: {
+    missionId?: string
+    target?: TargetDeclaration
+    authorisesDestructive?: boolean
+  } = {},
+): PlanRequest {
+  const plan: TestPlan = {
+    missionId: options.missionId ?? 'test-mission',
+    target: options.target ?? DEMO_TARGET,
+    steps: steps.map((action) => ({
+      action,
+      risk: riskFloor(action),
+      why: riskFloor(action) === 'read' ? undefined : 'the test needs the page to change',
+    })),
+    ...(options.authorisesDestructive === undefined
+      ? {}
+      : { authorisesDestructive: options.authorisesDestructive }),
+  }
+
+  return confirmPlan(plan, 'the test', 1_700_000_000_000, fingerprint)
+}

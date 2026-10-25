@@ -30,6 +30,16 @@ export type GuardedRequest = {
   url: string
   /** Why it was refused. */
   reason: string
+  /**
+   * Whether the refused request was the page itself moving.
+   *
+   * It matters: a refused **navigation** means the run did not get where it
+   * was going — a form was never submitted, a link never followed — and the
+   * action that caused it has to say so. A refused *sub-resource* (a picture,
+   * a stylesheet) means a decoration is missing and the page is otherwise
+   * there, which is not the same fact and must not be reported as one.
+   */
+  navigation: boolean
 }
 
 /** The guard on a context, and what it refused. */
@@ -65,7 +75,7 @@ export async function installTargetGuard(
     }
 
     if (!verdict.ok) {
-      refusals.push({ url, reason: verdict.reason })
+      refusals.push({ url, reason: verdict.reason, navigation: isPageNavigation(route) })
       await route.abort('blockedbyclient')
       return
     }
@@ -80,5 +90,27 @@ export async function installTargetGuard(
     uninstall: async () => {
       await context.unroute('**/*', handler)
     },
+  }
+}
+
+/**
+ * Is this request the page moving to somewhere else?
+ *
+ * A form submission is a navigation — the browser leaves the page it is on
+ * and the response becomes the new page. So is a link, and so is a redirect
+ * the page caused itself. A picture, a stylesheet and a script are not.
+ *
+ * The frame check is what makes it the *page* and not an iframe: a run has
+ * no business being blocked by a decoration, but it does have to be told when
+ * it was not allowed to go where it was going.
+ */
+function isPageNavigation(route: Route): boolean {
+  const request = route.request()
+  if (!request.isNavigationRequest()) return false
+  try {
+    const frame = request.frame()
+    return frame === frame.page().mainFrame()
+  } catch {
+    return false
   }
 }

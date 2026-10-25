@@ -11,6 +11,7 @@ import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import { RunBrowser } from '@/runner/browser/run-context'
 import { ActionExecutor } from '@/runner/executor/executor'
 import { PlanRunner, runPlan } from '@/runner/plan/plan-runner'
+import { confirmedRequest } from './helpers/plan'
 
 /**
  * What the runner does when things go wrong.
@@ -92,7 +93,7 @@ describe('a target that never answers', () => {
 
       const result = await runPlan(
         run,
-        [{ type: 'navigate', url: `http://127.0.0.1:${DEAD_PORT}/` }],
+        confirmedRequest([{ type: 'navigate', url: `http://127.0.0.1:${DEAD_PORT}/` }], { target: target(DEAD_PORT) }),
         { executor: { target: target(DEAD_PORT) } },
       )
 
@@ -116,11 +117,11 @@ describe('a target that never answers', () => {
 
       const result = await runPlan(
         run,
-        [
+        confirmedRequest([
           { type: 'navigate', url: `http://127.0.0.1:${DEAD_PORT}/` },
           { type: 'read_text', selector: 'h1' },
           { type: 'read_text', selector: 'h1' },
-        ],
+        ], { target: target(DEAD_PORT) }),
         { executor: { target: target(DEAD_PORT) } },
       )
 
@@ -146,7 +147,7 @@ describe('a target that never answers', () => {
       const startedAt = Date.now()
       const result = await runPlan(
         run,
-        [{ type: 'navigate', url: `http://127.0.0.1:${silentPort}/slow` }],
+        confirmedRequest([{ type: 'navigate', url: `http://127.0.0.1:${silentPort}/slow` }], { target: target(silentPort) }),
         {
           budget: { maxActions: 5, maxDurationMs: 5_000 },
           executor: { target: target(silentPort) },
@@ -176,9 +177,11 @@ describe('a browser that falls over', () => {
 
       await own.close()
 
-      const result = await new PlanRunner(executor).run([
-        { type: 'navigate', url: `http://127.0.0.1:${DEAD_PORT}/` },
-      ])
+      const result = await new PlanRunner(executor).run(
+        confirmedRequest([{ type: 'navigate', url: `http://127.0.0.1:${DEAD_PORT}/` }], {
+          target: target(DEAD_PORT),
+        }),
+      )
 
       const outcome = result.outcomes[0]
       expect(outcome?.status).toBe('failed')
@@ -202,7 +205,7 @@ describe('a browser that falls over', () => {
 
       const promise = runPlan(
         run,
-        [{ type: 'navigate', url: `http://127.0.0.1:${DEAD_PORT}/` }],
+        confirmedRequest([{ type: 'navigate', url: `http://127.0.0.1:${DEAD_PORT}/` }], { target: target(DEAD_PORT) }),
         { executor: { target: target(DEAD_PORT) } },
       )
       setTimeout(() => {
@@ -231,7 +234,7 @@ describe('a target that answers and then stalls', () => {
 
       const result = await runPlan(
         run,
-        [{ type: 'navigate', url: `http://127.0.0.1:${slowPort}/slow` }],
+        confirmedRequest([{ type: 'navigate', url: `http://127.0.0.1:${slowPort}/slow` }], { target: target(slowPort) }),
         {
           budget: { maxActions: 5, maxDurationMs: 3_000 },
           executor: { target: target(slowPort) },
@@ -277,7 +280,7 @@ describe('a target that answers and then stalls', () => {
       const startedAt = Date.now()
       const result = await runPlan(
         run,
-        [{ type: 'navigate', url: `http://127.0.0.1:${slowPort}/slow` }],
+        confirmedRequest([{ type: 'navigate', url: `http://127.0.0.1:${slowPort}/slow` }], { target: target(slowPort) }),
         {
           budget: { maxActions: 5, maxDurationMs: 6_000 },
           executor: { target: target(slowPort) },
@@ -305,7 +308,7 @@ describe('the action log of a broken run', () => {
 
       await runPlan(
         run,
-        [{ type: 'navigate', url: `http://127.0.0.1:${DEAD_PORT}/` }],
+        confirmedRequest([{ type: 'navigate', url: `http://127.0.0.1:${DEAD_PORT}/` }], { target: target(DEAD_PORT) }),
         {
           executor: { target: target(DEAD_PORT) },
           actionLog: {

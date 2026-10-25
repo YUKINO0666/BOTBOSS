@@ -8,7 +8,7 @@ Game-inspired AI software testing arena. Users pick missions, direct AI test age
 
 Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PROGRESS.md` (current milestone and unfinished criteria).
 
-## Current state (2026-10-25)
+## Current state (2026-10-26)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
 result classification), a UI shell across five routes, 400 unit tests, 37 e2e tests.
@@ -77,11 +77,38 @@ as a silent one); and the **page is closed before the guard is uninstalled**, be
 waits for an in-flight interception (measured: `unrouteAll` timed out after 5 s; `page.close()`
 then `unroute()` took 2 ms and 1 ms).
 
-**All seven tasks of M2 are done.** What remains is the milestone's own gate: *"the runner
-completes a predefined mission against the demo and records evidence"* — the run orchestrator, from
-the arena's request to a stored result, with the plan-confirm gate D-035 names in front of it.
-The plan (`docs/IMPLEMENTATION_PLAN.md` §5) lists no task after M2-T7, so this is the gate, not an
-invented task number.
+**All seven tasks of M2 are done, and so is the milestone's own gate.** The gate is *"the runner
+completes a predefined mission against the demo and records evidence"* — the run orchestrator
+(`src/runner/orchestrator/run-orchestrator.ts`), from the arena's request to a stored result, with
+the plan-confirm gate D-035 names **in front of it**: the gate (`src/domain/plans/plan-gate.ts`) is
+judged *before a browser is opened*, so a plan that was not confirmed, that changed after it was
+confirmed, that calls a click read-only, that gives no reason, or that is not authorised to be
+destructive never touches the target at all. The plan is written down **before** the run starts, as
+`plan.json` in the evidence store (`src/domain/evidence/plan-record.ts`), so even a refused run
+leaves a record — and the typed text is in it as a length and a digest, never as itself. The
+predefined mission is `m1-price-check` (`src/domain/plans/mission-plans.ts`). The plan
+(`docs/IMPLEMENTATION_PLAN.md` §5) lists no task after M2-T7, so this is the gate, not an invented
+task number. **What is still missing is the verification stage**: the part that judges what the run
+gathered and turns it into a classification (M3-T5, M3-T6).
+
+**The demo's basket is in a run's reach, and the reset hook is not** (D-038, **approved** by the PM
+on 2026-10-25 — the PM chose the whole basket over `/cart/add` alone). `/cart/add`, `/cart/update`,
+`/cart/remove` and `/cart/promo` are in `DEMO_ALLOWED_PATHS`; `/__test__/reset` is not (D-024).
+The path policy is a *path* policy, not a permission — the permission is the gate in front of the
+plan: each of those four is reachable only through a `click`, whose risk floor is `write`, so a
+plan that reaches one must say why and must carry a confirmation bound to a digest of the exact
+plan. Two facts to keep in mind: the demo's basket and promo code are **global**, so a run that
+fills the basket changes what the player sees until the store is reset (the arena's "Reset demo
+store" button); and `POST /checkout` was already allowed, so a run could already place an order.
+
+**A refused navigation is a refusal, not a success** (D-040). The guard records whether the request
+it refused was the page *moving* (`navigation` on `GuardedRequest`), and an action that caused a
+refused navigation is `failed` with the code `BLOCKED`. Before this, a click whose form post the
+guard refused was written down as `ok` — **a success that did nothing**, which is worse than a
+failure, because a report built on it would claim a journey that never happened. Only a refused
+*navigation* fails the action: a refused picture or stylesheet leaves the action `ok`, because the
+page is still there. This is a different check from the redirect one (D-033): the guard never saw
+the hops of a chain, so those are still judged afterwards.
 
 **A run writes its evidence to `storage/`, and what the runner typed is never written down**
 (D-036, **approved** by the PM on 2026-10-25; the PM chose the numbers and the rule). The store holds `actions.jsonl` (one line
@@ -105,10 +132,9 @@ runner reads is not what it shows: a `set-cookie` keeps its name and flags and l
 a cookie's value is replaced by a digest (`src/domain/actions/response-evidence.ts`). The spec's
 out-of-scope line changed from "Automated security penetration testing" to "Automated security
 testing of a target you are not authorized to test", and the spec now states the plan-confirm gate
-and the read-only default. The **readers and the spec's words are built; the gate itself is not** —
-the runner is handed a plan either way, and it cannot tell a confirmed plan from an unconfirmed
-one. The PM chose on 2026-10-25 that the gate is built as part of the **M2 milestone's gate** (the
-run orchestrator), not after it.
+and the read-only default. The **readers and the spec's words are built, and so is the gate itself**
+— `src/domain/plans/plan-gate.ts` judges a plan before a browser is opened, and the runner is
+handed a plan that has been checked. The **catalogue of checks** a scan would run is still not built.
 
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once

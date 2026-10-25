@@ -194,7 +194,7 @@ export class ActionExecutor {
   }
 
   /** The requests the navigation guard refused. */
-  get refusals(): readonly { url: string; reason: string }[] {
+  get refusals(): readonly { url: string; reason: string; navigation: boolean }[] {
     return this.#guard.refusals
   }
 
@@ -352,6 +352,7 @@ export class ActionExecutor {
     }
 
     const finalUrl = chain.hops[chain.hops.length - 1] ?? action.url
+    const guardMark = this.#guard.refusals.length
     const mark = this.#navigationCount
 
     try {
@@ -376,6 +377,12 @@ export class ActionExecutor {
     }
 
     await this.#settle(mark)
+
+    // The chain was approved before the browser moved, so a refusal here is
+    // the guard saying no to something the chain did not describe — a page
+    // that redirected itself, for instance.
+    const refused = this.#refusedNavigation(guardMark)
+    if (refused !== undefined) return this.#refusedOutcome('navigate', refused)
 
     const observed = await this.#judgeObservedChain('navigate')
     if (observed) return observed
@@ -408,14 +415,51 @@ export class ActionExecutor {
     const locator = this.#page.locator(action.selector)
     if ((await locator.count()) === 0) return this.#notFound('click', action.selector)
 
+    const guardMark = this.#guard.refusals.length
     const mark = this.#navigationCount
     await locator.click({ timeout })
     await this.#settle(mark)
+
+    const refused = this.#refusedNavigation(guardMark)
+    if (refused !== undefined) return this.#refusedOutcome('click', refused)
 
     const observed = await this.#judgeObservedChain('click')
     if (observed) return observed
 
     return { status: 'ok', result: { type: 'click', selector: action.selector } }
+  }
+
+  /**
+   * The navigation the guard refused during an action, if it refused one.
+   *
+   * The guard aborts a request the run was not allowed to make, and the
+   * browser answers an aborted navigation with an error page — but by then
+   * the action has already returned. A click whose form was refused would
+   * otherwise be written down as a success, and **a success that did nothing
+   * is worse than a failure**: a report built on it would claim the journey
+   * worked when the run never made it (spec §9 rule 7).
+   *
+   * Only a refused *navigation* counts. A refused picture or stylesheet means
+   * a decoration is missing, and the page is otherwise there.
+   */
+  #refusedNavigation(mark: number): { url: string; reason: string } | undefined {
+    for (const refusal of this.#guard.refusals.slice(mark)) {
+      if (refusal.navigation) return refusal
+    }
+    return undefined
+  }
+
+  /** The outcome for an action whose navigation the guard refused. */
+  #refusedOutcome(
+    actionType: ActionType,
+    refusal: { url: string; reason: string },
+  ): ActionOutcome {
+    return {
+      status: 'failed',
+      actionType,
+      code: 'BLOCKED',
+      reason: `the request to ${refusal.url} was refused: ${refusal.reason}`,
+    }
   }
 
   /** Type into a field. */

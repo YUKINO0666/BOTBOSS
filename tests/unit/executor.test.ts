@@ -37,6 +37,8 @@ let runBrowser: RunBrowser
 let demoHits: string[] = []
 /** Every request the elsewhere server received. */
 let elsewhereHits: string[] = []
+/** Every request the test site received, as "METHOD /path". */
+let siteHits: string[] = []
 
 let elsewhereServer: Server
 let siteServer: Server
@@ -55,7 +57,17 @@ function siteTarget(): TargetDeclaration {
   return {
     origin: `http://127.0.0.1:${sitePort}`,
     addresses: ['127.0.0.1'],
-    paths: { allowed: ['/', '/hop', '/cookie', '/pixel.png', '/with-image', '/vanishing'] },
+    paths: {
+      allowed: [
+        '/',
+        '/hop',
+        '/cookie',
+        '/pixel.png',
+        '/with-image',
+        '/vanishing',
+        '/formaway',
+      ],
+    },
   }
 }
 
@@ -83,6 +95,7 @@ beforeAll(async () => {
   elsewherePort = await listen(elsewhereServer)
 
   siteServer = createServer((req, res) => {
+    siteHits.push(`${req.method} ${req.url ?? ''}`)
     const url = new URL(req.url ?? '/', 'http://127.0.0.1')
     if (url.pathname === '/hop') {
       res.writeHead(302, { location: `http://127.0.0.1:${elsewherePort}/elsewhere` })
@@ -121,6 +134,16 @@ beforeAll(async () => {
 <script>document.getElementById('gone').remove()</script>`)
       return
     }
+    // A form that posts somewhere the target does not list. The browser will
+    // try to go, and the guard will refuse it — which is what a refused
+    // *navigation* looks like from inside an action.
+    if (url.pathname === '/formaway') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+      res.end(`<!doctype html><title>Form away</title>
+<h1>Form away</h1>
+<form method="post" action="/away"><button id="go">Go away</button></form>`)
+      return
+    }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
     res.end(`<!doctype html><title>Site</title>
 <h1>Site</h1>
@@ -154,6 +177,7 @@ beforeEach(() => {
   reset()
   demoHits = []
   elsewhereHits = []
+  siteHits = []
 })
 
 afterEach(async () => {
@@ -497,6 +521,50 @@ describe('the executor and the page’s own requests', () => {
       expect(executor.refusals.map((refusal) => refusal.url)).toContain(
         `http://127.0.0.1:${elsewherePort}/pixel.png`,
       )
+    },
+    60_000,
+  )
+
+  it(
+    'calls a click whose form the guard refused a failure, not a success',
+    async () => {
+      // The click itself works — the browser does what it was told — but the
+      // form it submitted was refused, so the run never got where it was
+      // going. Writing that down as a success would be a success that did
+      // nothing, and a report built on it would claim a journey that never
+      // happened.
+      const executor = await openExecutor(siteTarget())
+      await executor.execute({ type: 'navigate', url: `${siteBase()}/formaway` })
+
+      const outcome = await executor.execute({ type: 'click', selector: '#go' })
+
+      expect(outcome.status).toBe('failed')
+      if (outcome.status !== 'failed') return
+      expect(outcome.code).toBe('BLOCKED')
+      expect(outcome.reason).toContain('/away')
+
+      // And the request never left the browser.
+      expect(siteHits).not.toContain('POST /away')
+    },
+    60_000,
+  )
+
+  it(
+    'calls a page that merely lost a picture a page, not a failure',
+    async () => {
+      // The other half of the same rule: a refused *decoration* is not a
+      // refused journey. The picture was refused; the page is still there.
+      const executor = await openExecutor(siteTarget())
+      await executor.execute({ type: 'navigate', url: `${siteBase()}/` })
+
+      const refused = executor.refusals.find((refusal) => refusal.url.includes('pixel.png'))
+      expect(refused).toBeDefined()
+      expect(refused?.navigation).toBe(false)
+
+      const read = await executor.execute({ type: 'read_text', selector: 'h1' })
+      expect(read.status).toBe('ok')
+      if (read.status !== 'ok' || read.result.type !== 'read_text') return
+      expect(read.result.text).toBe('Site')
     },
     60_000,
   )

@@ -5,6 +5,7 @@ import type { ActionFailureCode, ActionOutcome } from '@/domain/actions/action-o
 import type { ActionLogEntry } from '@/domain/evidence/action-log'
 import { statusForStop } from '@/domain/runs/budget'
 import { PlanRunner, type ActionRunner } from '@/runner/plan/plan-runner'
+import { confirmedRequest } from './helpers/plan'
 
 /**
  * The plan runner, against a runner that is not a browser.
@@ -67,7 +68,7 @@ describe('the plan runner', () => {
     const { runner, calls } = fakeRunner()
     const plan = new PlanRunner(runner, { budget: { maxActions: 5, maxDurationMs: 10_000 } })
 
-    const result = await plan.run([read, read, read])
+    const result = await plan.run(confirmedRequest([read, read, read]))
 
     expect(result.outcomes).toHaveLength(3)
     expect(result.actionsUsed).toBe(3)
@@ -79,7 +80,7 @@ describe('the plan runner', () => {
     const { runner, calls } = fakeRunner()
     const plan = new PlanRunner(runner, { budget: { maxActions: 3, maxDurationMs: 10_000 } })
 
-    const result = await plan.run([read, read, read, read, read, read, read, read, read, read])
+    const result = await plan.run(confirmedRequest([read, read, read, read, read, read, read, read, read, read]))
 
     // Three actions ran. The fourth was not attempted.
     expect(result.outcomes).toHaveLength(3)
@@ -93,7 +94,7 @@ describe('the plan runner', () => {
     const { runner } = fakeRunner()
     const plan = new PlanRunner(runner, { budget: { maxActions: 1, maxDurationMs: 10_000 } })
 
-    const result = await plan.run([read, read])
+    const result = await plan.run(confirmedRequest([read, read]))
 
     expect(statusForStop(result.stop.reason)).toBe('inconclusive')
     expect(statusForStop(result.stop.reason)).not.toBe('completed')
@@ -103,7 +104,7 @@ describe('the plan runner', () => {
     const { runner, calls } = fakeRunner()
     const plan = new PlanRunner(runner, { budget: { maxActions: 0, maxDurationMs: 10_000 } })
 
-    const result = await plan.run([read, read])
+    const result = await plan.run(confirmedRequest([read, read]))
 
     expect(result.outcomes).toHaveLength(0)
     expect(result.actionsUsed).toBe(0)
@@ -119,7 +120,7 @@ describe('the plan runner', () => {
       now: clock.now,
     })
 
-    await plan.run([read, read, read])
+    await plan.run(confirmedRequest([read, read, read]))
 
     // The first action may use the whole second; the second may use what is
     // left of it; the third may not start at all.
@@ -139,7 +140,7 @@ describe('the plan runner', () => {
       now: clock.now,
     })
 
-    const result = await plan.run([read, read, read])
+    const result = await plan.run(confirmedRequest([read, read, read]))
 
     expect(result.outcomes).toHaveLength(1)
     expect(result.stop.reason).toBe('wall_clock_exceeded')
@@ -153,7 +154,7 @@ describe('the plan runner', () => {
     const { runner, calls } = fakeRunner({ fails: true })
     const plan = new PlanRunner(runner, { budget: { maxActions: 5, maxDurationMs: 10_000 } })
 
-    const result = await plan.run([read, read, read])
+    const result = await plan.run(confirmedRequest([read, read, read]))
 
     expect(result.outcomes).toHaveLength(3)
     expect(result.outcomes.every((outcome) => outcome.status === 'failed')).toBe(true)
@@ -165,7 +166,7 @@ describe('the plan runner', () => {
     const { runner } = fakeRunner()
     const plan = new PlanRunner(runner, { budget: { maxActions: 4, maxDurationMs: 10_000 } })
 
-    const result = await plan.run([read, read, read, read, read, read])
+    const result = await plan.run(confirmedRequest([read, read, read, read, read, read]))
 
     expect(result.actionsUsed).toBe(4)
     expect(result.outcomes).toHaveLength(4)
@@ -180,7 +181,7 @@ describe('the plan runner and a failure of the machinery', () => {
     const { runner, calls } = fakeRunner({ fails: true, code: 'BROWSER_CRASHED' })
     const plan = new PlanRunner(runner, { budget: { maxActions: 5, maxDurationMs: 10_000 } })
 
-    const result = await plan.run([read, read, read])
+    const result = await plan.run(confirmedRequest([read, read, read]))
 
     expect(result.outcomes).toHaveLength(1)
     expect(result.actionsUsed).toBe(1)
@@ -192,7 +193,7 @@ describe('the plan runner and a failure of the machinery', () => {
     const { runner, calls } = fakeRunner({ fails: true, code: 'TARGET_UNREACHABLE' })
     const plan = new PlanRunner(runner, { budget: { maxActions: 5, maxDurationMs: 10_000 } })
 
-    const result = await plan.run([read, read, read])
+    const result = await plan.run(confirmedRequest([read, read, read]))
 
     expect(result.outcomes).toHaveLength(1)
     expect(result.stop.reason).toBe('infra_failure')
@@ -207,7 +208,7 @@ describe('the plan runner and a failure of the machinery', () => {
     const { runner, calls } = fakeRunner({ fails: true, code: 'TIMED_OUT' })
     const plan = new PlanRunner(runner, { budget: { maxActions: 5, maxDurationMs: 10_000 } })
 
-    const result = await plan.run([read, read, read])
+    const result = await plan.run(confirmedRequest([read, read, read]))
 
     expect(result.outcomes).toHaveLength(3)
     expect(result.stop.reason).toBe('plan_complete')
@@ -218,7 +219,7 @@ describe('the plan runner and a failure of the machinery', () => {
     const { runner } = fakeRunner({ fails: true, code: 'BROWSER_CRASHED' })
     const plan = new PlanRunner(runner, { budget: { maxActions: 5, maxDurationMs: 10_000 } })
 
-    const result = await plan.run([read])
+    const result = await plan.run(confirmedRequest([read]))
 
     expect(result.stop.detail.length).toBeGreaterThan(0)
     expect(result.stop.detail).toContain('the browser')
@@ -238,7 +239,7 @@ describe('the plan runner and the action log', () => {  it('writes one line per 
       },
     })
 
-    const result = await plan.run([read, read])
+    const result = await plan.run(confirmedRequest([read, read]))
 
     expect(lines).toHaveLength(2)
     expect(result.evidence.logged).toBe(2)
@@ -260,7 +261,7 @@ describe('the plan runner and the action log', () => {  it('writes one line per 
       },
     })
 
-    await plan.run([{ type: 'fill', selector: '#password', text: 'hunter2-the-password' }])
+    await plan.run(confirmedRequest([{ type: 'fill', selector: '#password', text: 'hunter2-the-password' }]))
 
     expect(JSON.stringify(lines)).not.toContain('hunter2-the-password')
     expect(lines[0]?.action.typed?.length).toBe('hunter2-the-password'.length)
@@ -273,7 +274,7 @@ describe('the plan runner and the action log', () => {  it('writes one line per 
       actionLog: { write: async () => false },
     })
 
-    const result = await plan.run([read, read])
+    const result = await plan.run(confirmedRequest([read, read]))
 
     expect(result.evidence.logged).toBe(0)
     expect(result.evidence.refused).toBe(2)
@@ -300,7 +301,7 @@ describe('the plan runner and the action log', () => {  it('writes one line per 
       },
     })
 
-    await plan.run([{ type: 'delete_everything' } as unknown as Action])
+    await plan.run(confirmedRequest([{ type: 'delete_everything' } as unknown as Action]))
 
     expect(lines).toHaveLength(1)
     expect(lines[0]?.action.type).toBe('unknown')

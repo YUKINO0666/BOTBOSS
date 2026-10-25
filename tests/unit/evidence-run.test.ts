@@ -12,6 +12,7 @@ import type { ActionLogEntry } from '@/domain/evidence/action-log'
 import { RunBrowser } from '@/runner/browser/run-context'
 import { EvidenceStore } from '@/runner/evidence/evidence-store'
 import { runPlan } from '@/runner/plan/plan-runner'
+import { confirmedRequest } from './helpers/plan'
 
 /**
  * The evidence a real run leaves behind.
@@ -91,13 +92,13 @@ describe('a run that leaves evidence behind', () => {
       const secret = 'a name nobody should find in the log'
       const result = await runPlan(
         run,
-        [
+        confirmedRequest([
           { type: 'navigate', url: `${siteBase()}/` },
           { type: 'fill', selector: '#name', text: secret },
           { type: 'click', selector: '#go' },
           { type: 'screenshot', label: 'after the click' },
           { type: 'read_console' },
-        ],
+        ], { target: siteTarget() }),
         {
           budget: { maxActions: 10, maxDurationMs: 30_000 },
           executor: { target: siteTarget() },
@@ -163,10 +164,10 @@ describe('a run that leaves evidence behind', () => {
 
       const result = await runPlan(
         run,
-        [
+        confirmedRequest([
           { type: 'navigate', url: `${siteBase()}/` },
           { type: 'screenshot', label: 'the page' },
-        ],
+        ], { target: siteTarget() }),
         {
           budget: { maxActions: 5, maxDurationMs: 30_000 },
           executor: { target: siteTarget() },
@@ -199,10 +200,10 @@ describe('a run that leaves evidence behind', () => {
 
       await runPlan(
         run,
-        [
+        confirmedRequest([
           { type: 'navigate', url: `${siteBase()}/` },
           { type: 'read_text', selector: '#nothing-here' },
-        ],
+        ], { target: siteTarget() }),
         {
           budget: { maxActions: 5, maxDurationMs: 30_000 },
           executor: { target: siteTarget() },

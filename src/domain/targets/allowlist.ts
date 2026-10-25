@@ -17,10 +17,24 @@ export const DEMO_ORIGIN = 'http://127.0.0.1:3101'
  * Paths a mission may navigate to. `/` is listed explicitly rather than implied
  * by a prefix, so adding a route to the demo server does not silently widen
  * what a run may reach — that has to be a deliberate edit here.
+ *
+ * The basket's four operations are on the list (D-038): a run has to be able to
+ * put something in the basket, change how many, take one out and apply a promo
+ * code, or it cannot walk any of the missions that are about the basket. They
+ * are POST-only endpoints, and the way to reach them is a click — which the
+ * risk floor puts at `write` (D-035), so a plan that reaches them must say
+ * why, must be confirmed, and must be bound to a digest of the exact plan.
+ *
+ * What is *not* on the list is `/__test__/reset` (D-024): a run may not reset
+ * the store it is testing.
  */
 export const DEMO_ALLOWED_PATHS = [
   '/',
   '/cart',
+  '/cart/add',
+  '/cart/update',
+  '/cart/remove',
+  '/cart/promo',
   '/checkout',
   '/login',
   '/logout',

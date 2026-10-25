@@ -44,8 +44,8 @@ export const DEFAULT_RUN_BUDGET: RunBudget = {
 /**
  * Why a run stopped.
  *
- * `plan_complete` is the only one of the five that means the plan finished.
- * The other four are ways a run ends without its plan being finished, and
+ * `plan_complete` is the only one of the six that means the plan finished.
+ * The other five are ways a run ends without its plan being finished, and
  * each of them says so in words a report can quote.
  */
 export const STOP_REASONS = [
@@ -54,6 +54,7 @@ export const STOP_REASONS = [
   'wall_clock_exceeded',
   'cancelled',
   'infra_failure',
+  'blocked',
 ] as const
 
 export type StopReason = (typeof STOP_REASONS)[number]
@@ -145,6 +146,11 @@ export function spendAction(spend: BudgetSpend): BudgetSpend {
  *
  * A finished plan moves the run on to verification, which is the next stage
  * of the lifecycle in spec §6.
+ *
+ * A run that was **blocked** never started. The plan was not confirmed, or it
+ * changed after it was confirmed, or it understated what it does — so the
+ * gate refused it (D-035). Nothing was tested, and the honest word is
+ * `blocked`: the run was not allowed to begin, not the product that failed.
  */
 export function statusForStop(reason: StopReason): RunStatus {
   switch (reason) {
@@ -157,5 +163,7 @@ export function statusForStop(reason: StopReason): RunStatus {
       return 'cancelled'
     case 'infra_failure':
       return 'infra_failure'
+    case 'blocked':
+      return 'blocked'
   }
 }
