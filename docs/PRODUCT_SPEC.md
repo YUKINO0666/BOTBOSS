@@ -416,11 +416,14 @@ of the target either.
 
 **A plan with no assertions verifies nothing**, and says so rather than reporting a pass.
 
-One assertion of the catalogue above cannot be built yet, and the gap is stated rather than papered
-over: *"a required field rejects invalid input"* needs a read of a field's **value**, and the
-permitted actions read an element's *text*, which for an input is empty by construction. The
-capability is reachable today as an assertion on the rejection message the page shows. Reading a
-field's value means a new permitted action, and the permitted action set is a security boundary.
+One assertion of the catalogue above is weaker than the example it comes from, and the gap is
+stated rather than papered over: *"a required field rejects invalid input"* is checked on **the
+page's own words** — the rejection message the page prints. The permitted actions read an element's
+*text*, which for an input is empty by construction, so there is no honest way to judge the field
+itself without a new permitted action, and the permitted action set is a security boundary. The
+check therefore proves that the page *said* it rejected the input; it does not prove the submitted
+value was rejected. Reading a field's value means a new permitted action with its own redaction
+rule, and it comes back to the PM, because it moves the boundary rather than adding to it.
 
 ### Stage 5 — Reporting
 

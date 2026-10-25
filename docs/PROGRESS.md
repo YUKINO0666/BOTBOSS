@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
 **Last updated:** 2026-10-26
-**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget, M2-T6 evidence capture and M2-T7 failure handling done; **the M2 gate itself — the run orchestrator with the plan-confirm gate in front of it — is built and its own test passes; the verification stage that judges what the run gathered is now built too, and the classification of a failed rule is waiting on the PM's call**)
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **460 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven, the gate itself, and now the verification stage**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested; the **run orchestrator** puts the plan-confirm gate in front of the run, writes the plan down as `plan.json` before the run starts, and walks the predefined `m1-price-check` mission against the real shop with a real browser; and the **verification stage** turns what the run gathered into a verdict — seven kinds of check, the **rule/value** distinction that decides whether a failure is confirmed or suspected, and a run that found nothing carrying **no classification at all** (258 + 30 = 288 new tests, **460 unit** total). Every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested — **D-036 (the evidence store) is APPROVED**, **D-037 (whose failure it is) is APPROVED**, **D-038 (the demo's basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. 🟠 **D-041 (the verification stage) is PROPOSED — the build is done; the classification table is the PM's call.** ✅ **The PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
+**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget, M2-T6 evidence capture and M2-T7 failure handling done; **the M2 gate itself — the run orchestrator with the plan-confirm gate in front of it — is built and its own test passes; the verification stage that judges what the run gathered is built too, and the PM approved its classification table on 2026-10-26**)
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **460 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven, the gate itself, and now the verification stage**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested; the **run orchestrator** puts the plan-confirm gate in front of the run, writes the plan down as `plan.json` before the run starts, and walks the predefined `m1-price-check` mission against the real shop with a real browser; and the **verification stage** turns what the run gathered into a verdict — seven kinds of check, the **rule/value** distinction that decides whether a failure is confirmed or suspected, and a run that found nothing carrying **no classification at all** (258 + 30 = 288 new tests, **460 unit** total). Every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested — **D-036 (the evidence store) is APPROVED**, **D-037 (whose failure it is) is APPROVED**, **D-038 (the demo's basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. 🟠 **D-041 (the verification stage) is APPROVED** — the PM took option **A** on 2026-10-26: a failed **rule** (the target contradicting its own published rule) is a `confirmed_failure`, a failed **value** is a `suspected_defect`, and a check that could not be judged is `inconclusive`. **D-042 (a field's value cannot be read) is APPROVED** — the PM took option **A**: *"a required field rejects invalid input"* is checked on the rejection message the page shows, and the permitted action set does not change. ✅ **The PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
 | M1 — Demo world & missions | 4–7 | ✅ **Complete — signed off by the PM, 2026-10-24** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 182 unit + 37 e2e. |
-| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1 … M2-T7 done, the gate built, and the verification stage built** | Runner completes a predefined mission and records evidence — **met**: the orchestrator runs the predefined `m1-price-check` plan against the real shop with a real Chromium, and the evidence (`plan.json`, `actions.jsonl`, a screenshot) is on a real disk. The runner now also **judges** that evidence — the seeded defect is called a `confirmed_failure` because the shop contradicts its own published rule (฿823.90 shown against ฿873.90 summed), and the same plan against the same shop with the defect switched off finds nothing. **The classification table is PROPOSED — the PM's call (D-041).** The reporting stage is still M5 work |
+| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1 … M2-T7 done, the gate built, and the verification stage built** | Runner completes a predefined mission and records evidence — **met**: the orchestrator runs the predefined `m1-price-check` plan against the real shop with a real Chromium, and the evidence (`plan.json`, `actions.jsonl`, a screenshot) is on a real disk. The runner now also **judges** that evidence — the seeded defect is called a `confirmed_failure` because the shop contradicts its own published rule (฿823.90 shown against ฿873.90 summed), and the same plan against the same shop with the defect switched off finds nothing. **D-041 is approved** (PM, 2026-10-26, option A). The reporting stage is still M5 work |
 | M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
 | M5 — Persistence & reports | 23–26 | ⬜ Not started | A report another developer can follow from scratch |
@@ -75,7 +75,8 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-25 | **M2-T6 — the evidence store** (D-036, **APPROVED** 2026-10-25) | ✅ `src/domain/evidence/{evidence-policy,evidence-names,action-log,console-log}.ts` (pure) + `src/runner/evidence/{digest,evidence-store}.ts` (the disk); the plan runner writes one line of the action log per action, and the console streams as the browser prints it. **What the runner typed is never written down** — a length and a 16-hex digest instead; the target's own words are kept and cut to a limit that says so. **100 MB for the store, 10 MB for a run**; the oldest run's evidence goes first and the running run goes last. A **real Chromium against a real page** with the store on a real disk: the screenshot is a real PNG inside the store, the log has one line per action, the console message is captured, and the typed text is in neither file. **52 unit tests**; six mutations shown **red**, two applied with the edit tool after the classifier refused the shell form. **The evidence is not in the report or the database yet.** |
 | 2026-10-25 | **M2-T7 — failure handling: whose failure it is** (D-037, **APPROVED** 2026-10-25) | ✅ `src/domain/runs/failure.ts` (pure) judges every failure: a **kind**, an **attribution** (whose it is), a classification, a fatal flag and a status. The PM's split — **on whether the target answered** — is now real, not just written down: a target that never answered is an `infra_failure`, and a target that answered and then stalled is a `suspected_defect` and the plan goes on. A **real Chromium against real servers**: the dead port, the silent server, the server that answers with the head and never ends the body, and a browser closed under the runner. Three real defects found by measurement: the chain resolution held a run for **31 524 ms** against a 1 500 ms cap; the chain ate the whole budget and left the navigation a millisecond, so a slow target read as a silent one; a dead browser made `runPlan` throw and leak the context. **27 unit tests**; five mutations shown **red**, all in a throwaway git worktree after the classifier refused the in-place form. **A failure is still not a finding, and the verification stage is not built.** |
 | 2026-10-25 | **The M2 gate — the run orchestrator, the plan-confirm gate, and the plan as evidence** | ✅ `src/runner/orchestrator/run-orchestrator.ts` puts the gate (D-035) **in front of** the run: a plan that was not confirmed is refused **before a browser is opened** and before the target is touched. The plan is written down first, as `plan.json`, so even a refused run leaves a record — and the typed text is in it as a length and a digest, never as itself (D-036). The predefined `m1-price-check` plan walks the real shop with a real Chromium and the evidence lands on a real disk; the summary lines disagree with the shop's own arithmetic (฿823.90 shown against ฿873.90 owed, short by exactly the shipping). **The gate found a real runner bug**: a click whose request the guard refused was written down as `ok` — a success that did nothing. Fixed (D-040) and the fix was shown to go **red**. **D-038 (the basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. **30 new unit tests** (430 total); `npm run verify` green: **430 unit + 37 e2e**. |
-| 2026-10-26 | **The verification stage — what the plan expected, against what the run saw** (D-041, **PROPOSED** — the classification table is the PM's call) | ✅ `src/domain/verification/{checks,verifier,verification-record}.ts` (pure, new): a plan now declares **what it expects** in a required, Zod-`.strict()` list of checks, and the verifier turns what the run saw into a verdict. Seven kinds of check; the **rule/value** distinction (`amounts_match` is the shop's own rule, everything else is something the plan wrote down) decides whether a failure is *confirmed* or *suspected*, and the strength is a property of the **kind**, looked up in code — a plan cannot promote its own guess. A check that could not be judged is `inconclusive`, never `fail`. **A landmine was removed**: `classifyOutcome` returned `confirmed_failure` for a run whose assertions *passed* — a run with no failure reported as a confirmed bug; it now refuses. The checks are in the plan's **digest**, so a confirmation covers them. **30 new unit tests** (460 total); `npm run verify` green: **460 unit + 37 e2e**. **Three mutations shown red in a throwaway worktree**, and the proof that a check is a check: the same plan, browser and shop say `confirmed_failure` with the defect on and **nothing found** with it off. **The reporting stage is still not built.** |
+| 2026-10-26 | **The verification stage — what the plan expected, against what the run saw** (D-041, **APPROVED** by the PM on 2026-10-26 — option **A**) | ✅ `src/domain/verification/{checks,verifier,verification-record}.ts` (pure, new): a plan now declares **what it expects** in a required, Zod-`.strict()` list of checks, and the verifier turns what the run saw into a verdict. Seven kinds of check; the **rule/value** distinction (`amounts_match` is the shop's own rule, everything else is something the plan wrote down) decides whether a failure is *confirmed* or *suspected*, and the strength is a property of the **kind**, looked up in code — a plan cannot promote its own guess. A check that could not be judged is `inconclusive`, never `fail`. **A landmine was removed**: `classifyOutcome` returned `confirmed_failure` for a run whose assertions *passed* — a run with no failure reported as a confirmed bug; it now refuses. The checks are in the plan's **digest**, so a confirmation covers them. **30 new unit tests** (460 total); `npm run verify` green: **460 unit + 37 e2e**. **Three mutations shown red in a throwaway worktree**, and the proof that a check is a check: the same plan, browser and shop say `confirmed_failure` with the defect on and **nothing found** with it off. **The reporting stage is still not built.** |
+| 2026-10-26 | **D-042 — a field's value cannot be read, and that is deliberate** (**APPROVED** by the PM on 2026-10-26 — option **A**) | ✅ The spec's *"a required field rejects invalid input"* is checked on **the rejection message the page shows**, and the permitted action set does **not** change. The permitted actions read an element's *text*, which for an `<input>` is empty by construction; a `read_value` action would let a run read the password it had just typed, so it would be a new permitted action with its own redaction rule — a boundary change, and therefore the PM's call. The check proves the page *said* it rejected the input; it does not prove the value was rejected. **Nothing to build**: the assertion kind (`text_contains`) already exists and is already tested on both sides. |
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
 now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
@@ -2086,16 +2087,18 @@ run, and reverted:
 
 **Known limitations**
 
-- **The classification of a failed rule is the PM's call, and it is open.** The machinery is built
-  for **A** (a failed *rule* is a `confirmed_failure`; a failed *value* is a `suspected_defect`), and
-  the table lives in two constants (`RULE_CONFIDENCE` / `VALUE_CONFIDENCE`), so B or C is a two-line
-  change. D-041 carries the three options with what each one would say about `m1-price-check`.
-- **There is no "the field refused the value" check.** The permitted actions have no read of a
-  field's *value* — `read_text` reads an element's text, which for an `<input>` is empty by
-  construction — so the spec's *"a required field rejects invalid input"* cannot be judged honestly
-  today. It is reachable as a check on the rejection message the page shows; the stronger form needs
-  a new read, and the permitted action set is a security boundary, so that is a separate decision
-  (not yet taken).
+- **The classification of a failed rule is settled: option A.** The PM chose it on 2026-10-26 — a
+  failed **rule** is a `confirmed_failure`, a failed **value** is a `suspected_defect`, and a check
+  that could not be judged is `inconclusive`. The table lives in two constants, so the other two
+  readings are a two-line change if the PM ever wants them; D-041 carries all three options with
+  what each would say about `m1-price-check`.
+- **The spec's "a required field rejects invalid input" is checked on the page's own words.** The
+  permitted actions have no read of a field's *value* — `read_text` reads an element's text, which
+  for an `<input>` is empty by construction — so the check is a `text_contains` over the rejection
+  message the page prints. It proves the page *said* it rejected the input; it does not prove the
+  value was rejected. **D-042**, approved by the PM on 2026-10-26: the permitted action set does
+  not change, and a `read_value` action would come back to the PM because it moves the security
+  boundary rather than adding to it. No shipped plan uses the check yet.
 - **The verification stage runs only for a run that finished its plan.** A run that ran out of
   budget never reached it, and says so — the status machine agrees.
 - **Nothing reports the verdict yet.** A run that found something is still `verifying`; the reporting
@@ -2118,8 +2121,9 @@ run, and reverted:
   refused. Good — but it also means every plan that gains a check needs a new confirmation, and
   the confirmation the runner is handed in the tests has to be regenerated with it.
 
-**Next:** the PM's decision on the classification table (D-041's three options), and then the
-**reporting stage** — turning a verdict into a bug report a developer can follow from scratch.
+**Next:** the **reporting stage** — turning a verdict into a bug report a developer can follow from
+scratch — and the other four missions' plans. (The PM took D-041's option **A** and D-042's option
+**A** on 2026-10-26, so both decisions are settled and neither needs anything further.)
 
 ### M2-T1 and M2-T2 — the action schema and the navigation guard — 2026-10-24
 
@@ -3343,15 +3347,17 @@ running as unverified.
   (D-041), but the arena's UI, the bug report and the spec's Evidence record still do not show it.
   A run that found something is still `verifying` — the report stage takes it from there, and the
   report stage is M5.
-- **The classification of a failed rule is still the PM's call.** The machinery is built for "a
-  failed *rule* is a `confirmed_failure`, a failed *value* is a `suspected_defect`"; the table lives
-  in two constants, so the other two readings are a two-line change. D-041 carries the three options
-  with what each would say about `m1-price-check`.
-- **The spec's "a required field rejects invalid input" check cannot be built honestly today.** The
+- **The classification of a failed rule is settled.** The PM chose option **A** on 2026-10-26: a
+  failed **rule** is a `confirmed_failure`, a failed **value** is a `suspected_defect`. The table
+  lives in two constants, so the other two readings are a two-line change if the PM ever wants
+  them; D-041 carries all three options with what each would say about `m1-price-check`.
+- **The spec's "a required field rejects invalid input" is checked on the page's own words.** The
   permitted actions have no read of a field's *value* — `read_text` reads an element's text, which
-  for an `<input>` is empty by construction. The capability is reachable as a check on the rejection
-  message the page shows; the stronger form needs a new permitted action, which is a
-  security-boundary change and therefore the project's call, not the implementation's.
+  for an `<input>` is empty by construction — so the check is a `text_contains` over the rejection
+  message the page prints. It proves the page *said* it rejected the input; it does not prove the
+  value was rejected. **D-042**, approved by the PM on 2026-10-26: the permitted action set does
+  not change, and a `read_value` action would come back to the PM because it moves the security
+  boundary rather than adding to it. No shipped plan uses the check yet.
 - **The AI can now read a response, but it cannot yet scan one.** D-035 added the three readers a
   scan needs (`read_response`, `read_source`, `read_cookies`), so the facts are available and
   redacted, and the **plan-confirm gate is built** — the runner refuses a plan that was not
@@ -3361,8 +3367,8 @@ running as unverified.
   check catalogue that does exist — seven kinds, of which `amounts_match` is the only *rule* — was
   written for the price mission, not for a scan. The spec's out-of-scope line changed from
   "Automated security penetration testing" to "Automated security testing of a target you are not
-  authorized to test" — a deliberate scope change, recorded in D-035, and **PROPOSED** until the PM
-  signs it off.
+  authorized to test" — a deliberate scope change, recorded in D-035, which the PM approved on
+  2026-10-25.
 - **The evidence exists on disk but nowhere else.** M2-T6 writes the screenshots, the action log and
   the console log into `storage/`, with a 100 MB / 10 MB quota and pruning (D-036). Nothing reads
   them back yet: the Evidence panel in the arena, the report's evidence list and the spec's
@@ -3392,7 +3398,7 @@ put six units of a four-unit product in the cart, buy them, and find the product
 **"In stock: -2"** and the search still offering it — reproduced by hand in a real browser.
 D-019 through D-031 were put to the PM and approved.
 
-**Next: the PM's decision on the classification table, and then the reporting stage.** M1 is signed
+**Next: the reporting stage.** M1 is signed
 off (2026-10-24) and the catalogue is exhausted, so M1 has no more missions to deploy. M2-T1, M2-T2,
 M2-T3, M2-T4, M2-T5, M2-T6 and M2-T7 are done and mutation-proved, **the M2 gate itself is built**
 (the run orchestrator, the plan-confirm gate in front of it, the plan written down as evidence, and a
@@ -3402,21 +3408,16 @@ saw, and the verdict is written down beside the other evidence. D-029 (the navig
 design), D-032 (run isolation), D-033 (the executor, and the path policy moving into the target),
 D-034 (the action budget and the wall clock), D-035 (the AI may scan an authorized target; the plan
 is confirmed before the run), D-036 (the evidence store), D-037 (whose failure it is) and D-038 (the
-demo's basket is in a run's reach) are approved — **the PM approved D-034 through D-037 on
-2026-10-25** ("ลงนามทั้ง 4"). **D-041 is PROPOSED**: the build is done, and what the PM has to
-decide is *how a failed check is classified*. The machinery is built for "a failed **rule** is a
-`confirmed_failure`, a failed **value** is a `suspected_defect`" — the rule/value distinction, with
-the strength chosen in code so a plan cannot promote its own guess. D-041 carries the three options
-and what each one would say about `m1-price-check`:
+demo's basket is in a run's reach) are approved — **the PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4").
+**D-041 is approved too** (2026-10-26): the PM took option **A**, so the classification table is
+settled — a failed **rule** (the target contradicting its own published rule) is a
+`confirmed_failure`, a failed **value** is a `suspected_defect`, and a check that could not be
+judged is `inconclusive`. **D-042 is approved** (2026-10-26): *"a required field rejects invalid
+input"* is checked on the rejection message the page shows, and the permitted action set does not
+change.
 
-| option | the rule | `m1-price-check` says |
-| --- | --- | --- |
-| **A (built, recommended)** | a failed **rule** is a `confirmed_failure`; a failed **value** is a `suspected_defect` | `confirmed_failure` — the shop's total was ฿823.90 and the lines above it add up to ฿873.90, short by exactly the ฿50 shipping |
-| **B** | every failed check is a `suspected_defect`; only a human confirms | `suspected_defect` |
-| **C** | every failed check with an observation is a `confirmed_failure` | `confirmed_failure` — and a plan that states the *wrong* expectation produces a confirmed bug report about a correct shop |
-
-After that, what is left of M2 is the **reporting stage** — turning a verdict into a bug report a
-developer can follow from scratch — and the other missions' plans.
+What is left of M2 is the **reporting stage** — turning a verdict into a bug report a developer can
+follow from scratch — and the other four missions' plans.
 What remains for the PM is:
 
 1. **Start the two servers and reach the arena.** Both are running right now — the store on
@@ -3474,7 +3475,7 @@ is) are done; the rest of the milestone, in order:
 | **M2-T6** ✅ | evidence capture — screenshots, action log, console errors — with a quota and pruning | **done — a real Chromium against a real page, with the store on a real disk: the screenshot is a real PNG inside the store, the log has one line per action, the console message is captured, and the text the runner typed is in neither file; the 100 MB / 10 MB quota prunes the oldest run first and the running run last (D-036)** |
 | **M2-T7** ✅ | failure handling: browser crash, page timeout, unreachable target → `infra_failure` | **done — a real Chromium against real servers: a dead port and a silent server are `infra_failure` and the plan stops; a server that answers and then stalls is a `suspected_defect` and the plan goes on; a browser closed under the runner is `BROWSER_CRASHED` and the run still leaves a result (D-037)** |
 | **the M2 gate** ✅ | the runner as a whole: the mission's plan, **confirmed** (D-035), run against the demo, and its evidence recorded | **done — a real Chromium against the real demo store: the predefined `m1-price-check` plan runs, `plan.json` records the plan and who confirmed it, `actions.jsonl` has one line per action, a screenshot is on the disk, and the summary lines disagree with the shop's own rules (฿823.90 shown against ฿873.90 owed). An unconfirmed plan is `blocked` before a browser is opened, and the shop is never asked anything. The gate's own test found a real runner bug — a click the guard refused was written down as `ok` — now fixed (D-038, D-040)** |
-| **the verification stage** 🟡 | the part that judges what the run gathered: the plan declares what it expects, the runner compares that against what it saw, and the result is a verdict and a classification | **built — D-041, PROPOSED: the classification table is the PM's call. Seven kinds of check; a failed *rule* (the shop contradicting its own published rule) is a `confirmed_failure`, a failed *value* is a `suspected_defect`, and a check that could not be judged is `inconclusive`. The same plan, browser and shop say `confirmed_failure` with the seeded defect on and **nothing found** with it off. Three mutations shown red in a throwaway worktree. **460 unit + 37 e2e green.** The **reporting** stage is still not built** |
+| **the verification stage** ✅ | the part that judges what the run gathered: the plan declares what it expects, the runner compares that against what it saw, and the result is a verdict and a classification | **built and approved — D-041 (PM, 2026-10-26, option A). Seven kinds of check; a failed *rule* (the shop contradicting its own published rule) is a `confirmed_failure`, a failed *value* is a `suspected_defect`, and a check that could not be judged is `inconclusive`. The same plan, browser and shop say `confirmed_failure` with the seeded defect on and **nothing found** with it off. Three mutations shown red in a throwaway worktree. **460 unit + 37 e2e green.** D-042: a field's value cannot be read, so the rejection message is checked instead. The **reporting** stage is still not built** |
 
 **The redirect re-validation that D-029 left open has landed** (M2-T4): the runner calls
 `validateTargetUrl` on every hop, not only on the URL the plan asked for. A `navigate` is *prevented*

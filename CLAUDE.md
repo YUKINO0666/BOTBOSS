@@ -91,8 +91,9 @@ predefined mission is `m1-price-check` (`src/domain/plans/mission-plans.ts`). Th
 (`docs/IMPLEMENTATION_PLAN.md` §5) lists no task after M2-T7, so this is the gate, not an invented
 task number.
 
-**The verification stage judges what the run gathered** (D-041, **PROPOSED** — the build is done;
-the classification table is the PM's call). A plan now declares **what it expects**, in a required
+**The verification stage judges what the run gathered** (D-041, **approved** by the PM on
+2026-10-26 — the PM took option **A**: a failed *rule* is a `confirmed_failure`, a failed *value*
+is a `suspected_defect`). A plan now declares **what it expects**, in a required
 list of checks (`src/domain/verification/checks.ts`: seven kinds, each Zod `.strict()` like an
 action), and the verifier (`src/domain/verification/verifier.ts`, pure) turns what the run saw into
 a verdict and a classification. The distinction that carries the whole policy is **rule vs. value**:
@@ -108,11 +109,17 @@ evidence as `verification.json`. **`classifyOutcome` had a landmine**: a run who
 and it now refuses (`NoFailureToClassifyError`); a run that found nothing carries **no
 classification at all**, because the vocabulary of spec §6 stage 5 is a vocabulary of *failures*.
 The proof that a check is a check: the same plan, browser and shop say `confirmed_failure` with the
-seeded defect on and **nothing found** with it off. **Not buildable today:** the spec's *"a
-required field rejects invalid input"* needs a read of a field's **value**, and the permitted
-actions read an element's *text*, which for an `<input>` is empty by construction — adding such a
-read is a security-boundary change and therefore the PM's call. **Still missing:** the reporting
+seeded defect on and **nothing found** with it off. **Still missing:** the reporting
 stage (M5) — a run that found something is still `verifying`.
+
+**A field's value cannot be read, and that is deliberate** (D-042, **approved** by the PM on
+2026-10-26 — option **A**). The spec's *"a required field rejects invalid input"* is checked on
+**the page's own words** — the rejection message it prints — and the permitted action set does not
+change. The permitted actions read an element's *text*, which for an `<input>` is empty by
+construction; reading the *value* would let a run read the password it had just typed, so it would
+be a new permitted action with its own redaction rule, and it comes back to the PM because it moves
+the security boundary rather than adding to it. The check proves the page *said* it rejected the
+input; it does not prove the value was rejected.
 
 **The demo's basket is in a run's reach, and the reset hook is not** (D-038, **approved** by the PM
 on 2026-10-25 — the PM chose the whole basket over `/cart/add` alone). `/cart/add`, `/cart/update`,

@@ -1909,7 +1909,7 @@ Why it was invisible: the guard aborts the request, and **an aborted request pro
 
 ## D-041 — The verification stage: what the plan expected, against what the run saw
 
-**Status:** PROPOSED (the build is done; **the classification table is the PM's call** — §"The one decision" below) · **Date:** 2026-10-26
+**Status:** **APPROVED** (PM, 2026-10-26 — the classification table is the PM's, and the PM took option **A**) · **Date:** 2026-10-26
 
 **Context.** M2's gate was *"the runner completes a predefined mission against the demo and records evidence"*, and the runner does that. But a run that only walks a shop has not yet said anything about it: the evidence was gathered and nothing judged it. The spec's stage 4 exists for exactly this gap — *"use deterministic assertions where possible"*, with five examples (expected URL matches actual URL, a required element is visible, a success message is present, a required field rejects invalid input, an expected record appears in the demo's state), and the rule that *"an LLM may assist with semantic evaluation but must not be the only basis for critical claims"*.
 
@@ -1931,17 +1931,23 @@ The measurement that shaped this decision: the seeded defect (`cart-total-omits-
 9. **The verdict is evidence.** The store gains `verification.json`, written once after the run, and the orchestrator's result carries the report. A store that refused it says so; evidence that does not exist is never reported as evidence (rule 7).
 10. **The verification stage runs only for a run that finished its plan.** The status machine agrees: a run that ran out of budget never reached verification, so there is nothing to judge. A run whose checks could not be judged at all ends `inconclusive`; a run that found something or found nothing stays `verifying`, which is where the (unbuilt) reporting stage takes it from.
 
-**The one decision — the classification of a failed rule.**
+**The one decision — the classification of a failed rule — and the PM's answer.**
 
-The machinery above is built. The table below is the PM's, and the difference is what the arena *claims* about a bug it found. It was measured on the real run, against the real seeded defect:
+The machinery above is built. The table below was the PM's, and the difference is what the arena *claims* about a bug it found. It was measured on the real run, against the real seeded defect:
 
 | option | the rule | what the run against `m1-price-check` says | what it costs |
 | --- | --- | --- | --- |
-| **A (recommended)** | a failed **rule** is a `confirmed_failure`; a failed **value** is a `suspected_defect` | `confirmed_failure` — *"the page's total was ฿823.90 but the lines above it add up to ฿873.90 (฿770.00 − ฿0.00 + ฿50.00 + ฿53.90) — ฿50.00 apart, and the difference is the amount of the line the plan reads at index 7"* | the classification rests on the rule being the **shop's own**, which the registry states in words; if a mission's rule were the *tester's* opinion instead, it would be over-claimed |
+| **A (chosen)** | a failed **rule** is a `confirmed_failure`; a failed **value** is a `suspected_defect` | `confirmed_failure` — *"the page's total was ฿823.90 but the lines above it add up to ฿873.90 (฿770.00 − ฿0.00 + ฿50.00 + ฿53.90) — ฿50.00 apart, and the difference is the amount of the line the plan reads at index 7"* | the classification rests on the rule being the **shop's own**, which the registry states in words; if a mission's rule were the *tester's* opinion instead, it would be over-claimed |
 | **B** | every failed check is a `suspected_defect`; only a human confirms | `suspected_defect` | nothing is ever confirmed automatically; the arena's own finding needs a person before it is a finding, which is the spec's most conservative reading |
 | **C** | every failed check with an observation is a `confirmed_failure` | `confirmed_failure` | a plan that states the *wrong* expectation produces a **confirmed bug report about a correct shop** — the worst failure mode in the product |
 
-The implementation is built for **A**, with the table in one place (`RULE_CONFIDENCE` / `VALUE_CONFIDENCE` in `src/domain/verification/verifier.ts`), so B or C is a two-line change.
+**The PM chose A** (2026-10-26). The implementation was already built for it, and the table lives in
+one place (`RULE_CONFIDENCE` / `VALUE_CONFIDENCE` in `src/domain/verification/verifier.ts`), so B or
+C would still have been a two-line change. The condition that makes A defensible is written down
+here with the decision, because it is the thing that could be broken later: **a rule is only a rule
+while it is the target's own.** The strength is looked up by *kind* in code, so a plan cannot
+promote its own guess — and if a future mission's "rule" is really the tester's opinion, that
+mission's checks must be written as values instead, or the arena will over-claim.
 
 **Alternatives rejected.**
 
@@ -1966,10 +1972,68 @@ The proof that the check is a check and not a constant is in the suite itself: `
 
 - **It does not report.** The reporting stage is still unbuilt, and a run that found something is still `verifying`.
 - **It does not judge a run that did not finish.** A run out of budget has no verdict, and says so.
-- **It does not have a "the field refused the value" check.** The permitted actions have no read of a field's *value* — `read_text` reads an element's text, which for an `<input>` is empty by construction — so the check could not be judged honestly. The spec's capability is still reachable today as a check on the rejection message the page shows; the stronger form needs a new read, and the permitted action set is a security boundary, so that is a separate decision (D-042, not yet taken).
+- **It does not have a "the field refused the value" check.** The permitted actions have no read of a field's *value* — `read_text` reads an element's text, which for an `<input>` is empty by construction — so the check could not be judged honestly. The PM decided how to express the capability (**D-042**): as a check on the rejection message the page shows. The stronger form needs a new read, and the permitted action set is a security boundary, so that is a separate decision and it was not taken.
 - **It does not put the expectation's words in the report.** The target's words are quoted; the plan's expected text is not (see point 8).
 
 **A fix that was overdue.** `classifyOutcome` had a branch no test covered: **a run whose assertions passed was returned as `confirmed_failure`.** That is a run with no failure being reported as a confirmed bug — the exact thing rule 3 forbids. The vocabulary of §6 stage 5 is a vocabulary of *failures*; a clean run has none of them. The function now refuses (`NoFailureToClassifyError`) instead of guessing, and a run that found nothing says so with its own shape — the report's `outcome: 'no_finding'`, and **no classification at all**.
 
 **Related:** D-039 (the plan record), D-036 (what is never written down), D-035 (the plan-confirm gate), D-037 (whose failure it is), D-034 (the budget), spec §6 Stages 4–5, §5.F, §9 rules 3, 6 and 7.
+
+## D-042 — "A required field rejects invalid input" is checked on the page's own words
+
+**Status:** **APPROVED** (PM, 2026-10-26 — the PM took option **A**) · **Date:** 2026-10-26
+
+**Context.** The spec's Stage 4 lists five examples of a deterministic assertion, and one of them is
+*"a required field rejects invalid input."* It cannot be built with the permitted action set as it
+stands, and the reason is mechanical rather than a matter of taste: **the permitted actions have no
+read of a field's *value*.** `read_text` reads an element's *text*, and for an `<input>` that text
+is empty by construction — the value lives in the element's `value` property, which no permitted
+action reaches. A check that claimed to have judged the field would be a check that judged nothing.
+
+Adding a read of a field's value is not a small thing, because the permitted action set **is** the
+security boundary: a `read_value` action would let a run read the contents of a field it has just
+typed into, which for a login form is the password. It would need its own redaction rule, its own
+entry in the plan digest and the evidence policy, and a test that proves the value never reaches the
+evidence.
+
+**Decision.**
+
+1. **The capability is expressed as an assertion on the rejection message the page shows** — a
+   `text_contains` check over the error the page prints. The permitted action set does **not**
+   change: no `read_value`, and no new path for a run to read a field's contents.
+2. **What the check proves is stated plainly, in the spec and in the catalogue's own comment:** it
+   proves that the page *said* it rejected the input. It does not prove that the submitted value
+   was rejected — a page that prints an error and accepts the value anyway would pass this check.
+   A check that says less than it proves is better than one that says more.
+3. **The stronger form stays available and stays unbuilt.** If a mission ever needs it, the change
+   is a new permitted action with its own redaction rule — and it comes back to the PM, because it
+   moves the boundary rather than adding to it.
+
+**Alternatives rejected.**
+
+- *Add `read_value` to the permitted set.* It would let a check judge the field itself, and it
+  would also let a run read a password it had just typed. The permitted set exists so that the
+  runner cannot execute code and cannot exfiltrate what it types; widening it for one check is
+  the wrong trade for that one check.
+- *Leave the capability out entirely and call it unimplemented.* The spec's Stage 4 would then
+  name an assertion the product cannot make. The message check is a real, if weaker, assertion,
+  and saying so is honest.
+- *Judge the field by looking at the DOM.* The runner may not execute JavaScript in the page
+  (rule 4), so there is no route to a `value` property that does not go through a new permitted
+  action.
+
+**Proof it can fail.** The `text_contains` kind is already tested **twice** in
+`tests/unit/verifier.test.ts` — once where the message is there and the check passes, and once
+where it is not and the check fails — so the assertion this decision relies on is known to be
+able to fail. No shipped plan uses it yet: `m1-price-check` is the only mission with a predefined
+plan, and it is a price check. The first mission that needs a rejection message gets the check
+written then, with the same two-sided test.
+
+**What it does not do.**
+
+- **It does not prove the value was rejected.** It proves the page said so.
+- **It does not add a permitted action.** The security boundary is exactly where it was.
+
+**Related:** D-041 (the verification stage and its catalogue), D-035 (the permitted action set and
+the plan-confirm gate), D-036 (what is never written down), spec §6 Stage 4, §9 rules 4 and 6.
 
