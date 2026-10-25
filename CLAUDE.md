@@ -11,7 +11,7 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 ## Current state (2026-10-26)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 460 unit tests, 37 e2e tests.
+result classification), a UI shell across five routes, 500 unit tests, 37 e2e tests.
 `npm run verify` passes.
 
 **M1 is signed off** (PM, 2026-10-24). `/missions` renders the real catalogue and
@@ -111,6 +111,26 @@ classification at all**, because the vocabulary of spec §6 stage 5 is a vocabul
 The proof that a check is a check: the same plan, browser and shop say `confirmed_failure` with the
 seeded defect on and **nothing found** with it off. **Still missing:** the reporting
 stage (M5) — a run that found something is still `verifying`.
+
+**M3 has started — two tasks of seven: the no-key planner, and the validated plan.** The
+**planner seam** (`src/domain/plans/planner.ts`, pure) has a scripted planner that produces a
+**full mission plan with no API key** and labels it `scripted` (M3-T2), and a model planner that
+**refuses** until M3-T1 exists rather than falling back to the scripted plan and calling itself
+`llm` — rule 8 means a label that can lie is worse than no label. The **plan validator**
+(`src/domain/plans/plan-schema.ts`, pure) validates a **whole** plan before it is shown and again
+before it runs (M3-T3): an action nobody wrote, an assertion of a kind nobody wrote, an assertion
+about a step that does not exist, and an assertion about a step that could **never** answer it are
+all **refused before a browser is opened**. Only **omissions** are repaired, and only **upwards** —
+a step with no risk class gets the least its action can carry, so a click can never be quietly
+downgraded to a read; a plan that *claims* a click is `read` is a claim, and the **gate** refuses
+claims like that. The orchestrator refuses a plan that is **not whole** (a repair after the
+approval is a different plan from the approved one) and a refused run still leaves a record, in the
+shape that fits: `"refused": true` plus the reason. **D-043 is PROPOSED** — the PM's answer is
+asked for on where the repair happens and on what happens to an assertion that could never be
+judged. **Still missing:** the model planner (M3-T1), the explorer's suggestions (M3-T4), the
+security check catalogue, the secret-leak scan (M3-T7), the other four missions' plans, and **any
+way for the arena to start a run at all** — the planner and the orchestrator are reachable from
+code, but no route under `src/app/` starts one.
 
 **A field's value cannot be read, and that is deliberate** (D-042, **approved** by the PM on
 2026-10-26 — option **A**). The spec's *"a required field rejects invalid input"* is checked on

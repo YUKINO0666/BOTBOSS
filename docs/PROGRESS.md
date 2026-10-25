@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
 **Last updated:** 2026-10-26
-**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget, M2-T6 evidence capture and M2-T7 failure handling done; **the M2 gate itself — the run orchestrator with the plan-confirm gate in front of it — is built and its own test passes; the verification stage that judges what the run gathered is built too, and the PM approved its classification table on 2026-10-26**)
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **460 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven, the gate itself, and now the verification stage**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested; the **run orchestrator** puts the plan-confirm gate in front of the run, writes the plan down as `plan.json` before the run starts, and walks the predefined `m1-price-check` mission against the real shop with a real browser; and the **verification stage** turns what the run gathered into a verdict — seven kinds of check, the **rule/value** distinction that decides whether a failure is confirmed or suspected, and a run that found nothing carrying **no classification at all** (258 + 30 = 288 new tests, **460 unit** total). Every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested — **D-036 (the evidence store) is APPROVED**, **D-037 (whose failure it is) is APPROVED**, **D-038 (the demo's basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. 🟠 **D-041 (the verification stage) is APPROVED** — the PM took option **A** on 2026-10-26: a failed **rule** (the target contradicting its own published rule) is a `confirmed_failure`, a failed **value** is a `suspected_defect`, and a check that could not be judged is `inconclusive`. **D-042 (a field's value cannot be read) is APPROVED** — the PM took option **A**: *"a required field rejects invalid input"* is checked on the rejection message the page shows, and the permitted action set does not change. ✅ **The PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
+**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget, M2-T6 evidence capture and M2-T7 failure handling done; **the M2 gate itself — the run orchestrator with the plan-confirm gate in front of it — is built and its own test passes; the verification stage that judges what the run gathered is built too, and the PM approved its classification table on 2026-10-26**). **M3 has started — M3-T2 (the no-key planner seam) and M3-T3 (the validated plan) are built**; the model planner (M3-T1), the explorer's suggestions (M3-T4), the field-rejection check (M3-T5's fifth example) and the secret-leak scan (M3-T7) are not
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **500 unit + 37 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven, the gate itself, and now the verification stage**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested; the **run orchestrator** puts the plan-confirm gate in front of the run, writes the plan down as `plan.json` before the run starts, and walks the predefined `m1-price-check` mission against the real shop with a real browser; and the **verification stage** turns what the run gathered into a verdict — seven kinds of check, the **rule/value** distinction that decides whether a failure is confirmed or suspected, and a run that found nothing carrying **no classification at all** (258 + 30 = 288 new tests, **460 unit** total at that point; **+40 more for the validated plan, 500 unit** total now). Every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested — **D-036 (the evidence store) is APPROVED**, **D-037 (whose failure it is) is APPROVED**, **D-038 (the demo's basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. 🟠 **M3 has started — the planner seam and the validated plan are built**: the scripted planner produces a full mission plan with **no API key** and says `scripted` (M3-T2), and a whole plan is now **validated** before it is shown and again before it runs (M3-T3) — an action nobody wrote, an assertion of a kind nobody wrote, an assertion about a step that does not exist, and an assertion about a step that could never answer it are all **refused before a browser is opened**; only omissions are repaired, and only upwards. 🟠 **D-043 is PROPOSED** (awaiting the PM): where the repair happens, and what happens to an assertion that could never be judged. 🟠 **D-041 (the verification stage) is APPROVED** — the PM took option **A** on 2026-10-26: a failed **rule** (the target contradicting its own published rule) is a `confirmed_failure`, a failed **value** is a `suspected_defect`, and a check that could not be judged is `inconclusive`. **D-042 (a field's value cannot be read) is APPROVED** — the PM took option **A**: *"a required field rejects invalid input"* is checked on the rejection message the page shows, and the permitted action set does not change. ✅ **The PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -13,7 +13,7 @@
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
 | M1 — Demo world & missions | 4–7 | ✅ **Complete — signed off by the PM, 2026-10-24** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 182 unit + 37 e2e. |
 | M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1 … M2-T7 done, the gate built, and the verification stage built** | Runner completes a predefined mission and records evidence — **met**: the orchestrator runs the predefined `m1-price-check` plan against the real shop with a real Chromium, and the evidence (`plan.json`, `actions.jsonl`, a screenshot) is on a real disk. The runner now also **judges** that evidence — the seeded defect is called a `confirmed_failure` because the shop contradicts its own published rule (฿823.90 shown against ฿873.90 summed), and the same plan against the same shop with the defect switched off finds nothing. **D-041 is approved** (PM, 2026-10-26, option A). The reporting stage is still M5 work |
-| M3 — AI testing workflow | 13–17 | ⬜ Not started | AI-assisted runs never bypass the action policy |
+| M3 — AI testing workflow | 13–17 | 🟡 **In progress — M3-T2 and M3-T3 done** | AI-assisted runs never bypass the action policy — **not met yet**: the model planner (M3-T1) is not built, so no plan can come from a model. What *is* built is the seam the model planner will use and the validation every plan has to pass: the scripted planner produces a full mission plan with no API key, and a plan that is not a plan is refused before a browser is opened. **D-043 is PROPOSED** |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
 | M5 — Persistence & reports | 23–26 | ⬜ Not started | A report another developer can follow from scratch |
 | M6 — Stabilization | 27–30 | ⬜ Not started | Full suite green, clean-env setup verified |
@@ -76,6 +76,7 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-25 | **M2-T7 — failure handling: whose failure it is** (D-037, **APPROVED** 2026-10-25) | ✅ `src/domain/runs/failure.ts` (pure) judges every failure: a **kind**, an **attribution** (whose it is), a classification, a fatal flag and a status. The PM's split — **on whether the target answered** — is now real, not just written down: a target that never answered is an `infra_failure`, and a target that answered and then stalled is a `suspected_defect` and the plan goes on. A **real Chromium against real servers**: the dead port, the silent server, the server that answers with the head and never ends the body, and a browser closed under the runner. Three real defects found by measurement: the chain resolution held a run for **31 524 ms** against a 1 500 ms cap; the chain ate the whole budget and left the navigation a millisecond, so a slow target read as a silent one; a dead browser made `runPlan` throw and leak the context. **27 unit tests**; five mutations shown **red**, all in a throwaway git worktree after the classifier refused the in-place form. **A failure is still not a finding, and the verification stage is not built.** |
 | 2026-10-25 | **The M2 gate — the run orchestrator, the plan-confirm gate, and the plan as evidence** | ✅ `src/runner/orchestrator/run-orchestrator.ts` puts the gate (D-035) **in front of** the run: a plan that was not confirmed is refused **before a browser is opened** and before the target is touched. The plan is written down first, as `plan.json`, so even a refused run leaves a record — and the typed text is in it as a length and a digest, never as itself (D-036). The predefined `m1-price-check` plan walks the real shop with a real Chromium and the evidence lands on a real disk; the summary lines disagree with the shop's own arithmetic (฿823.90 shown against ฿873.90 owed, short by exactly the shipping). **The gate found a real runner bug**: a click whose request the guard refused was written down as `ok` — a success that did nothing. Fixed (D-040) and the fix was shown to go **red**. **D-038 (the basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. **30 new unit tests** (430 total); `npm run verify` green: **430 unit + 37 e2e**. |
 | 2026-10-26 | **The verification stage — what the plan expected, against what the run saw** (D-041, **APPROVED** by the PM on 2026-10-26 — option **A**) | ✅ `src/domain/verification/{checks,verifier,verification-record}.ts` (pure, new): a plan now declares **what it expects** in a required, Zod-`.strict()` list of checks, and the verifier turns what the run saw into a verdict. Seven kinds of check; the **rule/value** distinction (`amounts_match` is the shop's own rule, everything else is something the plan wrote down) decides whether a failure is *confirmed* or *suspected*, and the strength is a property of the **kind**, looked up in code — a plan cannot promote its own guess. A check that could not be judged is `inconclusive`, never `fail`. **A landmine was removed**: `classifyOutcome` returned `confirmed_failure` for a run whose assertions *passed* — a run with no failure reported as a confirmed bug; it now refuses. The checks are in the plan's **digest**, so a confirmation covers them. **30 new unit tests** (460 total); `npm run verify` green: **460 unit + 37 e2e**. **Three mutations shown red in a throwaway worktree**, and the proof that a check is a check: the same plan, browser and shop say `confirmed_failure` with the defect on and **nothing found** with it off. **The reporting stage is still not built.** |
+| 2026-10-26 | **M3-T2 and M3-T3 — the planner seam, and the validated plan** (D-043, **PROPOSED** — the PM's answer is asked for) | ✅ `src/domain/plans/plan-schema.ts` and `src/domain/plans/planner.ts` (pure, new). A plan is now **validated as a whole** before it is shown and again before it runs: an action nobody wrote, an assertion of a kind nobody wrote, an assertion about a step that does not exist, and an assertion about a step that could **never** answer it are refused **before a browser is opened**. Only omissions are repaired, and only upwards — a step with no risk class gets the least its action can carry, so a click can never be quietly downgraded to a read. The **hole this closed was real**: the verifier's `switch` on an assertion's kind has no `default`, so an assertion nobody wrote reached it and the verification stage *threw* — after the run, against a target that was touched for nothing. The **scripted planner** produces a full mission plan with **no API key** and says `scripted`; the **model planner refuses** until M3-T1 rather than falling back and calling itself `llm` (rule 8). The orchestrator refuses a plan that is **not whole** — a repair after the approval is a different plan from the approved one — and a refused run still leaves a record, in the shape that fits (D-036). **40 new unit tests** (500 total); `npm run verify` green: **500 unit + 37 e2e**. **Five mutations shown red in a throwaway worktree.** The model planner, the explorer's suggestions, the secret-leak scan and any way for the player to start a run are still not built. |
 | 2026-10-26 | **D-042 — a field's value cannot be read, and that is deliberate** (**APPROVED** by the PM on 2026-10-26 — option **A**) | ✅ The spec's *"a required field rejects invalid input"* is checked on **the rejection message the page shows**, and the permitted action set does **not** change. The permitted actions read an element's *text*, which for an `<input>` is empty by construction; a `read_value` action would let a run read the password it had just typed, so it would be a new permitted action with its own redaction rule — a boundary change, and therefore the PM's call. The check proves the page *said* it rejected the input; it does not prove the value was rejected. **Nothing to build**: the assertion kind (`text_contains`) already exists and is already tested on both sides. |
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
@@ -2125,6 +2126,162 @@ run, and reverted:
 scratch — and the other four missions' plans. (The PM took D-041's option **A** and D-042's option
 **A** on 2026-10-26, so both decisions are settled and neither needs anything further.)
 
+### M3-T2 and M3-T3 — the planner seam, and the plan that is validated — 2026-10-26
+
+**Implemented.** Two tasks from the implementation plan, and the hole they close was not
+hypothetical.
+
+**The hole.** Until today a plan was a TypeScript literal, so the compiler checked it. The moment a
+plan can come from a model (M3-T1), a file, or a caller that built one by hand, that is no longer
+enough — and **the verifier's `switch` on an assertion's kind has no `default`**. An assertion of a
+kind nobody wrote reaches it, `judge()` returns `undefined`, and the verification stage
+**throws**. That is after the run, against a target that was touched for nothing, and the run's
+own outcome is lost.
+
+**M3-T3 — the validated plan** (`src/domain/plans/plan-schema.ts`, new, pure). One validator for
+the whole plan — the target, the steps with their risk and their reason, and the assertions. It
+answers one question: *is this a plan the runner can run?*
+
+*Refused* — the plan is refused, nothing runs:
+
+- a step that is not one of the permitted actions, or an action carrying a field it does not have
+  (the `.strict()` rule from M2-T1, applied to the plan as a whole);
+- an assertion of a kind nobody wrote, or one carrying a field it does not have;
+- an assertion about a step the plan does not have;
+- an assertion about a step that could **never** answer it — a text assertion about a step that
+  navigates, a URL assertion about a step that reads. The verifier would call those
+  `inconclusive`, which is honest and useless: no amount of running again would change the answer,
+  so the plan is refused while it can still be fixed.
+
+*Repaired* — the plan is made whole, and **what was filled in is said**:
+
+- a step with **no risk class** gets the least its action can carry (`riskFloor`). A click may
+  change the target's state whatever a plan says, so an omitted risk is only ever filled in
+  **upwards**. A plan that *claims* a click is `read` is not an omission — it is a claim, and the
+  **gate** refuses claims like that (D-035); the validator does not quietly "fix" it into a write,
+  because that would hide the claim from the person who has to approve it.
+
+**M3-T2 — the planner seam** (`src/domain/plans/planner.ts`, new, pure). The scripted planner
+produces a **full mission plan with no API key** — steps with their risk and their reason, and the
+assertions the plan expects — and every plan it hands over has been through the validator. The
+model planner **refuses** until M3-T1 exists, rather than falling back to the scripted plan and
+calling itself `llm`: rule 8 says every run says where its plan came from, and a label that can
+lie is worse than no label.
+
+**The orchestrator** (`src/runner/orchestrator/run-orchestrator.ts`) now validates **before** the
+gate and **before a browser is opened**, and refuses a plan that is **not whole** — a repair made
+after the approval is a different plan from the one that was approved, so the repair belongs to the
+planner, which repairs before the human is shown the plan. A refused run still leaves a record
+(D-036), in the shape that fits: a plan that was refused because it was *not a plan* has no steps
+to write down, so `plan.json` says `"refused": true`, the reason, and where the plan came from.
+
+**Files changed**
+
+- `src/domain/plans/plan-schema.ts` — **new**. The validator: `parseTestPlan(input)` →
+  `{ ok: true; plan; repaired }` or `{ ok: false; code: 'INVALID_PLAN'; reason }`.
+- `src/domain/plans/planner.ts` — **new**. `scriptedPlanner()`, `modelPlanner()`,
+  `defaultPlanner()`, and the `Planner` seam the model planner will slot into.
+- `src/runner/orchestrator/run-orchestrator.ts` — the validation comes first; a refused plan is
+  `blocked` with the reason in `stop.detail`, the gate is never asked, and the refusal leaves a
+  record.
+- `src/domain/evidence/plan-record.ts` — `buildRefusedPlanRecord()` and
+  `formatRefusedPlanRecord()`: the refused run's record.
+- `src/runner/evidence/evidence-store.ts` — `EVIDENCE_KINDS` now lists `verification`, which the
+  store has been writing since the verification stage was built.
+- `tests/unit/plan-schema.test.ts` — **new**, 28 tests.
+- `tests/unit/planner.test.ts` — **new**, 8 tests.
+- `tests/unit/orchestrator.test.ts` — four new tests for the refusal.
+- `docs/PRODUCT_SPEC.md` — §6 Stage 1 gains *"The plan is validated, not taken on trust"*; Stage 4
+  gains the one case where "could not be judged" is decided before the run; §10.C gains an
+  acceptance criterion.
+- `docs/DECISIONS.md` — **D-043**, PROPOSED, with the two open questions.
+
+**Commands run and the actual results**
+
+```
+$ npm run check
+
+> bot-boss-arena@0.1.0 lint
+> eslint .
+
+> bot-boss-arena@0.1.0 typecheck
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+
+> bot-boss-arena@0.1.0 test:unit
+> vitest run
+
+ RUN  v5.0.5 /home/dsi67040/dsi122lab/BOT BOSS ARENA
+
+ Test Files  38 passed (38)
+      Tests  500 passed (500)
+   Duration  15.49s (tests 77%, import 19%, transform 3%, worker 1%)
+```
+
+```
+$ npm run verify
+… ✓ Compiled successfully in 121ms
+  Test Files  38 passed (38)
+      Tests  500 passed (500)
+  37 passed (11.2s)
+```
+
+**Proof it can fail (D-023 rule 9).** Five mutations, each applied in a **throwaway git worktree**
+(`.claude/worktrees/m3-mutation-proof`, branched from the commit under test, `node_modules`
+symlinked in), run, and reverted. The baseline in that worktree was **46 passed** across the three
+files.
+
+| # | the mutation | what went red |
+| --- | --- | --- |
+| A | the validator accepts everything (`parseTestPlan` returns `ok` immediately) | **29 failed, 17 passed** — 25 of the 28 validator tests and 4 of the 10 orchestrator tests, including *"refuses all of them, and accepts none"* and *"refuses a plan with an action nobody wrote"*. **A finding worth keeping:** without the validator the orchestrator does not merely run a bad plan — `summariseAction` **throws** on an action nobody wrote, so the run dies instead of being refused. |
+| B | the answerability check removed (`checkAnswerability` returns `ok` immediately) | **6 failed, 40 passed** — the four *"a check that cannot be judged"* tests, *"refuses a check about a step that does not exist"*, and *"refuses all of them, and accepts none"* |
+| C | the repair lowered the risk (`risk = 'read'` instead of `riskFloor(action)`) | **1 failed, 45 passed** — *"gives a step with no risk class the least its action can carry"*. The repair may only ever fill a risk **upwards**, and the test says so |
+| D | the orchestrator's *"not whole"* refusal removed | **1 failed, 45 passed** — *"refuses a plan that is not whole, because a repair is a change"* |
+| E | the refusal record drops its reason | **1 failed, 45 passed** — *"leaves a record saying the plan was refused"* |
+
+After every mutation was reverted, the worktree was **46 passed** again, and the worktree was
+removed.
+
+**The tests that matter.** `tests/unit/plan-schema.test.ts` — the validator's own refusal table,
+including the five malformed outputs M3-T3 names (*"5 malformed model outputs → all rejected, 0
+executed"*), and the repair's one rule. `tests/unit/planner.test.ts` — the no-key path, and the
+model planner's refusal. `tests/unit/orchestrator.test.ts` — a malformed plan is `blocked`, the
+gate is never asked, and the record says why.
+
+**Known limitations**
+
+- **The arena still has no way to start a run.** The planner and the orchestrator are reachable
+  from code; no route under `src/app/` starts a run, and the arena's mission page shows the shop
+  in an iframe and nothing else. The player's commands are M4's work, and the reporting stage is
+  M5's.
+- **The model planner is not built.** M3-T1 (the LLM adapter) has not been written, so
+  `plannerMode === 'llm'` cannot happen yet — by design, and stated in the code.
+- **Only one mission has a plan.** `m1-price-check` is the only mission the project ships a plan
+  for; the other four have no plan and the planner says so (`NO_PLAN`).
+- **A plan's key order matters to its digest.** `planDigest` digests `JSON.stringify(action)`, and
+  Zod re-serialises an action in the schema's key order. A plan written with a different key order
+  would be re-serialised differently, and the confirmation — computed over the original — would no
+  longer match, so the gate would refuse it with `PLAN_CHANGED`. That is a safe failure, not a
+  silent one, and every plan the project ships writes its actions in the schema's order. It is
+  worth knowing about before a model starts writing plans.
+
+**Risks**
+
+- **The refusal is the loudest kind.** A plan that is not a plan is refused **before** the gate,
+  so the reason the person sees is the validator's, not the gate's. That is the right order — the
+  gate judges meanings and a malformed plan has none — but it means the gate's careful wording
+  (*"the plan was never confirmed"*) is not what a malformed plan produces.
+- **The answerability rule is a judgement about the future.** It refuses an assertion aimed at the
+  wrong kind of step, on the grounds that it could only ever be `inconclusive`. If a future check
+  kind can be answered by something other than a `read_text` or a `navigate`, the rule has to grow
+  with it — and a check that is wrongly refused is a plan that cannot be approved.
+- **D-043 is still open.** Two questions are put to the PM in the report that follows: where the
+  repair happens, and what happens to an assertion that could never be judged. Both are built as
+  option **A** and both are one edit away from the other answer.
+
+**Next:** the PM's answers to **D-043**, and then the choice of what to build next — the **other
+four missions' plans**, a **route that lets the arena start a run** (the M3 gate itself: *AI-assisted
+runs execute against the demo*), or the **reporting stage**.
+
 ### M2-T1 and M2-T2 — the action schema and the navigation guard — 2026-10-24
 
 **Implemented.** The two halves of the runner that everything else in M2 stands on: the set of things
@@ -3340,8 +3497,21 @@ running as unverified.
   budget, the wall clock and the hard stop), M2-T6 (the evidence store) and M2-T7 (the failure
   handling) are done — 231 new unit tests, every guard mutation-proved — and so are the **M2 gate**
   (the orchestrator, the plan-confirm gate, the plan as evidence) and the **verification stage**.
-  What does not exist yet: the **reporting** stage, the arena's UI for a run, and the database. M3–M6
-  are unstarted: no planner, no persistence, no reports.
+  What does not exist yet: the **reporting** stage, the arena's UI for a run, and the database.
+- **M3 has started, and only its first two tasks are done.** The **no-key planner seam** (M3-T2)
+  and the **validated plan** (M3-T3) are built: a plan is validated as a whole before it is shown
+  and again before it runs, and a plan that is not a plan is refused **before a browser is
+  opened**. What does not exist yet: the **model planner** (M3-T1 — there is no LLM adapter, so no
+  plan can come from a model and `plannerMode === 'llm'` cannot happen yet), the explorer's
+  suggestions (M3-T4), the **security** check catalogue, the **secret-leak scan** (M3-T7), the
+  **other four missions' plans**, and any way for the arena to start a run at all. The planner and
+  the orchestrator are reachable from code; no route under `src/app/` starts one.
+- **A plan's key order matters to its digest.** `planDigest` digests `JSON.stringify(action)`, and
+  Zod re-serialises an action in the schema's key order. A plan written with a different key order
+  is re-serialised differently, so the confirmation — computed over the original — would no longer
+  match and the gate would refuse the plan with `PLAN_CHANGED`. That is a **safe** failure (the
+  plan does not run), and every plan the project ships writes its actions in the schema's order.
+  It is worth knowing about before a model starts writing plans, because a model will not.
 - **The runner judges the evidence now; nobody reads the verdict.** The verification stage turns a
   finished run into a verdict and writes it to `verification.json` beside the other evidence
   (D-041), but the arena's UI, the bug report and the spec's Evidence record still do not show it.
@@ -3398,7 +3568,7 @@ put six units of a four-unit product in the cart, buy them, and find the product
 **"In stock: -2"** and the search still offering it — reproduced by hand in a real browser.
 D-019 through D-031 were put to the PM and approved.
 
-**Next: the reporting stage.** M1 is signed
+**Next: the PM's answers to D-043, and then the choice of what to build next.** M1 is signed
 off (2026-10-24) and the catalogue is exhausted, so M1 has no more missions to deploy. M2-T1, M2-T2,
 M2-T3, M2-T4, M2-T5, M2-T6 and M2-T7 are done and mutation-proved, **the M2 gate itself is built**
 (the run orchestrator, the plan-confirm gate in front of it, the plan written down as evidence, and a
@@ -3416,8 +3586,17 @@ judged is `inconclusive`. **D-042 is approved** (2026-10-26): *"a required field
 input"* is checked on the rejection message the page shows, and the permitted action set does not
 change.
 
+**M3 has started.** Its first two tasks are built: **M3-T2** (the no-key planner seam — a full
+mission plan with no API key, labelled `scripted`) and **M3-T3** (the validated plan — a plan that
+is not a plan is refused before a browser is opened, and only omissions are repaired). **D-043 is
+PROPOSED** and the PM's answer is asked for in the report: where the repair happens, and what
+happens to an assertion that could never be judged.
+
 What is left of M2 is the **reporting stage** — turning a verdict into a bug report a developer can
-follow from scratch — and the other four missions' plans.
+follow from scratch — and the other four missions' plans. What is left of M3 is the **model
+planner** (M3-T1), the **explorer's suggestions** (M3-T4), the **security** check catalogue and the
+**secret-leak scan** (M3-T7), and — the milestone's own gate — a way for the arena to start a run
+at all.
 What remains for the PM is:
 
 1. **Start the two servers and reach the arena.** Both are running right now — the store on
