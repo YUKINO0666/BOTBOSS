@@ -1392,7 +1392,7 @@ drives), D-023 (a check that cannot fail is not a check), spec §9 rules 4 and 5
 
 ## D-034 — The run has an action budget and a wall clock, and both are hard
 
-**Status:** PROPOSED (touches the run lifecycle) · **Date:** 2026-10-25
+**Status:** APPROVED (PM, 2026-10-25 — "ลงนามทั้ง 4") · **Date:** 2026-10-25
 
 **Context:** M2-T5 in [`IMPLEMENTATION_PLAN.md` §5](IMPLEMENTATION_PLAN.md) reads: *"Action budget +
 wall-clock timeout + hard stop | Test: budget of 3 stops a 10-action plan and marks it
@@ -1508,7 +1508,7 @@ run's context being gone from the browser and the context refusing to be read.
 
 ## D-035 — The AI may scan an authorized target, the plan is confirmed before the run, and what the runner reads is not what it shows
 
-**Status:** PROPOSED (touches the action set and the spec's scope) · **Date:** 2026-10-25
+**Status:** APPROVED (PM, 2026-10-25 — "ลงนามทั้ง 4") · **Date:** 2026-10-25
 
 **Context.** The PM asked for the product to split into two modes — one to *play* (and learn), one to
 *test for real* — and asked whether the web app as built follows that shape. The answer was: the
@@ -1652,7 +1652,7 @@ and Stage 2, §9 rules 1, 4, 7 and 14.
 
 ## D-036 — The evidence store: what is kept, what is never written down, and what goes when the disk is full
 
-**Status:** PROPOSED · **Date:** 2026-10-25
+**Status:** APPROVED (PM, 2026-10-25 — "ลงนามทั้ง 4") · **Date:** 2026-10-25
 
 **Context.** M2-T6 in `docs/IMPLEMENTATION_PLAN.md` §5 is *"Evidence capture: screenshots, action log, console errors; quota + pruning | Test: cap enforced; storage path is inside the controlled dir."* Spec §9 already asks for both halves of it — rule 9 (*"Sanitize logs and error messages"*) and rule 10 (*"Limit screenshot and artifact storage"*) — and the spec's Evidence record (`runId`, `type`, `relativePath`, `description`, `createdAt`) is the shape a report will read. Nothing existed to put the bytes in a place, and nothing decided what a log may contain.
 
@@ -1719,7 +1719,7 @@ One of the six was applied with the edit tool rather than a shell script, after 
 
 ## D-037 — Whose failure it is: a broken browser is not a broken shop, and a timeout says who went quiet
 
-**Status:** PROPOSED · **Date:** 2026-10-25
+**Status:** APPROVED (PM, 2026-10-25 — "ลงนามทั้ง 4") · **Date:** 2026-10-25
 
 **Context.** M2-T7 in `docs/IMPLEMENTATION_PLAN.md` §5 is *"Failure handling: browser crash, page timeout, target unreachable → `infra_failure`, **never** a fabricated bug | Integration test with an unreachable target asserts status is `infra_failure`."* Spec §6 Stage 5 already draws the line — *"A failed browser action is not automatically a product bug"* — and names five classifications to tell apart.
 

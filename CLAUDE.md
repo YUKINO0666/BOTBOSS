@@ -49,7 +49,8 @@ itself can only be **noticed** — Playwright calls a route handler only for the
 not use `route.fetch()` + `route.fulfill()` for the guard: it drops `set-cookie`, and the demo
 store's session cookie is the whole reason a signed-in run sees a signed-in page.
 
-**A run has an action budget and a wall clock, and both are hard** (D-034, PROPOSED). The policy is
+**A run has an action budget and a wall clock, and both are hard** (D-034, **approved** by the PM on
+2026-10-25). The policy is
 pure and lives in `src/domain/runs/budget.ts`; the enforcement is
 `src/runner/plan/plan-runner.ts`, which checks the budget *before* each action, so a plan longer
 than the budget runs exactly as far as the budget allows. The wall clock reaches *inside* an action
@@ -59,8 +60,8 @@ short is `inconclusive`, never `completed` — the plan did not finish, so the m
 checked.
 
 **A failure is judged before the run decides anything, and the split is on whether the target
-answered** (D-037, PROPOSED; the PM's answer to *"a page that answers and then hangs — whose
-failure is it?"*). The judgement is pure and lives in `src/domain/runs/failure.ts`: a kind, an
+answered** (D-037, **approved** by the PM on 2026-10-25; the PM's answer to *"a page that answers
+and then hangs — whose failure is it?"*). The judgement is pure and lives in `src/domain/runs/failure.ts`: a kind, an
 **attribution** (whose failure it is), a classification, a fatal flag and a status. A browser that
 fell over and a target that never answered are the **infrastructure's** — `infra_failure`, and the
 plan stops, because every later action would fail the same way and each would look like a defect
@@ -83,7 +84,7 @@ The plan (`docs/IMPLEMENTATION_PLAN.md` §5) lists no task after M2-T7, so this 
 invented task number.
 
 **A run writes its evidence to `storage/`, and what the runner typed is never written down**
-(D-036, PROPOSED; the PM chose the numbers and the rule). The store holds `actions.jsonl` (one line
+(D-036, **approved** by the PM on 2026-10-25; the PM chose the numbers and the rule). The store holds `actions.jsonl` (one line
 per action), `console.log` (the messages the page printed) and `screenshots/` (only when the plan
 asks). **What the runner typed is replaced by a length and a 16-hex digest** — the target's own
 words are kept, cut to a limit that says so; the plan's input is not, because the thing a plan
@@ -95,17 +96,19 @@ that does not exist is never reported as evidence. The store is single-process f
 reads the evidence back into the UI or the report yet.
 
 **The AI may scan an authorized target, and the plan is confirmed before the run** (D-035,
-PROPOSED; the PM's answers were "vulnerability scan — pen-test style" and "the user confirms the
-plan first"). Three *readers* were added to the permitted set — `read_response` (status + headers),
-`read_source` (the document the server sent, or the excerpts around a needle) and `read_cookies`
-(the jar's cookies and their flags) — because a scan reads the *response*, and a page's visible
-text cannot show a missing header or an unflagged cookie. What the runner reads is not what it
-shows: a `set-cookie` keeps its name and flags and loses its value, and a cookie's value is
-replaced by a digest (`src/domain/actions/response-evidence.ts`). The spec's out-of-scope line
-changed from "Automated security penetration testing" to "Automated security testing of a target
-you are not authorized to test", and the spec now states the plan-confirm gate and the read-only
-default. The gate and the catalogue of checks are **not built yet** — the runner is handed a plan
-either way, and it cannot tell a confirmed plan from an unconfirmed one.
+**approved** by the PM on 2026-10-25; the PM's answers were "vulnerability scan — pen-test style"
+and "the user confirms the plan first"). Three *readers* were added to the permitted set —
+`read_response` (status + headers), `read_source` (the document the server sent, or the excerpts
+around a needle) and `read_cookies` (the jar's cookies and their flags) — because a scan reads the
+*response*, and a page's visible text cannot show a missing header or an unflagged cookie. What the
+runner reads is not what it shows: a `set-cookie` keeps its name and flags and loses its value, and
+a cookie's value is replaced by a digest (`src/domain/actions/response-evidence.ts`). The spec's
+out-of-scope line changed from "Automated security penetration testing" to "Automated security
+testing of a target you are not authorized to test", and the spec now states the plan-confirm gate
+and the read-only default. The **readers and the spec's words are built; the gate itself is not** —
+the runner is handed a plan either way, and it cannot tell a confirmed plan from an unconfirmed
+one. The PM chose on 2026-10-25 that the gate is built as part of the **M2 milestone's gate** (the
+run orchestrator), not after it.
 
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once
