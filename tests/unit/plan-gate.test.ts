@@ -28,6 +28,7 @@ function planWith(step: { action: Action; risk: 'read' | 'write' | 'destructive'
     missionId: 'test-mission',
     target: DEMO_TARGET,
     steps: [step],
+    checks: [],
   }
 }
 
@@ -71,6 +72,26 @@ describe('the plan gate', () => {
         { action: readAction, risk: 'read' },
         { action: clickAction, risk: 'write', why: 'something new' },
       ],
+    }
+
+    const verdict = judgePlan({ plan: changed, confirmation: request.confirmation }, fingerprint)
+
+    expect(verdict.ok).toBe(false)
+    if (verdict.ok) return
+    expect(verdict.code).toBe('PLAN_CHANGED')
+  })
+
+  it('refuses a confirmation of a plan whose checks have changed', () => {
+    // The checks are part of what the user was shown: "walk the shop and
+    // check that the total is the sum of the lines" is not "walk the shop and
+    // check something else". A check swapped after the approval is a run
+    // doing something nobody said yes to.
+    const shown = planWith({ action: readAction, risk: 'read' })
+    const request = confirmed(shown)
+
+    const changed: TestPlan = {
+      ...shown,
+      checks: [{ kind: 'text_is', step: 0, text: 'Order confirmed' }],
     }
 
     const verdict = judgePlan({ plan: changed, confirmation: request.confirmation }, fingerprint)
@@ -171,6 +192,7 @@ describe('the plan gate', () => {
         { action: clickAction, risk: 'write', why: 'add to the basket' },
         { action: readAction, risk: 'read' },
       ],
+      checks: [],
     }
 
     const verdict = judgePlan(confirmed(plan), fingerprint)

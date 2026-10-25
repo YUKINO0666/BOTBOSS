@@ -1,6 +1,7 @@
 import type { Action } from '@/domain/actions/action-schema'
 import { confirmPlan, riskFloor, type PlanRequest, type TestPlan } from '@/domain/plans/plan'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
+import type { PlanCheck } from '@/domain/verification/checks'
 import { fingerprint } from '@/runner/evidence/digest'
 import { DEMO_TARGET } from '@/runner/target/target-url'
 
@@ -22,6 +23,8 @@ export function confirmedRequest(
     missionId?: string
     target?: TargetDeclaration
     authorisesDestructive?: boolean
+    /** What the plan expects to find. Empty by default. */
+    checks?: readonly PlanCheck[]
   } = {},
 ): PlanRequest {
   const plan: TestPlan = {
@@ -32,6 +35,7 @@ export function confirmedRequest(
       risk: riskFloor(action),
       why: riskFloor(action) === 'read' ? undefined : 'the test needs the page to change',
     })),
+    checks: options.checks ?? [],
     ...(options.authorisesDestructive === undefined
       ? {}
       : { authorisesDestructive: options.authorisesDestructive }),

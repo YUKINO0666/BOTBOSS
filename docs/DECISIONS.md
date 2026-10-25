@@ -1906,3 +1906,70 @@ Why it was invisible: the guard aborts the request, and **an aborted request pro
 - **It does not stop the plan.** A blocked action is a failed action; the plan runner's rules about failures are D-037's, and they are unchanged.
 
 **Related:** D-038 (the measurement that uncovered it), D-037 (whose failure it is), D-033 (the redirect chain and the target's declared paths), D-029 (the guard and the addresses), spec §9 rules 5 and 7, §6 Stage 5.
+
+## D-041 — The verification stage: what the plan expected, against what the run saw
+
+**Status:** PROPOSED (the build is done; **the classification table is the PM's call** — §"The one decision" below) · **Date:** 2026-10-26
+
+**Context.** M2's gate was *"the runner completes a predefined mission against the demo and records evidence"*, and the runner does that. But a run that only walks a shop has not yet said anything about it: the evidence was gathered and nothing judged it. The spec's stage 4 exists for exactly this gap — *"use deterministic assertions where possible"*, with five examples (expected URL matches actual URL, a required element is visible, a success message is present, a required field rejects invalid input, an expected record appears in the demo's state), and the rule that *"an LLM may assist with semantic evaluation but must not be the only basis for critical claims"*.
+
+The measurement that shaped this decision: the seeded defect (`cart-total-omits-shipping`) is **the shop contradicting itself**. The shop publishes the rule — the defect registry's own `expected` field says *"the total equals subtotal, minus discount, plus shipping, plus VAT"* — and the shop's own numbers are what disagree with it. ฿770 − ฿0 + ฿50 + ฿53.90 = **฿873.90**, and the page printed **฿823.90**: short by exactly ฿50, which is exactly the shipping line. Nothing outside the shop has to be right about anything for that to be a defect, and that fact is the spine of the whole design.
+
+**Decision.**
+
+1. **A plan says what it expects.** `TestPlan` gains a required `checks` field: a list of checks, each naming the step it is about and what it expects there. Required, not optional — a plan that checks nothing verifies nothing, and it comes back as `inconclusive`, which is the honest answer and not a pass.
+2. **The checks are Zod-validated and `.strict()`,** like the actions: a check may come from a model (M3-T3), and an invalid one is rejected rather than executed.
+3. **The catalogue is seven kinds, and it grows when a mission needs it:** `amounts_match`, `text_is`, `text_contains`, `text_lacks`, `amount_is`, `url_is`, `element_present`. Each is a pure comparison against what the run recorded — no model, no guess.
+4. **Two kinds of check, and the difference is the whole classification policy.**
+   - a **rule** — a relation between the target's *own* numbers (`amounts_match`). The target contradicts *itself* when it fails.
+   - a **value** — something the plan wrote down, compared with what was read. The target may be wrong, or the plan may be.
+   The strength is a property of the **kind**, and the table lives in code (`checkStrength`), so **a plan cannot promote its own guess into a confirmed bug**.
+5. **A check that could not be judged is `inconclusive`, never `fail`.** A step the run never reached, a read that found nothing, a page that printed no number: in every one of those the check has no answer. It is not a failure of the target, and it is not a pass either — *"we could not look" is not "there was nothing to find"*.
+6. **The classification is decided in the domain,** through the existing `classifyOutcome`, with the verifier supplying the confidence: a rule that failed is judged with complete confidence; a value that failed is judged **under** the bar for `confirmed_failure`, because the plan may be wrong and only a person can say so (spec §5.F).
+7. **The checks are in the plan's digest,** so the confirmation covers them. A person who approved *"walk the shop and check that the total is the sum of the lines"* did not approve a plan that checks something else; without them in the digest, a check could be swapped between the approval and the run.
+8. **The plan record holds the checks,** because the record is what shows what was approved (D-039). A check's expected **text** is written down as a length and a digest, never as words — a check may name a secret on purpose (*"the page must not contain the password I just typed"* is one of the most valuable checks a security scan can make), so the same rule as a typed action applies (D-036). Amounts, URLs and the target's own words are kept.
+9. **The verdict is evidence.** The store gains `verification.json`, written once after the run, and the orchestrator's result carries the report. A store that refused it says so; evidence that does not exist is never reported as evidence (rule 7).
+10. **The verification stage runs only for a run that finished its plan.** The status machine agrees: a run that ran out of budget never reached verification, so there is nothing to judge. A run whose checks could not be judged at all ends `inconclusive`; a run that found something or found nothing stays `verifying`, which is where the (unbuilt) reporting stage takes it from.
+
+**The one decision — the classification of a failed rule.**
+
+The machinery above is built. The table below is the PM's, and the difference is what the arena *claims* about a bug it found. It was measured on the real run, against the real seeded defect:
+
+| option | the rule | what the run against `m1-price-check` says | what it costs |
+| --- | --- | --- | --- |
+| **A (recommended)** | a failed **rule** is a `confirmed_failure`; a failed **value** is a `suspected_defect` | `confirmed_failure` — *"the page's total was ฿823.90 but the lines above it add up to ฿873.90 (฿770.00 − ฿0.00 + ฿50.00 + ฿53.90) — ฿50.00 apart, and the difference is the amount of the line the plan reads at index 7"* | the classification rests on the rule being the **shop's own**, which the registry states in words; if a mission's rule were the *tester's* opinion instead, it would be over-claimed |
+| **B** | every failed check is a `suspected_defect`; only a human confirms | `suspected_defect` | nothing is ever confirmed automatically; the arena's own finding needs a person before it is a finding, which is the spec's most conservative reading |
+| **C** | every failed check with an observation is a `confirmed_failure` | `confirmed_failure` | a plan that states the *wrong* expectation produces a **confirmed bug report about a correct shop** — the worst failure mode in the product |
+
+The implementation is built for **A**, with the table in one place (`RULE_CONFIDENCE` / `VALUE_CONFIDENCE` in `src/domain/verification/verifier.ts`), so B or C is a two-line change.
+
+**Alternatives rejected.**
+
+- *Let the model judge the outcome.* The spec allows a model to assist, but not to be the only basis for a critical claim. A defect whose evidence is "the model said so" is not a defect report.
+- *Compare the total against a number the plan wrote down* ("the total must be ฿873.90"). It would fail for the same run, but it hard-codes one basket: the rule would break the moment the shop's threshold, tax rate or promotion changed. The relation survives all of those.
+- *Let the plan declare how strong its own checks are.* A plan that could call its guess "confirmed" would call every guess confirmed.
+- *Put the checks on the steps.* The arithmetic check spans five steps; a check that belongs to one of them would be a lie about what it is about.
+
+**Proof it can fail (D-023 rule 9).** Three mutations, applied in a throwaway worktree, run, and reverted:
+
+| # | the mutation | what went red |
+| --- | --- | --- |
+| A | the amount comparison always passes | **4 failed, 25 passed** — including *"calls the broken rule a confirmed failure"* and the browser test *"judges the plan's check against what it saw"* |
+| B | the amount comparison never passes | **3 failed, 26 passed** — including *"finds nothing when the shop is not broken — the check can pass"* |
+| C | a failed rule judged below the bar for `confirmed_failure` | **3 failed, 26 passed** — the three tests that expect `confirmed_failure` |
+
+The proof that the check is a check and not a constant is in the suite itself: `tests/unit/orchestrator-browser.test.ts` walks the **same plan, with the same browser, against the same shop**, once with the seeded defect on and once with it off. With the defect on the run says `confirmed_failure`; with it off the run says *"all 1 checks passed"* and **nothing found**. The only thing that changed is whether the shop was broken.
+
+**The tests that matter.** `tests/unit/verifier.test.ts` — every kind of check, once where it holds and once where it does not, plus the three cases that are not a verdict at all: a step the run never reached, a read that found nothing, a page that printed no number. `tests/unit/plan-gate.test.ts` — a check swapped after the approval is refused (`PLAN_CHANGED`). `tests/unit/result-classification.test.ts` — a run whose assertions passed is refused rather than called a confirmed failure.
+
+**What it does not do.**
+
+- **It does not report.** The reporting stage is still unbuilt, and a run that found something is still `verifying`.
+- **It does not judge a run that did not finish.** A run out of budget has no verdict, and says so.
+- **It does not have a "the field refused the value" check.** The permitted actions have no read of a field's *value* — `read_text` reads an element's text, which for an `<input>` is empty by construction — so the check could not be judged honestly. The spec's capability is still reachable today as a check on the rejection message the page shows; the stronger form needs a new read, and the permitted action set is a security boundary, so that is a separate decision (D-042, not yet taken).
+- **It does not put the expectation's words in the report.** The target's words are quoted; the plan's expected text is not (see point 8).
+
+**A fix that was overdue.** `classifyOutcome` had a branch no test covered: **a run whose assertions passed was returned as `confirmed_failure`.** That is a run with no failure being reported as a confirmed bug — the exact thing rule 3 forbids. The vocabulary of §6 stage 5 is a vocabulary of *failures*; a clean run has none of them. The function now refuses (`NoFailureToClassifyError`) instead of guessing, and a run that found nothing says so with its own shape — the report's `outcome: 'no_finding'`, and **no classification at all**.
+
+**Related:** D-039 (the plan record), D-036 (what is never written down), D-035 (the plan-confirm gate), D-037 (whose failure it is), D-034 (the budget), spec §6 Stages 4–5, §5.F, §9 rules 3, 6 and 7.
+

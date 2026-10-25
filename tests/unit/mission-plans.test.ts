@@ -135,4 +135,41 @@ describe('the shipped mission plans', () => {
     const last = plan.steps[plan.steps.length - 1]
     expect(last?.action.type).toBe('screenshot')
   })
+
+  it('says what it expects to find: the total is the sum of the lines', () => {
+    // A plan that says what it will do but not what it expects is only half a
+    // plan. And the check has to point at the steps that read the lines: a
+    // check that names a step by counting would point at the wrong line the
+    // moment a step was added above it.
+    const plan = missionPlan('m1-price-check', target)
+    expect(plan).toBeDefined()
+    if (plan === undefined) return
+
+    expect(plan.checks).toHaveLength(1)
+    const check = plan.checks[0]
+    expect(check?.kind).toBe('amounts_match')
+    if (check?.kind !== 'amounts_match') return
+
+    const reads = plan.steps
+      .map((step, index) => ({
+        index,
+        selector: step.action.type === 'read_text' ? step.action.selector : '',
+      }))
+      .filter((read) => read.selector !== '')
+
+    const stepOf = (needle: string) => reads.find((read) => read.selector.includes(needle))?.index
+
+    // The shop's own rule: subtotal, minus discount, plus shipping, plus VAT.
+    expect(check.terms.map((term) => term.sign)).toEqual([1, -1, 1, 1])
+    expect(check.terms[0]?.step).toBe(stepOf('Subtotal'))
+    expect(check.terms[1]?.step).toBe(stepOf('Discount'))
+    expect(check.terms[2]?.step).toBe(stepOf('Shipping'))
+    expect(check.terms[3]?.step).toBe(stepOf('VAT 7%'))
+    expect(check.total).toBe(stepOf('tr.total'))
+
+    // And every step the check names is a step that reads.
+    for (const step of [...check.terms.map((term) => term.step), check.total]) {
+      expect(plan.steps[step]?.action.type, `step ${step}`).toBe('read_text')
+    }
+  })
 })

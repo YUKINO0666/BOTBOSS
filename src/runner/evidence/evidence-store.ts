@@ -56,6 +56,9 @@ const CONSOLE_LOG_NAME = 'console.log'
 /** The name of the plan record inside a run's directory. */
 const PLAN_NAME = 'plan.json'
 
+/** The name of the verification report inside a run's directory. */
+const VERIFICATION_NAME = 'verification.json'
+
 /** The name of the directory a run's screenshots live in. */
 const SCREENSHOT_DIR_NAME = 'screenshots'
 
@@ -324,14 +327,49 @@ export class EvidenceStore {
    * run then says the record was not kept.
    */
   async writePlan(runId: string, text: string): Promise<{ saved: boolean; path?: string; reason?: string }> {
+    return this.#writeOnce(runId, PLAN_NAME, 'plan', text)
+  }
+
+  /**
+   * Write the run's verification report.
+   *
+   * The report says what the checks found and how strong a finding it is.
+   * It is written **once**, after the run: the verdict does not change while
+   * the report is being written, so a second copy would be a second thing to
+   * keep in step.
+   *
+   * A refusal is a refusal, not a silent drop: the caller is told, and the
+   * run then says the verdict was not kept.
+   */
+  async writeVerification(
+    runId: string,
+    text: string,
+  ): Promise<{ saved: boolean; path?: string; reason?: string }> {
+    return this.#writeOnce(runId, VERIFICATION_NAME, 'verification', text)
+  }
+
+  /**
+   * Write one file per run, once.
+   *
+   * The plan record and the verification report are both written this way, and
+   * both say the same thing when they cannot: **the evidence was not kept**,
+   * with the reason. A store that dropped the file quietly would leave the
+   * report pointing at something that does not exist (spec §9 rule 7).
+   */
+  async #writeOnce(
+    runId: string,
+    name: string,
+    kind: EvidenceKind,
+    text: string,
+  ): Promise<{ saved: boolean; path?: string; reason?: string }> {
     const safeId = safeRunId(runId)
     if (safeId === null) {
       const reason = `the run id "${runId}" is not a name the store may use`
-      this.#refusals.push({ path: PLAN_NAME, reason })
+      this.#refusals.push({ path: name, reason })
       return { saved: false, reason }
     }
 
-    const relative = path.posix.join('runs', safeId, PLAN_NAME)
+    const relative = path.posix.join('runs', safeId, name)
     const full = this.#tryResolveInside(relative)
     if (full === null) {
       const reason = `the evidence path "${relative}" would leave the store, so it was not written`
@@ -359,11 +397,11 @@ export class EvidenceStore {
       await mkdir(path.dirname(full), { recursive: true })
       await writeFile(full, text)
     })
-    if (!written) return { saved: false, reason: 'the plan record could not be written to the disk' }
+    if (!written) return { saved: false, reason: 'the file could not be written to the disk' }
 
     this.#items.set(relative, {
       runId: safeId,
-      kind: 'plan',
+      kind,
       path: relative,
       bytes,
       createdAt: existing?.createdAt ?? this.#now(),
@@ -456,6 +494,19 @@ export class EvidenceStore {
     }
   }
 
+  /** The run's verification report, as text. */
+  async readVerification(runId: string): Promise<string | undefined> {
+    const safeId = safeRunId(runId)
+    if (safeId === null) return undefined
+    const relative = path.posix.join('runs', safeId, VERIFICATION_NAME)
+    const full = this.#resolveInside(relative)
+    try {
+      return await readFileText(full)
+    } catch {
+      return undefined
+    }
+  }
+
   // --- inside ------------------------------------------------------------
 
   /**
@@ -510,6 +561,7 @@ export class EvidenceStore {
       [ACTION_LOG_NAME, 'action-log'],
       [CONSOLE_LOG_NAME, 'console-log'],
       [PLAN_NAME, 'plan'],
+      [VERIFICATION_NAME, 'verification'],
     ] as const) {
       const full = path.join(runDir, name)
       const info = await statOrUndefined(full)

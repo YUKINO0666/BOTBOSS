@@ -11,7 +11,7 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 ## Current state (2026-10-26)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 400 unit tests, 37 e2e tests.
+result classification), a UI shell across five routes, 460 unit tests, 37 e2e tests.
 `npm run verify` passes.
 
 **M1 is signed off** (PM, 2026-10-24). `/missions` renders the real catalogue and
@@ -25,7 +25,8 @@ in `src/domain/missions/deployment-notice.ts` and is pinned by a unit guard (D-0
 `/target` still renders its honest blocked state. Read `docs/PROGRESS.md` → Current milestone and
 Next step before starting work; do not assume the state recorded here is current.
 
-**M2 has started — seven tasks of seven.** The eleven-action Zod schema
+**M2 has started — seven tasks of seven, the milestone's gate, and the verification stage.** The
+eleven-action Zod schema
 (`src/domain/actions/action-schema.ts`: every action object is `.strict()`, so no payload can ride
 along with an otherwise-valid action), the navigation guard (`src/domain/targets/` for the
 rules, `src/runner/target/target-url.ts` for the DNS lookup), the isolated browser context
@@ -88,8 +89,30 @@ destructive never touches the target at all. The plan is written down **before**
 leaves a record — and the typed text is in it as a length and a digest, never as itself. The
 predefined mission is `m1-price-check` (`src/domain/plans/mission-plans.ts`). The plan
 (`docs/IMPLEMENTATION_PLAN.md` §5) lists no task after M2-T7, so this is the gate, not an invented
-task number. **What is still missing is the verification stage**: the part that judges what the run
-gathered and turns it into a classification (M3-T5, M3-T6).
+task number.
+
+**The verification stage judges what the run gathered** (D-041, **PROPOSED** — the build is done;
+the classification table is the PM's call). A plan now declares **what it expects**, in a required
+list of checks (`src/domain/verification/checks.ts`: seven kinds, each Zod `.strict()` like an
+action), and the verifier (`src/domain/verification/verifier.ts`, pure) turns what the run saw into
+a verdict and a classification. The distinction that carries the whole policy is **rule vs. value**:
+a **rule** is a relation between the target's *own* numbers (`amounts_match` — the total against
+the lines above it), so a failure means the target contradicts *itself*; a **value** is something
+the plan wrote down, so the plan may be the thing that is wrong. The strength is a property of the
+**kind**, looked up in code (`checkStrength`), so **a plan cannot promote its own guess into a
+confirmed bug**. A check that could not be judged — a step the run never reached, a read that found
+nothing, a page that printed no number — is `inconclusive`, never `fail`. The checks are in the
+plan's **digest**, so the confirmation covers them. The verdict is written beside the other
+evidence as `verification.json`. **`classifyOutcome` had a landmine**: a run whose assertions
+*passed* was returned as `confirmed_failure` — a run with no failure reported as a confirmed bug —
+and it now refuses (`NoFailureToClassifyError`); a run that found nothing carries **no
+classification at all**, because the vocabulary of spec §6 stage 5 is a vocabulary of *failures*.
+The proof that a check is a check: the same plan, browser and shop say `confirmed_failure` with the
+seeded defect on and **nothing found** with it off. **Not buildable today:** the spec's *"a
+required field rejects invalid input"* needs a read of a field's **value**, and the permitted
+actions read an element's *text*, which for an `<input>` is empty by construction — adding such a
+read is a security-boundary change and therefore the PM's call. **Still missing:** the reporting
+stage (M5) — a run that found something is still `verifying`.
 
 **The demo's basket is in a run's reach, and the reset hook is not** (D-038, **approved** by the PM
 on 2026-10-25 — the PM chose the whole basket over `/cart/add` alone). `/cart/add`, `/cart/update`,
@@ -134,7 +157,10 @@ out-of-scope line changed from "Automated security penetration testing" to "Auto
 testing of a target you are not authorized to test", and the spec now states the plan-confirm gate
 and the read-only default. The **readers and the spec's words are built, and so is the gate itself**
 — `src/domain/plans/plan-gate.ts` judges a plan before a browser is opened, and the runner is
-handed a plan that has been checked. The **catalogue of checks** a scan would run is still not built.
+handed a plan that has been checked. The **catalogue of checks** now exists (D-041 — seven kinds),
+but it was written for the price mission, not for a scan: the security checks a scan would run — a
+missing header, an unflagged cookie, reflected input, an open redirect, error disclosure — are
+still not built, and neither is the read-only default as something the runner enforces.
 
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once

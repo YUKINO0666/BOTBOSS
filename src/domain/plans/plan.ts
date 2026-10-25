@@ -1,5 +1,6 @@
 import type { Action } from '@/domain/actions/action-schema'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
+import type { PlanCheck } from '@/domain/verification/checks'
 
 /**
  * The plan, and what it is allowed to do.
@@ -88,6 +89,20 @@ export type TestPlan = {
   target: TargetDeclaration
   /** The steps, in order. */
   steps: readonly PlanStep[]
+  /**
+   * What the plan expects to find.
+   *
+   * A plan that says what it will do but not what it expects is only half a
+   * plan: the steps say where the run goes, the checks say what the run is
+   * for. The checks are **required**, so a plan cannot quietly arrive with
+   * nothing to verify — and a plan with nothing to verify would come back as
+   * `inconclusive`, which is the honest answer and not a pass.
+   *
+   * The checks are part of what the confirmation covers (see `planDigest`):
+   * the person who approved the plan approved the expectations too, and a
+   * plan whose checks changed after the approval does not run.
+   */
+  checks: readonly PlanCheck[]
   /**
    * Whether the plan may do anything destructive.
    *
@@ -210,8 +225,15 @@ export function stateChangingSteps(plan: TestPlan): readonly number[] {
  * The digest of a plan — what a confirmation is bound to.
  *
  * It covers everything the person approving the plan was shown: the mission,
- * the target, and each step's action, its real risk and its reason. Change
- * any of them and the approval no longer covers the plan.
+ * the target, each step's action, its real risk and its reason, and **every
+ * check the plan expects to make**. Change any of them and the approval no
+ * longer covers the plan.
+ *
+ * The checks are in the digest because they are part of what was approved: a
+ * person who approved "walk the shop and check that the total is the sum of
+ * the lines" did not approve a plan that checks something else. Without them
+ * in the digest, a check could be swapped between the confirmation and the
+ * run, and the run would be doing something nobody said yes to.
  */
 export function planDigest(plan: TestPlan, fingerprint: Fingerprint): string {
   const steps = plan.steps
@@ -221,9 +243,13 @@ export function planDigest(plan: TestPlan, fingerprint: Fingerprint): string {
     )
     .join('\n')
 
+  const checks = plan.checks.map((check) => JSON.stringify(check)).join('\n')
+
   const target = `${plan.target.origin}|${plan.target.addresses.join(',')}|${JSON.stringify(plan.target.paths)}`
 
-  return fingerprint(`${plan.missionId}\n${target}\n${steps}\n${plan.authorisesDestructive === true}`)
+  return fingerprint(
+    `${plan.missionId}\n${target}\n${steps}\n${checks}\n${plan.authorisesDestructive === true}`,
+  )
 }
 
 /** A plan and the approval that says it may run, made in one step. */

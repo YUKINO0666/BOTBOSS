@@ -28,7 +28,7 @@
  */
 
 /** What kind of thing a piece of evidence is. */
-export type EvidenceKind = 'screenshot' | 'action-log' | 'console-log' | 'plan'
+export type EvidenceKind = 'screenshot' | 'action-log' | 'console-log' | 'plan' | 'verification'
 
 /** One piece of evidence, as the policy sees it. */
 export type EvidenceItem = {

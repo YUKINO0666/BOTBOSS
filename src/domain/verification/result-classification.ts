@@ -60,10 +60,34 @@ export const SeveritySchema = z.enum(['low', 'medium', 'high', 'critical'])
 export type Severity = z.infer<typeof SeveritySchema>
 
 /**
+ * There is no failure to classify.
+ *
+ * The vocabulary of §6 stage 5 is a vocabulary of **failures**: a confirmed
+ * failure, a suspected defect, a test infrastructure failure, a blocked test,
+ * an inconclusive result. A run whose assertions all passed has none of those
+ * — it is not a confirmed failure, and calling it one would report a bug that
+ * was never found (spec §9 rule 3: never fabricate test results).
+ *
+ * So the function refuses rather than guessing. A caller that has nothing to
+ * classify says so with its own shape — the verification report answers
+ * "no finding" — rather than borrowing a word that means something else.
+ */
+export class NoFailureToClassifyError extends Error {
+  constructor() {
+    super('a run whose assertions passed has no failure to classify')
+    this.name = 'NoFailureToClassifyError'
+  }
+}
+
+/**
  * Decides the classification for a test outcome.
  *
  * `crashed` means the browser or the automation itself failed. That is never
  * a product defect, regardless of how the run appeared to be going.
+ *
+ * A run whose assertions passed is refused: there is no failure to classify,
+ * and the vocabulary has no word for "everything was fine" (see
+ * `NoFailureToClassifyError`).
  */
 export function classifyOutcome(input: {
   assertionsPassed: boolean
@@ -74,14 +98,12 @@ export function classifyOutcome(input: {
 }): ResultClassification {
   if (input.blocked) return 'blocked'
   if (input.crashed) return 'infrastructure_failure'
-  if (!input.assertionsPassed) {
-    // A failure with no evidence cannot be presented as confirmed.
-    if (input.evidenceCount === 0) return 'inconclusive'
-    return input.confidence >= CONFIDENCE_THRESHOLD_FOR_CONFIRMED
-      ? 'confirmed_failure'
-      : 'suspected_defect'
-  }
-  return 'confirmed_failure'
+  if (input.assertionsPassed) throw new NoFailureToClassifyError()
+  // A failure with no evidence cannot be presented as confirmed.
+  if (input.evidenceCount === 0) return 'inconclusive'
+  return input.confidence >= CONFIDENCE_THRESHOLD_FOR_CONFIRMED
+    ? 'confirmed_failure'
+    : 'suspected_defect'
 }
 
 /** Verification status implied by a classification. */

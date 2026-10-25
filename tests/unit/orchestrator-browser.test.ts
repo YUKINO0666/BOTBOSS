@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { chromium, type Browser } from 'playwright'
 
 import { server as demoServer, reset } from '../../demo/server.mjs'
+import { resetDefectOverrides, setDefectEnabled } from '../../demo/defects.mjs'
 import { PRODUCTS } from '../../demo/data.mjs'
 import { quote } from '../../demo/pricing.mjs'
 import { DEMO_PATH_POLICY } from '@/domain/targets/allowlist'
@@ -81,6 +82,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  resetDefectOverrides()
   if (root !== '') await rm(root, { recursive: true, force: true })
   root = ''
 })
@@ -176,6 +178,108 @@ describe('the M2 gate — a predefined mission against the demo', () => {
       expect(subtotal - discount + shipping + vat).toBe(873.9)
       expect(total).toBe(subtotal - discount + vat)
       expect(expected.total - total).toBe(shipping)
+    },
+    120_000,
+  )
+
+  it(
+    'judges the plan’s check against what it saw, and calls the broken rule a confirmed failure',
+    async () => {
+      root = await mkdtemp(path.join(tmpdir(), 'bot-boss-m2-gate-'))
+      const store = await EvidenceStore.open({ root })
+
+      const plan = missionPlan('m1-price-check', demoTarget())
+      expect(plan).toBeDefined()
+      if (plan === undefined) return
+
+      const orchestrator = new RunOrchestrator({
+        browser: runBrowser,
+        evidence: store,
+        budget: { maxActions: 30, maxDurationMs: 60_000 },
+      })
+
+      const run = await orchestrator.run({
+        runId: 'm2-gate-verified',
+        request: {
+          plan,
+          confirmation: confirmPlan(plan, 'the M2 gate', Date.now(), fingerprint).confirmation,
+        },
+        plannerMode: 'scripted',
+      })
+
+      // The verification stage ran, and it found the seeded defect.
+      const verification = run.verification
+      expect(verification).toBeDefined()
+      if (verification === undefined) return
+
+      expect(verification.outcome).toBe('finding')
+      expect(verification.classification).toBe('confirmed_failure')
+      expect(verification.checks).toHaveLength(1)
+
+      const check = verification.checks[0]
+      expect(check?.verdict.verdict).toBe('fail')
+      expect(check?.strength).toBe('rule')
+      if (check?.verdict.verdict !== 'fail') return
+      // The reason quotes the shop's own numbers and names the line the
+      // total forgot.
+      expect(check.verdict.reason).toContain('฿823.90')
+      expect(check.verdict.reason).toContain('฿873.90')
+
+      // And the verdict was kept with the evidence.
+      expect(run.evidence.verification.saved).toBe(true)
+      const record = await store.readVerification('m2-gate-verified')
+      expect(record).toBeDefined()
+      expect(record).toContain('confirmed_failure')
+      expect(record).toContain('฿823.90')
+    },
+    120_000,
+  )
+
+  it(
+    'finds nothing when the shop is not broken — the check can pass',
+    async () => {
+      // The proof that the check is a check and not a constant (rule 9).
+      //
+      // Same plan, same browser, same shop, same check — the only thing that
+      // changes is whether the shop is broken. With the seeded defect
+      // switched off the shop's own lines add up, and the run must say
+      // "nothing found" rather than fail a correct shop.
+      setDefectEnabled('cart-total-omits-shipping', false)
+
+      root = await mkdtemp(path.join(tmpdir(), 'bot-boss-m2-gate-'))
+      const store = await EvidenceStore.open({ root })
+
+      const plan = missionPlan('m1-price-check', demoTarget())
+      expect(plan).toBeDefined()
+      if (plan === undefined) return
+
+      const orchestrator = new RunOrchestrator({
+        browser: runBrowser,
+        evidence: store,
+        budget: { maxActions: 30, maxDurationMs: 60_000 },
+      })
+
+      const run = await orchestrator.run({
+        runId: 'm2-gate-correct-shop',
+        request: {
+          plan,
+          confirmation: confirmPlan(plan, 'the M2 gate', Date.now(), fingerprint).confirmation,
+        },
+        plannerMode: 'scripted',
+      })
+
+      const verification = run.verification
+      expect(verification).toBeDefined()
+      if (verification === undefined) return
+
+      expect(verification.outcome).toBe('no_finding')
+      // Nothing was found, so there is nothing to classify.
+      expect(verification.classification).toBeUndefined()
+      expect(verification.checks[0]?.verdict.verdict).toBe('pass')
+
+      // A run that found nothing is not a failed run: the report stage takes
+      // it from there.
+      expect(run.status).toBe('verifying')
     },
     120_000,
   )

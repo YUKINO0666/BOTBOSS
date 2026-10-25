@@ -310,6 +310,11 @@ Two rules decide what goes into them.
 A screenshot the store refused is evidence that does not exist, and the run says so rather than
 leaving the report pointing at a file that was never written.
 
+After the run, the verification stage adds a fifth file: the **verification record** — the verdict
+for each assertion, the classification it carries, and the reason, in words a report can quote. It
+follows the same rule as the rest: the target's own words are quoted, and the plan's expectation is
+written down as a length and a digest, because an assertion may name a secret on purpose.
+
 **A refusal is a refusal.** An action the navigation guard refused — the request was not allowed to
 be made — is a failure of the action, recorded as such. It is never recorded as a success that did
 nothing, and never recorded as a defect of the target: it is the runner's own policy saying no.
@@ -374,6 +379,49 @@ Examples:
 
 An LLM may assist with semantic evaluation but must not be the only basis for critical claims.
 
+#### What a plan expects, and who judges it
+
+A plan states its expectations as explicitly as it states its steps, and the expectations are part of
+what the user confirms. The confirmation covers the assertions as well as the actions: a user who
+approved *"walk the shop and check that the total is the sum of the lines"* did not approve a plan
+that checks something else, and a plan whose assertions changed after the approval is refused
+before the run starts.
+
+Each assertion is one of a fixed catalogue, validated before it is used:
+
+| the assertion | what it compares |
+| --- | --- |
+| `amounts_match` | a total against a signed sum of the amounts above it |
+| `text_is` | what a step read against the exact text expected |
+| `text_contains` | what a step read against a fragment expected |
+| `text_lacks` | what a step read against a fragment that must **not** be there |
+| `amount_is` | what a step read against one amount |
+| `url_is` | where the page ended up against the URL expected |
+| `element_present` | that the element the step named was there |
+
+The catalogue grows when a mission needs a new kind of assertion, and it grows in the same shape
+every time: a pure comparison against what the run recorded, with no model in the loop.
+
+**A rule and a value are not the same claim.** An assertion over the target's *own* numbers — the
+total against the lines above it — is a **rule**: when it fails, the target contradicts *itself*,
+and nothing outside the target has to be right for that to be a defect. An assertion over something
+the *plan* wrote down is a **value**: the target may be wrong, or the plan may be. The strength of
+an assertion is a property of its kind, not something the plan may declare about itself, so a plan
+cannot promote its own guess into a confirmed bug.
+
+**An assertion that could not be judged is inconclusive, never a failure.** A step the run never
+reached, a read that found nothing, a page that printed no number: in each of those the assertion
+has no answer. *"We could not look"* is not *"there was nothing to find"*, and it is not a failure
+of the target either.
+
+**A plan with no assertions verifies nothing**, and says so rather than reporting a pass.
+
+One assertion of the catalogue above cannot be built yet, and the gap is stated rather than papered
+over: *"a required field rejects invalid input"* needs a read of a field's **value**, and the
+permitted actions read an element's *text*, which for an input is empty by construction. The
+capability is reachable today as an assertion on the rejection message the page shows. Reading a
+field's value means a new permitted action, and the permitted action set is a security boundary.
+
 ### Stage 5 — Reporting
 
 Generate the report from structured execution records and evidence.
@@ -389,6 +437,12 @@ The distinction is drawn by the execution stage, which judges every failure as i
 Stage 2, *When a run fails*). The report repeats that judgement and never softens it: a failure of
 the machinery is reported as an infrastructure failure, and a page that answered and then stalled
 is reported as a suspected defect.
+
+The verification stage adds the other half: it turns what the run saw into a verdict, and a
+**failed rule** into a confirmed failure while a **failed value** stays a suspected defect, because
+only the first is the target contradicting itself (see Stage 4). A run that found nothing carries
+**no classification at all** — the vocabulary above is a vocabulary of failures, and a clean run has
+none of them. A verification that could not be judged is inconclusive, and is reported as such.
 
 ---
 
@@ -558,6 +612,7 @@ Keep modules small and interfaces explicit. Avoid unnecessary microservices and 
 - The system records the actual result.
 - A report contains reproduction steps and evidence.
 - A failed test is not automatically classified as a confirmed bug.
+- An assertion the runner could not judge is inconclusive, not a failure.
 - Rerunning a test produces a new run record.
 
 ### D. User experience

@@ -49,7 +49,7 @@ async function openStore(): Promise<EvidenceStore> {
 }
 
 function planWith(steps: TestPlan['steps']): TestPlan {
-  return { missionId: 'm1-price-check', target: DEMO_TARGET, steps }
+  return { missionId: 'm1-price-check', target: DEMO_TARGET, steps, checks: [] }
 }
 
 describe('the orchestrator and the gate', () => {

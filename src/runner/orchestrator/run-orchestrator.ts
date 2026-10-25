@@ -2,9 +2,14 @@ import type { ActionOutcome } from '@/domain/actions/action-outcome'
 import { buildPlanRecord, formatPlanRecord } from '@/domain/evidence/plan-record'
 import type { Fingerprint } from '@/domain/evidence/action-log'
 import { statusForStop, type RunBudget, type StopReason } from '@/domain/runs/budget'
-import type { RunStatus } from '@/domain/runs/run-status'
+import { transition, type RunStatus } from '@/domain/runs/run-status'
 import { judgePlan, type PlanGateVerdict } from '@/domain/plans/plan-gate'
 import type { PlanRequest, PlannerMode } from '@/domain/plans/plan'
+import { verifyPlan, type VerificationReport } from '@/domain/verification/verifier'
+import {
+  buildVerificationRecord,
+  formatVerificationRecord,
+} from '@/domain/verification/verification-record'
 import type { RunContext } from '@/runner/browser/run-context'
 import { fingerprint } from '@/runner/evidence/digest'
 import type { EvidenceStore } from '@/runner/evidence/evidence-store'
@@ -15,22 +20,27 @@ import { runPlan } from '@/runner/plan/plan-runner'
  *
  * The pieces below the orchestrator each know one thing: the gate knows
  * whether a plan may run, the plan runner knows how to run a plan, the
- * evidence store knows what to keep. **This is where they are put in order**,
- * and the order is the point:
+ * evidence store knows what to keep, and the verifier knows what the run's
+ * observations mean. **This is where they are put in order**, and the order is
+ * the point:
  *
  * 1. **The gate comes first.** A plan that was not confirmed, or one that
  *    changed after it was confirmed, or one that calls a click read-only, is
  *    refused *before a browser is opened*. A run that never started must not
  *    leave a browser behind, and must not touch the target at all (D-035).
  * 2. **The plan is written down before it runs.** The record — the plan, the
- *    risk summary and the confirmation — goes to the evidence store first, so
- *    a run that dies mid-way still leaves behind what it was asked to do
- *    (D-036).
+ *    checks, the risk summary and the confirmation — goes to the evidence
+ *    store first, so a run that dies mid-way still leaves behind what it was
+ *    asked to do (D-036).
  * 3. **The run happens in its own context**, and the context is given back
  *    whatever happens (D-032).
  * 4. **The status comes from why the run stopped**, not from whether the
  *    actions worked. A plan that ran out of budget did not check the mission,
  *    so it is `inconclusive` and never `completed` (D-034).
+ * 5. **The verification stage comes last**, and only for a run that finished
+ *    its plan. The status machine says the same thing: a run that ran out of
+ *    budget never reached verification, so there is nothing to judge and
+ *    nothing to say.
  *
  * Server-only, like everything in `src/runner/`.
  */
@@ -77,10 +87,19 @@ export type OrchestratedRun = {
   elapsedMs: number
   /** What the gate said. */
   gate: PlanGateVerdict
+  /**
+   * What the verification stage found.
+   *
+   * Absent when the run never got as far as being checked: a plan the gate
+   * refused, and a run whose browser would not open, have nothing to verify.
+   */
+  verification?: VerificationReport
   /** What the evidence store was told. */
   evidence: {
     /** Whether the plan record was written, and where. */
     plan: { saved: boolean; path?: string; reason?: string }
+    /** Whether the verification report was written, and where. */
+    verification: { saved: boolean; path?: string; reason?: string }
     /** How many lines of the action log were written. */
     logged: number
     /** How many lines of the action log were refused. */
@@ -152,7 +171,12 @@ export class RunOrchestrator {
         actionsUsed: 0,
         elapsedMs: this.#now() - startedAt,
         gate,
-        evidence: { plan: record, logged: 0, refused: 0 },
+        evidence: {
+          plan: record,
+          verification: { saved: false, reason: 'the plan was refused, so there was nothing to verify' },
+          logged: 0,
+          refused: 0,
+        },
         cleanup: { failures: [] },
       }
     }
@@ -176,7 +200,15 @@ export class RunOrchestrator {
         actionsUsed: 0,
         elapsedMs: this.#now() - startedAt,
         gate,
-        evidence: { plan: record, logged: 0, refused: 0 },
+        evidence: {
+          plan: record,
+          verification: {
+            saved: false,
+            reason: 'the browser could not be opened, so there was nothing to verify',
+          },
+          logged: 0,
+          refused: 0,
+        },
         cleanup: { failures: [] },
       }
     }
@@ -190,17 +222,39 @@ export class RunOrchestrator {
     })
 
     // 4. The status comes from why the run stopped.
+    const stopped = statusForStop(result.stop.reason)
+
+    // 5. The verification stage, for a run that finished its plan.
+    //
+    // A run that stopped early — out of budget, out of time, with a dead
+    // browser — never reached verification, and the status says why. Judging
+    // the checks of a plan that did not finish would produce a verdict about
+    // a run that never happened.
+    const verification =
+      stopped === 'verifying' ? verifyPlan({ plan, outcomes: result.outcomes }) : undefined
+
+    const status: RunStatus =
+      verification?.outcome === 'inconclusive' ? transition(stopped, 'inconclusive') : stopped
+
+    const verdict = await this.#writeVerification(request.runId, verification, result.stop.reason)
+
     return {
       runId: request.runId,
       missionId: plan.missionId,
       plannerMode: request.plannerMode,
-      status: statusForStop(result.stop.reason),
+      status,
       stop: result.stop,
       outcomes: result.outcomes,
       actionsUsed: result.actionsUsed,
       elapsedMs: result.elapsedMs,
       gate,
-      evidence: { plan: record, logged: result.evidence.logged, refused: result.evidence.refused },
+      ...(verification === undefined ? {} : { verification }),
+      evidence: {
+        plan: record,
+        verification: verdict,
+        logged: result.evidence.logged,
+        refused: result.evidence.refused,
+      },
       cleanup: result.cleanup,
     }
   }
@@ -228,6 +282,36 @@ export class RunOrchestrator {
     })
 
     return this.#evidence.writePlan(request.runId, formatPlanRecord(record))
+  }
+
+  /**
+   * Write the verification report, and say whether it was written.
+   *
+   * A report that could not be kept is reported as not kept: the run says so
+   * rather than leaving the report pointing at a file that was never written
+   * (rule 7).
+   */
+  async #writeVerification(
+    runId: string,
+    verification: VerificationReport | undefined,
+    stopReason: StopReason,
+  ): Promise<{ saved: boolean; path?: string; reason?: string }> {
+    if (this.#evidence === undefined) {
+      return {
+        saved: false,
+        reason: 'the run kept no evidence store, so it wrote no verification report',
+      }
+    }
+
+    if (verification === undefined) {
+      return {
+        saved: false,
+        reason: `the run stopped before it could be verified (${stopReason})`,
+      }
+    }
+
+    const record = buildVerificationRecord(verification)
+    return this.#evidence.writeVerification(runId, formatVerificationRecord(record))
   }
 }
 

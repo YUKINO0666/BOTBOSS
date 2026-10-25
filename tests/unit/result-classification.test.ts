@@ -5,6 +5,7 @@ import {
   isConfirmed,
   verificationStatusFor,
   CONFIDENCE_THRESHOLD_FOR_CONFIRMED,
+  NoFailureToClassifyError,
 } from '@/domain/verification/result-classification'
 
 describe('result classification (spec §6.5)', () => {
@@ -72,5 +73,20 @@ describe('result classification (spec §6.5)', () => {
     expect(verificationStatusFor('suspected_defect')).toBe('needs_review')
     expect(verificationStatusFor('confirmed_failure')).toBe('verified')
     expect(verificationStatusFor('inconclusive')).toBe('unverified')
+  })
+
+  it('refuses to call a run whose assertions passed a confirmed failure', () => {
+    // The vocabulary of §6 stage 5 is a vocabulary of failures. A run that
+    // passed has none of them, and calling it a confirmed failure would
+    // report a bug that was never found.
+    expect(() =>
+      classifyOutcome({
+        assertionsPassed: true,
+        evidenceCount: 5,
+        confidence: 1,
+        crashed: false,
+        blocked: false,
+      }),
+    ).toThrow(NoFailureToClassifyError)
   })
 })

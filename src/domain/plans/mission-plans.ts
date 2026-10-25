@@ -1,5 +1,6 @@
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import type { PlanStep, TestPlan } from '@/domain/plans/plan'
+import type { PlanCheck } from '@/domain/verification/checks'
 
 /**
  * The plans the project ships.
@@ -79,6 +80,26 @@ function summaryLine(label: string): string {
 const TOTAL_LINE = 'tr.total td.num'
 
 /**
+ * The index of the step that reads the given selector.
+ *
+ * **Found, not counted.** A check that names a step by number is a check that
+ * silently points at the wrong line the moment a step is added above it — and
+ * a check pointing at the wrong line is worse than no check, because it fails
+ * for a reason that has nothing to do with the product. So the plan looks the
+ * step up by what it reads.
+ *
+ * A plan that cannot find the step it names is a bug in the plan, and it is
+ * caught here rather than during a run.
+ */
+function indexOfRead(steps: readonly PlanStep[], selector: string): number {
+  const index = steps.findIndex(
+    (step) => step.action.type === 'read_text' && step.action.selector === selector,
+  )
+  if (index < 0) throw new Error(`the plan has no step that reads ${selector}`)
+  return index
+}
+
+/**
  * "The Price is Right" — the mission that asks whether the total shown is the
  * total owed.
  *
@@ -102,6 +123,12 @@ const TOTAL_LINE = 'tr.total td.num'
  * Two of the steps are **writes**: they change the target's state by putting
  * things in the basket. They say so, because a step that changes the target
  * has to justify itself before the user confirms the plan (D-035).
+ *
+ * And the plan says **what it expects to find**: the total must equal the
+ * lines above it. That is the shop's own rule — *"the total equals subtotal,
+ * minus discount, plus shipping, plus VAT"* — so the check is a comparison
+ * between the shop's own numbers and the shop's own rule, and the plan that
+ * was confirmed is the plan that carries it.
  */
 function priceCheckPlan(missionId: string, target: TargetDeclaration): TestPlan {
   const origin = target.origin
@@ -128,5 +155,22 @@ function priceCheckPlan(missionId: string, target: TargetDeclaration): TestPlan 
     { action: { type: 'screenshot', label: 'the order summary' }, risk: 'read' },
   ]
 
-  return { missionId, target, steps }
+  const checks: PlanCheck[] = [
+    {
+      kind: 'amounts_match',
+      terms: [
+        { step: indexOfRead(steps, summaryLine('Subtotal')), sign: 1 },
+        { step: indexOfRead(steps, summaryLine('Discount')), sign: -1 },
+        { step: indexOfRead(steps, summaryLine('Shipping')), sign: 1 },
+        { step: indexOfRead(steps, summaryLine('VAT 7%')), sign: 1 },
+      ],
+      total: indexOfRead(steps, TOTAL_LINE),
+      // A cent. The shop rounds every line to two decimals and rounds the
+      // total again, so the lines and the total may differ by half a cent and
+      // no more. Anything bigger is a real disagreement, not rounding.
+      tolerance: 0.01,
+    },
+  ]
+
+  return { missionId, target, steps, checks }
 }
