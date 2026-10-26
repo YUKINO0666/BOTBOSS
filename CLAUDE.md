@@ -112,7 +112,8 @@ The proof that a check is a check: the same plan, browser and shop say `confirme
 seeded defect on and **nothing found** with it off. **Still missing:** the reporting
 stage (M5) — a run that found something is still `verifying`.
 
-**M3 has started — three of seven: the no-key planner, the validated plan, and the gate itself.** The
+**M3 has started — four of seven: the no-key planner, the validated plan, the gate itself, and the
+other four missions' plans.** The
 **planner seam** (`src/domain/plans/planner.ts`, pure) has a scripted planner that produces a
 **full mission plan with no API key** and labels it `scripted` (M3-T2), and a model planner that
 **refuses** until M3-T1 exists rather than falling back to the scripted plan and calling itself
@@ -144,8 +145,26 @@ browser** (D-036): a `fill` shows its field and says the text is not shown, and 
 afterwards holds the same rule. The route asks who is calling with the **same guard**
 `POST /api/demo/reset` uses, **extracted** into `src/runner/http/same-origin.ts` rather than
 copied. **Still missing:** the model planner (M3-T1), the explorer's suggestions (M3-T4), the
-security check catalogue, the secret-leak scan (M3-T7), and the other four missions' plans — only
-`m1-price-check` can be run from the arena today.
+security check catalogue, and the secret-leak scan (M3-T7).
+
+**Every mission can now be run, and every plan walks the route its objective describes**
+(D-023 rule 3). `src/domain/plans/mission-plans.ts` holds a plan for all five missions:
+`m1-price-check`, `m1-guard-the-gate` (a malformed address, a sign-out, the wrong password, and
+the same address again), `m1-double-charge` (one basket through to one order, and the shop looked
+at again), `m1-invisible-inventory` (five presses of *add* on a product the shop says it has four
+of, the purchase, and the same search again) and `m1-indistinguishable-buttons` (three products,
+then the Remove control that **names** one of them — the name a screen reader reads out is an
+attribute, not the word painted on the button). A plan's check finds its step by **what it reads**,
+never by counting, so adding a step cannot point a check at the wrong line. **Every plan must fit
+the run's budget** (30 actions; the inventory plan is 28). **The gate mission's fourth defect,
+`session-survives-logout`, is out of a run's reach** — a run may not replay a cookie (D-036) — and
+the plan says so rather than claiming evidence it cannot have. **The four new plans' findings are
+`suspected_defect`, not `confirmed_failure`:** their checks are **values** (the shop's own words
+against something the plan wrote down), and the strength of a check is a property of its **kind**,
+in code (D-041). **D-045** puts the three options to the PM with the measurements — keep the table
+(1 mission in 5 confirmed), add a second rule kind for the missions that do have a self-
+contradiction available (3 in 5), or change the rule itself (5 in 5, and the arena claims more than
+it knows).
 
 **A field's value cannot be read, and that is deliberate** (D-042, **approved** by the PM on
 2026-10-26 — option **A**). The spec's *"a required field rejects invalid input"* is checked on

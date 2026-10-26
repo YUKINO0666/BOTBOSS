@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
 **Last updated:** 2026-10-26
-**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget, M2-T6 evidence capture and M2-T7 failure handling done; **the M2 gate itself — the run orchestrator with the plan-confirm gate in front of it — is built and its own test passes; the verification stage that judges what the run gathered is built too, and the PM approved its classification table on 2026-10-26**). **M3 has started — M3-T2 (the no-key planner seam), M3-T3 (the validated plan) and the M3 gate itself (the route that lets the arena start a run) are built**; the model planner (M3-T1), the explorer's suggestions (M3-T4), the field-rejection check (M3-T5's fifth example) and the secret-leak scan (M3-T7) are not
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **536 unit + 41 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven, the gate itself, and now the verification stage**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested; the **run orchestrator** puts the plan-confirm gate in front of the run, writes the plan down as `plan.json` before the run starts, and walks the predefined `m1-price-check` mission against the real shop with a real browser; and the **verification stage** turns what the run gathered into a verdict — seven kinds of check, the **rule/value** distinction that decides whether a failure is confirmed or suspected, and a run that found nothing carrying **no classification at all** (258 + 30 = 288 new tests, **460 unit** total at that point; **+40 more for the validated plan, 500 unit**; **+36 more for the arena's route and the run panel, 536 unit** total now). Every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested — **D-036 (the evidence store) is APPROVED**, **D-037 (whose failure it is) is APPROVED**, **D-038 (the demo's basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. 🟠 **M3 has started — the planner seam and the validated plan are built**: the scripted planner produces a full mission plan with **no API key** and says `scripted` (M3-T2), and a whole plan is now **validated** before it is shown and again before it runs (M3-T3) — an action nobody wrote, an assertion of a kind nobody wrote, an assertion about a step that does not exist, and an assertion about a step that could never answer it are all **refused before a browser is opened**; only omissions are repaired, and only upwards. 🟠 **And the M3 gate itself is built — the arena can start a run**: `POST /api/runs` prepares a plan, shows it, and runs it only once a person confirms it; the **server keeps the plan** and the browser names it by id, so an approval can never be spent on a plan of the browser's own making (D-044, **APPROVED** — the PM took option **A** on 2026-10-26); the route asks who is calling with the **same guard** the reset route uses, and the text a plan types never reaches the browser. ✅ **D-043 is APPROVED** (PM, 2026-10-26) — the PM took option **A** on both questions: the planner repairs and the runner refuses a plan that is not whole, and an assertion that could never be judged is refused while the plan can still be fixed. 🟠 **D-041 (the verification stage) is APPROVED** — the PM took option **A** on 2026-10-26: a failed **rule** (the target contradicting its own published rule) is a `confirmed_failure`, a failed **value** is a `suspected_defect`, and a check that could not be judged is `inconclusive`. **D-042 (a field's value cannot be read) is APPROVED** — the PM took option **A**: *"a required field rejects invalid input"* is checked on the rejection message the page shows, and the permitted action set does not change. ✅ **The PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
+**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget, M2-T6 evidence capture and M2-T7 failure handling done; **the M2 gate itself — the run orchestrator with the plan-confirm gate in front of it — is built and its own test passes; the verification stage that judges what the run gathered is built too, and the PM approved its classification table on 2026-10-26**). **M3 has started — M3-T2 (the no-key planner seam), M3-T3 (the validated plan), the M3 gate itself (the route that lets the arena start a run) and the other four missions' plans are built**; the model planner (M3-T1), the explorer's suggestions (M3-T4), the field-rejection check (M3-T5's fifth example) and the secret-leak scan (M3-T7) are not
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **559 unit + 45 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven, the gate itself, and now the verification stage**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested; the **run orchestrator** puts the plan-confirm gate in front of the run, writes the plan down as `plan.json` before the run starts, and walks the predefined `m1-price-check` mission against the real shop with a real browser; and the **verification stage** turns what the run gathered into a verdict — seven kinds of check, the **rule/value** distinction that decides whether a failure is confirmed or suspected, and a run that found nothing carrying **no classification at all** (258 + 30 = 288 new tests, **460 unit** total at that point; **+40 more for the validated plan, 500 unit**; **+36 more for the arena's route and the run panel, 536 unit** total now). Every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested — **D-036 (the evidence store) is APPROVED**, **D-037 (whose failure it is) is APPROVED**, **D-038 (the demo's basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. 🟠 **M3 has started — the planner seam, the validated plan, the arena's run route and the other four missions' plans are built**: every one of the five missions can now be run from the arena through the player's own button — `m1-guard-the-gate`, `m1-double-charge`, `m1-invisible-inventory` and `m1-indistinguishable-buttons` each got a plan that walks the route their own objective describes, and each is proved to **find its defect when the shop is broken and nothing at all when it is not** (**D-045** puts the strength of their findings — `suspected_defect` — to the PM with the measurements): the scripted planner produces a full mission plan with **no API key** and says `scripted` (M3-T2), and a whole plan is now **validated** before it is shown and again before it runs (M3-T3) — an action nobody wrote, an assertion of a kind nobody wrote, an assertion about a step that does not exist, and an assertion about a step that could never answer it are all **refused before a browser is opened**; only omissions are repaired, and only upwards. 🟠 **And the M3 gate itself is built — the arena can start a run**: `POST /api/runs` prepares a plan, shows it, and runs it only once a person confirms it; the **server keeps the plan** and the browser names it by id, so an approval can never be spent on a plan of the browser's own making (D-044, **APPROVED** — the PM took option **A** on 2026-10-26); the route asks who is calling with the **same guard** the reset route uses, and the text a plan types never reaches the browser. ✅ **D-043 is APPROVED** (PM, 2026-10-26) — the PM took option **A** on both questions: the planner repairs and the runner refuses a plan that is not whole, and an assertion that could never be judged is refused while the plan can still be fixed. 🟠 **D-041 (the verification stage) is APPROVED** — the PM took option **A** on 2026-10-26: a failed **rule** (the target contradicting its own published rule) is a `confirmed_failure`, a failed **value** is a `suspected_defect`, and a check that could not be judged is `inconclusive`. **D-042 (a field's value cannot be read) is APPROVED** — the PM took option **A**: *"a required field rejects invalid input"* is checked on the rejection message the page shows, and the permitted action set does not change. ✅ **The PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -13,7 +13,7 @@
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
 | M1 — Demo world & missions | 4–7 | ✅ **Complete — signed off by the PM, 2026-10-24** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 182 unit + 37 e2e. |
 | M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1 … M2-T7 done, the gate built, and the verification stage built** | Runner completes a predefined mission and records evidence — **met**: the orchestrator runs the predefined `m1-price-check` plan against the real shop with a real Chromium, and the evidence (`plan.json`, `actions.jsonl`, a screenshot) is on a real disk. The runner now also **judges** that evidence — the seeded defect is called a `confirmed_failure` because the shop contradicts its own published rule (฿823.90 shown against ฿873.90 summed), and the same plan against the same shop with the defect switched off finds nothing. **D-041 is approved** (PM, 2026-10-26, option A). The reporting stage is still M5 work |
-| M3 — AI testing workflow | 13–17 | 🟡 **In progress — M3-T2, M3-T3 and the M3 gate done** | AI-assisted runs never bypass the action policy — **not met yet**: the model planner (M3-T1) is not built, so no plan can come from a model. What *is* built is the seam the model planner will use, the validation every plan has to pass, and **the route that lets the arena start a run**: a plan is prepared, shown, confirmed by a person, and only then does a real Chromium walk the real shop — and the policy is not bypassed on the way, because the runner executes only validated actions from the fixed set. **D-043 is APPROVED** (option **A** on both questions). **D-044 is APPROVED** (PM, 2026-10-26, option **A**) — the server keeps the plan and the browser names it by id |
+| M3 — AI testing workflow | 13–17 | 🟡 **In progress — M3-T2, M3-T3, the M3 gate and the other four missions' plans done** | AI-assisted runs never bypass the action policy — **not met yet**: the model planner (M3-T1) is not built, so no plan can come from a model. What *is* built is the seam the model planner will use, the validation every plan has to pass, and **the route that lets the arena start a run**: a plan is prepared, shown, confirmed by a person, and only then does a real Chromium walk the real shop — and the policy is not bypassed on the way, because the runner executes only validated actions from the fixed set. **D-043 is APPROVED** (option **A** on both questions). **D-044 is APPROVED** (PM, 2026-10-26, option **A**) — the server keeps the plan and the browser names it by id. **Every one of the five missions can now be run from the arena** — the other four each got a plan that walks the route their own objective describes, and each is proved to find its defect when the shop is broken and **nothing at all** when it is not |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
 | M5 — Persistence & reports | 23–26 | ⬜ Not started | A report another developer can follow from scratch |
 | M6 — Stabilization | 27–30 | ⬜ Not started | Full suite green, clean-env setup verified |
@@ -78,7 +78,8 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-26 | **The verification stage — what the plan expected, against what the run saw** (D-041, **APPROVED** by the PM on 2026-10-26 — option **A**) | ✅ `src/domain/verification/{checks,verifier,verification-record}.ts` (pure, new): a plan now declares **what it expects** in a required, Zod-`.strict()` list of checks, and the verifier turns what the run saw into a verdict. Seven kinds of check; the **rule/value** distinction (`amounts_match` is the shop's own rule, everything else is something the plan wrote down) decides whether a failure is *confirmed* or *suspected*, and the strength is a property of the **kind**, looked up in code — a plan cannot promote its own guess. A check that could not be judged is `inconclusive`, never `fail`. **A landmine was removed**: `classifyOutcome` returned `confirmed_failure` for a run whose assertions *passed* — a run with no failure reported as a confirmed bug; it now refuses. The checks are in the plan's **digest**, so a confirmation covers them. **30 new unit tests** (460 total); `npm run verify` green: **460 unit + 37 e2e**. **Three mutations shown red in a throwaway worktree**, and the proof that a check is a check: the same plan, browser and shop say `confirmed_failure` with the defect on and **nothing found** with it off. **The reporting stage is still not built.** |
 | 2026-10-26 | **M3-T2 and M3-T3 — the planner seam, and the validated plan** (D-043, **APPROVED** — the PM took option **A** on both questions) | ✅ `src/domain/plans/plan-schema.ts` and `src/domain/plans/planner.ts` (pure, new). A plan is now **validated as a whole** before it is shown and again before it runs: an action nobody wrote, an assertion of a kind nobody wrote, an assertion about a step that does not exist, and an assertion about a step that could **never** answer it are refused **before a browser is opened**. Only omissions are repaired, and only upwards — a step with no risk class gets the least its action can carry, so a click can never be quietly downgraded to a read. The **hole this closed was real**: the verifier's `switch` on an assertion's kind has no `default`, so an assertion nobody wrote reached it and the verification stage *threw* — after the run, against a target that was touched for nothing. The **scripted planner** produces a full mission plan with **no API key** and says `scripted`; the **model planner refuses** until M3-T1 rather than falling back and calling itself `llm` (rule 8). The orchestrator refuses a plan that is **not whole** — a repair after the approval is a different plan from the approved one — and a refused run still leaves a record, in the shape that fits (D-036). **40 new unit tests** (500 total); `npm run verify` green: **500 unit + 37 e2e**. **Five mutations shown red in a throwaway worktree.** The model planner, the explorer's suggestions, the secret-leak scan and any way for the player to start a run are still not built. |
 | 2026-10-26 | **D-042 — a field's value cannot be read, and that is deliberate** (**APPROVED** by the PM on 2026-10-26 — option **A**) | ✅ The spec's *"a required field rejects invalid input"* is checked on **the rejection message the page shows**, and the permitted action set does **not** change. The permitted actions read an element's *text*, which for an `<input>` is empty by construction; a `read_value` action would let a run read the password it had just typed, so it would be a new permitted action with its own redaction rule — a boundary change, and therefore the PM's call. The check proves the page *said* it rejected the input; it does not prove the value was rejected. **Nothing to build**: the assertion kind (`text_contains`) already exists and is already tested on both sides. |
-| 2026-10-26 | **The M3 gate — the route that lets the arena start a run** (D-044, **APPROVED** — the PM took option **A** on 2026-10-26) | ✅ `src/app/api/runs/route.ts` (new), `src/runner/orchestrator/arena-runs.ts` (the seam, new), `src/runner/orchestrator/browser-execution.ts` (the real executor, new), `src/runner/http/same-origin.ts` (the guard, **extracted** from the reset route rather than copied), `src/domain/plans/plan-view.ts` (the client-safe view, pure, new) and the arena's run panel. The arena can now **prepare a plan → show it → confirm it → run it**: a real Chromium against the real demo store, leaving real evidence on disk. **The server keeps the plan** and the browser names it by id — a digest is not a secret, so a client that could send plan+digest could send a plan of its own making and the approval would be a formality; the request body is **strict**, and a `confirm` carrying a `plan` is refused. **The text a plan types never reaches the browser** (D-036) — a `fill` shows its field and says the text is not shown. The route asks who is calling with the **same guard** the reset route uses. **36 new unit tests** (536 total) and **4 new e2e tests** (41 total); `npm run verify` green: **536 unit + 41 e2e**. **Seven mutations shown red in a throwaway worktree** (one rewritten after the classifier refused the first shape). The e2e run's own evidence read back: `confirmed_failure`, *"the page's total was ฿823.90 but the lines above it add up to ฿873.90 — ฿50.00 apart"*. |
+| 2026-10-26 | **The M3 gate — the route that lets the arena start a run** (D-044, **APPROVED** — the PM took option **A** on 2026-10-26) | ✅ `src/app/api/runs/route.ts` (new), `src/runner/orchestrator/arena-runs.ts` (the seam, new), `src/runner/orchestrator/browser-execution.ts` (the real executor, new), `src/runner/http/same-origin.ts` (the guard, **extracted** from the reset route rather than copied), `src/domain/plans/plan-view.ts` (the client-safe view, pure, new) and the arena's run panel. The arena can now **prepare a plan → show it → confirm it → run it**: a real Chromium against the real demo store, leaving real evidence on disk. **The server keeps the plan** and the browser names it by id — a digest is not a secret, so a client that could send plan+digest could send a plan of its own making and the approval would be a formality; the request body is **strict**, and a `confirm` carrying a `plan` is refused. **The text a plan types never reaches the browser** (D-036) — a `fill` shows its field and says the text is not shown. The route asks who is calling with the **same guard** the reset route uses. **36 new unit tests** (536 total) and **4 new e2e tests** (41 total); `npm run verify` green: **536 unit + 41 e2e**. **Seven mutations shown red in a throwaway worktree** (one rewritten after the classifier refused the first shape). The e2e run's own evidence read back: `confirmed_failure`, *"the page's total was ฿823.90 but the lines above it add up to ฿873.90 — ฿50.00 apart"*. || 2026-10-26 | **The other four missions' plans** | ✅ `src/domain/plans/mission-plans.ts` now holds a plan for **every** mission, and each one walks the route its own objective describes (D-023 rule 3): the gate plan signs up with a malformed address, signs out, signs in with the wrong password, and signs up again with an address that already has an account; the checkout plan takes one basket through to one order and looks at the shop again; the inventory plan presses *add* **five** times on a product the shop says it has **four** of, buys it, and searches again; the accessible-names plan acts on the control that **names** a product, because the name a screen reader reads out is an attribute and not the word painted on the button. Every plan declares what it expects to find. **23 new unit tests** (559 total) and **4 new e2e tests** (45 total); `npm run verify` green: **559 unit + 45 e2e**. **Four mutations shown red in a throwaway worktree**, and the proof that a plan is a check: each of the four plans **finds its defect with the shop broken and nothing at all with the shop whole**. The gate mission's fourth defect (`session-survives-logout`) is **out of a run's reach** — a run may not replay a cookie (D-036) — and the plan says so rather than claiming evidence it cannot have. **D-045** puts the strength of the four findings (`suspected_defect`) to the PM with the measurements. |
+
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
 now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
@@ -2488,6 +2489,227 @@ planner (M3-T1) and over the reporting stage (M5). Today only `m1-price-check` c
 the arena, and the other four are refused with `NO_PLAN`. A mission with a plan is a mission a
 player can test, so this is the piece that makes the catalogue whole rather than the first one.
 
+### The other four missions' plans — 2026-10-26
+
+**Implemented.** `m1-price-check` was the only mission the project shipped a plan for. The other four
+were refused with `NO_PLAN` — and a mission a player cannot run is a mission the catalogue only
+pretends to have, so four fifths of the game could not be played. **Every mission now has a plan**,
+and every plan walks **the route its own objective describes** (D-023 rule 3), in the order a
+player would walk it.
+
+| mission | the route the plan walks | what the plan expects to find |
+| --- | --- | --- |
+| `m1-guard-the-gate` | a malformed address, an account to try to get into, a **sign-out**, then the wrong password, then the same address again | a refusal and no session for the malformed address; no session for the wrong password; a refusal that does not say the address is registered |
+| `m1-double-charge` | sign in, one product in the basket, the basket's own summary, the checkout, the order, **the shop again** | an order was placed, and the basket it came from is worth ฿0.00 afterwards |
+| `m1-invisible-inventory` | sign in, search for Khao Luang, **five** presses of "add" (the shop says it has four), the refusal, the purchase, **the same search again** | the shop refused the fifth; and it does not still offer what it has run out of |
+| `m1-indistinguishable-buttons` | three different products, then the Remove control that **names** one of them, then the basket again | a control that names the product it acts on; and the product that was named is the one that went |
+
+Three details worth naming, because each of them is a decision and not an accident:
+
+- **The gate plan signs out before the wrong password.** Without the sign-out the session the
+  sign-up just issued would still be in the browser, and the header would say "signed in" whether or
+  not the shop accepted the password — the probe would pass for the wrong reason. The plan's own
+  test asserts the sign-out comes first.
+- **The inventory plan presses "add" five times** rather than setting a quantity. The mission's
+  objective says "put more of it in your cart than that", and the shop's own hint says *"add it
+  repeatedly — it has four in stock — and keep going"*. A probe that took a different route would
+  prove the runner works and prove nothing about the mission.
+- **The accessible-names plan acts on an attribute, not on a word.** The words painted on every
+  Remove button are "Remove" whether the shop is broken or not; what the defect takes away is the
+  **accessible name**, and that lives in `aria-label`. So the plan asks the shop for the control by
+  the name it announces, and the click that follows acts on it the way a person using a screen
+  reader would.
+
+**What the plans cannot reach, said plainly.** The gate mission ships four auth defects, and the
+plan covers three of them. The fourth — `session-survives-logout` — is **out of a run's reach**:
+its repro is *"send that cookie value in a request by hand"*, and a run may not replay a cookie —
+`read_cookies` replaces a cookie's value with a digest (D-036). A plan that claimed to cover it
+would be claiming evidence it cannot have, so the plan's own comment says so.
+
+**The strength of the four plans' findings — and the question for the PM.** The strength of a check
+is a property of its **kind**, looked up in code (D-041), so a plan cannot promote its own guess
+into a confirmed bug. The price mission's check is a **rule** — the shop's own total against the
+shop's own lines — so its finding is a `confirmed_failure`. **The four new plans' checks are all
+values**: the shop's own words compared with something the plan wrote down. Their findings are
+therefore `suspected_defect` — for a person to look at, not a claim the arena can make. That is the
+honest answer today, and **D-045** puts the alternative to the PM with the measurements.
+
+**Files changed**
+
+- `src/domain/plans/mission-plans.ts` — the four plans, and the shared selectors they use
+  (`SIGNUP_SUBMIT`, `LOGIN_SUBMIT`, `CHECKOUT_SUBMIT`, `REFUSAL`, `ACCOUNT_IN_HEADER`,
+  `BASKET_ROWS`, `SEARCH_RESULTS`, `STOCK_LINE`, `FIRST_ORDER_CARD`, `removeButtonNaming`).
+  `indexOfRead()` grew an **occurrence**, because the gate plan reads the same header twice and a
+  check has to say which of the two it is about. A check still finds its step by *what it reads*,
+  never by counting — a check that points at the wrong line is worse than no check.
+- `tests/unit/mission-plans.test.ts` — rewritten: the general rules (permitted actions, risk
+  floors, a reason on every write, the target's own allowlist, the budget, a check on every plan,
+  every check judgeable) are now checked against **all five** plans, and each mission's own route
+  is checked against its own objective. 25 tests.
+- `tests/unit/mission-plan-runs.test.ts` — **new**, 8 tests: the rule-9 proof for the four new
+  plans, a real Chromium against the real shop.
+- `tests/unit/arena-runs.test.ts`, `tests/unit/runs-route.test.ts`, `tests/unit/planner.test.ts` —
+  the "no plan for this mission" tests named `m1-guard-the-gate`, which now **has** a plan. They
+  name `m1-not-a-mission` instead, which is what they always meant.
+- `e2e/run-from-arena.spec.ts` — four new tests: each of the four missions is run from the arena
+  through the player's own button, and each reports its finding.
+
+**Commands run and the actual results**
+
+```
+$ npm run check
+
+> bot-boss-arena@0.1.0 lint
+> eslint .
+
+> bot-boss-arena@0.1.0 typecheck
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+
+> bot-boss-arena@0.1.0 test:unit
+> vitest run
+
+ RUN  v5.0.5 /home/dsi67040/dsi122lab/BOT BOSS ARENA
+
+ Test Files  41 passed (41)
+      Tests  559 passed (559)
+   Start at  13:05:31
+   Duration  15.55s (tests 77%, import 18%, transform 4%, worker 1%)
+```
+
+```
+$ npm run test:e2e
+…
+  ✓  28 [chromium] › e2e/run-from-arena.spec.ts:205:9 › the other four missions › runs m1-guard-the-gate — the front door — and reports what it found (1.1s)
+  ✓  29 [chromium] › e2e/run-from-arena.spec.ts:205:9 › the other four missions › runs m1-double-charge — the checkout — and reports what it found (1.1s)
+  ✓  30 [chromium] › e2e/run-from-arena.spec.ts:205:9 › the other four missions › runs m1-invisible-inventory — the stock — and reports what it found (1.7s)
+  ✓  31 [chromium] › e2e/run-from-arena.spec.ts:205:9 › the other four missions › runs m1-indistinguishable-buttons — the accessible names — and reports what it found (1.1s)
+  …
+  45 passed (20.1s)
+```
+
+**What the runs actually found.** The e2e runs' own evidence, read back from
+`storage/runs/<run>/verification.json` — the gate mission first, because it is the one that finds
+**four** things on the shipped shop:
+
+```json
+{
+  "outcome": "finding",
+  "classification": "suspected_defect",
+  "summary": "4 of 4 checks failed: the element was on the page; the text of the element does not contain what must not be there; the text of the element does not contain what must not be there; the text of the element does not contain what must not be there",
+  "checks": [
+    { "index": 0, "kind": "element_present", "strength": "value", "verdict": "fail",
+      "reason": "step 5 found no element: nothing on the page matches \".err\"" },
+    { "index": 1, "kind": "text_lacks", "strength": "value", "verdict": "fail",
+      "reason": "step 6 read \"Signed in as not-an-email · Sign out\", which contains the text the plan must not contain" },
+    { "index": 2, "kind": "text_lacks", "strength": "value", "verdict": "fail",
+      "reason": "step 17 read \"Signed in as arena-gate@example.com · Sign out\", which contains the text the plan must not contain" },
+    { "index": 3, "kind": "text_lacks", "strength": "value", "verdict": "fail",
+      "reason": "step 23 read \"That email is already registered\", which contains the text the plan must not contain" }
+  ]
+}
+```
+
+That is the shop's own words, in the shop's own order: the malformed address was **accepted** (no
+refusal), a session was **issued** for it, a session was **issued** for the wrong password, and the
+refusal for an address that already has an account **names the problem** — the enumeration oracle.
+
+The other three, each with the shop's own numbers:
+
+```json
+{ "outcome": "finding", "classification": "suspected_defect",
+  "summary": "1 of 2 checks failed, 1 passed: the amount printed is the amount expected",
+  "checks": [
+    { "kind": "element_present", "verdict": "pass", "reason": "step 18 found the element it named" },
+    { "kind": "amount_is", "verdict": "fail", "reason": "step 20 printed ฿449.40, which is not ฿0.00" }
+  ] }
+```
+
+```json
+{ "outcome": "finding", "classification": "suspected_defect",
+  "summary": "2 of 2 checks failed: the element was on the page; the text of the element does not contain what must not be there",
+  "checks": [
+    { "kind": "element_present", "verdict": "fail",
+      "reason": "step 20 found no element: nothing on the page matches \".err\"" },
+    { "kind": "text_lacks", "verdict": "fail",
+      "reason": "step 26 read \"Khao Luang\n\nเขาหลวง\n\nBrown sugar, plum, gentle and very easy to drink.\n\nFrom ฿520\n\nOut of stock\n\nWeight\n250 g\n1000 g\n Add to cart\", which contains the text the plan must not contain" }
+  ] }
+```
+
+```json
+{ "outcome": "finding", "classification": "suspected_defect",
+  "summary": "2 of 2 checks failed: the element was on the page; the text of the element does not contain what must not be there",
+  "checks": [
+    { "kind": "element_present", "verdict": "fail",
+      "reason": "step 7 found no element: nothing on the page matches \"button[aria-label*=\"Khao Luang\"]\"" },
+    { "kind": "text_lacks", "verdict": "fail",
+      "reason": "step 9 read \"Doi Tang Kolo\nดอยตังโกโล้\n\t250 g\t฿420\t1\t฿420\t\nQty for Doi Tang Kolo\n Update Remove\nMidnight Assembly\n…\nKhao Luang\nเขาหลวง\n\t250 g\t฿520\t1\t฿520\t\nQty for Khao Luang\n Update Remove\", which contains the text the plan must not contain" }
+  ] }
+```
+
+**Proof it can fail (D-023 rule 9).** Four mutations, each applied in a **throwaway git worktree**
+(`.claude/worktrees/mutation-proofs`, branched from the commit under test, `node_modules` symlinked
+in), run, and reverted. The baseline in that worktree was **33 passed** across the two files.
+
+| # | the mutation | what went red |
+| --- | --- | --- |
+| A | the gate plan's login check points at the *first* header read instead of the second | **1 failed, 32 passed** — *"finds the shop that signs you in with the wrong password"* (`no_finding` where there should have been a `finding`: the check was judging the read from before the sign-in) |
+| B | the checkout plan expects the basket to be worth ฿1.00 instead of ฿0.00 | **2 failed, 31 passed** — *"finds nothing when the shop is not broken"* (a `finding` on a **correct** shop: the plan would cry wolf) and *"expects an order, and an empty basket afterwards"* |
+| C | the inventory plan's refusal check points at the stock line instead of the refusal | **1 failed, 32 passed** — *"finds the shop that sells more than it has"* (`no_finding` where there should have been a `finding`) |
+| D | the accessible-names plan looks for the wrong text in the basket | **1 failed, 32 passed** — *"finds the shop whose Remove controls do not say what they remove"* (only one of the two checks failed) |
+
+After every mutation was reverted the worktree was **33 passed** again, and the worktree was
+removed. **The other half of the proof is in the tests themselves**: each plan is run twice — with
+the defect **on** (a finding) and with it **off** (**nothing found**) — so a plan that always
+complains, or that never complains, is caught by the suite rather than by a mutation.
+
+**The tests that matter.** `tests/unit/mission-plan-runs.test.ts` — the same plan, the same
+browser and the same shop find the defect when it is switched on and **nothing at all** when it is
+switched off, for all four missions. `tests/unit/mission-plans.test.ts` — every plan uses only
+permitted actions, never calls a step less risky than its action can be, says why on every step
+that changes the shop, stays inside the target's own allowlist, fits in the run's budget, says
+what it expects to find, and points every check at a step that reads. `e2e/run-from-arena.spec.ts`
+— each of the four missions, run from the arena through the player's own button.
+
+**Known limitations**
+
+- **The four new findings are `suspected_defect`, not `confirmed_failure`.** That is the strength
+  table doing its job (D-041): their checks are values, not rules. **D-045** puts the options to
+  the PM with the measurements.
+- **The gate plan cannot reach `session-survives-logout`.** A run may not replay a cookie
+  (D-036), so the fourth auth defect stays a manual reproduction.
+- **The gate plan's malformed address is refused in the *correct* shop, so the first signup in a
+  second run of the same mission behaves differently from the first.** The store's accounts live
+  until it is reset, so the plan's own second sign-up is refused as "already registered" — which
+  is one of the things it is looking for, and is why the third probe (the taken address) is a
+  separate step.
+- **A plan may not exceed the run's budget**, and the budget is 30 actions. The inventory plan is
+  the longest at 28 steps, because the mission's own route is: five presses of "add", each with a
+  search in between. A shorter plan would have to take a shortcut the player cannot take.
+- **The demo store's state is global.** A basket, an account or an order left behind by another
+  run is visible to the next one; the arena's *"Reset demo store"* button is the way out.
+
+**Risks**
+
+- **Four plans, four chances to be wrong about the shop.** Every selector and every expectation was
+  read out of the shop's own markup and the shop's own pages, but a plan is a claim about a
+  product, and a claim about a product can be wrong. That is what the "finds nothing when the
+  shop is not broken" case is for, and it is run for all four.
+- **The strength question is a product decision, not a technical one.** If the PM wants the four
+  missions to report `confirmed_failure`, the catalogue has to grow a **rule** kind for them
+  (D-045) — the plans' steps do not change, only the kinds their checks carry, so nothing is
+  wasted either way.
+- **The plans are written down in the source**, so a change to the shop's markup can break a
+  selector. A broken selector shows up as a *failed read*, which is `inconclusive` rather than a
+  false finding — the safe direction — but it is still a break, and the unit suite does not see
+  the shop's markup.
+
+**Next:** the PM's standing order was *"do the plans, then carry on with the plan as it was"* — so
+this is where the original plan resumes: **M3-T1** (the model planner — the seam is built and the
+model planner still refuses, by design), **M3-T4** (the explorer's suggestions), the **security**
+check catalogue and the **secret-leak scan** (M3-T7), and the **reporting stage** (M5), which is
+what turns a verdict into a bug report somebody else can follow. And **D-045** is the question
+waiting for the PM.
+
 ### M2-T1 and M2-T2 — the action schema and the navigation guard — 2026-10-24
 
 **Implemented.** The two halves of the runner that everything else in M2 stands on: the set of things
@@ -3704,15 +3926,23 @@ running as unverified.
   handling) are done — 231 new unit tests, every guard mutation-proved — and so are the **M2 gate**
   (the orchestrator, the plan-confirm gate, the plan as evidence) and the **verification stage**.
   What does not exist yet: the **reporting** stage, the arena's UI for a run, and the database.
-- **M3 has started, and three of its pieces are done.** The **no-key planner seam** (M3-T2), the
-  **validated plan** (M3-T3) and the **M3 gate** (the route that lets the arena start a run) are
-  built: a plan is validated as a whole before it is shown and again before it runs, a plan that is
-  not a plan is refused **before a browser is opened**, and a person can now press a button and
-  watch a real Chromium walk the real shop. What does not exist yet: the **model planner** (M3-T1 —
+- **M3 has started, and four of its pieces are done.** The **no-key planner seam** (M3-T2), the
+  **validated plan** (M3-T3), the **M3 gate** (the route that lets the arena start a run) and the
+  **other four missions' plans** are built: a plan is validated as a whole before it is shown and
+  again before it runs, a plan that is not a plan is refused **before a browser is opened**, a
+  person can press a button and watch a real Chromium walk the real shop, and **every one of the
+  five missions can now be run that way**. What does not exist yet: the **model planner** (M3-T1 —
   there is no LLM adapter, so no plan can come from a model and `plannerMode === 'llm'` cannot
-  happen yet), the explorer's suggestions (M3-T4), the **security** check catalogue, the
-  **secret-leak scan** (M3-T7), and the **other four missions' plans** — only `m1-price-check` can
-  be run from the arena, and the other four are refused with `NO_PLAN`.
+  happen yet), the explorer's suggestions (M3-T4), the **security** check catalogue, and the
+  **secret-leak scan** (M3-T7).
+- **Four of the five missions report `suspected_defect`, not `confirmed_failure`.** That is the
+  strength table doing its job (D-041): the price mission's check is a **rule** — the shop's own
+  total against the shop's own lines — and the other four are **values**, the shop's own words
+  against something the plan wrote down. The finding is not wrong; its strength is the spec's own
+  rule. **D-045** puts the three options to the PM with the measurements: keep the table (1 of 5
+  confirmed), add a second rule kind for the missions that *do* have a self-contradiction
+  available (3 of 5 confirmed), or change the rule itself (5 of 5 confirmed, and the arena claims
+  more than it knows).
 - **The approval names a plan; the browser never sends one.** The **server** keeps the prepared
   plan and the browser names it by id, because a digest is a hash and not a secret — a client that
   could send the plan and the digest together could send a plan of its own making and the
@@ -3818,33 +4048,34 @@ APPROVED** (2026-10-26): the PM took option **A** on both questions — the plan
 runner refuses a plan that is not whole, and an assertion that could never be judged is refused
 while the plan can still be fixed. And the **M3 gate itself** is built: the arena can start a run.
 
-**Next: the other four missions' plans.** The PM chose them on 2026-10-26, over the model planner
-(M3-T1) and over the reporting stage (M5). D-044 is settled — the PM took option **A**: the
-server keeps the plan and the browser names it by id, so an approval can never be spent on a plan
-of the browser's own making. The cost is written down in the decision: server state, a 15-minute
-approval window, a store that never prunes itself, and no "edit the plan".
+**The other four missions' plans are built, and every mission can be run.** The PM chose them on
+2026-10-26, over the model planner (M3-T1) and over the reporting stage (M5). Each of the four
+walks the route **the player's objective describes** (D-023 rule 3), declares the checks its own
+defect would fail, and is proved to **find the defect with the shop broken and nothing at all with
+the shop whole**. D-044 is settled — the PM took option **A**: the server keeps the plan and the
+browser names it by id, so an approval can never be spent on a plan of the browser's own making.
+The cost is written down in the decision: server state, a 15-minute approval window, a store that
+never prunes itself, and no "edit the plan".
 
-Today only `m1-price-check` can be run from the arena, and the other four missions are refused
-with `NO_PLAN`. Each of them needs a plan that walks the route **the player's objective describes**
-(D-023 rule 3) and declares the checks its own defect would fail:
+**Next: the plan as it was — the model's own plans.** The PM's order was *"do the plans, then
+carry on with the plan as it was"*, so the original plan resumes here:
 
-- `m1-guard-the-gate` — four auth defects: the wrong email, the wrong password, a session cookie
-  that outlives a logout, and something else the registry names.
-- `m1-double-charge` — one checkout defect: the basket still full after the order.
-- `m1-indistinguishable-buttons` — one accessibility defect: every Remove control answers to the
-  same name.
-- `m1-invisible-inventory` — two inventory defects: the oversell and the stale search.
+- **M3-T1 — the model planner.** The seam is built and the model planner still **refuses**, by
+  design: a label that can lie is worse than no label (rule 8). What it needs is an LLM adapter
+  under `src/llm/` that returns a plan in the shape the validator accepts — the same shape the
+  scripted planner produces, so the gate and the runner do not change.
+- **M3-T4 — the explorer's suggestions.** What the run saw, offered to the player as the next
+  thing to try.
+- **M3-T5 / M3-T7 — the security check catalogue and the secret-leak scan.** The readers are
+  built (D-035); the checks a scan would run are not. This is also where **D-045 option B** would
+  pay for itself: a scan's checks are exactly the shape *"the target's own words contradict each
+  other"*.
+- **M5 — the reporting stage.** Turning a verdict into a bug report a developer can follow from
+  scratch: the evidence list, the steps, the classification and the checks, with the rule/value
+  difference explained rather than hidden.
 
-The shape is already settled by `m1-price-check`: a `navigate`, the steps that change the target
-(each with a reason, because a write step must say why), the reads that gather the evidence, and
-a list of checks with a kind each — and the **strength of a check is a property of its kind, in
-code** (D-041), so a plan cannot promote its own guess into a confirmed bug.
-
-What is left of M2 is the **reporting stage** — turning a verdict into a bug report a developer can
-follow from scratch — and the other four missions' plans. What is left of M3 is the **model
-planner** (M3-T1), the **explorer's suggestions** (M3-T4), the **security** check catalogue and the
-**secret-leak scan** (M3-T7), and the **other four missions' plans** — only `m1-price-check` can be
-run from the arena today.
+What is left of M2 is the **reporting stage** alone. What is left of M3 is the four items above.
+And what is waiting for the PM is **D-045** — how strong a finding may be.
 What remains for the PM is:
 
 1. **Start the two servers and reach the arena.** Both are running right now — the store on

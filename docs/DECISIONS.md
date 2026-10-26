@@ -2237,3 +2237,101 @@ those is the thing to revisit if the arena ever gets more than one player.
 **Related:** D-023 (a check that cannot fail is not a check), D-024 (the demo store's reset route),
 D-025 (the arena binds loopback), D-035 (the plan-confirm gate), D-036 (the evidence store), D-043
 (the validated plan), spec §6 Stage 1, §9 rules 3, 4 and 7.
+
+## D-045 — How strong a finding may be: the four new missions, and whether a second *rule* kind is needed
+
+**Status:** **PROPOSED** — the PM's answer is requested · **Date:** 2026-10-26
+
+**Context.** D-041 drew the line between a **rule** and a **value**, and the spec says the same
+thing in its own words (§6 Stage 4): *"it turns what the run saw into a verdict, and a **failed
+rule** into a confirmed failure while a **failed value** stays a suspected defect, because only the
+first is the target contradicting itself."*
+
+A **rule** is a relation between the target's *own* numbers — `amounts_match`, the shop's total
+against the shop's own lines above it. When it fails, the shop contradicts **itself**, and no
+amount of "the tester guessed wrong" applies. A **value** is something the plan wrote down, so the
+plan may be the thing that is wrong, and the finding is a `suspected_defect` for a person to look
+at. The strength is a property of the check's **kind**, looked up in code, so a plan cannot promote
+its own guess into a confirmed bug.
+
+**The measurement that brings this decision.** The four new mission plans (2026-10-26) are built and
+mutation-proved, and every one of their checks came out a **value**:
+
+| mission | its check(s) | kind | strength | the finding |
+| --- | --- | --- | --- | --- |
+| `m1-price-check` | the total against the lines above it | `amounts_match` | **rule** | `confirmed_failure` |
+| `m1-guard-the-gate` | the refusal is there; no session was issued; the refusal does not name the problem | `element_present`, `text_lacks` | value | `suspected_defect` |
+| `m1-double-charge` | an order was placed; the basket is worth nothing afterwards | `element_present`, `amount_is` | value | `suspected_defect` |
+| `m1-invisible-inventory` | the shop refused the fifth; the sold-out product is not offered again | `element_present`, `text_lacks` | value | `suspected_defect` |
+| `m1-indistinguishable-buttons` | a control names the product; the product that was named is the one that went | `element_present`, `text_lacks` | value | `suspected_defect` |
+
+So **one mission in five reports `confirmed_failure` and four report `suspected_defect`** — and the
+four are the four the player can see with their own eyes. The shop signs you in with a wrong
+password, the basket survives its own checkout, the shop sells five of a product it said it had
+four of, and every Remove control answers to the same name. Calling those "suspected" is *correct
+by the spec's own rule* and *unsatisfying to a player*.
+
+**Why the four are values, and not by accident.** D-041 said so at the time, and it said why: *"if
+a future mission's 'rule' is really the tester's opinion instead, that mission's checks must be
+written as values instead, or the arena will over-claim."* For the gate mission, the rule the shop
+broke — "an address must look like name@example.com" — is the **shop's policy**, and the shop states
+it only in the message it prints *when it refuses*. A broken shop never prints it, so there is
+nothing of the shop's own left to contradict. The same is true of the accessible-names mission:
+"a control that removes a product names that product" is the mission's rule and the accessibility
+rule, not a number the shop printed. The plan wrote both down, so both are values.
+
+**But two of the four do have a self-contradiction available**, and this is what the decision is
+about:
+
+- `m1-invisible-inventory` — the shop's own card says **"In stock: 4"** and the shop then **sells
+  five**. That is the same shape as the price mission's disagreement: the target contradicting its
+  own number.
+- `m1-double-charge` — the shop's **order page** names the coffee it just sold, and the shop's
+  **basket page** is still offering the same coffee for sale. The target cannot both have sold it
+  and still be selling it.
+
+**The question.** Should the catalogue grow a **second rule kind** — a relation between the
+target's *own* words, rather than between its own numbers — so that a mission whose defect is a
+self-contradiction can say `confirmed_failure`?
+
+**Options for the PM.**
+
+- **A — Keep the catalogue and the table as they are.** The four findings stay `suspected_defect`.
+  **Measured: 1 mission in 5 reports `confirmed_failure`, 4 report `suspected_defect`.** Nothing is
+  built and nothing is changed; the strength table keeps exactly the meaning the spec gives it
+  ("only the first is the target contradicting itself"), and the report stage (M5) explains the
+  difference to the reader. **Cost:** the arena's most confident word is used on the one mission
+  where the player needed to count; on the other four the player is asked to confirm something they
+  can already see. **This is what is built today** — the four plans are done and their findings
+  are what they are.
+- **B — Add a second rule kind: a relation between the target's own words** (the expected value is
+  *read from the target*, not written by the plan — "the basket must not name a product the order
+  names", "the units sold must not exceed the units the shop said it had"). **Measured: 3 missions
+  in 5 report `confirmed_failure`** (the price mission's existing rule, plus the double-charge and
+  inventory missions), and **2 report `suspected_defect`** — the gate and the accessible-names
+  missions, because the shop never states the rule it broke, so there is nothing of its own for a
+  plan to contradict. **Cost:** a new kind in `src/domain/verification/checks.ts`, a new judge in
+  `src/domain/verification/verifier.ts`, a third column in the classification table, and **one
+  extra read in each of two plans**. The other two plans, and the price mission's, do not change at
+  all. **This is worth doing when the security check catalogue is built** (M3-T5/M3-T7): a scan's
+  checks are exactly of this shape — "the response says X and the headers say not-X".
+- **C — Change the rule itself: a failed value is a confirmed failure.** Then all five missions
+  report `confirmed_failure`. **Cost:** the spec's sentence has to change, and the arena would be
+  claiming more than it knows — the plan's expectation may be the thing that is wrong, and a wrong
+  expectation would then be reported as a confirmed bug, which is the failure mode D-041 exists to
+  prevent. **Not recommended**, and it is the PM's call.
+
+**What is recommended, and why.** **A, today.** The table is the spec's own rule and the PM's
+approved decision, the four plans are honest under it, and nothing about the finding is wrong —
+only its strength. B is the principled way to strengthen the arena's verdicts, and it is the right
+shape for the security checks that M3 still owes; doing it as part of that catalogue keeps one
+change to one table. C is the option that would make the arena over-claim, and the project exists
+not to do that.
+
+**What does not depend on the answer.** The four plans' **steps** are not in question — they walk
+the missions' own routes and are proved to fail and to pass. Under B, two of them would gain one
+read each and their checks would change kind; under A they stay as they are. **Nothing is wasted
+either way.**
+
+**Related:** D-023 (a check that cannot fail is not a check), D-041 (the verification stage: rule
+vs. value, and the caveat this decision answers), D-045, spec §6 Stage 2 and Stage 4, §9 rule 3.
