@@ -1,8 +1,15 @@
 import { DEMO_TARGET } from '@/runner/target/target-url'
 import { checkLocalRequest } from '@/runner/http/same-origin'
 import { ArenaRuns, type ConfirmOutcome, type PrepareOutcome } from '@/runner/orchestrator/arena-runs'
+import {
+  ArenaSuggestions,
+  type ConfirmSuggestionOutcome,
+  type SuggestOutcome,
+} from '@/runner/orchestrator/arena-suggestions'
 import { browserExecution } from '@/runner/orchestrator/browser-execution'
 import { createPlanner } from '@/runner/orchestrator/planner-factory'
+import { createSuggestionSource } from '@/runner/orchestrator/suggestion-factory'
+import { SUGGESTION_ORIGINS, type SuggestionOrigin } from '@/domain/exploration/suggestion'
 
 /**
  * Start a run from the arena.
@@ -60,24 +67,34 @@ export const dynamic = 'force-dynamic'
 type RunRequestBody =
   | { action: 'prepare'; missionId: string }
   | { action: 'confirm'; planId: string; by: string }
+  | { action: 'suggest'; runId: string; origin?: SuggestionOrigin }
+  | { action: 'confirm-suggestion'; suggestionId: string; by: string; reason?: string }
 
 /**
- * The arena's runs.
+ * The arena's runs, and the arena's suggestions.
  *
- * One instance for the process: the prepared plans live in a store that is
- * shared, so a request that prepares a plan and a later request that confirms
- * it find each other.
+ * One instance of each for the process: the prepared plans and the prepared
+ * suggestions live in stores that are shared, so a request that prepares one
+ * and a later request that confirms it find each other.
  *
- * The planner is chosen from the environment: the **scripted** one when no
- * model is configured, the **model** one when there is (D-004). There is no
- * fallback between them — a model path that could not produce a plan says
- * so, rather than quietly producing a scripted one and calling it `llm`
- * (rule 8). See `src/runner/orchestrator/planner-factory.ts`.
+ * The planner and the source of suggestions are chosen from the environment:
+ * the **scripted** ones when no model is configured, the **model** ones when
+ * there is (D-004). There is no fallback between them — a model path that
+ * could not produce a plan says so, rather than quietly producing a scripted
+ * one and calling it `llm` (rule 8). See
+ * `src/runner/orchestrator/planner-factory.ts` and
+ * `src/runner/orchestrator/suggestion-factory.ts`.
  */
 const arenaRuns = new ArenaRuns({
   target: DEMO_TARGET,
   execute: browserExecution,
   planner: createPlanner(),
+})
+
+const arenaSuggestions = new ArenaSuggestions({
+  target: DEMO_TARGET,
+  execute: browserExecution,
+  source: createSuggestionSource(),
 })
 
 function json(body: Record<string, unknown>, status: number): Response {
@@ -90,13 +107,16 @@ function json(body: Record<string, unknown>, status: number): Response {
 /**
  * The route, as a function of the runs it drives.
  *
- * The handler takes its `ArenaRuns` as an argument, so a test can hand it one
- * whose executor never opens a browser — the route's own decisions (who may
- * call it, what it accepts, what it refuses) are then testable on their own,
- * without a browser in the room. The default instance below is the one the
- * application uses.
+ * The handler takes its `ArenaRuns` and its `ArenaSuggestions` as arguments,
+ * so a test can hand it ones whose executor never opens a browser — the
+ * route's own decisions (who may call it, what it accepts, what it refuses)
+ * are then testable on their own, without a browser in the room. The default
+ * instances below are the ones the application uses.
  */
-export function createRunsHandler(runs: ArenaRuns): (request: Request) => Promise<Response> {
+export function createRunsHandler(
+  runs: ArenaRuns,
+  suggestions: ArenaSuggestions,
+): (request: Request) => Promise<Response> {
   return async function handle(request: Request): Promise<Response> {
     const guard = checkLocalRequest(request)
     if (!guard.ok) {
@@ -123,6 +143,38 @@ export function createRunsHandler(runs: ArenaRuns): (request: Request) => Promis
       return json({ ok: true, prepared: outcome.prepared }, 200)
     }
 
+    if (parsed.body.action === 'suggest') {
+      const outcome: SuggestOutcome = await suggestions.suggest(
+        parsed.body.runId,
+        parsed.body.origin,
+      )
+      if (!outcome.ok) {
+        return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
+      }
+      return json(
+        {
+          ok: true,
+          mode: outcome.mode,
+          suggestions: outcome.suggestions,
+          refused: outcome.refused,
+          remainingActions: outcome.remainingActions,
+        },
+        200,
+      )
+    }
+
+    if (parsed.body.action === 'confirm-suggestion') {
+      const outcome: ConfirmSuggestionOutcome = await suggestions.confirm(
+        parsed.body.suggestionId,
+        parsed.body.by,
+        parsed.body.reason,
+      )
+      if (!outcome.ok) {
+        return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
+      }
+      return json({ ok: true, run: outcome.run }, 200)
+    }
+
     const outcome: ConfirmOutcome = await runs.confirm(parsed.body.planId, parsed.body.by)
     if (!outcome.ok) {
       return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
@@ -133,7 +185,7 @@ export function createRunsHandler(runs: ArenaRuns): (request: Request) => Promis
 
 /** The route the application serves. */
 export async function POST(request: Request): Promise<Response> {
-  return createRunsHandler(arenaRuns)(request)
+  return createRunsHandler(arenaRuns, arenaSuggestions)(request)
 }
 
 /**
@@ -195,8 +247,83 @@ function parseBody(body: unknown): { ok: true; body: RunRequestBody } | { ok: fa
     return { ok: true, body: { action: 'confirm', planId, by } }
   }
 
+  if (raw.action === 'suggest') {
+    const extra = Object.keys(raw).filter(
+      (key) => key !== 'action' && key !== 'runId' && key !== 'origin',
+    )
+    if (extra.length > 0) {
+      return {
+        ok: false,
+        reason: `the request carries ${extra.join(' and ')}, which a suggest request does not have`,
+      }
+    }
+
+    const runId = raw.runId
+    if (typeof runId !== 'string' || runId.trim() === '') {
+      return { ok: false, reason: 'the request does not say which run it wants suggestions for' }
+    }
+
+    // The origin is optional: absent means "both roles", and the arena shows
+    // them side by side. A name nobody wrote is refused rather than ignored.
+    const origin = raw.origin
+    if (origin !== undefined) {
+      if (typeof origin !== 'string' || !(SUGGESTION_ORIGINS as readonly string[]).includes(origin)) {
+        return {
+          ok: false,
+          reason: `the request asks for the "${String(origin)}" role, and the roles are ${SUGGESTION_ORIGINS.join(' and ')}`,
+        }
+      }
+    }
+
+    return {
+      ok: true,
+      body: {
+        action: 'suggest',
+        runId,
+        ...(origin === undefined ? {} : { origin: origin as SuggestionOrigin }),
+      },
+    }
+  }
+
+  if (raw.action === 'confirm-suggestion') {
+    const extra = Object.keys(raw).filter(
+      (key) =>
+        key !== 'action' && key !== 'suggestionId' && key !== 'by' && key !== 'reason',
+    )
+    if (extra.length > 0) {
+      return {
+        ok: false,
+        reason: `the request carries ${extra.join(' and ')}, which a confirm-suggestion request does not have`,
+      }
+    }
+
+    const suggestionId = raw.suggestionId
+    if (typeof suggestionId !== 'string' || suggestionId.trim() === '') {
+      return { ok: false, reason: 'the request does not say which suggestion it approves' }
+    }
+    const by = raw.by
+    if (typeof by !== 'string') {
+      return { ok: false, reason: 'the request does not say who approves the suggestion' }
+    }
+    // The reason is optional here: whether one is **required** depends on
+    // what the suggestion may do, and the arena knows that — not the request.
+    const reason = raw.reason
+    if (reason !== undefined && typeof reason !== 'string') {
+      return { ok: false, reason: 'the request says why, and it must be words' }
+    }
+    return {
+      ok: true,
+      body: {
+        action: 'confirm-suggestion',
+        suggestionId,
+        by,
+        ...(reason === undefined ? {} : { reason }),
+      },
+    }
+  }
+
   return {
     ok: false,
-    reason: `the request asks for ${JSON.stringify(raw.action ?? null)}, and this route knows only "prepare" and "confirm"`,
+    reason: `the request asks for ${JSON.stringify(raw.action ?? null)}, and this route knows only "prepare", "confirm", "suggest" and "confirm-suggestion"`,
   }
 }

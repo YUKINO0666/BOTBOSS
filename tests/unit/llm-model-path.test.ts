@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { anthropicProvider } from '@/llm/anthropic'
 import { modelPlanner } from '@/llm/model-planner'
+import { ArenaSuggestions } from '@/runner/orchestrator/arena-suggestions'
 import { ArenaRuns } from '@/runner/orchestrator/arena-runs'
 import { DEMO_TARGET } from '@/runner/target/target-url'
 
@@ -238,7 +239,8 @@ describe('the model path, over a real socket', () => {
 
   it('shows the arena a plan that says it came from a model', async () => {
     const runs = new ArenaRuns({ target: DEMO_TARGET, planner: planner() })
-    const handler = createRunsHandler(runs)
+    const suggestions = new ArenaSuggestions({ target: DEMO_TARGET })
+    const handler = createRunsHandler(runs, suggestions)
 
     const response = await handler(
       new Request('http://localhost/api/runs', {

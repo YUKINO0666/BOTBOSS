@@ -422,10 +422,10 @@ function guardTheGatePlan(missionId: string, target: TargetDeclaration): TestPla
 // --- the checkout ---------------------------------------------------------
 
 /** The account the checkout mission orders with. */
-const CHECKOUT_EMAIL = 'arena-checkout@example.com'
+export const CHECKOUT_EMAIL = 'arena-checkout@example.com'
 
 /** The password that account is created with. */
-const CHECKOUT_PASSWORD = 'arena-checkout-password'
+export const CHECKOUT_PASSWORD = 'arena-checkout-password'
 
 /**
  * "Double Charge" — the mission that asks whether one basket means one order.

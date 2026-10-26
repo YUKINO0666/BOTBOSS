@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 
+import type { PreparedSuggestion, RefusedSuggestion } from '@/domain/exploration/suggestion-view'
+import type { PlannerMode } from '@/domain/plans/plan'
 import type { PreparedPlan, RunSummary } from '@/domain/plans/plan-view'
 
 /**
@@ -23,6 +25,18 @@ import type { PreparedPlan, RunSummary } from '@/domain/plans/plan-view'
  * The browser never sends a plan. The digest is not a secret, so a client that
  * could send a plan with a matching digest could send a plan of its own making
  * and the approval would be a formality. See `src/app/api/runs/route.ts`.
+ *
+ * ## And then the suggestions
+ *
+ * Once a run has finished, the Explorer and the Chaos Tester may be asked what
+ * could be tried **next** (M3-T4). The same shape follows: the browser asks,
+ * the server answers with the suggestions as they would run, the browser names
+ * the one it approves, and the server runs **its own copy** of it — inside the
+ * actions the run it follows had left.
+ *
+ * A suggestion that may change the target's state needs a **reason** with the
+ * approval. That is the "explicit" confirmation: the person says not only
+ * *"yes"* but *"yes, and this is why I want it"*.
  */
 
 /** Where the run is. */
@@ -36,9 +50,30 @@ export type RunPhase =
   /** The plan was approved and the run is happening. */
   | { kind: 'running'; prepared: PreparedPlan }
   /** The run is over, and what it found is known. */
-  | { kind: 'done'; prepared: PreparedPlan; run: RunSummary }
+  | { kind: 'done'; prepared: PreparedPlan; run: RunSummary; followUp?: RunSummary }
   /** Something was refused, and it is said in words. */
   | { kind: 'failed'; prepared?: PreparedPlan; reason: string }
+
+/** Where the suggestions are. */
+export type SuggestionPhase =
+  /** Nobody has asked. */
+  | { kind: 'none' }
+  /** The Explorer and the Chaos Tester are being asked. */
+  | { kind: 'asking' }
+  /** The suggestions are on the table. */
+  | {
+      kind: 'asked'
+      /** Where they came from (rule 8). */
+      mode: PlannerMode
+      /** The ones that may be approved. */
+      suggestions: PreparedSuggestion[]
+      /** The ones that were refused, and why. */
+      refused: RefusedSuggestion[]
+      /** How many actions the run had left. */
+      remainingActions: number
+    }
+  /** Something was refused, and it is said in words. */
+  | { kind: 'failed'; reason: string }
 
 /** What the arena's run area can do. */
 export type RunContextValue = {
@@ -50,6 +85,12 @@ export type RunContextValue = {
   confirm: (prepared: PreparedPlan, by: string) => Promise<void>
   /** Put the run back to where it started. */
   reset: () => void
+  /** Where the suggestions are. */
+  suggestions: SuggestionPhase
+  /** Ask what could be tried next. */
+  askForSuggestions: () => Promise<void>
+  /** Approve a suggestion and run it. */
+  confirmSuggestion: (suggestion: PreparedSuggestion, by: string, reason: string) => Promise<void>
 }
 
 const RunContext = createContext<RunContextValue | null>(null)
@@ -70,9 +111,11 @@ export function RunProvider({
   children: ReactNode
 }) {
   const [phase, setPhase] = useState<RunPhase>({ kind: 'idle' })
+  const [suggestions, setSuggestions] = useState<SuggestionPhase>({ kind: 'none' })
 
   const prepare = useCallback(async (): Promise<void> => {
     setPhase({ kind: 'preparing' })
+    setSuggestions({ kind: 'none' })
 
     try {
       const response = await fetch('/api/runs', {
@@ -100,6 +143,7 @@ export function RunProvider({
 
   const confirm = useCallback(async (prepared: PreparedPlan, by: string): Promise<void> => {
     setPhase({ kind: 'running', prepared })
+    setSuggestions({ kind: 'none' })
 
     let outcome: RunSummary
     try {
@@ -130,13 +174,93 @@ export function RunProvider({
     setPhase({ kind: 'done', prepared, run: outcome })
   }, [])
 
+  const askForSuggestions = useCallback(async (): Promise<void> => {
+    if (phase.kind !== 'done') return
+
+    const runId = (phase.followUp ?? phase.run).runId
+    setSuggestions({ kind: 'asking' })
+
+    try {
+      const response = await fetch('/api/runs', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'suggest', runId }),
+      })
+      const body = (await response.json().catch(() => null)) as
+        | {
+            ok?: boolean
+            reason?: string
+            mode?: PlannerMode
+            suggestions?: PreparedSuggestion[]
+            refused?: RefusedSuggestion[]
+            remainingActions?: number
+          }
+        | null
+
+      if (!response.ok || body?.ok !== true) {
+        setSuggestions({
+          kind: 'failed',
+          reason: body?.reason ?? `the arena answered ${response.status}`,
+        })
+        return
+      }
+
+      setSuggestions({
+        kind: 'asked',
+        mode: body.mode ?? 'scripted',
+        suggestions: body.suggestions ?? [],
+        refused: body.refused ?? [],
+        remainingActions: body.remainingActions ?? 0,
+      })
+    } catch {
+      setSuggestions({ kind: 'failed', reason: 'the arena could not be reached' })
+    }
+  }, [phase])
+
+  const confirmSuggestion = useCallback(
+    async (suggestion: PreparedSuggestion, by: string, reason: string): Promise<void> => {
+      if (phase.kind !== 'done') return
+
+      try {
+        const response = await fetch('/api/runs', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            action: 'confirm-suggestion',
+            suggestionId: suggestion.id,
+            by,
+            ...(reason.trim() === '' ? {} : { reason }),
+          }),
+        })
+        const body = (await response.json().catch(() => null)) as
+          | { ok?: boolean; reason?: string; run?: RunSummary }
+          | null
+
+        if (!response.ok || body?.ok !== true || body.run === undefined) {
+          setSuggestions({
+            kind: 'failed',
+            reason: body?.reason ?? `the arena answered ${response.status}`,
+          })
+          return
+        }
+
+        setPhase({ kind: 'done', prepared: phase.prepared, run: phase.run, followUp: body.run })
+        setSuggestions({ kind: 'none' })
+      } catch {
+        setSuggestions({ kind: 'failed', reason: 'the arena could not be reached' })
+      }
+    },
+    [phase],
+  )
+
   const reset = useCallback((): void => {
     setPhase({ kind: 'idle' })
+    setSuggestions({ kind: 'none' })
   }, [])
 
   const value = useMemo<RunContextValue>(
-    () => ({ phase, prepare, confirm, reset }),
-    [phase, prepare, confirm, reset],
+    () => ({ phase, prepare, confirm, reset, suggestions, askForSuggestions, confirmSuggestion }),
+    [phase, prepare, confirm, reset, suggestions, askForSuggestions, confirmSuggestion],
   )
 
   return <RunContext.Provider value={value}>{children}</RunContext.Provider>

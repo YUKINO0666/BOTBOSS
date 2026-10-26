@@ -54,10 +54,18 @@ export async function browserExecution(
     plan: TestPlan
     confirmation: PlanConfirmation
     plannerMode: PlannerMode
+    /**
+     * The limits this run works inside.
+     *
+     * Absent means the default. A **follow-up run** — the run that carries out
+     * a suggestion — passes the budget the run it follows had left (M3-T4).
+     */
+    budget?: RunBudget
   },
   options: BrowserExecutionOptions = {},
 ): Promise<OrchestratedRun> {
   const digest = options.digest ?? fingerprint
+  const budget = input.budget ?? options.budget ?? DEFAULT_RUN_BUDGET
 
   const browser = await chromium.launch()
   const runBrowser = new RunBrowser(browser)
@@ -71,7 +79,7 @@ export async function browserExecution(
       const orchestrator = new RunOrchestrator({
         browser: runBrowser,
         evidence,
-        budget: options.budget ?? DEFAULT_RUN_BUDGET,
+        budget,
         ...(options.now === undefined ? {} : { now: options.now }),
         fingerprint: digest,
       })
@@ -80,6 +88,7 @@ export async function browserExecution(
         runId: input.runId,
         request: { plan: input.plan, confirmation: input.confirmation },
         plannerMode: input.plannerMode,
+        budget,
       })
     } finally {
       await evidence.close()

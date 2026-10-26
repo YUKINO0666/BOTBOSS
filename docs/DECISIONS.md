@@ -2554,3 +2554,117 @@ true for a proxy's token as well as for the key.
 
 **Related:** D-023 (rule 9; a check that cannot fail is not a check), D-046 (the model planner and
 the scrubber it introduced), D-036 (what a run writes down), §9 rules 6 and 7, §12.
+
+---
+
+## D-048 — The explorer's suggestions: what may be proposed, and what a person must say before it runs
+
+**Status:** **APPROVED** — the PM answered the three questions on 2026-10-26 · **Date:** 2026-10-27
+
+**Context.** M3-T4 is *"Explorer + Chaos Tester suggestions, bounded by scope + budget + human
+confirmation for ambiguous actions"*, and spec §6 stage 3 gives the rules for **new actions**:
+
+> The Explorer and Chaos Tester may suggest additional tests based on evidence. New actions must:
+> - Stay within the authorized scope.
+> - Respect the remaining action budget.
+> - Avoid destructive operations.
+> - Be validated before execution.
+> - Require human confirmation when the action is ambiguous or risky.
+
+Three questions were put to the PM — *where do the suggestions come from*, *what bounds them*, and
+*who approves them* — and the three answers are this decision. The build is the rest of it.
+
+**The PM's three answers (2026-10-26).**
+
+1. **Where the suggestions come from** — the same seam the planner has (D-004): the **scripted**
+   ones when no model is configured, the **model** ones when there is. **No fallback** between them
+   (rule 8): a model source that cannot write a suggestion **refuses** and says why; it never
+   quietly produces the scripted ones and calls itself `llm`.
+2. **What bounds a suggestion** — **the actions the run it follows had left**. Not a budget of its
+   own: a run that stopped early left more behind, and a suggestion may use exactly that many.
+3. **Who approves it** — **every** suggestion needs a person. A suggestion that is **ambiguous**,
+   or that **may change the target's state**, needs an **explicit** one: a name **and** a reason
+   saying why.
+
+**The judgement is a judgement, not a paragraph.** `src/domain/exploration/suggestion.ts` is pure —
+no I/O, no framework, no clock — and it decides in a fixed order, because the order is the order
+in which the answers stop being useful:
+
+1. **Is it a suggestion at all?** A malformed one cannot be talked about.
+2. **Does it understate what it does?** A step that calls a `click` `read` is **refused**, not
+   corrected: correcting it would make this module a second planner, and D-043 says the planner
+   repairs and everybody else refuses.
+3. **Does a step that changes the target say why?** The same rule the gate applies to a plan,
+   caught here so a person is never asked to approve a step nobody can explain.
+4. **Does it stay inside the authorized scope?** A suggestion that leaves the target is not a
+   suggestion; it is an escape.
+5. **Is it destructive?** Nothing destructive happens because a proposer asked for it. The plan's
+   own `authorisesDestructive` switch is the person's, and a suggestion does not get to carry it.
+6. **Does it fit in the budget that is left?** A suggestion that does not fit is refused, and the
+   refusal says how many actions are left.
+7. **What confirmation does it need?** This is an answer, not a refusal.
+
+**A suggestion is not a plan, and it is not trusted.** A suggestion comes from outside — from a
+model, or from a file — so it arrives as `unknown` and is validated here before anything else
+looks at it. The validation is the project's own (`parseTestPlan`), so a suggestion's steps and
+checks follow exactly the same rules a plan's do, and the two cannot drift apart. What is
+*different* about a suggestion is that it is **additional**: it follows a run, and it is bounded
+by what that run left behind — which is why the budget is part of the judgement and not part of
+the runner.
+
+**The bound is a number the browser cannot touch.** A suggestion may only use the actions the run
+did not, so the number has to come from somewhere the client cannot state. So the run's own record
+is kept **on the server** (`src/runner/orchestrator/run-records.ts`) and the browser names the run
+it wants suggestions for — the same rule the plans follow (D-044). A client that could send
+`actionsUsed: 0` would buy itself a whole second run's worth of actions. The follow-up run is
+given that same number as its **budget**, so the bound is enforced and not merely announced: the
+runner stops when the actions run out, whatever the suggestion asked for.
+
+**The confirmation is a person's, and the server keeps the copy.** The browser says *"I approve
+suggestion 7"*; the server runs the copy it issued, built into a plan and bound to that plan's
+digest (D-035). A client that could send a suggestion *and* its id could send a suggestion of its
+own making, and the approval would be a formality. A suggestion that is ambiguous or that may
+change the target's state is refused without a **reason** (`NO_REASON`); every suggestion is
+refused without a **name** (`NO_NAME`); a prepared suggestion that nobody approves in fifteen
+minutes is forgotten.
+
+**The model sees the brief, the pages and the run's own words — and not the answer.** The proposer
+is shown the mission's brief (never its `defectIds`, never its Thai hint — D-023 rule 3, D-046),
+the target's declaration, the run's **evidence** (the checks it made and what came of them — *not*
+the run's conclusion, so a proposer cannot be handed a finding it did not make), and the target's
+**real pages**, fetched read-only through the same guard a run uses. If the pages could not be
+read, the source **refuses** (`TARGET_UNREACHABLE`): a suggestion written from the brief alone
+would carry selectors nobody has ever seen. An answer that arrives and cannot be used is asked
+for **once more**, with the complaint in the prompt; a timeout or a rate limit is **not** retried.
+
+**The ten shipped suggestions are the scripted half, and each one can fail.** The project ships an
+Explorer and a Chaos Tester suggestion for each of the five missions
+(`src/domain/exploration/mission-suggestions.ts`), each chosen for what it **adds**: a route the
+mission's own plan does not walk, a stated expectation, and a bounded probe. Every one of them is
+proved against a **broken shop** — a proxy in front of the demo that rewrites one thing in the
+response — so the named check goes red when the thing it checks is wrong and green when it is
+right (rule 9; `tests/unit/mission-suggestion-runs.test.ts`).
+
+**The rule-9 audit.** M3-T4 wrote **forty-seven** guards, and rule 9 is the only way to know which
+of them are real, so every one of them was broken **on purpose**, in a throwaway git worktree, and
+the suite was run. **All forty-seven went red**: no guard in this milestone is a check that cannot
+fail. Three of them had no test that could fail *while the milestone was being written* — the
+suggestion's fifteen-minute expiry, the filter that gives a caller only the role it asked for, and
+the rule that keeps the text a suggestion types out of the view — and each of the three was
+**given a test** rather than left alone. **No test was weakened anywhere in this milestone.** The
+table is in `docs/PROGRESS.md` with the red output.
+
+**What this decision does not do.** It does not change the action set, the plan gate, the check
+catalogue, the evidence store or the permitted-action list. It does not add a dependency, and it
+does not send anything anywhere. It does not make a suggestion stronger than a plan: a suggestion
+that is approved becomes a **plan**, and the run that carries it out is judged by the same
+verifier, with the same classification table (D-041, D-045) — so a failed *value* in a suggestion
+is a `suspected_defect` and only a failed *rule* is a `confirmed_failure`, exactly as it is for a
+mission plan.
+
+**Related:** D-023 (rule 9; a check that cannot fail is not a check), D-004 (the two planners, and
+no fallback between them), D-035 (the plan-confirm gate), D-036 (what a run writes down — the text
+a suggestion types never reaches the browser or the evidence), D-040 (a refused navigation is a
+refusal), D-041 and D-045 (rule vs. value), D-043 (the planner repairs, the runner refuses),
+D-044 (the server keeps the copy), D-047 (the same audit, applied to M3-T1), §6 stage 3, §9 rules
+4, 7 and 8.

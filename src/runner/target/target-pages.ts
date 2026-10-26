@@ -115,6 +115,50 @@ export function plannerPages(target: TargetDeclaration, missionPath: string): st
   return paths.map((path) => absoluteUrl(target.origin, path) ?? path)
 }
 
+/**
+ * How many of the run's own pages a proposer is shown.
+ *
+ * A suggestion has to write selectors that exist, so the proposer needs the
+ * markup of the pages the run was on — and the run may have walked a dozen of
+ * them, which is a lot of markup for a prompt to carry.
+ */
+export const MAX_VISITED_PAGES = 4
+
+/**
+ * The paths a proposer is shown.
+ *
+ * The front page, the page the mission is about, and the pages the run
+ * walked — the last because a proposer writing selectors has to copy them out
+ * of real markup, and because a run that walked a page is a page the
+ * suggestion should be *different* from.
+ *
+ * The visited pages are deduped and cut to a bound: a run that walked the
+ * same page ten times needs it shown once.
+ */
+export function suggestionPages(
+  target: TargetDeclaration,
+  missionPath: string,
+  visited: readonly string[],
+): string[] {
+  const urls: string[] = []
+
+  const add = (url: string | undefined): void => {
+    if (url === undefined || url === '') return
+    if (urls.includes(url)) return
+    urls.push(url)
+  }
+
+  add(absoluteUrl(target.origin, '/'))
+  if (missionPath !== '/') add(absoluteUrl(target.origin, missionPath))
+
+  for (const url of visited) {
+    if (urls.length >= MAX_VISITED_PAGES + 2) break
+    add(url)
+  }
+
+  return urls
+}
+
 /** One page, with its redirects followed and each hop checked. */
 async function fetchOne(
   startUrl: string,

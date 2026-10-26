@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 
+import type { PreparedSuggestion } from '@/domain/exploration/suggestion-view'
 import type { PreparedPlan, RunSummary } from '@/domain/plans/plan-view'
 import { useRun } from './run-context'
 
@@ -15,6 +16,15 @@ import { useRun } from './run-context'
  * - **The evidence** (in the evidence panel): what the run actually saw.
  *
  * All three read one state, so they cannot disagree.
+ *
+ * ## And the suggestions
+ *
+ * Once a run has finished, the same area offers the **Explorer** and the
+ * **Chaos Tester**: *"what could be tried next?"* The suggestions are shown in
+ * full — every step with what it may do and why, every check it expects — and
+ * one of them is approved by name. A suggestion that may change the target's
+ * state needs a **reason** with the approval, because that is the difference
+ * between approving a step and approving a step you meant.
  */
 
 /** How a status is put into words for a person. */
@@ -193,6 +203,7 @@ export function RunControls() {
           The run finished: {phase.run.status}
         </p>
         <p className="text-xs text-slate-400">{phase.run.summary}</p>
+        <Suggestions name={name} />
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -284,6 +295,182 @@ function PlanView({ prepared }: { prepared: PreparedPlan }) {
 }
 
 /**
+ * The Explorer and the Chaos Tester: what could be tried next.
+ *
+ * The three states, in the order they happen in: nobody has asked, the
+ * question is being asked, and the answers are on the table.
+ */
+function Suggestions({ name }: { name: string }) {
+  const { suggestions, askForSuggestions, confirmSuggestion } = useRun()
+
+  if (suggestions.kind === 'none') {
+    return (
+      <div className="rounded-lg border border-arena-border p-3" data-testid="run-suggestions">
+        <p className="text-xs font-semibold text-slate-200">What could be tried next?</p>
+        <p className="mt-1 text-xs text-slate-500">
+          The Explorer and the Chaos Tester may suggest more tests, based on what this run
+          found. Every suggestion is shown to you in full, and nothing runs until you approve it.
+        </p>
+        <button
+          type="button"
+          onClick={() => void askForSuggestions()}
+          className="mt-2 rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
+          data-testid="suggest-ask"
+        >
+          Ask the Explorer and the Chaos Tester
+        </button>
+        <p className="mt-2 text-xs text-slate-600" lang="th">
+          ผู้สำรวจและผู้ทดสอบความวุ่นวายจะเสนอการทดสอบเพิ่มเติม — ต้องดูและกดยืนยันก่อนเสมอ
+        </p>
+      </div>
+    )
+  }
+
+  if (suggestions.kind === 'asking') {
+    return (
+      <div className="rounded-lg border border-arena-border p-3" data-testid="run-suggestions">
+        <p className="text-sm font-semibold text-arena-accent" data-testid="suggest-asking">
+          Asking what could be tried next…
+        </p>
+      </div>
+    )
+  }
+
+  if (suggestions.kind === 'failed') {
+    return (
+      <div className="rounded-lg border border-arena-border p-3" data-testid="run-suggestions">
+        <p className="text-xs text-arena-warn" data-testid="suggest-error">
+          {suggestions.reason}
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-2" data-testid="run-suggestions">
+      <p className="text-xs font-semibold text-slate-200">
+        What could be tried next · {suggestions.mode} · {suggestions.remainingActions} action
+        {suggestions.remainingActions === 1 ? '' : 's'} left
+      </p>
+
+      {suggestions.suggestions.map((suggestion) => (
+        <SuggestionCard
+          key={suggestion.id}
+          suggestion={suggestion}
+          name={name}
+          onConfirm={confirmSuggestion}
+        />
+      ))}
+
+      {suggestions.suggestions.length === 0 ? (
+        <p className="text-xs text-slate-500" data-testid="suggest-empty">
+          Nothing was suggested for this run.
+        </p>
+      ) : null}
+
+      {suggestions.refused.length > 0 ? (
+        <div className="rounded-lg border border-arena-border p-3" data-testid="suggest-refused">
+          <p className="text-xs font-semibold text-slate-300">Refused, and why</p>
+          <ul className="mt-1 space-y-1">
+            {suggestions.refused.map((refused, index) => (
+              <li key={index} className="text-xs text-slate-400">
+                <span className="text-slate-300">{refused.title}</span> — {refused.reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * One suggestion, as the person approving it sees it.
+ *
+ * The text a suggestion types is not here — the same rule the plan follows
+ * (D-036): a suggestion may sign in, and the text it types into a login form
+ * is a password, and this travels to the browser.
+ */
+function SuggestionCard({
+  suggestion,
+  name,
+  onConfirm,
+}: {
+  suggestion: PreparedSuggestion
+  name: string
+  onConfirm: (suggestion: PreparedSuggestion, by: string, reason: string) => Promise<void>
+}) {
+  const [reason, setReason] = useState('')
+  const explicit = suggestion.confirmation === 'explicit'
+
+  return (
+    <div className="rounded-lg border border-arena-border p-3" data-testid="suggestion-card">
+      <p className="text-xs font-semibold text-slate-200">{suggestion.title}</p>
+      <p className="mt-1 text-xs text-slate-500">
+        {suggestion.origin} · {suggestion.actions} action
+        {suggestion.actions === 1 ? '' : 's'} · {suggestion.mode} ·{' '}
+        {suggestion.readOnly ? 'this one only looks' : 'this one may change the target'}
+      </p>
+      <p className="mt-1 text-xs text-slate-400">— {suggestion.why}</p>
+
+      {suggestion.needs.length > 0 ? (
+        <p className="mt-1 text-xs text-arena-warn" data-testid="suggestion-needs">
+          This needs an explicit approval: {suggestion.needs.join('; ')}
+        </p>
+      ) : null}
+
+      <ol className="mt-2 space-y-1" data-testid="suggestion-steps">
+        {suggestion.steps.map((step) => (
+          <li key={step.index} className="text-xs text-slate-300">
+            <span className="text-slate-500">{step.index}.</span> <code>{step.action}</code>
+            {step.target ? <span className="text-slate-400"> {step.target}</span> : null}
+            <span className="ml-1 text-slate-500">({step.risk})</span>
+            {step.why ? <span className="block text-slate-400">— {step.why}</span> : null}
+            {step.note ? <span className="block text-slate-500">{step.note}</span> : null}
+          </li>
+        ))}
+      </ol>
+
+      <p className="mt-2 text-xs font-semibold text-slate-300">What it expects to find</p>
+      <ul className="mt-1 space-y-1" data-testid="suggestion-checks">
+        {suggestion.checks.map((check) => (
+          <li key={check.index} className="text-xs text-slate-300">
+            <span className="text-slate-500">{check.index}.</span> {check.says}{' '}
+            <span className="text-slate-500">({check.strength})</span>
+            {check.step !== undefined ? (
+              <span className="text-slate-500"> — step {check.step}</span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+
+      {explicit ? (
+        <label className="mt-2 block text-xs text-slate-400">
+          Why do you want this?
+          <input
+            type="text"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            className="mt-1 w-full rounded-lg border border-arena-border bg-slate-900 px-2 py-1 text-sm text-slate-200"
+            data-testid="suggestion-reason"
+            aria-label="Why you want this suggestion"
+          />
+        </label>
+      ) : null}
+
+      <button
+        type="button"
+        onClick={() => void onConfirm(suggestion, name, reason)}
+        className="mt-2 rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
+        data-testid="suggestion-confirm"
+      >
+        Approve this suggestion and run it
+      </button>
+    </div>
+  )
+}
+
+/**
  * The evidence: what the run actually saw.
  *
  * Before a run it says so, in the words it has always used. After one, it
@@ -309,10 +496,26 @@ export function RunEvidence() {
     )
   }
 
-  const run = phase.run
-
   return (
     <div className="mt-3 space-y-3" data-testid="run-evidence">
+      <RunSummaryView run={phase.run} heading="The run" />
+      {phase.followUp ? (
+        <RunSummaryView run={phase.followUp} heading="The follow-up run" />
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * One run's evidence.
+ *
+ * The same lines for the run and for the follow-up run, so the two cannot be
+ * shown differently: a follow-up run is a run, and its evidence is its own.
+ */
+function RunSummaryView({ run, heading }: { run: RunSummary; heading: string }) {
+  return (
+    <div className="space-y-3" data-testid="run-summary-view">
+      <p className="text-xs font-semibold text-slate-400">{heading}</p>
       <p className="text-sm font-semibold" data-testid="run-summary">
         {run.summary}
       </p>

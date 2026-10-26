@@ -189,8 +189,13 @@ export type RiskSummary = {
   destructive: number
 }
 
-/** Count the plan's steps by the risk they really carry. */
-export function summariseRisk(plan: TestPlan): RiskSummary {
+/**
+ * Count the plan's steps by the risk they really carry.
+ *
+ * It takes the steps and nothing else, so a *suggestion* — which is a list of
+ * steps before it is a plan — can be counted the same way (M3-T4).
+ */
+export function summariseRisk(plan: Pick<TestPlan, 'steps'>): RiskSummary {
   const summary: RiskSummary = { read: 0, write: 0, destructive: 0 }
   for (const step of plan.steps) {
     const risk = effectiveRisk(step)

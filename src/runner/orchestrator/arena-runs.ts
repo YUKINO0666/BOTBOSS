@@ -1,6 +1,7 @@
 import { planDigest, confirmPlan, type Fingerprint, type PlanConfirmation, type PlannerMode, type TestPlan } from '@/domain/plans/plan'
 import { parseTestPlan } from '@/domain/plans/plan-schema'
 import { defaultPlanner, type Planner } from '@/domain/plans/planner'
+import type { RunBudget } from '@/domain/runs/budget'
 import {
   describePlanForApproval,
   type PreparedPlan,
@@ -13,6 +14,7 @@ import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import { describeCheck } from '@/domain/verification/checks'
 import { fingerprint } from '@/runner/evidence/digest'
 import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
+import { recordRun } from '@/runner/orchestrator/run-records'
 
 /**
  * The arena's way in: prepare a plan, then run it once it is confirmed.
@@ -53,6 +55,14 @@ export type ExecutePlan = (input: {
   plan: TestPlan
   confirmation: PlanConfirmation
   plannerMode: PlannerMode
+  /**
+   * The limits the run works inside.
+   *
+   * Absent means the executor's own default. A **follow-up run** — the run
+   * that carries out a suggestion — is bounded by the actions the run it
+   * follows had left (M3-T4), and that number is passed here.
+   */
+  budget?: RunBudget
 }) => Promise<OrchestratedRun>
 
 /** Why a preparation was refused. */
@@ -306,6 +316,11 @@ export class ArenaRuns {
       plannerMode: pending.plannerMode,
     })
 
+    // The run is recorded, so a suggestion may follow it (M3-T4). The record
+    // is made from the run the orchestrator returned, so it cannot disagree
+    // with what actually happened.
+    recordRun(run, this.#now())
+
     return { ok: true, run: summariseRun(run) }
   }
 
@@ -332,7 +347,7 @@ export class ArenaRuns {
  * the text a `fill` typed (the same rule). What a `read_text` brought back is
  * here, because that is the target's own word and it is the evidence.
  */
-export function summariseRun(run: OrchestratedRun, maxActions = 0): RunSummary {
+export function summariseRun(run: OrchestratedRun): RunSummary {
   const verification = run.verification
 
   return {
@@ -343,7 +358,7 @@ export function summariseRun(run: OrchestratedRun, maxActions = 0): RunSummary {
     stopReason: run.stop.reason,
     stopDetail: run.stop.detail,
     actionsUsed: run.actionsUsed,
-    maxActions,
+    maxActions: run.budget.maxActions,
     elapsedMs: run.elapsedMs,
     outcome: verification?.outcome ?? 'inconclusive',
     ...(verification?.classification === undefined

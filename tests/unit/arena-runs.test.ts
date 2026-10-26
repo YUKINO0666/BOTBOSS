@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { ActionOutcome } from '@/domain/actions/action-outcome'
+import { DEFAULT_RUN_BUDGET } from '@/domain/runs/budget'
 import { planDigest, type TestPlan } from '@/domain/plans/plan'
 import type { Planner, PlannerOutcome } from '@/domain/plans/planner'
 import { scriptedPlanner } from '@/domain/plans/planner'
@@ -69,6 +70,7 @@ function executorFor(run?: Partial<OrchestratedRun>): {
       runId: input.runId,
       missionId: input.plan.missionId,
       plannerMode: input.plannerMode,
+      budget: input.budget ?? DEFAULT_RUN_BUDGET,
       status: 'verifying',
       stop: { reason: 'plan_complete', detail: 'the plan finished' },
       outcomes: [],
@@ -93,6 +95,7 @@ function emptyRun(outcomes: readonly ActionOutcome[] = []): OrchestratedRun {
     runId: 'run-1',
     missionId: 'm1-price-check',
     plannerMode: 'scripted',
+    budget: DEFAULT_RUN_BUDGET,
     status: 'verifying',
     stop: { reason: 'plan_complete', detail: 'the plan finished' },
     outcomes,

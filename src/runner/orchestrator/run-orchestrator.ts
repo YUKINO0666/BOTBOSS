@@ -6,7 +6,7 @@ import {
   formatRefusedPlanRecord,
 } from '@/domain/evidence/plan-record'
 import type { Fingerprint } from '@/domain/evidence/action-log'
-import { statusForStop, type RunBudget, type StopReason } from '@/domain/runs/budget'
+import { DEFAULT_RUN_BUDGET, statusForStop, type RunBudget, type StopReason } from '@/domain/runs/budget'
 import { transition, type RunStatus } from '@/domain/runs/run-status'
 import { judgePlan, type PlanGateVerdict } from '@/domain/plans/plan-gate'
 import type { PlanRequest, PlannerMode, TestPlan } from '@/domain/plans/plan'
@@ -78,6 +78,15 @@ export type RunRequest = {
   request: PlanRequest
   /** Where the plan came from — `scripted` for a plan written in the source. */
   plannerMode: PlannerMode
+  /**
+   * The limits this run works inside.
+   *
+   * Absent means the orchestrator's own budget. It is here for the one case
+   * that needs a different one: **a follow-up run** — the run that carries out
+   * a suggestion — is bounded by the actions the run it follows had left
+   * (M3-T4), not by a fresh budget.
+   */
+  budget?: RunBudget
 }
 
 /** What a run did. */
@@ -94,6 +103,14 @@ export type OrchestratedRun = {
   missionId?: string
   /** Where the plan came from (rule 8). */
   plannerMode: PlannerMode
+  /**
+   * The limits this run worked inside.
+   *
+   * A fact about the run, kept on the run: the arena shows how many actions a
+   * run was allowed, and a suggestion that follows the run is bounded by what
+   * was left of them (M3-T4).
+   */
+  budget: RunBudget
   /** Where the run got to. */
   status: RunStatus
   /** Why the run stopped. */
@@ -175,6 +192,11 @@ export class RunOrchestrator {
   async run(request: RunRequest): Promise<OrchestratedRun> {
     const startedAt = this.#now()
 
+    // The limits this run works inside: the caller's, the orchestrator's, or
+    // the project's default. Kept in one place, so every early return below
+    // reports the same budget the run would have used.
+    const budget = request.budget ?? this.#budget ?? DEFAULT_RUN_BUDGET
+
     // 1. The plan is validated before anything else looks at it.
     //
     // A plan that is not a plan never reaches the gate and never reaches a
@@ -214,6 +236,7 @@ export class RunOrchestrator {
         runId: request.runId,
         missionId: plan.missionId,
         plannerMode: request.plannerMode,
+        budget,
         status: statusForStop('blocked'),
         stop: { reason: 'blocked', detail: gate.reason },
         outcomes: [],
@@ -243,6 +266,7 @@ export class RunOrchestrator {
         runId: request.runId,
         missionId: plan.missionId,
         plannerMode: request.plannerMode,
+        budget,
         status: statusForStop('infra_failure'),
         stop: { reason: 'infra_failure', detail },
         outcomes: [],
@@ -263,7 +287,7 @@ export class RunOrchestrator {
     }
 
     const result = await runPlan(run, planRequest, {
-      ...(this.#budget === undefined ? {} : { budget: this.#budget }),
+      budget,
       now: this.#now,
       startedAt,
       fingerprint: this.#fingerprint,
@@ -291,6 +315,7 @@ export class RunOrchestrator {
       runId: request.runId,
       missionId: plan.missionId,
       plannerMode: request.plannerMode,
+      budget,
       status,
       stop: result.stop,
       outcomes: result.outcomes,
@@ -328,6 +353,7 @@ export class RunOrchestrator {
       runId: request.runId,
       missionId: missionIdOf(request.request.plan),
       plannerMode: request.plannerMode,
+      budget: request.budget ?? this.#budget ?? DEFAULT_RUN_BUDGET,
       status: statusForStop('blocked'),
       stop: { reason: 'blocked', detail: reason },
       outcomes: [],

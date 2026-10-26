@@ -205,14 +205,14 @@ export function modelPlanToPlan(
   const steps: { action: Action; risk: RiskClass; why: string }[] = []
 
   for (const [index, candidate] of wire.data.steps.entries()) {
-    const built = buildStep(candidate, index, repaired)
+    const built = buildModelStep(candidate, index, repaired)
     if (!built.ok) return { ok: false, reason: built.reason }
     steps.push(built.step)
   }
 
   const checks: unknown[] = []
   for (const [index, candidate] of wire.data.checks.entries()) {
-    const built = buildCheck(candidate, index)
+    const built = buildModelCheck(candidate, index)
     if (!built.ok) return { ok: false, reason: built.reason }
     checks.push(built.check)
   }
@@ -231,8 +231,15 @@ export function modelPlanToPlan(
   return { ok: true, plan: validation.plan, repaired }
 }
 
-/** One step: its action, its risk, and its reason. */
-function buildStep(
+/**
+ * One step: its action, its risk, and its reason.
+ *
+ * Exported because the **suggestion** path needs exactly these rules
+ * (M3-T4): a suggestion's steps are the same permitted actions, with the same
+ * risk floor and the same refusal of a step that understates itself. One
+ * implementation, so the two paths cannot drift apart.
+ */
+export function buildModelStep(
   candidate: ModelStepWire,
   index: number,
   repaired: string[],
@@ -292,8 +299,13 @@ function buildStep(
   return { ok: true, step: { action: parsed.action, risk, why } }
 }
 
-/** One check: what the plan expects, and where. */
-function buildCheck(
+/**
+ * One check: what the plan expects, and where.
+ *
+ * Exported for the same reason as `buildModelStep`: a suggestion's checks are
+ * the project's checks, judged by the project's rules.
+ */
+export function buildModelCheck(
   candidate: ModelCheckWire,
   index: number,
 ): { ok: true; check: unknown } | { ok: false; reason: string } {

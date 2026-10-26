@@ -170,6 +170,86 @@ test.describe('starting a run from the arena', () => {
 })
 
 /**
+ * The explorer and the chaos tester: what could be tried next.
+ *
+ * A run that has finished may be asked what to try next, and the answer is
+ * shown **in full** before anything runs — every step with what it may do and
+ * why, every check it expects. Nothing runs until a person approves one, and
+ * a suggestion that may change the target's state needs a **reason** with the
+ * approval.
+ *
+ * This is deliberately **end to end**: the real arena, the real route, the
+ * real browser, the real demo store. The unit tests prove the seam refuses a
+ * bad confirmation; only this can prove that a person can press a button, read
+ * a suggestion, and watch it run.
+ */
+test.describe('the explorer and the chaos tester', () => {
+  test.beforeEach(async ({ request }) => {
+    await request.post(`${DEMO_ORIGIN}/__test__/reset`, {
+      headers: ARENA_HEADER,
+      failOnStatusCode: false,
+    })
+  })
+
+  test.afterAll(async ({ request }) => {
+    await request.post(`${DEMO_ORIGIN}/__test__/reset`, {
+      headers: ARENA_HEADER,
+      failOnStatusCode: false,
+    })
+  })
+
+  test('suggests what could be tried next, and runs only the one that is approved', async ({
+    page,
+  }) => {
+    await page.goto('/arena/m1-price-check')
+
+    // A run first: the suggestions follow a run, and they are bounded by what
+    // it had left.
+    await page.getByTestId('run-prepare').click()
+    await expect(page.getByTestId('run-plan')).toBeVisible()
+    await page.getByTestId('run-confirm').click()
+    await expect(page.getByTestId('run-done')).toBeVisible({ timeout: RUN_TIMEOUT })
+
+    // The question can be asked, and it says where the answers came from
+    // (rule 8) and how many actions the run had left — the bound.
+    await page.getByTestId('suggest-ask').click()
+    await expect(page.getByTestId('suggestion-card').first()).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByTestId('run-suggestions')).toContainText('scripted')
+    await expect(page.getByTestId('run-suggestions')).toContainText('actions left')
+
+    // Both roles answered: the explorer and the chaos tester.
+    await expect(page.getByTestId('run-suggestions')).toContainText('explorer')
+    await expect(page.getByTestId('run-suggestions')).toContainText('chaos')
+
+    // The suggestion is shown **in full** — its steps, and what it expects to
+    // find — so the approval is not a formality.
+    const chaos = page
+      .getByTestId('suggestion-card')
+      .filter({ hasText: 'A promo code the shop does not know must be refused' })
+    await expect(chaos).toHaveCount(1)
+    await expect(chaos.getByTestId('suggestion-steps')).toContainText('navigate')
+    await expect(chaos.getByTestId('suggestion-checks')).toContainText('step')
+
+    // It may change the target's state, so it needs an **explicit** approval:
+    // a name *and* a reason (D-048).
+    await expect(chaos.getByTestId('suggestion-needs')).toContainText('explicit approval')
+    await expect(chaos.getByTestId('suggestion-reason')).toBeVisible()
+
+    // Nothing has run yet: there is no follow-up run.
+    await expect(page.getByText('The follow-up run')).toHaveCount(0)
+
+    // Approve it, with a reason.
+    await chaos.getByTestId('suggestion-reason').fill('because the shop must refuse a code it does not know')
+    await chaos.getByTestId('suggestion-confirm').click()
+
+    // The follow-up run happened, and it is shown as its own run, with its
+    // own evidence.
+    await expect(page.getByText('The follow-up run')).toBeVisible({ timeout: RUN_TIMEOUT })
+    await expect(page.getByTestId('run-summary-view')).toHaveCount(2)
+  })
+})
+
+/**
  * The other four missions can be run from the arena too.
  *
  * Until now `m1-price-check` was the only mission the project shipped a plan

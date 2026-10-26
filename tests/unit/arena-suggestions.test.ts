@@ -1,0 +1,548 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import type { ExplorationSuggestion } from '@/domain/exploration/suggestion'
+import { scriptedSuggestions } from '@/domain/exploration/scripted-suggestions'
+import type { SuggestionSource } from '@/domain/exploration/suggestion-source'
+import { planDigest } from '@/domain/plans/plan'
+import { DEFAULT_RUN_BUDGET } from '@/domain/runs/budget'
+import type { VerificationReport } from '@/domain/verification/verifier'
+import { fingerprint } from '@/runner/evidence/digest'
+import {
+  ArenaSuggestions,
+  clearPendingSuggestions,
+  type ExecutePlan,
+} from '@/runner/orchestrator/arena-suggestions'
+import { clearRunRecords, findRunRecord, recordRun } from '@/runner/orchestrator/run-records'
+import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
+import { DEMO_TARGET } from '@/runner/target/target-url'
+
+/**
+ * The arena's suggestions: what a run found, and what could be tried next.
+ *
+ * The three bounds of M3-T4 are what this file is about — the scope, the
+ * budget, and the confirmation — and so is the one rule that makes the
+ * approval worth something: **the browser names a suggestion, and the server
+ * runs the copy it issued.** A client that could send a suggestion of its own
+ * making would make the approval a formality.
+ *
+ * No browser is launched: the executor is injected, so the seam can be tested
+ * on its own.
+ */
+
+/** A run, as the orchestrator would have returned it. */
+function fakeRun(overrides: Partial<OrchestratedRun> = {}): OrchestratedRun {
+  return {
+    runId: 'run-1',
+    missionId: 'm1-price-check',
+    plannerMode: 'scripted',
+    budget: DEFAULT_RUN_BUDGET,
+    status: 'verifying',
+    stop: { reason: 'plan_complete', detail: 'the plan finished' },
+    outcomes: [],
+    actionsUsed: 11,
+    elapsedMs: 42,
+    evidence: {
+      plan: { saved: true, path: 'storage/runs/x/plan.json' },
+      verification: { saved: true, path: 'storage/runs/x/verification.json' },
+      logged: 11,
+      refused: 0,
+    },
+    cleanup: { failures: [] },
+    ...overrides,
+  }
+}
+
+/** A run that checked something, so the proposer has evidence to read. */
+function runWithACheck(): OrchestratedRun {
+  const verification: VerificationReport = {
+    checks: [
+      {
+        index: 0,
+        check: { kind: 'amounts_match', terms: [{ step: 1, sign: 1 }], total: 2, tolerance: 0.01 },
+        strength: 'rule',
+        verdict: { verdict: 'fail', reason: 'the total is not the sum of the lines above it' },
+        evidenceCount: 2,
+      },
+    ],
+    outcome: 'finding',
+    classification: 'confirmed_failure',
+    summary: 'the total does not add up',
+  }
+
+  return fakeRun({ verification })
+}
+
+/** An executor that records what it was asked to run. */
+function executorFor(): {
+  execute: ExecutePlan
+  calls: Parameters<ExecutePlan>[0][]
+} {
+  const calls: Parameters<ExecutePlan>[0][] = []
+  const execute: ExecutePlan = async (input) => {
+    calls.push(input)
+    return fakeRun({
+      runId: input.runId,
+      plannerMode: input.plannerMode,
+      budget: input.budget ?? DEFAULT_RUN_BUDGET,
+      actionsUsed: input.plan.steps.length,
+    })
+  }
+  return { execute, calls }
+}
+
+/** A source that answers with whatever the test wants it to answer with. */
+function sourceFor(suggestions: readonly ExplorationSuggestion[]): SuggestionSource {
+  return {
+    mode: 'scripted',
+    suggest: async () => ({ ok: true, mode: 'scripted', suggestions }),
+  }
+}
+
+/** A suggestion with whatever the test wants changed about it. */
+function suggestionWith(overrides: Partial<ExplorationSuggestion> = {}): ExplorationSuggestion {
+  return {
+    origin: 'explorer',
+    title: 'A suggestion',
+    why: 'because the run found something worth looking at',
+    ambiguous: false,
+    steps: [
+      { action: { type: 'navigate', url: `${DEMO_TARGET.origin}/` }, risk: 'read' },
+      { action: { type: 'read_text', selector: 'h1' }, risk: 'read' },
+    ],
+    checks: [{ kind: 'element_present', step: 1 }],
+    ...overrides,
+  }
+}
+
+beforeEach(() => {
+  clearPendingSuggestions()
+  clearRunRecords()
+})
+
+describe('asking for suggestions', () => {
+  it('refuses a run it does not know', async () => {
+    const { execute } = executorFor()
+    const arena = new ArenaSuggestions({ target: DEMO_TARGET, execute, source: sourceFor([]) })
+
+    const outcome = await arena.suggest('run-nobody-knows')
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('UNKNOWN_RUN')
+  })
+
+  it('refuses a run that did not say which mission it was for', async () => {
+    const { execute } = executorFor()
+    const arena = new ArenaSuggestions({ target: DEMO_TARGET, execute, source: sourceFor([]) })
+    recordRun(fakeRun({ missionId: undefined }), Date.now())
+
+    const outcome = await arena.suggest('run-1')
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('UNKNOWN_MISSION')
+  })
+
+  it('shows the suggestions the source proposed', async () => {
+    const { execute } = executorFor()
+    const arena = new ArenaSuggestions({ target: DEMO_TARGET, execute, source: sourceFor([suggestionWith()]) })
+    recordRun(fakeRun(), Date.now())
+
+    const outcome = await arena.suggest('run-1')
+
+    expect(outcome.ok).toBe(true)
+    if (!outcome.ok) return
+    expect(outcome.mode).toBe('scripted')
+    expect(outcome.suggestions).toHaveLength(1)
+    expect(outcome.suggestions[0]?.title).toBe('A suggestion')
+    expect(outcome.suggestions[0]?.actions).toBe(2)
+    expect(outcome.remainingActions).toBe(19)
+  })
+
+  it('shows the run’s own evidence to the proposer, and not the run’s conclusion', async () => {
+    const { execute } = executorFor()
+    const seen: { checks?: unknown; visited?: unknown } = {}
+    const source: SuggestionSource = {
+      mode: 'scripted',
+      suggest: async (request) => {
+        seen.checks = request.evidence.checks
+        seen.visited = request.evidence.visited
+        return { ok: true, mode: 'scripted', suggestions: [] }
+      },
+    }
+    const arena = new ArenaSuggestions({ target: DEMO_TARGET, execute, source })
+    recordRun(runWithACheck(), Date.now())
+
+    await arena.suggest('run-1')
+
+    expect(Array.isArray(seen.checks)).toBe(true)
+    expect((seen.checks as { says: string }[])[0]?.says).toContain('total')
+    expect(seen.visited).toEqual([])
+  })
+
+  it('refuses a suggestion that needs more actions than the run had left, and says why', async () => {
+    const { execute } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: sourceFor([suggestionWith()]),
+    })
+    // 29 of 30 actions used: one left, and the suggestion needs two.
+    recordRun(fakeRun({ actionsUsed: 29 }), Date.now())
+
+    const outcome = await arena.suggest('run-1')
+
+    expect(outcome.ok).toBe(true)
+    if (!outcome.ok) return
+    expect(outcome.suggestions).toHaveLength(0)
+    expect(outcome.refused).toHaveLength(1)
+    expect(outcome.refused[0]?.code).toBe('BUDGET_EXHAUSTED')
+    expect(outcome.refused[0]?.reason).toContain('2 actions')
+  })
+
+  it('refuses a suggestion that leaves the target, and shows the refusal', async () => {
+    const { execute } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: sourceFor([
+        suggestionWith({
+          steps: [
+            { action: { type: 'navigate', url: 'http://example.com/' }, risk: 'read' },
+            { action: { type: 'read_text', selector: 'h1' }, risk: 'read' },
+          ],
+        }),
+      ]),
+    })
+    recordRun(fakeRun(), Date.now())
+
+    const outcome = await arena.suggest('run-1')
+
+    expect(outcome.ok).toBe(true)
+    if (!outcome.ok) return
+    expect(outcome.suggestions).toHaveLength(0)
+    expect(outcome.refused[0]?.code).toBe('OUT_OF_SCOPE')
+  })
+
+  it('refuses when the source could not answer, and says why', async () => {
+    const { execute } = executorFor()
+    const source: SuggestionSource = {
+      mode: 'llm',
+      suggest: async () => ({
+        ok: false,
+        code: 'NO_MODEL',
+        reason: 'the model could not be asked: the key was refused',
+      }),
+    }
+    const arena = new ArenaSuggestions({ target: DEMO_TARGET, execute, source })
+    recordRun(fakeRun(), Date.now())
+
+    const outcome = await arena.suggest('run-1')
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('NO_MODEL')
+    expect(outcome.reason).toContain('key was refused')
+  })
+})
+
+describe('approving a suggestion', () => {
+  it('refuses a suggestion it does not know', async () => {
+    const { execute } = executorFor()
+    const arena = new ArenaSuggestions({ target: DEMO_TARGET, execute, source: sourceFor([]) })
+
+    const outcome = await arena.confirm('sug-nobody-knows', 'the tester')
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('UNKNOWN_SUGGESTION')
+  })
+
+  it('refuses an approval that names nobody', async () => {
+    const { execute } = executorFor()
+    const arena = new ArenaSuggestions({ target: DEMO_TARGET, execute, source: sourceFor([]) })
+    recordRun(fakeRun(), Date.now())
+    const asked = await arena.suggest('run-1')
+    if (!asked.ok) throw new Error('the suggestion was not prepared')
+    const id = asked.suggestions[0]?.id ?? ''
+
+    const outcome = await arena.confirm(id, '   ')
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('NO_NAME')
+  })
+
+  it('forgets a suggestion nobody approved in time', async () => {
+    const { execute } = executorFor()
+    let clock = 1_000_000
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: sourceFor([suggestionWith()]),
+      now: () => clock,
+      pendingTtlMs: 1000,
+    })
+    recordRun(fakeRun(), clock)
+    const asked = await arena.suggest('run-1')
+    if (!asked.ok) throw new Error('the suggestion was not prepared')
+    const id = asked.suggestions[0]?.id ?? ''
+
+    clock += 2000
+
+    const outcome = await arena.confirm(id, 'the tester')
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('UNKNOWN_SUGGESTION')
+  })
+
+  it('runs the server’s own copy of the suggestion, not the browser’s', async () => {
+    const { execute, calls } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: sourceFor([suggestionWith()]),
+    })
+    recordRun(fakeRun(), Date.now())
+    const asked = await arena.suggest('run-1')
+    if (!asked.ok) throw new Error('the suggestion was not prepared')
+    const id = asked.suggestions[0]?.id ?? ''
+
+    const outcome = await arena.confirm(id, 'the tester')
+
+    expect(outcome.ok).toBe(true)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.plan.steps).toHaveLength(2)
+    expect(calls[0]?.plan.missionId).toBe('m1-price-check')
+    expect(calls[0]?.confirmation.by).toBe('the tester')
+  })
+
+  it('binds the approval to the plan that ran, so the two cannot come apart', async () => {
+    const { execute, calls } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: sourceFor([suggestionWith()]),
+    })
+    recordRun(fakeRun(), Date.now())
+    const asked = await arena.suggest('run-1')
+    if (!asked.ok) throw new Error('the suggestion was not prepared')
+    const id = asked.suggestions[0]?.id ?? ''
+
+    await arena.confirm(id, 'the tester')
+
+    const plan = calls[0]?.plan
+    if (plan === undefined) throw new Error('no plan was run')
+    expect(calls[0]?.confirmation.digest).toBe(planDigest(plan, fingerprint))
+  })
+
+  it('records the follow-up run, so a suggestion may follow a suggestion', async () => {
+    const { execute, calls } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: sourceFor([suggestionWith()]),
+    })
+    recordRun(fakeRun(), Date.now())
+    const asked = await arena.suggest('run-1')
+    if (!asked.ok) throw new Error('the suggestion was not prepared')
+    const id = asked.suggestions[0]?.id ?? ''
+
+    await arena.confirm(id, 'the tester')
+
+    const runId = calls[0]?.runId
+    if (runId === undefined) throw new Error('no run was made')
+    expect(findRunRecord(runId, Date.now())).toBeDefined()
+  })
+
+  it('bounds the follow-up run by the actions the run had left', async () => {
+    const { execute, calls } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: sourceFor([suggestionWith()]),
+    })
+    recordRun(fakeRun({ actionsUsed: 11 }), Date.now())
+    const asked = await arena.suggest('run-1')
+    if (!asked.ok) throw new Error('the suggestion was not prepared')
+    const id = asked.suggestions[0]?.id ?? ''
+
+    await arena.confirm(id, 'the tester')
+
+    expect(calls[0]?.budget?.maxActions).toBe(19)
+  })
+
+  it('needs a reason when the suggestion may change the target', async () => {
+    const { execute } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: sourceFor([
+        suggestionWith({
+          steps: [
+            { action: { type: 'navigate', url: `${DEMO_TARGET.origin}/` }, risk: 'read' },
+            {
+              action: { type: 'click', selector: '#buy' },
+              risk: 'write',
+              why: 'put something in the basket',
+            },
+            { action: { type: 'read_text', selector: 'h1' }, risk: 'read' },
+          ],
+          checks: [{ kind: 'element_present', step: 2 }],
+        }),
+      ]),
+    })
+    recordRun(fakeRun(), Date.now())
+    const asked = await arena.suggest('run-1')
+    if (!asked.ok) throw new Error('the suggestion was not prepared')
+    const id = asked.suggestions[0]?.id ?? ''
+
+    expect(asked.suggestions[0]?.confirmation).toBe('explicit')
+
+    const outcome = await arena.confirm(id, 'the tester')
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('NO_REASON')
+    expect(outcome.reason).toContain('reason')
+  })
+
+  it('runs it when the reason is given', async () => {
+    const { execute, calls } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: sourceFor([
+        suggestionWith({
+          steps: [
+            { action: { type: 'navigate', url: `${DEMO_TARGET.origin}/` }, risk: 'read' },
+            {
+              action: { type: 'click', selector: '#buy' },
+              risk: 'write',
+              why: 'put something in the basket',
+            },
+            { action: { type: 'read_text', selector: 'h1' }, risk: 'read' },
+          ],
+          checks: [{ kind: 'element_present', step: 2 }],
+        }),
+      ]),
+    })
+    recordRun(fakeRun(), Date.now())
+    const asked = await arena.suggest('run-1')
+    if (!asked.ok) throw new Error('the suggestion was not prepared')
+    const id = asked.suggestions[0]?.id ?? ''
+
+    const outcome = await arena.confirm(id, 'the tester', 'because the basket is the interesting part')
+
+    expect(outcome.ok).toBe(true)
+    expect(calls).toHaveLength(1)
+  })
+
+  it('never shows the text a suggestion types', async () => {
+    // A suggestion may sign in — the gate suggestion types a password — and
+    // the view travels to the browser, so the text must not be in it (D-036).
+    const { execute } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: sourceFor([
+        suggestionWith({
+          steps: [
+            { action: { type: 'navigate', url: `${DEMO_TARGET.origin}/login` }, risk: 'read' },
+            {
+              action: { type: 'fill', selector: '#password', text: 'hunter2-the-password' },
+              risk: 'read',
+            },
+            { action: { type: 'read_text', selector: 'h1' }, risk: 'read' },
+          ],
+          checks: [{ kind: 'element_present', step: 2 }],
+        }),
+      ]),
+    })
+    recordRun(fakeRun(), Date.now())
+
+    const outcome = await arena.suggest('run-1')
+
+    expect(outcome.ok).toBe(true)
+    if (!outcome.ok) return
+    const shown = JSON.stringify(outcome.suggestions)
+    expect(shown).not.toContain('hunter2-the-password')
+    // The field is still named, so the person knows what would be typed into.
+    expect(shown).toContain('#password')
+  })
+
+  it('says the follow-up run came from the same source the suggestion did', async () => {
+    const { execute, calls } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: {
+        mode: 'llm',
+        suggest: async () => ({ ok: true, mode: 'llm', suggestions: [suggestionWith()] }),
+      },
+    })
+    recordRun(fakeRun(), Date.now())
+    const asked = await arena.suggest('run-1')
+    if (!asked.ok) throw new Error('the suggestion was not prepared')
+    const id = asked.suggestions[0]?.id ?? ''
+
+    await arena.confirm(id, 'the tester')
+
+    expect(calls[0]?.plannerMode).toBe('llm')
+  })
+})
+
+describe('the scripted source', () => {
+  it('suggests an explorer and a chaos tester for a mission the project ships', async () => {
+    const { execute } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: scriptedSuggestions(),
+    })
+    recordRun(fakeRun({ missionId: 'm1-price-check' }), Date.now())
+
+    const outcome = await arena.suggest('run-1')
+
+    expect(outcome.ok).toBe(true)
+    if (!outcome.ok) return
+    expect(outcome.suggestions.map((suggestion) => suggestion.origin).sort()).toEqual([
+      'chaos',
+      'explorer',
+    ])
+  })
+
+  it('gives only the role that was asked for', async () => {
+    const { execute } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: scriptedSuggestions(),
+    })
+    recordRun(fakeRun({ missionId: 'm1-price-check' }), Date.now())
+
+    const outcome = await arena.suggest('run-1', 'chaos')
+
+    expect(outcome.ok).toBe(true)
+    if (!outcome.ok) return
+    expect(outcome.suggestions).toHaveLength(1)
+    expect(outcome.suggestions[0]?.origin).toBe('chaos')
+  })
+
+  it('refuses a mission the project ships no suggestion for', async () => {
+    const { execute } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: scriptedSuggestions(),
+    })
+    recordRun(fakeRun({ missionId: 'm1-not-a-mission' }), Date.now())
+
+    const outcome = await arena.suggest('run-1')
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('UNKNOWN_MISSION')
+  })
+})

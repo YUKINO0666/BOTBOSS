@@ -112,8 +112,9 @@ The proof that a check is a check: the same plan, browser and shop say `confirme
 seeded defect on and **nothing found** with it off. **Still missing:** the reporting
 stage (M5) — a run that found something is still `verifying`.
 
-**M3 has started — five of seven: the model planner, the no-key planner, the validated plan, the
-gate itself, and the other four missions' plans.** The **model planner** (M3-T1, D-046,
+**M3 has started — six of seven: the model planner, the no-key planner, the validated plan, the
+gate itself, the other four missions' plans, and the explorer's suggestions.** The **model
+planner** (M3-T1, D-046,
 **approved** by the PM on 2026-10-26) lives in **`src/llm/` — server-only**, and ESLint keeps it
 out of `src/app/**` and `src/domain/**` the way it keeps `playwright` out of them. It is built on
 the **official SDK** (`@anthropic-ai/sdk@1.3.0`, the PM's option **A**): the provider comes from
@@ -174,10 +175,41 @@ would be a formality; the request body is **strict** and a `confirm` carrying a 
 browser** (D-036): a `fill` shows its field and says the text is not shown, and the run summary
 afterwards holds the same rule. The route asks who is calling with the **same guard**
 `POST /api/demo/reset` uses, **extracted** into `src/runner/http/same-origin.ts` rather than
-copied. **Still missing:** the explorer's suggestions (M3-T4), the
-security check catalogue, and the secret-leak scan (M3-T7). The suite is **642 unit + 45 e2e**
+copied. **Still missing:** the
+security check catalogue, and the secret-leak scan (M3-T7). The suite is **720 unit + 46 e2e**
 (`npm run verify` green); the model path is proved **over a real socket** against a fake
 endpoint, and the **live API call is not proved** — there is no key in this environment.
+
+**The explorer and the chaos tester suggest what could be tried next** (M3-T4, D-048,
+**approved** by the PM on 2026-10-26 — three answers: the scripted/model split, the run's
+remaining budget, and the person's approval). Once a run has finished, the arena offers the
+**Explorer** and the **Chaos Tester**. The judgement is pure
+(`src/domain/exploration/suggestion.ts`) and decides in a fixed order: is it a suggestion at all;
+does it **understate** what it does (`RISK_TOO_LOW`); does a step that changes the target say why;
+is it inside the **authorized scope** (`OUT_OF_SCOPE`); is it **destructive** (`DESTRUCTIVE`); does
+it fit in **the actions the run it follows had left** (`BUDGET_EXHAUSTED`); and what confirmation
+does it need. A refused suggestion is **shown with its reason** — a suggestion that quietly did
+not appear teaches nobody anything.
+
+**The bound is a number the browser cannot touch.** The run's record is kept **on the server**
+(`src/runner/orchestrator/run-records.ts`) and the browser names the run it wants suggestions
+for, so a client cannot say `actionsUsed: 0` and buy itself a second run's worth of actions; the
+follow-up run is handed that number as its **budget**, so the bound is enforced and not merely
+announced. **The server keeps the suggestion** and the browser names it by id (D-044), and the
+request body is **strict** — a `confirm-suggestion` carrying a suggestion of its own making is
+refused. **Every suggestion needs a person** (`NO_NAME`), and one that is **ambiguous** or that
+**may change the target's state** needs an **explicit** one: a name **and** a reason
+(`NO_REASON`). The **text a suggestion types never reaches the browser or the evidence** (D-036).
+
+**There is no fallback between the two sources of suggestions**, exactly as there is none between
+the two planners (rule 8): the source is chosen **once**, from the environment, in
+`src/runner/orchestrator/suggestion-factory.ts`; a model source that cannot write a suggestion
+**refuses** (`NO_MODEL`, `TARGET_UNREACHABLE` when the pages could not be read) and never quietly
+produces the scripted ones. The model is shown the brief, the target's declaration, the run's
+**evidence** (its own words, not its conclusion) and the target's **real pages** through the
+guard — and **neither the defect ids nor the Thai hint**. The ten shipped suggestions
+(`src/domain/exploration/mission-suggestions.ts`) are each proved against a **broken shop**, so
+every one of them can fail (rule 9).
 
 **M3-T1's guards were audited by breaking them on purpose** (D-047). **Twenty-six mutations**
 in a throwaway worktree, and **five of them stayed green** — five guards no test could fail: the
@@ -190,6 +222,11 @@ error never contains the base URL, so the test that "scrubbed a token out of the
 passing on a string that was never there — and a proxy's token in the base URL's **query string**
 could reach the message the arena shows a person. The scrubber now replaces the credentials
 **inside** a URL secret as well. **No test was weakened; every one of the five got stricter.**
+
+**M3-T4's guards were audited by breaking them on purpose** (D-048, D-047's method).
+**Forty-seven mutations** in a throwaway worktree, and **every one of them went red** — no guard
+in this milestone is a check that cannot fail. The table is in `docs/PROGRESS.md` with the red
+output.
 
 **Every mission can now be run, and every plan walks the route its objective describes**
 (D-023 rule 3). `src/domain/plans/mission-plans.ts` holds a plan for all five missions:
