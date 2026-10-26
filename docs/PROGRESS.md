@@ -2827,7 +2827,7 @@ audit is the reason this entry has a second half.
 | 17 | the adapter maps **every failure to one code** | `src/llm/anthropic.ts` | 4 red |
 | 18 | the adapter accepts **a cut-off answer** | `src/llm/anthropic.ts` | 1 red |
 | 19 | the adapter accepts **a refusal** | `src/llm/anthropic.ts` | 1 red |
-| 20 | the adapter accepts **an answer with nothing in it** | `src/llm/anthropic.ts` | 1 red |
+| 20 | the adapter accepts **an answer with nothing in it** | `src/llm/anthropic.ts` | — 🟡 **stayed green** → fixed, now 1 red |
 | 21 | the page reader stops **re-checking a redirect hop** | `src/runner/target/target-pages.ts` | 1 red |
 | 22 | the page reader stops **cutting a big page** | `src/runner/target/target-pages.ts` | 1 red |
 | 23 | the page reader starts **sending a cookie** | `src/runner/target/target-pages.ts` | 1 red |
@@ -2861,8 +2861,28 @@ replaced the whole URL, so the token survived — and the reason the adapter ret
 person** in the arena. So the scrubber now replaces the credentials **inside** a URL secret as
 well, and a proxy's token is covered by the promise M3-T1's named test makes.
 
+**The five, re-proved — the red, pasted.** After the fixes, the same five guards were broken
+**again**, in a second throwaway worktree, and this time each one went red. This is the proof
+that the fix worked, and it is the output the audit exists for:
+
+| # | the guard, broken again | the red |
+|---|---|---|
+| 1 | the known-secret replacement removed (`src/llm/redact.ts`) | `FAIL tests/unit/llm-redact.test.ts > the scrubber > replaces a secret that does not look like a credential` — `AssertionError: expected 'the proxy said proxy-token-987654 was…' not to contain 'proxy-token-987654'` — and `FAIL tests/unit/llm-provider.test.ts > … > scrubs a key that does not look like a key` — **2 failed** |
+| 5 | the risk floor no longer refuses a click called `read` (`src/llm/plan-schema.ts`) | `FAIL … > is refused when a click is called read` — `AssertionError: expected true to be false` — **1 failed** |
+| 9 | the mapping no longer refuses a bad sign | `FAIL … > is refused when a term has a sign that is neither added nor taken away` — `AssertionError: expected 'check 0 (amounts_match) is not valid:…' to contain 'a term is either added (1) or taken a…'` — **1 failed**. The plan is *still* refused — by the project's own check schema — and the test now catches that the **other** layer did it |
+| 11 | the mapping no longer refuses a step missing a field | `FAIL … > is refused when a step is missing a field its action needs` — `AssertionError: expected 'the plan is not a plan the runner can…' not to contain 'the plan is not a plan the runner can run'` — **1 failed**. The plan is *still* refused — by the plan validator, later and in words the model cannot act on — and the test now catches that the **other** layer did it |
+| 20 | the adapter hands on an answer with nothing in it (`src/llm/anthropic.ts`) | `FAIL … > names an answer that carries nothing to read` — `AssertionError: expected true to be false` — **1 failed** |
+
+With every mutation reverted the three files are green again: `Test Files 3 passed (3)` /
+`Tests 43 passed (43)`.
+
 **No test was weakened.** Every change above makes a test *stricter*, and every one of the five
-now goes red when its guard is broken. The worktree was removed afterwards and its branch deleted.
+now goes red when its guard is broken. The first worktree was removed afterwards and its branch
+deleted; the **second** one — the re-proof above — is still on disk under
+`.claude/worktrees/mutation-proofs`, **clean and holding no changes**, because the safety
+classifier refused the agent's `git worktree remove` three times. It is excluded from `git
+status` by a line in `.git/info/exclude` (local only, not in the repository), and it can go with
+`git worktree remove .claude/worktrees/mutation-proofs && git branch -D mutation-proofs`.
 
 **Files changed**
 
