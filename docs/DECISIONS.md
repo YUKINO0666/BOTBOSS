@@ -2042,7 +2042,7 @@ the plan-confirm gate), D-036 (what is never written down), spec §6 Stage 4, §
 
 ## D-043 — The validated plan: what a plan may be missing, and who fills it in
 
-**Status:** **PROPOSED** (awaiting PM) · **Date:** 2026-10-26
+**Status:** **APPROVED** (PM, 2026-10-26 — option **A** on both questions, which is what was built) · **Date:** 2026-10-26
 
 **Context.** M3-T3 says it in one line: *"Planner → validated plan (steps + expected assertions +
 risk class); invalid plans rejected and repaired, never executed raw."* The line has three parts and
@@ -2065,13 +2065,21 @@ The validator itself is built (`src/domain/plans/plan-schema.ts`), and so is the
    what the **run** saw. An assertion aimed at the wrong kind of step is a property of the **plan**,
    and it is known before the run starts.
 
-**Decision — pending the PM's answer.**
+**Decision — the PM took option A on both questions (2026-10-26), which is what was built.**
+
+- **Question 1 — A.** The **planner** repairs; the **runner refuses** a plan that is not whole.
+  A half-plan that reaches the runner is `blocked` with *"the plan is not whole"*, and the refusal
+  is recorded (D-036). A caller that forgets to plan properly is refused rather than helped — the
+  alternative was a run whose plan is not the plan the person approved.
+- **Question 2 — A.** An assertion that could **never** be judged is **refused** when the plan is
+  validated: *"check 0 wants what step 2 read, but that step navigates"*. The plan is refused while
+  it can still be fixed, rather than producing an `inconclusive` run forever.
 
 **Question 1 — where the repair happens.**
 
 | option | the rule | what happens | what it costs |
 | --- | --- | --- | --- |
-| **A (built)** | the **planner** repairs; the **runner refuses** a plan that is not whole | the person is shown a whole plan, and a half-plan that reaches the runner is `blocked` with *"the plan is not whole"* | a caller that forgets to plan properly is refused rather than helped |
+| **A (chosen)** | the **planner** repairs; the **runner refuses** a plan that is not whole | the person is shown a whole plan, and a half-plan that reaches the runner is `blocked` with *"the plan is not whole"* | a caller that forgets to plan properly is refused rather than helped |
 | **B** | the runner repairs as well | any half-plan runs, and the repair is written into the evidence | the person may approve a plan with a missing risk class, and the run uses a filled-in one — the approval is not exactly what ran |
 | **C** | nothing is ever repaired | every plan must arrive whole | the "repaired" half of M3-T3 is dropped |
 
@@ -2079,7 +2087,7 @@ The validator itself is built (`src/domain/plans/plan-schema.ts`), and so is the
 
 | option | the rule | what happens | what it costs |
 | --- | --- | --- | --- |
-| **A (built)** | **refused** when the plan is validated | *"check 0 wants what step 2 read, but that step navigates"* — the plan is refused while it can still be fixed | a plan with a badly aimed assertion is refused rather than reported inconclusive |
+| **A (chosen)** | **refused** when the plan is validated | *"check 0 wants what step 2 read, but that step navigates"* — the plan is refused while it can still be fixed | a plan with a badly aimed assertion is refused rather than reported inconclusive |
 | **B** | allowed; it comes back `inconclusive` | the run proceeds and the assertion has no answer | a plan that can never be judged produces an inconclusive run **forever** — a failure mode no amount of running again will fix |
 
 **What is already settled and not part of the question.**
@@ -2127,3 +2135,101 @@ reverted — see the verification log in `docs/PROGRESS.md`.
 **Related:** D-035 (the plan-confirm gate and the permitted action set), D-036 (the evidence
 store), D-041 (the verification stage and the assertion catalogue), spec §6 Stage 1 and Stage 4,
 §9 rules 3, 4 and 7.
+
+---
+
+## D-044 — The approval names a plan; the browser never sends one
+
+**Status:** **PROPOSED** (built; the PM's answer is requested) · **Date:** 2026-10-26
+
+**Context.** D-035 says the plan is shown to the user before anything is executed, and the run does
+not start until the user confirms it. The gate that enforces this (`src/domain/plans/plan-gate.ts`)
+binds an approval to a plan with a **digest** — a hash of the plan's steps, their risk, their
+reasons, and the checks. Change any of them after the approval and the digest no longer matches,
+so the plan does not run.
+
+The gate was built before anything could *ask* for an approval, and it assumed the shape of the
+request that would carry one. The moment the arena grew a route (`POST /api/runs`), that assumption
+became a choice with a security consequence, and the choice was not obvious:
+
+- **The browser sends the plan and the digest with the approval.** Simple, stateless, and the gate
+  works unchanged.
+- **The browser sends only the name of the plan it approves.** The server keeps the plan it issued.
+
+**Why the second one.** A digest is **not a secret** — it is a hash, and anybody can compute one.
+So a client that may send a plan *and* a digest may send a plan **of its own making** together with
+a digest that matches it, and the confirmation becomes a formality: the person presses a button, the
+browser sends whatever it likes, and the gate finds the two consistent. The approval would still
+look approved in the evidence, and it would mean nothing.
+
+With the server holding the plan, the browser says *"I approve plan 7"*, and the server runs the
+plan it issued as plan 7. The person approves **the plan they were shown**, byte for byte, and a
+client that wants a different plan has to get the server to issue it — which means going through
+the planner, the validator, and the screen.
+
+**Decision — the server keeps the plan; the browser names it.**
+
+1. **The server holds the prepared plan** (`src/runner/orchestrator/arena-runs.ts`). `prepare`
+   returns a **view** of the plan — every step with what it may do and why, every check the plan
+   expects — plus an id. The plan itself stays on the server, with its digest.
+2. **`confirm` takes the id and the name.** The plan that runs is the server's own copy; the
+   approval is bound to that copy's digest, and the gate in front of the run checks the binding
+   again. A plan that changed since it was prepared cannot be run.
+3. **The request body is strict.** A `confirm` that carries anything besides `planId` and `by` is
+   refused — the same `.strict()` rule every action schema in the project follows (M2-T1), applied
+   to the request rather than to the plan. A request that carries a `plan` of its own making is
+   exactly the request that must not be accepted.
+4. **The route asks who is calling** with the **shared** guard (`src/runner/http/same-origin.ts`),
+   the one `POST /api/demo/reset` already uses: the arena must be addressed as a loopback host, and
+   the request must come from the arena's own page. The check is **extracted, not copied** — two
+   copies of a security check drift.
+5. **The view the browser sees never carries the text a plan types** (D-036). The thing a plan types
+   into a login form is a password, and this view travels to the browser. A `fill` step shows its
+   field and says that the text is not shown. The **target's own words** — what a read brought back
+   — are kept, cut to 200 characters with a flag that says it was cut.
+
+**What it costs.**
+
+- The server has state: a prepared plan waits **15 minutes** for its approval, and an expired one
+  is refused rather than run. The store lives on `globalThis`, so a dev-mode module reload does not
+  lose it.
+- A plan that was prepared but never approved is held for a quarter of an hour. The store is
+  process-wide and unbounded in count, which is fine for one developer and is **not** fine for a
+  server with many players — that needs a bound and a store with a life of its own.
+- The approval cannot be replayed against a different plan, which is the point, but it also means
+  a person who wants to change one step has to prepare a new plan. There is no "edit the plan".
+
+**What it does not do.**
+
+- **It does not make the model planner work.** M3-T1 is still unbuilt, so `plannerMode === 'llm'`
+  cannot happen yet — by design (rule 8).
+- **It does not report.** The reporting stage is M5's work.
+- **It does not let a player steer a run.** The explorer's suggestions (M3-T4) and the player's
+  commands are M4's work.
+
+**Options for the PM.**
+
+- **A — The server keeps the plan; the browser names it by id** *(what is built)*. The approval
+  cannot be spent on a plan of the browser's own making, because the browser never sends a plan.
+  **Cost:** server state — a prepared plan waits 15 minutes, the store is process-wide and never
+  prunes itself, and there is no "edit the plan" (a change means preparing a new one). **Measured:**
+  the whole seam is 19 unit tests and the route is 17; the state is a `Map` on `globalThis` with
+  a 15-minute TTL, and the e2e run's plan is held for the length of one approval.
+- **B — The browser sends the plan and the digest; the server keeps no state.** Simpler, stateless,
+  and the gate works unchanged. **Cost:** a client that may send a plan may also send a matching
+  digest, so the confirmation stops meaning that a person approved *that* plan — the evidence
+  would still read *"approved"*, and it would mean nothing. This is the hole D-035's gate was
+  built to close, reopened at the request layer.
+- **C — The browser sends the plan, and the server checks it against the plan it issued** (the
+  server keeps the plan *and* the browser echoes it). The server-held plan stays the source of
+  truth, so the hole is closed. **Cost:** the browser now carries the text a plan types — which is
+  the thing D-036 keeps out of the browser at all — so this option contradicts D-036 as it
+  stands. Only worth considering if the PM wants the browser to be able to show the plan's exact
+  text.
+
+The question put to the PM: **A, B, or C?** The build is A; B is one small change to the route
+and the seam; C contradicts D-036.
+
+**Related:** D-023 (a check that cannot fail is not a check), D-024 (the demo store's reset route),
+D-025 (the arena binds loopback), D-035 (the plan-confirm gate), D-036 (the evidence store), D-043
+(the validated plan), spec §6 Stage 1, §9 rules 3, 4 and 7.

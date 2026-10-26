@@ -1,0 +1,423 @@
+import { planDigest, confirmPlan, type Fingerprint, type PlanConfirmation, type PlannerMode, type TestPlan } from '@/domain/plans/plan'
+import { parseTestPlan } from '@/domain/plans/plan-schema'
+import { defaultPlanner, type Planner } from '@/domain/plans/planner'
+import {
+  describePlanForApproval,
+  type PreparedPlan,
+  type RunCheckSummary,
+  type RunStepSummary,
+  type RunSummary,
+  RUN_TEXT_LIMIT,
+} from '@/domain/plans/plan-view'
+import type { TargetDeclaration } from '@/domain/targets/target-guard'
+import { describeCheck } from '@/domain/verification/checks'
+import { fingerprint } from '@/runner/evidence/digest'
+import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
+
+/**
+ * The arena's way in: prepare a plan, then run it once it is confirmed.
+ *
+ * M3's own gate is *"AI-assisted runs execute against the demo without
+ * bypassing the action policy"*, and until now nothing in the product could
+ * start a run at all — the planner, the gate, the orchestrator, the evidence
+ * store and the verifier were all built and reachable from code, but no route
+ * under `src/app/` called them, so the arena showed *"Awaiting runner"* and
+ * *"Not started"* forever.
+ *
+ * This module is the seam the route uses. It does two things, and the order is
+ * the whole design:
+ *
+ * 1. **Prepare.** The planner is asked for a plan; the plan is validated
+ *    (M3-T3) and its digest is taken. **Nothing runs.** What comes back is a
+ *    plan *as shown to a person* — every step with what it may do and why, and
+ *    every check the plan expects to make — plus the id the approval comes
+ *    back with.
+ * 2. **Confirm.** The approval names the prepared plan, and the run happens.
+ *
+ * **The server keeps the plan; the browser never sends it back.** The digest
+ * is not a secret — it is a hash, and anybody can compute one — so a client
+ * that sent the plan and the digest with it could send a plan of its own
+ * making with a digest to match. That would make the confirmation a
+ * formality. So the plan the player approves is the plan the server issued,
+ * byte for byte, and the confirmation carries the id of the preparation it
+ * answers. The browser says *"I approve plan 7"*, not *"here is a plan and a
+ * digest that says it is fine"*.
+ *
+ * Pure of the browser: the executor is injected, so this module can be tested
+ * without launching anything (see `tests/unit/arena-runs.test.ts`).
+ */
+
+/** How a plan is run. Injected, so this module needs no browser. */
+export type ExecutePlan = (input: {
+  runId: string
+  plan: TestPlan
+  confirmation: PlanConfirmation
+  plannerMode: PlannerMode
+}) => Promise<OrchestratedRun>
+
+/** Why a preparation was refused. */
+export type PrepareRefusalCode =
+  /** The project ships no plan for this mission. */
+  | 'NO_PLAN'
+  /** The plan that exists is not a plan the runner can run. */
+  | 'INVALID_PLAN'
+  /** The model planner is not built yet. */
+  | 'NO_MODEL'
+  /** The mission is not one the arena knows. */
+  | 'UNKNOWN_MISSION'
+
+/** What a preparation came to. */
+export type PrepareOutcome =
+  | { ok: true; prepared: PreparedPlan }
+  | { ok: false; code: PrepareRefusalCode; reason: string }
+
+/** Why a confirmation was refused. */
+export type ConfirmRefusalCode =
+  /** No prepared plan has that id, or it has expired. */
+  | 'UNKNOWN_PLAN'
+  /** The confirmation names nobody. */
+  | 'NO_NAME'
+  /** This arena has no runner, so there is nothing that could run a plan. */
+  | 'NO_RUNNER'
+
+/** What a confirmation came to. */
+export type ConfirmOutcome =
+  | { ok: true; run: RunSummary }
+  | { ok: false; code: ConfirmRefusalCode; reason: string }
+
+/** A plan the arena issued, waiting to be approved. */
+export type PendingPlan = {
+  /** The handle the approval comes back with. */
+  id: string
+  /** The mission the plan is for. */
+  missionId: string
+  /** The plan itself — the server's copy, never the browser's. */
+  plan: TestPlan
+  /** Where the plan came from (rule 8). */
+  plannerMode: PlannerMode
+  /** The digest of the plan. */
+  digest: string
+  /** When the plan was prepared. */
+  preparedAt: number
+}
+
+/**
+ * How long a prepared plan waits for an approval.
+ *
+ * Long enough for a person to read the plan and decide, short enough that the
+ * store does not accumulate plans nobody will ever approve. An expired plan is
+ * refused, not run: the person approved a plan they saw minutes ago, and
+ * nothing here has changed since — but a plan that sits for an hour is a plan
+ * the world has moved on from.
+ */
+export const PENDING_PLAN_TTL_MS = 15 * 60 * 1000
+
+/**
+ * The prepared plans this process is holding.
+ *
+ * On `globalThis`, so the store survives a module reload: the dev server
+ * reloads a route module when its source changes, and a prepared plan that
+ * vanished with the reload would be a plan the player approved and could not
+ * run.
+ */
+const PENDING_KEY = '__botBossPendingPlans'
+
+type PendingStore = Map<string, PendingPlan>
+
+function pendingStore(): PendingStore {
+  const holder = globalThis as Record<string, unknown>
+  const existing = holder[PENDING_KEY]
+  if (existing instanceof Map) return existing as PendingStore
+
+  const store: PendingStore = new Map()
+  holder[PENDING_KEY] = store
+  return store
+}
+
+/** Forget every prepared plan. For tests. */
+export function clearPendingPlans(): void {
+  pendingStore().clear()
+}
+
+/** How the arena's runs are set up. */
+export type ArenaRunsOptions = {
+  /** Where the plans come from. The scripted one, unless said otherwise. */
+  planner?: Planner
+  /** The target every plan is for. */
+  target: TargetDeclaration
+  /** How a confirmed plan is run. */
+  execute?: ExecutePlan
+  /** The clock. Injected so a test can decide what "now" means. */
+  now?: () => number
+  /** The digest used to bind an approval to a plan. */
+  fingerprint?: Fingerprint
+  /** How long a prepared plan waits for an approval. */
+  pendingTtlMs?: number
+  /** How a run's id is made. Injected so a test can predict it. */
+  runId?: () => string
+}
+
+/**
+ * The arena's runs.
+ *
+ * One instance is enough: the prepared plans live in the process-wide store
+ * above, so a request that prepares a plan and a later request that confirms
+ * it find each other.
+ */
+export class ArenaRuns {
+  readonly #planner: Planner
+  readonly #target: TargetDeclaration
+  readonly #execute: ExecutePlan | undefined
+  readonly #now: () => number
+  readonly #fingerprint: Fingerprint
+  readonly #pendingTtlMs: number
+  readonly #runId: () => string
+
+  constructor(options: ArenaRunsOptions) {
+    this.#planner = options.planner ?? defaultPlanner()
+    this.#target = options.target
+    this.#execute = options.execute
+    this.#now = options.now ?? Date.now
+    this.#fingerprint = options.fingerprint ?? fingerprint
+    this.#pendingTtlMs = options.pendingTtlMs ?? PENDING_PLAN_TTL_MS
+    this.#runId = options.runId ?? (() => newRunId(this.#now()))
+  }
+
+  /**
+   * Ask the planner for a plan, and show it.
+   *
+   * **Nothing runs here.** The plan is validated (M3-T3) — a plan that is not
+   * a plan is refused now, while it can still be fixed — and its digest is
+   * taken, so the approval can be bound to exactly this plan.
+   */
+  async prepare(missionId: string): Promise<PrepareOutcome> {
+    const outcome = await this.#planner.plan({
+      missionId,
+      target: this.#target,
+    })
+
+    if (!outcome.ok) {
+      const code: PrepareRefusalCode =
+        outcome.code === 'NO_PLAN'
+          ? 'NO_PLAN'
+          : outcome.code === 'INVALID_PLAN'
+            ? 'INVALID_PLAN'
+            : 'NO_MODEL'
+      return { ok: false, code, reason: outcome.reason }
+    }
+
+    // The plan is checked again here, and the answer is the same one the
+    // runner will give later: a plan that is not a plan is refused, and a
+    // plan that is **not whole** is refused too.
+    //
+    // The second half is D-043's rule, kept in one place: **the planner
+    // repairs, and everybody else refuses.** A plan that still needs a repair
+    // has not been shown to anybody yet, so repairing it here would be
+    // harmless — but it would also mean the arena had become a second
+    // planner, and the rule the PM approved says it is not one. So a plan
+    // that needs a repair is refused, and the person is told what was
+    // missing.
+    const validation = parseTestPlan(outcome.plan)
+    if (!validation.ok) {
+      return {
+        ok: false,
+        code: 'INVALID_PLAN',
+        reason: `the plan is not a plan the runner can run: ${validation.reason}`,
+      }
+    }
+    if (validation.repaired.length > 0) {
+      return {
+        ok: false,
+        code: 'INVALID_PLAN',
+        reason: `the plan is not whole: ${validation.repaired.join('; ')}`,
+      }
+    }
+
+    const plan = validation.plan
+    const preparedAt = this.#now()
+    const id = newPlanId(preparedAt)
+    const digest = planDigest(plan, this.#fingerprint)
+
+    pendingStore().set(id, {
+      id,
+      missionId: plan.missionId,
+      plan,
+      plannerMode: outcome.mode,
+      digest,
+      preparedAt,
+    })
+
+    return {
+      ok: true,
+      prepared: describePlanForApproval(plan, {
+        id,
+        digest,
+        preparedAt,
+        plannerMode: outcome.mode,
+      }),
+    }
+  }
+
+  /**
+   * Approve a prepared plan and run it.
+   *
+   * The plan that runs is the server's own copy of the plan that was shown —
+   * the browser names it, it does not supply it. The approval is bound to the
+   * plan's digest (D-035), and the gate in front of the run checks that
+   * binding again.
+   */
+  async confirm(planId: string, by: string): Promise<ConfirmOutcome> {
+    const name = by.trim()
+    if (name === '') {
+      return {
+        ok: false,
+        code: 'NO_NAME',
+        reason: 'the confirmation names nobody, and a confirmation with nobody on it is not one',
+      }
+    }
+
+    const pending = this.#find(planId)
+    if (pending === undefined) {
+      return {
+        ok: false,
+        code: 'UNKNOWN_PLAN',
+        reason:
+          'no prepared plan has that id — it may have expired, or the page may be showing a plan from another session',
+      }
+    }
+
+    if (this.#execute === undefined) {
+      return {
+        ok: false,
+        code: 'NO_RUNNER',
+        reason: 'this arena has no runner, so no plan can be run',
+      }
+    }
+
+    const confirmation = confirmPlan(pending.plan, name, this.#now(), this.#fingerprint).confirmation
+    const run = await this.#execute({
+      runId: this.#runId(),
+      plan: pending.plan,
+      confirmation,
+      plannerMode: pending.plannerMode,
+    })
+
+    return { ok: true, run: summariseRun(run) }
+  }
+
+  /** The prepared plan with that id, when it is still there. */
+  #find(planId: string): PendingPlan | undefined {
+    const store = pendingStore()
+    const pending = store.get(planId)
+    if (pending === undefined) return undefined
+
+    if (this.#now() - pending.preparedAt > this.#pendingTtlMs) {
+      store.delete(planId)
+      return undefined
+    }
+
+    return pending
+  }
+}
+
+/**
+ * A run, as the arena shows it.
+ *
+ * Two things are deliberately **not** here: the plan's own text (the digest is
+ * enough to say which plan ran, and the text may be a password — D-036), and
+ * the text a `fill` typed (the same rule). What a `read_text` brought back is
+ * here, because that is the target's own word and it is the evidence.
+ */
+export function summariseRun(run: OrchestratedRun, maxActions = 0): RunSummary {
+  const verification = run.verification
+
+  return {
+    runId: run.runId,
+    ...(run.missionId === undefined ? {} : { missionId: run.missionId }),
+    plannerMode: run.plannerMode,
+    status: run.status,
+    stopReason: run.stop.reason,
+    stopDetail: run.stop.detail,
+    actionsUsed: run.actionsUsed,
+    maxActions,
+    elapsedMs: run.elapsedMs,
+    outcome: verification?.outcome ?? 'inconclusive',
+    ...(verification?.classification === undefined
+      ? {}
+      : { classification: verification.classification }),
+    summary: verification?.summary ?? 'the run stopped before it could be verified',
+    checks: (verification?.checks ?? []).map((check): RunCheckSummary => ({
+      index: check.index,
+      kind: check.check.kind,
+      strength: check.strength,
+      says: describeCheck(check.check),
+      verdict: check.verdict.verdict,
+      reason: check.verdict.reason,
+      evidenceCount: check.evidenceCount,
+    })),
+    steps: run.outcomes.map((outcome, index): RunStepSummary => {
+      if (outcome.status === 'failed') {
+        return {
+          index,
+          action: outcome.actionType ?? 'an action',
+          status: 'failed',
+          reason: outcome.reason,
+        }
+      }
+
+      const result = outcome.result
+      const target = result.type === 'navigate' ? result.url : 'selector' in result ? result.selector : undefined
+      const text = textOf(result)
+
+      return {
+        index,
+        action: result.type,
+        ...(target === undefined ? {} : { target }),
+        status: 'ok',
+        ...(text === undefined
+          ? {}
+          : { text: text.text, ...(text.truncated ? { truncated: true } : {}) }),
+      }
+    }),
+    evidence: {
+      plan: run.evidence.plan,
+      verification: run.evidence.verification,
+      logged: run.evidence.logged,
+      refused: run.evidence.refused,
+    },
+  }
+}
+
+/**
+ * The words a step brought back, cut to a length that says so.
+ *
+ * A `fill` is the one action whose result is **not** shown: the text a plan
+ * typed is not the target's word, and D-036 keeps it out of the evidence for
+ * exactly the reason it is kept out of here.
+ */
+function textOf(result: { type: string } & Record<string, unknown>): { text: string; truncated: boolean } | undefined {
+  if (result.type === 'fill') return undefined
+
+  const raw = result.text
+  if (typeof raw !== 'string') return undefined
+
+  if (raw.length <= RUN_TEXT_LIMIT) return { text: raw, truncated: false }
+  return { text: raw.slice(0, RUN_TEXT_LIMIT), truncated: true }
+}
+
+/** A prepared plan's id. */
+function newPlanId(at: number): string {
+  return `plan-${at.toString(36)}-${randomSuffix()}`
+}
+
+/** A run's id. */
+function newRunId(at: number): string {
+  return `run-${at.toString(36)}-${randomSuffix()}`
+}
+
+/** A few characters that make an id unique. */
+function randomSuffix(): string {
+  const bytes = new Uint8Array(3)
+  globalThis.crypto.getRandomValues(bytes)
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}

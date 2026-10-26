@@ -14,6 +14,8 @@ import {
 } from '@/domain/missions/web-world'
 import { RefreshButton } from './RefreshButton'
 import { ResetDemoButton } from './ResetDemoButton'
+import { RunProvider } from './run-context'
+import { RunControls, RunEvidence, RunStatusStrip } from './run-panel'
 
 /**
  * The arena shell (spec §5 main layout).
@@ -137,176 +139,156 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
   const notice = deploymentNotice(deployed)
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 p-6" data-testid="arena">
-      {/* A. Mission header ------------------------------------------------- */}
-      <header className="arena-panel p-5" data-testid="arena-header">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">Step 2 of 3</p>
-            <h1 className="text-2xl font-bold">{mission.titleEn}</h1>
-            <p className="text-sm text-slate-500" lang="th">
-              {mission.titleTh}
-            </p>
+    <RunProvider missionId={mission.id}>
+      <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 p-6" data-testid="arena">
+        {/* A. Mission header ------------------------------------------------- */}
+        <header className="arena-panel p-5" data-testid="arena-header">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">Step 2 of 3</p>
+              <h1 className="text-2xl font-bold">{mission.titleEn}</h1>
+              <p className="text-sm text-slate-500" lang="th">
+                {mission.titleTh}
+              </p>
+            </div>
+
+            <RunStatusStrip />
           </div>
 
-          <dl className="grid grid-cols-3 gap-4 text-center text-xs">
-            <div>
-              <dt className="text-slate-500">Stage</dt>
-              <dd className="mt-1 font-semibold text-arena-warn" data-testid="run-stage">
-                Awaiting runner
-              </dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Action budget</dt>
-              <dd className="mt-1 font-semibold" data-testid="action-budget">
-                —
-              </dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Run status</dt>
-              <dd className="mt-1 font-semibold text-slate-300" data-testid="run-status">
-                Not started
-              </dd>
-            </div>
-          </dl>
-        </div>
-
-        <p className="mt-4 text-sm text-slate-300">{mission.objectiveEn}</p>
-        <p className="mt-2 text-sm text-slate-400" lang="th">
-          {mission.objectiveTh}
-        </p>
-
-        <div className="mt-4">
-          <h2 className="text-sm font-semibold text-slate-200">Success criteria</h2>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-400" data-testid="success-criteria">
-            {mission.successCriteria.map((criterion) => (
-              <li key={criterion}>{criterion}</li>
-            ))}
-          </ul>
-        </div>
-      </header>
-
-      {notice ? (
-        <section
-          className="rounded-lg border border-arena-warn/50 bg-arena-warn/5 p-4"
-          data-testid="mission-not-deployed"
-          role="status"
-        >
-          <p className="text-sm font-semibold text-arena-warn">{notice.title}</p>
-          {notice.paragraphs.map((paragraph) => (
-            <p
-              key={paragraph.text}
-              className={
-                paragraph.lang === 'th'
-                  ? 'mt-2 text-sm text-slate-500'
-                  : 'mt-2 text-sm text-slate-300'
-              }
-              lang={paragraph.lang}
-            >
-              {emphasise(paragraph)}
-            </p>
-          ))}
-        </section>
-      ) : null}
-
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-        {/* B. Web World ---------------------------------------------------- */}
-        <section className="arena-panel overflow-hidden" data-testid="web-world">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-arena-border px-4 py-2">
-            <h2 className="text-sm font-semibold">Web World</h2>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-xs text-slate-500">
-                demo store · <code>{mission.targetPath}</code>
-              </span>
-              <ResetDemoButton />
-            </div>
-          </div>
-          <Suspense fallback={<WebWorldPending />}>
-            <WebWorld mission={mission} />
-          </Suspense>
-          <p className="border-t border-arena-border px-4 py-2 text-xs text-slate-500">
-            Start it with <code>npm run demo</code>. The frame is a preview only; the runner drives
-            its own browser context. &ldquo;Reset demo store&rdquo; clears the basket, accounts and
-            orders so a mission starts from the state it promises.
+          <p className="mt-4 text-sm text-slate-300">{mission.objectiveEn}</p>
+          <p className="mt-2 text-sm text-slate-400" lang="th">
+            {mission.objectiveTh}
           </p>
-        </section>
 
-        <div className="flex flex-col gap-6">
-          {/* C. AI Squad ---------------------------------------------------- */}
-          <section className="arena-panel p-4" data-testid="squad">
-            <h2 className="text-sm font-semibold">AI Squad</h2>
-            <div className="mt-3 grid gap-2">
-              {SQUAD.map((agent) => (
-                <div key={agent.role} className="rounded-lg border border-arena-border p-3" data-testid={`agent-${agent.role.toLowerCase().replaceAll(' ', '-')}`}>
-                  <p className="text-sm font-semibold">
-                    {agent.role} <span className="text-slate-500">· {agent.roleTh}</span>
-                  </p>
-                  <p className="mt-1 text-xs text-slate-400">{agent.duty}</p>
-                  <p className="mt-1 text-xs text-slate-500" lang="th">
-                    {agent.dutyTh}
-                  </p>
-                  <p className="mt-2 text-xs text-arena-warn">Idle — runner arrives in Milestone 2</p>
-                </div>
+          <div className="mt-4">
+            <h2 className="text-sm font-semibold text-slate-200">Success criteria</h2>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-400" data-testid="success-criteria">
+              {mission.successCriteria.map((criterion) => (
+                <li key={criterion}>{criterion}</li>
               ))}
+            </ul>
+          </div>
+        </header>
+
+        {notice ? (
+          <section
+            className="rounded-lg border border-arena-warn/50 bg-arena-warn/5 p-4"
+            data-testid="mission-not-deployed"
+            role="status"
+          >
+            <p className="text-sm font-semibold text-arena-warn">{notice.title}</p>
+            {notice.paragraphs.map((paragraph) => (
+              <p
+                key={paragraph.text}
+                className={
+                  paragraph.lang === 'th'
+                    ? 'mt-2 text-sm text-slate-500'
+                    : 'mt-2 text-sm text-slate-300'
+                }
+                lang={paragraph.lang}
+              >
+                {emphasise(paragraph)}
+              </p>
+            ))}
+          </section>
+        ) : null}
+
+        <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+          {/* B. Web World ---------------------------------------------------- */}
+          <section className="arena-panel overflow-hidden" data-testid="web-world">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-arena-border px-4 py-2">
+              <h2 className="text-sm font-semibold">Web World</h2>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-xs text-slate-500">
+                  demo store · <code>{mission.targetPath}</code>
+                </span>
+                <ResetDemoButton />
+              </div>
             </div>
+            <Suspense fallback={<WebWorldPending />}>
+              <WebWorld mission={mission} />
+            </Suspense>
+            <p className="border-t border-arena-border px-4 py-2 text-xs text-slate-500">
+              Start it with <code>npm run demo</code>. The frame is a preview only; the runner drives
+              its own browser context. &ldquo;Reset demo store&rdquo; clears the basket, accounts and
+              orders so a mission starts from the state it promises.
+            </p>
+          </section>
+
+          <div className="flex flex-col gap-6">
+            {/* C. AI Squad ---------------------------------------------------- */}
+            <section className="arena-panel p-4" data-testid="squad">
+              <h2 className="text-sm font-semibold">AI Squad</h2>
+              <div className="mt-3 grid gap-2">
+                {SQUAD.map((agent) => (
+                  <div key={agent.role} className="rounded-lg border border-arena-border p-3" data-testid={`agent-${agent.role.toLowerCase().replaceAll(' ', '-')}`}>
+                    <p className="text-sm font-semibold">
+                      {agent.role} <span className="text-slate-500">· {agent.roleTh}</span>
+                    </p>
+                    <p className="mt-1 text-xs text-slate-400">{agent.duty}</p>
+                    <p className="mt-1 text-xs text-slate-500" lang="th">
+                      {agent.dutyTh}
+                    </p>
+                    <p className="mt-2 text-xs text-arena-warn">
+                      Idle — waiting for a confirmed plan
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* D. Evidence panel ---------------------------------------------- */}
+          <section className="arena-panel p-4" data-testid="evidence-panel">
+            <h2 className="text-sm font-semibold">Evidence</h2>
+            <RunEvidence />
+          </section>
+
+          {/* E. Player command area ----------------------------------------- */}
+          <section className="arena-panel p-4" data-testid="command-area">
+            <h2 className="text-sm font-semibold">Your command</h2>
+            <p className="mt-2 text-xs text-slate-500" lang="th">
+              คำสั่งของคุณ — ตัวเลือกจะใช้งานได้จริงเมื่อมีระบบอัตโนมัติทำงาน
+            </p>
+
+            <RunControls />
+
+            <ul className="mt-3 space-y-2">
+              {['Investigate this element', 'Try an edge case', 'Verify the suspected bug', 'End the raid'].map(
+                (command) => (
+                  <li key={command}>
+                    <button
+                      type="button"
+                      disabled
+                      className="w-full cursor-not-allowed rounded-lg border border-arena-border px-3 py-2 text-left text-sm text-slate-500"
+                      data-testid={`command-${command.toLowerCase().replaceAll(' ', '-')}`}
+                    >
+                      {command}
+                      <span className="mt-1 block text-xs text-slate-600">
+                        Unavailable until the explorer and the chaos tester exist — disabled rather
+                        than faked
+                      </span>
+                    </button>
+                  </li>
+                ),
+              )}
+            </ul>
           </section>
         </div>
-      </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* D. Evidence panel ---------------------------------------------- */}
-        <section className="arena-panel p-4" data-testid="evidence-panel">
-          <h2 className="text-sm font-semibold">Evidence</h2>
-          <div className="mt-3 rounded-lg border border-dashed border-arena-border p-6 text-center">
-            <p className="text-sm font-semibold">No evidence collected yet</p>
-            <p className="mt-2 text-xs text-slate-400">
-              Screenshots, action history and console errors are recorded by the browser runner in
-              Milestone&nbsp;2. Nothing is displayed here that was not actually captured.
-            </p>
-            <p className="mt-2 text-xs text-slate-500" lang="th">
-              หลักฐานทั้งหมดจะถูกเก็บจากการรันจริงเท่านั้น ไม่มีการแสดงผลลัพธ์ที่ไม่ได้เกิดขึ้นจริง
-            </p>
-          </div>
-        </section>
-
-        {/* E. Player command area ----------------------------------------- */}
-        <section className="arena-panel p-4" data-testid="command-area">
-          <h2 className="text-sm font-semibold">Your command</h2>
-          <p className="mt-2 text-xs text-slate-500" lang="th">
-            คำสั่งของคุณ — ตัวเลือกจะใช้งานได้จริงเมื่อมีระบบอัตโนมัติทำงาน
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-arena-border pt-4 text-sm">
+          <Link href="/missions" className="text-arena-accent hover:underline">
+            ← All missions ({MISSIONS.length})
+          </Link>
+          <p className="text-xs text-slate-600">
+            {deployed
+              ? 'Manual reproduction is the Milestone 1 gate. Use the frame above — anything you see here is the real store, defects included.'
+              : 'This environment is not ready. Use the missions list to find one that is.'}
           </p>
-          <ul className="mt-3 space-y-2">
-            {['Investigate this element', 'Try an edge case', 'Verify the suspected bug', 'End the raid'].map(
-              (command) => (
-                <li key={command}>
-                  <button
-                    type="button"
-                    disabled
-                    className="w-full cursor-not-allowed rounded-lg border border-arena-border px-3 py-2 text-left text-sm text-slate-500"
-                    data-testid={`command-${command.toLowerCase().replaceAll(' ', '-')}`}
-                  >
-                    {command}
-                    <span className="mt-1 block text-xs text-slate-600">
-                      Unavailable until the runner exists — disabled rather than faked
-                    </span>
-                  </button>
-                </li>
-              ),
-            )}
-          </ul>
-        </section>
-      </div>
-
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-arena-border pt-4 text-sm">
-        <Link href="/missions" className="text-arena-accent hover:underline">
-          ← All missions ({MISSIONS.length})
-        </Link>
-        <p className="text-xs text-slate-600">
-          {deployed
-            ? 'Manual reproduction is the Milestone 1 gate. Use the frame above — anything you see here is the real store, defects included.'
-            : 'This environment is not ready. Use the missions list to find one that is.'}
-        </p>
-      </footer>
-    </main>
+        </footer>
+      </main>
+    </RunProvider>
   )
 }

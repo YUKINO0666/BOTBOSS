@@ -1,0 +1,194 @@
+import { DEMO_TARGET } from '@/runner/target/target-url'
+import { checkLocalRequest } from '@/runner/http/same-origin'
+import { ArenaRuns, type ConfirmOutcome, type PrepareOutcome } from '@/runner/orchestrator/arena-runs'
+import { browserExecution } from '@/runner/orchestrator/browser-execution'
+
+/**
+ * Start a run from the arena.
+ *
+ * This is the route M3's gate is about: *"AI-assisted runs execute against the
+ * demo without bypassing the action policy."* Until now nothing in the product
+ * could start one — the planner, the gate, the orchestrator, the evidence
+ * store and the verifier were all built, and none of them was reachable from a
+ * page. The arena showed *"Awaiting runner"* and *"Not started"* forever.
+ *
+ * ## Two actions, and the order they happen in
+ *
+ * - **`prepare`** — the planner is asked for a plan, the plan is validated
+ *   (M3-T3), and the plan comes back **as shown to a person**: every step with
+ *   what it may do and why, and every check the plan expects to make.
+ *   **Nothing runs.** The plan that was prepared is kept by the server, and
+ *   the browser is given its id.
+ * - **`confirm`** — the browser names the plan it approves, and the run
+ *   happens. The plan that runs is the server's own copy of the plan that was
+ *   shown, so what the person approved is exactly what runs.
+ *
+ * The separation is D-035's: *"the plan is shown to the user before anything
+ * is executed, and the run does not start until the user confirms it. A plan
+ * is never confirmed on the user's behalf."* A single route that took a plan
+ * and ran it would have no point at which a person could say yes.
+ *
+ * ## Why the browser never sends the plan back
+ *
+ * The digest is not a secret — it is a hash, and anybody can compute one — so
+ * a client that sent the plan and the digest with it could send a plan of its
+ * own making with a digest to match, and the confirmation would be a
+ * formality. So the browser says *"I approve plan 7"*, and the server runs
+ * the plan it issued as plan 7. The approval is bound to a digest (D-035) and
+ * the gate checks that binding again before a browser is opened.
+ *
+ * ## What the route will not do
+ *
+ * - It will not run a plan that was never prepared, and it will not run one
+ *   for a mission the project ships no plan for.
+ * - It will not run anything without a name on the confirmation.
+ * - It will not run a plan that was not validated: a plan that is not a plan
+ *   is refused before a browser is opened (M3-T3).
+ * - It will not accept a request from another site, or from another machine
+ *   (the shared guard in `src/runner/http/same-origin.ts`).
+ *
+ * Server-only. This route launches a browser, which is why it lives on the
+ * server and not in a client component.
+ */
+
+/** A run reads no request body it cannot parse, and must not be cached. */
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+/** What the browser asked for. */
+type RunRequestBody =
+  | { action: 'prepare'; missionId: string }
+  | { action: 'confirm'; planId: string; by: string }
+
+/**
+ * The arena's runs.
+ *
+ * One instance for the process: the prepared plans live in a store that is
+ * shared, so a request that prepares a plan and a later request that confirms
+ * it find each other.
+ */
+const arenaRuns = new ArenaRuns({
+  target: DEMO_TARGET,
+  execute: browserExecution,
+})
+
+function json(body: Record<string, unknown>, status: number): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+  })
+}
+
+/**
+ * The route, as a function of the runs it drives.
+ *
+ * The handler takes its `ArenaRuns` as an argument, so a test can hand it one
+ * whose executor never opens a browser — the route's own decisions (who may
+ * call it, what it accepts, what it refuses) are then testable on their own,
+ * without a browser in the room. The default instance below is the one the
+ * application uses.
+ */
+export function createRunsHandler(runs: ArenaRuns): (request: Request) => Promise<Response> {
+  return async function handle(request: Request): Promise<Response> {
+    const guard = checkLocalRequest(request)
+    if (!guard.ok) {
+      return json({ ok: false, reason: guard.reason }, guard.status)
+    }
+
+    let body: unknown
+    try {
+      body = await request.json()
+    } catch {
+      return json({ ok: false, reason: 'the request body was not JSON' }, 400)
+    }
+
+    const parsed = parseBody(body)
+    if (!parsed.ok) {
+      return json({ ok: false, reason: parsed.reason }, 400)
+    }
+
+    if (parsed.body.action === 'prepare') {
+      const outcome: PrepareOutcome = await runs.prepare(parsed.body.missionId)
+      if (!outcome.ok) {
+        return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
+      }
+      return json({ ok: true, prepared: outcome.prepared }, 200)
+    }
+
+    const outcome: ConfirmOutcome = await runs.confirm(parsed.body.planId, parsed.body.by)
+    if (!outcome.ok) {
+      return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
+    }
+    return json({ ok: true, run: outcome.run }, 200)
+  }
+}
+
+/** The route the application serves. */
+export async function POST(request: Request): Promise<Response> {
+  return createRunsHandler(arenaRuns)(request)
+}
+
+/**
+ * What the browser asked for, or why it cannot be understood.
+ *
+ * The body is checked here rather than trusted, because it comes from the
+ * browser: an action nobody wrote is refused (M3-T3's rule, applied to the
+ * request rather than to the plan).
+ *
+ * **The body is strict.** A request that carries a field nobody asked for is
+ * refused, for the same reason every action schema in the project is
+ * `.strict()`: nothing may ride along with an otherwise-valid request. A
+ * request that carries a `plan` of its own making is the case that matters —
+ * the route takes a plan *id*, and a body that also carries a plan is a
+ * request trying to supply one.
+ */
+function parseBody(body: unknown): { ok: true; body: RunRequestBody } | { ok: false; reason: string } {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    return { ok: false, reason: 'the request body is not an object' }
+  }
+
+  const raw = body as Record<string, unknown>
+
+  if (raw.action === 'prepare') {
+    const extra = Object.keys(raw).filter((key) => key !== 'action' && key !== 'missionId')
+    if (extra.length > 0) {
+      return {
+        ok: false,
+        reason: `the request carries ${extra.join(' and ')}, which a prepare request does not have`,
+      }
+    }
+
+    const missionId = raw.missionId
+    if (typeof missionId !== 'string' || missionId.trim() === '') {
+      return { ok: false, reason: 'the request does not say which mission to plan for' }
+    }
+    return { ok: true, body: { action: 'prepare', missionId } }
+  }
+
+  if (raw.action === 'confirm') {
+    const extra = Object.keys(raw).filter(
+      (key) => key !== 'action' && key !== 'planId' && key !== 'by',
+    )
+    if (extra.length > 0) {
+      return {
+        ok: false,
+        reason: `the request carries ${extra.join(' and ')}, which a confirm request does not have`,
+      }
+    }
+
+    const planId = raw.planId
+    if (typeof planId !== 'string' || planId.trim() === '') {
+      return { ok: false, reason: 'the request does not say which plan it approves' }
+    }
+    const by = raw.by
+    if (typeof by !== 'string') {
+      return { ok: false, reason: 'the request does not say who approves the plan' }
+    }
+    return { ok: true, body: { action: 'confirm', planId, by } }
+  }
+
+  return {
+    ok: false,
+    reason: `the request asks for ${JSON.stringify(raw.action ?? null)}, and this route knows only "prepare" and "confirm"`,
+  }
+}

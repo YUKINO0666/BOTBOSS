@@ -110,7 +110,15 @@ export class EvidenceStore {
 
   /** Open the store, reading what is already in it. */
   static async open(options: EvidenceStoreOptions = {}): Promise<EvidenceStore> {
-    const root = path.resolve(options.root ?? path.join(process.cwd(), DEFAULT_EVIDENCE_ROOT))
+    // `turbopackIgnore` on the resolve: the bundler's static analysis reads a
+    // `path.resolve` of a dynamic value as "this reads the whole filesystem",
+    // and traces every source file into the server build to be sure. The store
+    // is told where its root is at runtime and reads nothing outside it, and
+    // the root it is given is `storage/` inside the project — the directory
+    // `outputFileTracingExcludes` already keeps out of the build.
+    const root = path.resolve(
+      /*turbopackIgnore: true*/ options.root ?? path.join(process.cwd(), DEFAULT_EVIDENCE_ROOT),
+    )
     const store = new EvidenceStore(root, options.quota ?? DEFAULT_EVIDENCE_QUOTA, options.now ?? Date.now)
     await store.#scan()
     return store
@@ -563,7 +571,13 @@ export class EvidenceStore {
       [PLAN_NAME, 'plan'],
       [VERIFICATION_NAME, 'verification'],
     ] as const) {
-      const full = path.join(runDir, name)
+      // `turbopackIgnore`: the bundler reads a path built from a runtime value
+      // as "this may reach anywhere on the filesystem" and traces the whole
+      // project into the server build to be sure. The name here is one of the
+      // four constants above, and the run id has been through `safeRunId`, so
+      // the path is inside the store's own root — which is checked again by
+      // `#write` before anything is written.
+      const full = path.join(/*turbopackIgnore: true*/ runDir, name)
       const info = await statOrUndefined(full)
       if (info === undefined || !info.isFile()) continue
 

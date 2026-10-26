@@ -1,0 +1,338 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import { createRunsHandler } from '../../src/app/api/runs/route'
+import { ArenaRuns, clearPendingPlans } from '@/runner/orchestrator/arena-runs'
+import { DEMO_TARGET } from '@/runner/target/target-url'
+
+/**
+ * The route that starts a run: who may call it, what it accepts, what it
+ * refuses.
+ *
+ * The route does three things and the order is the design:
+ *
+ * 1. **It checks who is asking.** The same guard the reset route uses — the
+ *    arena must be addressed as a loopback host, and the request must come
+ *    from the arena's own page. A page on another site cannot drive a browser
+ *    against the player's shop.
+ * 2. **It understands the body.** `prepare` says which mission; `confirm`
+ *    names the plan it approves and says who approves it. Anything else is
+ *    refused — an action nobody wrote is not run (the rule the action schema
+ *    applies to plans, applied here to requests).
+ * 3. **It does the one thing it was asked.** Nothing else.
+ *
+ * The executor is injected, so this file never opens a browser: the route's
+ * own decisions are what is under test, and the real browser is the e2e
+ * test's job.
+ */
+
+const ARENA_ORIGIN = 'http://127.0.0.1:3025'
+
+/**
+ * A request shaped the way a browser sends it.
+ *
+ * The URL is the shape Next.js builds from the path alone — no host, no port —
+ * and the `Origin` and `Host` headers are the ones the browser actually sent.
+ * The route compares those two, never `request.url`; see
+ * `src/runner/http/same-origin.ts` for why that distinction is load-bearing.
+ */
+function browserRequest(
+  body: unknown,
+  options: { origin?: string | null; host?: string; secFetchSite?: string } = {},
+): Request {
+  const headers = new Headers()
+  if (options.origin !== null) headers.set('origin', options.origin ?? ARENA_ORIGIN)
+  headers.set('host', options.host ?? '127.0.0.1:3025')
+  if (options.secFetchSite) headers.set('sec-fetch-site', options.secFetchSite)
+
+  return new Request('http://localhost/api/runs', {
+    method: 'POST',
+    headers: { ...Object.fromEntries(headers.entries()), 'content-type': 'application/json' },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+}
+
+/** An arena whose runner never opens a browser. */
+function fakeArena(): { arena: ArenaRuns; calls: unknown[] } {
+  const calls: unknown[] = []
+  const arena = new ArenaRuns({
+    target: DEMO_TARGET,
+    execute: async (input) => {
+      calls.push(input)
+      return {
+        runId: input.runId,
+        missionId: input.plan.missionId,
+        plannerMode: input.plannerMode,
+        status: 'verifying',
+        stop: { reason: 'plan_complete', detail: 'the plan finished' },
+        outcomes: [],
+        actionsUsed: 0,
+        elapsedMs: 1,
+        evidence: {
+          plan: { saved: true, path: 'storage/runs/x/plan.json' },
+          verification: { saved: true, path: 'storage/runs/x/verification.json' },
+          logged: 0,
+          refused: 0,
+        },
+        cleanup: { failures: [] },
+      }
+    },
+  })
+  return { arena, calls }
+}
+
+beforeEach(() => {
+  clearPendingPlans()
+})
+
+describe('POST /api/runs — who may call it', () => {
+  it('refuses a request from another site', async () => {
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const response = await handle(
+      browserRequest({ action: 'prepare', missionId: 'm1-price-check' }, {
+        origin: 'http://somewhere-else.example',
+      }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(403)
+    expect(body.ok).toBe(false)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses a request addressed to somewhere that is not this machine', async () => {
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const response = await handle(
+      browserRequest({ action: 'prepare', missionId: 'm1-price-check' }, {
+        origin: 'http://10.0.0.5:3025',
+        host: '10.0.0.5:3025',
+      }),
+    )
+
+    expect(response.status).toBe(403)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses a request with no Origin header', async () => {
+    const { arena } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const response = await handle(
+      browserRequest({ action: 'prepare', missionId: 'm1-price-check' }, { origin: null }),
+    )
+
+    expect(response.status).toBe(403)
+  })
+
+  it('accepts a request from the arena\'s own page', async () => {
+    const { arena } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const response = await handle(
+      browserRequest({ action: 'prepare', missionId: 'm1-price-check' }),
+    )
+
+    expect(response.status).toBe(200)
+  })
+
+  it('exports no GET, so a link or a prefetch cannot start a run', async () => {
+    const exported = (await import('../../src/app/api/runs/route')) as unknown as Record<
+      string,
+      unknown
+    >
+    expect(exported.GET).toBeUndefined()
+    expect(exported.PUT).toBeUndefined()
+    expect(exported.DELETE).toBeUndefined()
+    expect(typeof exported.POST).toBe('function')
+  })
+})
+
+describe('POST /api/runs — what it accepts', () => {
+  it('refuses a body that is not JSON', async () => {
+    const { arena } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const response = await handle(browserRequest('not json at all'))
+    const body = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(body.ok).toBe(false)
+    expect(body.reason).toBe('the request body was not JSON')
+  })
+
+  it('refuses an action nobody wrote', async () => {
+    const { arena } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const response = await handle(browserRequest({ action: 'run', plan: {} }))
+    const body = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(body.ok).toBe(false)
+    expect(body.reason).toContain('"prepare"')
+    expect(body.reason).toContain('"confirm"')
+  })
+
+  it('refuses a prepare that does not say which mission', async () => {
+    const { arena } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const response = await handle(browserRequest({ action: 'prepare' }))
+    const body = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(body.reason).toBe('the request does not say which mission to plan for')
+  })
+
+  it('refuses a confirm that does not say which plan it approves', async () => {
+    const { arena } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const response = await handle(browserRequest({ action: 'confirm', by: 'the tester' }))
+    const body = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(body.reason).toBe('the request does not say which plan it approves')
+  })
+
+  it('refuses a confirm that does not say who approves the plan', async () => {
+    const { arena } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const response = await handle(browserRequest({ action: 'confirm', planId: 'plan-1' }))
+    const body = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(body.reason).toBe('the request does not say who approves the plan')
+  })
+})
+
+describe('POST /api/runs — preparing', () => {
+  it('returns the plan to approve, and runs nothing', async () => {
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const response = await handle(
+      browserRequest({ action: 'prepare', missionId: 'm1-price-check' }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.ok).toBe(true)
+    expect(body.prepared.missionId).toBe('m1-price-check')
+    expect(body.prepared.plannerMode).toBe('scripted')
+    expect(body.prepared.steps.length).toBeGreaterThan(0)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses a mission the project ships no plan for', async () => {
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const response = await handle(
+      browserRequest({ action: 'prepare', missionId: 'm1-guard-the-gate' }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(422)
+    expect(body.ok).toBe(false)
+    expect(body.code).toBe('NO_PLAN')
+    expect(calls).toHaveLength(0)
+  })
+})
+
+describe('POST /api/runs — confirming', () => {
+  it('runs the prepared plan and returns what the run found', async () => {
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const preparedResponse = await handle(
+      browserRequest({ action: 'prepare', missionId: 'm1-price-check' }),
+    )
+    const prepared = (await preparedResponse.json()).prepared
+
+    const response = await handle(
+      browserRequest({ action: 'confirm', planId: prepared.id, by: 'the tester' }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.ok).toBe(true)
+    expect(body.run.runId).toBeDefined()
+    expect(body.run.plannerMode).toBe('scripted')
+    expect(calls).toHaveLength(1)
+    expect((calls[0] as { confirmation: { by: string } }).confirmation.by).toBe('the tester')
+  })
+
+  it('refuses a plan id nobody prepared', async () => {
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const response = await handle(
+      browserRequest({ action: 'confirm', planId: 'plan-nobody-prepared', by: 'the tester' }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(422)
+    expect(body.ok).toBe(false)
+    expect(body.code).toBe('UNKNOWN_PLAN')
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses a confirmation with nobody on it', async () => {
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const preparedResponse = await handle(
+      browserRequest({ action: 'prepare', missionId: 'm1-price-check' }),
+    )
+    const prepared = (await preparedResponse.json()).prepared
+
+    const response = await handle(
+      browserRequest({ action: 'confirm', planId: prepared.id, by: '  ' }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(422)
+    expect(body.code).toBe('NO_NAME')
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses a request that carries a plan of its own making', async () => {
+    // The route takes a plan *id*, not a plan. A request that also carries a
+    // plan is a request nobody wrote, and it is refused outright — the body
+    // is strict, for the same reason every action schema is.
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const response = await handle(
+      browserRequest({
+        action: 'confirm',
+        planId: 'plan-nobody-prepared',
+        by: 'the tester',
+        plan: { missionId: 'm1-price-check', steps: [], checks: [] },
+      }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(body.ok).toBe(false)
+    expect(body.reason).toContain('plan')
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses a prepare that carries anything but a mission', async () => {
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena)
+
+    const response = await handle(
+      browserRequest({ action: 'prepare', missionId: 'm1-price-check', by: 'the tester' }),
+    )
+
+    expect(response.status).toBe(400)
+    expect(calls).toHaveLength(0)
+  })
+})
