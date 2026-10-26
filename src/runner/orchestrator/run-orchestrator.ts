@@ -6,6 +6,7 @@ import {
   formatRefusedPlanRecord,
 } from '@/domain/evidence/plan-record'
 import type { Fingerprint } from '@/domain/evidence/action-log'
+import type { WatchedSecret } from '@/domain/evidence/secret-scan'
 import { DEFAULT_RUN_BUDGET, statusForStop, type RunBudget, type StopReason } from '@/domain/runs/budget'
 import { transition, type RunStatus } from '@/domain/runs/run-status'
 import { judgePlan, type PlanGateVerdict } from '@/domain/plans/plan-gate'
@@ -19,6 +20,7 @@ import {
 import type { RunContext } from '@/runner/browser/run-context'
 import { fingerprint } from '@/runner/evidence/digest'
 import type { EvidenceStore } from '@/runner/evidence/evidence-store'
+import { scanRunEvidence, type LeakScan } from '@/runner/evidence/secret-scan'
 import { runPlan } from '@/runner/plan/plan-runner'
 
 /**
@@ -54,6 +56,10 @@ import { runPlan } from '@/runner/plan/plan-runner'
  *    its plan. The status machine says the same thing: a run that ran out of
  *    budget never reached verification, so there is nothing to judge and
  *    nothing to say.
+ * 7. **The secret-leak scan comes after that** (M3-T7). Everything the run
+ *    kept is read back and looked for the arena's own credentials, so a leak
+ *    is a fact on the run rather than something a reader has to hope did not
+ *    happen.
  *
  * Server-only, like everything in `src/runner/`.
  */
@@ -141,6 +147,15 @@ export type OrchestratedRun = {
     /** How many lines of the action log were refused. */
     refused: number
   }
+  /**
+   * What the secret-leak scan found (M3-T7).
+   *
+   * Absent only when the run kept no evidence store at all — there was
+   * nothing to scan. A scan that ran and found nothing is present with an
+   * empty `findings` list, and a scan that could not be done is present with
+   * `ok: false` and the reason why.
+   */
+  leakScan?: LeakScan
   /** What could not be closed, when something could not be closed. */
   cleanup: { failures: readonly string[] }
 }
@@ -157,6 +172,15 @@ export type RunOrchestratorOptions = {
   now?: () => number
   /** The digest used to stand in for what the runner typed. */
   fingerprint?: Fingerprint
+  /**
+   * The secrets the run's evidence must not hold.
+   *
+   * The arena's own credentials: the model's API key and the base URL it is
+   * sent to (M3-T7). After the run the evidence is read back and looked for
+   * them, so a leak is a **fact on the run** rather than something a reader
+   * has to hope did not happen.
+   */
+  secrets?: readonly WatchedSecret[]
 }
 
 /**
@@ -171,6 +195,7 @@ export class RunOrchestrator {
   readonly #budget: RunBudget | undefined
   readonly #now: () => number
   readonly #fingerprint: Fingerprint
+  readonly #secrets: readonly WatchedSecret[]
 
   constructor(options: RunOrchestratorOptions) {
     this.#browser = options.browser
@@ -178,6 +203,7 @@ export class RunOrchestrator {
     this.#budget = options.budget
     this.#now = options.now ?? Date.now
     this.#fingerprint = options.fingerprint ?? fingerprint
+    this.#secrets = options.secrets ?? []
   }
 
   /**
@@ -249,6 +275,7 @@ export class RunOrchestrator {
           logged: 0,
           refused: 0,
         },
+        leakScan: await this.#scan(request.runId),
         cleanup: { failures: [] },
       }
     }
@@ -282,6 +309,7 @@ export class RunOrchestrator {
           logged: 0,
           refused: 0,
         },
+        leakScan: await this.#scan(request.runId),
         cleanup: { failures: [] },
       }
     }
@@ -311,6 +339,14 @@ export class RunOrchestrator {
 
     const verdict = await this.#writeVerification(request.runId, verification, result.stop.reason)
 
+    // 7. The secret-leak scan, last.
+    //
+    // Everything the run kept is read back and looked for the arena's own
+    // credentials (M3-T7). It comes after the verification report because the
+    // report is part of what is scanned — a credential that reached the report
+    // reached the thing a person reads.
+    const leakScan = await this.#scan(request.runId)
+
     return {
       runId: request.runId,
       missionId: plan.missionId,
@@ -329,7 +365,35 @@ export class RunOrchestrator {
         logged: result.evidence.logged,
         refused: result.evidence.refused,
       },
+      leakScan,
       cleanup: result.cleanup,
+    }
+  }
+
+  /**
+   * Read the run's evidence back and look for the arena's credentials.
+   *
+   * Absent when the run kept no evidence at all: there was nothing to scan,
+   * and a scan of nothing would say "nothing was found" about a run that kept
+   * nothing.
+   *
+   * A scan that fails is a **reason**, not a crash: the run has already
+   * happened, and a run that threw while checking its own evidence would lose
+   * the result it had.
+   */
+  async #scan(runId: string): Promise<LeakScan | undefined> {
+    if (this.#evidence === undefined) return undefined
+
+    try {
+      return await scanRunEvidence(this.#evidence, runId, this.#secrets)
+    } catch (error) {
+      return {
+        ok: false,
+        watched: this.#secrets.length,
+        places: [],
+        findings: [],
+        reason: `the evidence could not be scanned: ${describeError(error)}`,
+      }
     }
   }
 
@@ -368,6 +432,7 @@ export class RunOrchestrator {
         logged: 0,
         refused: 0,
       },
+      leakScan: await this.#scan(request.runId),
       cleanup: { failures: [] },
     }
   }

@@ -5,6 +5,7 @@ import type { Fingerprint, PlanConfirmation, PlannerMode, TestPlan } from '@/dom
 import { RunBrowser } from '@/runner/browser/run-context'
 import { fingerprint } from '@/runner/evidence/digest'
 import { EvidenceStore } from '@/runner/evidence/evidence-store'
+import { watchedSecrets } from '@/runner/evidence/secret-scan'
 import { RunOrchestrator, type OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
 
 /**
@@ -82,6 +83,9 @@ export async function browserExecution(
         budget,
         ...(options.now === undefined ? {} : { now: options.now }),
         fingerprint: digest,
+        // The arena's own credentials, so that the run's evidence can be
+        // checked against them afterwards (M3-T7).
+        secrets: watchedSecrets(),
       })
 
       return await orchestrator.run({

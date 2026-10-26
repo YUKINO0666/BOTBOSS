@@ -515,6 +515,37 @@ export class EvidenceStore {
     }
   }
 
+  /**
+   * The run's screenshots, with their bytes.
+   *
+   * The secret-leak scan needs them (M3-T7): a screenshot is one of the three
+   * kinds of thing the spec's credential rule covers, and a file that is not
+   * there is not evidence, so a screenshot that cannot be read is simply not
+   * in this list.
+   *
+   * The bytes come back as a `Buffer` because a screenshot is a picture: it
+   * cannot be read as text, and pretending otherwise would garble it.
+   */
+  async readScreenshots(runId: string): Promise<{ path: string; bytes: Buffer }[]> {
+    const safeId = safeRunId(runId)
+    if (safeId === null) return []
+
+    const shots = this.list().filter((item) => item.kind === 'screenshot' && item.runId === safeId)
+    const found: { path: string; bytes: Buffer }[] = []
+
+    for (const shot of shots) {
+      const full = this.#tryResolveInside(shot.path)
+      if (full === null) continue
+      try {
+        found.push({ path: shot.path, bytes: await readFile(full) })
+      } catch {
+        // A file that is not there is not evidence.
+      }
+    }
+
+    return found
+  }
+
   // --- inside ------------------------------------------------------------
 
   /**

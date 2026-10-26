@@ -193,4 +193,22 @@ describe('the mutation proofs', () => {
     const silent = { excerpt: bounded.excerpt, length: bounded.excerpt.length }
     expect(silent.length).not.toBe(bounded.length)
   })
+
+  it('a log that kept the needle would write the credential to disk', () => {
+    // A security scan looks for a leaked credential **by its own value**, so
+    // the needle a `read_source` looks for may *be* the credential.
+    const credential = 'AKIAIOSFODNN7EXAMPLE'
+
+    const logged = summariseAction(
+      { type: 'read_source', contains: credential },
+      fakeFingerprint,
+    )
+    expect(JSON.stringify(logged)).not.toContain(credential)
+    expect(logged.contains?.length).toBe(credential.length)
+
+    // A summary that kept the needle would put it on the disk, next to the
+    // evidence a report reads.
+    const leaky = { type: 'read_source', contains: credential }
+    expect(JSON.stringify(leaky)).toContain(credential)
+  })
 })

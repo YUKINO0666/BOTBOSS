@@ -404,6 +404,20 @@ export function summariseRun(run: OrchestratedRun): RunSummary {
       logged: run.evidence.logged,
       refused: run.evidence.refused,
     },
+    ...(run.leakScan === undefined
+      ? {}
+      : {
+          leakScan: {
+            ok: run.leakScan.ok,
+            watched: run.leakScan.watched,
+            findings: run.leakScan.findings.map((finding) => ({
+              place: finding.place,
+              secret: finding.secret,
+              occurrences: finding.occurrences,
+            })),
+            ...(run.leakScan.reason === undefined ? {} : { reason: run.leakScan.reason }),
+          },
+        }),
   }
 }
 

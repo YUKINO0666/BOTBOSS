@@ -10,7 +10,7 @@ import {
 } from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 
-import { errorMessage, redactSecrets } from '@/llm/redact'
+import { errorMessage, redactAnswer, redactSecrets } from '@/llm/redact'
 import type { LlmFailureCode, LlmOutcome, LlmProvider, LlmRequest } from '@/llm/provider'
 
 /**
@@ -29,7 +29,10 @@ import type { LlmFailureCode, LlmOutcome, LlmProvider, LlmRequest } from '@/llm/
  * 1. **The key never appears in anything it returns.** The provider knows the
  *    key, so it scrubs it — and anything shaped like a key — out of every
  *    message on the way out, including the ones it did not expect to be
- *    dangerous. See `src/llm/redact.ts`; this is M3-T1's named test.
+ *    dangerous. **The answer is scrubbed too**, and that matters more than
+ *    the message: an answer becomes a plan, and a plan's words go into the
+ *    browser and into the evidence. See `src/llm/redact.ts`; this is M3-T1's
+ *    named test.
  * 2. **The answer arrives typed.** The schema travels with the request, the
  *    API is told to answer in that shape, and the SDK parses the answer
  *    against the same schema. An answer that does not fit is a `MALFORMED`
@@ -149,9 +152,14 @@ export function anthropicProvider(options: AnthropicProviderOptions): LlmProvide
           }
         }
 
+        // The answer is scrubbed before it is handed on. An error message is
+        // shown to a person; an answer becomes a **plan**, and a plan's words
+        // go into the browser and into the evidence — so a credential the
+        // model copied off a page must not travel any further than this.
+        // The shape of the answer does not change, so it still fits the schema.
         return {
           ok: true,
-          value: parsed,
+          value: redactAnswer(parsed, secrets),
           model: message.model,
           usage: {
             inputTokens: message.usage.input_tokens,

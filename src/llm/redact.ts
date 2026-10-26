@@ -87,7 +87,7 @@ export function redactSecrets(
  * short secret is: replacing every occurrence of it would garble the
  * message.
  */
-function credentialParts(secret: string): string[] {
+export function credentialParts(secret: string): string[] {
   let url: URL
   try {
     url = new URL(secret)
@@ -136,4 +136,47 @@ export function errorMessage(error: unknown): string {
   } catch {
     return String(error)
   }
+}
+
+/**
+ * Scrub every string inside an answer.
+ *
+ * The error messages were scrubbed; the **answer** was not, and the answer is
+ * the part that matters. A model's answer is a **plan**, and a plan's words
+ * go everywhere: into a field the runner types, into a needle it looks for, a
+ * label it names a screenshot with, a URL it navigates to. A plan is written
+ * by a model that was shown the target's pages — so if a credential is on a
+ * page, the model may copy it into the plan, and from there into the
+ * evidence.
+ *
+ * So the whole answer is walked and every string in it is scrubbed, with the
+ * same rules as a message: the secrets the adapter was given, and anything
+ * shaped like a credential.
+ *
+ * **The shape of the answer does not change.** Only the strings inside it are
+ * replaced, so a value that fitted the schema before still fits it after —
+ * a plan that named a credential now names `[redacted]` instead, and a person
+ * approving the plan sees that.
+ *
+ * The **keys** are left alone: the shape of the answer is the schema's, and a
+ * key is a field name (`header`, `cookie`), not a value.
+ */
+export function redactAnswer<T>(value: T, secrets: readonly (string | undefined | null)[]): T {
+  if (typeof value === 'string') {
+    return redactSecrets(value, secrets) as T
+  }
+
+  if (Array.isArray(value)) {
+    return value.map((item) => redactAnswer(item, secrets)) as T
+  }
+
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      out[key] = redactAnswer(item, secrets)
+    }
+    return out as T
+  }
+
+  return value
 }

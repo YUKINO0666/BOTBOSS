@@ -430,11 +430,13 @@ describe('the adapter never returns a credential in any error string', () => {
   })
 
   it('never puts the key into a successful answer either', async () => {
-    // The model never sees the key, so an answer cannot carry it — and if it
-    // did, the plan built from it would carry it too. The adapter's answer
-    // is checked rather than assumed.
+    // The model never sees the key, so an answer usually cannot carry it —
+    // but the answer becomes a **plan**, and a plan's words go into the
+    // browser and into the evidence. So the answer is scrubbed rather than
+    // assumed: here the endpoint answers with the key inside it, and the
+    // answer that comes back does not have it.
     const provider = providerWith(async () =>
-      messageResponse({ text: JSON.stringify({ answer: 'a plan with no key in it' }) }),
+      messageResponse({ text: JSON.stringify({ answer: `a plan with ${SECRET} in it` }) }),
     )
 
     const outcome = await provider.complete({
@@ -447,5 +449,27 @@ describe('the adapter never returns a credential in any error string', () => {
     expect(outcome.ok).toBe(true)
     if (!outcome.ok) return
     expect(JSON.stringify(outcome.value)).not.toContain(SECRET)
+    expect(outcome.value.answer).toContain('[redacted]')
+  })
+
+  it('scrubs a credential out of an answer it has never seen, by its shape', async () => {
+    // The key the adapter knows is one secret; a proxy's token or another
+    // provider's key is another. The shapes catch those.
+    const provider = providerWith(async () =>
+      messageResponse({
+        text: JSON.stringify({ answer: 'the page said x-api-key: sk-ant-someone-elses-key-0000' }),
+      }),
+    )
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(true)
+    if (!outcome.ok) return
+    expect(JSON.stringify(outcome.value)).not.toContain('sk-ant-someone-elses-key-0000')
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { redactCredentialShaped, redactSecrets } from '@/llm/redact'
+import { redactAnswer, redactCredentialShaped, redactSecrets } from '@/llm/redact'
 
 /**
  * The credential scrubber.
@@ -89,5 +89,59 @@ describe('the scrubber', () => {
     const message = 'the shop answered 404 and the page said "not found"'
 
     expect(redactCredentialShaped(message)).toBe(message)
+  })
+})
+
+describe('the scrubber, over a whole answer', () => {
+  /**
+   * The answer is a **plan**, and a plan's words go everywhere: into a field
+   * the runner types, into a needle it looks for, a label it names a
+   * screenshot with, a URL it navigates to. So the whole answer is scrubbed,
+   * and not only the strings at the top of it.
+   */
+  it('scrubs a string inside the answer', () => {
+    const out = redactAnswer({ text: 'the key sk-ant-abcdefgh was on the page' }, ['sk-ant-abcdefgh'])
+
+    expect(out.text).not.toContain('sk-ant-abcdefgh')
+    expect(out.text).toContain('[redacted]')
+  })
+
+  it('scrubs a string that is nested in the answer', () => {
+    const out = redactAnswer(
+      { steps: [{ action: { type: 'fill', text: 'sk-ant-abcdefgh' } }] },
+      ['sk-ant-abcdefgh'],
+    )
+
+    expect(JSON.stringify(out)).not.toContain('sk-ant-abcdefgh')
+  })
+
+  it('scrubs a string that is inside an array', () => {
+    const out = redactAnswer({ checks: ['nothing', 'sk-ant-abcdefgh'] }, ['sk-ant-abcdefgh'])
+
+    expect(JSON.stringify(out)).not.toContain('sk-ant-abcdefgh')
+  })
+
+  it('leaves the shape of the answer alone', () => {
+    // A plan that named a credential now names `[redacted]` instead, and it
+    // still fits the schema it was asked for.
+    const answer = { kind: 'fill', selector: '#password', text: 'sk-ant-abcdefgh', steps: [1, 2] }
+
+    const out = redactAnswer(answer, ['sk-ant-abcdefgh'])
+
+    expect(Object.keys(out)).toEqual(Object.keys(answer))
+    expect(out.steps).toEqual([1, 2])
+    expect(out.selector).toBe('#password')
+  })
+
+  it('scrubs a credential it has never seen, by its shape', () => {
+    const out = redactAnswer({ text: 'x-api-key: sk-ant-someone-elses-key-0000' }, [])
+
+    expect(out.text).not.toContain('sk-ant-someone-elses-key-0000')
+  })
+
+  it('leaves the numbers and the booleans alone', () => {
+    const out = redactAnswer({ status: 404, found: true, amount: 12.5 }, ['sk-ant-abcdefgh'])
+
+    expect(out).toEqual({ status: 404, found: true, amount: 12.5 })
   })
 })

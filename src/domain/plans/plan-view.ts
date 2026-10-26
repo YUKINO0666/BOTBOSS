@@ -176,6 +176,22 @@ export type RunSummary = {
     logged: number
     refused: number
   }
+  /**
+   * What the secret-leak scan found (M3-T7).
+   *
+   * Absent when the run kept no evidence, so there was nothing to scan. A
+   * finding names **which** secret and **where** — never the secret itself.
+   */
+  leakScan?: {
+    /** Whether the scan could be done at all. */
+    ok: boolean
+    /** How many secrets were watched for. */
+    watched: number
+    /** What turned up. */
+    findings: { place: string; secret: string; occurrences: number }[]
+    /** Why the scan could not be done, when it could not be done. */
+    reason?: string
+  }
 }
 
 /** How much of a step's own words the arena shows. */

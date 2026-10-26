@@ -591,6 +591,63 @@ function RunSummaryView({ run, heading }: { run: RunSummary; heading: string }) 
             : (run.evidence.verification.reason ?? 'not written')}
         </p>
       </div>
+
+      <LeakScanView scan={run.leakScan} />
+    </div>
+  )
+}
+
+/**
+ * What the secret-leak scan found (M3-T7).
+ *
+ * The scan reads the run's evidence back and looks for the arena's own
+ * credentials. It is shown here because a scan whose result nobody sees is a
+ * scan nobody can trust: "the evidence was checked and holds no credential"
+ * is a fact about the run, and it belongs next to the run's other facts.
+ *
+ * **A finding never shows the secret.** It names *which* secret and *where* —
+ * the label and the place — and the count. A report about a leak that quoted
+ * the leak would hand the credential to whoever read the report.
+ */
+function LeakScanView({ scan }: { scan: RunSummary['leakScan'] }) {
+  if (scan === undefined) return null
+
+  if (!scan.ok) {
+    return (
+      <div className="text-xs text-arena-warn" data-testid="run-leak-scan">
+        <p>The evidence could not be scanned: {scan.reason ?? 'the reason was not recorded'}</p>
+      </div>
+    )
+  }
+
+  if (scan.findings.length > 0) {
+    return (
+      <div className="text-xs text-arena-warn" data-testid="run-leak-scan">
+        <p>
+          The scan found {scan.findings.length} credential{scan.findings.length === 1 ? '' : 's'} in
+          the evidence.
+        </p>
+        <ul className="mt-1 space-y-1">
+          {scan.findings.map((finding) => (
+            <li key={`${finding.place}-${finding.secret}`}>
+              {finding.secret} in {finding.place} — {finding.occurrences} time
+              {finding.occurrences === 1 ? '' : 's'}.
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  return (
+    <div className="text-xs text-slate-500" data-testid="run-leak-scan">
+      <p>
+        {scan.watched === 0
+          ? 'The arena holds no credential, so the scan had nothing to look for.'
+          : `The evidence was scanned for ${scan.watched} credential${
+              scan.watched === 1 ? '' : 's'
+            } and holds none.`}
+      </p>
     </div>
   )
 }

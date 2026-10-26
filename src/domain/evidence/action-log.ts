@@ -25,6 +25,12 @@ import { judgeFailure, type FailureAttribution } from '@/domain/runs/failure'
  * dropped, and a cut text says so, because a log that quietly dropped half a
  * document would be worse than one that never wrote it.
  *
+ * The **needle** a `read_source` looks for is the plan's own words, and it is
+ * held to the same line for the same reason: a security scan looks for a
+ * leaked credential by its own value, so the needle may *be* the credential.
+ * The log keeps its length and a digest, and the outcome still says whether
+ * the needle was found.
+ *
  * Pure: the caller supplies the digest function, so this module needs no
  * crypto and no I/O.
  */
@@ -104,8 +110,8 @@ export type LoggedAction = {
    * in.
    */
   typed?: { length: number; fingerprint: string }
-  /** The needle, for a `read_source`. */
-  contains?: string
+  /** The needle, for a `read_source` — never the text itself. */
+  contains?: { length: number; fingerprint: string }
   /** The level, for a `read_console`. */
   level?: string
   /** Which response, for a `read_response`. */
@@ -222,7 +228,19 @@ export function summariseAction(action: Action, fingerprint: Fingerprint): Logge
     case 'read_source':
       return {
         type: 'read_source',
-        ...(action.contains === undefined ? {} : { contains: action.contains }),
+        // The needle is the **plan's own words**, and it is held to the same
+        // line as the text a plan types: a scan that looks for a leaked
+        // credential looks for the credential itself, so the needle may be
+        // the credential. What the log keeps is its length and a digest —
+        // and the outcome still says whether the needle was found.
+        ...(action.contains === undefined
+          ? {}
+          : {
+              contains: {
+                length: action.contains.length,
+                fingerprint: fingerprint(action.contains),
+              },
+            }),
       }
     case 'read_cookies':
       return {
