@@ -38,3 +38,6 @@ Thumbs.db
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+# Python (the rule-9 proof scripts under tools/proofs/)
+__pycache__/
+*.pyc
