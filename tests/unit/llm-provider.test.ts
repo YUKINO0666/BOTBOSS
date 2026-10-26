@@ -1,0 +1,368 @@
+import Anthropic from '@anthropic-ai/sdk'
+import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
+
+import { anthropicProvider } from '@/llm/anthropic'
+import { readLlmConfig } from '@/llm/provider'
+
+/**
+ * The LLM adapter (M3-T1).
+ *
+ * > provider from env, structured output enforced by Zod, timeout/retry/
+ * > malformed-response handling, **credentials never logged**
+ *
+ * and the named test: **"adapter never returns a credential in any error
+ * string"**.
+ *
+ * The adapter is tested against a **fake endpoint** rather than against the
+ * real API: the SDK's own client is built with a `fetch` that answers with a
+ * canned response, so what crosses the wire is exactly what the SDK would
+ * send and what comes back is exactly what it would parse. That is the seam
+ * that matters — the adapter's own logic, not the API's.
+ *
+ * There is no key in this environment, so nothing here spends money and
+ * nothing here needs one.
+ */
+
+/** The schema the adapter is asked to answer with. */
+const AnswerSchema = z.object({ answer: z.string() })
+
+/** A key that must never survive a trip out of the adapter. */
+const SECRET = 'sk-ant-test-0123456789abcdef'
+
+/** The message the API would answer with. */
+function messageResponse(body: {
+  text?: string
+  stop_reason?: string
+  status?: number
+}): Response {
+  return new Response(
+    JSON.stringify({
+      id: 'msg_test',
+      type: 'message',
+      role: 'assistant',
+      model: 'claude-opus-5-5',
+      content: [{ type: 'text', text: body.text ?? '{"answer":"ok"}' }],
+      stop_reason: body.stop_reason ?? 'end_turn',
+      stop_sequence: null,
+      usage: { input_tokens: 11, output_tokens: 22 },
+    }),
+    {
+      status: body.status ?? 200,
+      headers: { 'content-type': 'application/json' },
+    },
+  )
+}
+
+/** A client whose requests are answered by `answer`. */
+function clientWith(answer: (url: string, init?: RequestInit) => Promise<Response>): Anthropic {
+  return new Anthropic({
+    apiKey: SECRET,
+    maxRetries: 0,
+    fetch: answer as unknown as typeof fetch,
+  })
+}
+
+/** The adapter, over a client that answers with `answer`. */
+function providerWith(
+  answer: (url: string, init?: RequestInit) => Promise<Response>,
+): ReturnType<typeof anthropicProvider> {
+  return anthropicProvider({ apiKey: SECRET, client: clientWith(answer) })
+}
+
+describe('the provider, from the environment', () => {
+  it('has none when there is no key', () => {
+    const config = readLlmConfig({})
+
+    expect(config.ok).toBe(false)
+    if (config.ok) return
+    expect(config.code).toBe('NO_PROVIDER')
+    expect(config.reason).toContain('no API key')
+  })
+
+  it('is Anthropic when there is a key', () => {
+    const config = readLlmConfig({ ANTHROPIC_API_KEY: 'a-key' })
+
+    expect(config.ok).toBe(true)
+    if (!config.ok) return
+    expect(config.name).toBe('anthropic')
+    expect(config.model).toBe('claude-opus-5-5')
+  })
+
+  it('takes the model from the environment', () => {
+    const config = readLlmConfig({
+      ANTHROPIC_API_KEY: 'a-key',
+      BOT_BOSS_LLM_MODEL: 'claude-sonnet-5-5',
+    })
+
+    expect(config.ok).toBe(true)
+    if (!config.ok) return
+    expect(config.model).toBe('claude-sonnet-5-5')
+  })
+
+  it('can be switched off, whatever else is set', () => {
+    const config = readLlmConfig({
+      BOT_BOSS_LLM_PROVIDER: 'none',
+      ANTHROPIC_API_KEY: 'a-key',
+    })
+
+    expect(config.ok).toBe(false)
+    if (config.ok) return
+    expect(config.reason).toContain('switched off')
+  })
+
+  it('refuses a provider nobody wrote', () => {
+    // A typo in the environment must not quietly turn the model path off, or
+    // on, without anybody noticing.
+    const config = readLlmConfig({ BOT_BOSS_LLM_PROVIDER: 'openai' })
+
+    expect(config.ok).toBe(false)
+    if (config.ok) return
+    expect(config.reason).toContain('openai')
+  })
+
+  it('refuses a named provider with no key', () => {
+    const config = readLlmConfig({ BOT_BOSS_LLM_PROVIDER: 'anthropic' })
+
+    expect(config.ok).toBe(false)
+    if (config.ok) return
+    expect(config.reason).toContain('ANTHROPIC_API_KEY')
+  })
+})
+
+describe('the adapter', () => {
+  it('answers with the value the schema describes', async () => {
+    const provider = providerWith(async () => messageResponse({ text: '{"answer":"42"}' }))
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(true)
+    if (!outcome.ok) return
+    expect(outcome.value).toEqual({ answer: '42' })
+    expect(outcome.model).toBe('claude-opus-5-5')
+    expect(outcome.usage).toEqual({ inputTokens: 11, outputTokens: 22 })
+  })
+
+  it('enforces the schema — an answer that does not fit is malformed', async () => {
+    const provider = providerWith(async () => messageResponse({ text: '{"answer": 42}' }))
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('MALFORMED')
+  })
+
+  it('names a refused key', async () => {
+    const provider = providerWith(
+      async () => new Response('{"error":{"type":"authentication_error"}}', { status: 401 }),
+    )
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('AUTH')
+  })
+
+  it('names a rate limit', async () => {
+    const provider = providerWith(
+      async () => new Response('{"error":{"type":"rate_limit_error"}}', { status: 429 }),
+    )
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('RATE_LIMITED')
+  })
+
+  it('names a timeout', async () => {
+    const provider = providerWith(async () => {
+      throw new DOMException('The operation was aborted due to timeout', 'TimeoutError')
+    })
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('TIMEOUT')
+  })
+
+  it('names a network that is not there', async () => {
+    const provider = providerWith(async () => {
+      throw new TypeError('fetch failed')
+    })
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('NETWORK')
+  })
+
+  it('names a refusal', async () => {
+    const provider = providerWith(async () => messageResponse({ stop_reason: 'refusal' }))
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('REFUSED')
+  })
+
+  it('names an answer that was cut off', async () => {
+    const provider = providerWith(async () => messageResponse({ stop_reason: 'max_tokens' }))
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('MALFORMED')
+  })
+})
+
+describe('the adapter never returns a credential in any error string', () => {
+  it('scrubs the key it was given out of an error message', async () => {
+    // The API's own errors carry the response body in their message, and a
+    // proxy in front of the API is quite capable of echoing the request.
+    // That is where a key would leak, so that is where the scrub has to be.
+    const provider = providerWith(
+      async () =>
+        new Response(`{"error":{"message":"the key ${SECRET} was rejected"}}`, { status: 400 }),
+    )
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.reason).not.toContain(SECRET)
+    expect(outcome.reason).toContain('[redacted]')
+  })
+
+  it('scrubs a credential it has never seen, by its shape', async () => {
+    const provider = providerWith(
+      async () =>
+        new Response('{"error":{"message":"upstream said: x-api-key: sk-ant-someone-elses-key-0000"}}', {
+          status: 400,
+        }),
+    )
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.reason).not.toContain('sk-ant-someone-elses-key-0000')
+    expect(outcome.reason).toContain('[redacted]')
+  })
+
+  it('scrubs a bearer token', async () => {
+    const provider = providerWith(
+      async () =>
+        new Response('{"error":{"message":"the proxy said: Authorization: Bearer abcdef0123456789"}}', {
+          status: 400,
+        }),
+    )
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.reason).not.toContain('abcdef0123456789')
+  })
+
+  it('scrubs a token out of the base URL it was given', async () => {
+    // The base URL is a place a key can hide too: a proxy URL with a token
+    // in its query string. The provider scrubs it along with the key.
+    const provider = anthropicProvider({
+      apiKey: SECRET,
+      baseUrl: 'http://127.0.0.1:1/v1?token=proxy-token-987654',
+    })
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.reason).not.toContain('proxy-token-987654')
+  })
+
+  it('never puts the key into a successful answer either', async () => {
+    // The model never sees the key, so an answer cannot carry it — and if it
+    // did, the plan built from it would carry it too. The adapter's answer
+    // is checked rather than assumed.
+    const provider = providerWith(async () =>
+      messageResponse({ text: JSON.stringify({ answer: 'a plan with no key in it' }) }),
+    )
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(true)
+    if (!outcome.ok) return
+    expect(JSON.stringify(outcome.value)).not.toContain(SECRET)
+  })
+})

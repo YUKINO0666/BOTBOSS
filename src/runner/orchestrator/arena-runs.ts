@@ -61,8 +61,10 @@ export type PrepareRefusalCode =
   | 'NO_PLAN'
   /** The plan that exists is not a plan the runner can run. */
   | 'INVALID_PLAN'
-  /** The model planner is not built yet. */
+  /** There is no model to ask, or the model could not be reached. */
   | 'NO_MODEL'
+  /** The target could not be reached, so nothing could be planned against it. */
+  | 'TARGET_UNREACHABLE'
   /** The mission is not one the arena knows. */
   | 'UNKNOWN_MISSION'
 
@@ -202,7 +204,9 @@ export class ArenaRuns {
           ? 'NO_PLAN'
           : outcome.code === 'INVALID_PLAN'
             ? 'INVALID_PLAN'
-            : 'NO_MODEL'
+            : outcome.code === 'TARGET_UNREACHABLE'
+              ? 'TARGET_UNREACHABLE'
+              : 'NO_MODEL'
       return { ok: false, code, reason: outcome.reason }
     }
 

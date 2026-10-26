@@ -26,8 +26,8 @@ import type { TargetDeclaration } from '@/domain/targets/target-guard'
  *    every outcome, so a run can never be labelled `scripted` when a model
  *    wrote it, or the other way round.
  *
- * Pure: no I/O, no framework imports. The model planner will live in
- * `src/llm/` (server-only); this module only names the shape it will have.
+ * Pure: no I/O, no framework imports. The model planner lives in `src/llm/`
+ * (server-only); this module only names the shape it has.
  */
 
 /** What a planner is asked for. */
@@ -44,8 +44,10 @@ export type PlannerRefusalCode =
   | 'NO_PLAN'
   /** The plan that exists is not a plan the runner can run. */
   | 'INVALID_PLAN'
-  /** The model planner is not built yet. */
+  /** There is no model to ask, or the model could not be reached. */
   | 'NO_MODEL'
+  /** The target could not be reached, so nothing could be planned against it. */
+  | 'TARGET_UNREACHABLE'
 
 /** What a planner answered. */
 export type PlannerOutcome =
@@ -128,31 +130,20 @@ export function scriptedPlanner(): Planner {
 }
 
 /**
- * The model planner — not built yet.
+ * The model planner lives in `src/llm/`.
  *
- * M3-T1 (the LLM adapter) is the next thing the project owes the model path,
- * and until it exists there is nothing here that could honestly produce a
- * plan. So this planner **refuses**, and says why.
+ * It cannot live here: this module is pure, and the model planner talks to a
+ * network and holds a credential. What lives here is the **seam** — the type
+ * a planner has — and the model planner implements it (M3-T1). The arena
+ * chooses between the two in `src/runner/orchestrator/planner-factory.ts`,
+ * from the environment, before a run starts.
  *
- * It refuses rather than falling back to the scripted plan, on purpose:
- * rule 8 says every run says where its plan came from, and a run that said
- * `llm` while the plan was written in the source would be a lie the report
- * would carry to the reader.
+ * The rule that shape exists to protect is rule 8: every run says where its
+ * plan came from, and the label is a fact rather than a choice. That is why
+ * the model planner **refuses** rather than falling back to the scripted plan
+ * — a run that said `llm` while the plan was written in the source would be
+ * a lie the report would carry to the reader.
  */
-export function modelPlanner(): Planner {
-  return {
-    mode: 'llm',
-    async plan(request: PlannerRequest): Promise<PlannerOutcome> {
-      void request
-      return {
-        ok: false,
-        code: 'NO_MODEL',
-        reason:
-          'the model planner is not built yet (M3-T1), so a plan can only come from the scripted planner',
-      }
-    },
-  }
-}
 
 /**
  * The planner the arena uses when nothing else is chosen.

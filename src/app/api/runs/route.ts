@@ -2,6 +2,7 @@ import { DEMO_TARGET } from '@/runner/target/target-url'
 import { checkLocalRequest } from '@/runner/http/same-origin'
 import { ArenaRuns, type ConfirmOutcome, type PrepareOutcome } from '@/runner/orchestrator/arena-runs'
 import { browserExecution } from '@/runner/orchestrator/browser-execution'
+import { createPlanner } from '@/runner/orchestrator/planner-factory'
 
 /**
  * Start a run from the arena.
@@ -66,10 +67,17 @@ type RunRequestBody =
  * One instance for the process: the prepared plans live in a store that is
  * shared, so a request that prepares a plan and a later request that confirms
  * it find each other.
+ *
+ * The planner is chosen from the environment: the **scripted** one when no
+ * model is configured, the **model** one when there is (D-004). There is no
+ * fallback between them — a model path that could not produce a plan says
+ * so, rather than quietly producing a scripted one and calling it `llm`
+ * (rule 8). See `src/runner/orchestrator/planner-factory.ts`.
  */
 const arenaRuns = new ArenaRuns({
   target: DEMO_TARGET,
   execute: browserExecution,
+  planner: createPlanner(),
 })
 
 function json(body: Record<string, unknown>, status: number): Response {

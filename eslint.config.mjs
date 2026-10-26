@@ -23,6 +23,21 @@ const NO_FRAMEWORK = {
   message: 'src/domain/** must stay framework-free so it can be unit-tested without a runtime.',
 }
 
+/**
+ * The LLM adapter is server-only.
+ *
+ * It holds a credential and talks to the network, so nothing that can reach
+ * a browser may import it — the UI must not, and the domain must not either
+ * (the domain is pure, and a domain that imported the adapter could no
+ * longer be unit-tested without a network). `src/runner/**` may import it:
+ * that is where the wiring lives.
+ */
+const NO_LLM = {
+  group: ['@/llm', '@/llm/*'],
+  message:
+    'src/llm/** is server-only: it holds a credential and talks to the network. Only src/runner/** may import it.',
+}
+
 const config = [
   {
     ignores: [
@@ -50,14 +65,20 @@ const config = [
     // UI must never reach the browser runner or read credentials.
     files: ['src/app/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [RUNNER_ONLY, NO_TOOLING_SECRETS] }],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [RUNNER_ONLY, NO_TOOLING_SECRETS, NO_LLM] },
+      ],
     },
   },
   {
-    // Domain logic stays pure: no framework, no browser.
+    // Domain logic stays pure: no framework, no browser, no model.
     files: ['src/domain/**/*.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [NO_FRAMEWORK, RUNNER_ONLY, NO_TOOLING_SECRETS] }],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [NO_FRAMEWORK, RUNNER_ONLY, NO_TOOLING_SECRETS, NO_LLM] },
+      ],
     },
   },
   {
