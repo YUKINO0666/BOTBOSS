@@ -175,7 +175,7 @@ browser** (D-036): a `fill` shows its field and says the text is not shown, and 
 afterwards holds the same rule. The route asks who is calling with the **same guard**
 `POST /api/demo/reset` uses, **extracted** into `src/runner/http/same-origin.ts` rather than
 copied. **Still missing:** the explorer's suggestions (M3-T4), the
-security check catalogue, and the secret-leak scan (M3-T7). The suite is **633 unit + 45 e2e**
+security check catalogue, and the secret-leak scan (M3-T7). The suite is **642 unit + 45 e2e**
 (`npm run verify` green); the model path is proved **over a real socket** against a fake
 endpoint, and the **live API call is not proved** — there is no key in this environment.
 
@@ -300,6 +300,14 @@ runner's navigation allowlist: a test run may never navigate to a reset endpoint
 **The arena binds `127.0.0.1`, not `0.0.0.0`** (D-025). `tools/run.mjs` adds `--hostname
 127.0.0.1` to any Next server command it starts, so the app is not reachable from another
 machine; `BOT_BOSS_HOST` overrides it. Open the arena at `http://127.0.0.1:3000`.
+
+**The arena's port is a decision too, and it lives in the same place** — `tools/run.mjs`, beside
+the bind address. `BOT_BOSS_PORT` moves it (3000 by default): `BOT_BOSS_PORT=3001 npm run
+build && BOT_BOSS_PORT=3001 npm run start`. This machine is shared, and on 2026-10-26 another
+user's dev server held `0.0.0.0:3000`, so the arena could not start at all. A caller who chose
+a port keeps it (the e2e suite runs on 3010), and a port that is not a number is handed to Next
+as it is — Next refuses it out loud, because an arena on a port nobody asked for is worse than
+an arena that did not start. The **demo store is unaffected** (it binds itself to 3101).
 
 ## Commands
 

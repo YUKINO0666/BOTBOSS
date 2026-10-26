@@ -82,6 +82,25 @@ the measurement over the screenshot.
 | `npm run verify` | `check` + e2e (the full gate) |
 | `npm run setup:browser-libs` | Regenerate the rootless browser libraries |
 
+### The port is a decision, and it can be moved
+
+The arena's port is decided in one place — `tools/run.mjs`, beside the bind address — and
+`BOT_BOSS_PORT` moves it. The default is still 3000:
+
+```bash
+BOT_BOSS_PORT=3001 npm run build && BOT_BOSS_PORT=3001 npm run start
+# → http://127.0.0.1:3001
+```
+
+This machine is shared, and on 2026-10-26 another user's Next.js dev server was holding
+`0.0.0.0:3000`; the arena refused to start with `EADDRINUSE`. A port that is not a number is
+handed to Next as it is, and Next refuses it out loud — there is no silent fallback to another
+port, because an arena on a port nobody asked for is worse than an arena that did not start.
+
+The **demo store is not affected**: it binds itself, to `127.0.0.1:3101` (D-017). The **e2e
+suite is not affected** either — it runs on its own port (3010, `PLAYWRIGHT_PORT`), so a
+running arena never collides with it.
+
 `npm run test:e2e` deliberately runs `npm run build` first: tests run against the production
 server, not `next dev`. The dev server opens an HMR WebSocket that logs a console error on
 every page load, and dev-mode rendering is not what users will actually run.
