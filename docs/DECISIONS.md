@@ -2359,3 +2359,198 @@ either way.**
 
 **Related:** D-023 (a check that cannot fail is not a check), D-041 (the verification stage: rule
 vs. value, and the caveat this decision answers), spec §6 Stage 2 and Stage 4, §9 rule 3.
+
+## D-046 — The model planner: the official SDK, and what the model is allowed to look at
+
+**Status:** **APPROVED** — the PM answered both questions on 2026-10-26 (option **A** and option
+**B**) · **Date:** 2026-10-26
+
+**Context.** M3-T1 asks for *"an LLM adapter (server-only): provider from env, structured output
+enforced by Zod, timeout/retry/malformed-response handling, credentials never logged"*. The unit is
+narrow and the test in the plan is narrow — *"the adapter never returns a credential in any error
+string"* — but the decisions underneath it are not: **what the adapter talks to**, and **what the
+model is allowed to see before it writes the plan**. Both were put to the PM.
+
+**Question 1 — how does the adapter reach the provider?**
+
+- **A · The official SDK, `@anthropic-ai/sdk@1.3.0`** (the PM's answer). The typed errors
+  (`AuthenticationError`, `RateLimitError`, `APIConnectionTimeoutError`, …), the timeout and the
+  retry policy, and `messages.parse()` with a Zod schema all come from one place and are the
+  versions the API documents. **Cost:** one dependency, pinned exactly, and the API's own shape is
+  now in the project's dependency graph.
+- **B · Raw HTTP with `fetch`.** No dependency, but the project would hand-write the request shape,
+  the error mapping and the structured-output negotiation that the SDK already does — and would own
+  them forever.
+- **C · Another provider's SDK.** Not this project's business; the spec asks for a *configurable*
+  provider, not a second one.
+
+**A is what is built.** The one dependency added to the project in this unit is
+`@anthropic-ai/sdk@1.3.0`, pinned exactly; it pulls in no browser and no database, so nothing about
+Playwright's cached browsers or the disk budget changes. The SDK is **server-only** — `src/llm/` may
+not be imported from `src/app/**` or `src/domain/**`, and ESLint says so (`no-restricted-imports`),
+the same way `src/runner/**` is the only place that may import `playwright`.
+
+**Question 2 — what does the model see when it writes the plan?**
+
+- **A · The brief alone.** Nothing but the mission's objective and the target's origin. The model
+  invents the selectors.
+- **B · The brief *and* the real pages, read through the guard** (the PM's answer). The model sees
+  the markup it is about to write selectors for, and the pages come from the **same guard a run
+  uses** — not from a second, looser path to the target.
+- **C · The brief, the pages, and the seeded defect list.** The model would be handed the answer.
+
+**B is what is built**, and C is refused for a reason that is the whole of D-023: a probe that takes
+a shortcut the player cannot take is green while the player sees a correct product. A plan written
+from the defect list would walk a route that does not exist and find a defect that is not there.
+So the prompt carries the mission's **objective** and **success criteria**, the target's **origin
+and allowed paths**, and the **markup of the pages the guard allowed** — and it carries **neither
+the defect ids nor the Thai hint**. The prompt builder's own test asserts that those two never
+appear.
+
+**The shape of the answer, and why it is flat.** The model is asked for a **flat** answer — one
+object per step, every field it might need optional — rather than a union of the eleven action
+shapes. A union is a shape the model has to get exactly right in one shot: one field in the wrong
+branch fails the whole request, and the request cannot be retried cheaply because the mistake is
+invisible. The flat answer is then mapped **one field at a time** into real actions and checks
+(`src/llm/plan-schema.ts`), and the mapping is strict: a field an action does not have is refused
+(*"step 3 is a "click", and it carries "url", which that action does not have"*), a missing field is
+refused by the project's own `parseAction`, and the last word is always `parseTestPlan` — the same
+validator the scripted planner's plans go through (M3-T3).
+
+**Two kinds of omission and of claim.** A step with **no** risk class is an omission and is
+**repaired upwards** to the least its action can carry (`click` → `write`, everything else →
+`read`), and the repair is reported. A step that **claims** a lower risk than its action can carry
+is a false claim — *"a "click", which may change the target's state, but the model calls it "read"*
+— and is **refused**. A step that asks for `destructive` is refused outright: **only a person
+authorises destroying something**, and a plan a model wrote cannot authorise itself. This is D-043's
+rule applied to a new writer, not a new rule.
+
+**The pages are read through the guard, and only through the guard.** `src/runner/target/target-pages.ts`
+reads the target with the **same** `validateTargetUrl` a run uses: the URL's shape, the DNS
+resolution, the address class (loopback / private / link-local / CGNAT / cloud-metadata) and the
+path policy. A path the target does not declare is refused **before** a request is made. A redirect
+is followed **one hop at a time**, and every hop is re-validated — the same rule D-033 gives the
+executor. The request is a `GET` and carries **no cookie**: the planner sees the shop as a stranger
+sees it, which is the same view the player's own first request gets. A page that is too big is cut
+**while it arrives**, and the cut says so (`truncated: true`) rather than pretending to be whole.
+
+**There is no fallback, and that is the point.** D-004's dual mode is decided **once**, in
+`src/runner/orchestrator/planner-factory.ts`, from the environment: no provider configured → the
+**scripted** planner; a provider configured → the **model** planner. When the model path cannot
+produce a plan — the key is refused, the provider times out, the answer is not a plan — the model
+planner **refuses** and the arena says why. It does not quietly produce the scripted plan instead,
+because a run that says `llm` must have had a model write its plan (rule 8). An operator who wants
+the scripted path says so in the environment: `BOT_BOSS_LLM_PROVIDER=none`.
+
+**The refusals are named.** `NO_PROVIDER` (no key, or the path is switched off), `TIMEOUT`,
+`RATE_LIMITED`, `AUTH`, `NETWORK`, `PROVIDER_ERROR`, `MALFORMED` (the answer did not fit the
+schema), `REFUSED` (the model declined) — and, at the planner's level, `NO_MODEL` (there is no
+model to ask, or the model could not be reached) and **`TARGET_UNREACHABLE`** (the pages could not
+be read, so any plan would be a guess about selectors nobody has seen). A refusal is not a failure
+and not a plan: the arena shows the reason and the shop is never touched.
+
+**The retry is one, and it is only for the model's own mistakes.** A `MALFORMED` answer, or an
+answer the mapping refuses, is asked for **once more** with the complaint in the prompt — the model
+is told what was wrong with its answer. A timeout, a rate limit and a refusal are **not** retried:
+they are not the model's fault, and retrying them costs money and time for nothing. Two bad
+answers in a row is `INVALID_PLAN`.
+
+**The credential never travels back out.** The adapter catches everything with the SDK's own typed
+errors and returns a **reason**, not an exception — and the reason is scrubbed first
+(`src/llm/redact.ts`). The scrubber has three defences: the secret it was given, **credential
+shapes** it has never seen (`sk-ant-…`, `x-api-key: …`, `Authorization: Bearer …`), and a minimum
+length so an ordinary word is not mangled. The shape rules are not decoration: the SDK puts an
+HTTP error's **response body** into `APIError.message`, and a body that quotes the key it was
+sent is exactly how a credential ends up in a log. The unit test proves it with a `400` whose body
+carries the key.
+
+**What it costs, honestly.**
+
+- One dependency (`@anthropic-ai/sdk@1.3.0`), pinned exactly, server-only.
+- The model path **spends money** on every plan. The demo's value never depends on it: with no key,
+  the arena is the scripted planner and the game works exactly as before.
+- The plan is written by a model, so it is **not reproducible**: two runs of the same mission may
+  produce different plans, and only the second one is the one the player approved. That is why the
+  server keeps the plan (D-044) — the approval is bound to the exact plan that ran.
+- The pages the model sees are **cut at 20 000 characters** in the prompt (60 000 per page in the
+  read). A target whose markup is larger than that gives the model a partial picture, and the
+  model may write a selector for a part of the page it never saw.
+- **The model path cannot be exercised against the real API from this machine** — there is no key
+  here — so the adapter is proved against a local fake that answers with the same shapes the API
+  answers with, and the *real* API call remains unproven until somebody runs it with a key.
+
+**What does not depend on the answer.** The gate (D-035), the validator (D-043), the server keeping
+the plan (D-044), the check catalogue (D-041) and the runner are **all unchanged** by this decision:
+a model's plan is the same kind of plan, and it goes through the same gate, the same validator and
+the same budget. Only the **writer** of the plan changed.
+
+**Related:** D-004 (the dual-mode planner), D-023 (a probe must walk the route the objective
+describes; a check that cannot fail is not a check), D-033 (every hop of a redirect is re-validated),
+D-035 (the plan is confirmed before the run), D-036 (what a plan types is never written down),
+D-041 (rule vs. value), D-043 (the validated plan: omissions are repaired, claims are refused),
+D-044 (the server keeps the plan), spec §8 (a server-side LLM adapter with a configurable provider),
+§9 rules 6 and 8, §12.
+
+---
+
+## D-047 — The rule-9 audit of M3-T1: five guards no test could fail, and one leak behind them
+
+**Status:** **adopted** — a strengthening inside M3-T1's own named test, no new permission, no new
+dependency, nothing removed · **Date:** 2026-10-26 · **Reported to the PM with the M3-T1 entry**
+
+**Context.** D-023 rule 9 says: *"A check that cannot fail is not a check. Every guard written for
+this project must be shown to fail when the thing it guards is broken — restore the defect, confirm
+the test goes red, revert."* M3-T1 wrote **twenty-six** guards, and rule 9 is the only way to know
+which of them are real. So every guard in the unit was broken **on purpose**, in a throwaway git
+worktree, and the suite was run.
+
+Five of the twenty-six could not fail. That is the finding, and it is the reason this decision
+exists.
+
+**The five, and what each one was hiding.**
+
+1. **The scrubber's "the secret it was given" rule** — the replacement of the exact key it was
+   configured with. Every secret the tests used also matched the *shape* rules, so removing the
+   known-secret replacement left the suite **green**. The two defences were standing in for each
+   other in every test. Fixed by a test whose secret looks like **nothing** — a word, not a key —
+   so only the known-secret rule can catch it.
+2. **The mapping's risk floor** — the refusal of a step that calls a `click` `read`. The test that
+   covered it also tripped the *answerability* rule (a check about a step that clicks), so it passed
+   for a different reason than the one it was written for. Fixed by giving that test no checks, so
+   the risk floor is the only thing it can be refused by, and by naming the floor's own words.
+3. **The mapping's sign refusal.** The project's own `AmountTermSchema` refuses a sign that is not
+   1/-1 as well, with a different wording, so the test could not tell the two layers apart. Fixed
+   by naming the mapping's own refusal.
+4. **The mapping's refusal of a step that is missing a field its action needs.** The plan
+   validator refuses the same plan later, with the same wording. Fixed by naming the mapping's
+   refusal, and by refusing to accept the validator's.
+5. **The adapter's "an answer with nothing in it" rule.** The SDK parses the **text blocks** of a
+   message; a message with no text block arrives with `parsed_output: null` and **no error**, so
+   the branch was reachable and no test could reach it. Fixed by a test whose answer carries no
+   text.
+
+**The leak behind the fourth of them.** The test *"scrubs a token out of the base URL it was given"*
+was vacuous for a third reason: the SDK's connection error message is `"Connection error."` — it
+never contains the URL, so the assertion passed on a string that was never there. Probing it
+showed what the guard was actually for, and what it did not do: a proxy URL may carry a **token in
+its query string**, and an error message may quote that token **without** the URL around it. The
+guard replaced the whole URL, so the token survived. And the reason the adapter returns is **shown
+to a person** in the arena, so that is a credential reaching the screen.
+
+So the scrubber has a **third defence** now: a secret that is a URL is also scrubbed **inside** —
+each value of its query string is a secret of its own, and it may travel without the URL that
+carried it. This is what the guard's own comment always said it did; the code did not do it.
+
+**What was changed, exactly.** One rule in `src/llm/redact.ts` (`credentialParts`) and four
+strengthened or added tests. **No test was weakened** — every change makes a test *stricter*, and
+every one of them now goes red when its guard is broken. The five guards are in the mutation table
+in `docs/PROGRESS.md`, with the red output.
+
+**What this decision does not do.** It does not change the adapter's boundary, the action set, the
+plan gate, the check catalogue or the evidence store. It does not add a dependency, and it does not
+send anything anywhere. It closes a hole in a guard that M3-T1 already had, and it makes the
+promise in M3-T1's named test — *"the adapter never returns a credential in any error string"* —
+true for a proxy's token as well as for the key.
+
+**Related:** D-023 (rule 9; a check that cannot fail is not a check), D-046 (the model planner and
+the scrubber it introduced), D-036 (what a run writes down), §9 rules 6 and 7, §12.

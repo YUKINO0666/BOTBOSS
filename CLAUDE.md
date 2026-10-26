@@ -112,12 +112,42 @@ The proof that a check is a check: the same plan, browser and shop say `confirme
 seeded defect on and **nothing found** with it off. **Still missing:** the reporting
 stage (M5) — a run that found something is still `verifying`.
 
-**M3 has started — four of seven: the no-key planner, the validated plan, the gate itself, and the
-other four missions' plans.** The
-**planner seam** (`src/domain/plans/planner.ts`, pure) has a scripted planner that produces a
-**full mission plan with no API key** and labels it `scripted` (M3-T2), and a model planner that
-**refuses** until M3-T1 exists rather than falling back to the scripted plan and calling itself
-`llm` — rule 8 means a label that can lie is worse than no label. The **plan validator**
+**M3 has started — five of seven: the model planner, the no-key planner, the validated plan, the
+gate itself, and the other four missions' plans.** The **model planner** (M3-T1, D-046,
+**approved** by the PM on 2026-10-26) lives in **`src/llm/` — server-only**, and ESLint keeps it
+out of `src/app/**` and `src/domain/**` the way it keeps `playwright` out of them. It is built on
+the **official SDK** (`@anthropic-ai/sdk@1.3.0`, the PM's option **A**): the provider comes from
+the environment (`BOT_BOSS_LLM_PROVIDER`, `ANTHROPIC_API_KEY`, `BOT_BOSS_LLM_MODEL`,
+`ANTHROPIC_BASE_URL`), the answer is parsed against a **Zod schema that travels with the
+request**, and the failures are **named** (`TIMEOUT`, `RATE_LIMITED`, `AUTH`, `NETWORK`,
+`PROVIDER_ERROR`, `MALFORMED`, `REFUSED`). A **credential never travels back out**: the adapter
+returns a *reason*, never an exception, and `src/llm/redact.ts` scrubs the secret it was given,
+the **credential shapes it has never seen** (`sk-ant-…`, `x-api-key: …`, `Authorization: Bearer
+…`) and anything shorter than four characters. The SDK puts an HTTP error's **response body** into
+`APIError.message`, so a body that quotes the key is exactly how a key ends up in a log.
+
+The model is shown **the brief and the real pages** (the PM's option **B**): the mission's
+objective and guarantees, the target's origin and allowed paths, and the markup of the pages the
+guard allowed — read **through the same guard a run uses** (`src/runner/target/target-pages.ts`:
+one redirect hop at a time, every hop re-validated, a `GET`, no cookie, a body cut while it
+arrives). It is shown **neither the defect ids nor the Thai hint** — a planner handed the answer
+would not be looking for anything (D-023 rule 3). The answer is **flat** (one object per step)
+and the mapping (`src/llm/plan-schema.ts`) is **strict**: a step with a field its action does not
+have, a step with no reason, a `destructive` step, a **click called `read`**, and a check about a
+step that could never answer it are all **refused**; a **missing** risk is repaired **upwards** to
+the least its action can carry. An answer that cannot be used is asked for **once more**, with
+the complaint in the prompt; a timeout or a rate limit is **not** retried.
+
+**There is no fallback between the two planners, and that is the rule.** The arena's planner is
+chosen **once**, from the environment, in `src/runner/orchestrator/planner-factory.ts`: no
+provider → the **scripted** planner; a provider → the **model** planner. A model path that cannot
+produce a plan **refuses** (`NO_MODEL`, or `TARGET_UNREACHABLE` when the pages could not be read)
+and never quietly produces the scripted plan and calls itself `llm` — rule 8 means a label that
+can lie is worse than no label. An operator who wants the scripted path says so:
+`BOT_BOSS_LLM_PROVIDER=none`.
+
+The **planner seam** (`src/domain/plans/planner.ts`, pure) has a scripted planner that produces a
+**full mission plan with no API key** and labels it `scripted` (M3-T2). The **plan validator**
 (`src/domain/plans/plan-schema.ts`, pure) validates a **whole** plan before it is shown and again
 before it runs (M3-T3): an action nobody wrote, an assertion of a kind nobody wrote, an assertion
 about a step that does not exist, and an assertion about a step that could **never** answer it are
@@ -144,8 +174,22 @@ would be a formality; the request body is **strict** and a `confirm` carrying a 
 browser** (D-036): a `fill` shows its field and says the text is not shown, and the run summary
 afterwards holds the same rule. The route asks who is calling with the **same guard**
 `POST /api/demo/reset` uses, **extracted** into `src/runner/http/same-origin.ts` rather than
-copied. **Still missing:** the model planner (M3-T1), the explorer's suggestions (M3-T4), the
-security check catalogue, and the secret-leak scan (M3-T7).
+copied. **Still missing:** the explorer's suggestions (M3-T4), the
+security check catalogue, and the secret-leak scan (M3-T7). The suite is **633 unit + 45 e2e**
+(`npm run verify` green); the model path is proved **over a real socket** against a fake
+endpoint, and the **live API call is not proved** — there is no key in this environment.
+
+**M3-T1's guards were audited by breaking them on purpose** (D-047). **Twenty-six mutations**
+in a throwaway worktree, and **five of them stayed green** — five guards no test could fail: the
+scrubber's *known secret* rule (every test secret also matched the *shape* rules), the mapping's
+*risk floor* (the test also tripped the answerability rule), the mapping's *sign* and *missing
+field* refusals (the project schema refuses both too, so the layers could not be told apart), and
+the adapter's *an answer with nothing in it* rule (the SDK hands on `parsed_output: null` with no
+error). All five are now proved. Probing the sixth turned up a **leak**: the SDK's connection
+error never contains the base URL, so the test that "scrubbed a token out of the base URL" was
+passing on a string that was never there — and a proxy's token in the base URL's **query string**
+could reach the message the arena shows a person. The scrubber now replaces the credentials
+**inside** a URL secret as well. **No test was weakened; every one of the five got stricter.**
 
 **Every mission can now be run, and every plan walks the route its objective describes**
 (D-023 rule 3). `src/domain/plans/mission-plans.ts` holds a plan for all five missions:
