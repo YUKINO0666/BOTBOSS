@@ -154,7 +154,7 @@ describe('preparing a plan — nothing runs', () => {
     const { execute, calls } = executorFor()
     const arena = new ArenaRuns({ target: DEMO_TARGET, execute })
 
-    const outcome = await arena.prepare('m1-guard-the-gate')
+    const outcome = await arena.prepare('m1-not-a-mission')
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return

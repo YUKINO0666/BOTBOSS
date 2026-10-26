@@ -74,14 +74,14 @@ describe('the scripted planner — the no-key path', () => {
 
   it('says so when the project ships no plan for a mission', async () => {
     const outcome = await scriptedPlanner().plan({
-      missionId: 'm1-guard-the-gate',
+      missionId: 'm1-not-a-mission',
       target: DEMO_TARGET,
     })
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
     expect(outcome.code).toBe('NO_PLAN')
-    expect(outcome.reason).toContain('m1-guard-the-gate')
+    expect(outcome.reason).toContain('m1-not-a-mission')
   })
 })
 

@@ -233,7 +233,7 @@ describe('POST /api/runs — preparing', () => {
     const handle = createRunsHandler(arena)
 
     const response = await handle(
-      browserRequest({ action: 'prepare', missionId: 'm1-guard-the-gate' }),
+      browserRequest({ action: 'prepare', missionId: 'm1-not-a-mission' }),
     )
     const body = await response.json()
 

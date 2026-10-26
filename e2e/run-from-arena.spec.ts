@@ -168,3 +168,63 @@ test.describe('starting a run from the arena', () => {
     expect(cart).toContain('Your cart is empty')
   })
 })
+
+/**
+ * The other four missions can be run from the arena too.
+ *
+ * Until now `m1-price-check` was the only mission the project shipped a plan
+ * for, and the other four were refused with `NO_PLAN` — a mission a player
+ * cannot test is a mission the catalogue only pretends to have. Each of these
+ * walks the route its own objective describes, and each finds the defect the
+ * shop ships with.
+ *
+ * **Every one of these findings is a `suspected_defect`, not a
+ * `confirmed_failure`.** That is not a defect in the plans: the strength of
+ * a check is a property of its *kind*, looked up in code (D-041), and the
+ * price mission's check is the only one that is a **rule** — the shop's own
+ * total against the shop's own lines. The other four compare what the shop
+ * said with something the plan wrote down, so a failure is for a person to
+ * look at. The arena says which it is, and it is right to.
+ */
+const OTHER_MISSIONS = [
+  { id: 'm1-guard-the-gate', what: 'the front door' },
+  { id: 'm1-double-charge', what: 'the checkout' },
+  { id: 'm1-invisible-inventory', what: 'the stock' },
+  { id: 'm1-indistinguishable-buttons', what: 'the accessible names' },
+] as const
+
+test.describe('the other four missions', () => {
+  test.beforeEach(async ({ request }) => {
+    await request.post(`${DEMO_ORIGIN}/__test__/reset`, {
+      headers: ARENA_HEADER,
+      failOnStatusCode: false,
+    })
+  })
+
+  for (const mission of OTHER_MISSIONS) {
+    test(`runs ${mission.id} — ${mission.what} — and reports what it found`, async ({ page }) => {
+      await page.goto(`/arena/${mission.id}`)
+
+      await page.getByTestId('run-prepare').click()
+      await expect(page.getByTestId('run-plan')).toBeVisible()
+
+      // The plan says what it expects to find, and that the expectations are
+      // values — the shop's own words against something the plan wrote down.
+      await expect(page.getByTestId('run-plan-checks')).toContainText('value')
+      await expect(page.getByTestId('run-plan')).toContainText('scripted')
+
+      await page.getByTestId('run-confirm').click()
+      await expect(page.getByTestId('run-done')).toBeVisible({ timeout: RUN_TIMEOUT })
+
+      // The verdict: something was found, and it is a suspected defect —
+      // a person has to look at it, and the arena says so rather than
+      // claiming a confirmed bug.
+      await expect(page.getByTestId('run-classification')).toContainText('suspected_defect')
+      await expect(page.getByTestId('run-summary')).toContainText('checks failed')
+      await expect(page.getByTestId('run-checks')).toContainText('fail')
+
+      // And the evidence was written, beside the plan.
+      await expect(page.getByTestId('run-evidence-paths')).toContainText('Plan record')
+    })
+  }
+})
