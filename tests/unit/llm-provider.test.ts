@@ -326,12 +326,49 @@ describe('the adapter never returns a credential in any error string', () => {
     expect(outcome.reason).not.toContain('abcdef0123456789')
   })
 
+  it('scrubs a key that does not look like a key', async () => {
+    // The shape rules cannot help here: this key is a word, not a key. What
+    // catches it is that the adapter knows the secret it was given — and a
+    // key that looks like nothing is still a key.
+    const plainKey = 'proxy-token-987654'
+    const provider = anthropicProvider({
+      apiKey: plainKey,
+      client: clientWith(
+        async () =>
+          new Response(`{"error":{"message":"the key ${plainKey} was rejected"}}`, {
+            status: 400,
+          }),
+      ),
+    })
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.reason).not.toContain(plainKey)
+    expect(outcome.reason).toContain('[redacted]')
+  })
+
   it('scrubs a token out of the base URL it was given', async () => {
-    // The base URL is a place a key can hide too: a proxy URL with a token
-    // in its query string. The provider scrubs it along with the key.
+    // A proxy in front of the API may quote the token it was given without
+    // the URL around it, and the message the provider returns is shown to a
+    // person — so the token must not be in it. Only the base URL's own
+    // query string knows what that token is.
+    const baseUrl = 'http://127.0.0.1:1/v1?token=proxy-token-987654'
     const provider = anthropicProvider({
       apiKey: SECRET,
-      baseUrl: 'http://127.0.0.1:1/v1?token=proxy-token-987654',
+      baseUrl,
+      client: clientWith(
+        async () =>
+          new Response('{"error":{"message":"upstream refused proxy-token-987654"}}', {
+            status: 400,
+          }),
+      ),
     })
 
     const outcome = await provider.complete({
@@ -344,6 +381,7 @@ describe('the adapter never returns a credential in any error string', () => {
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
     expect(outcome.reason).not.toContain('proxy-token-987654')
+    expect(outcome.reason).toContain('[redacted]')
   })
 
   it('never puts the key into a successful answer either', async () => {

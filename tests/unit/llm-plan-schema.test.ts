@@ -103,13 +103,20 @@ describe("a model's answer", () => {
           { type: 'navigate', url: 'http://127.0.0.1:3101/', why: 'to start' },
           { type: 'click', selector: 'button', why: 'to click', risk: 'read' },
         ],
+        // No checks. A check about a step that clicks would be refused by the
+        // answerability rule instead, and this test is about the risk floor
+        // and about nothing else: a click called "read" is a **false claim**
+        // about what the step does, and a false claim is refused rather than
+        // quietly fixed.
+        checks: [],
       }),
       context,
     )
 
     expect(mapped.ok).toBe(false)
     if (mapped.ok) return
-    expect(mapped.reason).toContain('read')
+    expect(mapped.reason).toContain('may change the target')
+    expect(mapped.reason).toContain('"read"')
   })
 
   it('is refused when a step asks to be destructive', () => {

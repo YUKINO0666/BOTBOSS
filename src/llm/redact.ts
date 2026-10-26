@@ -18,7 +18,9 @@
  * Three defences, in order of how well they know the secret:
  *
  * 1. **The secret itself.** The adapter knows the key it was given, so it can
- *    replace that exact string wherever it appears.
+ *    replace that exact string wherever it appears — and, when that secret is
+ *    a URL, the credentials hiding in its query string as well. A proxy URL
+ *    with a token in it is one secret on the way in and two on the way out.
  * 2. **The shape of a credential.** A key that came from somewhere else — a
  *    proxy's token, a key in a URL, a second provider's key — is not known to
  *    the adapter, but it still looks like a credential. `sk-ant-…`,
@@ -63,9 +65,41 @@ export function redactSecrets(
     const trimmed = secret.trim()
     if (trimmed.length < MIN_SECRET_LENGTH) continue
     out = out.split(trimmed).join(REDACTED)
+    // A secret that is a **URL** may carry another credential inside it: a
+    // proxy's token in the query string. An error message may quote that
+    // token without the URL around it, and then replacing the whole URL
+    // would not catch it. So the parts are scrubbed too, not only the whole.
+    for (const part of credentialParts(trimmed)) {
+      out = out.split(part).join(REDACTED)
+    }
   }
 
   return redactCredentialShaped(out)
+}
+
+/**
+ * The credentials hiding inside a secret that is a URL.
+ *
+ * Only the query string is looked at. A path is part of the URL itself, and
+ * the URL is replaced whole when it appears; a query value is a secret of
+ * its own, and it may travel without the URL that carried it. A value
+ * shorter than `MIN_SECRET_LENGTH` is left alone, for the same reason a
+ * short secret is: replacing every occurrence of it would garble the
+ * message.
+ */
+function credentialParts(secret: string): string[] {
+  let url: URL
+  try {
+    url = new URL(secret)
+  } catch {
+    return []
+  }
+
+  const parts: string[] = []
+  for (const [, value] of url.searchParams) {
+    if (value.length >= MIN_SECRET_LENGTH) parts.push(value)
+  }
+  return parts
 }
 
 /**

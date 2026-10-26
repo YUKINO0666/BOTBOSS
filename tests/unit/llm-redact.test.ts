@@ -30,6 +30,28 @@ describe('the scrubber', () => {
     expect(out).not.toContain('sk-ant-abcdefgh')
   })
 
+  it('replaces a secret that does not look like a credential', () => {
+    // The shape rules cannot help here — this is a word, not a key — so what
+    // catches it is the one thing the adapter knows and the shape rules do
+    // not: the secret itself. A key that looks like nothing is still a key.
+    const secret = 'proxy-token-987654'
+    const out = redactSecrets(`the proxy said ${secret} was rejected`, [secret])
+
+    expect(out).not.toContain(secret)
+    expect(out).toContain('[redacted]')
+  })
+
+  it('replaces a credential hiding inside a URL it was given', () => {
+    // A proxy URL may carry a token in its query string, and an error
+    // message may quote the token without the URL around it — in which case
+    // replacing the whole URL would not catch it.
+    const url = 'http://127.0.0.1:1/v1?token=proxy-token-987654'
+    const out = redactSecrets('upstream refused proxy-token-987654', [url])
+
+    expect(out).not.toContain('proxy-token-987654')
+    expect(out).toContain('[redacted]')
+  })
+
   it('leaves a short string alone', () => {
     // A three-letter "secret" is more likely to be a word than a key, and
     // replacing every occurrence of it would make the message unreadable.
