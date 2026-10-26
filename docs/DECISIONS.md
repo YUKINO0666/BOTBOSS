@@ -2140,7 +2140,7 @@ store), D-041 (the verification stage and the assertion catalogue), spec §6 Sta
 
 ## D-044 — The approval names a plan; the browser never sends one
 
-**Status:** **PROPOSED** (built; the PM's answer is requested) · **Date:** 2026-10-26
+**Status:** **APPROVED** (PM, 2026-10-26 — option **A**; this is what was built) · **Date:** 2026-10-26
 
 **Context.** D-035 says the plan is shown to the user before anything is executed, and the run does
 not start until the user confirms it. The gate that enforces this (`src/domain/plans/plan-gate.ts`)
@@ -2207,28 +2207,32 @@ the planner, the validator, and the screen.
 - **It does not let a player steer a run.** The explorer's suggestions (M3-T4) and the player's
   commands are M4's work.
 
-**Options for the PM.**
+**Options for the PM — answered on 2026-10-26: option A.**
 
-- **A — The server keeps the plan; the browser names it by id** *(what is built)*. The approval
-  cannot be spent on a plan of the browser's own making, because the browser never sends a plan.
-  **Cost:** server state — a prepared plan waits 15 minutes, the store is process-wide and never
-  prunes itself, and there is no "edit the plan" (a change means preparing a new one). **Measured:**
-  the whole seam is 19 unit tests and the route is 17; the state is a `Map` on `globalThis` with
-  a 15-minute TTL, and the e2e run's plan is held for the length of one approval.
+- **A — The server keeps the plan; the browser names it by id** *(the PM's answer; what is built)*.
+  The approval cannot be spent on a plan of the browser's own making, because the browser never
+  sends a plan. **Cost:** server state — a prepared plan waits 15 minutes, the store is
+  process-wide and never prunes itself, and there is no "edit the plan" (a change means preparing
+  a new one). **Measured:** the whole seam is 19 unit tests and the route is 17; the state is a
+  `Map` on `globalThis` with a 15-minute TTL, and the e2e run's plan is held for the length of one
+  approval.
 - **B — The browser sends the plan and the digest; the server keeps no state.** Simpler, stateless,
   and the gate works unchanged. **Cost:** a client that may send a plan may also send a matching
   digest, so the confirmation stops meaning that a person approved *that* plan — the evidence
   would still read *"approved"*, and it would mean nothing. This is the hole D-035's gate was
-  built to close, reopened at the request layer.
+  built to close, reopened at the request layer. **Not chosen.**
 - **C — The browser sends the plan, and the server checks it against the plan it issued** (the
   server keeps the plan *and* the browser echoes it). The server-held plan stays the source of
   truth, so the hole is closed. **Cost:** the browser now carries the text a plan types — which is
   the thing D-036 keeps out of the browser at all — so this option contradicts D-036 as it
-  stands. Only worth considering if the PM wants the browser to be able to show the plan's exact
-  text.
+  stands. **Not chosen.**
 
-The question put to the PM: **A, B, or C?** The build is A; B is one small change to the route
-and the seam; C contradicts D-036.
+**What A costs, stated once more, because it is a real cost.** The server has state. A prepared
+plan waits **15 minutes** for its approval and an expired one is refused rather than run. The
+store is process-wide and **unbounded in count** — fine for one developer, and **not** fine for a
+server with many players, which would need a bound and a store with a life of its own. And there is
+**no "edit the plan"**: a person who wants one step changed prepares a new plan. The first of
+those is the thing to revisit if the arena ever gets more than one player.
 
 **Related:** D-023 (a check that cannot fail is not a check), D-024 (the demo store's reset route),
 D-025 (the arena binds loopback), D-035 (the plan-confirm gate), D-036 (the evidence store), D-043

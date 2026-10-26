@@ -139,7 +139,7 @@ browser) and the real executor is `src/runner/orchestrator/browser-execution.ts`
 keeps the plan and the browser names it by id** — a digest is a hash, not a secret, so a client
 that could send the plan *and* the digest could send a plan of its own making and the approval
 would be a formality; the request body is **strict** and a `confirm` carrying a `plan` is refused
-(D-044, **PROPOSED** — the PM's answer is asked for). **The text a plan types never reaches the
+(D-044, **APPROVED** — the PM took option **A** on 2026-10-26). **The text a plan types never reaches the
 browser** (D-036): a `fill` shows its field and says the text is not shown, and the run summary
 afterwards holds the same rule. The route asks who is calling with the **same guard**
 `POST /api/demo/reset` uses, **extracted** into `src/runner/http/same-origin.ts` rather than
