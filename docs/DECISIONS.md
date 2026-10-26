@@ -2240,7 +2240,7 @@ D-025 (the arena binds loopback), D-035 (the plan-confirm gate), D-036 (the evid
 
 ## D-045 — How strong a finding may be: the four new missions, and whether a second *rule* kind is needed
 
-**Status:** **PROPOSED** — the PM's answer is requested · **Date:** 2026-10-26
+**Status:** **APPROVED** — the PM took option **A** on 2026-10-26 · **Date:** 2026-10-26
 
 **Context.** D-041 drew the line between a **rule** and a **value**, and the spec says the same
 thing in its own words (§6 Stage 4): *"it turns what the run saw into a verdict, and a **failed
@@ -2328,10 +2328,34 @@ shape for the security checks that M3 still owes; doing it as part of that catal
 change to one table. C is the option that would make the arena over-claim, and the project exists
 not to do that.
 
+**The PM's answer (2026-10-26): option A.** The strength table stays exactly as it is — **one
+mission in five reports `confirmed_failure` and four report `suspected_defect`** — and the four
+plans' checks stay **values**. Nothing is built for this decision, and no plan changes.
+
+**What A means in practice, so it is not a decision that drifts.** The four findings are *not*
+weaker than they look: a `suspected_defect` is not "probably nothing". It is a finding that a
+person has to look at, and the spec's reason for the split is the reason the arena keeps it: the
+plan's expectation may be the thing that is wrong, and a wrong expectation reported as a confirmed
+bug is the failure mode this project exists to avoid. The **reporting stage (M5)** therefore has to
+carry the difference to the reader — a `confirmed_failure` is the target contradicting itself, and a
+`suspected_defect` is the target disagreeing with something the tester wrote down, which is a
+different sentence and a different amount of certainty. The measurement stays on the board:
+**1 of 5 confirmed, 4 of 5 suspected**, and the four are the four a player can see with their own
+eyes — which is exactly what a *player* is for.
+
+**What A does not settle, and where it is settled instead.** Option B — a second rule kind over the
+target's *own* words — is **not rejected**; it is **deferred to the security check catalogue**
+(M3-T5/M3-T7), where a scan's checks have exactly that shape ("the response says X and the headers
+say not-X"). If that catalogue brings one, it brings it as one change to one table, with its own
+measurements, and it does not need to revisit this decision. The two missions that have a
+self-contradiction available (`m1-invisible-inventory`: the shop says "In stock: 4" and sells five;
+`m1-double-charge`: the order names a coffee the basket still offers) are the two that would be
+affected, and their **steps** do not change either way.
+
 **What does not depend on the answer.** The four plans' **steps** are not in question — they walk
 the missions' own routes and are proved to fail and to pass. Under B, two of them would gain one
 read each and their checks would change kind; under A they stay as they are. **Nothing is wasted
 either way.**
 
 **Related:** D-023 (a check that cannot fail is not a check), D-041 (the verification stage: rule
-vs. value, and the caveat this decision answers), D-045, spec §6 Stage 2 and Stage 4, §9 rule 3.
+vs. value, and the caveat this decision answers), spec §6 Stage 2 and Stage 4, §9 rule 3.

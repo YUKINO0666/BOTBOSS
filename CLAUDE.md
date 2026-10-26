@@ -161,10 +161,13 @@ the run's budget** (30 actions; the inventory plan is 28). **The gate mission's 
 the plan says so rather than claiming evidence it cannot have. **The four new plans' findings are
 `suspected_defect`, not `confirmed_failure`:** their checks are **values** (the shop's own words
 against something the plan wrote down), and the strength of a check is a property of its **kind**,
-in code (D-041). **D-045** puts the three options to the PM with the measurements — keep the table
-(1 mission in 5 confirmed), add a second rule kind for the missions that do have a self-
-contradiction available (3 in 5), or change the rule itself (5 in 5, and the arena claims more than
-it knows).
+in code (D-041). **D-045 is APPROVED** (PM, 2026-10-26 — option **A**): the table stays as it is,
+so **one mission in five reports `confirmed_failure`** and four report `suspected_defect` — and
+the second rule kind (a relation between the target's *own* words) is **deferred to the security
+check catalogue** (M3-T5/M3-T7), where a scan's checks have exactly that shape. The **reporting
+stage (M5)** has to carry the difference to the reader in words: a confirmed failure is the
+target contradicting itself, a suspected defect is the target disagreeing with something the
+tester wrote down.
 
 **A field's value cannot be read, and that is deliberate** (D-042, **approved** by the PM on
 2026-10-26 — option **A**). The spec's *"a required field rejects invalid input"* is checked on
