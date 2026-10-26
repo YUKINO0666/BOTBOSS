@@ -24,7 +24,7 @@ process.env.LD_LIBRARY_PATH = process.env.LD_LIBRARY_PATH
 process.env.FONTCONFIG_FILE ??= fontsConf
 
 /**
- * Tests run on their own port so they never collide with a dev server on 3000,
+ * Tests run on their own port so they never collide with a dev server on 3066,
  * and so a stale server left behind by an earlier run can never serve the
  * suite. Override with PLAYWRIGHT_PORT if 3010 is taken.
  */

@@ -109,18 +109,20 @@ describe('the arena bind address', () => {
  * this machine is shared: on 2026-10-26 another user's Next.js dev server was
  * holding 0.0.0.0:3000 and the arena refused to start with `EADDRINUSE`. The
  * port is now decided in the same place as the bind address, and
- * `BOT_BOSS_PORT` moves it.
+ * `BOT_BOSS_PORT` moves it. The default itself moved to **3066** on
+ * 2026-10-27 — a port nobody in the lab holds — so the arena starts without
+ * being told where to go.
  *
  * These checks exist so that removing that decision breaks a test rather than
  * quietly pinning the arena to a port it may not be able to have (D-023).
  */
 describe('the arena port', () => {
-  it.skipIf(Boolean(process.env.BOT_BOSS_PORT))('is 3000 by default', () => {
-    expect(PORT).toBe('3000')
+  it.skipIf(Boolean(process.env.BOT_BOSS_PORT))('is 3066 by default', () => {
+    expect(PORT).toBe('3066')
   })
 
   it('is added to a production server', () => {
-    expect(withPort(['next', 'start'])).toEqual(['next', 'start', '-p', '3000'])
+    expect(withPort(['next', 'start'])).toEqual(['next', 'start', '-p', '3066'])
   })
 
   it('is added to a development server', () => {
@@ -154,13 +156,13 @@ describe('the arena port', () => {
     // *first* element of the array it hands over.
     const argv = ['node_modules/.bin/next', 'start']
 
-    expect(withPort(argv)).toEqual([...argv, '-p', '3000'])
+    expect(withPort(argv)).toEqual([...argv, '-p', '3066'])
   })
 
   it('is read from the environment', async () => {
     // The module reads the environment when it is loaded, so the environment
     // has to be set before it is imported again. A `PORT` that ignored
-    // `BOT_BOSS_PORT` would leave the arena pinned to 3000 — the very thing
+    // `BOT_BOSS_PORT` would leave the arena pinned to 3066 — the very thing
     // this knob exists to stop.
     const previous = process.env.BOT_BOSS_PORT
     vi.resetModules()

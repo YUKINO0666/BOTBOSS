@@ -71,9 +71,9 @@ the measurement over the screenshot.
 | Command | What it does |
 | --- | --- |
 | `npm run doctor` | 7 preflight checks; exit 1 on any failure |
-| `npm run dev` | Next.js dev server on port 3000, bound to `127.0.0.1` |
+| `npm run dev` | Next.js dev server on port 3066, bound to `127.0.0.1` |
 | `npm run build` | Production build |
-| `npm run start` | Serve the production build on port 3000, bound to `127.0.0.1` |
+| `npm run start` | Serve the production build on port 3066, bound to `127.0.0.1` |
 | `npm run lint` | ESLint (flat config, `eslint-config-next`) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run test:unit` | Vitest — 132 tests over the domain layer, the demo store and the mission catalogue |
@@ -85,17 +85,19 @@ the measurement over the screenshot.
 ### The port is a decision, and it can be moved
 
 The arena's port is decided in one place — `tools/run.mjs`, beside the bind address — and
-`BOT_BOSS_PORT` moves it. The default is still 3000:
+`BOT_BOSS_PORT` moves it. The default is **3066**:
 
 ```bash
-BOT_BOSS_PORT=3001 npm run build && BOT_BOSS_PORT=3001 npm run start
-# → http://127.0.0.1:3001
+BOT_BOSS_PORT=3067 npm run build && BOT_BOSS_PORT=3067 npm run start
+# → http://127.0.0.1:3067
 ```
 
 This machine is shared, and on 2026-10-26 another user's Next.js dev server was holding
-`0.0.0.0:3000`; the arena refused to start with `EADDRINUSE`. A port that is not a number is
-handed to Next as it is, and Next refuses it out loud — there is no silent fallback to another
-port, because an arena on a port nobody asked for is worse than an arena that did not start.
+`0.0.0.0:3000`; the arena refused to start with `EADDRINUSE`. The default moved up to **3066**
+on 2026-10-27 — a port nobody in the lab holds — so the arena starts without being told where
+to go. A port that is not a number is handed to Next as it is, and Next refuses it out loud —
+there is no silent fallback to another port, because an arena on a port nobody asked for is
+worse than an arena that did not start.
 
 The **demo store is not affected**: it binds itself, to `127.0.0.1:3101` (D-017). The **e2e
 suite is not affected** either — it runs on its own port (3010, `PLAYWRIGHT_PORT`), so a
@@ -185,31 +187,31 @@ Two things to know:
 Check what you actually got:
 
 ```bash
-ss -ltnp | grep next-server     # want 127.0.0.1:3000, not 0.0.0.0:3000
+ss -ltnp | grep next-server     # want 127.0.0.1:3066, not 0.0.0.0:3066
 ```
 
 ### Reaching the arena from another machine
 
 The arena binds loopback. That means:
 
-- **From the machine itself** — open `http://127.0.0.1:3000`. Always works.
-- **From a laptop on the same network** — `http://127.0.0.1:3000` will *not* work, and neither
-  will `http://10.4.53.25:3000`. The first address means *your* machine; the second is refused on
+- **From the machine itself** — open `http://127.0.0.1:3066`. Always works.
+- **From a laptop on the same network** — `http://127.0.0.1:3066` will *not* work, and neither
+  will `http://10.4.53.25:3066`. The first address means *your* machine; the second is refused on
   purpose, because the app is not published on the network. You need a tunnel, and there are
   three ways to get one.
 
 **1. A forwarded port in VS Code (easiest).** With the remote connected, open the **Ports** tab
-in the bottom panel → **Forward a Port** → `3000` → click the globe icon on the row. VS Code
+in the bottom panel → **Forward a Port** → `3066` → click the globe icon on the row. VS Code
 opens a tunnel to this machine and gives you a local URL. The tunnel terminates here, so the
 arena can stay on loopback.
 
 **2. An SSH tunnel (no IDE needed).** On your laptop:
 
 ```bash
-ssh -N -L 3000:127.0.0.1:3000 <user>@<this-machine>
+ssh -N -L 3066:127.0.0.1:3066 <user>@<this-machine>
 ```
 
-Leave it running and open `http://127.0.0.1:3000/missions`. This machine is `dsi213`, address
+Leave it running and open `http://127.0.0.1:3066/missions`. This machine is `dsi213`, address
 `10.4.53.25`; the user is whoever owns the checkout (`git config user.name`).
 
 **3. Binding the app to every interface (needs a deliberate decision).**
@@ -218,7 +220,7 @@ Leave it running and open `http://127.0.0.1:3000/missions`. This machine is `dsi
 BOT_BOSS_HOST=0.0.0.0 npm run start
 ```
 
-Then `http://10.4.53.25:3000` works from anywhere on the network. This re-opens exactly the
+Then `http://10.4.53.25:3066` works from anywhere on the network. This re-opens exactly the
 exposure D-025 closed — the app *and* the demo store's reset route become reachable by other
 machines — and the e2e guard `the arena is not reachable from the network` fails while it is in
 that state. Use it only while you are on a trusted network, and put it back afterwards.
@@ -227,7 +229,7 @@ To check which one you have:
 
 ```bash
 ss -ltnp | grep -E 'next-server|:3101'
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/missions   # 200 from here
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3066/missions   # 200 from here
 ```
 
 ---
@@ -284,7 +286,7 @@ the app — and the app deliberately does not listen on the lab address. See
 §"Reaching the arena from another machine" above. Check from the machine itself:
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/missions
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3066/missions
 ```
 
 `200` here and nothing in the browser means the browser is elsewhere — fix the tunnel, not the

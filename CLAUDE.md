@@ -336,12 +336,13 @@ runner's navigation allowlist: a test run may never navigate to a reset endpoint
 
 **The arena binds `127.0.0.1`, not `0.0.0.0`** (D-025). `tools/run.mjs` adds `--hostname
 127.0.0.1` to any Next server command it starts, so the app is not reachable from another
-machine; `BOT_BOSS_HOST` overrides it. Open the arena at `http://127.0.0.1:3000`.
+machine; `BOT_BOSS_HOST` overrides it. Open the arena at `http://127.0.0.1:3066`.
 
 **The arena's port is a decision too, and it lives in the same place** — `tools/run.mjs`, beside
-the bind address. `BOT_BOSS_PORT` moves it (3000 by default): `BOT_BOSS_PORT=3001 npm run
-build && BOT_BOSS_PORT=3001 npm run start`. This machine is shared, and on 2026-10-26 another
-user's dev server held `0.0.0.0:3000`, so the arena could not start at all. A caller who chose
+the bind address. `BOT_BOSS_PORT` moves it (**3066 by default**): `BOT_BOSS_PORT=3067 npm run
+build && BOT_BOSS_PORT=3067 npm run start`. This machine is shared, and on 2026-10-26 another
+user's dev server held `0.0.0.0:3000`, so the arena could not start at all; the default moved up
+to **3066** on 2026-10-27 — a port nobody in the lab holds. A caller who chose
 a port keeps it (the e2e suite runs on 3010), and a port that is not a number is handed to Next
 as it is — Next refuses it out loud, because an arena on a port nobody asked for is worse than
 an arena that did not start. The **demo store is unaffected** (it binds itself to 3101).
@@ -351,7 +352,7 @@ an arena that did not start. The **demo store is unaffected** (it binds itself t
 ```bash
 npm run doctor              # preflight: node, disk, browser launch, env config
 npm run setup:browser-libs  # (re)generate the rootless Chromium libraries + font config
-npm run dev                 # arena app     → http://127.0.0.1:3000
+npm run dev                 # arena app     → http://127.0.0.1:3066
 npm run build && npm run start
 npm run demo                # the store under test (port 3101, loopback only)
 npm run docs:defects        # regenerate demo/defects.md from the registry

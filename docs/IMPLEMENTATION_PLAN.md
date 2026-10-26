@@ -126,7 +126,7 @@ No proxy variables are set. **General internet egress works**, which means SSRF 
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│  Arena app  (Next.js 16, App Router, TypeScript, port 3000) │
+│  Arena app  (Next.js 16, App Router, TypeScript, port 3066) │
 │  Landing · Missions · Arena UI · Squad · Evidence · Report   │
 │                                                              │
 │  ┌────────────┐  ┌─────────────┐  ┌──────────────────────┐   │
@@ -236,7 +236,7 @@ Every run carries `plannerMode: 'llm' | 'scripted'`, printed in the UI and stamp
 
 ```bash
 npm run doctor      # preflight: node version, free disk, browser launch, allowlist config
-npm run dev         # arena app  → http://127.0.0.1:3000
+npm run dev         # arena app  → http://127.0.0.1:3066
 npm run demo        # demo web world → http://127.0.0.1:3101
 npm run build       # production build (used for automation runs — faster, no dev HMR)
 npm run start       # serve production build
