@@ -72,6 +72,10 @@ describe("a model's answer", () => {
     if (mapped.ok) return
     expect(mapped.reason).toContain('"url"')
     expect(mapped.reason).toContain('click')
+    // The mapping's own words: the field is dropped when the step is built,
+    // so without this refusal the plan would be *accepted* — with the field
+    // quietly missing.
+    expect(mapped.reason).toContain('which that action does not have')
   })
 
   it('is refused when a step is missing a field its action needs', () => {
@@ -83,6 +87,11 @@ describe("a model's answer", () => {
     expect(mapped.ok).toBe(false)
     if (mapped.ok) return
     expect(mapped.reason).toContain('step 0')
+    // The mapping's own refusal, not the plan validator's: the model's step
+    // is named here, and the complaint it is given back says which field is
+    // missing. The validator would refuse the same plan, but later and in
+    // words the model cannot act on.
+    expect(mapped.reason).not.toContain('the plan is not a plan the runner can run')
   })
 
   it('is refused when a step has no reason', () => {
@@ -151,6 +160,10 @@ describe("a model's answer", () => {
     expect(mapped.ok).toBe(false)
     if (mapped.ok) return
     expect(mapped.reason).toContain('"amount"')
+    // The mapping's own words: the field is dropped when the check is
+    // built, so without this refusal the plan would be *accepted* — with
+    // the field quietly missing.
+    expect(mapped.reason).toContain('which that kind does not have')
   })
 
   it('is refused when a term has a sign that is neither added nor taken away', () => {
@@ -165,7 +178,11 @@ describe("a model's answer", () => {
 
     expect(mapped.ok).toBe(false)
     if (mapped.ok) return
-    expect(mapped.reason).toContain('sign')
+    // The project's own check schema refuses a bad sign as well, so this
+    // assertion names **this** refusal: without it, the plan would still be
+    // refused — but by the other layer, and this test would pass for a
+    // reason that is not the one it was written for.
+    expect(mapped.reason).toContain('a term is either added (1) or taken away (-1)')
   })
 
   it('is refused when a check is about a step that could never answer it', () => {
