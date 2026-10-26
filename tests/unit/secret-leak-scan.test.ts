@@ -127,6 +127,31 @@ describe('the secret-leak scan', () => {
   )
 
   it(
+    'finds a credential in the console log',
+    async () => {
+      root = await mkdtemp(path.join(tmpdir(), 'bot-boss-leak-console-'))
+      const store = await EvidenceStore.open({ root })
+
+      // The console log is the page's own words — and a page that prints a
+      // key is a leak like any other.
+      await store.appendConsole('console-run', {
+        type: 'error',
+        text: `the request carried ${FAKE_KEY}`,
+      })
+
+      const scan = await scanRunEvidence(
+        store,
+        'console-run',
+        watchedSecrets({ ANTHROPIC_API_KEY: FAKE_KEY }),
+      )
+
+      expect(scan.findings.map((finding) => finding.place)).toContain('the console log')
+      expect(JSON.stringify(scan)).not.toContain(FAKE_KEY)
+    },
+    30_000,
+  )
+
+  it(
     'finds a credential in a screenshot’s bytes and in its name',
     async () => {
       root = await mkdtemp(path.join(tmpdir(), 'bot-boss-leak-shot-'))
