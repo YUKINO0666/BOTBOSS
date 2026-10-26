@@ -3194,10 +3194,39 @@ right (rule 9; `tests/unit/mission-suggestion-runs.test.ts`, ten cases, each one
 half and a whole half).
 
 **The rule-9 audit — forty-seven mutations, and not one of them stayed green.** Every guard M3-T4
-wrote was broken **on purpose**, in a throwaway git worktree (`.claude/worktrees/mutation-proofs`),
-and the suite was run. The method is D-047's: each mutation breaks **one** thing, and the proof is
-that the test file named for it goes **red**. A mutation that stayed green is a guard no test could
-fail — and that would have been a finding, not a pass.
+wrote was broken **on purpose**, in a throwaway git worktree, and the suite was run. The method is
+D-047's: each mutation breaks **one** thing, and the proof is that the test file named for it goes
+**red**. A mutation that stayed green is a guard no test could fail — and that would have been a
+finding, not a pass.
+
+**The proof is in the repo now** (`tools/proofs/m3-t4-mutation-proof.py`, committed 2026-10-27). It
+was written for the audit and then thrown away with the worktree; the PM asked for it to be kept, so
+it was rebuilt as a script that **makes its own throwaway worktree** in a temporary directory,
+breaks one guard at a time, puts the file back after every mutation, and removes the worktree when
+it is done. The files it may write are the ones named on the command line, and anything else is
+refused. Re-run from the committed script, against the commit that carries it:
+
+```
+$ python3 tools/proofs/m3-t4-mutation-proof.py \
+    src/domain/exploration/mission-suggestions.ts \
+    src/domain/exploration/suggestion.ts \
+    src/runner/orchestrator/arena-suggestions.ts \
+    src/llm/suggestion-prompt.ts \
+    src/llm/model-suggestions.ts \
+    src/app/api/runs/route.ts
+...
+M47 RED a confirm-suggestion request may carry a suggestion of its own making
+      - refuses a request that carries a suggestion of its own making 5ms
+
+=== SUMMARY ===
+mutations run:   47
+proved (red):    47
+NOT proved:      0
+broken anchors:  0
+```
+
+The same forty-seven, the same forty-seven reds — from a script that is now part of the project
+rather than a thing that happened once.
 
 The ten shipped suggestions each got **two** mutations, and the pair is the point: one breaks the
 **real** half (the check expects something the correct shop does not have) and one breaks the
@@ -3325,6 +3354,9 @@ alone. No test was weakened anywhere in this milestone.
   — **new**, 17 tests. `tests/unit/arena-suggestions.test.ts` — **new**, 21 tests. `tests/unit/llm-suggestion-path.test.ts`
   — **new**, 12 tests. `tests/unit/runs-route.test.ts` — 12 more, for the two new actions.
 - `docs/DECISIONS.md` — **D-048**.
+- `tools/proofs/m3-t4-mutation-proof.py` — **new**, committed 2026-10-27 at the PM's request: the
+  rule-9 audit as a script, so it can be re-run rather than remembered. It makes its own worktree,
+  writes only to the files named on the command line, and removes the worktree when it is done.
 
 **Commands run and the actual results**
 

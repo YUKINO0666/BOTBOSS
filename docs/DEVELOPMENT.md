@@ -107,6 +107,30 @@ running arena never collides with it.
 server, not `next dev`. The dev server opens an HMR WebSocket that logs a console error on
 every page load, and dev-mode rendering is not what users will actually run.
 
+### Proving a check can fail (the rule-9 proof)
+
+Spec §12 rule 9: *a check that cannot fail is not a check*. Every guard this project writes has to
+be shown to go **red** when the thing it guards is broken. The proof lives in
+[tools/proofs/](../tools/proofs/) and is run with `python3`:
+
+```bash
+python3 tools/proofs/m3-t4-mutation-proof.py \
+  src/domain/exploration/mission-suggestions.ts \
+  src/domain/exploration/suggestion.ts \
+  src/runner/orchestrator/arena-suggestions.ts \
+  src/llm/suggestion-prompt.ts \
+  src/llm/model-suggestions.ts \
+  src/app/api/runs/route.ts
+```
+
+It makes its own throwaway git worktree in a temporary directory, breaks one guard at a time,
+runs the test file that guards it, and puts the file back after every mutation — so the checkout
+is never modified and the state under proof is a commit. The files it may write are the ones
+named on the command line; anything else is refused. `ONLY=M11` re-proves a single mutation.
+
+The demo store has to be running (`npm run demo`, port 3101): the ten shipped suggestions are
+proved against a real shop and a real browser.
+
 ### The e2e suite needs the demo store, and it changes the store's state
 
 The suite expects the demo store on **port 3101**. `playwright.config.ts` starts one if the port
