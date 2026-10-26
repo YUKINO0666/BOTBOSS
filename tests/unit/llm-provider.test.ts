@@ -54,6 +54,32 @@ function messageResponse(body: {
   )
 }
 
+/**
+ * A message the API would answer with that carries **no text**.
+ *
+ * The SDK parses the text blocks and hands on the first one it could parse.
+ * A message with no text block in it therefore arrives with nothing to
+ * read — and without an error, because there was nothing to fail at.
+ */
+function emptyMessageResponse(): Response {
+  return new Response(
+    JSON.stringify({
+      id: 'msg_test',
+      type: 'message',
+      role: 'assistant',
+      model: 'claude-opus-5-5',
+      content: [{ type: 'tool_use', id: 'toolu_1', name: 'nothing', input: {} }],
+      stop_reason: 'end_turn',
+      stop_sequence: null,
+      usage: { input_tokens: 11, output_tokens: 22 },
+    }),
+    {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    },
+  )
+}
+
 /** A client whose requests are answered by `answer`. */
 function clientWith(answer: (url: string, init?: RequestInit) => Promise<Response>): Anthropic {
   return new Anthropic({
@@ -248,6 +274,25 @@ describe('the adapter', () => {
 
   it('names an answer that was cut off', async () => {
     const provider = providerWith(async () => messageResponse({ stop_reason: 'max_tokens' }))
+
+    const outcome = await provider.complete({
+      system: 's',
+      user: 'u',
+      maxTokens: 1000,
+      schema: AnswerSchema,
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('MALFORMED')
+  })
+
+  it('names an answer that carries nothing to read', async () => {
+    // The API answered, and the answer had no text in it. There is nothing
+    // to parse and nothing to hand on — and no error either, because there
+    // was nothing to fail at. Handing on `null` as if it were the answer
+    // would put an empty plan in front of a person.
+    const provider = providerWith(async () => emptyMessageResponse())
 
     const outcome = await provider.complete({
       system: 's',
