@@ -2,7 +2,7 @@ import { parseAction } from '@/domain/actions/action-schema'
 import { riskFloor, type PlanStep, type RiskClass, type TestPlan } from '@/domain/plans/plan'
 import type { PathPolicy } from '@/domain/targets/allowlist'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
-import { PLAN_CHECK_KINDS, PlanCheckSchema, type PlanCheck } from '@/domain/verification/checks'
+import { CHECK_NEEDS, PLAN_CHECK_KINDS, PlanCheckSchema, type PlanCheck } from '@/domain/verification/checks'
 
 /**
  * A plan, validated.
@@ -390,7 +390,8 @@ function checkAnswerability(
   steps: readonly PlanStep[],
 ): { ok: true } | { ok: false; reason: string } {
   for (const [index, check] of checks.entries()) {
-    const needsNavigation = check.kind === 'url_is'
+    // The table says which kind of step could answer this kind of check.
+    const needs = CHECK_NEEDS[check.kind]
 
     for (const stepIndex of stepsOf(check)) {
       const step = steps[stepIndex]
@@ -401,20 +402,21 @@ function checkAnswerability(
         }
       }
 
-      if (needsNavigation) {
-        if (step.action.type !== 'navigate') {
-          return {
-            ok: false,
-            reason: `check ${index} wants the URL of step ${stepIndex}, but that step ${describeAction(step.action.type)} — only a step that navigates ends at a URL`,
-          }
-        }
-        continue
-      }
-
-      if (step.action.type !== 'read_text') {
+      if (step.action.type !== needs.action) {
         return {
           ok: false,
-          reason: `check ${index} wants what step ${stepIndex} read, but that step ${describeAction(step.action.type)} — only a step that reads can answer it`,
+          reason: `check ${index} is about step ${stepIndex}, but that step ${describeAction(step.action.type)} — ${needs.because}`,
+        }
+      }
+
+      if (
+        needs.wholeDocument === true &&
+        step.action.type === 'read_source' &&
+        step.action.contains !== undefined
+      ) {
+        return {
+          ok: false,
+          reason: `check ${index} is about step ${stepIndex}, but that step reads the document around a needle — the excerpts around a needle cannot say what the document does not contain`,
         }
       }
     }

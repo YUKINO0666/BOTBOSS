@@ -543,6 +543,12 @@ describe('the executor and the page’s own requests', () => {
       expect(outcome.code).toBe('BLOCKED')
       expect(outcome.reason).toContain('/away')
 
+      // And the place the page wanted to send the browser is kept. A
+      // security check reads it to see whether the target tried to hand the
+      // browser to a place the run was not allowed to go (D-049) — a refused
+      // navigation that did not say where it was going would say nothing.
+      expect(outcome.chain).toEqual([`${siteBase()}/away`])
+
       // And the request never left the browser.
       expect(siteHits).not.toContain('POST /away')
     },

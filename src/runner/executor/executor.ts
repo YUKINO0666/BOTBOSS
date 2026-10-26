@@ -459,6 +459,9 @@ export class ActionExecutor {
       actionType,
       code: 'BLOCKED',
       reason: `the request to ${refusal.url} was refused: ${refusal.reason}`,
+      // The place the page wanted the browser to go. A security check reads it
+      // to see whether the page tried to send the browser somewhere else.
+      chain: [refusal.url],
     }
   }
 
@@ -890,6 +893,7 @@ export class ActionExecutor {
         actionType,
         code: 'TARGET_UNREACHABLE',
         reason: `the target could not be reached: ${chain.reason}`,
+        chain: chain.hops,
       }
     }
 
@@ -898,6 +902,10 @@ export class ActionExecutor {
       actionType,
       code: 'BLOCKED',
       reason: `the navigation to ${chain.blockedAt} was refused: ${chain.reason}`,
+      // The chain is kept: it is where the browser was going, and the last
+      // hop is the one the guard refused. A security check reads it to see
+      // whether the target tried to send the browser somewhere else.
+      chain: chain.hops,
     }
   }
 

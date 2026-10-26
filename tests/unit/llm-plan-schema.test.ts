@@ -234,3 +234,105 @@ describe("a model's answer", () => {
     expect(mapped.plan.steps[1]?.risk).toBe('write')
   })
 })
+
+/**
+ * The security catalogue, over the wire.
+ *
+ * A model may write a security check, and the mapping has to hold the same
+ * line it holds for every other kind: a check that carries a field its kind
+ * does not have is **refused**, not tidied up, and a check whose step could
+ * never answer it is refused by the plan validator (while the plan can still
+ * be fixed).
+ */
+describe("a model's security checks", () => {
+  /** The steps a security scan needs: a page, its response, its cookies. */
+  const scanSteps = [
+    { type: 'navigate', url: 'http://127.0.0.1:3101/', why: 'to start at the shop' },
+    { type: 'read_response', of: 'navigation', why: 'to read the response' },
+    { type: 'read_cookies', why: 'to read the cookies' },
+    { type: 'read_source', why: 'to read the document' },
+  ]
+
+  it('becomes a plan', () => {
+    const mapped = modelPlanToPlan(
+      answer({
+        steps: scanSteps,
+        checks: [
+          { kind: 'header_present', step: 1, header: 'x-content-type-options' },
+          { kind: 'header_absent', step: 1, header: 'server' },
+          { kind: 'status_is', step: 1, status: 200 },
+          { kind: 'cookie_flagged', step: 2, cookie: 'session', flag: 'HttpOnly' },
+          { kind: 'cookie_samesite', step: 2, cookie: 'session', sameSite: 'Lax' },
+          { kind: 'source_lacks', step: 3, text: 'at Object.<anonymous>' },
+          {
+            kind: 'location_within_origin',
+            step: 0,
+            origin: 'http://127.0.0.1:3101',
+          },
+        ],
+      }),
+      context,
+    )
+
+    expect(mapped.ok).toBe(true)
+    if (!mapped.ok) return
+    expect(mapped.plan.checks).toHaveLength(7)
+    expect(mapped.plan.checks[0]?.kind).toBe('header_present')
+    expect(mapped.plan.checks[4]?.kind).toBe('cookie_samesite')
+    // And the names the checks are about survive the mapping: a header
+    // check without its header names nothing, and a cookie check without
+    // its cookie name checks nothing.
+    expect(mapped.plan.checks[0]).toMatchObject({
+      header: 'x-content-type-options',
+    })
+    expect(mapped.plan.checks[3]).toMatchObject({
+      cookie: 'session',
+      flag: 'HttpOnly',
+    })
+  })
+
+  it('is refused when a check carries a field its kind does not have', () => {
+    const mapped = modelPlanToPlan(
+      answer({
+        steps: scanSteps,
+        checks: [{ kind: 'header_present', step: 1, header: 'x-frame-options', text: 'boom' }],
+      }),
+      context,
+    )
+
+    expect(mapped.ok).toBe(false)
+    if (mapped.ok) return
+    expect(mapped.reason).toContain('"text"')
+    expect(mapped.reason).toContain('header_present')
+  })
+
+  it('is refused when a check is about a step that could never answer it', () => {
+    // A header check needs a step that read a response. The plan validator
+    // refuses it while the plan can still be fixed.
+    const mapped = modelPlanToPlan(
+      answer({
+        steps: scanSteps,
+        checks: [{ kind: 'header_present', step: 0, header: 'x-frame-options' }],
+      }),
+      context,
+    )
+
+    expect(mapped.ok).toBe(false)
+    if (mapped.ok) return
+    expect(mapped.reason).toContain('read')
+  })
+
+  it('is refused when a check names a flag that is not one', () => {
+    const mapped = modelPlanToPlan(
+      answer({
+        steps: scanSteps,
+        checks: [{ kind: 'cookie_flagged', step: 2, cookie: 'session', flag: 'SameSite' }],
+      }),
+      context,
+    )
+
+    expect(mapped.ok).toBe(false)
+    if (mapped.ok) return
+    expect(mapped.reason).toContain('not a plan')
+  })
+})

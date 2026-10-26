@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import type { ActionType } from '@/domain/actions/action-schema'
+
 /**
  * What the plan expects to find.
  *
@@ -155,6 +157,167 @@ export const ElementPresentSchema = z
  * project's call and not this module's.
  */
 
+/**
+ * The response must have carried this header.
+ *
+ * A scan's first question about a response is what it says about itself. The
+ * hardening headers — `x-content-type-options`, `x-frame-options`,
+ * `content-security-policy`, `strict-transport-security`, `referrer-policy` —
+ * are the ones a page that cares about its own safety sends, and a header that
+ * is missing is a finding.
+ *
+ * It is a **value**: the header is the *plan's* expectation. The target never
+ * promised to send it, so a target that does not care about framing is not
+ * wrong — the plan and the target disagree, and only a person can say which
+ * of them is.
+ */
+export const HeaderPresentSchema = z
+  .object({
+    kind: z.literal('header_present'),
+    step: StepIndexSchema,
+    /** The header's name. The case does not matter. */
+    header: z.string().min(1).max(255),
+  })
+  .strict()
+
+/**
+ * The response must **not** have carried this header.
+ *
+ * The mirror of `header_present`, and the other half of what a scan reads:
+ * a server that names itself and its version tells an attacker what to look
+ * for. The header's name is not a secret, so it is written down whole.
+ */
+export const HeaderAbsentSchema = z
+  .object({
+    kind: z.literal('header_absent'),
+    step: StepIndexSchema,
+    /** The header's name. The case does not matter. */
+    header: z.string().min(1).max(255),
+  })
+  .strict()
+
+/**
+ * The response must have answered with this status.
+ *
+ * The status is the first fact about a response and the cheapest to read, and
+ * it is what separates "the request was refused" from "the request was
+ * accepted and the answer was wrong". A **value**, like every other
+ * expectation the plan writes down.
+ */
+export const StatusIsSchema = z
+  .object({
+    kind: z.literal('status_is'),
+    step: StepIndexSchema,
+    /** The status code expected. */
+    status: z.number().int().min(100).max(599),
+  })
+  .strict()
+
+/**
+ * The redirect must have stayed inside the origin the plan named.
+ *
+ * A redirect that points somewhere else is an **open redirect**: the target
+ * hands the browser to a place the target never declared, and whatever the
+ * browser carries goes with it. The target's own `Location` header is the
+ * evidence, and the origin is the plan's expectation — so this is a **value**,
+ * exactly like the rest of the security catalogue (D-049).
+ *
+ * A relative `Location` resolves against the response's own URL, so a
+ * redirect to `/cart` stays inside the target and a redirect to
+ * `https://elsewhere.example/` does not.
+ */
+export const LocationWithinOriginSchema = z
+  .object({
+    kind: z.literal('location_within_origin'),
+    step: StepIndexSchema,
+    /** The origin the redirect has to stay inside. */
+    origin: z.string().min(1).max(255),
+  })
+  .strict()
+
+/**
+ * Over https, every cookie the response sets must carry `Secure`.
+ *
+ * This is the **rule** the security catalogue has, and it is the only one
+ * (D-049): the two things it compares are both the target's own — the scheme
+ * the target served on, and the flags the target put on its own cookie. When
+ * they disagree, the target contradicts *itself*, and nothing the tester
+ * wrote down is involved. A plan cannot promote its own guess into a
+ * confirmed bug here, because there is no guess to promote.
+ *
+ * The cookie's **value** never enters this: the response's `Set-Cookie` keeps
+ * its name and its attributes and loses its value before the runner sees it
+ * (see `response-evidence.ts`). What is compared is the name and the flags.
+ *
+ * What it cannot see: a cookie the page's own script sets never appears in a
+ * response header. The rule judges the cookies the **server** set, and the
+ * jar's cookies are a different read (`read_cookies`).
+ */
+export const CookieSecureOnHttpsSchema = z
+  .object({
+    kind: z.literal('cookie_secure_on_https'),
+    step: StepIndexSchema,
+  })
+  .strict()
+
+/**
+ * A cookie the browser holds must carry this flag.
+ *
+ * `HttpOnly` keeps a cookie away from the page's own script; `Secure` keeps
+ * it from travelling in the clear. A cookie without them is the finding a
+ * scan looks for, and the flag is the whole of it — a **value**, because the
+ * plan is the one saying which flags the target ought to set.
+ */
+export const CookieFlaggedSchema = z
+  .object({
+    kind: z.literal('cookie_flagged'),
+    step: StepIndexSchema,
+    /** The cookie's name. */
+    cookie: z.string().min(1).max(255),
+    /** The flag the cookie has to carry. */
+    flag: z.enum(['HttpOnly', 'Secure']),
+  })
+  .strict()
+
+/**
+ * A cookie the browser holds must carry this `SameSite` value.
+ *
+ * `SameSite` is what keeps a cookie from riding along on someone else's
+ * request. It is a value and a half — a flag *and* what the flag says — so it
+ * is a kind of its own rather than another `flag` on `cookie_flagged`.
+ */
+export const CookieSameSiteSchema = z
+  .object({
+    kind: z.literal('cookie_samesite'),
+    step: StepIndexSchema,
+    /** The cookie's name. */
+    cookie: z.string().min(1).max(255),
+    /** The value the cookie's `SameSite` has to carry. */
+    sameSite: z.enum(['Lax', 'Strict', 'None']),
+  })
+  .strict()
+
+/**
+ * The document the server sent must not contain this text.
+ *
+ * A stack trace, a SQL fragment, an internal path — the error disclosure a
+ * page shows instead of an error page. The **source** is what has to be read
+ * for it: the rendered text may hide it, and the source is what the server
+ * actually sent.
+ *
+ * The text this check names is written down as a length and a digest, never
+ * as words: a check may name a secret on purpose, and the same rule as a
+ * typed action applies (D-039).
+ */
+export const SourceLacksSchema = z
+  .object({
+    kind: z.literal('source_lacks'),
+    step: StepIndexSchema,
+    /** The text that must not be in the document. */
+    text: z.string().min(1),
+  })
+  .strict()
+
 /** Every kind of check. */
 export const PlanCheckSchema = z.discriminatedUnion('kind', [
   AmountsMatchSchema,
@@ -164,6 +327,14 @@ export const PlanCheckSchema = z.discriminatedUnion('kind', [
   AmountIsSchema,
   UrlIsSchema,
   ElementPresentSchema,
+  HeaderPresentSchema,
+  HeaderAbsentSchema,
+  StatusIsSchema,
+  LocationWithinOriginSchema,
+  CookieSecureOnHttpsSchema,
+  CookieFlaggedSchema,
+  CookieSameSiteSchema,
+  SourceLacksSchema,
 ])
 
 export type PlanCheck = z.infer<typeof PlanCheckSchema>
@@ -177,9 +348,83 @@ export const PLAN_CHECK_KINDS = [
   'amount_is',
   'url_is',
   'element_present',
+  'header_present',
+  'header_absent',
+  'status_is',
+  'location_within_origin',
+  'cookie_secure_on_https',
+  'cookie_flagged',
+  'cookie_samesite',
+  'source_lacks',
 ] as const
 
 export type PlanCheckKind = (typeof PLAN_CHECK_KINDS)[number]
+
+/**
+ * The kind of step a check has to be about.
+ *
+ * A check is judged out of a step's outcome, so a check about a step that
+ * could never answer it can never be judged — the verifier would say
+ * `inconclusive`, which is true and useless, and a run would end
+ * `inconclusive` over a plan nobody can fix by running it again. So the plan
+ * is refused while it can still be fixed (see `plan-schema.ts`).
+ *
+ * The table is **exhaustive by construction**: it is keyed by the kind, so a
+ * new kind without an entry here is a compile error rather than a check that
+ * quietly never works.
+ *
+ * `wholeDocument` is the one extra rule: a read *around a needle* returns
+ * the excerpts around that needle rather than the document, so only a plain
+ * read can answer a check about what the document does **not** contain.
+ */
+export const CHECK_NEEDS: Record<
+  PlanCheckKind,
+  { action: ActionType; because: string; wholeDocument?: boolean }
+> = {
+  amounts_match: {
+    action: 'read_text',
+    because: 'only a step that reads can answer it',
+  },
+  text_is: { action: 'read_text', because: 'only a step that reads can answer it' },
+  text_contains: { action: 'read_text', because: 'only a step that reads can answer it' },
+  text_lacks: { action: 'read_text', because: 'only a step that reads can answer it' },
+  amount_is: { action: 'read_text', because: 'only a step that reads can answer it' },
+  element_present: { action: 'read_text', because: 'only a step that reads can answer it' },
+  url_is: { action: 'navigate', because: 'only a step that navigates ends at a URL' },
+  location_within_origin: {
+    action: 'navigate',
+    because: 'only a step that navigates follows a redirect',
+  },
+  header_present: {
+    action: 'read_response',
+    because: 'only a step that reads a response can see its headers',
+  },
+  header_absent: {
+    action: 'read_response',
+    because: 'only a step that reads a response can see its headers',
+  },
+  status_is: {
+    action: 'read_response',
+    because: 'only a step that reads a response can see its status',
+  },
+  cookie_secure_on_https: {
+    action: 'read_response',
+    because: 'only a step that reads a response can see the cookies it set',
+  },
+  cookie_flagged: {
+    action: 'read_cookies',
+    because: 'only a step that reads the cookie jar can see a cookie’s flags',
+  },
+  cookie_samesite: {
+    action: 'read_cookies',
+    because: 'only a step that reads the cookie jar can see a cookie’s flags',
+  },
+  source_lacks: {
+    action: 'read_source',
+    because: 'only a step that reads the document can say what the document does not contain',
+    wholeDocument: true,
+  },
+}
 
 /**
  * Is this check a **rule** or a **value**?
@@ -198,6 +443,11 @@ export function checkStrength(check: PlanCheck): 'rule' | 'value' {
     // The page's own numbers have to add up to the page's own total.
     case 'amounts_match':
       return 'rule'
+    // Over https, a cookie the server set has to say so itself. Both sides of
+    // the comparison are the target's own, so a failure is the target
+    // contradicting itself (D-049).
+    case 'cookie_secure_on_https':
+      return 'rule'
     // Everything else compares what was read with something written down.
     case 'text_is':
     case 'text_contains':
@@ -205,6 +455,13 @@ export function checkStrength(check: PlanCheck): 'rule' | 'value' {
     case 'amount_is':
     case 'url_is':
     case 'element_present':
+    case 'header_present':
+    case 'header_absent':
+    case 'status_is':
+    case 'location_within_origin':
+    case 'cookie_flagged':
+    case 'cookie_samesite':
+    case 'source_lacks':
       return 'value'
   }
 }
@@ -232,5 +489,21 @@ export function describeCheck(check: PlanCheck): string {
       return 'the page ended up at the expected URL'
     case 'element_present':
       return 'the element was on the page'
+    case 'header_present':
+      return 'the response carried the header that was expected'
+    case 'header_absent':
+      return 'the response did not carry the header it must not carry'
+    case 'status_is':
+      return 'the response answered with the status that was expected'
+    case 'location_within_origin':
+      return 'the redirect stayed inside the origin that was expected'
+    case 'cookie_secure_on_https':
+      return 'every cookie the response set over https is marked Secure'
+    case 'cookie_flagged':
+      return 'the cookie carries the flag that was expected'
+    case 'cookie_samesite':
+      return "the cookie's SameSite is what was expected"
+    case 'source_lacks':
+      return 'the document does not contain what must not be there'
   }
 }

@@ -81,6 +81,18 @@ export type LoggedPlanCheck = {
   tolerance?: number
   /** The URL expected, when the check expects a URL. */
   url?: string
+  /** The header named, when the check is about a header. A name, not a value. */
+  header?: string
+  /** The status expected, when the check is about a status. */
+  status?: number
+  /** The origin the redirect has to stay inside, when the check says so. */
+  origin?: string
+  /** The cookie named, when the check is about a cookie. A name, not a value. */
+  cookie?: string
+  /** The flag the cookie has to carry, when the check says so. */
+  flag?: 'HttpOnly' | 'Secure'
+  /** The `SameSite` the cookie has to carry, when the check says so. */
+  sameSite?: 'Lax' | 'Strict' | 'None'
   /**
    * The text expected — **never the text itself**.
    *
@@ -185,6 +197,7 @@ function summariseCheck(check: PlanCheck, fingerprint: Fingerprint): LoggedPlanC
     case 'text_is':
     case 'text_contains':
     case 'text_lacks':
+    case 'source_lacks':
       return {
         kind: check.kind,
         steps: [check.step],
@@ -201,6 +214,19 @@ function summariseCheck(check: PlanCheck, fingerprint: Fingerprint): LoggedPlanC
       return { kind: check.kind, steps: [check.step], url: check.url }
     case 'element_present':
       return { kind: check.kind, steps: [check.step] }
+    case 'header_present':
+    case 'header_absent':
+      return { kind: check.kind, steps: [check.step], header: check.header }
+    case 'status_is':
+      return { kind: check.kind, steps: [check.step], status: check.status }
+    case 'location_within_origin':
+      return { kind: check.kind, steps: [check.step], origin: check.origin }
+    case 'cookie_secure_on_https':
+      return { kind: check.kind, steps: [check.step] }
+    case 'cookie_flagged':
+      return { kind: check.kind, steps: [check.step], cookie: check.cookie, flag: check.flag }
+    case 'cookie_samesite':
+      return { kind: check.kind, steps: [check.step], cookie: check.cookie, sameSite: check.sameSite }
   }
 }
 

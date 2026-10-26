@@ -137,6 +137,20 @@ export type ActionOutcome =
       code: ActionFailureCode
       /** What happened, in words a report can quote. */
       reason: string
+      /**
+       * The redirect chain the run saw, when it saw one.
+       *
+       * The last entry is where the browser was going. A chain that was
+       * **refused** is the evidence of an open redirect: the target tried to
+       * send the browser somewhere the guard would not let it go, and the run
+       * never followed it (D-029, D-033). Without this, a security check
+       * could only judge the redirects that were allowed — and the interesting
+       * one is the one that was refused.
+       *
+       * A chain of one URL is a request the guard refused outright, not a
+       * redirect: the page asked for a place, and the run did not go.
+       */
+      chain?: readonly string[]
     }
 
 /** True when the action did what it was asked to do. */

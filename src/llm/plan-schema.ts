@@ -75,6 +75,14 @@ const CHECK_FIELDS: Record<PlanCheckKind, readonly string[]> = {
   amount_is: ['step', 'amount', 'tolerance'],
   url_is: ['step', 'url'],
   element_present: ['step'],
+  header_present: ['step', 'header'],
+  header_absent: ['step', 'header'],
+  status_is: ['step', 'status'],
+  location_within_origin: ['step', 'origin'],
+  cookie_secure_on_https: ['step'],
+  cookie_flagged: ['step', 'cookie', 'flag'],
+  cookie_samesite: ['step', 'cookie', 'sameSite'],
+  source_lacks: ['step', 'text'],
 }
 
 /** The risk classes, least to most. */
@@ -148,6 +156,18 @@ export const ModelCheckWireSchema = z
     total: z.number().optional(),
     /** How much two amounts may differ and still be "the same". */
     tolerance: z.number().optional(),
+    /** `header_present`, `header_absent` */
+    header: z.string().optional(),
+    /** `status_is` */
+    status: z.number().optional(),
+    /** `location_within_origin` */
+    origin: z.string().optional(),
+    /** `cookie_flagged`, `cookie_samesite` */
+    cookie: z.string().optional(),
+    /** `cookie_flagged` */
+    flag: z.enum(['HttpOnly', 'Secure']).optional(),
+    /** `cookie_samesite` */
+    sameSite: z.enum(['Lax', 'Strict', 'None']).optional(),
   })
   .strict()
 

@@ -1,4 +1,5 @@
-import type { ActionOutcome } from '@/domain/actions/action-outcome'
+import type { ActionOutcome, ActionResult } from '@/domain/actions/action-outcome'
+import { describeSetCookie } from '@/domain/actions/response-evidence'
 import type { PlanStep, TestPlan } from '@/domain/plans/plan'
 import type { PlanCheck } from '@/domain/verification/checks'
 import { checkStrength, describeCheck } from '@/domain/verification/checks'
@@ -216,6 +217,22 @@ function judgeCheck(
         return judgeUrlIs(plan, outcomes, c)
       case 'element_present':
         return judgeElementPresent(plan, outcomes, c)
+      case 'header_present':
+        return judgeHeader(plan, outcomes, c, 'present')
+      case 'header_absent':
+        return judgeHeader(plan, outcomes, c, 'absent')
+      case 'status_is':
+        return judgeStatusIs(plan, outcomes, c)
+      case 'location_within_origin':
+        return judgeLocationWithinOrigin(plan, outcomes, c)
+      case 'cookie_secure_on_https':
+        return judgeCookieSecureOnHttps(plan, outcomes, c)
+      case 'cookie_flagged':
+        return judgeCookieFlagged(plan, outcomes, c)
+      case 'cookie_samesite':
+        return judgeCookieSameSite(plan, outcomes, c)
+      case 'source_lacks':
+        return judgeSourceLacks(plan, outcomes, c)
     }
   }
 }
@@ -456,6 +473,380 @@ function judgeElementPresent(
   return inconclusive(`step ${check.step} failed before it could look: ${view.outcome.reason}`)
 }
 
+// --- the security catalogue ---------------------------------------------
+
+/**
+ * A response's headers, and whether the one the plan named was there.
+ *
+ * The two kinds are mirrors of each other: `header_present` wants a header
+ * (`x-content-type-options`), `header_absent` does not want one (`server`,
+ * which names the software and the version).
+ *
+ * The header's **value** is not quoted. The runner only redacts `set-cookie`,
+ * so a value could be anything the target chose to send — including a
+ * credential, which spec §9 rule 6 keeps out of reports. The name is enough
+ * to say what is missing, and the value is in the run's own evidence.
+ */
+function judgeHeader(
+  plan: TestPlan,
+  outcomes: readonly ActionOutcome[],
+  check: Extract<PlanCheck, { kind: 'header_present' | 'header_absent' }>,
+  mode: 'present' | 'absent',
+): { verdict: CheckVerdict; evidenceCount: number } {
+  const read = readResponse(plan, outcomes, check.step)
+  if (!read.ok) return inconclusive(read.reason)
+
+  const value = headerValue(read.response.headers, check.header)
+
+  if (mode === 'present') {
+    if (value !== undefined) {
+      return {
+        verdict: { verdict: 'pass', reason: `the response carried the header \`${check.header}\`` },
+        evidenceCount: 1,
+      }
+    }
+
+    return {
+      verdict: {
+        verdict: 'fail',
+        reason: `the response carried no \`${check.header}\` header`,
+      },
+      evidenceCount: 1,
+    }
+  }
+
+  if (value === undefined) {
+    return {
+      verdict: { verdict: 'pass', reason: `the response carried no \`${check.header}\` header` },
+      evidenceCount: 1,
+    }
+  }
+
+  return {
+    verdict: {
+      verdict: 'fail',
+      reason: `the response carried the header \`${check.header}\`, which it must not carry`,
+    },
+    evidenceCount: 1,
+  }
+}
+
+/** The status a response answered with. */
+function judgeStatusIs(
+  plan: TestPlan,
+  outcomes: readonly ActionOutcome[],
+  check: Extract<PlanCheck, { kind: 'status_is' }>,
+): { verdict: CheckVerdict; evidenceCount: number } {
+  const read = readResponse(plan, outcomes, check.step)
+  if (!read.ok) return inconclusive(read.reason)
+
+  if (read.response.status === check.status) {
+    return {
+      verdict: { verdict: 'pass', reason: `the response answered ${check.status}` },
+      evidenceCount: 1,
+    }
+  }
+
+  return {
+    verdict: {
+      verdict: 'fail',
+      reason: `the response answered ${read.response.status}, which is not ${check.status}`,
+    },
+    evidenceCount: 1,
+  }
+}
+
+/**
+ * The redirect stayed inside the origin the plan named.
+ *
+ * The evidence is the chain the run saw: the hops the guard approved and the
+ * browser walked, and the URL it ended at. A hop whose origin is a different
+ * one is the open redirect — the target handed the browser to a place the
+ * plan did not expect, and whatever the browser carries went with it.
+ *
+ * **The refused chain matters more than the followed one.** The guard stops a
+ * hop that leaves the declared target *before* the browser requests it
+ * (D-033), so a target that tries to redirect off-origin is caught by the
+ * harness itself — and the run records the chain it refused. A check that
+ * only looked at the redirects that were allowed would never see the
+ * interesting one.
+ *
+ * A hop whose URL cannot be read is **not** counted as outside: it is a hop
+ * nobody could place, and a check that could not be judged is inconclusive
+ * (rule 1), not a failure.
+ */
+function judgeLocationWithinOrigin(
+  plan: TestPlan,
+  outcomes: readonly ActionOutcome[],
+  check: Extract<PlanCheck, { kind: 'location_within_origin' }>,
+): { verdict: CheckVerdict; evidenceCount: number } {
+  const view = stepView(plan, outcomes, check.step)
+  if (!view.ok) return inconclusive(view.reason)
+
+  const expected = originOf(check.origin)
+  if (expected === undefined) {
+    return inconclusive(`the origin the plan named, ${quote(check.origin)}, is not an origin`)
+  }
+
+  let chain: readonly string[]
+  if (view.outcome.status === 'ok') {
+    if (view.outcome.result.type !== 'navigate') {
+      return inconclusive(`step ${check.step} was not a navigation`)
+    }
+    chain = [...view.outcome.result.hops, view.outcome.result.finalUrl]
+  } else if (view.outcome.chain !== undefined) {
+    // The run did not follow this chain — the guard refused it. The chain is
+    // still the evidence of where the target wanted the browser to go.
+    chain = view.outcome.chain
+  } else {
+    return inconclusive(`step ${check.step} did not navigate: ${view.outcome.reason}`)
+  }
+
+  const outside: string[] = []
+  let unplaceable = 0
+
+  for (const hop of chain) {
+    const origin = originOf(hop)
+    if (origin === undefined) {
+      unplaceable += 1
+      continue
+    }
+    if (origin !== expected) outside.push(hop)
+  }
+
+  if (unplaceable > 0) {
+    return inconclusive(
+      `the redirect chain held ${unplaceable} hop${unplaceable === 1 ? '' : 's'} nobody could place, so the chain cannot be judged`,
+    )
+  }
+
+  if (outside.length === 0) {
+    return {
+      verdict: {
+        verdict: 'pass',
+        reason: `the redirect stayed inside ${expected} (${chain.length} URL${chain.length === 1 ? '' : 's'})`,
+      },
+      evidenceCount: chain.length,
+    }
+  }
+
+  return {
+    verdict: {
+      verdict: 'fail',
+      reason: `the redirect left ${expected} for ${outside.map((hop) => quote(hop)).join(' and ')}`,
+    },
+    evidenceCount: chain.length,
+  }
+}
+
+/**
+ * Over https, every cookie the response set has to say `Secure`.
+ *
+ * This is the **rule** the security catalogue has (D-049). Both sides of the
+ * comparison are the target's own: the scheme it served on, and the
+ * attributes it put on its own cookie. A cookie sent over https without
+ * `Secure` is the target contradicting itself — it says the connection is
+ * safe and then marks the cookie as one that may travel in the clear.
+ *
+ * Two cases have no answer and say so: a response that was not over https
+ * (the rule has nothing to say about plain http, where a `Secure` cookie
+ * would simply not be sent), and a response that set no cookie at all.
+ */
+function judgeCookieSecureOnHttps(
+  plan: TestPlan,
+  outcomes: readonly ActionOutcome[],
+  check: Extract<PlanCheck, { kind: 'cookie_secure_on_https' }>,
+): { verdict: CheckVerdict; evidenceCount: number } {
+  const read = readResponse(plan, outcomes, check.step)
+  if (!read.ok) return inconclusive(read.reason)
+
+  const protocol = protocolOf(read.response.url)
+  if (protocol !== 'https:') {
+    return inconclusive(
+      `the response was over ${protocol === undefined ? 'an unknown scheme' : protocol.replace(':', '')}, so the rule has nothing to say about it`,
+    )
+  }
+
+  const header = headerValue(read.response.headers, 'set-cookie')
+  const cookies = (header ?? '')
+    .split('\n')
+    .map((line) => describeSetCookie(line))
+    .filter((cookie) => cookie.name.length > 0)
+
+  if (cookies.length === 0) {
+    return inconclusive('the response set no cookie')
+  }
+
+  const insecure = cookies.filter(
+    (cookie) => !cookie.attributes.some((attribute) => attribute.toLowerCase() === 'secure'),
+  )
+
+  if (insecure.length === 0) {
+    return {
+      verdict: {
+        verdict: 'pass',
+        reason: `the response set ${cookies.length} cookie${cookies.length === 1 ? '' : 's'} over https, and every one of them is marked Secure`,
+      },
+      evidenceCount: cookies.length,
+    }
+  }
+
+  return {
+    verdict: {
+      verdict: 'fail',
+      reason: `the response set the cookie${insecure.length === 1 ? '' : 's'} ${insecure.map((cookie) => `\`${cookie.name}\``).join(' and ')} over https without the Secure attribute`,
+    },
+    evidenceCount: cookies.length,
+  }
+}
+
+/**
+ * A cookie the browser holds has to carry a flag.
+ *
+ * `HttpOnly` keeps a cookie away from the page's own script; `Secure` keeps
+ * it from travelling in the clear. The jar is the evidence — the browser's
+ * own record of the cookie and its flags.
+ *
+ * A cookie that is not in the jar is **not** a finding: the check says the
+ * cookie has to carry the flag, and a cookie that does not exist cannot
+ * answer that (rule 1). A cookie that exists without the flag is a finding.
+ */
+function judgeCookieFlagged(
+  plan: TestPlan,
+  outcomes: readonly ActionOutcome[],
+  check: Extract<PlanCheck, { kind: 'cookie_flagged' }>,
+): { verdict: CheckVerdict; evidenceCount: number } {
+  const read = readCookieJar(plan, outcomes, check.step)
+  if (!read.ok) return inconclusive(read.reason)
+
+  const cookie = read.cookies.find((candidate) => candidate.name === check.cookie)
+  if (cookie === undefined) {
+    return inconclusive(`the browser holds no cookie named \`${check.cookie}\``)
+  }
+
+  const carries = check.flag === 'HttpOnly' ? cookie.httpOnly : cookie.secure
+
+  if (carries) {
+    return {
+      verdict: { verdict: 'pass', reason: `the cookie \`${cookie.name}\` carries the ${check.flag} flag` },
+      evidenceCount: 1,
+    }
+  }
+
+  return {
+    verdict: {
+      verdict: 'fail',
+      reason: `the cookie \`${cookie.name}\` does not carry the ${check.flag} flag`,
+    },
+    evidenceCount: 1,
+  }
+}
+
+/**
+ * A cookie the browser holds has to say what `SameSite` it is.
+ *
+ * `SameSite` is what keeps a cookie from riding along on someone else's
+ * request. A cookie that says nothing is as much a finding as a cookie that
+ * says the wrong thing.
+ */
+function judgeCookieSameSite(
+  plan: TestPlan,
+  outcomes: readonly ActionOutcome[],
+  check: Extract<PlanCheck, { kind: 'cookie_samesite' }>,
+): { verdict: CheckVerdict; evidenceCount: number } {
+  const read = readCookieJar(plan, outcomes, check.step)
+  if (!read.ok) return inconclusive(read.reason)
+
+  const cookie = read.cookies.find((candidate) => candidate.name === check.cookie)
+  if (cookie === undefined) {
+    return inconclusive(`the browser holds no cookie named \`${check.cookie}\``)
+  }
+
+  if (cookie.sameSite === undefined) {
+    return {
+      verdict: {
+        verdict: 'fail',
+        reason: `the cookie \`${cookie.name}\` says nothing about SameSite`,
+      },
+      evidenceCount: 1,
+    }
+  }
+
+  if (cookie.sameSite.toLowerCase() === check.sameSite.toLowerCase()) {
+    return {
+      verdict: {
+        verdict: 'pass',
+        reason: `the cookie \`${cookie.name}\` says SameSite=${cookie.sameSite}`,
+      },
+      evidenceCount: 1,
+    }
+  }
+
+  return {
+    verdict: {
+      verdict: 'fail',
+      reason: `the cookie \`${cookie.name}\` says SameSite=${cookie.sameSite}, which is not ${check.sameSite}`,
+    },
+    evidenceCount: 1,
+  }
+}
+
+/**
+ * The document must not contain a piece of text.
+ *
+ * Error disclosure lives in the **source**: a stack trace, a SQL fragment, an
+ * internal path — the raw answer the server sent, which the rendered page
+ * may hide.
+ *
+ * Two things make this check honest:
+ *
+ * - A **truncated** document has no answer. The run read the first part of
+ *   it, so it cannot say what the rest holds — inconclusive, never a pass.
+ * - A document read **around a needle** is not the document. The runner
+ *   returns the excerpts around the needle when a check asks for one, and
+ *   judging "the document does not contain this" from the excerpts of the
+ *   needle itself would be judging nothing.
+ */
+function judgeSourceLacks(
+  plan: TestPlan,
+  outcomes: readonly ActionOutcome[],
+  check: Extract<PlanCheck, { kind: 'source_lacks' }>,
+): { verdict: CheckVerdict; evidenceCount: number } {
+  const read = readSource(plan, outcomes, check.step)
+  if (!read.ok) return inconclusive(read.reason)
+
+  if (read.source.found !== undefined) {
+    return inconclusive(
+      `step ${check.step} read the document around a needle, not the document itself`,
+    )
+  }
+
+  if (read.source.truncated) {
+    return inconclusive(
+      `the document was cut short at ${read.source.length} characters, so it cannot be said what it does not contain`,
+    )
+  }
+
+  const at = read.source.text.indexOf(check.text)
+  if (at === -1) {
+    return {
+      verdict: {
+        verdict: 'pass',
+        reason: 'the document does not contain the text the plan must not have',
+      },
+      evidenceCount: 1,
+    }
+  }
+
+  return {
+    verdict: {
+      verdict: 'fail',
+      reason: `the document contains the text the plan must not have: ${quote(excerptAt(read.source.text, at, check.text.length))}`,
+    },
+    evidenceCount: 1,
+  }
+}
+
 // --- reading what the run observed --------------------------------------
 
 /** A step of the plan and what happened when it ran. */
@@ -544,6 +935,117 @@ function readNavigate(
   }
 
   return { ok: true, finalUrl: view.outcome.result.finalUrl }
+}
+
+/** The response a step read. */
+function readResponse(
+  plan: TestPlan,
+  outcomes: readonly ActionOutcome[],
+  index: number,
+): { ok: true; response: Extract<ActionResult, { type: 'read_response' }> } | { ok: false; reason: string } {
+  const view = stepView(plan, outcomes, index)
+  if (!view.ok) return view
+
+  if (view.outcome.status !== 'ok') {
+    return { ok: false, reason: `step ${index} did not read a response: ${view.outcome.reason}` }
+  }
+
+  if (view.outcome.result.type !== 'read_response') {
+    return { ok: false, reason: `step ${index} was not a read of a response` }
+  }
+
+  return { ok: true, response: view.outcome.result }
+}
+
+/** The cookies the browser held when a step looked. */
+function readCookieJar(
+  plan: TestPlan,
+  outcomes: readonly ActionOutcome[],
+  index: number,
+): {
+  ok: true
+  cookies: Extract<ActionResult, { type: 'read_cookies' }>['cookies']
+} | { ok: false; reason: string } {
+  const view = stepView(plan, outcomes, index)
+  if (!view.ok) return view
+
+  if (view.outcome.status !== 'ok') {
+    return { ok: false, reason: `step ${index} did not read the cookies: ${view.outcome.reason}` }
+  }
+
+  if (view.outcome.result.type !== 'read_cookies') {
+    return { ok: false, reason: `step ${index} was not a read of the cookies` }
+  }
+
+  return { ok: true, cookies: view.outcome.result.cookies }
+}
+
+/** The document a step read. */
+function readSource(
+  plan: TestPlan,
+  outcomes: readonly ActionOutcome[],
+  index: number,
+): { ok: true; source: Extract<ActionResult, { type: 'read_source' }> } | { ok: false; reason: string } {
+  const view = stepView(plan, outcomes, index)
+  if (!view.ok) return view
+
+  if (view.outcome.status !== 'ok') {
+    return { ok: false, reason: `step ${index} did not read the document: ${view.outcome.reason}` }
+  }
+
+  if (view.outcome.result.type !== 'read_source') {
+    return { ok: false, reason: `step ${index} was not a read of the document` }
+  }
+
+  return { ok: true, source: view.outcome.result }
+}
+
+/**
+ * A header's value, whatever case the name was written in.
+ *
+ * HTTP header names are case-insensitive, and the browser writes them in
+ * lower case — so a check that names `X-Frame-Options` has to find
+ * `x-frame-options`.
+ */
+function headerValue(
+  headers: Readonly<Record<string, string>>,
+  name: string,
+): string | undefined {
+  const wanted = name.trim().toLowerCase()
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.trim().toLowerCase() === wanted) return value
+  }
+  return undefined
+}
+
+/** The origin of a URL, when it has one. */
+function originOf(url: string): string | undefined {
+  try {
+    return new URL(url).origin
+  } catch {
+    return undefined
+  }
+}
+
+/** The scheme of a URL, when it has one. */
+function protocolOf(url: string): string | undefined {
+  try {
+    return new URL(url).protocol
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * The text around a place in a document, cut to what a reason can hold.
+ *
+ * The cut is marked, so a reader knows they are not seeing all of it.
+ */
+function excerptAt(text: string, at: number, length: number, context = 80): string {
+  const start = Math.max(0, at - context)
+  const end = Math.min(text.length, at + length + context)
+  const body = text.slice(start, end)
+  return `${start > 0 ? '…' : ''}${body}${end < text.length ? '…' : ''}`
 }
 
 /**
