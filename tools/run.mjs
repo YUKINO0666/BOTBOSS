@@ -45,6 +45,22 @@ export const FONTS_CONF =
 export const HOST = process.env.BOT_BOSS_HOST ?? '127.0.0.1'
 
 /**
+ * The port the arena listens on.
+ *
+ * 3000 is the default and the one the documentation names, but this machine is
+ * shared: on 2026-10-26 another user's Next.js dev server was holding
+ * 0.0.0.0:3000, and the arena could not start at all. The port is therefore
+ * decided here, beside the bind address, and `BOT_BOSS_PORT` moves it:
+ *
+ *     BOT_BOSS_PORT=3001 npm run build && BOT_BOSS_PORT=3001 npm run start
+ *
+ * There is no silent fallback. A port that is not a number is handed to Next
+ * as it is, and Next refuses it out loud — the arena binds the port it was
+ * told to bind, or it does not start.
+ */
+export const PORT = process.env.BOT_BOSS_PORT ?? '3000'
+
+/**
  * Is this a Next.js *server* invocation (`next start` / `next dev`)?
  *
  * `next build` runs the same binary but has no `--hostname` option, so the
@@ -85,6 +101,27 @@ export function withHostname(argv, host = HOST) {
 }
 
 /**
+ * Add the port to a Next.js server command.
+ *
+ * The same rule as the hostname: a caller who chose a port keeps it, so the
+ * e2e suite (`next start -p 3010`) is left exactly as it was.
+ *
+ * @param {string[]} argv
+ * @param {string} [port]
+ * @returns {string[]}
+ */
+export function withPort(argv, port = PORT) {
+  if (!isNextServerCommand(argv)) return argv
+
+  const alreadyChosen = argv.some(
+    (arg) => arg === '-p' || arg === '--port' || arg.startsWith('--port='),
+  )
+  if (alreadyChosen) return argv
+
+  return [...argv, '-p', port]
+}
+
+/**
  * Builds the environment overrides this machine needs to run a browser.
  * @returns a partial env to merge over process.env.
  */
@@ -119,9 +156,9 @@ if (invokedDirectly) {
   }
 
   const argv = [command, ...args]
-  const bound = withHostname(argv)
+  const bound = withPort(withHostname(argv))
   if (bound !== argv) {
-    console.log(`[run] binding the arena to ${HOST}`)
+    console.log(`[run] binding the arena to ${HOST}:${PORT}`)
   }
 
   // The binary stays `command`; only the arguments change.
