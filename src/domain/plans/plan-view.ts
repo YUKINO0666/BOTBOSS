@@ -177,6 +177,20 @@ export type RunSummary = {
     refused: number
   }
   /**
+   * Whether the run's records were written down (M5).
+   *
+   * Absent when the arena was not asked to write them. Present when it was:
+   * `saved` says whether they were, and `reason` says why not — a run whose
+   * records could not be written has to say so rather than let the reader
+   * look for a report that is not there.
+   */
+  persisted?: {
+    /** Whether the records were written. */
+    saved: boolean
+    /** Why they were not, when they were not. */
+    reason?: string
+  }
+  /**
    * What the secret-leak scan found (M3-T7).
    *
    * Absent when the run kept no evidence, so there was nothing to scan. A

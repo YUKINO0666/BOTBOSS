@@ -19,7 +19,7 @@ import { confirmPlan, type Fingerprint, type PlannerMode, type TestPlan } from '
 import type { RunSummary } from '@/domain/plans/plan-view'
 import { DEFAULT_RUN_BUDGET, type RunBudget } from '@/domain/runs/budget'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
-import { summariseRun, type ExecutePlan } from '@/runner/orchestrator/arena-runs'
+import { summariseRun, type ExecutePlan, type PersistRun } from '@/runner/orchestrator/arena-runs'
 import { fingerprint } from '@/runner/evidence/digest'
 import { findRunRecord, recordRun } from '@/runner/orchestrator/run-records'
 
@@ -195,6 +195,13 @@ export type ArenaSuggestionsOptions = {
   pendingTtlMs?: number
   /** How a run's id is made. Injected so a test can predict it. */
   runId?: () => string
+  /**
+   * Where a finished follow-up run's records are written (M5).
+   *
+   * The same seam the arena's own runs use: a follow-up run is a run, and it
+   * is written down like one.
+   */
+  persist?: PersistRun
 }
 
 /**
@@ -212,6 +219,7 @@ export class ArenaSuggestions {
   readonly #fingerprint: Fingerprint
   readonly #pendingTtlMs: number
   readonly #runId: () => string
+  readonly #persist: PersistRun | undefined
 
   constructor(options: ArenaSuggestionsOptions) {
     this.#source = options.source
@@ -221,6 +229,7 @@ export class ArenaSuggestions {
     this.#fingerprint = options.fingerprint ?? fingerprint
     this.#pendingTtlMs = options.pendingTtlMs ?? PENDING_SUGGESTION_TTL_MS
     this.#runId = options.runId ?? (() => newRunId(this.#now()))
+    this.#persist = options.persist
   }
 
   /**
@@ -424,11 +433,15 @@ export class ArenaSuggestions {
       budget,
     })
 
+    // The follow-up run's records are written down (M5), like any other
+    // run's.
+    const persisted = this.#persist?.(run, pending.plan, name)
+
     // The follow-up run is recorded like any other, so a suggestion may follow
     // a suggestion.
     recordRun(run, this.#now())
 
-    return { ok: true, run: summariseRun(run) }
+    return { ok: true, run: summariseRun(run, persisted) }
   }
 
   /** The prepared suggestion with that id, when it is still there. */

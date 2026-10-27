@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 
 import type { PreparedSuggestion } from '@/domain/exploration/suggestion-view'
@@ -498,9 +499,13 @@ export function RunEvidence() {
 
   return (
     <div className="mt-3 space-y-3" data-testid="run-evidence">
-      <RunSummaryView run={phase.run} heading="The run" />
+      <RunSummaryView run={phase.run} heading="The run" linkTestId="run-report-link" />
       {phase.followUp ? (
-        <RunSummaryView run={phase.followUp} heading="The follow-up run" />
+        <RunSummaryView
+          run={phase.followUp}
+          heading="The follow-up run"
+          linkTestId="follow-up-report-link"
+        />
       ) : null}
     </div>
   )
@@ -512,10 +517,33 @@ export function RunEvidence() {
  * The same lines for the run and for the follow-up run, so the two cannot be
  * shown differently: a follow-up run is a run, and its evidence is its own.
  */
-function RunSummaryView({ run, heading }: { run: RunSummary; heading: string }) {
+function RunSummaryView({
+  run,
+  heading,
+  linkTestId,
+}: {
+  run: RunSummary
+  heading: string
+  linkTestId: string
+}) {
   return (
     <div className="space-y-3" data-testid="run-summary-view">
       <p className="text-xs font-semibold text-slate-400">{heading}</p>
+      <p className="text-xs">
+        <Link
+          href={`/runs/${run.runId}`}
+          className="text-arena-accent hover:underline"
+          data-testid={linkTestId}
+        >
+          Read the report for this run
+        </Link>
+      </p>
+      {run.persisted !== undefined && !run.persisted.saved ? (
+        <p className="text-xs text-arena-warn" data-testid="run-not-persisted">
+          The run&rsquo;s records could not be written:{' '}
+          {run.persisted.reason ?? 'the reason was not recorded'}
+        </p>
+      ) : null}
       <p className="text-sm font-semibold" data-testid="run-summary">
         {run.summary}
       </p>

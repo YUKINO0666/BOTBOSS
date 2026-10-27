@@ -1,0 +1,265 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+
+import { arenaDatabase } from '@/db/database'
+import { readRunReport } from '@/db/read-report'
+import type { RunReport } from '@/domain/reports/report'
+import {
+  RULE_CONFIDENCE_NOTE,
+  SEVERITY_NOTE,
+  VALUE_CONFIDENCE_NOTE,
+} from '@/domain/reports/vocabulary'
+
+/**
+ * The run's report (M5-T4).
+ *
+ * Spec §5.F names what a final report has to carry — the objective, the test
+ * steps, a status, the suspected bug's title, a severity estimate,
+ * reproduction steps, expected versus actual behaviour, and evidence
+ * references — and this page carries all of them, plus the two the arena's
+ * own rules require: the **confidence** the run had in its finding, and the
+ * **next step** a reader should take.
+ *
+ * ## Every word on this page came out of the database
+ *
+ * The page does not write a sentence about the run. It reads the rows the run
+ * wrote and hands them to the report builder — the same builder the writer
+ * used — and draws what comes back. So a reader who opens the database finds
+ * the same reason, the same steps and the same evidence that the page shows,
+ * and the page cannot claim a finding the records do not hold (D-041, D-045,
+ * rule 7).
+ *
+ * **The text a plan typed is not here.** It was never written down in the
+ * first place (D-036): a step's input is kept as a length and a digest.
+ *
+ * Server-only: the database is on the server, and the browser only follows a
+ * link to a run it was told about.
+ */
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+export default async function RunReportPage({
+  params,
+}: {
+  params: Promise<{ runId: string }>
+}) {
+  const { runId } = await params
+  const report = readRunReport(arenaDatabase(), runId)
+
+  if (report === undefined) notFound()
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-6 p-6" data-testid="report">
+      <header className="arena-panel p-5" data-testid="report-header">
+        <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">Run report</p>
+        <h1 className="mt-1 text-2xl font-bold" data-testid="report-title">
+          {report.finding?.title ?? report.statusPhrase}
+        </h1>
+        <p className="mt-1 text-xs text-slate-500" data-testid="report-run-id">
+          Run {report.runId} · {report.plannerMode} · {report.actionCount} of {report.maxActions}{' '}
+          actions · {report.elapsedMs} ms
+          {report.confirmedBy === undefined ? '' : ` · confirmed by ${report.confirmedBy}`}
+        </p>
+
+        <p className="mt-4 text-sm text-slate-300" data-testid="report-objective">
+          {report.objective}
+        </p>
+
+        <p className="mt-3 text-sm font-semibold" data-testid="report-status">
+          {report.status}
+        </p>
+        <p className="text-xs text-slate-400" data-testid="report-status-phrase">
+          {report.statusPhrase}
+        </p>
+        <p className="mt-1 text-xs text-slate-500" data-testid="report-summary">
+          {report.resultSummary}
+        </p>
+      </header>
+
+      {report.finding === undefined ? (
+        <section className="arena-panel p-5" data-testid="report-no-finding">
+          <p className="text-sm font-semibold">This run found nothing to report.</p>
+          <p className="mt-2 text-xs text-slate-400">
+            The vocabulary of a failure does not apply to a clean run, so there is no finding, no
+            severity and no confidence here. The run itself is on the record, and the next step
+            says what to do with it.
+          </p>
+        </section>
+      ) : (
+        <FindingView report={report} />
+      )}
+
+      <section className="arena-panel p-5" data-testid="report-steps-panel">
+        <h2 className="text-sm font-semibold">The steps, in the order they happened</h2>
+        <ol className="mt-2 space-y-1" data-testid="report-steps">
+          {report.steps.map((step) => (
+            <li key={step.sequence} className="text-xs text-slate-300">
+              <span className="text-slate-500">{step.sequence}.</span> {step.action}{' '}
+              <span className="text-slate-500">({step.status})</span>
+              {step.outcome === undefined ? null : (
+                <span className="block text-slate-400">— {step.outcome}</span>
+              )}
+            </li>
+          ))}
+          {report.steps.length === 0 ? (
+            <li className="text-xs text-slate-500">The run performed no steps.</li>
+          ) : null}
+        </ol>
+      </section>
+
+      <section className="arena-panel p-5" data-testid="report-repro-panel">
+        <h2 className="text-sm font-semibold">How to reproduce it</h2>
+        <ol className="mt-2 space-y-1" data-testid="report-repro-steps">
+          {report.steps.map((step) => (
+            <li key={step.sequence} className="text-xs text-slate-300">
+              {step.sequence}. {step.action}
+              {step.outcome === undefined ? '' : ` — ${step.outcome}`}
+            </li>
+          ))}
+          {report.steps.length === 0 ? (
+            <li className="text-xs text-slate-500">There is nothing to reproduce: the run did nothing.</li>
+          ) : null}
+        </ol>
+      </section>
+
+      <section className="arena-panel p-5" data-testid="report-checks-panel">
+        <h2 className="text-sm font-semibold">The checks, and what came of them</h2>
+        <ul className="mt-2 space-y-1" data-testid="report-checks">
+          {report.checks.map((check) => (
+            <li key={check.index} className="text-xs text-slate-300">
+              <span className="text-slate-500">{check.index}.</span> {check.kind}{' '}
+              <span className="text-slate-500">({check.strength})</span> —{' '}
+              <strong
+                className={
+                  check.verdict === 'pass'
+                    ? 'text-arena-accent'
+                    : check.verdict === 'fail'
+                      ? 'text-arena-warn'
+                      : 'text-slate-400'
+                }
+              >
+                {check.verdict}
+              </strong>{' '}
+              <span className="text-slate-400">({check.reason})</span>
+            </li>
+          ))}
+          {report.checks.length === 0 ? (
+            <li className="text-xs text-slate-500">The plan declared no checks.</li>
+          ) : null}
+        </ul>
+      </section>
+
+      <section className="arena-panel p-5" data-testid="report-evidence-panel">
+        <h2 className="text-sm font-semibold">The evidence this leans on</h2>
+        <ul className="mt-2 space-y-1" data-testid="report-evidence">
+          {report.evidence.map((item) => (
+            <li key={item.id} className="text-xs text-slate-300">
+              <code>{item.relativePath}</code>{' '}
+              <span className="text-slate-500">({item.description})</span>
+            </li>
+          ))}
+          {report.evidence.length === 0 ? (
+            <li className="text-xs text-slate-500">This run kept no evidence files.</li>
+          ) : null}
+        </ul>
+        <p className="mt-2 text-xs text-slate-500">
+          The files are in the evidence store, under its quota. The paths are relative to that
+          store&rsquo;s root — they never name a machine.
+        </p>
+      </section>
+
+      <section className="arena-panel p-5" data-testid="report-next-panel">
+        <h2 className="text-sm font-semibold">What to do next</h2>
+        <p className="mt-2 text-sm text-slate-300" data-testid="report-next-step">
+          {report.nextStep}
+        </p>
+        <p className="mt-2 text-xs text-slate-500" data-testid="report-stop">
+          The run stopped because {report.stopReason}: {report.stopDetail}
+        </p>
+      </section>
+
+      <footer className="border-t border-arena-border pt-4 text-sm">
+        <Link href="/missions" className="text-arena-accent hover:underline">
+          ← All missions
+        </Link>
+      </footer>
+    </main>
+  )
+}
+
+/**
+ * The finding, when the run found one.
+ *
+ * The four numbers — the severity, the confidence, the verification status and
+ * the classification — come from the run's own records, and each one is
+ * accompanied by the sentence that says what it means, because a reader who
+ * does not know the difference between a confirmed failure and a suspected
+ * defect reads a suspected defect as a confirmed bug.
+ */
+function FindingView({ report }: { report: RunReport }) {
+  const finding = report.finding
+  if (finding === undefined) return null
+
+  return (
+    <section className="arena-panel p-5" data-testid="report-finding">
+      <h2 className="text-sm font-semibold">The finding</h2>
+      <p className="mt-2 text-sm text-slate-300" data-testid="report-finding-description">
+        {finding.description}
+      </p>
+
+      <dl className="mt-4 grid gap-3 sm:grid-cols-2" data-testid="report-finding-facts">
+        <div>
+          <dt className="text-xs text-slate-500">Severity</dt>
+          <dd className="mt-1 text-sm font-semibold" data-testid="report-severity">
+            {finding.severity}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-slate-500">Confidence</dt>
+          <dd className="mt-1 text-sm font-semibold" data-testid="report-confidence">
+            {finding.confidence}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-slate-500">Verification status</dt>
+          <dd className="mt-1 text-sm font-semibold" data-testid="report-verification-status">
+            {finding.verificationStatus}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-slate-500">Classification</dt>
+          <dd className="mt-1 text-sm font-semibold" data-testid="report-classification">
+            {finding.classification}
+          </dd>
+        </div>
+      </dl>
+
+      <p className="mt-3 text-xs text-slate-500" data-testid="report-confidence-note">
+        {finding.strength === 'rule' ? RULE_CONFIDENCE_NOTE : VALUE_CONFIDENCE_NOTE}
+      </p>
+      <p className="mt-1 text-xs text-slate-500" data-testid="report-severity-note">
+        {SEVERITY_NOTE}
+      </p>
+
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div>
+          <p className="text-xs font-semibold text-slate-300">What was expected</p>
+          <p className="mt-1 text-xs text-slate-400" data-testid="report-expected">
+            {finding.expectedBehavior}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs font-semibold text-slate-300">What actually happened</p>
+          <p className="mt-1 text-xs text-slate-400" data-testid="report-actual">
+            {finding.actualBehavior}
+          </p>
+        </div>
+      </div>
+
+      <p className="mt-4 text-xs text-slate-500" data-testid="report-check">
+        The check that failed: {finding.checkKind} ({finding.strength}) — {finding.checkId}
+      </p>
+    </section>
+  )
+}

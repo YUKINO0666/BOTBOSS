@@ -7,6 +7,7 @@ import {
   type SuggestOutcome,
 } from '@/runner/orchestrator/arena-suggestions'
 import { browserExecution } from '@/runner/orchestrator/browser-execution'
+import { persistToArenaDatabase } from '@/runner/orchestrator/arena-persistence'
 import { createPlanner } from '@/runner/orchestrator/planner-factory'
 import { createSuggestionSource } from '@/runner/orchestrator/suggestion-factory'
 import { SUGGESTION_ORIGINS, type SuggestionOrigin } from '@/domain/exploration/suggestion'
@@ -89,12 +90,17 @@ const arenaRuns = new ArenaRuns({
   target: DEMO_TARGET,
   execute: browserExecution,
   planner: createPlanner(),
+  // The run's records are written down when it finishes (M5), so the report
+  // page can be read afterwards without anybody having to copy anything.
+  persist: persistToArenaDatabase(),
 })
 
 const arenaSuggestions = new ArenaSuggestions({
   target: DEMO_TARGET,
   execute: browserExecution,
   source: createSuggestionSource(),
+  // A follow-up run is a run, and it is written down like one.
+  persist: persistToArenaDatabase(),
 })
 
 function json(body: Record<string, unknown>, status: number): Response {

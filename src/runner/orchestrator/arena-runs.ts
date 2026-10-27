@@ -83,6 +83,21 @@ export type PrepareOutcome =
   | { ok: true; prepared: PreparedPlan }
   | { ok: false; code: PrepareRefusalCode; reason: string }
 
+/**
+ * What the arena does with a run's records when it finishes.
+ *
+ * Injected, so this module needs no database: a test can hand it one that
+ * counts the runs instead of writing them, and the application hands it the
+ * real writer (M5). The writer never throws — a run that has already happened
+ * must not be lost because its records could not be written — so it answers
+ * with what it did.
+ */
+export type PersistRun = (
+  run: OrchestratedRun,
+  plan: TestPlan,
+  by: string,
+) => { saved: boolean; reason?: string }
+
 /** Why a confirmation was refused. */
 export type ConfirmRefusalCode =
   /** No prepared plan has that id, or it has expired. */
@@ -167,6 +182,14 @@ export type ArenaRunsOptions = {
   pendingTtlMs?: number
   /** How a run's id is made. Injected so a test can predict it. */
   runId?: () => string
+  /**
+   * Where a finished run's records are written (M5).
+   *
+   * Absent means the arena keeps no records — which is what the tests do,
+   * because a test that wrote to the project's database would leave its rows
+   * behind. The application passes the real writer.
+   */
+  persist?: PersistRun
 }
 
 /**
@@ -184,6 +207,7 @@ export class ArenaRuns {
   readonly #fingerprint: Fingerprint
   readonly #pendingTtlMs: number
   readonly #runId: () => string
+  readonly #persist: PersistRun | undefined
 
   constructor(options: ArenaRunsOptions) {
     this.#planner = options.planner ?? defaultPlanner()
@@ -193,6 +217,7 @@ export class ArenaRuns {
     this.#fingerprint = options.fingerprint ?? fingerprint
     this.#pendingTtlMs = options.pendingTtlMs ?? PENDING_PLAN_TTL_MS
     this.#runId = options.runId ?? (() => newRunId(this.#now()))
+    this.#persist = options.persist
   }
 
   /**
@@ -316,12 +341,18 @@ export class ArenaRuns {
       plannerMode: pending.plannerMode,
     })
 
+    // The run's records are written down (M5). This happens **after** the
+    // run and **before** the run is recorded for the suggestions, and it can
+    // fail without losing the run: the writer answers with what it did, and
+    // the answer is carried to the reader.
+    const persisted = this.#persist?.(run, pending.plan, name)
+
     // The run is recorded, so a suggestion may follow it (M3-T4). The record
     // is made from the run the orchestrator returned, so it cannot disagree
     // with what actually happened.
     recordRun(run, this.#now())
 
-    return { ok: true, run: summariseRun(run) }
+    return { ok: true, run: summariseRun(run, persisted) }
   }
 
   /** The prepared plan with that id, when it is still there. */
@@ -347,7 +378,10 @@ export class ArenaRuns {
  * the text a `fill` typed (the same rule). What a `read_text` brought back is
  * here, because that is the target's own word and it is the evidence.
  */
-export function summariseRun(run: OrchestratedRun): RunSummary {
+export function summariseRun(
+  run: OrchestratedRun,
+  persisted?: { saved: boolean; reason?: string },
+): RunSummary {
   const verification = run.verification
 
   return {
@@ -404,6 +438,7 @@ export function summariseRun(run: OrchestratedRun): RunSummary {
       logged: run.evidence.logged,
       refused: run.evidence.refused,
     },
+    ...(persisted === undefined ? {} : { persisted }),
     ...(run.leakScan === undefined
       ? {}
       : {
