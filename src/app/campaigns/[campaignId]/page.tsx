@@ -1,0 +1,214 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+
+import { arenaDatabase } from '@/db/database'
+import { readCampaignReport } from '@/db/read-campaign'
+
+/**
+ * The campaign report.
+ *
+ * M4-T11: *"a page that is a function of the stored rows — the shields, the
+ * waves, the findings, the actions left, and what the campaign did not
+ * reach."*
+ *
+ * The page renders what `readCampaignReport` returns, and that is a function
+ * of the rows. So the same rows produce the same report here and in the
+ * builder — and the page cannot show a shield that is not broken, or a finding
+ * that was never established.
+ *
+ * **The player's notes are not here.** The detective's board lives in the
+ * browser (D-052's second rule), so this page — which is built from rows —
+ * cannot carry a note. There is no path from a note to this page.
+ */
+
+export const dynamic = 'force-dynamic'
+
+export default async function CampaignReportPage({
+  params,
+}: {
+  params: Promise<{ campaignId: string }>
+}) {
+  const { campaignId } = await params
+  const report = readCampaignReport(arenaDatabase(), campaignId)
+
+  if (report === undefined) notFound()
+
+  return (
+    <main
+      className="mx-auto flex min-h-screen max-w-5xl flex-col gap-6 p-6"
+      data-testid="campaign-report"
+    >
+      <header className="arena-panel p-5" data-testid="campaign-report-header">
+        <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">The campaign report</p>
+        <h1 className="text-2xl font-bold">{report.name}</h1>
+        <p className="mt-2 text-sm text-slate-400" lang="th">
+          รายงานการล่าคืน — {report.boss.broken} จาก {report.boss.shields} เกราะถูกทะลุ
+        </p>
+
+        <dl className="mt-4 grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
+          <div>
+            <dt className="text-slate-500">Shields broken</dt>
+            <dd className="mt-1 font-semibold" data-testid="report-shields">
+              {report.boss.broken} / {report.boss.shields}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Actions left</dt>
+            <dd className="mt-1 font-semibold" data-testid="report-remaining">
+              {report.budget.remaining} / {report.budget.total}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Findings</dt>
+            <dd className="mt-1 font-semibold" data-testid="report-findings-count">
+              {report.findings.length}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Reports filed</dt>
+            <dd className="mt-1 font-semibold" data-testid="report-reports-count">
+              {report.reports.length}
+            </dd>
+          </div>
+        </dl>
+
+        <p className="mt-3 text-xs text-slate-500" data-testid="report-pool-left">
+          {report.poolLeft}
+        </p>
+      </header>
+
+      <section className="arena-panel p-4" data-testid="report-shield-section">
+        <h2 className="text-sm font-semibold">The shields</h2>
+        <ul className="mt-3 space-y-2" data-testid="report-shield-list">
+          {report.shields.map((shield) => (
+            <li
+              key={shield.raidId}
+              className="rounded-lg border border-arena-border p-2"
+              data-testid={`report-shield-${shield.raidId}`}
+            >
+              <p className="text-xs font-semibold text-slate-200">{shield.title}</p>
+              <p className="mt-1 text-xs text-slate-500">
+                {shield.broken ? 'broken' : 'standing'} · {shield.findings} finding
+                {shield.findings === 1 ? '' : 's'} · {shield.runs} wave
+                {shield.runs === 1 ? '' : 's'} · {shield.actionsUsed} actions
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="arena-panel p-4" data-testid="report-waves-section">
+        <h2 className="text-sm font-semibold">The waves</h2>
+        <ol className="mt-3 space-y-1" data-testid="report-wave-list">
+          {report.waves.map((wave) => (
+            <li key={wave.runId} className="text-xs text-slate-300">
+              <span className="text-slate-500">#{wave.depth}</span> {wave.raidId ?? 'the hunt'} —{' '}
+              {wave.status} · {wave.actionsUsed} actions · {wave.findings} finding
+              {wave.findings === 1 ? '' : 's'}
+              {wave.parentRunId ? (
+                <span className="text-slate-500"> · follows {wave.parentRunId}</span>
+              ) : null}
+            </li>
+          ))}
+          {report.waves.length === 0 ? (
+            <li className="text-xs text-slate-500">The hunt never ran a wave.</li>
+          ) : null}
+        </ol>
+      </section>
+
+      <section className="arena-panel p-4" data-testid="report-findings-section">
+        <h2 className="text-sm font-semibold">The findings</h2>
+        <ul className="mt-3 space-y-2" data-testid="report-finding-list">
+          {report.findings.map((finding) => (
+            <li
+              key={`${finding.runId}-${finding.checkIndex}`}
+              className="rounded-lg border border-arena-border p-2"
+              data-testid={`report-finding-${finding.runId}-${finding.checkIndex}`}
+            >
+              <p className="text-xs font-semibold text-slate-200">
+                {finding.says ?? finding.kind}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">— {finding.reason}</p>
+              <p className="mt-1 text-xs text-slate-500">
+                {finding.classification} · {finding.strength} · run {finding.runId}
+              </p>
+              {finding.reportId ? (
+                <p className="mt-1 text-xs">
+                  <Link
+                    href={`/runs/${finding.runId}`}
+                    className="text-arena-accent hover:underline"
+                    data-testid={`report-finding-link-${finding.runId}`}
+                  >
+                    Read the run&rsquo;s report
+                  </Link>
+                </p>
+              ) : null}
+            </li>
+          ))}
+          {report.findings.length === 0 ? (
+            <li className="text-xs text-slate-500" data-testid="report-findings-empty">
+              The hunt established nothing about the shop.
+            </li>
+          ) : null}
+        </ul>
+      </section>
+
+      <section className="arena-panel p-4" data-testid="report-unreached-section">
+        <h2 className="text-sm font-semibold">What the campaign did not reach</h2>
+        <ul className="mt-3 space-y-2" data-testid="report-unreached-list">
+          {report.unreached.map((raid) => (
+            <li
+              key={raid.raidId}
+              className="rounded-lg border border-arena-border p-2"
+              data-testid={`report-unreached-${raid.raidId}`}
+            >
+              <p className="text-xs font-semibold text-slate-200">{raid.title}</p>
+              <p className="mt-1 text-xs text-slate-500">
+                {raid.reason} · {raid.runs} wave{raid.runs === 1 ? '' : 's'} · {raid.actionsUsed}{' '}
+                actions
+              </p>
+            </li>
+          ))}
+          {report.unreached.length === 0 ? (
+            <li className="text-xs text-slate-500" data-testid="report-unreached-empty">
+              Every raid was reached and every shield is broken.
+            </li>
+          ) : null}
+        </ul>
+
+        <h3 className="mt-4 text-xs font-semibold text-slate-300">The waves that found nothing</h3>
+        <ul className="mt-1 space-y-1" data-testid="report-empty-wave-list">
+          {report.emptyWaves.map((wave) => (
+            <li key={wave.runId} className="text-xs text-slate-400">
+              {wave.runId} — {wave.status} — {wave.reason}
+            </li>
+          ))}
+          {report.emptyWaves.length === 0 ? (
+            <li className="text-xs text-slate-500">Every wave found something.</li>
+          ) : null}
+        </ul>
+      </section>
+
+      {report.clues.length > 0 ? (
+        <section className="arena-panel p-4" data-testid="report-clue-section">
+          <h2 className="text-sm font-semibold">The clues</h2>
+          <ul className="mt-2 space-y-2" data-testid="report-clue-list">
+            {report.clues.map((clue) => (
+              <li key={clue.raidId} className="rounded-lg border border-arena-border p-2">
+                <p className="text-xs text-slate-300" lang="th">
+                  {clue.hint}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <footer className="border-t border-arena-border pt-4 text-sm">
+        <Link href="/campaign" className="text-arena-accent hover:underline">
+          ← Back to the hunt
+        </Link>
+      </footer>
+    </main>
+  )
+}

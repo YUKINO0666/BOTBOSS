@@ -472,52 +472,12 @@ function SuggestionCard({
 }
 
 /**
- * The evidence: what the run actually saw.
- *
- * Before a run it says so, in the words it has always used. After one, it
- * shows the checks and their verdicts, the steps and what each of them
- * brought back, and where the evidence was written. Nothing here is
- * reconstructed: every line came out of the run (rule 7).
- */
-export function RunEvidence() {
-  const { phase } = useRun()
-
-  if (phase.kind !== 'done') {
-    return (
-      <div className="mt-3 rounded-lg border border-dashed border-arena-border p-6 text-center">
-        <p className="text-sm font-semibold">No evidence collected yet</p>
-        <p className="mt-2 text-xs text-slate-400">
-          Screenshots, action history and console errors are recorded by the browser runner in
-          Milestone&nbsp;2. Nothing is displayed here that was not actually captured.
-        </p>
-        <p className="mt-2 text-xs text-slate-500" lang="th">
-          หลักฐานทั้งหมดจะถูกเก็บจากการรันจริงเท่านั้น ไม่มีการแสดงผลลัพธ์ที่ไม่ได้เกิดขึ้นจริง
-        </p>
-      </div>
-    )
-  }
-
-  return (
-    <div className="mt-3 space-y-3" data-testid="run-evidence">
-      <RunSummaryView run={phase.run} heading="The run" linkTestId="run-report-link" />
-      {phase.followUp ? (
-        <RunSummaryView
-          run={phase.followUp}
-          heading="The follow-up run"
-          linkTestId="follow-up-report-link"
-        />
-      ) : null}
-    </div>
-  )
-}
-
-/**
  * One run's evidence.
  *
  * The same lines for the run and for the follow-up run, so the two cannot be
  * shown differently: a follow-up run is a run, and its evidence is its own.
  */
-function RunSummaryView({
+export function RunSummaryView({
   run,
   heading,
   linkTestId,

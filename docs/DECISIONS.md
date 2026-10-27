@@ -2947,3 +2947,138 @@ one run, D-036), and the database is not bounded yet.
 run writes down), D-039 (the plan as evidence), D-040 (a refused navigation is a refusal), D-041
 and D-045 (rule vs. value), D-047 and D-048 (the same audit, applied to M3-T1 and M3-T4), §4, §6
 stage 5, §7, §9 rules 3 and 7.
+
+---
+
+## D-052 — The game: a campaign, a budget of 150 actions, and what the player may never change
+
+**Status:** **APPROVED** — the PM chose the full campaign, the v3 migration and the 150-action
+pool on 2026-10-27 · **Date:** 2026-10-27
+**AMENDED** on 2026-10-28: the shield count was corrected from nine to **five** — one per raid —
+because the first text claimed the arena could read which defects were switched on, and it cannot.
+The PM's three answers are untouched.
+
+**Context.** M4 is *"interactive gameplay"*, and it is the last milestone before stabilisation. The
+spec is unusually firm about what a game here may be: §1 says the product *"must not feel like a
+conventional analytics dashboard"* and that *"every gameplay mechanic must support real software
+testing, evidence collection, issue investigation, or verification"*; §3 puts leaderboards out of
+scope; and §1's sixth principle says *"No fabricated test results or success metrics"*.
+
+The PM asked for mechanics that are interesting and fun, and chose — from four prepared options —
+**the full campaign**: the lead market, the detective's tools, and a campaign layer that spans the
+five live missions. Two further questions were put to the PM and answered the same day.
+
+**The PM's answers (2026-10-27).**
+
+1. **The mechanic set:** the **full campaign** — the market, the detective's tools, and the
+   campaign layer.
+2. **How a campaign is kept:** **migration v3** — one new table (`campaigns`) and two new columns
+   (`test_runs.campaign_id`, `test_runs.parent_run_id`). Additive only: nothing is dropped, nothing
+   is rewritten, and a database that has run v1 and v2 keeps every row it had.
+3. **The campaign's budget:** **150 actions for the whole campaign** — five raids of thirty, spent
+   across missions and across the waves inside a mission.
+
+**The budget is one pool, and it is enforced.** The five mission plans use **97 actions** between
+them (11 + 25 + 22 + 28 + 11, measured in `src/domain/plans/mission-plans.ts`), and the shipped
+leads cost **3–17 actions** each — **310** for the thirty of them, a mean of **10.3** (measured in
+`src/domain/campaign/leads.ts`, and pinned by `tests/unit/lead-catalogue.test.ts`). So 150 leaves
+**53** for the waves — enough to chase the four defects the plans do not reach (about 22 actions)
+and not enough to chase everything. The scarcity is the game: a player who spends the pool on the
+wrong leads cannot pay for the raid that follows. The pool is handed to each run as that run's own
+`maxActions`, capped at the runner's thirty, so the bound is the runner's and not a promise on a
+panel.
+
+**The market sells two kinds of probe: a lead and a look.** A **lead** is a small plan with checks
+— the price mission's own plan walks the whole journey, and a lead walks one step of it. Thirty
+leads are on sale, six to each raid, and each one is **proved against a broken shop** (rule 9):
+the same lead, the same browser and the same shop find the defect when it is switched on and
+**nothing at all** when it is switched off (`tests/unit/lead-market-runs.test.ts`, sixty runs). A
+**look** is a two-action probe that **makes no claim**: it opens a page and reads one thing, and the
+run's answer is "nothing was verified". The look exists because a one- or two-action probe that
+*asserted* something would fail on a basket that simply had nothing in it — a check that reads an
+element which is not there is **inconclusive**, and only `element_present` fails on a missing
+element — so it would report a broken shop where there is none. Five looks are on sale, one per
+raid.
+
+Two of the shop's defects get **no lead at all**: `quantity-zero-keeps-line` cannot be reached
+through the browser (the quantity field carries `min="1"`, so the page will not submit a zero) and
+`double-submit-creates-two-orders` cannot be told apart from `checkout-leaves-cart-intact`, because
+the first only speaks when the basket survives a checkout — which is what the second makes happen
+(D-022's third masking pair). A lead for either would be a check that could not fail, and rule 9
+does not care how interesting the lead sounds.
+
+**The boss has five shields, one per raid, and a shield is a finding.** A **reportable failure** —
+a `confirmed_failure` or a `suspected_defect`, the two classifications `isReportableFailure` allows
+(D-051) — breaks one, and the campaign is won when all five are broken.
+
+The first draft of this decision said the boss was the shop's nine live defects, and that the
+catalogue knew which ones were switched on (`liveDefectIds()`). **That was wrong**, and the code
+says why. `liveDefectIds()` lists the fourteen defect ids the catalogue *designs* each raid to
+surface — three for the price raid, five for the gate, three for the checkout, two for the
+inventory, one for the accessible names — and not the nine the shop has switched on. The enabled
+set lives in the demo store's registry (`demo/defects.mjs`), and `src/` may not import it:
+`tests/unit/demo-defects.test.ts` refuses any import of `demo/**` from `src/**`, because the
+registry holds the answers and the arena must not be able to read them.
+
+So the arena **cannot know** how many defects the shop has switched on, and a win condition that
+depended on that number would have to break the ban to know whether it had been won. **A raid's
+shield is the honest unit**: a shield is broken when the raid produced a finding that could be
+filed, and the campaign is won when every raid has broken its shield. The code says the same thing
+in `src/domain/campaign/campaign.ts`.
+
+**Everything the campaign shows is a function of the stored rows.** The campaign's budget spent is
+the sum of `action_count`; its shields broken are the reportable failures in its runs; its waves are
+the `parent_run_id` chain. So the campaign page, like the report page, writes no sentence of its
+own: it hands the rows to a builder and draws what comes back (D-051's rule, extended).
+
+**The rules the game may never break.** These are the four lines the mechanics are drawn inside:
+
+1. **No number the game invented.** No score, no points, no "coverage 80%", no leaderboard. The
+   only quantities on the screen are counts of real things: actions left, checks failed, shields
+   broken, findings reported.
+2. **The player's notes never become a finding.** The detective's board holds the player's own
+   words, and it lives **in the browser** — not in the database. The report is built from the
+   database, so the board cannot reach it *architecturally* rather than by promise. A player may
+   write "the shipping is missing from the total"; only a check that failed may say so in a report.
+3. **The player's agency is over the investigation, never over the truth.** A player chooses which
+   leads to buy, which suspicion to verify, and when to stop — and the report then says what the
+   machine found. A report the player cannot edit is a report a reader can defend.
+4. **A refused probe is a win.** The Chaos Tester's probes that the shop refuses are shown as the
+   boundary holding, not as a failure. A game that punishes correct probing teaches the wrong
+   thing.
+
+**The store's state: continuity inside a raid, a clean shop at its start.** The demo store has one
+basket, one set of accounts and one set of orders for everybody (D-038), so a leftover basket
+changes what a later raid sees — and **measured**: a basket over ฿2,000 takes the free-shipping
+rule out of the picture, which hides the missing ฿50 that `m1-price-check` exists to find. That is
+the third masking pair, and D-022 exists to prevent it. So the rules are:
+
+- **inside a raid**, the state carries: the waves of one mission see what the raid's first wave
+  left, which is what `m1-double-charge` and `m1-invisible-inventory` need to be worth playing;
+- **at the start of a raid**, the store is reset, because a raid that inherits another raid's
+  basket cannot find its own defect (the catalogue says the same thing to a player);
+- **on a re-verify**, the store is reset, because a reproduction that runs against a dirty shop is
+  not a reproduction (the PM's answer, 2026-10-27).
+
+**The re-verify is the climax, and it is a real reproduction.** A failed check becomes a card with
+its evidence. Verifying a card **resets the store, rebuilds a plan that runs only the steps up to
+that check, runs it, and compares** — the same check, the same shop, from a clean state. It
+reproduces, the card is confirmed; it does not, the card says **"not reproduced"** and the report
+says so. Nothing about it is simulated: the comparison is between two verdicts the verifier
+produced.
+
+**The clue follows the schema's own rule.** `MissionSchema.hintTh` has always said *"Shown after a
+failed attempt. Never shown before."* The clue is unlocked when a raid finishes without a finding,
+and it is the PM's own text — never the defect ids, never to the model (D-023 rule 3, D-046).
+
+**What this decision does not do.** It does not add a new permitted action, a new dependency, or a
+service. It does not let the player write the report. It does not put the player's notes in the
+database. It does not reset the store between the waves of a raid, because the missions that need
+continuity would stop being worth playing. And it does not promise that a campaign can be finished:
+a campaign that runs out of actions is a campaign whose report says **inconclusive**, and that is
+the honest ending.
+
+**Related:** D-022 (the masking pairs and the reset between live missions), D-023 (rule 9), D-035
+and D-036 (the gate and what a run writes down), D-038 (the demo's basket), D-041 and D-045 (rule
+vs. value), D-048 (the explorer's suggestions), D-051 (the report is a function of the rows), §1,
+§3, §4, §5, §6, §7, §9 rules 3 and 7.

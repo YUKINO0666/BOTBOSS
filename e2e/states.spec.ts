@@ -49,8 +49,14 @@ test.describe('loading state', () => {
     await expect(page.getByTestId('web-world-pending')).toBeVisible({ timeout: 20_000 })
 
     // It must say what it is waiting for, and must not claim an outcome.
+    //
+    // The wait is generous on purpose. The Web World's own pending state
+    // arrives with the page's stream, and on a throttled connection that
+    // takes seconds — the route skeleton ("Loading the arena…") arrives
+    // first and has its own test id (`arena-loading-frame`), so this locator
+    // means one thing: the Web World saying what it waits for.
     const pending = page.getByTestId('web-world-pending')
-    await expect(pending).toContainText('Checking the demo store')
+    await expect(pending).toContainText('Checking the demo store', { timeout: 20_000 })
 
     // …and it resolves into the real arena rather than staying stuck.
     await throttle(cdp, -1)

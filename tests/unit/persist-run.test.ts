@@ -360,11 +360,11 @@ describe('writing a run down', () => {
 class FailingDb extends Db {
   #writes = 0
 
-  override run(sql: string, params: readonly SqlValue[] = []): void {
+  override run(sql: string, params: readonly SqlValue[] = []): { changes: number } {
     this.#writes += 1
     if (this.#writes === 3) {
       throw new Error('the machine stopped in the middle of the write')
     }
-    super.run(sql, params)
+    return super.run(sql, params)
   }
 }

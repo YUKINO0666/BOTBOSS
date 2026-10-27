@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 
 import { DEFAULT_RUN_BUDGET, type RunBudget } from '@/domain/runs/budget'
+import type { ActionLogEntry } from '@/domain/evidence/action-log'
 import type { Fingerprint, PlanConfirmation, PlannerMode, TestPlan } from '@/domain/plans/plan'
 import { RunBrowser } from '@/runner/browser/run-context'
 import { fingerprint } from '@/runner/evidence/digest'
@@ -62,6 +63,10 @@ export async function browserExecution(
      * a suggestion — passes the budget the run it follows had left (M3-T4).
      */
     budget?: RunBudget
+    /** Told about each action as it happens (M4-T3). */
+    onAction?: (entry: ActionLogEntry) => void
+    /** Told about each console message as it happens. */
+    onConsole?: (message: { type: string; text: string }) => void
   },
   options: BrowserExecutionOptions = {},
 ): Promise<OrchestratedRun> {
@@ -86,6 +91,9 @@ export async function browserExecution(
         // The arena's own credentials, so that the run's evidence can be
         // checked against them afterwards (M3-T7).
         secrets: watchedSecrets(),
+        // The panel is told about the run while it is happening (M4-T3).
+        ...(input.onAction === undefined ? {} : { onAction: input.onAction }),
+        ...(input.onConsole === undefined ? {} : { onConsole: input.onConsole }),
       })
 
       return await orchestrator.run({

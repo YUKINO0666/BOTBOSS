@@ -351,6 +351,11 @@ Re-sequenced against the spec's 30-day plan: Days 1–3 are **unblock + foundati
 ### M4 — Interactive gameplay (Days 18–22)
 *Gate: the player demonstrably influences the testing process.*
 
+**Expanded on 2026-10-27** after the PM chose the **full campaign** (D-052): the mechanic set, the
+v3 migration and the 150-action pool are the PM's answers, and the tasks below are what has to be
+built for them. The original five tasks are kept; six were added, and one of them (M4-T7) is the
+climax the others feed.
+
 | ID | Task | Verification |
 | --- | --- | --- |
 | M4-T1 | Squad panel: Planner / Explorer / Chaos Tester / Verifier cards with live state | e2e: cards reflect run state transitions |
@@ -358,6 +363,16 @@ Re-sequenced against the spec's 30-day plan: Days 1–3 are **unblock + foundati
 | M4-T3 | Live evidence panel: current action, screenshot, history, errors, expected vs actual | e2e: evidence appears after each executed step |
 | M4-T4 | Verify-suspected-bug flow with human approval | e2e: an unverified suspicion cannot be marked confirmed (spec §5.F) |
 | M4-T5 | Raid progress + completion states; action budget visible | e2e: budget decrements and blocks at zero |
+| **M4-T6** | **The lead market**: every lead carries its real price (its own action count), its real risk and its real reason; a lead that does not fit in the actions left is refused with the number left. **30 shipped leads** (6 per mission), each proved against a **broken shop** (rule 9). Plus the **quick look**: a 1–2 action probe that reads one thing | Unit: a lead's price is its step count; a lead over the budget is refused with the number left. Rule 9: every shipped lead is proved to fail on a broken shop and to pass on a whole one |
+| **M4-T7** | **The re-verify**: a failed check becomes a card; verifying it **resets the store, rebuilds a plan that runs only the steps up to that check, runs it, and compares the two verdicts** — reproduces ⇒ confirmed, does not ⇒ *"not reproduced"*, and the report says which | Unit: the re-plan runs only the steps up to the check; a check that cannot be re-planned is refused with a reason. E2e: a card that does not reproduce is not filed as a finding |
+| **M4-T8** | **The detective's board**: the player's own notes and pinned evidence — **in the browser, never in the database**, so the report cannot read it (D-052's second rule) | Unit: the report builder's inputs contain no player note. E2e: a note survives a reload and never appears in a report |
+| **M4-T9** | **The campaign**: migration **v3** (one table `campaigns`, two columns `test_runs.campaign_id` and `test_runs.parent_run_id` — additive only), the **150-action pool** handed to each run as its own budget, the **shields** (**five, one per raid** — a reportable failure breaks one; the arena may not read which defects are switched on, D-052), the **wave chain**, and the reset policy (clean shop at a raid's start, clean shop on a re-verify, continuity inside a raid) | Migration test: v1→v2→v3 preserves every row; re-running is idempotent. Unit: the pool is enforced; a raid that starts with a dirty store resets it; a wave inherits the actions the wave before it had left. Rule 9: each of the three guards goes red when broken |
+| **M4-T10** | **The clue**: `hintTh` — *"shown after a failed attempt, never before"* — unlocked when a raid finishes without a finding. The PM's own text; never the defect ids, never to the model | Unit: a clue is locked before a raid and unlocked after one that found nothing; the model prompt still carries no hint (D-046) |
+| **M4-T11** | **The campaign report**: a page that is a function of the stored rows — the shields, the waves, the findings, the actions left, and what the campaign did not reach | E2e: every field is on the page; the same rows produce the same report as the builder does |
+
+**The four rules the game may never break** (D-052): no number the game invented; the player's
+notes never become a finding; the player's agency is over the investigation and never over the
+truth; a refused probe is a win.
 
 ### M5 — Persistence & reports (Days 23–26)
 *Gate: a completed mission produces a report another developer can follow from scratch.*

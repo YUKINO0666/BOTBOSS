@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 
+import type { InspectedAction } from '@/domain/arena/evidence-view'
 import type { PreparedSuggestion, RefusedSuggestion } from '@/domain/exploration/suggestion-view'
 import type { PlannerMode } from '@/domain/plans/plan'
 import type { PreparedPlan, RunSummary } from '@/domain/plans/plan-view'
@@ -75,6 +76,15 @@ export type SuggestionPhase =
   /** Something was refused, and it is said in words. */
   | { kind: 'failed'; reason: string }
 
+/**
+ * The last action, when the player asked to look at it.
+ *
+ * The shape lives in the domain layer, because the hunt asks the same
+ * question on its own screen and the two cannot describe the same action
+ * differently.
+ */
+export type { InspectedAction }
+
 /** What the arena's run area can do. */
 export type RunContextValue = {
   /** Where the run is. */
@@ -91,6 +101,10 @@ export type RunContextValue = {
   askForSuggestions: () => Promise<void>
   /** Approve a suggestion and run it. */
   confirmSuggestion: (suggestion: PreparedSuggestion, by: string, reason: string) => Promise<void>
+  /** Show the last action the browser took (M4-T2). */
+  inspectPrevious: () => void
+  /** The last action, when the player asked to look at it. */
+  inspected?: InspectedAction
 }
 
 const RunContext = createContext<RunContextValue | null>(null)
@@ -112,6 +126,7 @@ export function RunProvider({
 }) {
   const [phase, setPhase] = useState<RunPhase>({ kind: 'idle' })
   const [suggestions, setSuggestions] = useState<SuggestionPhase>({ kind: 'none' })
+  const [inspected, setInspected] = useState<InspectedAction | undefined>(undefined)
 
   const prepare = useCallback(async (): Promise<void> => {
     setPhase({ kind: 'preparing' })
@@ -237,8 +252,9 @@ export function RunProvider({
           | null
 
         if (!response.ok || body?.ok !== true || body.run === undefined) {
-          setSuggestions({
+          setPhase({
             kind: 'failed',
+            prepared: phase.prepared,
             reason: body?.reason ?? `the arena answered ${response.status}`,
           })
           return
@@ -247,7 +263,8 @@ export function RunProvider({
         setPhase({ kind: 'done', prepared: phase.prepared, run: phase.run, followUp: body.run })
         setSuggestions({ kind: 'none' })
       } catch {
-        setSuggestions({ kind: 'failed', reason: 'the arena could not be reached' })
+        setPhase({ kind: 'failed', prepared: phase.prepared, reason: 'the arena could not be reached' })
+        return
       }
     },
     [phase],
@@ -256,11 +273,57 @@ export function RunProvider({
   const reset = useCallback((): void => {
     setPhase({ kind: 'idle' })
     setSuggestions({ kind: 'none' })
+    setInspected(undefined)
   }, [])
 
+  /**
+   * Look at the last action the browser took.
+   *
+   * A real workflow, not a button that does nothing: it puts the last action
+   * of the run — and what came back — where the player can read it.
+   */
+  const inspectPrevious = useCallback((): void => {
+    if (phase.kind !== 'done') return
+
+    const run = phase.followUp ?? phase.run
+    const last = run.steps[run.steps.length - 1]
+    if (last === undefined) {
+      setInspected(undefined)
+      return
+    }
+
+    setInspected({
+      index: last.index + 1,
+      action: last.action,
+      ...(last.target === undefined ? {} : { target: last.target }),
+      status: last.status,
+      ...(last.reason === undefined ? {} : { reason: last.reason }),
+    })
+  }, [phase])
+
   const value = useMemo<RunContextValue>(
-    () => ({ phase, prepare, confirm, reset, suggestions, askForSuggestions, confirmSuggestion }),
-    [phase, prepare, confirm, reset, suggestions, askForSuggestions, confirmSuggestion],
+    () => ({
+      phase,
+      prepare,
+      confirm,
+      reset,
+      suggestions,
+      askForSuggestions,
+      confirmSuggestion,
+      inspectPrevious,
+      ...(inspected === undefined ? {} : { inspected }),
+    }),
+    [
+      phase,
+      prepare,
+      confirm,
+      reset,
+      suggestions,
+      askForSuggestions,
+      confirmSuggestion,
+      inspectPrevious,
+      inspected,
+    ],
   )
 
   return <RunContext.Provider value={value}>{children}</RunContext.Provider>

@@ -93,6 +93,25 @@ export type PlanRunOptions = {
   /** Where the action log goes. Without one, the run keeps no action log. */
   actionLog?: ActionLogWriter
   /**
+   * Told about each action as it happens.
+   *
+   * The hook is how the arena shows a run **while it is running** (M4-T3): the
+   * panel needs the actions in the order they happened, and the run is the
+   * only thing that knows that. The hook is called after the line is written,
+   * so the panel never shows an action the log does not hold.
+   *
+   * It is a **notification, not a store**: a hook that throws is swallowed,
+   * because a panel that cannot be drawn is not a reason for a run to fail.
+   */
+  onAction?: (entry: ActionLogEntry) => void
+  /**
+   * Told about each console message as it happens.
+   *
+   * The same rule as `onAction`: a notification, and never a reason for a run
+   * to fail.
+   */
+  onConsole?: (message: { type: string; text: string }) => void
+  /**
    * Whether this run may change the target's state at all.
    *
    * **The default is no.** Spec §4: *"The default plan is read-only."* So a
@@ -162,6 +181,7 @@ export class PlanRunner {
   readonly #now: () => number
   readonly #startedAt: number
   readonly #actionLog: ActionLogWriter | undefined
+  readonly #onAction: ((entry: ActionLogEntry) => void) | undefined
   readonly #fingerprint: Fingerprint
   readonly #authorisesStateChanges: boolean
   #logged = 0
@@ -173,6 +193,7 @@ export class PlanRunner {
     this.#now = options.now ?? Date.now
     this.#startedAt = options.startedAt ?? this.#now()
     this.#actionLog = options.actionLog
+    this.#onAction = options.onAction
     this.#fingerprint = options.fingerprint ?? fingerprint
     // The default is read-only: a run changes nothing until somebody says it
     // may (spec §4).
@@ -313,6 +334,15 @@ export class PlanRunner {
     const written = await this.#actionLog.write(entry)
     if (written) this.#logged += 1
     else this.#refused += 1
+
+    // The panel is told after the line is written, so what it shows is a line
+    // the log really holds. A hook that throws is swallowed: a panel that
+    // cannot be drawn is not a reason for a run to fail.
+    try {
+      this.#onAction?.(entry)
+    } catch {
+      // The run does not stop because the panel could not be told.
+    }
   }
 }
 
@@ -386,6 +416,24 @@ export async function runPlan(
       store.writeScreenshot(run.runId, label, bytes)
     executorOptions.onConsole = (message) => {
       consoleChain = consoleChain.then(() => store.appendConsole(run.runId, message))
+      // The panel hears about the message too, and it hears about it after
+      // the store was told — so the panel never shows a message the log does
+      // not hold.
+      void consoleChain.then(() => {
+        try {
+          options.onConsole?.(message)
+        } catch {
+          // The run does not stop because the panel could not be told.
+        }
+      })
+    }
+  } else if (options.onConsole !== undefined) {
+    executorOptions.onConsole = (message) => {
+      try {
+        options.onConsole?.(message)
+      } catch {
+        // The run does not stop because the panel could not be told.
+      }
     }
   }
 

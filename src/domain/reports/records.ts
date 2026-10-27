@@ -32,11 +32,67 @@ export type StoredMission = {
   createdAt: number
 }
 
+/**
+ * A campaign, as it is stored (M4-T9).
+ *
+ * A campaign is **one player's hunt through the shop**: a pool of actions to
+ * spend, one shield per raid, and the runs that made up the hunt.
+ *
+ * The row holds the **ledger** — the pool's total and what has been spent —
+ * and not a summary of the hunt. The runs, their checks and their reports are
+ * rows of their own, and the campaign's state is *computed* from them
+ * (`src/domain/campaign/campaign.ts`). So a number that appears in two places
+ * appears in one place only: the ledger here, and the count of the runs
+ * somewhere else.
+ */
+export type StoredCampaign = {
+  id: string
+  /** The campaign's name, as the player saw it. */
+  name: string
+  startedAt: number
+  completedAt?: number
+  /** The whole campaign's action pool. */
+  actionBudget: number
+  /** How much of the pool has been spent. */
+  actionsUsed: number
+  /**
+   * How much of the pool is **claimed** — approved runs that have not
+   * finished yet.
+   *
+   * The pool is `actionBudget - actionsUsed - actionsReserved`. The claim is
+   * counted apart from the spending so that two approvals arriving at the
+   * same moment cannot both spend what is left (D-034: the budget is hard).
+   */
+  actionsReserved: number
+  /** `active` or `complete`. */
+  status: string
+}
+
 /** A run, as it is stored. */
 export type StoredRun = {
   id: string
   /** Absent when the plan was refused before it named a mission. */
   missionId?: string
+  /** The campaign the run belongs to, when it belongs to one. */
+  campaignId?: string
+  /**
+   * The lead the run was bought with, when it was bought with one.
+   *
+   * The leads live in the source, not in the database, so this is the name
+   * and not a reference. It is what lets the arena rebuild that run's plan
+   * later and **prove it again** (M4-T7) — without keeping the text the plan
+   * typed anywhere (D-036).
+   */
+  leadId?: string
+  /**
+   * The run this one follows.
+   *
+   * A wave follows the wave before it: the first wave of a raid follows
+   * nothing, and a re-verification follows the run whose finding it is
+   * proving again. The chain is what makes a campaign a hunt rather than a
+   * list of runs.
+   */
+  parentRunId?: string
   targetUrl: string
   /** Where the run got to: `verifying`, `inconclusive`, `infra_failure`, … */
   status: string
@@ -95,6 +151,13 @@ export type StoredCheck = {
   verdict: string
   /** What the check found, in words a report can quote. */
   reason: string
+  /**
+   * What the check was **about**, in the verifier's own words.
+   *
+   * Added in migration v3, so it is absent on rows written before it — and a
+   * reader shows the reason alone when there is no "about" to show.
+   */
+  says?: string
   /** How many observations the verdict was drawn from. */
   evidenceCount: number
 }

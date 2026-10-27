@@ -3,6 +3,7 @@ import { findMission } from '@/domain/missions/catalog'
 import type { Mission } from '@/domain/missions/mission'
 import type { TestPlan } from '@/domain/plans/plan'
 import { buildBugReport, buildRunReport } from '@/domain/reports/build-report'
+import { describeCheck } from '@/domain/verification/checks'
 import type { RunReport } from '@/domain/reports/report'
 import type {
   StoredCheck,
@@ -68,6 +69,17 @@ export type PersistRunInput = {
    * the run.
    */
   confirmedBy?: string
+  /**
+   * The campaign the run belongs to, when it belongs to one.
+   *
+   * The run itself does not know: the campaign is the arena's bookkeeping, and
+   * it is written onto the run's row here, where the row is built.
+   */
+  campaignId?: string
+  /** The run this one follows, when it follows one. */
+  parentRunId?: string
+  /** The lead the run was bought with, when it was bought with one. */
+  leadId?: string
 }
 
 /** What was written. */
@@ -104,7 +116,11 @@ export function persistRun(input: PersistRunInput): PersistRunResult {
   const run = input.run
 
   const mission = missionRow(run.missionId, now())
-  const runRow = buildRunRow(run, mission === undefined ? undefined : run.missionId, input.confirmedBy)
+  const runRow = buildRunRow(run, mission === undefined ? undefined : run.missionId, input.confirmedBy, {
+    ...(input.campaignId === undefined ? {} : { campaignId: input.campaignId }),
+    ...(input.parentRunId === undefined ? {} : { parentRunId: input.parentRunId }),
+    ...(input.leadId === undefined ? {} : { leadId: input.leadId }),
+  })
   const stepRows = buildStepRows(run, input.plan, fingerprintFn)
   const checkRows = buildCheckRows(run)
   const evidenceRows = buildEvidenceRows(run)
@@ -186,6 +202,7 @@ function buildRunRow(
   run: OrchestratedRun,
   missionId: string | undefined,
   confirmedBy: string | undefined,
+  campaign: { campaignId?: string; parentRunId?: string; leadId?: string },
 ): StoredRun {
   // The run knows when it started and how long it took, so it knows when it
   // ended. A run that was cut short ended all the same.
@@ -208,6 +225,7 @@ function buildRunRow(
     maxActions: run.budget.maxActions,
     elapsedMs: run.elapsedMs,
     ...(confirmedBy === undefined ? {} : { confirmedBy }),
+    ...campaign,
   }
 }
 
@@ -268,6 +286,9 @@ function buildCheckRows(run: OrchestratedRun): StoredCheck[] {
     verdict: result.verdict.verdict,
     reason: result.verdict.reason,
     evidenceCount: result.evidenceCount,
+    // What the check was about, in the verifier's own words — so the card a
+    // player proves again says what it is proving.
+    says: describeCheck(result.check),
   }))
 }
 

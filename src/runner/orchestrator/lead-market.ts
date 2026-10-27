@@ -1,0 +1,701 @@
+import { findLead, type Lead } from '@/domain/campaign/leads'
+import type { ActionLogEntry } from '@/domain/evidence/action-log'
+import { shopStateBefore } from '@/domain/campaign/shop-state'
+import { compareVerdicts, type ReverifyComparison } from '@/domain/campaign/reverify'
+import {
+  judgeReview,
+  type ReviewDecision,
+  type ReviewOutcome,
+} from '@/domain/campaign/accept-finding'
+import { replanForCheck } from '@/domain/plans/check-replans'
+import { planDigest, confirmPlan, type Fingerprint, type PlannerMode, type TestPlan } from '@/domain/plans/plan'
+import { parseTestPlan } from '@/domain/plans/plan-schema'
+import {
+  describePlanForApproval,
+  type PreparedPlan,
+  type RunSummary,
+} from '@/domain/plans/plan-view'
+import type { RunBudget } from '@/domain/runs/budget'
+import type { TargetDeclaration } from '@/domain/targets/target-guard'
+import { fingerprint } from '@/runner/evidence/digest'
+import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
+import {
+  findPendingPlan,
+  newPlanId,
+  storePendingPlan,
+  takePendingPlan,
+  type PendingPlan,
+} from '@/runner/orchestrator/pending-plans'
+import { summariseRun, type PersistRun } from '@/runner/orchestrator/arena-runs'
+import { recordRun } from '@/runner/orchestrator/run-records'
+import {
+  beginRun,
+  campaignScope,
+  endRun,
+  publishAction,
+  publishConsole,
+} from '@/runner/orchestrator/run-progress'
+import { listChecks } from '@/db/repositories/checks'
+import { setReportVerification } from '@/db/repositories/reports'
+import { findRun } from '@/db/repositories/runs'
+import { findReviewFacts } from '@/db/read-campaign'
+import type { CampaignService } from '@/runner/orchestrator/campaign-service'
+
+/**
+ * The lead market: the place a player spends the campaign's actions.
+ *
+ * D-052 puts the campaign's shape plainly: *"the player spends a shared pool
+ * of 150 actions on probes from a market of thirty leads."* A lead is a
+ * **short, honest probe**: it says what it looks at, it costs a number of
+ * actions, and it can fail — every one of the thirty is proved against a
+ * broken shop (rule 9), so a lead that finds nothing is a lead that found
+ * nothing, not a lead that cannot find anything.
+ *
+ * ## The order, and why it is this order
+ *
+ * 1. **Prepare.** The lead is looked up, its plan is built and validated, its
+ *    price is checked against the pool, and the plan comes back **as shown to
+ *    a person**. **Nothing runs.** The server keeps the plan; the browser is
+ *    given its id (D-044).
+ * 2. **Confirm.** The browser names the plan it approves. The pool is
+ *    **claimed** — with the bound in the same statement that claims it — the
+ *    shop is put into the state this wave needs, the run happens, and the
+ *    pool is **settled** with what the run actually spent.
+ *
+ * ## Why the price is checked twice
+ *
+ * At prepare time the player is shown a price, and it is checked against the
+ * pool so that a player is never shown a probe they cannot buy. At confirm
+ * time it is checked again, because the pool may have moved in between — and
+ * **the claim itself is what enforces it**: the bounded statement in
+ * `src/db/repositories/campaigns.ts` decides, in one statement, whether two
+ * approvals arriving at the same moment can both be granted.
+ *
+ * ## Why the shop is wiped when it is
+ *
+ * The first wave of a raid starts from a clean shop, and a re-verification
+ * starts from a clean shop; between the waves of one raid the shop is left
+ * alone, because a wave that follows another is continuing the same journey.
+ * The policy is pure (`src/domain/campaign/shop-state.ts`) and the wiping is
+ * the server's, between runs — a run may never navigate to a reset endpoint
+ * (D-024).
+ */
+
+/** How a plan is run. Injected, so this module needs no browser. */
+export type ExecutePlan = (input: {
+  runId: string
+  plan: TestPlan
+  confirmation: { by: string; at: number; digest: string }
+  plannerMode: PlannerMode
+  budget?: RunBudget
+  /** Told about each action as it happens (M4-T3). */
+  onAction?: (entry: ActionLogEntry) => void
+  /** Told about each console message as it happens. */
+  onConsole?: (message: { type: string; text: string }) => void
+}) => Promise<OrchestratedRun>
+
+/** Why a purchase was refused. */
+export type MarketRefusalCode =
+  /** The market sells no probe under that name. */
+  | 'UNKNOWN_LEAD'
+  /** There is no hunt to spend the pool on. */
+  | 'NO_CAMPAIGN'
+  /** The probe's plan is not a plan the runner can run. */
+  | 'INVALID_PLAN'
+  /** The pool does not have room for the probe. */
+  | 'POOL_EMPTY'
+  /** The confirmation names nobody. */
+  | 'NO_NAME'
+  /** No prepared plan has that id, or it has expired. */
+  | 'UNKNOWN_PLAN'
+  /** The shop could not be put into the state this wave needs. */
+  | 'SHOP_UNAVAILABLE'
+  /** There is no runner, so nothing could run. */
+  | 'NO_RUNNER'
+
+/** What a purchase came to. */
+export type PrepareOutcome =
+  | {
+      ok: true
+      /** The probe that was bought. */
+      lead: { id: string; missionId: string; titleEn: string; titleTh: string; saysEn: string; saysTh: string }
+      /** How many actions the probe costs. */
+      cost: number
+      /** What is left in the pool after this probe. */
+      remainingAfter: number
+      /** The plan, as the player approves it. */
+      prepared: PreparedPlan
+    }
+  | { ok: false; code: MarketRefusalCode; reason: string }
+
+/** What a confirmation came to. */
+export type ConfirmOutcome =
+  | { ok: true; run: RunSummary }
+  | { ok: false; code: MarketRefusalCode; reason: string }
+
+/** How the market is set up. */
+export type LeadMarketOptions = {
+  /** The target every probe walks. */
+  target: TargetDeclaration
+  /** How a confirmed plan is run. */
+  execute?: ExecutePlan
+  /** The campaign the probes are bought with. */
+  campaigns: CampaignService
+  /** Where a finished run's records are written down. */
+  persist?: PersistRun
+  /** The clock. */
+  now?: () => number
+  /** The digest that binds an approval to a plan. */
+  fingerprint?: Fingerprint
+  /** How long a prepared plan waits for an approval. */
+  pendingTtlMs?: number
+  /** How a run's id is made. */
+  runId?: () => string
+  /** How the shop is put into the state a wave needs. */
+  resetShop?: () => Promise<{ ok: true } | { ok: false; reason: string }>
+}
+
+/** The market. */
+export class LeadMarket {
+  readonly #target: TargetDeclaration
+  readonly #execute: ExecutePlan | undefined
+  readonly #campaigns: CampaignService
+  readonly #persist: PersistRun | undefined
+  readonly #now: () => number
+  readonly #fingerprint: Fingerprint
+  readonly #pendingTtlMs: number
+  readonly #runId: () => string
+  readonly #resetShop: () => Promise<{ ok: true } | { ok: false; reason: string }>
+
+  constructor(options: LeadMarketOptions) {
+    this.#target = options.target
+    this.#execute = options.execute
+    this.#campaigns = options.campaigns
+    this.#persist = options.persist
+    this.#now = options.now ?? Date.now
+    this.#fingerprint = options.fingerprint ?? fingerprint
+    this.#pendingTtlMs = options.pendingTtlMs ?? 15 * 60 * 1000
+    this.#runId = options.runId ?? (() => `run-${this.#now().toString(36)}-${randomSuffix()}`)
+    this.#resetShop = options.resetShop ?? (async () => ({ ok: true as const }))
+  }
+
+  /**
+   * Show a probe to the player, with its price.
+   *
+   * **Nothing runs here.** The plan is built and validated (a probe whose plan
+   * is not a plan is refused now, while it can still be fixed), the price is
+   * checked against the pool, and the plan comes back as the player will see
+   * it before approving.
+   */
+  prepare(leadId: string): PrepareOutcome {
+    const lead = findLead(leadId)
+    if (lead === undefined) {
+      return {
+        ok: false,
+        code: 'UNKNOWN_LEAD',
+        reason: `the market sells no probe called "${leadId}"`,
+      }
+    }
+
+    const campaign = this.#campaigns.current()
+    if (campaign === undefined) {
+      return {
+        ok: false,
+        code: 'NO_CAMPAIGN',
+        reason: 'there is no hunt to spend the pool on — start one first',
+      }
+    }
+
+    const plan = lead.build(this.#target)
+    const validation = parseTestPlan(plan)
+    if (!validation.ok) {
+      return {
+        ok: false,
+        code: 'INVALID_PLAN',
+        reason: `the probe's plan is not a plan the runner can run: ${validation.reason}`,
+      }
+    }
+    if (validation.repaired.length > 0) {
+      return {
+        ok: false,
+        code: 'INVALID_PLAN',
+        reason: `the probe's plan is not whole: ${validation.repaired.join('; ')}`,
+      }
+    }
+
+    const whole = validation.plan
+    const cost = whole.steps.length
+
+    // The price is checked here as well as at the confirmation, so the player
+    // is never shown a probe they cannot buy.
+    const pool = this.#campaigns.pool(campaign)
+    if (cost > pool.remaining) {
+      return {
+        ok: false,
+        code: 'POOL_EMPTY',
+        reason: `this needs ${cost} actions and the campaign has ${pool.remaining} left`,
+      }
+    }
+
+    const preparedAt = this.#now()
+    const id = newPlanId(preparedAt)
+    const digest = planDigest(whole, this.#fingerprint)
+
+    storePendingPlan({
+      id,
+      missionId: whole.missionId,
+      plan: whole,
+      plannerMode: 'scripted',
+      digest,
+      preparedAt,
+      source: 'lead',
+      leadId: lead.id,
+      campaignId: campaign.id,
+      claimedActions: cost,
+    })
+
+    return {
+      ok: true,
+      lead: {
+        id: lead.id,
+        missionId: lead.missionId,
+        titleEn: lead.titleEn,
+        titleTh: lead.titleTh,
+        saysEn: lead.saysEn,
+        saysTh: lead.saysTh,
+      },
+      cost,
+      remainingAfter: pool.remaining - cost,
+      prepared: describePlanForApproval(whole, {
+        id,
+        digest,
+        preparedAt,
+        plannerMode: 'scripted',
+      }),
+    }
+  }
+
+  /**
+   * Approve a prepared probe and run it.
+   *
+   * The order is the point: **claim, prepare the shop, run, settle**. The
+   * claim comes first so that two approvals cannot both be granted; the
+   * settle comes last so that what the run actually spent is what the pool
+   * is charged.
+   */
+  async confirm(planId: string, by: string): Promise<ConfirmOutcome> {
+    const name = by.trim()
+    if (name === '') {
+      return {
+        ok: false,
+        code: 'NO_NAME',
+        reason: 'the confirmation names nobody, and a confirmation with nobody on it is not one',
+      }
+    }
+
+    const pending = findPendingPlan(planId, this.#now(), this.#pendingTtlMs)
+    if (pending === undefined) {
+      return {
+        ok: false,
+        code: 'UNKNOWN_PLAN',
+        reason:
+          'no prepared probe has that id — it may have expired, or the page may be showing a probe from another session',
+      }
+    }
+    if (pending.source !== 'lead' || pending.leadId === undefined || pending.campaignId === undefined) {
+      return {
+        ok: false,
+        code: 'UNKNOWN_PLAN',
+        reason: 'that plan was not bought from the market, so it is not approved here',
+      }
+    }
+    if (this.#execute === undefined) {
+      return { ok: false, code: 'NO_RUNNER', reason: 'this arena has no runner, so no plan can be run' }
+    }
+
+    const campaign = this.#campaigns.find(pending.campaignId)
+    if (campaign === undefined) {
+      return {
+        ok: false,
+        code: 'NO_CAMPAIGN',
+        reason: 'the hunt this probe was bought for is no longer there',
+      }
+    }
+
+    const cost = pending.claimedActions ?? pending.plan.steps.length
+
+    // The claim is the bound. It is granted or refused by the database, in
+    // one statement, so two approvals at the same moment cannot both win.
+    const claim = this.#campaigns.claim(cost, campaign)
+    if (!claim.ok) {
+      return { ok: false, code: 'POOL_EMPTY', reason: claim.reason }
+    }
+
+    // The shop is put into the state this wave needs — a clean shop for the
+    // first wave of a raid, and for a re-verification.
+    const shop = await this.#prepareShop(pending, campaign.id)
+    if (!shop.ok) {
+      this.#campaigns.release(cost, campaign.id)
+      return { ok: false, code: 'SHOP_UNAVAILABLE', reason: shop.reason }
+    }
+
+    // The plan may only be approved once.
+    takePendingPlan(planId)
+
+    const confirmation = confirmPlan(
+      pending.plan,
+      name,
+      this.#now(),
+      this.#fingerprint,
+    ).confirmation
+
+    // The panel is told about the run while it is happening (M4-T3). The
+    // scope is claimed before the browser opens and released when the run is
+    // over.
+    const scope = campaignScope(campaign.id)
+    const runId = this.#runId()
+    const shown = describePlanForApproval(pending.plan, {
+      id: pending.id,
+      digest: pending.digest,
+      preparedAt: pending.preparedAt,
+      plannerMode: pending.plannerMode,
+    })
+    beginRun(scope, {
+      runId,
+      missionId: pending.missionId,
+      startedAt: this.#now(),
+      steps: shown.steps,
+      checks: shown.checks,
+      // The probe's price is the run's budget — the run may not spend more
+      // than the probe costs.
+      maxActions: cost,
+    })
+
+    let run: OrchestratedRun
+    try {
+      run = await this.#execute({
+        runId,
+        plan: pending.plan,
+        confirmation,
+        plannerMode: pending.plannerMode,
+        // The run may not spend more than the probe costs — the price is a
+        // fact about the probe, and the run honours it.
+        budget: { maxActions: cost, maxDurationMs: 120_000 },
+        onAction: (entry) => publishAction(scope, entry),
+        onConsole: (message) => publishConsole(scope, message),
+      })
+    } finally {
+      endRun(scope)
+    }
+
+    // The pool is charged with what the run actually spent, and the rest of
+    // the claim goes back into it.
+    this.#campaigns.settle(cost, run.actionsUsed, campaign.id)
+
+    // The wave this one follows is the hunt's **last** wave — read before
+    // this run is written down, so a wave never follows itself.
+    const parentRunId = this.#parentOf(campaign.id)
+    const where = {
+      campaignId: campaign.id,
+      ...(parentRunId === undefined ? {} : { parentRunId }),
+      ...(pending.leadId === undefined ? {} : { leadId: pending.leadId }),
+    }
+    const persisted = this.#persist?.(run, pending.plan, name, where)
+
+    recordRun(run, this.#now())
+
+    return { ok: true, run: summariseRun(run, persisted) }
+  }
+
+  /**
+   * Prove a failed check again, from a clean shop.
+   *
+   * The plan is **rebuilt from the catalogue** — the lead that was bought is
+   * in the source, and the source is what the run used. So the arena does
+   * not need to keep the plan (and the text it typed) anywhere, which is what
+   * D-036 requires: a run's plan may hold a password, and the arena keeps
+   * the password out of the database, out of the evidence and out of itself.
+   *
+   * The re-plan is the **prefix** of the original plan that reaches the check
+   * (`src/domain/plans/check-replans.ts`), so the second run does the same
+   * things in the same order and stops as soon as the thing the check is about
+   * has happened.
+   */
+  async reverify(originalRunId: string, checkIndex: number, by: string): Promise<ReverifyOutcome> {
+    const name = by.trim()
+    if (name === '') {
+      return {
+        ok: false,
+        code: 'NO_NAME',
+        reason: 'the confirmation names nobody, and a confirmation with nobody on it is not one',
+      }
+    }
+    if (this.#execute === undefined) {
+      return { ok: false, code: 'NO_RUNNER', reason: 'this arena has no runner, so no plan can be run' }
+    }
+
+    const db = this.#campaigns.database
+    const original = findRun(db, originalRunId)
+    if (original === undefined) {
+      return {
+        ok: false,
+        code: 'UNKNOWN_PLAN',
+        reason: 'there is no run with that id, so there is nothing to prove again',
+      }
+    }
+    if (original.campaignId === undefined) {
+      return {
+        ok: false,
+        code: 'NO_CAMPAIGN',
+        reason: 'that run is not part of a hunt, so there is nothing to prove again',
+      }
+    }
+
+    // The lead that was bought, and its plan, rebuilt from the catalogue.
+    const lead: Lead | undefined =
+      original.leadId === undefined ? undefined : findLead(original.leadId)
+    if (lead === undefined) {
+      return {
+        ok: false,
+        code: 'UNKNOWN_PLAN',
+        reason: 'the probe that run used is not one the market sells any more, so its plan cannot be rebuilt',
+      }
+    }
+
+    const originalPlan = lead.build(this.#target)
+    const replanned = replanForCheck(originalPlan, checkIndex)
+    if (!replanned.ok) {
+      return { ok: false, code: 'INVALID_PLAN', reason: replanned.reason }
+    }
+
+    const validation = parseTestPlan(replanned.plan)
+    if (!validation.ok || validation.repaired.length > 0) {
+      return {
+        ok: false,
+        code: 'INVALID_PLAN',
+        reason: validation.ok
+          ? `the re-plan is not whole: ${validation.repaired.join('; ')}`
+          : `the re-plan is not a plan the runner can run: ${validation.reason}`,
+      }
+    }
+
+    const plan = validation.plan
+    const cost = plan.steps.length
+
+    const campaign = this.#campaigns.find(original.campaignId)
+    if (campaign === undefined) {
+      return {
+        ok: false,
+        code: 'NO_CAMPAIGN',
+        reason: 'the hunt this run was part of is no longer there',
+      }
+    }
+
+    const claim = this.#campaigns.claim(cost, campaign)
+    if (!claim.ok) {
+      return { ok: false, code: 'POOL_EMPTY', reason: claim.reason }
+    }
+
+    // A proof stands on its own: the shop is wiped before the second run.
+    const shop = await this.#resetShop()
+    if (!shop.ok) {
+      this.#campaigns.release(cost, campaign.id)
+      return { ok: false, code: 'SHOP_UNAVAILABLE', reason: shop.reason }
+    }
+
+    const confirmation = confirmPlan(plan, name, this.#now(), this.#fingerprint).confirmation
+    const scope = campaignScope(campaign.id)
+    const runId = this.#runId()
+    const shown = describePlanForApproval(plan, {
+      id: `reverify-${runId}`,
+      digest: planDigest(plan, this.#fingerprint),
+      preparedAt: this.#now(),
+      plannerMode: 'scripted',
+    })
+    beginRun(scope, {
+      runId,
+      missionId: plan.missionId,
+      startedAt: this.#now(),
+      steps: shown.steps,
+      checks: shown.checks,
+      // A proof costs what the probe costs — the same bound as the run it
+      // follows.
+      maxActions: cost,
+    })
+
+    let run: OrchestratedRun
+    try {
+      run = await this.#execute({
+        runId,
+        plan,
+        confirmation,
+        plannerMode: 'scripted',
+        budget: { maxActions: cost, maxDurationMs: 120_000 },
+        onAction: (entry) => publishAction(scope, entry),
+        onConsole: (message) => publishConsole(scope, message),
+      })
+    } finally {
+      endRun(scope)
+    }
+
+    this.#campaigns.settle(cost, run.actionsUsed, campaign.id)
+
+    const where = {
+      campaignId: campaign.id,
+      parentRunId: originalRunId,
+      ...(original.leadId === undefined ? {} : { leadId: original.leadId }),
+    }
+    const persisted = this.#persist?.(run, plan, name, where)
+    recordRun(run, this.#now())
+
+    // The two verdicts, side by side.
+    const before = listChecks(db, originalRunId)[checkIndex]?.verdict ?? 'inconclusive'
+    const after = run.verification?.checks[0]?.verdict.verdict ?? 'inconclusive'
+    const comparison = compareVerdicts(before, after)
+
+    return {
+      ok: true,
+      comparison,
+      run: summariseRun(run, persisted),
+    }
+  }
+
+  /**
+   * Review a finding: confirm it, or say it is not a bug (M4-T4).
+   *
+   * The **judgement is pure** (`src/domain/campaign/accept-finding.ts`) and
+   * this is the part that touches the rows: it finds the run, the check, the
+   * report and the proof, and asks the judge.
+   *
+   * The proof is found by its **shape** — a re-verification runs the plan's
+   * prefix and makes that one check alone — and the plan is rebuilt from the
+   * catalogue rather than kept, because the text a plan types is never written
+   * down (D-036).
+   *
+   * The decision is **written into the report's own status**, which is the
+   * field spec §7 gives a report for, and the report a reader opens says what
+   * the person decided.
+   */
+  async review(input: {
+    runId: string
+    checkIndex: number
+    decision: ReviewDecision
+    by: string
+  }): Promise<ReviewOutcome> {
+    const db = this.#campaigns.database
+    const run = findRun(db, input.runId)
+    if (run === undefined || run.campaignId === undefined) {
+      return {
+        ok: false,
+        code: 'UNKNOWN_FINDING',
+        reason: 'there is no finding of that run to review',
+      }
+    }
+
+    const check = listChecks(db, input.runId)[input.checkIndex]
+    if (check === undefined) {
+      return {
+        ok: false,
+        code: 'UNKNOWN_FINDING',
+        reason: `the run has no check number ${input.checkIndex + 1}, so there is nothing to review`,
+      }
+    }
+    if (check.verdict !== 'fail') {
+      return {
+        ok: false,
+        code: 'UNKNOWN_FINDING',
+        reason: `check number ${input.checkIndex + 1} did not fail, so it found nothing to review`,
+      }
+    }
+
+    const facts = findReviewFacts(
+      db,
+      {
+        runId: input.runId,
+        checkIndex: input.checkIndex,
+        kind: check.kind,
+        ...(run.leadId === undefined ? {} : { leadId: run.leadId }),
+        ...(run.confirmedBy === undefined ? {} : { raisedBy: run.confirmedBy }),
+      },
+      this.#target,
+    )
+
+    // A run files **one** report, and the report is about the run's strongest
+    // failure — so a decision about another check would write to a report
+    // that is not about it. Refused, and said out loud.
+    if (!facts.isTheFinding) {
+      return {
+        ok: false,
+        code: 'NOT_THE_FINDING',
+        reason: 'this run found more than one thing, and its report is about another check',
+      }
+    }
+
+    const judged = judgeReview({
+      decision: input.decision,
+      by: input.by,
+      subject: facts.subject,
+    })
+    if (!judged.ok) return judged
+
+    if (!setReportVerification(db, input.runId, judged.status)) {
+      return {
+        ok: false,
+        code: 'NO_REPORT',
+        reason: 'the report could not be written to, so the decision was not recorded',
+      }
+    }
+
+    return { ok: true, status: judged.status }
+  }
+
+  /** The run this wave follows: the hunt's last wave. */
+  #parentOf(campaignId: string): string | undefined {
+    const state = this.#campaigns.state(campaignId)
+    const waves = state?.waves ?? []
+    return waves.length === 0 ? undefined : waves[waves.length - 1]?.runId
+  }
+
+  /**
+   * The shop, in the state this wave needs.
+   *
+   * A re-verification and the first wave of a raid want a clean shop; a wave
+   * that follows another wants the shop as it was. The policy is pure and
+   * lives in `src/domain/campaign/shop-state.ts`.
+   */
+  async #prepareShop(
+    pending: PendingPlan,
+    campaignId: string,
+  ): Promise<{ ok: true } | { ok: false; reason: string }> {
+    const state = this.#campaigns.state(campaignId)
+    const raidHasRunBefore =
+      state?.shields.find((shield) => shield.raidId === pending.missionId)?.started ?? false
+
+    const decision = shopStateBefore({
+      raidId: pending.missionId,
+      raidHasRunBefore,
+      isReverify: pending.source === 'reverify',
+    })
+
+    if (!decision.reset) return { ok: true }
+    return this.#resetShop()
+  }
+}
+
+/** What a re-verification came to. */
+export type ReverifyOutcome =
+  | {
+      ok: true
+      /** The two verdicts, side by side. */
+      comparison: ReverifyComparison
+      /** The second run. */
+      run: RunSummary
+    }
+  | { ok: false; code: MarketRefusalCode; reason: string }
+
+/** A few characters that make an id unique. */
+function randomSuffix(): string {
+  const bytes = new Uint8Array(3)
+  globalThis.crypto.getRandomValues(bytes)
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}

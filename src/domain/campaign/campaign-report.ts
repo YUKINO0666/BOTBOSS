@@ -1,0 +1,240 @@
+import { MISSIONS } from '@/domain/missions/catalog'
+import type {
+  StoredBugReport,
+  StoredCampaign,
+  StoredCheck,
+  StoredRun,
+} from '@/domain/reports/records'
+import { classifyStoredCheck, isReportableFailure } from '@/domain/verification/result-classification'
+import { buildCampaignState, type CampaignState } from '@/domain/campaign/campaign'
+
+/**
+ * The campaign report — the page a player reads when the hunt is over, or
+ * when they want to see what the hunt has been.
+ *
+ * ## It is a function of the rows
+ *
+ * Every number here is computed from the rows the runs wrote. The builder
+ * takes rows and returns a report; the page renders the report; a reader who
+ * opens the database finds the same numbers (M4-T11, and the same rule the
+ * run report follows — M5).
+ *
+ * ## The part that is not a number
+ *
+ * **"What the campaign did not reach."** A report that says only what was
+ * found is half a report: the reader also has to know which raids were never
+ * entered, which waves found nothing, and how much of the pool was left
+ * unspent. A report that hid those would read as *"the hunt was thorough"*
+ * when the truth might be *"the hunt stopped after the first raid"*.
+ *
+ * ## The player's own notes are not here
+ *
+ * The detective's board lives in the browser (D-052's second rule), so this
+ * builder has never heard of it. There is no way for a note to reach the
+ * report, because the report is built from rows and a note is not a row.
+ *
+ * Pure: rows in, report out.
+ */
+
+/** One finding the campaign produced. */
+export type CampaignFinding = {
+  /** The run that found it. */
+  runId: string
+  /** The check's place in the plan, counted from one. */
+  checkIndex: number
+  /** What kind of check it was. */
+  kind: string
+  /** `rule` or `value`. */
+  strength: string
+  /** What the check was about, when the row says. */
+  says?: string
+  /** What the check found, in the target's own words. */
+  reason: string
+  /**
+   * The classification, recomputed from the stored check.
+   *
+   * Not copied from anywhere: `classifyStoredCheck` is the same judgement the
+   * run made, so a reader can walk from this sentence back to the rows and
+   * find the strength, the verdict and the evidence count that produced it.
+   */
+  classification: string
+  /** The report that was filed for it, when one was. */
+  reportId?: string
+}
+
+/** One raid the campaign did not get to. */
+export type CampaignUnreached = {
+  /** The raid. */
+  raidId: string
+  /** The raid's title. */
+  title: string
+  /** How many waves the raid took. */
+  runs: number
+  /** How many actions the raid spent. */
+  actionsUsed: number
+  /** Why the campaign did not reach it. */
+  reason: string
+}
+
+/** One wave that found nothing. */
+export type CampaignEmptyWave = {
+  /** The run. */
+  runId: string
+  /** The raid it belonged to, when it named one. */
+  raidId?: string
+  /** Where the run got to. */
+  status: string
+  /** Why it found nothing. */
+  reason: string
+}
+
+/** The whole report. */
+export type CampaignReport = {
+  /** The campaign's own name. */
+  id: string
+  /** The name the player gave it. */
+  name: string
+  /** When the hunt began. */
+  startedAt: number
+  /** When it ended, when it has. */
+  completedAt?: number
+  /** The pool. */
+  budget: CampaignState['budget']
+  /** The boss. */
+  boss: { shields: number; broken: number; won: boolean }
+  /** The shields, in the order the raids come. */
+  shields: CampaignState['shields']
+  /** The waves, oldest first. */
+  waves: CampaignState['waves']
+  /** The findings, in the order the runs made them. */
+  findings: CampaignFinding[]
+  /** The bug reports that were filed. */
+  reports: { reportId: string; runId: string; title: string; severity: string; confidence: number }[]
+  /** The clues the campaign gave up. */
+  clues: CampaignState['clues']
+  /** The raids the campaign did not reach, or did not break. */
+  unreached: CampaignUnreached[]
+  /** The waves that found nothing. */
+  emptyWaves: CampaignEmptyWave[]
+  /** The pool's remainder, in words. */
+  poolLeft: string
+  /** Is the hunt won? */
+  won: boolean
+}
+
+/** What the report is built from. */
+export type CampaignReportInput = {
+  campaign: StoredCampaign
+  runs: readonly StoredRun[]
+  checks: readonly StoredCheck[]
+  reports: readonly StoredBugReport[]
+}
+
+/**
+ * The campaign report, from the rows.
+ *
+ * The **state** is built by the same builder the arena uses
+ * (`buildCampaignState`), so the report and the hunt cannot disagree about
+ * how many shields are broken or how many actions are left.
+ */
+export function buildCampaignReport(input: CampaignReportInput): CampaignReport {
+  const state = buildCampaignState({
+    campaign: input.campaign,
+    runs: input.runs,
+    checks: input.checks,
+    reports: input.reports,
+  })
+
+  const runIds = new Set(input.runs.filter((run) => run.campaignId === input.campaign.id).map((run) => run.id))
+  const reportByRun = new Map(input.reports.map((report) => [report.runId, report]))
+
+  const findings: CampaignFinding[] = input.checks
+    .filter((check) => runIds.has(check.runId))
+    .filter((check) => check.verdict === 'fail')
+    .map((check) => {
+      const classification = classifyStoredCheck(check)
+      const report = reportByRun.get(check.runId)
+      return {
+        runId: check.runId,
+        checkIndex: check.index,
+        kind: check.kind,
+        strength: check.strength,
+        ...(check.says === undefined ? {} : { says: check.says }),
+        reason: check.reason,
+        classification,
+        ...(report === undefined ? {} : { reportId: report.id }),
+      }
+    })
+    .filter((finding) => isReportableFailure(finding.classification))
+
+  const reports = input.reports
+    .filter((report) => runIds.has(report.runId))
+    .map((report) => ({
+      reportId: report.id,
+      runId: report.runId,
+      title: report.title,
+      severity: report.severity,
+      confidence: report.confidence,
+    }))
+
+  // What the campaign did not reach.
+  const unreached: CampaignUnreached[] = state.shields
+    .filter((shield) => !shield.broken)
+    .map((shield) => ({
+      raidId: shield.raidId,
+      title: shield.title,
+      runs: shield.runs,
+      actionsUsed: shield.actionsUsed,
+      reason: !shield.started
+        ? 'the hunt never entered this raid'
+        : shield.findings > 0
+          ? 'the raid was entered but its shield is still standing'
+          : 'the raid was entered and found nothing',
+    }))
+
+  // The waves that found nothing.
+  const findingsByRun = new Map<string, number>()
+  for (const finding of findings) {
+    findingsByRun.set(finding.runId, (findingsByRun.get(finding.runId) ?? 0) + 1)
+  }
+
+  const emptyWaves: CampaignEmptyWave[] = state.waves
+    .filter((wave) => (findingsByRun.get(wave.runId) ?? 0) === 0)
+    .map((wave) => {
+      const run = input.runs.find((candidate) => candidate.id === wave.runId)
+      return {
+        runId: wave.runId,
+        ...(wave.raidId === undefined ? {} : { raidId: wave.raidId }),
+        status: wave.status,
+        reason: run?.resultSummary ?? 'the wave found nothing',
+      }
+    })
+
+  const left = state.budget.remaining
+
+  return {
+    id: state.id,
+    name: state.name,
+    startedAt: state.startedAt,
+    ...(state.completedAt === undefined ? {} : { completedAt: state.completedAt }),
+    budget: state.budget,
+    boss: { shields: state.boss.shields, broken: state.boss.broken, won: state.complete },
+    shields: state.shields,
+    waves: state.waves,
+    findings,
+    reports,
+    clues: state.clues,
+    unreached,
+    emptyWaves,
+    poolLeft:
+      left === 0
+        ? 'the whole pool was spent'
+        : `${left} of ${state.budget.total} actions were never spent`,
+    won: state.complete,
+  }
+}
+
+/** The raid's own title, for the report. */
+export function raidTitle(raidId: string): string {
+  return MISSIONS.find((mission) => mission.id === raidId)?.titleEn ?? raidId
+}

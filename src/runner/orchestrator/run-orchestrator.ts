@@ -5,7 +5,7 @@ import {
   formatPlanRecord,
   formatRefusedPlanRecord,
 } from '@/domain/evidence/plan-record'
-import type { Fingerprint } from '@/domain/evidence/action-log'
+import type { ActionLogEntry, Fingerprint } from '@/domain/evidence/action-log'
 import type { EvidenceItem } from '@/domain/evidence/evidence-policy'
 import type { WatchedSecret } from '@/domain/evidence/secret-scan'
 import { DEFAULT_RUN_BUDGET, statusForStop, type RunBudget, type StopReason } from '@/domain/runs/budget'
@@ -200,6 +200,16 @@ export type RunOrchestratorOptions = {
    * has to hope did not happen.
    */
   secrets?: readonly WatchedSecret[]
+  /**
+   * Told about each action as it happens (M4-T3).
+   *
+   * The panel needs the run's actions in the order they happened, and the run
+   * is the only thing that knows that. A hook that throws is swallowed: a
+   * panel that cannot be drawn is not a reason for a run to fail.
+   */
+  onAction?: (entry: ActionLogEntry) => void
+  /** Told about each console message as it happens. */
+  onConsole?: (message: { type: string; text: string }) => void
 }
 
 /**
@@ -215,6 +225,8 @@ export class RunOrchestrator {
   readonly #now: () => number
   readonly #fingerprint: Fingerprint
   readonly #secrets: readonly WatchedSecret[]
+  readonly #onAction: ((entry: ActionLogEntry) => void) | undefined
+  readonly #onConsole: ((message: { type: string; text: string }) => void) | undefined
 
   constructor(options: RunOrchestratorOptions) {
     this.#browser = options.browser
@@ -223,6 +235,8 @@ export class RunOrchestrator {
     this.#now = options.now ?? Date.now
     this.#fingerprint = options.fingerprint ?? fingerprint
     this.#secrets = options.secrets ?? []
+    this.#onAction = options.onAction
+    this.#onConsole = options.onConsole
   }
 
   /**
@@ -351,6 +365,8 @@ export class RunOrchestrator {
       // run that was not allowed to (spec §4).
       authorisesStateChanges: !gate.readOnly,
       ...(this.#evidence === undefined ? {} : { evidence: this.#evidence }),
+      ...(this.#onAction === undefined ? {} : { onAction: this.#onAction }),
+      ...(this.#onConsole === undefined ? {} : { onConsole: this.#onConsole }),
     })
 
     // 5. The status comes from why the run stopped.

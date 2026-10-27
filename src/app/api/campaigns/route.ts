@@ -1,0 +1,323 @@
+import { arenaDatabase } from '@/db/database'
+import { readCampaignView } from '@/db/read-campaign'
+import { checkLocalRequest } from '@/runner/http/same-origin'
+import { CampaignService } from '@/runner/orchestrator/campaign-service'
+import { LeadMarket } from '@/runner/orchestrator/lead-market'
+import { browserExecution } from '@/runner/orchestrator/browser-execution'
+import { persistToArenaDatabase } from '@/runner/orchestrator/arena-persistence'
+import { resetDemoShop } from '@/runner/shop/reset-shop'
+import { DEMO_TARGET } from '@/runner/target/target-url'
+
+/**
+ * The campaign: the hunt, the market and the proof.
+ *
+ * D-052 is the shape this route serves: *"the player spends a shared pool of
+ * 150 actions on probes from a market of thirty leads; each raid has its own
+ * shield; a finding is a shield broken; and a raid that finishes without a
+ * finding gives up a clue."*
+ *
+ * ## Four actions
+ *
+ * - **`start`** — open a hunt. The pool is 150 actions and there are five
+ *   raids.
+ * - **`buy`** — show a probe from the market, with its price. **Nothing
+ *   runs.** The plan comes back as the player will see it before approving it.
+ * - **`confirm`** — the player names the probe they approve, and it runs.
+ *   The pool is claimed before the run and settled after it.
+ * - **`reverify`** — take a failed check and **prove it again**, from a clean
+ *   shop. The answer is the two verdicts side by side: reproduced, or not
+ *   reproduced.
+ *
+ * ## Why the browser never sends the plan back
+ *
+ * The same rule as the mission door (D-044): the server keeps the plan and
+ * the browser names it by id. The digest is a hash, not a secret, so a client
+ * that could send the plan *and* the digest could send a plan of its own
+ * making and the approval would be a formality.
+ *
+ * ## What the route will not do
+ *
+ * - It will not run a probe the pool cannot pay for — and it says how much is
+ *   left, so the player can decide what to do about it.
+ * - It will not run anything without a name on the approval.
+ * - It will not accept a request from another site, or from another machine
+ *   (the shared guard in `src/runner/http/same-origin.ts`).
+ * - It will not show the market which defect a probe is aimed at. The market
+ *   shows what a probe *looks at* (D-023 rule 3).
+ *
+ * Server-only. This route launches a browser.
+ */
+
+/** This route launches a browser and must not be cached. */
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+/** What the browser asked for. */
+type CampaignRequestBody =
+  | { action: 'start'; name: string }
+  | { action: 'buy'; leadId: string }
+  | { action: 'confirm'; planId: string; by: string }
+  | { action: 'reverify'; runId: string; checkIndex: number; by: string }
+  | { action: 'accept'; runId: string; checkIndex: number; by: string }
+  | { action: 'reject'; runId: string; checkIndex: number; by: string }
+
+/**
+ * The campaign's service and the market that spends its pool.
+ *
+ * **Built on first use, not at import.** A module that opens the arena's
+ * database the moment it is loaded is a module that touches the arena's own
+ * rows whenever anything imports it — a test that only wanted the route's
+ * parsing would open the real database to do it. The application behaves the
+ * same either way: the database is opened once, on the first request, and
+ * `arenaDatabase()` keeps it for the process.
+ */
+let theService: CampaignService | undefined
+let theMarket: LeadMarket | undefined
+
+function campaignService(): CampaignService {
+  theService ??= new CampaignService({ db: arenaDatabase() })
+  return theService
+}
+
+function leadMarket(): LeadMarket {
+  theMarket ??= new LeadMarket({
+    target: DEMO_TARGET,
+    campaigns: campaignService(),
+    execute: browserExecution,
+    persist: persistToArenaDatabase(),
+    // A raid's first wave, and every re-verification, start from a clean shop.
+    resetShop: resetDemoShop,
+  })
+  return theMarket
+}
+
+function json(body: Record<string, unknown>, status: number): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+  })
+}
+
+/**
+ * The route, as a function of the market it drives.
+ *
+ * The handler takes its `CampaignService` and its `LeadMarket` as arguments,
+ * so a test can hand it ones whose executor never opens a browser — the
+ * route's own decisions (who may call it, what it accepts, what it refuses)
+ * are then testable on their own.
+ */
+export function createCampaignsHandler(
+  service: CampaignService,
+  theMarket: LeadMarket,
+): (request: Request) => Promise<Response> {
+  return async function handle(request: Request): Promise<Response> {
+    const guard = checkLocalRequest(request)
+    if (!guard.ok) {
+      return json({ ok: false, reason: guard.reason }, guard.status)
+    }
+
+    let body: unknown
+    try {
+      body = await request.json()
+    } catch {
+      return json({ ok: false, reason: 'the request body was not JSON' }, 400)
+    }
+
+    const parsed = parseBody(body)
+    if (!parsed.ok) {
+      return json({ ok: false, reason: parsed.reason }, 400)
+    }
+
+    if (parsed.body.action === 'start') {
+      const campaign = service.start(parsed.body.name)
+      return json({ ok: true, campaign: campaignView(service, campaign.id) }, 200)
+    }
+
+    if (parsed.body.action === 'buy') {
+      const outcome = theMarket.prepare(parsed.body.leadId)
+      if (!outcome.ok) {
+        return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
+      }
+      return json(
+        {
+          ok: true,
+          lead: outcome.lead,
+          cost: outcome.cost,
+          remainingAfter: outcome.remainingAfter,
+          prepared: outcome.prepared,
+        },
+        200,
+      )
+    }
+
+    if (parsed.body.action === 'confirm') {
+      const outcome = await theMarket.confirm(parsed.body.planId, parsed.body.by)
+      if (!outcome.ok) {
+        return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
+      }
+      return json({ ok: true, run: outcome.run, campaign: campaignView(service) }, 200)
+    }
+
+    if (parsed.body.action === 'accept' || parsed.body.action === 'reject') {
+      const review = await theMarket.review({
+        runId: parsed.body.runId,
+        checkIndex: parsed.body.checkIndex,
+        decision: parsed.body.action,
+        by: parsed.body.by,
+      })
+      if (!review.ok) {
+        return json({ ok: false, code: review.code, reason: review.reason }, 422)
+      }
+      return json({ ok: true, status: review.status, campaign: campaignView(service) }, 200)
+    }
+
+    const outcome = await theMarket.reverify(
+      parsed.body.runId,
+      parsed.body.checkIndex,
+      parsed.body.by,
+    )
+    if (!outcome.ok) {
+      return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
+    }
+    return json(
+      {
+        ok: true,
+        comparison: outcome.comparison,
+        run: outcome.run,
+        campaign: campaignView(service),
+      },
+      200,
+    )
+  }
+}
+
+/** The route the application serves. */
+export async function POST(request: Request): Promise<Response> {
+  return createCampaignsHandler(campaignService(), leadMarket())(request)
+}
+
+/** The hunt, as the page reads it. */
+export async function GET(): Promise<Response> {
+  return json({ ok: true, campaign: campaignView(campaignService()) }, 200)
+}
+
+/**
+ * The campaign, as the browser is shown it.
+ *
+ * **One builder, two callers.** The page renders this and this route answers
+ * with it, so the JSON and the HTML are the same campaign. Everything in it
+ * is a fact about the rows the runs wrote, except the **market**, which is a
+ * fact about the catalogue — the probes on sale and what they cost. The
+ * market is never asked which defect a probe is aimed at: that is the answer
+ * key, and the arena may not read it (D-023 rule 3).
+ */
+export function campaignView(service: CampaignService, campaignId?: string): unknown {
+  const id = campaignId ?? service.current()?.id
+  if (id === undefined) return undefined
+
+  return readCampaignView(service.database, id, DEMO_TARGET)
+}
+
+/**
+ * What the browser asked for, or why it cannot be understood.
+ *
+ * **The body is strict.** A request that carries a field nobody asked for is
+ * refused, for the same reason every action schema in the project is
+ * `.strict()`: nothing may ride along with an otherwise-valid request.
+ */
+function parseBody(body: unknown): { ok: true; body: CampaignRequestBody } | { ok: false; reason: string } {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    return { ok: false, reason: 'the request body is not an object' }
+  }
+
+  const raw = body as Record<string, unknown>
+
+  if (raw.action === 'start') {
+    const extra = Object.keys(raw).filter((key) => key !== 'action' && key !== 'name')
+    if (extra.length > 0) {
+      return {
+        ok: false,
+        reason: `the request carries ${extra.join(' and ')}, which a start request does not have`,
+      }
+    }
+
+    const name = raw.name
+    if (typeof name !== 'string') {
+      return { ok: false, reason: 'the request does not say what the hunt is called' }
+    }
+    return { ok: true, body: { action: 'start', name } }
+  }
+
+  if (raw.action === 'buy') {
+    const extra = Object.keys(raw).filter((key) => key !== 'action' && key !== 'leadId')
+    if (extra.length > 0) {
+      return {
+        ok: false,
+        reason: `the request carries ${extra.join(' and ')}, which a buy request does not have`,
+      }
+    }
+
+    const leadId = raw.leadId
+    if (typeof leadId !== 'string' || leadId.trim() === '') {
+      return { ok: false, reason: 'the request does not say which probe it wants' }
+    }
+    return { ok: true, body: { action: 'buy', leadId } }
+  }
+
+  if (raw.action === 'confirm') {
+    const extra = Object.keys(
+      raw,
+    ).filter((key) => key !== 'action' && key !== 'planId' && key !== 'by')
+    if (extra.length > 0) {
+      return {
+        ok: false,
+        reason: `the request carries ${extra.join(' and ')}, which a confirm request does not have`,
+      }
+    }
+
+    const planId = raw.planId
+    if (typeof planId !== 'string' || planId.trim() === '') {
+      return { ok: false, reason: 'the request does not say which probe it approves' }
+    }
+    const by = raw.by
+    if (typeof by !== 'string') {
+      return { ok: false, reason: 'the request does not say who approves the probe' }
+    }
+    return { ok: true, body: { action: 'confirm', planId, by } }
+  }
+
+  if (raw.action === 'reverify' || raw.action === 'accept' || raw.action === 'reject') {
+    const extra = Object.keys(raw).filter(
+      (key) => key !== 'action' && key !== 'runId' && key !== 'checkIndex' && key !== 'by',
+    )
+    if (extra.length > 0) {
+      return {
+        ok: false,
+        reason: `the request carries ${extra.join(' and ')}, which a ${raw.action} request does not have`,
+      }
+    }
+
+    const runId = raw.runId
+    if (typeof runId !== 'string' || runId.trim() === '') {
+      return { ok: false, reason: 'the request does not say which run it wants proved' }
+    }
+    const checkIndex = raw.checkIndex
+    if (typeof checkIndex !== 'number' || !Number.isInteger(checkIndex) || checkIndex < 0) {
+      return { ok: false, reason: 'the request does not say which check it wants proved' }
+    }
+    const by = raw.by
+    if (typeof by !== 'string') {
+      return { ok: false, reason: 'the request does not say who approves the proof' }
+    }
+
+    if (raw.action === 'reverify') {
+      return { ok: true, body: { action: 'reverify', runId, checkIndex, by } }
+    }
+    return { ok: true, body: { action: raw.action, runId, checkIndex, by } }
+  }
+
+  return {
+    ok: false,
+    reason: `the request asks for ${JSON.stringify(raw.action ?? null)}, and this route knows only "start", "buy", "confirm", "reverify", "accept" and "reject"`,
+  }
+}

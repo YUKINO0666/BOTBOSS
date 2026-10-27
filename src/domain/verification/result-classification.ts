@@ -126,6 +126,36 @@ export function classifyOutcome(input: {
     : 'suspected_defect'
 }
 
+/**
+ * The classification of a **stored** check.
+ *
+ * A stored check row holds the three numbers that decide it: the strength
+ * (`rule` or `value`), the verdict, and the count of the observations the
+ * verdict was drawn from. This is the one place those three are turned into a
+ * classification, so the report, the campaign and the verdict a reader sees
+ * cannot drift apart.
+ *
+ * The strength is the row's own — the run decided it, and the row says what it
+ * decided — and the confidence follows from it, exactly as it did during the
+ * run.
+ *
+ * Only a **failed** check has a classification: a check that passed found
+ * nothing wrong, and the vocabulary of §6 stage 5 is a vocabulary of failures.
+ */
+export function classifyStoredCheck(check: {
+  strength: string
+  evidenceCount: number
+}): ResultClassification {
+  const confidence = check.strength === 'rule' ? RULE_CONFIDENCE : VALUE_CONFIDENCE
+  return classifyOutcome({
+    assertionsPassed: false,
+    evidenceCount: check.evidenceCount,
+    confidence,
+    crashed: false,
+    blocked: false,
+  })
+}
+
 /** Verification status implied by a classification. */
 export function verificationStatusFor(
   classification: ResultClassification,

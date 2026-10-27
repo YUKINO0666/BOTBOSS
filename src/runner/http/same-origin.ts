@@ -96,3 +96,81 @@ export function checkLocalRequest(request: Request): LocalRequestVerdict {
 
   return { ok: true }
 }
+
+/**
+ * May this request **read** something?
+ *
+ * A read-only route is a different question from a route that changes
+ * something, and the browser answers it differently: a same-origin `GET`
+ * **does not send an `Origin` header**. The fetch specification sends `Origin`
+ * on a cross-origin request and on anything that is not a "simple" request —
+ * a `GET` from the arena's own page is neither, so it arrives with no
+ * `Origin` at all.
+ *
+ * So a read route cannot use `checkLocalRequest`: the arena's own page would
+ * be refused. What it uses instead:
+ *
+ * 1. **Host** — the same loopback check. The arena is not reachable from
+ *    another machine, so nothing else can ask it anything.
+ * 2. **`Sec-Fetch-Site`** — the browser's own word about where the request
+ *    came from. `cross-site` is refused outright, and a request that says
+ *    `same-origin` is the arena's own page.
+ * 3. **`Origin`, when there is one** — a `GET` may carry it (a `fetch` with
+ *    a non-simple mode, or a request from a page that set it). When it is
+ *    there it must name the same host as the `Host` header, exactly as
+ *    `isSameOrigin` does.
+ *
+ * A request that carries **none** of the three — no `Sec-Fetch-Site`, no
+ * `Origin` — is not a browser request, and it is refused: a program that can
+ * already reach the port is not the same as a page of the arena, and the
+ * route reads the run's evidence.
+ */
+export function checkLocalRead(request: Request): LocalRequestVerdict {
+  const host = request.headers.get('host') ?? ''
+  if (!isLoopbackHost(host)) {
+    return {
+      ok: false,
+      status: 403,
+      reason: 'the arena is not addressed as a local host',
+    }
+  }
+
+  const site = request.headers.get('sec-fetch-site')
+  if (site === 'cross-site') {
+    return { ok: false, status: 403, reason: 'the request came from another site' }
+  }
+
+  const origin = request.headers.get('origin')
+  if (origin !== null) {
+    if (!isSameOrigin(request)) {
+      return { ok: false, status: 403, reason: 'the request did not come from this page' }
+    }
+    return { ok: true }
+  }
+
+  if (site === 'same-origin') {
+    return { ok: true }
+  }
+
+  // A browser that does not send `Sec-Fetch-Site` still sends a `Referer` for
+  // a same-origin request, and the referer names the page it came from. It is
+  // checked the same way the origin is: the host must be the host that was
+  // asked.
+  const referer = request.headers.get('referer')
+  if (referer !== null) {
+    let refererHost: string
+    try {
+      refererHost = new URL(referer).host.toLowerCase()
+    } catch {
+      return { ok: false, status: 403, reason: 'the request did not come from this page' }
+    }
+    if (refererHost === host.toLowerCase()) return { ok: true }
+    return { ok: false, status: 403, reason: 'the request came from another page' }
+  }
+
+  return {
+    ok: false,
+    status: 403,
+    reason: 'the request did not come from this page',
+  }
+}

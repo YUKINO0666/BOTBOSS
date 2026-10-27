@@ -87,9 +87,19 @@ export class Db {
     this.#db.exec(sql)
   }
 
-  /** Run one statement. */
-  run(sql: string, params: readonly SqlValue[] = []): void {
-    this.#db.prepare(sql).run(...bind(params))
+  /**
+   * Run one statement.
+   *
+   * The result says how many rows the statement touched. That number is how
+   * a **bounded** write reports what it did: the campaign's pool is claimed
+   * with `UPDATE … WHERE actions_used + actions_reserved + ? <= action_budget`,
+   * and a statement that touched no row is a claim that was refused. The
+   * decision is made by SQLite, in one statement, so two claims that arrive
+   * at the same moment cannot both be granted.
+   */
+  run(sql: string, params: readonly SqlValue[] = []): { changes: number } {
+    const result = this.#db.prepare(sql).run(...bind(params))
+    return { changes: Number(result.changes) }
   }
 
   /** The first row a statement returns, or `undefined`. */

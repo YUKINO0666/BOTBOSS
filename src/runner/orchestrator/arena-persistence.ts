@@ -18,12 +18,13 @@ import type { PersistRun } from '@/runner/orchestrator/arena-runs'
  * the run is still reported.
  */
 export function persistToArenaDatabase(): PersistRun {
-  return (run, plan, by) => {
+  return (run, plan, by, where) => {
     const result = persistRun({
       db: arenaDatabase(),
       run,
       plan,
       confirmedBy: by,
+      ...(where ?? {}),
     })
 
     return {

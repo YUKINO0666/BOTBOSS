@@ -21,12 +21,13 @@ import {
   nextStepFor,
   REPORT_STATUS_PHRASES,
   INCONCLUSIVE_EXPLANATION,
+  REVIEW_PHRASES,
   RULE_EXPLANATION,
   VALUE_EXPLANATION,
 } from '@/domain/reports/vocabulary'
 import { describeCheckKind, PLAN_CHECK_KINDS, type PlanCheckKind } from '@/domain/verification/checks'
 import {
-  classifyOutcome,
+  classifyStoredCheck,
   isReportableFailure,
   RULE_CONFIDENCE,
   VALUE_CONFIDENCE,
@@ -73,6 +74,24 @@ export type ReportInput = {
   checks: readonly StoredCheck[]
   /** The run's evidence index. */
   evidence: readonly StoredEvidence[]
+  /**
+   * A person's decision about the finding, when there is one (M4-T4).
+   *
+   * The decision lives in the report's own row, and it is applied here so the
+   * report says what the record says: a report that still read `needs_review`
+   * after a person confirmed the finding would contradict the database.
+   *
+   * **It only applies to a finding that was waiting for a person.** A rule's
+   * `verified` comes from the run's own evidence — the target contradicting
+   * itself — and a report that said a person confirmed it would be claiming
+   * something nobody did.
+   */
+  review?: {
+    /** What the person decided. */
+    status: 'verified' | 'rejected'
+    /** Who decided, when the rows hold a name. */
+    by?: string
+  }
 }
 
 /** Build the report for a run. */
@@ -81,7 +100,7 @@ export function buildRunReport(input: ReportInput): RunReport {
 
   const failed = checks.filter((check) => check.verdict === 'fail')
   const strongest = strongestFailure(failed)
-  const finding = strongest === undefined ? undefined : buildFinding(strongest)
+  const finding = strongest === undefined ? undefined : buildFinding(strongest, input.review)
 
   const status = reportStatusFor(run.status, finding)
   const objective = mission?.objective ?? NO_OBJECTIVE
@@ -119,8 +138,12 @@ export function buildRunReport(input: ReportInput): RunReport {
  * that failed, because a rule means the target contradicts itself (D-041).
  * Within one strength, the first check wins — the order the plan declared
  * them in, which is the order a reader can follow.
+ *
+ * **Exported, because a review is about this check.** A run files one report,
+ * and the report is about the run's strongest failure — so a person may only
+ * conclude *that* finding, and the arena has to know which check it was.
  */
-function strongestFailure(failed: readonly StoredCheck[]): StoredCheck | undefined {
+export function strongestFailure(failed: readonly StoredCheck[]): StoredCheck | undefined {
   const rule = failed.find((check) => check.strength === 'rule')
   if (rule !== undefined) return rule
   return failed[0]
@@ -142,23 +165,42 @@ function strongestFailure(failed: readonly StoredCheck[]): StoredCheck | undefin
  * wrong — and then there is no confidence to report, so the report says
  * zero rather than carrying the strength's number into a finding nothing
  * supports.
+ *
+ * ## And a person's decision is applied only where a person was needed
+ *
+ * A finding that was **waiting for a person** (`needs_review`) may have been
+ * decided since — and then the report says so, with the sentence the decision
+ * earns. A **rule**'s `verified` comes from the run's own evidence, and no
+ * person was asked; a report that called that a person's decision would be
+ * claiming something nobody did.
  */
-function buildFinding(check: StoredCheck): ReportFinding {
+function buildFinding(
+  check: StoredCheck,
+  review: ReportInput['review'],
+): ReportFinding {
   const strength = check.strength === 'rule' ? 'rule' : 'value'
   const strengthConfidence = strength === 'rule' ? RULE_CONFIDENCE : VALUE_CONFIDENCE
-  const classification = classifyCheck(check, strength, strengthConfidence)
+  const classification = classifyStoredCheck(check)
 
   // A finding that was never established carries no confidence.
   const confidence = isReportableFailure(classification) ? strengthConfidence : 0
 
   const reason = check.reason.trim()
 
+  // What the run's own evidence says about the finding, and what a person
+  // said about it since — the second only ever replaces the first when the
+  // first was waiting for a person.
+  const ownStatus = verificationStatusFor(classification)
+  const decided = review !== undefined && ownStatus === 'needs_review' ? review.status : undefined
+
   return {
     title: capitalise(reason),
     description: `${reason}. ${explanationFor(strength, classification)}`,
     severity: severityFor({ classification, kind: check.kind }),
     confidence,
-    verificationStatus: verificationStatusFor(classification),
+    verificationStatus: decided ?? ownStatus,
+    ...(decided === undefined ? {} : { reviewNote: REVIEW_PHRASES[decided] }),
+    ...(decided === undefined || review?.by === undefined ? {} : { reviewedBy: review.by }),
     classification,
     strength,
     checkId: check.id,
@@ -182,28 +224,6 @@ function explanationFor(
 ): string {
   if (!isReportableFailure(classification)) return INCONCLUSIVE_EXPLANATION
   return strength === 'rule' ? RULE_EXPLANATION : VALUE_EXPLANATION
-}
-
-/**
- * The classification of a failed check, through the run's own rule.
- *
- * `classifyOutcome` is the one place that decides, and the report calls it
- * with the same three numbers the verifier used — so the two cannot drift
- * apart. A failure with no evidence behind it is `inconclusive`, never a
- * confirmed failure (spec §9 rule 3).
- */
-function classifyCheck(
-  check: StoredCheck,
-  strength: 'rule' | 'value',
-  confidence: number,
-): ResultClassification {
-  return classifyOutcome({
-    assertionsPassed: false,
-    evidenceCount: check.evidenceCount,
-    confidence,
-    crashed: false,
-    blocked: false,
-  })
 }
 
 /**

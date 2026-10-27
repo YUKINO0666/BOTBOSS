@@ -2,6 +2,7 @@ import { planDigest, confirmPlan, type Fingerprint, type PlanConfirmation, type 
 import { parseTestPlan } from '@/domain/plans/plan-schema'
 import { defaultPlanner, type Planner } from '@/domain/plans/planner'
 import type { RunBudget } from '@/domain/runs/budget'
+import { DEFAULT_RUN_BUDGET } from '@/domain/runs/budget'
 import {
   describePlanForApproval,
   type PreparedPlan,
@@ -10,11 +11,27 @@ import {
   type RunSummary,
   RUN_TEXT_LIMIT,
 } from '@/domain/plans/plan-view'
+import type { ActionLogEntry } from '@/domain/evidence/action-log'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import { describeCheck } from '@/domain/verification/checks'
 import { fingerprint } from '@/runner/evidence/digest'
 import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
 import { recordRun } from '@/runner/orchestrator/run-records'
+import {
+  beginRun,
+  endRun,
+  missionScope,
+  publishAction,
+  publishConsole,
+} from '@/runner/orchestrator/run-progress'
+import {
+  clearPendingPlans,
+  findPendingPlan,
+  newPlanId,
+  storePendingPlan,
+  PENDING_PLAN_TTL_MS,
+  type PendingPlan,
+} from '@/runner/orchestrator/pending-plans'
 
 /**
  * The arena's way in: prepare a plan, then run it once it is confirmed.
@@ -63,6 +80,15 @@ export type ExecutePlan = (input: {
    * follows had left (M3-T4), and that number is passed here.
    */
   budget?: RunBudget
+  /**
+   * Told about each action as it happens (M4-T3).
+   *
+   * The evidence panel needs the run's actions in the order they happened,
+   * and the run is the only thing that knows that.
+   */
+  onAction?: (entry: ActionLogEntry) => void
+  /** Told about each console message as it happens. */
+  onConsole?: (message: { type: string; text: string }) => void
 }) => Promise<OrchestratedRun>
 
 /** Why a preparation was refused. */
@@ -96,6 +122,14 @@ export type PersistRun = (
   run: OrchestratedRun,
   plan: TestPlan,
   by: string,
+  /**
+   * Where the run sits in the hunt.
+   *
+   * The run does not know: the campaign, the wave it follows and the lead it
+   * was bought with are the arena's bookkeeping, and they are written onto
+   * the run's row by the writer.
+   */
+  where?: { campaignId?: string; parentRunId?: string; leadId?: string },
 ) => { saved: boolean; reason?: string }
 
 /** Why a confirmation was refused. */
@@ -113,58 +147,15 @@ export type ConfirmOutcome =
   | { ok: false; code: ConfirmRefusalCode; reason: string }
 
 /** A plan the arena issued, waiting to be approved. */
-export type PendingPlan = {
-  /** The handle the approval comes back with. */
-  id: string
-  /** The mission the plan is for. */
-  missionId: string
-  /** The plan itself — the server's copy, never the browser's. */
-  plan: TestPlan
-  /** Where the plan came from (rule 8). */
-  plannerMode: PlannerMode
-  /** The digest of the plan. */
-  digest: string
-  /** When the plan was prepared. */
-  preparedAt: number
-}
+export type { PendingPlan }
 
 /**
  * How long a prepared plan waits for an approval.
  *
- * Long enough for a person to read the plan and decide, short enough that the
- * store does not accumulate plans nobody will ever approve. An expired plan is
- * refused, not run: the person approved a plan they saw minutes ago, and
- * nothing here has changed since — but a plan that sits for an hour is a plan
- * the world has moved on from.
+ * The store is shared with the market's door, so the rule lives in one place:
+ * `src/runner/orchestrator/pending-plans.ts`.
  */
-export const PENDING_PLAN_TTL_MS = 15 * 60 * 1000
-
-/**
- * The prepared plans this process is holding.
- *
- * On `globalThis`, so the store survives a module reload: the dev server
- * reloads a route module when its source changes, and a prepared plan that
- * vanished with the reload would be a plan the player approved and could not
- * run.
- */
-const PENDING_KEY = '__botBossPendingPlans'
-
-type PendingStore = Map<string, PendingPlan>
-
-function pendingStore(): PendingStore {
-  const holder = globalThis as Record<string, unknown>
-  const existing = holder[PENDING_KEY]
-  if (existing instanceof Map) return existing as PendingStore
-
-  const store: PendingStore = new Map()
-  holder[PENDING_KEY] = store
-  return store
-}
-
-/** Forget every prepared plan. For tests. */
-export function clearPendingPlans(): void {
-  pendingStore().clear()
-}
+export { clearPendingPlans }
 
 /** How the arena's runs are set up. */
 export type ArenaRunsOptions = {
@@ -277,13 +268,14 @@ export class ArenaRuns {
     const id = newPlanId(preparedAt)
     const digest = planDigest(plan, this.#fingerprint)
 
-    pendingStore().set(id, {
+    storePendingPlan({
       id,
       missionId: plan.missionId,
       plan,
       plannerMode: outcome.mode,
       digest,
       preparedAt,
+      source: 'mission',
     })
 
     return {
@@ -334,12 +326,40 @@ export class ArenaRuns {
     }
 
     const confirmation = confirmPlan(pending.plan, name, this.#now(), this.#fingerprint).confirmation
-    const run = await this.#execute({
-      runId: this.#runId(),
-      plan: pending.plan,
-      confirmation,
+
+    // The panel is told about the run while it is happening (M4-T3), so the
+    // scope is claimed **before** the browser opens and released when the run
+    // is over.
+    const scope = missionScope(pending.missionId)
+    const runId = this.#runId()
+    const prepared = describePlanForApproval(pending.plan, {
+      id: pending.id,
+      digest: pending.digest,
+      preparedAt: pending.preparedAt,
       plannerMode: pending.plannerMode,
     })
+    beginRun(scope, {
+      runId,
+      missionId: pending.missionId,
+      startedAt: this.#now(),
+      steps: prepared.steps,
+      checks: prepared.checks,
+      maxActions: DEFAULT_RUN_BUDGET.maxActions,
+    })
+
+    let run: OrchestratedRun
+    try {
+      run = await this.#execute({
+        runId,
+        plan: pending.plan,
+        confirmation,
+        plannerMode: pending.plannerMode,
+        onAction: (entry) => publishAction(scope, entry),
+        onConsole: (message) => publishConsole(scope, message),
+      })
+    } finally {
+      endRun(scope)
+    }
 
     // The run's records are written down (M5). This happens **after** the
     // run and **before** the run is recorded for the suggestions, and it can
@@ -357,16 +377,7 @@ export class ArenaRuns {
 
   /** The prepared plan with that id, when it is still there. */
   #find(planId: string): PendingPlan | undefined {
-    const store = pendingStore()
-    const pending = store.get(planId)
-    if (pending === undefined) return undefined
-
-    if (this.#now() - pending.preparedAt > this.#pendingTtlMs) {
-      store.delete(planId)
-      return undefined
-    }
-
-    return pending
+    return findPendingPlan(planId, this.#now(), this.#pendingTtlMs)
   }
 }
 
@@ -437,6 +448,9 @@ export function summariseRun(
       verification: run.evidence.verification,
       logged: run.evidence.logged,
       refused: run.evidence.refused,
+      // Where the artefacts are — the paths, and not the bytes. The panel
+      // points at them; the store keeps them.
+      items: run.evidence.items.map((item) => ({ kind: item.kind, path: item.path })),
     },
     ...(persisted === undefined ? {} : { persisted }),
     ...(run.leakScan === undefined
@@ -471,11 +485,6 @@ function textOf(result: { type: string } & Record<string, unknown>): { text: str
 
   if (raw.length <= RUN_TEXT_LIMIT) return { text: raw, truncated: false }
   return { text: raw.slice(0, RUN_TEXT_LIMIT), truncated: true }
-}
-
-/** A prepared plan's id. */
-function newPlanId(at: number): string {
-  return `plan-${at.toString(36)}-${randomSuffix()}`
 }
 
 /** A run's id. */

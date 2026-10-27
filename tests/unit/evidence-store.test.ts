@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -223,5 +223,73 @@ describe('the evidence store', () => {
     if (!first.saved || !second.saved) return
     expect(first.path).not.toBe(second.path)
     expect(store.list()).toHaveLength(2)
+  })
+})
+
+// --- reading an artefact back -------------------------------------------------
+
+/**
+ * The read side of the store (M4-T3).
+ *
+ * The picture route asks the store for **one** artefact, by the path the run's
+ * own log recorded. That read has the **same lock** the writes have — the path
+ * is resolved inside the store's root and refused if it would leave — and this
+ * is where that lock is proved for the read side.
+ *
+ * Without these tests the read was a guard no test could fail: the route's own
+ * tests use a fake store, so nothing ever checked that the real store refuses
+ * a path that walks out of it.
+ */
+describe('reading an artefact back', () => {
+  it('reads a picture the store holds', async () => {
+    // Mutation: the read being broken makes this red — the panel would show
+    // no picture at all.
+    const store = await EvidenceStore.open({ root })
+
+    const saved = await store.writeScreenshot('run-1', 'the shop', Buffer.from('a picture'))
+
+    expect(saved.saved).toBe(true)
+    if (!saved.saved) return
+
+    const bytes = await store.readArtifact(saved.path)
+    expect(bytes).toBeDefined()
+    expect(bytes?.toString('utf8')).toBe('a picture')
+  })
+
+  it('cannot be walked out of the store', async () => {
+    // Mutation: the read skipping the root check makes this red — a path that
+    // leaves the store would be read, and the store's root is not the only
+    // thing on this machine.
+    const store = await EvidenceStore.open({ root })
+
+    // A file just outside the store, in a directory of its own, so nothing is
+    // left behind when the test ends.
+    const outside = await mkdtemp(path.join(path.dirname(root), 'bot-boss-outside-'))
+    try {
+      await writeFile(path.join(outside, 'secret.png'), Buffer.from('not yours'))
+
+      const relative = path.relative(root, path.join(outside, 'secret.png'))
+      expect(relative.startsWith('..')).toBe(true)
+
+      expect(await store.readArtifact(relative)).toBeUndefined()
+    } finally {
+      await rm(outside, { recursive: true, force: true })
+    }
+  })
+
+  it('answers that a file that is not there is not evidence', async () => {
+    // Mutation: a missing file being answered with empty bytes makes this red
+    // — the panel would show a broken picture (rule 7).
+    const store = await EvidenceStore.open({ root })
+
+    expect(await store.readArtifact('runs/run-1/screenshots/nothing.png')).toBeUndefined()
+  })
+
+  it('refuses a directory', async () => {
+    // Mutation: a directory being answered with its bytes makes this red.
+    const store = await EvidenceStore.open({ root })
+    await mkdir(path.join(root, 'runs', 'run-1', 'screenshots'), { recursive: true })
+
+    expect(await store.readArtifact('runs/run-1/screenshots')).toBeUndefined()
   })
 })

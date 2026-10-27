@@ -1,0 +1,235 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useCallback } from 'react'
+
+import { CommandArea, type CommandHandlers } from '@/app/_components/command-area'
+import { EvidencePanel } from '@/app/_components/evidence-panel'
+import { useLiveProgress } from '@/app/_components/live-progress'
+import { SquadPanel } from '@/app/_components/squad-panel'
+import type { CommandFacts } from '@/domain/arena/commands'
+import type { EvidencePhase } from '@/domain/arena/evidence-view'
+import type { SquadInput } from '@/domain/arena/squad-state'
+import { useRun, type RunPhase } from './run-context'
+import { RunSummaryView } from './run-panel'
+
+/**
+ * The three regions that show the run as it happens.
+ *
+ * They read one state — the run context — so they cannot disagree: a squad
+ * that says *"the plan is running"* above a command area that says *"nothing
+ * has run yet"* would be one of them lying, and the reader could not tell
+ * which.
+ *
+ * ## What each region is for
+ *
+ * - **The squad** (spec §5 C): four role cards with live state (M4-T1).
+ * - **The commands** (spec §5 E): six commands, each wired to a real
+ *   workflow or saying why it is unavailable (M4-T2).
+ * - **The evidence** (spec §5 D): the current action, the screenshot, the
+ *   history, the errors, the expectations against the actuals (M4-T3).
+ */
+
+/** The squad, as the run stands right now. */
+export function SquadRegion() {
+  const { phase, suggestions } = useRun()
+
+  const finished = phase.kind === 'done' ? (phase.followUp ?? phase.run) : undefined
+  const counts = suggestionCounts(suggestions)
+
+  const input: SquadInput = {
+    phase: phaseOf(phase),
+    ...(planOf(phase) === undefined ? {} : { planSteps: planOf(phase) }),
+    ...(finished === undefined ? {} : { actionsUsed: finished.actionsUsed }),
+    ...(finished === undefined
+      ? {}
+      : { checks: finished.checks.map((check) => ({ verdict: check.verdict })) }),
+    ...(finished?.classification === undefined ? {} : { classification: finished.classification }),
+    ...(phase.kind === 'failed' ? { failureReason: phase.reason } : {}),
+    ...(counts === undefined ? {} : { suggestions: counts }),
+  }
+
+  return <SquadPanel input={input} />
+}
+
+/**
+ * The command area.
+ *
+ * Every handler does something real. Two of them — buying a probe and proving
+ * a suspicion — belong to the **hunt**, so on this screen they take the
+ * player there; a mission is the arena door, and the market is on the other
+ * side of it.
+ */
+export function CommandRegion() {
+  const router = useRouter()
+  const { phase, prepare, reset, askForSuggestions, inspectPrevious } = useRun()
+
+  const facts: CommandFacts = {
+    running: phase.kind === 'running' || phase.kind === 'preparing',
+    prepared: phase.kind === 'prepared',
+    hasRun: phase.kind === 'done',
+    // A mission raises no cards: a card is a failed check that a player may
+    // prove again, and that is the hunt's business.
+    hasCard: false,
+    canAskSuggestions: phase.kind === 'done',
+    canInvestigate: true,
+    huntComplete: false,
+    actionsLeft:
+      phase.kind === 'done' ? Math.max(0, phase.run.maxActions - phase.run.actionsUsed) : 30,
+    reportReady: phase.kind === 'done',
+  }
+
+  const onPrepare = useCallback(() => {
+    void prepare()
+  }, [prepare])
+
+  const onBuyProbe = useCallback(() => {
+    router.push('/campaign')
+  }, [router])
+
+  const onAskSuggestions = useCallback(() => {
+    void askForSuggestions()
+  }, [askForSuggestions])
+
+  const onInspectPrevious = useCallback(() => {
+    inspectPrevious()
+  }, [inspectPrevious])
+
+  const onVerifySuspected = useCallback(() => {
+    router.push('/campaign')
+  }, [router])
+
+  const onSkipLead = useCallback(() => {
+    reset()
+  }, [reset])
+
+  const onOpenReport = useCallback(() => {
+    if (phase.kind !== 'done') return
+    router.push(`/runs/${phase.run.runId}`)
+  }, [phase, router])
+
+  const handlers: CommandHandlers = {
+    'prepare-plan': onPrepare,
+    'buy-probe': onBuyProbe,
+    'ask-suggestions': onAskSuggestions,
+    'inspect-previous': onInspectPrevious,
+    'verify-suspected': onVerifySuspected,
+    'skip-lead': onSkipLead,
+    'open-report': onOpenReport,
+  }
+
+  return <CommandArea mode="mission" facts={facts} handlers={handlers} />
+}
+
+/**
+ * The evidence panel.
+ *
+ * While the run is going the panel polls the arena for what the run is
+ * publishing; when the run is over the panel is built from the run's own
+ * summary — the same actions, counted the same way, so the two cannot show
+ * different histories.
+ */
+export function EvidenceRegion({ missionId }: { missionId: string }) {
+  const { phase, inspected } = useRun()
+  const running = phase.kind === 'running'
+  const live = useLiveProgress('mission', missionId, running)
+
+  const plan =
+    phase.kind === 'prepared' || phase.kind === 'running' || phase.kind === 'done'
+      ? phase.prepared
+      : undefined
+  const run = phase.kind === 'done' ? phase.run : undefined
+
+  const evidencePhase: EvidencePhase =
+    phase.kind === 'running'
+      ? 'running'
+      : phase.kind === 'done'
+        ? 'done'
+        : phase.kind === 'prepared'
+          ? 'prepared'
+          : phase.kind === 'preparing'
+            ? 'preparing'
+            : 'idle'
+
+  return (
+    <div>
+      {inspected === undefined ? null : (
+        <div
+          className="mb-3 rounded-lg border border-arena-accent/50 bg-arena-accent/5 p-3"
+          data-testid="inspected-action"
+        >
+          <p className="text-xs font-semibold text-arena-accent">The last action</p>
+          <p className="mt-1 text-xs text-slate-300">
+            <span className="text-slate-500">#{inspected.index}</span>{' '}
+            <code>{inspected.action}</code>
+            {inspected.target ? <span className="text-slate-400"> {inspected.target}</span> : null}{' '}
+            <span className="text-slate-500">({inspected.status})</span>
+          </p>
+          {inspected.reason ? (
+            <p className="mt-1 text-xs text-slate-400">— {inspected.reason}</p>
+          ) : null}
+        </div>
+      )}
+
+      <EvidencePanel
+        phase={evidencePhase}
+        {...(plan === undefined ? {} : { plan })}
+        {...(live === undefined ? {} : { live })}
+        {...(run === undefined ? {} : { run })}
+      />
+
+      {phase.kind === 'done' ? (
+        <div className="mt-3 space-y-3" data-testid="run-evidence">
+          <RunSummaryView run={phase.run} heading="The run" linkTestId="run-report-link" />
+          {phase.followUp ? (
+            <RunSummaryView
+              run={phase.followUp}
+              heading="The follow-up run"
+              linkTestId="follow-up-report-link"
+            />
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+/** Where the run is, in the squad's vocabulary. */
+function phaseOf(phase: RunPhase): SquadInput['phase'] {
+  switch (phase.kind) {
+    case 'idle':
+      return 'idle'
+    case 'preparing':
+      return 'preparing'
+    case 'prepared':
+      return 'prepared'
+    case 'running':
+      return 'running'
+    case 'done':
+      return 'done'
+    case 'failed':
+      return 'failed'
+  }
+}
+
+/** How many steps the plan has, when there is a plan. */
+function planOf(phase: RunPhase): number | undefined {
+  if (phase.kind === 'idle' || phase.kind === 'preparing') return undefined
+  if (phase.kind === 'failed') return phase.prepared?.steps.length
+  return phase.prepared.steps.length
+}
+
+/** How many suggestions each of the two offered. */
+function suggestionCounts(
+  suggestions: ReturnType<typeof useRun>['suggestions'],
+): { explorer: number; chaos: number } | undefined {
+  if (suggestions.kind !== 'asked') return undefined
+
+  let explorer = 0
+  let chaos = 0
+  for (const suggestion of suggestions.suggestions) {
+    if (suggestion.origin === 'explorer') explorer += 1
+    else chaos += 1
+  }
+  return { explorer, chaos }
+}

@@ -546,6 +546,29 @@ export class EvidenceStore {
     return found
   }
 
+  /**
+   * Read one artefact by the path it was written to.
+   *
+   * The path is resolved **inside the root** and refused if it would leave —
+   * the same second lock the writes have. A path that is not there is not
+   * evidence, so it answers `undefined` rather than throwing.
+   *
+   * This is how a picture reaches the browser: the run's own log says where
+   * the picture is, and the reader asks for that path. The reader never
+   * names a file of its own.
+   */
+  async readArtifact(relative: string): Promise<Buffer | undefined> {
+    const full = this.#tryResolveInside(relative)
+    if (full === null) return undefined
+    try {
+      const info = await stat(full)
+      if (!info.isFile()) return undefined
+      return await readFile(full)
+    } catch {
+      return undefined
+    }
+  }
+
   // --- inside ------------------------------------------------------------
 
   /**
@@ -741,3 +764,25 @@ export const EVIDENCE_KINDS: readonly EvidenceKind[] = [
   'plan',
   'verification',
 ]
+
+/**
+ * The process's evidence store, for **reading**.
+ *
+ * On `globalThis`, so it survives a module reload — the dev server reloads a
+ * route module when its source changes. The store the *run* opens is its own,
+ * because a run owns its quota; this one is only ever asked to read a file
+ * that a run already wrote, so its index being a moment out of date does not
+ * matter — a path is read from the disk, not from the index.
+ */
+const EVIDENCE_KEY = '__botBossArenaEvidenceStore'
+
+/** The process's evidence store. Opened on first use. */
+export function arenaEvidenceStore(): Promise<EvidenceStore> {
+  const holder = globalThis as Record<string, unknown>
+  const existing = holder[EVIDENCE_KEY]
+  if (existing instanceof Promise) return existing
+
+  const opened = EvidenceStore.open()
+  holder[EVIDENCE_KEY] = opened
+  return opened
+}

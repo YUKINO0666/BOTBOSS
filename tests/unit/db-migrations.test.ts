@@ -28,6 +28,19 @@ afterEach(async () => {
   root = ''
 })
 
+/**
+ * One migration, by its version.
+ *
+ * The list is read by index in a few places, and `noUncheckedIndexedAccess`
+ * says an index may be out of range — so a helper that says what it means is
+ * better than an assertion the compiler cannot check.
+ */
+function migration(version: number): Migration {
+  const found = MIGRATIONS.find((candidate) => candidate.version === version)
+  if (found === undefined) throw new Error(`there is no migration ${version}`)
+  return found
+}
+
 async function aDatabase(): Promise<{ db: Db; file: string }> {
   root = await mkdtemp(path.join(tmpdir(), 'bot-boss-db-'))
   const file = path.join(root, 'arena.db')
@@ -40,7 +53,7 @@ describe('the migrations', () => {
     async () => {
       const { db } = await aDatabase()
 
-      expect(currentVersion(db)).toBe(2)
+      expect(currentVersion(db)).toBe(3)
       const tables = db
         .all<{ name: string }>(
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
@@ -49,6 +62,7 @@ describe('the migrations', () => {
 
       expect(tables).toEqual([
         'bug_reports',
+        'campaigns',
         'evidence',
         'missions',
         'schema_migrations',
@@ -63,13 +77,16 @@ describe('the migrations', () => {
   )
 
   it(
-    'keeps the data when v1 becomes v2',
+    'keeps the data when v1 becomes v2 and then v3',
     async () => {
-      const { db } = await aDatabase()
+      root = await mkdtemp(path.join(tmpdir(), 'bot-boss-db-'))
+      // A database with **no** migrations applied yet — not `openDatabase`,
+      // which brings a file up to date before handing it over.
+      const db = new Db(path.join(root, 'arena.db'))
 
-      // Back to v1: a database the project could have shipped last week.
-      db.exec('DROP TABLE verification_checks')
-      db.run('DELETE FROM schema_migrations WHERE version = ?', [2])
+      // v1 only: a database the project could have shipped last week.
+      applyMigrations(db, [migration(1)])
+      expect(currentVersion(db)).toBe(1)
 
       // The data a run left behind, written in v1.
       db.run('INSERT INTO missions (id, title, description, objective, target_type, difficulty, created_at) VALUES (?,?,?,?,?,?,?)', [
@@ -102,9 +119,13 @@ describe('the migrations', () => {
       )
 
       // Now v2 arrives.
-      applyMigrations(db)
-
+      applyMigrations(db, [migration(1), migration(2)])
       expect(currentVersion(db)).toBe(2)
+
+      // And then v3, the campaign.
+      applyMigrations(db)
+      expect(currentVersion(db)).toBe(3)
+
       // The rows are still there, byte for byte.
       const run = db.get<{ id: string; result_summary: string; action_count: number }>(
         'SELECT id, result_summary, action_count FROM test_runs WHERE id = ?',
@@ -116,6 +137,14 @@ describe('the migrations', () => {
         action_count: 7,
       })
       expect(db.all('SELECT id FROM missions')).toHaveLength(1)
+
+      // And the run that v1 wrote now says it belongs to no campaign, which
+      // is true: it was run before the campaign existed.
+      const link = db.get<{ campaign_id: string | null; parent_run_id: string | null }>(
+        'SELECT campaign_id, parent_run_id FROM test_runs WHERE id = ?',
+        ['run-1'],
+      )
+      expect(link).toEqual({ campaign_id: null, parent_run_id: null })
 
       db.close()
     },
@@ -143,14 +172,14 @@ describe('the migrations', () => {
       const after = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM schema_migrations')
 
       expect(after?.count).toBe(before?.count)
-      expect(currentVersion(db)).toBe(2)
+      expect(currentVersion(db)).toBe(3)
       expect(db.all('SELECT id FROM missions')).toHaveLength(1)
 
       // And opening the same file again is the same story: the migrations are
       // already applied, so nothing runs.
       db.close()
       const reopened = openDatabase(file)
-      expect(currentVersion(reopened)).toBe(2)
+      expect(currentVersion(reopened)).toBe(3)
       expect(reopened.all('SELECT id FROM missions')).toHaveLength(1)
       reopened.close()
     },
@@ -163,7 +192,7 @@ describe('the migrations', () => {
       const { db } = await aDatabase()
 
       const destructive: Migration = {
-        version: 3,
+        version: 9,
         name: 'a migration that throws the data away',
         statements: ['DROP TABLE bug_reports'],
       }
@@ -176,7 +205,7 @@ describe('the migrations', () => {
       expect(() => applyMigrations(db, [...MIGRATIONS, destructive])).toThrow(
         /would destroy data/,
       )
-      expect(currentVersion(db)).toBe(2)
+      expect(currentVersion(db)).toBe(3)
       expect(
         db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE name = 'bug_reports'"),
       ).toHaveLength(1)
@@ -218,7 +247,7 @@ describe('the migrations', () => {
       const { db } = await aDatabase()
 
       const broken: Migration = {
-        version: 3,
+        version: 9,
         name: 'a migration that cannot run',
         statements: ['CREATE TABLE ok_table (id TEXT)', 'THIS IS NOT SQL'],
       }
@@ -228,7 +257,7 @@ describe('the migrations', () => {
       // The failed migration's first statement is not there either: the whole
       // migration is one transaction.
       expect(db.all("SELECT name FROM sqlite_master WHERE name = 'ok_table'")).toHaveLength(0)
-      expect(currentVersion(db)).toBe(2)
+      expect(currentVersion(db)).toBe(3)
 
       db.close()
     },
@@ -236,8 +265,116 @@ describe('the migrations', () => {
   )
 
   it(
-    'refuses to delete a run whose steps are still there',
+    'gives the campaign its table and the runs their two columns',
     async () => {
+      const { db } = await aDatabase()
+
+      const columns = db
+        .all<{ name: string }>('PRAGMA table_info(test_runs)')
+        .map((row) => row.name)
+      expect(columns).toContain('campaign_id')
+      expect(columns).toContain('parent_run_id')
+
+      const campaignColumns = db
+        .all<{ name: string }>('PRAGMA table_info(campaigns)')
+        .map((row) => row.name)
+      expect(campaignColumns).toEqual([
+        'id',
+        'name',
+        'started_at',
+        'completed_at',
+        'action_budget',
+        'actions_used',
+        'actions_reserved',
+        'status',
+      ])
+
+      // And the foreign keys are real: a run may not point at a campaign that
+      // was never stored, nor at a parent run that does not exist.
+      expect(() =>
+        db.run(
+          'INSERT INTO test_runs (id, mission_id, campaign_id, parent_run_id, target_url, status, started_at, completed_at, action_count, result_summary, planner_mode, stop_reason, stop_detail, max_actions, elapsed_ms, confirmed_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+          [
+            'run-1',
+            null,
+            'campaign-nope',
+            null,
+            'http://127.0.0.1:3101/',
+            'verifying',
+            1,
+            2,
+            1,
+            'a summary',
+            'scripted',
+            'plan_complete',
+            'the plan ran',
+            30,
+            10,
+            'the project',
+          ],
+        ),
+      ).toThrow(/FOREIGN KEY/)
+      expect(db.all('SELECT id FROM test_runs')).toHaveLength(0)
+
+      // And with the campaign there, the run may point at it.
+      db.run(
+        'INSERT INTO campaigns (id, name, started_at, completed_at, action_budget, actions_used, status) VALUES (?,?,?,?,?,?,?)',
+        ['campaign-1', 'the first hunt', 1, null, 150, 0, 'active'],
+      )
+      db.run(
+        'INSERT INTO test_runs (id, mission_id, campaign_id, parent_run_id, target_url, status, started_at, completed_at, action_count, result_summary, planner_mode, stop_reason, stop_detail, max_actions, elapsed_ms, confirmed_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        [
+          'run-1',
+          null,
+          'campaign-1',
+          null,
+          'http://127.0.0.1:3101/',
+          'verifying',
+          1,
+          2,
+          1,
+          'a summary',
+          'scripted',
+          'plan_complete',
+          'the plan ran',
+          30,
+          10,
+          'the project',
+        ],
+      )
+      expect(db.all('SELECT id FROM test_runs')).toHaveLength(1)
+
+      // And a run may not be taken out from under its own child.
+      db.run(
+        'INSERT INTO test_runs (id, mission_id, campaign_id, parent_run_id, target_url, status, started_at, completed_at, action_count, result_summary, planner_mode, stop_reason, stop_detail, max_actions, elapsed_ms, confirmed_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        [
+          'run-2',
+          null,
+          'campaign-1',
+          'run-1',
+          'http://127.0.0.1:3101/',
+          'verifying',
+          3,
+          4,
+          1,
+          'a summary',
+          'scripted',
+          'plan_complete',
+          'the plan ran',
+          30,
+          10,
+          'the project',
+        ],
+      )
+      expect(() => db.run('DELETE FROM test_runs WHERE id = ?', ['run-1'])).toThrow()
+
+      db.close()
+    },
+    30_000,
+  )
+
+  it(
+    'refuses to delete a run whose steps are still there',    async () => {
       const { db } = await aDatabase()
 
       db.run('INSERT INTO test_runs (id, mission_id, target_url, status, started_at, completed_at, action_count, result_summary, planner_mode, stop_reason, stop_detail, max_actions, elapsed_ms, confirmed_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)', [

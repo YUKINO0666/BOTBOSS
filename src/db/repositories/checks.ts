@@ -22,15 +22,16 @@ export function saveChecks(db: Db, checks: readonly StoredCheck[]): void {
   for (const check of checks) {
     db.run(
       `INSERT INTO verification_checks (
-         id, run_id, check_index, kind, strength, verdict, reason, evidence_count
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         id, run_id, check_index, kind, strength, verdict, reason, evidence_count, says
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          check_index = excluded.check_index,
          kind = excluded.kind,
          strength = excluded.strength,
          verdict = excluded.verdict,
          reason = excluded.reason,
-         evidence_count = excluded.evidence_count`,
+         evidence_count = excluded.evidence_count,
+         says = excluded.says`,
       [
         check.id,
         check.runId,
@@ -40,6 +41,7 @@ export function saveChecks(db: Db, checks: readonly StoredCheck[]): void {
         check.verdict,
         check.reason,
         check.evidenceCount,
+        check.says ?? null,
       ],
     )
   }
@@ -69,6 +71,7 @@ type CheckRow = {
   verdict: string
   reason: string
   evidence_count: number
+  says: string | null
 }
 
 function toCheck(row: CheckRow): StoredCheck {
@@ -81,5 +84,6 @@ function toCheck(row: CheckRow): StoredCheck {
     verdict: row.verdict,
     reason: row.reason,
     evidenceCount: row.evidence_count,
+    ...(row.says === null ? {} : { says: row.says }),
   }
 }

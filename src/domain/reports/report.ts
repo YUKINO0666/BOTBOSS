@@ -101,6 +101,22 @@ export type ReportFinding = {
   confidence: number
   /** How the finding stands with a person. */
   verificationStatus: VerificationStatus
+  /**
+   * What the person decided, in words.
+   *
+   * Absent when nobody has decided anything — and it is a **looked-up**
+   * sentence, because a decision is the one thing in a report that did not
+   * come out of a run (M4-T4).
+   */
+  reviewNote?: string
+  /**
+   * Who decided, when a person has decided.
+   *
+   * The decision is never anonymous: a confirmed finding names the person who
+   * approved the proof, and a rejected one names the person who approved the
+   * run that raised it. Both names are already in the rows.
+   */
+  reviewedBy?: string
   /** The finding's classification: the spec's own word for what it is. */
   classification: ResultClassification
   /** `rule` or `value`. */

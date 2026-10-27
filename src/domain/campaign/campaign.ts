@@ -1,0 +1,389 @@
+import { MISSIONS } from '@/domain/missions/catalog'
+import type {
+  StoredBugReport,
+  StoredCampaign,
+  StoredCheck,
+  StoredRun,
+} from '@/domain/reports/records'
+import { classifyStoredCheck, isReportableFailure } from '@/domain/verification/result-classification'
+
+/**
+ * The campaign: a pool of actions, five raids, and the hunt through them.
+ *
+ * This module is the campaign's **state**, computed from the rows the arena
+ * stored. It is pure: it reads rows and returns a state, and it never opens a
+ * file, a database or a browser.
+ *
+ * ## Why the state is computed and not stored
+ *
+ * A campaign is a chain of runs, and everything a player sees about it —
+ * which shields are broken, how many actions are left, which raid is next —
+ * is a fact about those runs. If those facts were stored as well, there would
+ * be two copies of every number and they would drift: a run written without
+ * its shield, a pool that says 40 while the runs add up to 52. So the rows
+ * are the truth and this module is the reading of them.
+ *
+ * The one exception is the **pool's ledger** (`campaigns.actions_used`), which
+ * is stored, because it is a counter the server moves *at the moment a run
+ * ends* — and a counter that is recomputed from the runs cannot be checked
+ * against the pool before the run happens.
+ *
+ * ## The five shields
+ *
+ * There is **one shield per raid**, and the campaign is won when all five are
+ * broken.
+ *
+ * It is tempting to make a shield per *defect* — the shop has nine live
+ * defects, and a shield per defect would be a finer game. It is also
+ * impossible: the set of defects that are switched on lives in the demo
+ * store's registry (`demo/defects.mjs`), and `src/` may not import it —
+ * `tests/unit/demo-defects.test.ts` enforces the ban, because the registry
+ * holds the answers and the arena must not be able to read them.
+ *
+ * So the arena cannot know how many defects the shop has switched on, and a
+ * game whose win condition depends on that number would have to break the
+ * ban to know whether it had been won. **A raid's shield is the honest
+ * unit**: a shield is broken when the raid produced a finding that could be
+ * filed, and the campaign is won when every raid has broken its shield.
+ *
+ * ## What a shield breaking means
+ *
+ * Only a **reportable** failure breaks one: a `confirmed_failure` or a
+ * `suspected_defect`. An `inconclusive` check, a blocked run and a run whose
+ * machinery fell over break nothing — they say that **nothing was
+ * established**, and a shield that broke on those would be a shield that
+ * breaks when the tester cannot reach the shop.
+ */
+
+/** The campaign's whole action pool. */
+export const CAMPAIGN_ACTION_BUDGET = 150
+
+/**
+ * The raids, in the order the campaign takes them.
+ *
+ * Ordered by the catalogue's own difficulty: easy, medium, medium, hard,
+ * hard. The order is written down rather than taken from the catalogue's
+ * order, because the catalogue is a list and a campaign is a sequence — and
+ * because a campaign that gets harder as it goes is the shape a player
+ * expects.
+ */
+export const RAID_ORDER = [
+  'm1-price-check',
+  'm1-guard-the-gate',
+  'm1-invisible-inventory',
+  'm1-double-charge',
+  'm1-indistinguishable-buttons',
+] as const
+
+export type RaidId = (typeof RAID_ORDER)[number]
+
+/** Is this a raid of the campaign? */
+export function isRaid(missionId: string): boolean {
+  return (RAID_ORDER as readonly string[]).includes(missionId)
+}
+
+/**
+ * One shield — one raid's standing.
+ *
+ * A shield is broken when the raid produced a finding that could be filed.
+ */
+export type CampaignShield = {
+  /** The raid the shield belongs to. */
+  raidId: string
+  /** The raid's title. */
+  title: string
+  /** Has the shield been broken? */
+  broken: boolean
+  /** How many findings the raid produced. */
+  findings: number
+  /** How many runs the raid took. */
+  runs: number
+  /** How many actions the raid spent. */
+  actionsUsed: number
+  /** Has the raid been entered at all? */
+  started: boolean
+}
+
+/**
+ * One wave — one run in the hunt.
+ *
+ * The waves form a **chain**: a wave names the wave it follows. The first
+ * wave of a raid follows nothing, a follow-up wave follows the wave before
+ * it, and a re-verification follows the run whose finding it is proving
+ * again. The chain is what makes a campaign a hunt rather than a list.
+ */
+export type CampaignWave = {
+  /** The run's own name. */
+  runId: string
+  /** The raid the wave belongs to. */
+  raidId?: string
+  /** The wave this one follows. */
+  parentRunId?: string
+  /** How deep in the chain this wave is. The first is 1. */
+  depth: number
+  /** How many actions the wave spent. */
+  actionsUsed: number
+  /** Where the wave got to. */
+  status: string
+  /** How many findings the wave produced. */
+  findings: number
+}
+
+/** The clue a raid gives up when it finishes without a finding. */
+export type CampaignClue = {
+  /** The raid the clue is about. */
+  raidId: string
+  /** The clue, in the player's language. */
+  hint: string
+}
+
+/** The campaign, as the player sees it. */
+export type CampaignState = {
+  /** The campaign's own name. */
+  id: string
+  /** The name the player gave it. */
+  name: string
+  /** When the hunt began. */
+  startedAt: number
+  /** When it ended, when it has. */
+  completedAt?: number
+  /** The pool. */
+  budget: {
+    /** The whole pool. */
+    total: number
+    /** How much of it is spent. */
+    spent: number
+    /** How much of it is claimed by runs that have not finished. */
+    reserved: number
+    /** How much of it is left to spend. */
+    remaining: number
+  }
+  /** The boss: the shields, and how many are broken. */
+  boss: {
+    /** How many shields there are. */
+    shields: number
+    /** How many are broken. */
+    broken: number
+  }
+  /** The shields, in the order the raids come. */
+  shields: readonly CampaignShield[]
+  /** The waves, oldest first. */
+  waves: readonly CampaignWave[]
+  /** The raid the campaign is on — the first raid with no shield broken. */
+  currentRaid?: string
+  /** The raids the campaign has not entered yet. */
+  untouched: readonly string[]
+  /** How many findings the whole campaign produced. */
+  findings: number
+  /** How many bug reports were filed. */
+  reports: number
+  /** The clues the campaign has given up. */
+  clues: readonly CampaignClue[]
+  /** Is the hunt over? */
+  complete: boolean
+}
+
+/** What the campaign is built from. */
+export type CampaignInput = {
+  /** The campaign's own row. */
+  campaign: StoredCampaign
+  /** The campaign's runs. */
+  runs: readonly StoredRun[]
+  /** The checks those runs made. */
+  checks: readonly StoredCheck[]
+  /** The bug reports that were filed. */
+  reports: readonly StoredBugReport[]
+}
+
+/**
+ * The campaign's state, from the rows.
+ *
+ * The runs that do not belong to this campaign are ignored, and so are the
+ * checks and reports of runs that are not in it — so a caller may hand this
+ * the whole table and get this campaign's story.
+ */
+export function buildCampaignState(input: CampaignInput): CampaignState {
+  const { campaign } = input
+
+  const runs = input.runs.filter((run) => run.campaignId === campaign.id)
+  const runIds = new Set(runs.map((run) => run.id))
+  const checks = input.checks.filter((check) => runIds.has(check.runId))
+  const reports = input.reports.filter((report) => runIds.has(report.runId))
+
+  // The findings each run produced: a failed check whose classification is
+  // something a bug report may be about.
+  const findingsByRun = new Map<string, number>()
+  for (const check of checks) {
+    if (check.verdict !== 'fail') continue
+    if (!isReportableFailure(classifyStoredCheck(check))) continue
+    findingsByRun.set(check.runId, (findingsByRun.get(check.runId) ?? 0) + 1)
+  }
+
+  const depthByRun = new Map<string, number>()
+  const waves: CampaignWave[] = runs
+    .slice()
+    .sort((a, b) => a.startedAt - b.startedAt || a.id.localeCompare(b.id))
+    .map((run) => {
+      const parent = run.parentRunId
+      const depth =
+        parent === undefined || !depthByRun.has(parent) ? 1 : (depthByRun.get(parent) ?? 0) + 1
+      depthByRun.set(run.id, depth)
+
+      return {
+        runId: run.id,
+        ...(run.missionId === undefined ? {} : { raidId: run.missionId }),
+        ...(run.parentRunId === undefined ? {} : { parentRunId: run.parentRunId }),
+        depth,
+        actionsUsed: run.actionCount,
+        status: run.status,
+        findings: findingsByRun.get(run.id) ?? 0,
+      }
+    })
+
+  const shields = RAID_ORDER.map((raidId) => buildShield(raidId, runs, findingsByRun))
+
+  const spent = campaign.actionsUsed
+  const reserved = campaign.actionsReserved
+  const total = campaign.actionBudget
+  const broken = shields.filter((shield) => shield.broken).length
+
+  const firstUnbroken = shields.find((shield) => !shield.broken)
+  const untouched = shields.filter((shield) => !shield.started).map((shield) => shield.raidId)
+
+  return {
+    id: campaign.id,
+    name: campaign.name,
+    startedAt: campaign.startedAt,
+    ...(campaign.completedAt === undefined ? {} : { completedAt: campaign.completedAt }),
+    budget: {
+      total,
+      spent,
+      reserved,
+      remaining: Math.max(0, total - spent - reserved),
+    },
+    boss: { shields: shields.length, broken },
+    shields,
+    waves,
+    ...(firstUnbroken === undefined ? {} : { currentRaid: firstUnbroken.raidId }),
+    untouched,
+    findings: [...findingsByRun.values()].reduce((sum, count) => sum + count, 0),
+    reports: reports.length,
+    clues: cluesFor(shields),
+    complete: broken === shields.length,
+  }
+}
+
+/**
+ * One shield, from the raid's runs.
+ *
+ * A shield is broken when the raid produced at least one finding that could be
+ * filed — and **only** those break it. A run that was blocked, or whose
+ * machinery fell over, or whose check could not be judged, says that nothing
+ * was established, and a shield that broke on those would be a shield that
+ * breaks when the tester cannot reach the shop.
+ */
+function buildShield(
+  raidId: string,
+  runs: readonly StoredRun[],
+  findingsByRun: ReadonlyMap<string, number>,
+): CampaignShield {
+  const mission = MISSIONS.find((candidate) => candidate.id === raidId)
+  const own = runs.filter((run) => run.missionId === raidId)
+  const findings = own.reduce((sum, run) => sum + (findingsByRun.get(run.id) ?? 0), 0)
+
+  return {
+    raidId,
+    title: mission?.titleEn ?? raidId,
+    broken: findings > 0,
+    findings,
+    runs: own.length,
+    actionsUsed: own.reduce((sum, run) => sum + run.actionCount, 0),
+    started: own.length > 0,
+  }
+}
+
+/**
+ * The clues the campaign has given up.
+ *
+ * A raid that finished **without** a finding is a raid the player got nothing
+ * out of, and a clue is what the shop says about where to look next. It is
+ * the mission's own hint — `hintTh`, which is in the catalogue for exactly
+ * this — and it is unlocked only for raids that found nothing, so it never
+ * arrives before the player has earned it.
+ *
+ * A raid that **did** find something gives no clue: the player has the
+ * finding, and a hint on top of it would be noise.
+ */
+function cluesFor(shields: readonly CampaignShield[]): CampaignClue[] {
+  const clues: CampaignClue[] = []
+
+  for (const shield of shields) {
+    if (!shield.started) continue
+    if (shield.findings > 0) continue
+
+    const mission = MISSIONS.find((candidate) => candidate.id === shield.raidId)
+    if (mission === undefined) continue
+    // A mission with no hint of its own gives no clue. The clue is the
+    // mission's own words, and a clue the arena had to write would be a hint
+    // the mission's author did not agree to.
+    if (mission.hintTh === undefined) continue
+
+    clues.push({ raidId: shield.raidId, hint: mission.hintTh })
+  }
+
+  return clues
+}
+
+/**
+ * The pool, and what may still be spent.
+ *
+ * `reserved` is the actions that confirmed plans have already claimed and
+ * their runs have not finished yet. The server keeps that number so two
+ * approvals cannot both spend the same actions.
+ */
+export type PoolState = {
+  /** The whole pool. */
+  total: number
+  /** Already spent. */
+  spent: number
+  /** Claimed by runs that have not finished. */
+  reserved: number
+  /** What is left to spend. */
+  remaining: number
+}
+
+/** The pool's state, from the ledger and the reservations. */
+export function poolState(total: number, spent: number, reserved: number): PoolState {
+  return {
+    total,
+    spent,
+    reserved,
+    remaining: Math.max(0, total - spent - reserved),
+  }
+}
+
+/**
+ * May this cost be paid from what is left?
+ *
+ * A plan that needs more actions than the pool has left is **refused**, and
+ * refused with the number left — a player who is told "you have 3 actions
+ * left" can decide what to do about it, and a player who is told "no" has
+ * nothing to decide.
+ */
+export function canAfford(pool: PoolState, cost: number): { ok: true } | { ok: false; reason: string } {
+  if (cost <= pool.remaining) return { ok: true }
+  return {
+    ok: false,
+    reason: `this needs ${cost} actions and the campaign has ${pool.remaining} left`,
+  }
+}
+
+/**
+ * The raid a campaign is on.
+ *
+ * The first raid whose shield is unbroken — and when every shield is broken,
+ * `undefined`, because the hunt is over.
+ */
+export function currentRaid(state: CampaignState): string | undefined {
+  return state.currentRaid
+}

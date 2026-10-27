@@ -4,6 +4,13 @@
  * Next renders this the moment navigation starts, so the player sees a frame
  * that matches the layout they are about to get rather than a browser spinner.
  * The skeleton mirrors the real regions so the transition does not reflow.
+ *
+ * **Its box has its own test id**, `arena-loading-frame`, and not the Web
+ * World's `web-world-pending`. Two different states used to answer to the
+ * same id: this skeleton ("Loading the arena…") and the Web World's own
+ * Suspense fallback ("Checking the demo store…"). A locator for the second
+ * could land on the first — and did, which made a state that says *what it
+ * waits for* look like one that does not. One id, one state.
  */
 
 export default function ArenaLoading() {
@@ -31,7 +38,7 @@ export default function ArenaLoading() {
           </div>
           <div
             className="flex h-[28rem] items-center justify-center bg-slate-900/40 text-sm text-slate-400"
-            data-testid="web-world-pending"
+            data-testid="arena-loading-frame"
           >
             Loading the arena…
           </div>

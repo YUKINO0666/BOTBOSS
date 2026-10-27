@@ -29,7 +29,11 @@ export function saveBugReport(db: Db, report: StoredBugReport): void {
        description = excluded.description,
        severity = excluded.severity,
        confidence = excluded.confidence,
-       verification_status = excluded.verification_status,
+       verification_status = CASE
+         WHEN bug_reports.verification_status IN ('verified', 'rejected')
+           THEN bug_reports.verification_status
+         ELSE excluded.verification_status
+       END,
        reproduction_steps = excluded.reproduction_steps,
        expected_behavior = excluded.expected_behavior,
        actual_behavior = excluded.actual_behavior,
@@ -52,6 +56,33 @@ export function saveBugReport(db: Db, report: StoredBugReport): void {
   )
 }
 
+/**
+ * Set how a finding stands with a person.
+ *
+ * This is the review (M4-T4): a person who looked at a suspected defect and
+ * either confirmed it or said it is not a bug. The status is written into the
+ * report's own `verification_status` — the field spec §7 gives a report for
+ * exactly this — so the report a reader opens says what the person decided.
+ *
+ * **A decision is never taken back by a later write.** `saveBugReport` keeps
+ * a `verified` or `rejected` status when the same run is written again, so a
+ * re-persist cannot quietly undo a person's judgement. That guard is the
+ * reason this function exists separately rather than as a flag on the write.
+ *
+ * Returns whether a report was there to decide about.
+ */
+export function setReportVerification(
+  db: Db,
+  runId: string,
+  status: 'verified' | 'rejected',
+): boolean {
+  const result = db.run('UPDATE bug_reports SET verification_status = ? WHERE run_id = ?', [
+    status,
+    runId,
+  ])
+  return result.changes > 0
+}
+
 /** The report for a run, when there is one. */
 export function findBugReport(db: Db, runId: string): StoredBugReport | undefined {
   const row = db.get<ReportRow>(
@@ -65,6 +96,28 @@ export function findBugReport(db: Db, runId: string): StoredBugReport | undefine
 export function listBugReports(db: Db, limit = 50): StoredBugReport[] {
   return db
     .all<ReportRow>('SELECT * FROM bug_reports ORDER BY created_at DESC, id DESC LIMIT ?', [limit])
+    .map(toReport)
+}
+
+/**
+ * The reports of some runs, newest first.
+ *
+ * Used by the campaign, which counts **its own** findings: a report filed by
+ * a run outside the campaign is not the campaign's finding, and counting it
+ * would put a number on the page that the campaign's own rows do not support.
+ */
+export function listBugReportsForRuns(
+  db: Db,
+  runIds: readonly string[],
+): StoredBugReport[] {
+  if (runIds.length === 0) return []
+
+  const placeholders = runIds.map(() => '?').join(', ')
+  return db
+    .all<ReportRow>(
+      `SELECT * FROM bug_reports WHERE run_id IN (${placeholders}) ORDER BY created_at DESC, id DESC`,
+      [...runIds],
+    )
     .map(toReport)
 }
 

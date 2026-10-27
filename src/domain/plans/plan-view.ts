@@ -175,6 +175,16 @@ export type RunSummary = {
     verification: { saved: boolean; path?: string; reason?: string }
     logged: number
     refused: number
+    /**
+     * The artefacts the store holds for this run — where they are, not what is
+     * in them.
+     *
+     * The panel needs to point at the evidence it is showing, and the
+     * artefacts stay on disk under the store's quota (D-036), so the run
+     * carries their **paths**. A file that is not there is not evidence, so a
+     * path is a pointer and not a promise.
+     */
+    items?: { kind: string; path: string }[]
   }
   /**
    * Whether the run's records were written down (M5).

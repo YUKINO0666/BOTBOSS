@@ -83,6 +83,21 @@ export const INCONCLUSIVE_EXPLANATION =
 export const INCONCLUSIVE_CONFIDENCE_NOTE =
   'The confidence is zero: there was nothing behind the check, so nobody could judge it and the report does not claim that the target is wrong.'
 
+/**
+ * What a person's decision means, in words.
+ *
+ * The review (M4-T4) is the one thing in a report that did **not** come out
+ * of a run: a person looked at the evidence and said something about it. So
+ * the sentence is looked up by the decision — the same rule as every other
+ * sentence here — and it never carries a name the rows do not hold.
+ */
+export const REVIEW_PHRASES: Readonly<Record<'verified' | 'rejected', string>> = {
+  verified:
+    'A person looked at the evidence and confirmed this finding: it was proved again from a clean shop, and the person who approved that proof concluded it.',
+  rejected:
+    'A person looked at the evidence and said this is not a bug, so the report does not stand as one.',
+}
+
 /** The next step for a run, from its outcome. */
 export function nextStepFor(status: ReportStatus): string {
   return NEXT_STEPS[status]

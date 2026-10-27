@@ -97,10 +97,29 @@ test.describe('arena shell', () => {
   test('says plainly that commands are unavailable rather than faking them', async ({ page }) => {
     await page.goto('/arena/m1-price-check')
 
-    const command = page.getByTestId('command-verify-the-suspected-bug')
+    // M4-T2 changed the shape of this region, and this assertion changed with
+    // it — it is **not** the same test with a new name. The old one looked for
+    // a test id that no longer exists (`command-verify-the-suspected-bug`) and
+    // for a slogan ("disabled rather than faked") that was never a reason. What
+    // the spec asks for is stronger: a command that cannot be used must say
+    // **why** it cannot, in both languages, so the assertion is now on the real
+    // reason rather than on a string that could be anything.
+    const command = page.getByTestId('command-verify-suspected')
     await expect(command).toBeVisible()
     await expect(command).toBeDisabled()
-    await expect(command).toContainText('disabled rather than faked')
+    await expect(command).toHaveAttribute('data-available', 'no')
+
+    // The reason is **specific**: it says what is missing, not merely that the
+    // command is off.
+    await expect(command).toContainText(
+      'No check has failed yet, so there is no suspected bug to prove.',
+    )
+    await expect(command).toContainText(
+      'ยังไม่มีการตรวจสอบใดที่ล้มเหลว จึงไม่มีบั๊กที่สงสัยให้ยืนยัน',
+    )
+
+    // And "unavailable" on its own is never a reason.
+    await expect(command).not.toContainText(/^unavailable$/i)
   })
 
   test('says plainly that no evidence exists yet', async ({ page }) => {

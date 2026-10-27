@@ -57,19 +57,8 @@
  * was reset unless the store said so.
  */
 
-import { DEMO_ORIGIN } from '@/domain/targets/allowlist'
 import { checkLocalRequest } from '@/runner/http/same-origin'
-
-/**
- * The store's own reset hook.
- *
- * It is deliberately absent from `DEMO_ALLOWED_PATHS`: a browser run may never
- * navigate here, and tests/unit/missions.test.ts asserts that it cannot.
- */
-const RESET_PATH = '/__test__/reset'
-
-/** A reset is immediate and local. A store this slow is a broken store. */
-const TIMEOUT_MS = 5_000
+import { resetDemoShop } from '@/runner/shop/reset-shop'
 
 /** This route reads no request body and must not be cached. */
 export const runtime = 'nodejs'
@@ -91,22 +80,10 @@ export async function POST(request: Request): Promise<Response> {
     return json({ ok: false, reason: guard.reason }, guard.status)
   }
 
-  try {
-    const response = await fetch(`${DEMO_ORIGIN}${RESET_PATH}`, {
-      method: 'POST',
-      headers: { 'X-Demo-Reset': '1' },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      cache: 'no-store',
-    })
-
-    if (!response.ok) {
-      return json({ ok: false, reason: `the demo store answered ${response.status}` }, 502)
-    }
-
-    return json({ ok: true }, 200)
-  } catch {
-    // The store is down, slow, or unreachable. That is reported as itself —
-    // the button must never claim a reset that did not happen.
-    return json({ ok: false, reason: 'the demo store did not answer' }, 502)
+  const result = await resetDemoShop()
+  if (!result.ok) {
+    return json({ ok: false, reason: result.reason }, 502)
   }
+
+  return json({ ok: true }, 200)
 }

@@ -48,6 +48,32 @@ export type Migration = {
  * migration that only adds a table cannot lose anything, and that is the
  * shape the v1→v2 test proves.
  *
+ * **v3** adds the **campaign** (D-052): one table for the campaign's own row
+ * and its pool, and two columns on `test_runs` — which campaign a run belongs
+ * to, and which run it follows. Two columns are added rather than a join
+ * table because a run has **one** campaign and **one** parent, and a join
+ * table would say that twice and allow a run to have two of each.
+ *
+ * The campaign's row carries **two** counters, not one: `actions_used` is
+ * what finished runs spent, and `actions_reserved` is what an approved run
+ * has claimed and not yet spent. The pool is the sum of the two, so a second
+ * approval cannot spend what a first one has already claimed — the bound is
+ * checked in the same statement that claims it, and two approvals that arrive
+ * at the same moment cannot both win (D-034: the budget is hard).
+ *
+ * `verification_checks.says` is **what the check was about**, in the
+ * verifier's own words. It is added here rather than in v2 because v2 has
+ * already run in databases in the world, and a migration that has already run
+ * is never edited. The card a player proves again has to say what it is
+ * proving — a card that said only "check 2 failed" would be a card nobody
+ * could choose.
+ *
+ * `test_runs.lead_id` names **the lead** the run was bought with. It is a
+ * plain text column with no foreign key: the leads live in the source, not in
+ * the database, so the column records which one was used — which is what lets
+ * the arena rebuild that run's plan later and **prove it again** (M4-T7),
+ * without keeping the text a plan typed anywhere (D-036).
+ *
  * A later migration is **added**, never edited. Editing a migration that has
  * already run means a database in the world has a shape that the file does
  * not describe.
@@ -134,6 +160,26 @@ export const MIGRATIONS: readonly Migration[] = [
          reason        TEXT NOT NULL,
          evidence_count INTEGER NOT NULL
        )`,
+    ],
+  },
+  {
+    version: 3,
+    name: 'the campaign: its pool, and the chain of runs that made it up',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS campaigns (
+         id               TEXT PRIMARY KEY,
+         name             TEXT NOT NULL,
+         started_at       INTEGER NOT NULL,
+         completed_at     INTEGER,
+         action_budget    INTEGER NOT NULL,
+         actions_used     INTEGER NOT NULL DEFAULT 0,
+         actions_reserved INTEGER NOT NULL DEFAULT 0,
+         status           TEXT NOT NULL
+       )`,
+      `ALTER TABLE test_runs ADD COLUMN campaign_id TEXT REFERENCES campaigns(id)`,
+      `ALTER TABLE test_runs ADD COLUMN parent_run_id TEXT REFERENCES test_runs(id)`,
+      `ALTER TABLE test_runs ADD COLUMN lead_id TEXT`,
+      `ALTER TABLE verification_checks ADD COLUMN says TEXT`,
     ],
   },
 ]

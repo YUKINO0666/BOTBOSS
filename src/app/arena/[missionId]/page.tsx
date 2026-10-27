@@ -14,8 +14,9 @@ import {
 } from '@/domain/missions/web-world'
 import { RefreshButton } from './RefreshButton'
 import { ResetDemoButton } from './ResetDemoButton'
+import { CommandRegion, EvidenceRegion, SquadRegion } from './arena-regions'
 import { RunProvider } from './run-context'
-import { RunControls, RunEvidence, RunStatusStrip } from './run-panel'
+import { RunControls, RunStatusStrip } from './run-panel'
 
 /**
  * The arena shell (spec §5 main layout).
@@ -53,13 +54,6 @@ function emphasise(paragraph: NoticeParagraph): ReactElement {
     </>
   )
 }
-
-const SQUAD = [
-  { role: 'Planner', roleTh: 'ผู้วางแผน', duty: 'Proposes a sequence of tests from the objective.', dutyTh: 'เสนอลำดับการทดสอบจากเป้าหมายของภารกิจ' },
-  { role: 'Explorer', roleTh: 'ผู้สำรวจ', duty: 'Performs permitted browser actions.', dutyTh: 'ทำการกระทำในเบราว์เซอร์ที่ได้รับอนุญาต' },
-  { role: 'Chaos Tester', roleTh: 'ผู้ทดสอบพลาดพลาด', duty: 'Tries bounded edge cases and invalid input.', dutyTh: 'ลองขอบเขตและข้อมูลที่ผิดรูปแบบอย่างมีขอบเขต' },
-  { role: 'Verifier', roleTh: 'ผู้ตรวจสอบ', duty: 'Checks outcomes against explicit assertions.', dutyTh: 'ตรวจสอบผลลัพธ์เทียบกับเกณฑ์ที่ระบุชัดเจน' },
-]
 
 /**
  * Is the demo store actually up, and if not, why not?
@@ -219,22 +213,7 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
             {/* C. AI Squad ---------------------------------------------------- */}
             <section className="arena-panel p-4" data-testid="squad">
               <h2 className="text-sm font-semibold">AI Squad</h2>
-              <div className="mt-3 grid gap-2">
-                {SQUAD.map((agent) => (
-                  <div key={agent.role} className="rounded-lg border border-arena-border p-3" data-testid={`agent-${agent.role.toLowerCase().replaceAll(' ', '-')}`}>
-                    <p className="text-sm font-semibold">
-                      {agent.role} <span className="text-slate-500">· {agent.roleTh}</span>
-                    </p>
-                    <p className="mt-1 text-xs text-slate-400">{agent.duty}</p>
-                    <p className="mt-1 text-xs text-slate-500" lang="th">
-                      {agent.dutyTh}
-                    </p>
-                    <p className="mt-2 text-xs text-arena-warn">
-                      Idle — waiting for a confirmed plan
-                    </p>
-                  </div>
-                ))}
-              </div>
+              <SquadRegion />
             </section>
           </div>
         </div>
@@ -243,38 +222,19 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
           {/* D. Evidence panel ---------------------------------------------- */}
           <section className="arena-panel p-4" data-testid="evidence-panel">
             <h2 className="text-sm font-semibold">Evidence</h2>
-            <RunEvidence />
+            <EvidenceRegion missionId={mission.id} />
           </section>
 
           {/* E. Player command area ----------------------------------------- */}
           <section className="arena-panel p-4" data-testid="command-area">
             <h2 className="text-sm font-semibold">Your command</h2>
             <p className="mt-2 text-xs text-slate-500" lang="th">
-              คำสั่งของคุณ — ตัวเลือกจะใช้งานได้จริงเมื่อมีระบบอัตโนมัติทำงาน
+              คำสั่งของคุณ — ทุกตัวเลือกใช้งานได้จริง หรือบอกว่าทำไมถึงใช้ไม่ได้
             </p>
 
             <RunControls />
 
-            <ul className="mt-3 space-y-2">
-              {['Investigate this element', 'Try an edge case', 'Verify the suspected bug', 'End the raid'].map(
-                (command) => (
-                  <li key={command}>
-                    <button
-                      type="button"
-                      disabled
-                      className="w-full cursor-not-allowed rounded-lg border border-arena-border px-3 py-2 text-left text-sm text-slate-500"
-                      data-testid={`command-${command.toLowerCase().replaceAll(' ', '-')}`}
-                    >
-                      {command}
-                      <span className="mt-1 block text-xs text-slate-600">
-                        Unavailable until the explorer and the chaos tester exist — disabled rather
-                        than faked
-                      </span>
-                    </button>
-                  </li>
-                ),
-              )}
-            </ul>
+            <CommandRegion />
           </section>
         </div>
 

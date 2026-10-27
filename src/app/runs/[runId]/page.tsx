@@ -10,6 +10,7 @@ import {
   SEVERITY_NOTE,
   VALUE_CONFIDENCE_NOTE,
 } from '@/domain/reports/vocabulary'
+import { DEMO_TARGET } from '@/runner/target/target-url'
 
 /**
  * The run's report (M5-T4).
@@ -46,7 +47,7 @@ export default async function RunReportPage({
   params: Promise<{ runId: string }>
 }) {
   const { runId } = await params
-  const report = readRunReport(arenaDatabase(), runId)
+  const report = readRunReport(arenaDatabase(), runId, DEMO_TARGET)
 
   if (report === undefined) notFound()
 
@@ -242,6 +243,17 @@ function FindingView({ report }: { report: RunReport }) {
       <p className="mt-1 text-xs text-slate-500" data-testid="report-severity-note">
         {SEVERITY_NOTE}
       </p>
+
+      {finding.reviewNote === undefined ? null : (
+        <div className="mt-3 rounded-lg border border-arena-border p-3" data-testid="report-review">
+          <p className="text-xs text-slate-300">{finding.reviewNote}</p>
+          {finding.reviewedBy === undefined ? null : (
+            <p className="mt-1 text-xs text-slate-500" data-testid="report-reviewed-by">
+              Decided by {finding.reviewedBy}
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>

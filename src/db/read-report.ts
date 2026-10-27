@@ -2,10 +2,18 @@ import type { Db } from '@/db/database'
 import { listChecks } from '@/db/repositories/checks'
 import { listEvidence } from '@/db/repositories/evidence'
 import { findMission as findStoredMission } from '@/db/repositories/missions'
+import { findBugReport } from '@/db/repositories/reports'
 import { findRun } from '@/db/repositories/runs'
 import { listSteps } from '@/db/repositories/steps'
-import { buildRunReport } from '@/domain/reports/build-report'
+import { findCardProof } from '@/db/read-campaign'
+import { buildRunReport, strongestFailure } from '@/domain/reports/build-report'
 import type { RunReport } from '@/domain/reports/report'
+import type { StoredCheck, StoredRun } from '@/domain/reports/records'
+import type { TargetDeclaration } from '@/domain/targets/target-guard'
+import {
+  classifyStoredCheck,
+  verificationStatusFor,
+} from '@/domain/verification/result-classification'
 
 /**
  * Reading a run's report back.
@@ -26,18 +34,91 @@ import type { RunReport } from '@/domain/reports/report'
  * A run that finished and found nothing **has** a report (its status is
  * `passed`); it simply has no bug-report row, because the vocabulary of
  * spec §6 stage 5 is a vocabulary of failures.
+ *
+ * `target` is what lets the report name the person who **confirmed** a
+ * finding: the proof's plan is rebuilt from the catalogue, so the proof is
+ * found by its shape rather than by a column (D-036). Without it the report
+ * still says *that* a person decided, and says who rejected it — the run's
+ * own row holds that name.
  */
-export function readRunReport(db: Db, runId: string): RunReport | undefined {
+export function readRunReport(
+  db: Db,
+  runId: string,
+  target?: TargetDeclaration,
+): RunReport | undefined {
   const run = findRun(db, runId)
   if (run === undefined) return undefined
 
   const mission = run.missionId === undefined ? undefined : findStoredMission(db, run.missionId)
+  const checks = listChecks(db, runId)
+  const review = readReview(db, run, checks, target)
 
   return buildRunReport({
     run,
     ...(mission === undefined ? {} : { mission }),
     steps: listSteps(db, runId),
-    checks: listChecks(db, runId),
+    checks,
     evidence: listEvidence(db, runId),
+    ...(review === undefined ? {} : { review }),
   })
+}
+
+/**
+ * A person's decision about this run's finding, when there is one (M4-T4).
+ *
+ * The decision lives in the report's own row — the `verification_status` field
+ * spec §7 gives a report for — and the **name** lives in the runs the arena
+ * already keeps:
+ *
+ * - A **rejection** is the person who approved the run that raised the
+ *   finding: they own the first word about it.
+ * - A **confirmation** is the person who approved the proof that reproduced
+ *   it: they are the one who watched it happen twice.
+ *
+ * ## Only a finding that was waiting can have been decided
+ *
+ * A rule's `verified` comes from the run's own evidence — the target
+ * contradicting itself — and no person was asked. So the row is read together
+ * with the run's own verdict, and a finding that was not waiting for a person
+ * is left alone.
+ */
+function readReview(
+  db: Db,
+  run: StoredRun,
+  checks: readonly StoredCheck[],
+  target: TargetDeclaration | undefined,
+): { status: 'verified' | 'rejected'; by?: string } | undefined {
+  const report = findBugReport(db, run.id)
+  if (report === undefined) return undefined
+
+  const status = report.verificationStatus
+  if (status !== 'verified' && status !== 'rejected') return undefined
+
+  // The report is about the run's strongest failure, and so is the review.
+  const strongest = strongestFailure(checks.filter((check) => check.verdict === 'fail'))
+  if (strongest === undefined) return undefined
+
+  // A finding that was not waiting for a person cannot have been decided.
+  if (verificationStatusFor(classifyStoredCheck(strongest)) !== 'needs_review') return undefined
+
+  if (status === 'rejected') {
+    return run.confirmedBy === undefined ? { status } : { status, by: run.confirmedBy }
+  }
+
+  // A confirmation names the person who approved the proof — and the proof is
+  // found by its shape, because the arena keeps no plan (D-036).
+  if (target === undefined) return { status }
+
+  const proof = findCardProof(
+    db,
+    {
+      runId: run.id,
+      checkIndex: strongest.index - 1,
+      kind: strongest.kind,
+      ...(run.leadId === undefined ? {} : { leadId: run.leadId }),
+    },
+    target,
+  )
+
+  return proof?.confirmedBy === undefined ? { status } : { status, by: proof.confirmedBy }
 }
