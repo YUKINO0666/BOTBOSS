@@ -250,4 +250,58 @@ describe('the arena writing its runs down', () => {
 
     expect(readRunReport(database, 'run-nobody-wrote')).toBeUndefined()
   })
+
+  it('gives every run its own name, even two in the same moment', async () => {
+    // The second run of M5-T5 must not overwrite the first's records, and the
+    // name is the only thing that keeps them apart. The clock is frozen here,
+    // so the two runs start in the same millisecond — the case where a name
+    // made of nothing but the time would collide.
+    const database = await aDatabase()
+    const arena = new ArenaRuns({
+      target: DEMO_TARGET,
+      now: () => 1_700_000_000_000,
+      execute: async (input) => ({
+        runId: input.runId,
+        missionId: input.plan.missionId,
+        targetUrl: input.plan.target.origin,
+        startedAt: 1_700_000_000_000,
+        plannerMode: input.plannerMode,
+        budget: input.budget ?? { maxActions: 30, maxDurationMs: 120_000 },
+        status: 'verifying',
+        stop: { reason: 'plan_complete', detail: 'the plan finished' },
+        outcomes,
+        actionsUsed: outcomes.length,
+        elapsedMs: 10,
+        evidence: {
+          plan: { saved: true, path: 'storage/runs/x/plan.json' },
+          verification: { saved: true, path: 'storage/runs/x/verification.json' },
+          logged: outcomes.length,
+          refused: 0,
+          items: [],
+        },
+        cleanup: { failures: [] },
+      }),
+      persist: (run, ranPlan, by) => {
+        const result = persistRun({ db: database, run, plan: ranPlan, confirmedBy: by })
+        return {
+          saved: result.saved,
+          ...(result.reason === undefined ? {} : { reason: result.reason }),
+        }
+      },
+    })
+
+    const prepared = await arena.prepare('m1-price-check')
+    expect(prepared.ok).toBe(true)
+    if (!prepared.ok) return
+
+    const first = await arena.confirm(prepared.prepared.id, 'the tester')
+    const second = await arena.confirm(prepared.prepared.id, 'the tester')
+    expect(first.ok).toBe(true)
+    expect(second.ok).toBe(true)
+    if (!first.ok || !second.ok) return
+
+    // Two names, two records, and the first run's rows are still its own.
+    expect(second.run.runId).not.toBe(first.run.runId)
+    expect(countRuns(database)).toBe(2)
+  })
 })

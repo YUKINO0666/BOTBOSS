@@ -318,6 +318,35 @@ describe('writing a run down', () => {
       'The total 823.90 does not equal the lines above it',
     )
   })
+
+  it('writes no row for a step the run never reached', async () => {
+    // Rule 7: do not invent evidence. A plan step that was never performed
+    // did not happen, and a row for it would say it did — and a reader
+    // following the reproduction steps would look for a page the run never
+    // loaded.
+    const database = await aDatabase()
+    const longerPlan: TestPlan = {
+      ...plan,
+      steps: [
+        ...plan.steps,
+        { action: { type: 'read_text', selector: '#shipping' }, risk: 'read' },
+      ],
+    }
+
+    // The run performed two actions; the plan declared three.
+    const result = persistRun({
+      db: database,
+      run: aRun(),
+      plan: longerPlan,
+      confirmedBy: 'the tester',
+    })
+
+    expect(result.counts.steps).toBe(2)
+    const steps = listSteps(database, 'run-1')
+    expect(steps).toHaveLength(2)
+    expect(steps.map((step) => step.sequence)).toEqual([1, 2])
+    expect(steps.map((step) => step.actionType)).toEqual(['navigate', 'read_text'])
+  })
 })
 
 /**
