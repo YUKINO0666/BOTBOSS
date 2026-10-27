@@ -67,6 +67,8 @@ function fakeArena(): { arena: ArenaRuns; calls: unknown[] } {
       return {
         runId: input.runId,
         missionId: input.plan.missionId,
+        targetUrl: input.plan.target.origin,
+        startedAt: 1_700_000_000_000,
         plannerMode: input.plannerMode,
         budget: input.budget ?? DEFAULT_RUN_BUDGET,
         status: 'verifying',
@@ -79,6 +81,7 @@ function fakeArena(): { arena: ArenaRuns; calls: unknown[] } {
           verification: { saved: true, path: 'storage/runs/x/verification.json' },
           logged: 0,
           refused: 0,
+          items: [],
         },
         cleanup: { failures: [] },
       }
@@ -410,6 +413,8 @@ function fakeSuggestions(): {
       return {
         runId: input.runId,
         missionId: input.plan.missionId,
+        targetUrl: input.plan.target.origin,
+        startedAt: 1_700_000_000_000,
         plannerMode: input.plannerMode,
         budget: input.budget ?? DEFAULT_RUN_BUDGET,
         status: 'verifying' as const,
@@ -422,6 +427,7 @@ function fakeSuggestions(): {
           verification: { saved: true, path: 'storage/runs/x/verification.json' },
           logged: 2,
           refused: 0,
+          items: [],
         },
         cleanup: { failures: [] },
       }
@@ -436,6 +442,8 @@ function recordARun(): void {
     {
       runId: 'run-1',
       missionId: 'm1-price-check',
+      targetUrl: 'http://127.0.0.1:3101',
+      startedAt: 1_700_000_000_000,
       plannerMode: 'scripted',
       budget: DEFAULT_RUN_BUDGET,
       status: 'verifying',
@@ -448,6 +456,7 @@ function recordARun(): void {
         verification: { saved: true, path: 'storage/runs/x/verification.json' },
         logged: 11,
         refused: 0,
+        items: [],
       },
       cleanup: { failures: [] },
     },

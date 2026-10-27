@@ -1,0 +1,299 @@
+import { describeLoggedOutcome, summariseAction, summariseOutcome, type Fingerprint } from '@/domain/evidence/action-log'
+import { findMission } from '@/domain/missions/catalog'
+import type { Mission } from '@/domain/missions/mission'
+import type { TestPlan } from '@/domain/plans/plan'
+import { buildBugReport, buildRunReport } from '@/domain/reports/build-report'
+import type { RunReport } from '@/domain/reports/report'
+import type {
+  StoredCheck,
+  StoredEvidence,
+  StoredMission,
+  StoredRun,
+  StoredStep,
+} from '@/domain/reports/records'
+import type { Db } from '@/db/database'
+import { saveChecks } from '@/db/repositories/checks'
+import { saveEvidence } from '@/db/repositories/evidence'
+import { saveMission } from '@/db/repositories/missions'
+import { saveBugReport } from '@/db/repositories/reports'
+import { saveRun } from '@/db/repositories/runs'
+import { saveSteps } from '@/db/repositories/steps'
+import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
+import { fingerprint } from '@/runner/evidence/digest'
+
+/**
+ * Writing a run down.
+ *
+ * Spec §6 stage 5 is the reporting stage, and this is where the run's records
+ * become a report a person can read. The order is the point:
+ *
+ * 1. **The rows are built first**, in memory, from what the run did.
+ * 2. **The report is built from those rows** — not from the run's objects.
+ *    So the report is literally a function of what is stored, and a reader
+ *    can walk from the report back to the rows and find the same words.
+ * 3. **Everything is written in one transaction.** A run that died halfway
+ *    through writing would leave a report that describes steps nobody can
+ *    read, or a run row with no steps. One transaction means the records are
+ *    either all there or none of them are (M5-T6).
+ *
+ * **A run that found nothing gets no report row.** The vocabulary of spec §6
+ * stage 5 is a vocabulary of failures, and a clean run has none of them, so
+ * the run's own row says what happened and the report table stays empty.
+ *
+ * **What the runner typed is not here.** A step's input is stored through
+ * `summariseAction`, which keeps a length and a digest of the typed text and
+ * never the text (D-036). The report quotes the same sanitised shape, so
+ * neither the row nor the report can hold a credential.
+ *
+ * Server-only, like everything in `src/runner/`.
+ */
+
+/** What to write down. */
+export type PersistRunInput = {
+  /** Where the records go. */
+  db: Db
+  /** The run, as the orchestrator left it. */
+  run: OrchestratedRun
+  /** The plan that ran — the run does not keep the plan itself. */
+  plan: TestPlan
+  /** The clock. */
+  now?: () => number
+  /** The digest that stands in for what the runner typed. */
+  fingerprintFn?: Fingerprint
+  /**
+   * Who approved the plan.
+   *
+   * The run does not keep the confirmation — the plan's digest does the
+   * pinning — so the name is passed in here, from the request that started
+   * the run.
+   */
+  confirmedBy?: string
+}
+
+/** What was written. */
+export type PersistRunResult = {
+  /** The report, as the page shows it. */
+  report: RunReport
+  /** The report's own name, when there is a report row. */
+  reportId?: string
+  /** Whether the records were written. */
+  saved: boolean
+  /** Why they were not, when they were not. */
+  reason?: string
+  /** How many rows were written. */
+  counts: {
+    steps: number
+    checks: number
+    evidence: number
+    /** 1 when there is a report row, 0 when there is not. */
+    reports: number
+  }
+}
+
+/**
+ * Write a run's records down, and say what was written.
+ *
+ * The function never throws for anything the run could meet: a database that
+ * will not open is a **reason**, not a crash. The run has already happened,
+ * and a run that threw while writing itself down would lose the result it
+ * had.
+ */
+export function persistRun(input: PersistRunInput): PersistRunResult {
+  const now = input.now ?? Date.now
+  const fingerprintFn = input.fingerprintFn ?? fingerprint
+  const run = input.run
+
+  const mission = missionRow(run.missionId, now())
+  const runRow = buildRunRow(run, mission === undefined ? undefined : run.missionId, input.confirmedBy)
+  const stepRows = buildStepRows(run, input.plan, fingerprintFn)
+  const checkRows = buildCheckRows(run)
+  const evidenceRows = buildEvidenceRows(run)
+
+  // The report is built from the rows, not from the run's objects.
+  const report = buildRunReport({
+    run: runRow,
+    ...(mission === undefined ? {} : { mission }),
+    steps: stepRows,
+    checks: checkRows,
+    evidence: evidenceRows,
+  })
+
+  const reportRow = buildBugReport({
+    id: `report-${run.runId}`,
+    report,
+    createdAt: now(),
+  })
+
+  try {
+    input.db.transaction(() => {
+      if (mission !== undefined) saveMission(input.db, mission)
+      saveRun(input.db, runRow)
+      saveSteps(input.db, stepRows)
+      saveChecks(input.db, checkRows)
+      saveEvidence(input.db, evidenceRows)
+      if (reportRow !== undefined) saveBugReport(input.db, reportRow)
+    })
+  } catch (error) {
+    return {
+      report,
+      saved: false,
+      reason: `the records could not be written: ${describeError(error)}`,
+      counts: { steps: 0, checks: 0, evidence: 0, reports: 0 },
+    }
+  }
+
+  return {
+    report,
+    ...(reportRow === undefined ? {} : { reportId: reportRow.id }),
+    saved: true,
+    counts: {
+      steps: stepRows.length,
+      checks: checkRows.length,
+      evidence: evidenceRows.length,
+      reports: reportRow === undefined ? 0 : 1,
+    },
+  }
+}
+
+/**
+ * The mission the run was for, as a row.
+ *
+ * The mission is **snapshotted**: the report reads the objective as it was
+ * when the run happened, not as the catalogue says it is today. A mission the
+ * catalogue does not know is not written down at all, and the run is written
+ * without one — the database's foreign key says a run cannot point at a
+ * mission that was never stored, and a run that named a mission that does
+ * not exist has no objective to report.
+ */
+function missionRow(missionId: string | undefined, now: number): StoredMission | undefined {
+  if (missionId === undefined) return undefined
+  const mission: Mission | undefined = findMission(missionId)
+  if (mission === undefined) return undefined
+
+  return {
+    id: mission.id,
+    title: mission.titleEn,
+    description: mission.successCriteria.join(' · '),
+    objective: mission.objectiveEn,
+    targetType: mission.targetType,
+    difficulty: mission.difficulty,
+    createdAt: now,
+  }
+}
+
+/** The run's own row. */
+function buildRunRow(
+  run: OrchestratedRun,
+  missionId: string | undefined,
+  confirmedBy: string | undefined,
+): StoredRun {
+  // The run knows when it started and how long it took, so it knows when it
+  // ended. A run that was cut short ended all the same.
+  const completedAt = run.startedAt + run.elapsedMs
+  return {
+    id: run.runId,
+    ...(missionId === undefined ? {} : { missionId }),
+    targetUrl: run.targetUrl,
+    status: run.status,
+    startedAt: run.startedAt,
+    completedAt,
+    actionCount: run.actionsUsed,
+    // What the run found, in the run's own words. A run that got as far as
+    // being checked has the verifier's sentence; a run that did not has the
+    // reason it stopped, which is the same kind of sentence.
+    resultSummary: run.verification?.summary ?? run.stop.detail,
+    plannerMode: run.plannerMode,
+    stopReason: run.stop.reason,
+    stopDetail: run.stop.detail,
+    maxActions: run.budget.maxActions,
+    elapsedMs: run.elapsedMs,
+    ...(confirmedBy === undefined ? {} : { confirmedBy }),
+  }
+}
+
+/**
+ * The run's steps, as rows.
+ *
+ * One row per action the run **performed**. A plan step the run never
+ * reached is not a row: it did not happen, and a row for it would be
+ * evidence of something that did not (rule 7).
+ */
+function buildStepRows(
+  run: OrchestratedRun,
+  plan: TestPlan,
+  fingerprintFn: Fingerprint,
+): StoredStep[] {
+  const rows: StoredStep[] = []
+
+  plan.steps.forEach((step, index) => {
+    const outcome = run.outcomes[index]
+    if (outcome === undefined) return
+
+    const logged = summariseOutcome(outcome, fingerprintFn)
+    rows.push({
+      id: `${run.runId}-step-${index + 1}`,
+      runId: run.runId,
+      sequence: index + 1,
+      agentRole: 'runner',
+      actionType: step.action.type,
+      // The sanitised action: what was done, without the text that was typed.
+      sanitizedActionInput: JSON.stringify(summariseAction(step.action, fingerprintFn)),
+      status: outcome.status,
+      ...(step.why === undefined ? {} : { expectedOutcome: step.why }),
+      actualOutcome: describeLoggedOutcome(logged),
+      ...(outcome.status === 'failed' ? { errorMessage: outcome.reason } : {}),
+    })
+  })
+
+  return rows
+}
+
+/**
+ * The checks the run made, as rows.
+ *
+ * The strength is stored rather than recomputed because the report has to
+ * carry the rule/value difference to the reader in words, and the run's
+ * decision is the one that counts (D-041, D-045).
+ */
+function buildCheckRows(run: OrchestratedRun): StoredCheck[] {
+  const verification = run.verification
+  if (verification === undefined) return []
+
+  return verification.checks.map((result) => ({
+    id: `${run.runId}-check-${result.index + 1}`,
+    runId: run.runId,
+    index: result.index + 1,
+    kind: result.check.kind,
+    strength: result.strength,
+    verdict: result.verdict.verdict,
+    reason: result.verdict.reason,
+    evidenceCount: result.evidenceCount,
+  }))
+}
+
+/**
+ * The run's evidence index, as rows.
+ *
+ * The artefacts themselves stay in the evidence store on disk, under its
+ * quota; the database holds **where they are**, so the report can point at
+ * them. The path is relative to the store's root, never absolute (D-036).
+ *
+ * The index comes from the run itself — the run is what saw the evidence, so
+ * the run is what says which files are its own. A run that kept no evidence
+ * store has no index, and an empty index is the honest answer.
+ */
+function buildEvidenceRows(run: OrchestratedRun): StoredEvidence[] {
+  return run.evidence.items.map((item) => ({
+    id: `${run.runId}-evidence-${item.path}`,
+    runId: run.runId,
+    type: item.kind,
+    relativePath: item.path,
+    description: `${item.kind} — ${item.bytes} bytes`,
+    createdAt: item.createdAt,
+  }))
+}
+
+/** What an error says, in one line. */
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}

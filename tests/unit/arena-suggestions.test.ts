@@ -34,6 +34,8 @@ function fakeRun(overrides: Partial<OrchestratedRun> = {}): OrchestratedRun {
   return {
     runId: 'run-1',
     missionId: 'm1-price-check',
+    targetUrl: 'http://127.0.0.1:3101',
+    startedAt: 1_700_000_000_000,
     plannerMode: 'scripted',
     budget: DEFAULT_RUN_BUDGET,
     status: 'verifying',
@@ -46,6 +48,7 @@ function fakeRun(overrides: Partial<OrchestratedRun> = {}): OrchestratedRun {
       verification: { saved: true, path: 'storage/runs/x/verification.json' },
       logged: 11,
       refused: 0,
+      items: [],
     },
     cleanup: { failures: [] },
     ...overrides,

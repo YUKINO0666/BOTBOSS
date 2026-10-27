@@ -6,6 +6,7 @@ import {
   formatRefusedPlanRecord,
 } from '@/domain/evidence/plan-record'
 import type { Fingerprint } from '@/domain/evidence/action-log'
+import type { EvidenceItem } from '@/domain/evidence/evidence-policy'
 import type { WatchedSecret } from '@/domain/evidence/secret-scan'
 import { DEFAULT_RUN_BUDGET, statusForStop, type RunBudget, type StopReason } from '@/domain/runs/budget'
 import { transition, type RunStatus } from '@/domain/runs/run-status'
@@ -107,6 +108,16 @@ export type OrchestratedRun = {
    * behalf.
    */
   missionId?: string
+  /**
+   * The target the run was against.
+   *
+   * The origin the plan declared, e.g. `http://127.0.0.1:3101`. It is empty
+   * when the plan never said — a plan that is not a plan may not have named a
+   * target, and a run does not name one on its behalf.
+   */
+  targetUrl: string
+  /** When the run began, in milliseconds since the epoch. */
+  startedAt: number
   /** Where the plan came from (rule 8). */
   plannerMode: PlannerMode
   /**
@@ -146,6 +157,14 @@ export type OrchestratedRun = {
     logged: number
     /** How many lines of the action log were refused. */
     refused: number
+    /**
+     * The run's own evidence index — what the store holds for this run.
+     *
+     * The artefacts themselves stay on disk under the store's quota; this is
+     * the list of **where they are**, so the report can point at them
+     * without the store having to be open (D-036).
+     */
+    items: readonly EvidenceItem[]
   }
   /**
    * What the secret-leak scan found (M3-T7).
@@ -261,6 +280,8 @@ export class RunOrchestrator {
       return {
         runId: request.runId,
         missionId: plan.missionId,
+        targetUrl: plan.target.origin,
+        startedAt,
         plannerMode: request.plannerMode,
         budget,
         status: statusForStop('blocked'),
@@ -274,6 +295,7 @@ export class RunOrchestrator {
           verification: { saved: false, reason: 'the plan was refused, so there was nothing to verify' },
           logged: 0,
           refused: 0,
+          items: this.#evidenceIndex(request.runId),
         },
         leakScan: await this.#scan(request.runId),
         cleanup: { failures: [] },
@@ -292,6 +314,8 @@ export class RunOrchestrator {
       return {
         runId: request.runId,
         missionId: plan.missionId,
+        targetUrl: plan.target.origin,
+        startedAt,
         plannerMode: request.plannerMode,
         budget,
         status: statusForStop('infra_failure'),
@@ -308,6 +332,7 @@ export class RunOrchestrator {
           },
           logged: 0,
           refused: 0,
+          items: this.#evidenceIndex(request.runId),
         },
         leakScan: await this.#scan(request.runId),
         cleanup: { failures: [] },
@@ -356,6 +381,8 @@ export class RunOrchestrator {
     return {
       runId: request.runId,
       missionId: plan.missionId,
+      targetUrl: plan.target.origin,
+      startedAt,
       plannerMode: request.plannerMode,
       budget,
       status,
@@ -370,10 +397,24 @@ export class RunOrchestrator {
         verification: verdict,
         logged: result.evidence.logged,
         refused: result.evidence.refused,
+        items: this.#evidenceIndex(request.runId),
       },
       leakScan,
       cleanup: result.cleanup,
     }
+  }
+
+  /**
+   * The run's own evidence index.
+   *
+   * What the store holds for this run, and where each thing is — the path is
+   * relative to the store's root, never absolute (D-036). A run that kept no
+   * evidence store has no index, and an empty one is the honest answer: there
+   * was nothing to index.
+   */
+  #evidenceIndex(runId: string): readonly EvidenceItem[] {
+    if (this.#evidence === undefined) return []
+    return this.#evidence.list().filter((item) => item.runId === runId)
   }
 
   /**
@@ -422,6 +463,8 @@ export class RunOrchestrator {
     return {
       runId: request.runId,
       missionId: missionIdOf(request.request.plan),
+      targetUrl: targetUrlOf(request.request.plan),
+      startedAt,
       plannerMode: request.plannerMode,
       budget: request.budget ?? this.#budget ?? DEFAULT_RUN_BUDGET,
       status: statusForStop('blocked'),
@@ -437,6 +480,7 @@ export class RunOrchestrator {
         },
         logged: 0,
         refused: 0,
+        items: this.#evidenceIndex(request.runId),
       },
       leakScan: await this.#scan(request.runId),
       cleanup: { failures: [] },
@@ -537,6 +581,11 @@ function describeError(error: unknown): string {
  * the answer is `undefined` rather than a made-up name, because a run that
  * cannot say which mission it was for cannot claim one.
  */
+function targetUrlOf(plan: TestPlan): string {
+  const origin: unknown = (plan as { target?: { origin?: unknown } }).target?.origin
+  return typeof origin === 'string' ? origin : ''
+}
+
 function missionIdOf(plan: TestPlan): string | undefined {
   const missionId: unknown = (plan as { missionId?: unknown }).missionId
   return typeof missionId === 'string' && missionId.trim() !== '' ? missionId : undefined

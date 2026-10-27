@@ -69,6 +69,8 @@ function executorFor(run?: Partial<OrchestratedRun>): {
     return {
       runId: input.runId,
       missionId: input.plan.missionId,
+      targetUrl: input.plan.target.origin,
+      startedAt: 1_700_000_000_000,
       plannerMode: input.plannerMode,
       budget: input.budget ?? DEFAULT_RUN_BUDGET,
       status: 'verifying',
@@ -81,6 +83,7 @@ function executorFor(run?: Partial<OrchestratedRun>): {
         verification: { saved: true, path: 'storage/runs/x/verification.json' },
         logged: 0,
         refused: 0,
+        items: [],
       },
       cleanup: { failures: [] },
       ...run,
@@ -94,6 +97,8 @@ function emptyRun(outcomes: readonly ActionOutcome[] = []): OrchestratedRun {
   return {
     runId: 'run-1',
     missionId: 'm1-price-check',
+    targetUrl: 'http://127.0.0.1:3101',
+    startedAt: 1_700_000_000_000,
     plannerMode: 'scripted',
     budget: DEFAULT_RUN_BUDGET,
     status: 'verifying',
@@ -106,6 +111,7 @@ function emptyRun(outcomes: readonly ActionOutcome[] = []): OrchestratedRun {
       verification: { saved: true, path: 'storage/runs/x/verification.json' },
       logged: outcomes.length,
       refused: 0,
+      items: [],
     },
     cleanup: { failures: [] },
   }
