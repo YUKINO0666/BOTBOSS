@@ -65,11 +65,20 @@ made to fail on its own, so it is not listed here:
   the line changes nothing observable.
 - `readReview`'s `verificationStatusFor(classifyStoredCheck(strongest)) !==
   'needs_review'` — redundant with the `ownStatus === 'needs_review'` guard in
-  the report builder.
+  the report builder, and it stands **in front** of it: the reading layer
+  refuses to hand the builder a decision at all, so a test that goes through
+  the database cannot tell the two apart — the same shape of hole D-047
+  found in the planner's mapping, where the project schema refused what the
+  mapping also refused. The builder's guard is the one that decides what a
+  report **says**, so it is proved on its own: the decision is handed to
+  `buildRunReport` directly (`tests/unit/report-builder.test.ts`).
 
 Some mutations make the code **throw** rather than return a wrong answer (a
 missing check, a missing plan, a `by` that is not a string). A throw is still
-RED: the test fails, and that is the point — the guard was load-bearing.
+RED: the test fails, and that is the point — the guard was load-bearing. A
+mutation whose file does not **transform** is a different thing: the test
+could not have measured anything, so it is reported as `SYNTAX` and not as a
+proof.
 
 The milestone it covers (docs/IMPLEMENTATION_PLAN.md §5):
 
@@ -845,15 +854,15 @@ MUTATIONS = [
 
     ("M95", "src/runner/orchestrator/lead-market.ts",
      "tests/unit/lead-market-server.test.ts",
-     "the pool is not claimed, so two approvals can both win",
+     "the claim is made for nothing, so the pool is not bound at the confirmation",
      [("""    // The claim is the bound. It is granted or refused by the database, in
     // one statement, so two approvals at the same moment cannot both win.
     const claim = this.#campaigns.claim(cost, campaign)
     if (!claim.ok) {""",
        """    // The claim is the bound. It is granted or refused by the database, in
     // one statement, so two approvals at the same moment cannot both win.
-    const claim = this.#campaigns.claim(cost, campaign)
-    if (!claim.ok && !claim.ok) {""")]),
+    const claim = this.#campaigns.claim(0, campaign)
+    if (!claim.ok) {""")]),
 
     ("M96", "src/runner/orchestrator/lead-market.ts",
      "tests/unit/lead-market-server.test.ts",
@@ -1099,7 +1108,7 @@ MUTATIONS = [
      [("    checkIndex: row.check_index - 1,", "    checkIndex: row.check_index,")]),
 
     ("M133", "src/domain/reports/build-report.ts",
-     "tests/unit/campaign-review.test.ts",
+     "tests/unit/report-builder.test.ts",
      "a rule's own verdict is called a person's decision",
      [("  const decided = review !== undefined && ownStatus === 'needs_review' ? review.status : undefined",
        "  const decided = review !== undefined ? review.status : undefined")]),
@@ -1433,7 +1442,13 @@ def run_proof():
         code, output = run(test_file)
         restore(path)
 
-        syntax = "SyntaxError" in output or "Transform failed" in output
+        # A **syntax error in the mutated file** is not a proof: the mutation
+        # did not compile, so no test could have measured the guard. A test
+        # that throws a `SyntaxError` of its own — a JSON parse of a body the
+        # guard let through, say — **is** a proof: the guard broke and the
+        # test noticed. So the marker is the transformer's own message, not
+        # the word "SyntaxError" anywhere in the output.
+        syntax = "Transform failed" in output or "Failed to parse source" in output
         names = []
         for line in output.splitlines():
             match = FAILED_NAME.match(line)

@@ -170,6 +170,34 @@ describe('the report, built from the records', () => {
     expect(value.status).toBe('suspected_defect')
   })
 
+  it('does not call a rule’s own verdict a person’s decision', () => {
+    // Mutation: `buildFinding` applying a decision to a finding that was not
+    // waiting for a person makes this red — a rule is verified by the target
+    // contradicting itself, and no person was asked, so a report that said
+    // "a person looked at the evidence" would be claiming something nobody
+    // did.
+    //
+    // The decision is handed to the builder **directly**. The reading layer
+    // refuses to attach a decision to a finding that was not waiting for one
+    // (`readReview`), so a test that goes through the database cannot tell
+    // the two guards apart — the same shape of hole D-047 found in the
+    // planner's mapping, where the project schema refused what the mapping
+    // also refused. The guard that decides what a report *says* is proved
+    // here, where it lives.
+    const report = buildRunReport({
+      run,
+      mission,
+      steps,
+      checks: [ruleCheck],
+      evidence: [],
+      review: { status: 'rejected', by: 'the tester' },
+    })
+
+    expect(report.finding?.verificationStatus).toBe('verified')
+    expect(report.finding?.reviewNote).toBeUndefined()
+    expect(report.finding?.reviewedBy).toBeUndefined()
+  })
+
   it('takes the strongest failure, and a rule beats a value', () => {
     const report = buildRunReport({
       run,
