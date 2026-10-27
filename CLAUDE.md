@@ -11,7 +11,7 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 ## Current state (2026-10-27)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 536 unit tests, 41 e2e tests.
+result classification), a UI shell across five routes, 852 unit tests, 48 e2e tests.
 `npm run verify` passes.
 
 **M1 is signed off** (PM, 2026-10-24). `/missions` renders the real catalogue and
@@ -109,8 +109,8 @@ evidence as `verification.json`. **`classifyOutcome` had a landmine**: a run who
 and it now refuses (`NoFailureToClassifyError`); a run that found nothing carries **no
 classification at all**, because the vocabulary of spec §6 stage 5 is a vocabulary of *failures*.
 The proof that a check is a check: the same plan, browser and shop say `confirmed_failure` with the
-seeded defect on and **nothing found** with it off. **Still missing:** the reporting
-stage (M5) — a run that found something is still `verifying`.
+seeded defect on and **nothing found** with it off. The **reporting stage (M5) is built now** — a run
+that found something leaves records and a report (see the M5 paragraph below).
 
 **M3 has started — all seven tasks are built: the model planner, the no-key planner, the validated
 plan, the gate itself, the other four missions' plans, the explorer's suggestions, the security
@@ -176,8 +176,7 @@ would be a formality; the request body is **strict** and a `confirm` carrying a 
 browser** (D-036): a `fill` shows its field and says the text is not shown, and the run summary
 afterwards holds the same rule. The route asks who is calling with the **same guard**
 `POST /api/demo/reset` uses, **extracted** into `src/runner/http/same-origin.ts` rather than
-copied. **Still missing:** the reporting stage (M5) — a run that found something is still
-`verifying`. The suite is **789 unit + 46 e2e**
+copied. The suite is **852 unit + 48 e2e**
 (`npm run verify` green); the model path is proved **over a real socket** against a fake
 endpoint, and the **live API call is not proved** — there is no key in this environment.
 
@@ -347,8 +346,52 @@ handed a plan that has been checked. The **catalogue of checks** exists too — 
 seven kinds (D-041) **and** the security catalogue's seven (D-049), which is where a missing
 header, an unflagged cookie, a wrong `SameSite`, a document that holds what it must not and an
 open redirect are judged; the open redirect is read from the chain the navigation guard **refused**.
-What is **still not built** is the read-only default as something the runner enforces — the gate
-asks for the confirmation today, and the runner does not itself refuse a write.
+The **read-only default is enforced at both the gate and the runner** now (D-051) — the gate asks
+*"may this plan run?"* before a browser is opened, and the runner asks *"may this step change the
+target?"* before each action is performed.
+
+**M5 has started — all six tasks are built: the records, the report, and the page** (D-051,
+**approved** by the PM on 2026-10-27 — four answers). The run's records are written down in a
+**local SQLite database** (`node:sqlite`, which Node 22 ships, so **no new dependency**), and
+`src/db/` is the **only** place in the application that touches SQLite. The schema is spec §7's
+data model plus a second table for the checks, and the migrations are **versioned**
+(`schema_migrations`), **never destructive** — a migration that would `DROP`, `DELETE` or `TRUNCATE`
+is **refused when it is applied**, not when it is written, and the migrations are pure data
+(`src/db/migrations.ts` has no SQLite import and no I/O).
+
+**The report is a function of the stored rows.** The writer (`src/runner/orchestrator/persist-run.ts`)
+and the page (`src/app/runs/[runId]/page.tsx`, via `src/db/read-report.ts`) call the **same**
+`buildRunReport`, so a reader with the database open finds the same thing the reader on the page
+found. **No free text is written anywhere in the builder** — the title is the target's own words
+(the check's reason), the severity comes from a table in the code, the confidence is the number the
+run decided, and every other sentence is **looked up** by a word the records hold. The
+**classification is recomputed, not copied**: the stored row's strength, verdict and evidence count
+go through the same `classifyOutcome` the run used.
+
+**A finding that was never established is not a bug report.** Only `confirmed_failure` and
+`suspected_defect` are things a `bug_reports` row can be about (`isReportableFailure` in
+`src/domain/verification/result-classification.ts`) — `inconclusive`, `blocked` and
+`infrastructure_failure` all say that nothing was established. So a check that failed with
+**nothing behind it** is still **shown** to the reader (the check and its verdict are the reader's
+business) but it is **not filed**, its confidence is **zero**, and it says *"nothing has been
+established about the target"* rather than *"the target contradicts itself"*. The page's confidence
+note follows the **classification**, not the strength. This was a real defect the rule-9 audit
+found: the builder used to file an `inconclusive` finding as a bug report, with the strength's
+confidence and a sentence the records did not support.
+
+**An interrupted run leaves the records alone** (M5-T6). One transaction around the whole write,
+`PRAGMA journal_mode = WAL` (so a reader is never stopped dead by a writer), and a proof that
+**`SIGKILL`s a child node process** mid-transaction and then reopens the database: the earlier
+run's row is intact, the killed transaction's row is absent, and the database still accepts writes.
+
+**M5's guards were audited by breaking them on purpose** (D-047's method). **Thirty-six mutations,
+thirty-six red** — `tools/proofs/m5-mutation-proof.py` makes its own throwaway git worktree from
+`HEAD`, breaks one guard at a time, and restores the file from its pristine bytes. The audit found
+three things: a **wrong anchor** (the severity mutation was filed against the wrong file), a
+**wrong lever** (removing `PRAGMA foreign_keys = ON` did not disable foreign keys, because
+`node:sqlite` enables them **by default** — the constraint is the `REFERENCES` clause in the
+schema), and a **missing test** (a write that failed was reported as one that had succeeded). Each
+was fixed and re-proved red. **No test was weakened.**
 
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once

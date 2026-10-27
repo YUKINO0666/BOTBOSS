@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
 **Last updated:** 2026-10-27
-**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget, M2-T6 evidence capture and M2-T7 failure handling done; **the M2 gate itself — the run orchestrator with the plan-confirm gate in front of it — is built and its own test passes; the verification stage that judges what the run gathered is built too, and the PM approved its classification table on 2026-10-26**). **M3 has started — all seven tasks are built: M3-T1 (the model planner), M3-T2 (the no-key planner seam), M3-T3 (the validated plan), the M3 gate itself (the route that lets the arena start a run), the other four missions' plans, M3-T4 (the explorer and the chaos tester), M3-T5 (the security check catalogue) and M3-T7 (the secret-leak scan)** — the field-rejection check (D-042) is built too, so **every task of M3 is built**; what is left is the **reporting stage (M5)** and the PM's sign-off
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **789 unit + 46 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven, the gate itself, and now the verification stage**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested; the **run orchestrator** puts the plan-confirm gate in front of the run, writes the plan down as `plan.json` before the run starts, and walks the predefined `m1-price-check` mission against the real shop with a real browser; and the **verification stage** turns what the run gathered into a verdict — seven kinds of check, the **rule/value** distinction that decides whether a failure is confirmed or suspected, and a run that found nothing carrying **no classification at all** (258 + 30 = 288 new tests, **460 unit** total at that point; **+40 more for the validated plan, 500 unit**; **+36 more for the arena's route and the run panel, 536 unit** total now). Every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested — **D-036 (the evidence store) is APPROVED**, **D-037 (whose failure it is) is APPROVED**, **D-038 (the demo's basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. 🟠 **M3 has started — the planner seam, the validated plan, the arena's run route and the other four missions' plans are built**: every one of the five missions can now be run from the arena through the player's own button — `m1-guard-the-gate`, `m1-double-charge`, `m1-invisible-inventory` and `m1-indistinguishable-buttons` each got a plan that walks the route their own objective describes, and each is proved to **find its defect when the shop is broken and nothing at all when it is not** (**D-045 is APPROVED** — the PM took option **A** on 2026-10-26: the four findings stay `suspected_defect`, the table keeps the spec's own rule): the scripted planner produces a full mission plan with **no API key** and says `scripted` (M3-T2), and a whole plan is now **validated** before it is shown and again before it runs (M3-T3) — an action nobody wrote, an assertion of a kind nobody wrote, an assertion about a step that does not exist, and an assertion about a step that could never answer it are all **refused before a browser is opened**; only omissions are repaired, and only upwards. 🟠 **And the M3 gate itself is built — the arena can start a run**: `POST /api/runs` prepares a plan, shows it, and runs it only once a person confirms it; the **server keeps the plan** and the browser names it by id, so an approval can never be spent on a plan of the browser's own making (D-044, **APPROVED** — the PM took option **A** on 2026-10-26); the route asks who is calling with the **same guard** the reset route uses, and the text a plan types never reaches the browser. 🟠 **And the model planner is built (M3-T1)**: the arena can now ask a model for a plan — the **official Anthropic SDK**, server-only, the provider from the environment, the answer parsed against a Zod schema, and **no fallback**: a model path that cannot produce a plan **refuses** rather than quietly producing the scripted one and calling itself `llm` (D-046, **APPROVED** — the PM took option **A**, the official SDK, and option **B**, the brief *and* the real pages read through the guard). The model sees the mission's objective and the target's markup but **neither the defect ids nor the Thai hint**; a step it writes with a field its action does not have is **refused**, a step that calls a click `read` is refused, and a **credential never travels back out** of the adapter. 🟠 **And the explorer is built (M3-T4)**: once a run has finished, the arena offers the **Explorer** and the **Chaos Tester** — *"what could be tried next?"* — and every suggestion is judged by the project's own rules before it is shown: it must stay inside the authorized scope, it must fit in **the actions the run it follows had left**, it may not be destructive, and it must be validated like any plan. **Every suggestion needs a person**, and one that is ambiguous or that may change the target's state needs an **explicit** one — a name *and* a reason. The **server keeps the suggestion** and the browser names it by id, exactly as it does for a plan (D-044), and the **text a suggestion types never reaches the browser or the evidence** (D-036). The suggestions come from the **scripted** source with no key and from the **model** source with one, and **there is no fallback** between them (rule 8) — **D-048 is APPROVED** (the PM's three answers: the scripted/model split, the run's remaining budget, and the person's approval). The ten shipped suggestions are each proved against a **broken shop**, so every one of them can fail. ✅ **D-043 is APPROVED** (PM, 2026-10-26) — the PM took option **A** on both questions: the planner repairs and the runner refuses a plan that is not whole, and an assertion that could never be judged is refused while the plan can still be fixed. 🟠 **D-041 (the verification stage) is APPROVED** — the PM took option **A** on 2026-10-26: a failed **rule** (the target contradicting its own published rule) is a `confirmed_failure`, a failed **value** is a `suspected_defect`, and a check that could not be judged is `inconclusive`. **D-042 (a field's value cannot be read) is APPROVED** — the PM took option **A**: *"a required field rejects invalid input"* is checked on the rejection message the page shows, and the permitted action set does not change. ✅ **The PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port **3066** has to be started again — a process started from a tool call does not outlive the session.
+**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget, M2-T6 evidence capture and M2-T7 failure handling done; **the M2 gate itself — the run orchestrator with the plan-confirm gate in front of it — is built and its own test passes; the verification stage that judges what the run gathered is built too, and the PM approved its classification table on 2026-10-26**). **M3 has started — all seven tasks are built: M3-T1 (the model planner), M3-T2 (the no-key planner seam), M3-T3 (the validated plan), the M3 gate itself (the route that lets the arena start a run), the other four missions' plans, M3-T4 (the explorer and the chaos tester), M3-T5 (the security check catalogue) and M3-T7 (the secret-leak scan)** — the field-rejection check (D-042) is built too, so **every task of M3 is built**. **M5 has started — all six tasks are built**: the schema and its versioned, never-destructive migrations, the repositories, the report built from the structured records, the report's fields on a page, the rerun that makes a new run and leaves the old one intact, and the proof that an interrupted run leaves the records alone. **The PM answered the four M5 questions on 2026-10-27** (D-051) — the wording comes mechanically from the stored records, the read-only default is enforced at both the gate and the runner, the report lives at `/runs/[runId]`, and the database uses a versioned `schema_migrations` table. What is left is the PM's sign-off
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **852 unit + 48 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven, the gate itself, and now the verification stage**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested; the **run orchestrator** puts the plan-confirm gate in front of the run, writes the plan down as `plan.json` before the run starts, and walks the predefined `m1-price-check` mission against the real shop with a real browser; and the **verification stage** turns what the run gathered into a verdict — seven kinds of check, the **rule/value** distinction that decides whether a failure is confirmed or suspected, and a run that found nothing carrying **no classification at all** (258 + 30 = 288 new tests, **460 unit** total at that point; **+40 more for the validated plan, 500 unit**; **+36 more for the arena's route and the run panel, 536 unit** total now). Every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested — **D-036 (the evidence store) is APPROVED**, **D-037 (whose failure it is) is APPROVED**, **D-038 (the demo's basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. 🟠 **M3 has started — the planner seam, the validated plan, the arena's run route and the other four missions' plans are built**: every one of the five missions can now be run from the arena through the player's own button — `m1-guard-the-gate`, `m1-double-charge`, `m1-invisible-inventory` and `m1-indistinguishable-buttons` each got a plan that walks the route their own objective describes, and each is proved to **find its defect when the shop is broken and nothing at all when it is not** (**D-045 is APPROVED** — the PM took option **A** on 2026-10-26: the four findings stay `suspected_defect`, the table keeps the spec's own rule): the scripted planner produces a full mission plan with **no API key** and says `scripted` (M3-T2), and a whole plan is now **validated** before it is shown and again before it runs (M3-T3) — an action nobody wrote, an assertion of a kind nobody wrote, an assertion about a step that does not exist, and an assertion about a step that could never answer it are all **refused before a browser is opened**; only omissions are repaired, and only upwards. 🟠 **And the M3 gate itself is built — the arena can start a run**: `POST /api/runs` prepares a plan, shows it, and runs it only once a person confirms it; the **server keeps the plan** and the browser names it by id, so an approval can never be spent on a plan of the browser's own making (D-044, **APPROVED** — the PM took option **A** on 2026-10-26); the route asks who is calling with the **same guard** the reset route uses, and the text a plan types never reaches the browser. 🟠 **And the model planner is built (M3-T1)**: the arena can now ask a model for a plan — the **official Anthropic SDK**, server-only, the provider from the environment, the answer parsed against a Zod schema, and **no fallback**: a model path that cannot produce a plan **refuses** rather than quietly producing the scripted one and calling itself `llm` (D-046, **APPROVED** — the PM took option **A**, the official SDK, and option **B**, the brief *and* the real pages read through the guard). The model sees the mission's objective and the target's markup but **neither the defect ids nor the Thai hint**; a step it writes with a field its action does not have is **refused**, a step that calls a click `read` is refused, and a **credential never travels back out** of the adapter. 🟠 **And the explorer is built (M3-T4)**: once a run has finished, the arena offers the **Explorer** and the **Chaos Tester** — *"what could be tried next?"* — and every suggestion is judged by the project's own rules before it is shown: it must stay inside the authorized scope, it must fit in **the actions the run it follows had left**, it may not be destructive, and it must be validated like any plan. **Every suggestion needs a person**, and one that is ambiguous or that may change the target's state needs an **explicit** one — a name *and* a reason. The **server keeps the suggestion** and the browser names it by id, exactly as it does for a plan (D-044), and the **text a suggestion types never reaches the browser or the evidence** (D-036). The suggestions come from the **scripted** source with no key and from the **model** source with one, and **there is no fallback** between them (rule 8) — **D-048 is APPROVED** (the PM's three answers: the scripted/model split, the run's remaining budget, and the person's approval). The ten shipped suggestions are each proved against a **broken shop**, so every one of them can fail. ✅ **D-043 is APPROVED** (PM, 2026-10-26) — the PM took option **A** on both questions: the planner repairs and the runner refuses a plan that is not whole, and an assertion that could never be judged is refused while the plan can still be fixed. 🟠 **D-041 (the verification stage) is APPROVED** — the PM took option **A** on 2026-10-26: a failed **rule** (the target contradicting its own published rule) is a `confirmed_failure`, a failed **value** is a `suspected_defect`, and a check that could not be judged is `inconclusive`. **D-042 (a field's value cannot be read) is APPROVED** — the PM took option **A**: *"a required field rejects invalid input"* is checked on the rejection message the page shows, and the permitted action set does not change. ✅ **The PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 **And the reporting stage is built (M5)**: the run's records are written down in a **local SQLite database** (`node:sqlite`, so **no new dependency**), whose schema is **versioned** and whose migrations are **refused before they run** if they would destroy data. The report is **a function of the stored rows** — the writer and the page call the same builder, so a reader with the database open finds the same thing the reader on the page found. The report lives at **`/runs/[runId]`**, and it shows every field the plan names: the objective, the steps, the status, the title, the severity, the confidence, the verification status, the reproduction steps, the expected against the actual, the evidence references and the next step — with the **rule/value difference carried in words** (D-041, D-045, D-051). The **read-only default is now enforced at both the gate and the runner** (D-035): the gate asks *"may this plan run?"* before a browser is opened, and the runner asks *"may this step change the target?"* before each action is performed. **A finding that was never established is not a bug report** — only a `confirmed_failure` and a `suspected_defect` are things a `bug_reports` row can be about, so a check that failed with nothing behind it is shown to the reader and **not filed**, and it carries a confidence of **zero** and the sentence *"nothing has been established about the target"* instead of *"the target contradicts itself"*. **An interrupted run leaves the records alone** (M5-T6), proved by killing a **child process** with `SIGKILL` mid-transaction and reopening the database. **D-051 is APPROVED** — the PM answered the four M5 questions on 2026-10-27. **Thirty-six mutations, thirty-six red**, in a throwaway worktree; the audit found a wrong anchor, a wrong lever, and a missing test (a write that failed was reported as one that had worked), and each was fixed and re-proved. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port **3066** has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -12,10 +12,10 @@
 | --- | --- | --- | --- |
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
 | M1 — Demo world & missions | 4–7 | ✅ **Complete — signed off by the PM, 2026-10-24** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 182 unit + 37 e2e. |
-| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1 … M2-T7 done, the gate built, and the verification stage built** | Runner completes a predefined mission and records evidence — **met**: the orchestrator runs the predefined `m1-price-check` plan against the real shop with a real Chromium, and the evidence (`plan.json`, `actions.jsonl`, a screenshot) is on a real disk. The runner now also **judges** that evidence — the seeded defect is called a `confirmed_failure` because the shop contradicts its own published rule (฿823.90 shown against ฿873.90 summed), and the same plan against the same shop with the defect switched off finds nothing. **D-041 is approved** (PM, 2026-10-26, option A). The reporting stage is still M5 work |
-| M3 — AI testing workflow | 13–17 | 🟡 **In progress — all seven tasks are built; the PM's sign-off is not recorded** | AI-assisted runs never bypass the action policy — **met**: the **model planner** (M3-T1 — the official Anthropic SDK, server-only, the provider from the environment, the answer parsed against a Zod schema, and **no fallback** to the scripted plan), the validation every plan has to pass (M3-T3), **the route that lets the arena start a run** (a plan is prepared, shown, confirmed by a person, and only then does a real Chromium walk the real shop — and the policy is not bypassed on the way, because the runner executes only validated actions from the fixed set), **the security check catalogue** (M3-T5 — seven kinds of check a scan runs, **one rule** and the rest values, with the cases that could never be judged kept `inconclusive`), the **secret-leak scan** (M3-T7 — the run's evidence is read back and looked for the arena's own credentials) and the **explorer and the chaos tester** (M3-T4 — every suggestion is judged for scope, budget, destructiveness and validity, every one needs a **person's approval**, and the **server keeps the suggestion** so an approval can never be spent on a suggestion of the browser's own making). **D-043, D-044, D-045, D-046, D-048 and D-049 are APPROVED**; **D-050** is the spec's own rule 6, built under the PM's standing instruction. **What is still not built:** the reporting stage (M5), and the read-only default as something the runner enforces — the gate asks for the confirmation today. |
+| M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1 … M2-T7 done, the gate built, and the verification stage built** | Runner completes a predefined mission and records evidence — **met**: the orchestrator runs the predefined `m1-price-check` plan against the real shop with a real Chromium, and the evidence (`plan.json`, `actions.jsonl`, a screenshot) is on a real disk. The runner now also **judges** that evidence — the seeded defect is called a `confirmed_failure` because the shop contradicts its own published rule (฿823.90 shown against ฿873.90 summed), and the same plan against the same shop with the defect switched off finds nothing. **D-041 is approved** (PM, 2026-10-26, option A). The reporting stage (M5) is now built too — the run's records are written down and the report is read back from them |
+| M3 — AI testing workflow | 13–17 | 🟡 **In progress — all seven tasks are built; the PM's sign-off is not recorded** | AI-assisted runs never bypass the action policy — **met**: the **model planner** (M3-T1 — the official Anthropic SDK, server-only, the provider from the environment, the answer parsed against a Zod schema, and **no fallback** to the scripted plan), the validation every plan has to pass (M3-T3), **the route that lets the arena start a run** (a plan is prepared, shown, confirmed by a person, and only then does a real Chromium walk the real shop — and the policy is not bypassed on the way, because the runner executes only validated actions from the fixed set), **the security check catalogue** (M3-T5 — seven kinds of check a scan runs, **one rule** and the rest values, with the cases that could never be judged kept `inconclusive`), the **secret-leak scan** (M3-T7 — the run's evidence is read back and looked for the arena's own credentials) and the **explorer and the chaos tester** (M3-T4 — every suggestion is judged for scope, budget, destructiveness and validity, every one needs a **person's approval**, and the **server keeps the suggestion** so an approval can never be spent on a suggestion of the browser's own making). **D-043, D-044, D-045, D-046, D-048 and D-049 are APPROVED**; **D-050** is the spec's own rule 6, built under the PM's standing instruction. **What is still not built:** nothing in M3 — the **reporting stage (M5)** and the **read-only default as something the runner enforces** were the last two items, and both are now built (D-051) |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
-| M5 — Persistence & reports | 23–26 | ⬜ Not started | A report another developer can follow from scratch |
+| M5 — Persistence & reports | 23–26 | 🟡 **In progress — all six tasks are built; the PM's sign-off is not recorded** | A report another developer can follow from scratch — **met**: the report lives at **`/runs/[runId]`** and every field the plan names is on the page (objective, steps, status, title, severity, confidence, verification status, reproduction steps, expected against actual, evidence references, next step). It is **a function of the stored rows** — the writer and the page call the same builder — so a reader with the database open finds the same thing. **D-051 is APPROVED** (PM, 2026-10-27 — four answers: the wording comes mechanically from the stored records, the read-only default is enforced at both the gate and the runner, the report lives at a page, and the database uses a versioned `schema_migrations` table). A rerun makes a **new** run and leaves the old one intact (M5-T5), and an interrupted run leaves the records alone (M5-T6, proved by `SIGKILL`ing a child process mid-transaction). **Thirty-six mutations, thirty-six red.** What is still not built: nothing in M5 — the PM's sign-off is what is left |
 | M6 — Stabilization | 27–30 | ⬜ Not started | Full suite green, clean-env setup verified |
 
 Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
@@ -85,6 +85,11 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-27 | **M3-T4 — the explorer and the chaos tester: what could be tried next** (D-048, **APPROVED** by the PM on 2026-10-26 — three answers) | ✅ `src/domain/exploration/suggestion.ts` (pure — the judgement), `src/domain/exploration/mission-suggestions.ts` (the ten shipped suggestions), `src/runner/orchestrator/{run-records,suggestion-factory,arena-runs}.ts` and the arena's suggestion panel. Once a run has finished, the arena asks the **Explorer** and the **Chaos Tester** what could be tried next, reads each suggestion in full, and approves one **by name** — every suggestion needs a person, and an ambiguous one, or one that may change the target's state, needs a name **and** a reason. The judgement is a judgement and not a paragraph: it decides in a fixed order (is it a suggestion at all; does it understate what it does; does a step that changes the target say why; is it inside the authorized scope; is it destructive; does it fit in the budget that is left; what confirmation does it need), and a refused suggestion is **shown with its reason**, because a suggestion that quietly did not appear teaches nobody anything. The bound is **the actions the run it follows had left** — the five mission plans leave 19, 5, 8, 2 and 19, and two of the ten suggestions use every action their mission has left. The number comes from the **server** (`run-records.ts`), so a client cannot say `actionsUsed: 0` and buy itself a second run's worth; the follow-up run is handed that number as its **budget**, so the bound is enforced rather than announced. **No fallback** between the scripted and the model source (rule 8): a model source that cannot write a suggestion **refuses** (`NO_MODEL`, `TARGET_UNREACHABLE`). The model is shown the brief, the target's declaration, the run's **evidence** (its own words, not its conclusion) and the target's **real pages** through the same guard a run uses — and **neither the defect ids nor the Thai hint**. **720 unit + 46 e2e** at the time; **47 mutations, 47 red**, in a throwaway worktree. |
 | 2026-10-27 | **M3-T5 — the security check catalogue: what a scan can look for** (D-049, **APPROVED** by the PM on 2026-10-27 — option **A** on both questions) | ✅ `src/domain/verification/checks.ts` and `src/domain/verification/verifier.ts` (pure) grew the **security** kinds: `header_present`, `header_absent`, `status_is`, `cookie_flagged`, `cookie_samesite` and `source_lacks` — all **values** — and `cookie_secure_on_https`, which is the **one rule**, because both of its sides are the target's own (the connection says it is safe, and the cookie says it may travel in the clear). So it is a `confirmed_failure` and the other six are `suspected_defect`, and the strength is a property of the **kind**, in code, so no plan can promote its own guess (D-041, D-045). A check that could not be judged is `inconclusive`, never a pass — a response that was not over https, a response that set no cookie, a document that was cut short, a read **around a needle**, a cookie that is not in the jar. A check that could **never** be answered is **refused while the plan can still be fixed** (`CHECK_NEEDS`): a header check needs a `read_response`, a whole-document check needs a `read_source` with no needle. Two things the report must never carry: the header's **value** (the runner redacts only `set-cookie`, so a value could be a credential) and a check's **expected text** (a length and a digest, because *"the page must not contain the password I just typed"* is one of the most valuable checks a scan can make). The **refused chain** is the evidence of an open redirect — the guard stops an off-origin hop *before* the browser requests it, so the interesting chain is the one the run refused, and the executor now keeps it on the outcome. The proof is a **two-state fixture target written in the tests**: the same plan, browser and checks say `confirmed_failure` with the defect on and **nothing found** with it off; the demo store's contract is untouched and no mission was added. |
 | 2026-10-27 | **M3-T7 — the secret-leak scan: the evidence must not hold the key** (D-050, built under the PM's standing instruction *"ทำตามแผนต่อไป"*) | ✅ `src/domain/evidence/secret-scan.ts` (pure — the policy) and `src/runner/evidence/secret-scan.ts` (the disk). After a run, its evidence is **read back** and looked for the arena's own credentials: the action log, the console log, the plan record, the verification report, every screenshot's **bytes** *and* its **name**. A finding says **which** secret and **where** — never the secret itself, because a report about a leak that quotes the leak is a second copy of the credential. A string shorter than four characters is **refused**, not looked for and not reported as "not found" either. A scan that **could not be done** says so (`ok: false`) and never tells a reader "nothing was found" when nothing was looked at. The three paths that could have carried a key out are closed: the **model's answer** is scrubbed over its whole shape before it is kept, the `read_source` **needle** is a length and a digest (a scan looks for a leaked credential *by its value*, so the needle may *be* the credential), and the **typed text** was never written down at all (D-036). **789 unit + 46 e2e**; `npm run verify` green. **Thirty-four mutations, thirty-four red** across M3-T5 and M3-T7 — and three guards had no test that could fail while the milestone was being written, so each was **given** one rather than left alone. **No test was weakened.** |
+| 2026-10-27 | **M5-T1 and M5-T2 — the database, its versioned migrations, and the repositories** (D-051, **APPROVED** — the PM's four answers on 2026-10-27) | ✅ `src/db/{database,migrations}.ts` and `src/db/repositories/{missions,runs,steps,checks,evidence,reports}.ts` (new). **`node:sqlite`** — Node 22 ships it, so the project gained **no new dependency** (the plan's own risk R9 names it), and it is confined to `src/db/` behind a repository interface. The schema is spec §7's data model — Mission, TestRun, TestStep, Evidence, BugReport — and **v2** adds the table the report is built from. The migrations are **pure data** (no SQLite import, no I/O), so the schema can be read and checked without a database, and a migration that would **destroy** data is **refused when it is applied**, not when it is written: `DROP TABLE`, `DROP COLUMN`, `DROP INDEX`, `DELETE FROM`, `TRUNCATE`. Each migration runs inside **its own transaction** and is recorded in **`schema_migrations`**, so opening a current database applies nothing and a migration that fails leaves the database at the version before it. `PRAGMA foreign_keys = ON` is belt and braces — **`node:sqlite` enables foreign keys by default** (`enableForeignKeyConstraints` defaults to `true`), and the rule is in the schema's `REFERENCES` clauses as well. `PRAGMA journal_mode = WAL` is load-bearing: in a rollback-journal database a reader's lock stops a writer dead (*"database is locked"*). **Unit tests per repository.** |
+| 2026-10-27 | **M5-T3 and M5-T4 — the report, built from the structured records, and the page that shows it** (D-051) | ✅ `src/domain/reports/{build-report,records,report,severity,vocabulary}.ts` (pure — new), `src/db/read-report.ts`, `src/runner/orchestrator/{persist-run,arena-persistence}.ts` and `src/app/runs/[runId]/page.tsx` (new). **The report is a function of the stored rows**: the writer and the page call the *same* `buildRunReport`, so a reader with the database open finds the same thing the reader on the page found. **No free text is written anywhere in the builder** — the title is the target's own words (the check's reason), the severity comes from a table in the code, the confidence is the number the run decided, and every other sentence is **looked up** by a word the records hold; there is no parameter for an invented fact. The **classification is recomputed, not copied** — the stored row's strength, verdict and evidence count go through the same `classifyOutcome` the run used. **The read-only default is now enforced at both the gate and the runner**: the gate asks *"may this plan run?"* before a browser is opened, and the runner asks *"may this step change the target?"* before each action is performed. The page shows every field the plan names, and carries the **rule/value difference in words**: a confirmed failure is the target contradicting itself, a suspected defect is the target disagreeing with something the tester wrote down. **The text a plan typed never reaches the database** (D-036) — the step's input is stored as a length and a digest, and the *whole* database file, its write-ahead log and its shared-memory file are read and checked for it. |
+| 2026-10-27 | **A real defect in the report builder — a finding that was never established was filed as a bug report** | 🔴→✅ The builder gave an `inconclusive` finding the severity `low`, the verification status `unverified`, the sentence *"the target contradicts itself"*, the **strength's** confidence, and a **row in `bug_reports`** — a report about a bug that was never established. Fixed in source with `isReportableFailure` (only `confirmed_failure` and `suspected_defect` are things a bug report can be about): the confidence of an unestablished finding is **zero**, the description says *"nothing has been established about the target: it is inconclusive, and no bug is reported"*, and the page's confidence note follows the **classification** rather than the strength. The finding is still **shown** to the reader — the check is there and the verdict is there — but it is **not filed**, because a row in that table is a claim. **No test was weakened**; a test was added. |
+| 2026-10-27 | **M5-T5 and M5-T6 — the rerun leaves the old run intact, and an interrupted run leaves the records alone** (D-051) | ✅ **M5-T5:** a rerun makes a **new** `TestRun` with its own id and leaves the old one's rows exactly as they were — proved in the unit suite and in the e2e. The run's name is a digest **and** the time, so two runs in the same millisecond still get two names (the clock is frozen in the test, to make that the case rather than the exception). **M5-T6:** an interrupted run must not corrupt what was already saved, and three things make that true — **one transaction** around the whole write, **WAL** so a reader is never stopped dead by a writer, and a proof that kills a **child node process** with `SIGKILL` mid-transaction (the child opens the database with raw `node:sqlite` and imports none of the project, so the test is about the file and not about the application) and then reopens the database: the earlier run's row is intact, the killed transaction's row is **absent**, and the database still accepts writes. |
+| 2026-10-27 | **The rule-9 audit of M5 — thirty-six mutations, thirty-six red** (D-051) | ✅ `tools/proofs/m5-mutation-proof.py` (new) — the same method as D-047 and D-048: a **throwaway git worktree** built from `HEAD`, one guard broken at a time, the file restored from its pristine bytes after each mutation, and the checkout never touched. **36 mutations, 36 red** across the migrations, the repositories, the report builder, the severity table, the writer and the arena's persistence. The audit found **three** things, and each is a finding rather than a pass: a **wrong anchor** (the severity mutation was filed against `build-report.ts`, but the code lives in `src/domain/reports/severity.ts`); a **wrong lever** (removing `PRAGMA foreign_keys = ON` did **not** disable foreign keys, because `node:sqlite` enables them by default — the constraint is the `REFERENCES` clause in the schema, so the mutation was moved there and the comment in `src/db/database.ts` was corrected to say what is true); and a **missing test** (a run whose records could not be written was reported as one that **had** been written — a write that fails must not look like a write that worked, spec §9 rule 7). Each was fixed and re-proved **3/3 red**. **No test was weakened.** |
 
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
@@ -3706,8 +3711,11 @@ new test but they can still fail.
   says the bytes and the name hold nothing; it cannot say what the page in the picture showed.
 - **The scan looks for the arena's credentials, not the target's.** A page that prints a secret of
   its own is the target's business — and the target's words are the evidence (D-036 rule 4).
-- **The read-only default is still not enforced by the runner.** A plan may still contain a write;
-  it is the gate in front of the plan that asks for the confirmation. That is M5's work.
+- **The read-only default is not enforced by the runner.** A plan may still contain a write;
+  it is the gate in front of the plan that asks for the confirmation. **This was M5's work, and it
+  is done** — see the M5 entry below: the runner now asks *"may this step change the target?"*
+  before each action is performed, so the gate's permission and the run's permission cannot
+  disagree (D-051).
 
 **Risks**
 
@@ -3730,7 +3738,202 @@ follow from scratch, carrying the rule/value difference in words rather than hid
 confirmed failure is the target contradicting itself; a suspected defect is the target disagreeing
 with something the tester wrote down). M3 itself is done apart from the read-only default the
 runner does not yet enforce, and that belongs with the reporting stage, where the plan a person
-approved is shown next to what it found.
+approved is shown next to what it found. *(Both of these were done the same day — see the M5
+entry below.)*
+
+### M5 — the reporting stage: the records, the report, and the page — 2026-10-27
+
+**Implemented**
+
+- **M5-T1 — the schema and its versioned, never-destructive migrations.** `src/db/migrations.ts`
+  (pure data — no SQLite import, no I/O) and `src/db/database.ts` (the only place in the
+  application that touches SQLite). Spec §7's data model — Mission, TestRun, TestStep, Evidence,
+  BugReport — plus a v2 for the table the report is built from. A migration that would destroy
+  data is **refused when it is applied**, not when it is written.
+- **M5-T2 — the repositories.** `src/db/repositories/{missions,runs,steps,checks,evidence,reports}.ts`.
+- **M5-T3 — the report, generated from structured records only.** `src/domain/reports/` — the
+  builder, the records, the shape of the report, the severity table and the vocabulary. **No free
+  text is written anywhere in the builder**, and there is no parameter for one.
+- **M5-T4 — the report's fields, on a page.** `src/app/runs/[runId]/page.tsx` and
+  `src/db/read-report.ts`. Every field the plan names is on the page, and the page reads the
+  **rows** — not the run's objects — so the report a reader sees is the report the rows say.
+- **M5-T5 — a rerun creates a new TestRun and leaves the old one intact.**
+- **M5-T6 — interrupted/failed runs never corrupt saved records.** Proved by killing a **child
+  process** with `SIGKILL` mid-transaction and reopening the database.
+- **The read-only default, enforced at both the gate and the runner** (the PM's second answer).
+- **A finding that was never established is not a bug report** — the defect the audit found.
+
+**Files changed**
+
+`src/db/{database,migrations,read-report}.ts` · `src/db/repositories/{missions,runs,steps,checks,evidence,reports}.ts` ·
+`src/domain/reports/{build-report,records,report,severity,vocabulary}.ts` ·
+`src/domain/verification/result-classification.ts` · `src/domain/plans/step-authorisation.ts` ·
+`src/runner/plan/plan-runner.ts` · `src/runner/orchestrator/{run-orchestrator,persist-run,arena-persistence,arena-runs}.ts` ·
+`src/app/runs/[runId]/page.tsx` · `src/app/arena/[missionId]/run-panel.tsx` ·
+`src/app/api/runs/route.ts` · `tests/unit/{arena-persistence,db-repositories,db-migrations,interrupted-run,persist-run,report-builder}.test.ts` ·
+`e2e/run-report.spec.ts` · `tools/proofs/m5-mutation-proof.py` · `docs/{DECISIONS,PROGRESS}.md` ·
+`CLAUDE.md`
+
+**Commands run**
+
+```
+npm run check
+npm run verify
+PROOF_OUT=/tmp/m5-proof-results.json python3 tools/proofs/m5-mutation-proof.py \
+  src/db/database.ts src/db/migrations.ts src/db/repositories/runs.ts \
+  src/db/repositories/steps.ts src/db/repositories/checks.ts \
+  src/domain/reports/build-report.ts src/domain/reports/severity.ts \
+  src/runner/orchestrator/persist-run.ts src/runner/orchestrator/arena-runs.ts
+```
+
+**Actual results**
+
+`npm run check` — lint, typecheck and unit, all green, and **no lint warning**:
+
+```
+> bot-boss-arena@0.1.0 lint
+> eslint .
+
+> bot-boss-arena@0.1.0 typecheck
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+
+> bot-boss-arena@0.1.0 test:unit
+> vitest run
+
+ Test Files  65 passed (65)
+      Tests  852 passed (852)
+   Start at  10:41:58
+   Duration  15.66s (tests 78%, import 19%, transform 3%)
+```
+
+`npm run verify` — the build, then the e2e against the production server:
+
+```
+> bot-boss-arena@0.1.0 verify
+> npm run check && npm run test:e2e
+
+✓ Compiled successfully in 514ms
+✓ Generating static pages using 10 workers (5/5) in 417ms
+
+Running 48 tests using 1 worker
+  ✓  33 [chromium] › e2e/run-report.spec.ts:52:7 › the run report › every field of the report is on the page (1.2s)
+  ✓  34 [chromium] › e2e/run-report.spec.ts:111:7 › the run report › a rerun makes a new run and leaves the old one intact (M5-T5) (2.3s)
+  ...
+  48 passed (25.7s)
+```
+
+**The rule-9 audit — thirty-six mutations, thirty-six red.** The whole table, in a throwaway git
+worktree built from `HEAD`; the checkout was never touched:
+
+```
+M01 RED a migration may drop a table, and the data in it goes with it
+M02 RED a migration may delete every row of a table
+M03 RED a migration may truncate a table
+M04 RED a migration may drop a column, and the values in it go with it
+M05 RED the runner applies a destructive migration instead of refusing it
+M06 RED a migration is applied again every time the database is opened
+M07 RED a migration that fails half-way keeps what it had already done
+M08 RED a run may be deleted while its own steps are still there
+M09 RED a reader that is still reading stops a writer dead
+M10 RED a boolean is handed to SQLite as it is, and SQLite refuses it
+M11 RED an absent value is handed to SQLite as it is, and SQLite refuses it
+M12 RED a run with nobody's name on it is given one
+M13 RED only the first step of a run is written down
+M14 RED the checks that failed are the ones that passed
+M15 RED a rule and a value carry the same confidence, and the difference is lost
+M16 RED a value beats a rule, so the report hides the stronger finding
+M17 RED the classification is copied from the row instead of the run's own rule
+M18 RED a finding that was never established is filed as a bug report
+M19 RED a finding with nothing behind it carries the rule's confidence
+M20 RED a finding that was never established says the target contradicts itself
+M21 RED the expectation is the run's own words instead of the check kind's
+M22 RED a step is described by its raw stored form, and a reader cannot follow it
+M23 RED the title is the target's own words, exactly as they were
+M24 RED a suspected defect on a security check is worth no more than any other
+M25 RED a confirmed failure is called critical, on a guess about what it costs
+M26 RED a run that could not be judged is reported as a run that passed
+M27 RED a cancelled run is reported as a run that passed
+M28 RED a blocked run is reported as a run that passed
+M29 RED a run whose own machinery failed is reported as a run that passed
+M30 RED the records are written one by one, and a run that dies leaves half of them
+M31 RED the run's own sentence about itself is thrown away for the reason it stopped
+M32 RED the text a plan typed is written down, in full
+M33 RED a step the run never reached is written down as if it had happened
+M34 RED every run is given the same name, and the second overwrites the first
+M35 RED the run is not written down, and the reader is not told
+M36 RED a run that was not written down is reported as one that was
+
+=== SUMMARY ===
+mutations run:   36
+proved (red):    36
+NOT proved:      0
+broken anchors:  0
+```
+
+**Three findings came out of that audit, and each is a finding rather than a pass.**
+
+1. **A wrong anchor.** M24 was filed against `src/domain/reports/build-report.ts`, but the severity
+   table lives in `src/domain/reports/severity.ts` — so the mutation changed nothing and the run
+   reported a broken anchor instead of a red test. The anchor was fixed and M24 re-proved red.
+2. **A wrong lever.** M08 removed `PRAGMA foreign_keys = ON` and the test **stayed green**. The
+   reason was measured, not guessed:
+
+   ```
+   $ node -e "const {DatabaseSync}=require('node:sqlite'); const d=new DatabaseSync(':memory:'); console.log(d.prepare('PRAGMA foreign_keys').get())"
+   [Object: null prototype] { foreign_keys: 1 }
+   ```
+
+   `node:sqlite` **enables foreign keys by default**, so the pragma was belt and braces, not the
+   constraint — the constraint is the `REFERENCES` clause in the schema. M08 was moved there (it
+   removes `REFERENCES test_runs(id)` from `test_steps`) and is now red, and the comment in
+   `src/db/database.ts` was corrected to say what is true.
+3. **A missing test.** M36 asked what happens when a write fails, and the answer was *nothing* —
+   the run was reported as one whose records had been written. A write that fails must not look
+   like a write that worked (spec §9 rule 7), so the test
+   (*"says so when the records could not be written"*) was **added**, and M36 is now red.
+
+**The defect the audit found in the product.** M18 was red before the rule existed and green after
+it: the builder gave an `inconclusive` finding a `bug_reports` row, severity `low`, verification
+status `unverified`, the description *"the target contradicts itself"*, and the strength's
+confidence. A finding that was never established was being **filed as a bug report**. Fixed in
+source (`isReportableFailure` in `src/domain/verification/result-classification.ts`): an
+unestablished finding carries a confidence of **zero**, says *"nothing has been established about
+the target: it is inconclusive, and no bug is reported"*, and is **not filed** — while still being
+**shown** to the reader, because the check and its verdict are the reader's business too.
+
+**Known limitations**
+
+- **The report names the evidence; it does not carry it.** The page lists the evidence's id, type,
+  path and description, and the reader opens the files. Nothing reads the evidence back into the
+  report's text.
+- **The database is not bounded.** The **evidence store** is (100 MB for the store, 10 MB for one
+  run, D-036), but the database grows with every run and nothing prunes it.
+- **The report is per-run.** There is no page that lists every run, and no way to search the
+  reports; the arena shows the run it just did.
+- **A run's rows are what the report is about — not the target.** The report says what the run saw
+  and what it concluded from that; it does not re-open the target to check whether the finding is
+  still there.
+- **The `SIGKILL` proof is on this machine's SQLite**, on Linux, with the child writing through raw
+  `node:sqlite`. It is a real process dying mid-transaction, but it is not a power cut.
+
+**Risks**
+
+- **A row in `bug_reports` is a claim.** Before the fix, a claim that nothing supported could sit
+  in the table, with the strength's confidence and a sentence the records did not support. The
+  rule is now one function (`isReportableFailure`) with a test that fails when it is removed.
+- **A report that cannot be checked is a story.** The defence is that the report is a **function of
+  the rows** and that the builder has no parameter for an invented fact — but that defence is only
+  as good as the rule that nothing else writes to those tables, which is a convention the
+  repositories enforce by being the only writer.
+- **`node:sqlite` is still marked experimental on Node 22.** It is confined to `src/db/` behind a
+  repository interface, so a swap costs an adapter (the plan's own R9).
+- **The severities are estimates.** The report says so on the page: *"Severity is an estimate of
+  the finding's standing, not of the damage."* Nothing calls a confirmed failure `critical` on a
+  guess about what it costs (M25 proves the test that says so).
+
+**Next:** the PM's sign-off on M5, and then **M4 — the interactive gameplay**, the last feature
+milestone before M6 (stabilization). M5 changed the shape of the arena's output (a run now leaves
+records and a page), so M4 builds on top of it rather than around it.
 
 ### M2-T1 and M2-T2 — the action schema and the navigation guard — 2026-10-24
 
@@ -4886,6 +5089,19 @@ running as unverified.
 
 ## Known limitations (as of today)
 
+- **The report names the evidence; it does not carry it** (M5). The page lists the evidence's id,
+  type, path and description, and the reader opens the files. Nothing reads the evidence back into
+  the report's text.
+- **The database is not bounded** (M5). The **evidence store** is — 100 MB for the store, 10 MB for
+  one run (D-036) — but the database grows with every run and nothing prunes it.
+- **The report is per-run, and there is no list of runs** (M5). There is no page that lists every
+  run and no way to search the reports; the arena shows the run it has just done, and the report
+  lives at `/runs/[runId]`.
+- **A report is about what the run saw, not about the target now** (M5). It does not re-open the
+  target to check whether the finding is still there.
+- **`node:sqlite` is still marked experimental on Node 22** (M5). It is confined to `src/db/`
+  behind a repository interface, so a swap costs an adapter (the plan's own R9). The migrations
+  are pure data, so a swap does not mean rewriting the schema's history.
 - **All five missions now have a deployed environment** — `m1-price-check` (one defect),
   `m1-guard-the-gate` (four defects), `m1-double-charge` (one defect),
   `m1-indistinguishable-buttons` (one defect) and `m1-invisible-inventory` (two defects).
@@ -4911,7 +5127,9 @@ running as unverified.
   so, and the defect's own entry in `demo/defects.md` says so. It is still a harder thing for a
   player to find than a wrong number.
 - **There is no "completed" state**, by decision rather than oversight — see D-019. Completion
-  requires somewhere to store a result, which does not exist until M5.
+  requires somewhere to store a result, and M5 now provides it (the run's rows and the report) —
+  but the *player-facing* completion state is still M4's work, and the arena does not yet say
+  "this mission is finished".
 - **The not-deployed notice is guarded in two places, and only one of them still runs.** The
   e2e spec can only exercise the notice while the catalogue holds a mission whose environment is
   missing — and it no longer does, because all five missions are deployed. That spec now records
@@ -5056,6 +5274,25 @@ running as unverified.
 
 ## Next step
 
+**M5 is built, and the reporting stage is no longer the next task.** The arena can start a run, the
+run's records are written down in a local database, and the report is read back from those records
+at `/runs/[runId]`. The PM answered the four M5 questions on 2026-10-27 (D-051): the wording comes
+mechanically from the stored records, the read-only default is enforced at both the gate and the
+runner, the report lives at a page, and the database uses a versioned `schema_migrations` table.
+**Thirty-six mutations, thirty-six red.**
+
+**What is left, in order:**
+
+1. **The PM's sign-off on M5** — the milestone's own gate is *"a report another developer can follow
+   from scratch"*, and the e2e proves every field renders and that a rerun leaves the old run
+   intact. Nothing is waiting on the PM's answer; this is a note, not a question.
+2. **M4 — the interactive gameplay**, the only milestone left before M6. It is the one the player
+   feels: the arena currently starts a run and shows a report, but it does not yet *play* — there
+   is no "completed" state, no score, and no sense of a run as a thing the player did. M5 changed
+   the shape of what the arena produces (a run now leaves records and a page), so M4 builds on top
+   of it rather than around it.
+3. **M6 — stabilization**: the full suite green, and the clean-environment setup verified.
+
 **M1's gate is met for the whole catalogue.** A user can open `m1-price-check`, add one ฿420
 item, and see the printed total contradict the printed lines by exactly ฿50 — demonstrated over
 real HTTP and in a screenshot taken through a real browser. They can open `m1-guard-the-gate` and
@@ -5120,8 +5357,7 @@ falls back to the scripted plan and calls itself `llm` (rule 8). **D-046 is APPR
 and no money; the **live API call is not proved**, because there is no key here.
 
 **The plan as it was — the rest of it.** The PM's order was *"do the plans, then carry on with the
-plan as it was"*, so the original plan resumes here. Three items were left; **two are done and one
-is next**:
+plan as it was"*, so the original plan resumes here. Three items were left; **all three are done**:
 
 - ✅ **M3-T4 — the explorer's suggestions.** What the run saw, offered to the player as the next
   thing to try: judged in a fixed order (scope, the run's remaining budget, destructiveness,
@@ -5136,17 +5372,20 @@ is next**:
   other"* — and **exactly one** of them is a rule, because exactly one has both of its sides inside
   the target. The **secret-leak scan** (D-050) reads the evidence back and looks for the arena's own
   credential.
-- ⬜ **M5 — the reporting stage.** **The next task.** Turning a verdict into a bug report a
-  developer can follow from scratch: the evidence list, the steps, the classification and the
-  checks, with the rule/value difference explained rather than hidden — a confirmed failure is the
-  target contradicting itself, a suspected defect is the target disagreeing with something the
-  tester wrote down.
+- ✅ **M5 — the reporting stage.** A verdict turned into a bug report another developer can follow
+  from scratch: the evidence list, the steps, the classification and the checks, with the
+  rule/value difference explained rather than hidden — a confirmed failure is the target
+  contradicting itself, a suspected defect is the target disagreeing with something the tester
+  wrote down. The report lives at `/runs/[runId]`, and it is a **function of the stored rows**
+  (D-051).
 
-What is left of M2 is the **reporting stage** alone — and it is the same task M5 names. Nothing in
-M3 is half-built; what M3 does not enforce is the **read-only default**, which belongs with the
-report, where the plan a person approved is shown next to what it found.
+Nothing is left of M2 — the **reporting stage** was its last task, and it is the same task M5
+names, and it is built. Nothing in M3 is half-built, and the **read-only default** is now enforced
+by the **runner** as well as by the gate (D-051), with the plan a person approved shown next to
+what it found.
 **D-045 is answered** — option **A**, approved by the PM on 2026-10-26 — and **D-046 is answered**
-— options **A** and **B**, approved by the PM on 2026-10-26 — so nothing is waiting on the PM.
+— options **A** and **B**, approved by the PM on 2026-10-26 — and **D-051 is answered** — four
+answers, approved by the PM on 2026-10-27 — so nothing is waiting on the PM.
 What remains for the PM is:
 
 1. **Start the two servers and reach the arena.** Neither is running now — a process started from a
@@ -5207,7 +5446,7 @@ is) are done; the rest of the milestone, in order:
 | **M2-T6** ✅ | evidence capture — screenshots, action log, console errors — with a quota and pruning | **done — a real Chromium against a real page, with the store on a real disk: the screenshot is a real PNG inside the store, the log has one line per action, the console message is captured, and the text the runner typed is in neither file; the 100 MB / 10 MB quota prunes the oldest run first and the running run last (D-036)** |
 | **M2-T7** ✅ | failure handling: browser crash, page timeout, unreachable target → `infra_failure` | **done — a real Chromium against real servers: a dead port and a silent server are `infra_failure` and the plan stops; a server that answers and then stalls is a `suspected_defect` and the plan goes on; a browser closed under the runner is `BROWSER_CRASHED` and the run still leaves a result (D-037)** |
 | **the M2 gate** ✅ | the runner as a whole: the mission's plan, **confirmed** (D-035), run against the demo, and its evidence recorded | **done — a real Chromium against the real demo store: the predefined `m1-price-check` plan runs, `plan.json` records the plan and who confirmed it, `actions.jsonl` has one line per action, a screenshot is on the disk, and the summary lines disagree with the shop's own rules (฿823.90 shown against ฿873.90 owed). An unconfirmed plan is `blocked` before a browser is opened, and the shop is never asked anything. The gate's own test found a real runner bug — a click the guard refused was written down as `ok` — now fixed (D-038, D-040)** |
-| **the verification stage** ✅ | the part that judges what the run gathered: the plan declares what it expects, the runner compares that against what it saw, and the result is a verdict and a classification | **built and approved — D-041 (PM, 2026-10-26, option A). Seven kinds of check; a failed *rule* (the shop contradicting its own published rule) is a `confirmed_failure`, a failed *value* is a `suspected_defect`, and a check that could not be judged is `inconclusive`. The same plan, browser and shop say `confirmed_failure` with the seeded defect on and **nothing found** with it off. Three mutations shown red in a throwaway worktree. **460 unit + 37 e2e green.** D-042: a field's value cannot be read, so the rejection message is checked instead. The **reporting** stage is still not built** |
+| **the verification stage** ✅ | the part that judges what the run gathered: the plan declares what it expects, the runner compares that against what it saw, and the result is a verdict and a classification | **built and approved — D-041 (PM, 2026-10-26, option A). Seven kinds of check; a failed *rule* (the shop contradicting its own published rule) is a `confirmed_failure`, a failed *value* is a `suspected_defect`, and a check that could not be judged is `inconclusive`. The same plan, browser and shop say `confirmed_failure` with the seeded defect on and **nothing found** with it off. Three mutations shown red in a throwaway worktree. **460 unit + 37 e2e green.** D-042: a field's value cannot be read, so the rejection message is checked instead. The **reporting** stage is built too (M5, D-051) — the run's records are written down and the report is read back from them at `/runs/[runId]` |
 
 **The redirect re-validation that D-029 left open has landed** (M2-T4): the runner calls
 `validateTargetUrl` on every hop, not only on the URL the plan asked for. A `navigate` is *prevented*

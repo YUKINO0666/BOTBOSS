@@ -2837,3 +2837,113 @@ summary carry no credential because the summary holds none.
 
 **Related:** D-023 (rule 9), D-036 (what a run writes down), D-039 (a check may name a secret on
 purpose), D-047 and D-048 (the same audit, applied to M3-T1 and M3-T4), §9 rules 6 and 7.
+
+---
+
+## D-051 — The reporting stage: a report built from the records, and a finding that was never established is not a bug report
+
+**Status:** **APPROVED** — the PM answered four questions on 2026-10-27 · **Date:** 2026-10-27
+
+**Context.** M5 is the last milestone of the runner half, and its gate is *"A report another developer
+can follow from scratch"*. Spec §6 calls the fifth stage *reporting*, and §7 asks for *"a small local
+database"* and for *"database migrations or a documented schema initialization process"*. Four
+questions were put to the PM, and the four answers are this decision.
+
+**The PM's four answers (2026-10-27).**
+
+1. **Where does the report's wording come from?** **Mechanically from the stored records.** No
+   sentence in a report may be written by something that did not run the test.
+2. **Where is the read-only default enforced?** **At both the gate and the runner.**
+3. **Where does the report live?** **At a page: `/runs/[runId]`.**
+4. **What is the database?** **A versioned `schema_migrations` table** — each migration is applied
+   exactly once, is recorded when it is applied, and is **refused before it runs** if it would
+   destroy data.
+
+**The report is a function of the stored rows.** The writer (`persistRun`) and the page
+(`readRunReport`) call the *same* `buildRunReport`, so the report a reader sees is the report the
+rows say — and a reader with the database open finds the same thing. That is what turns M5-T3
+(*"report content equals the stored steps; no free-text invention"*) from a promise into something
+a test can check. The title is the target's own words (the check's reason); the severity comes from
+a table in the code; the confidence is the number the run itself decided; every other sentence is
+**looked up** by a word the records hold. There is no place in the builder to put an invented fact,
+because there is no parameter for one.
+
+**The classification is recomputed, not copied.** The stored check row holds the *strength* (rule or
+value), the *verdict* and the *evidence count*, and those three decide the classification through the
+same `classifyOutcome` the run used. A report therefore cannot disagree with the run that produced
+it, and the reason is the same number both times.
+
+**A finding that was never established is not a bug report.** This is the new rule, and it came out
+of the rule-9 audit below. Only **`confirmed_failure`** and **`suspected_defect`** are things a bug
+report can be about — `inconclusive`, `blocked` and `infrastructure_failure` all say that nothing
+was established about the target. A row in `bug_reports` is a **claim**; a claim nothing supports is
+not a claim. So `isReportableFailure` gates the row: a check that failed with **nothing behind it**
+is shown to the reader (the check is there, the verdict is there) and it is **not** filed as a bug.
+
+Three things followed from that one rule, and all three were wrong before it:
+
+- the **confidence** of an unestablished finding is **zero**, not the strength's number — carrying
+  0.79 into a finding nothing supports would say *"we are 79% sure"*, and nobody is;
+- the **description** says what actually happened (*"nothing has been established about the target:
+  it is inconclusive, and no bug is reported"*) instead of the rule's sentence (*"the target
+  contradicts itself"*) — which, for an unestablished finding, was a **false statement**;
+- the page's **confidence note** follows the **classification**, not the strength, so a
+  `suspected_defect` and an `inconclusive` can never show the same note.
+
+**The read-only default is enforced at two places, and the two are not the same question.** The
+**gate** asks *"may this plan run?"* and answers before a browser is opened. The **runner** asks
+*"may this step change the target?"* and answers before each action is performed
+(`judgeStepAuthorisation`, `src/domain/plans/step-authorisation.ts`), so a plan whose permission and
+whose run's permission disagree is stopped **at the step that would have changed something**. One
+place alone would leave a gap: the gate judges the plan as it was confirmed, and the runner is the
+only thing that knows what a step actually does.
+
+**An interrupted run leaves the records alone** (M5-T6). Three things make that true, and all three
+are load-bearing:
+
+- **one transaction around the whole write** — a run that dies half-way leaves the rows it had
+  already written, and leaves nothing half-written;
+- **write-ahead logging** (`PRAGMA journal_mode = WAL`) — so a reader is never stopped dead by a
+  writer, which in a rollback-journal database is exactly what happens (*"database is locked"*);
+- **a proof that kills a process** — the test starts a **child node process**, has it open the
+  database with raw `node:sqlite` (it imports none of the project), begin a transaction, insert a
+  row, and wait; the parent then `SIGKILL`s it, reopens the database, and checks that the earlier
+  run's row is intact and the killed transaction's row is **absent**.
+
+**The database is `node:sqlite`, so the project gained no dependency.** Node 22 ships it, the
+plan's own risk table (R9) names it, and it is confined to `src/db/` behind a repository interface —
+a 20-line adapter is all that a swap would cost. The **migrations are pure data**
+(`src/db/migrations.ts` has no SQLite import and no I/O), so the schema can be read and checked
+without a database, and the **refusal** of a destructive migration happens where it is applied, not
+where it is written — a migration added by mistake cannot be run by accident and cannot be run by
+somebody who did not read the rule.
+
+**The rule-9 audit.** Every guard of this milestone was broken **on purpose**, in a throwaway git
+worktree built from `HEAD` (`tools/proofs/m5-mutation-proof.py`): **thirty-six mutations,
+thirty-six red**. The table is in `docs/PROGRESS.md` with the red output. **No test was
+weakened.**
+
+The audit found three things, and each is worth naming:
+
+- **a wrong anchor** — the severity mutation was filed against `build-report.ts`, but the code lives
+  in `src/domain/reports/severity.ts`. A mutation that breaks nothing proves nothing, so the
+  anchor was fixed and re-proved.
+- **a wrong lever** — removing `PRAGMA foreign_keys = ON` did **not** disable foreign keys, because
+  `node:sqlite` enables them **by default** (`enableForeignKeyConstraints` defaults to `true`).
+  The line was belt and braces, not the constraint; the constraint is the `REFERENCES` clause in the
+  schema. The mutation was moved there, and the comment in `src/db/database.ts` was corrected to
+  say what is true.
+- **a missing test** — a run whose records could not be written was reported as one that **had**
+  been written. A write that fails must not look like a write that worked (spec §9 rule 7), so the
+  test was added and the mutation re-proved.
+
+**What this decision does not do.** It does not read the evidence back into the report: the report
+**names** the evidence, and the reader opens the files. It does not let the run's own summary
+sentence become the finding's wording — the summary is the run's, the finding's is the check's. And
+it does not prune the database: the **evidence store** is bounded (100 MB for the store, 10 MB for
+one run, D-036), and the database is not bounded yet.
+
+**Related:** D-023 (rule 9), D-035 (the plan-confirm gate and the read-only default), D-036 (what a
+run writes down), D-039 (the plan as evidence), D-040 (a refused navigation is a refusal), D-041
+and D-045 (rule vs. value), D-047 and D-048 (the same audit, applied to M3-T1 and M3-T4), §4, §6
+stage 5, §7, §9 rules 3 and 7.

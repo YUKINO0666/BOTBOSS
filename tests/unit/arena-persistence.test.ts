@@ -255,7 +255,7 @@ describe('the arena writing its runs down', () => {
     // A write that fails must not look like a write that worked. The run has
     // already happened, so the result it holds must not be lost with the
     // records — and the reader has to be told that the records are missing.
-    const database = await aDatabase()
+    await aDatabase()
 
     const arena = new ArenaRuns({
       target: DEMO_TARGET,
