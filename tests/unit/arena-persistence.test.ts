@@ -251,6 +251,58 @@ describe('the arena writing its runs down', () => {
     expect(readRunReport(database, 'run-nobody-wrote')).toBeUndefined()
   })
 
+  it('says so when the records could not be written', async () => {
+    // A write that fails must not look like a write that worked. The run has
+    // already happened, so the result it holds must not be lost with the
+    // records — and the reader has to be told that the records are missing.
+    const database = await aDatabase()
+
+    const arena = new ArenaRuns({
+      target: DEMO_TARGET,
+      runId: () => 'run-1',
+      execute: async (input) => ({
+        runId: input.runId,
+        missionId: input.plan.missionId,
+        targetUrl: input.plan.target.origin,
+        startedAt: 1_700_000_000_000,
+        plannerMode: input.plannerMode,
+        budget: input.budget ?? { maxActions: 30, maxDurationMs: 120_000 },
+        status: 'verifying',
+        stop: { reason: 'plan_complete', detail: 'the plan finished' },
+        outcomes,
+        actionsUsed: outcomes.length,
+        elapsedMs: 10,
+        evidence: {
+          plan: { saved: true, path: 'storage/runs/x/plan.json' },
+          verification: { saved: true, path: 'storage/runs/x/verification.json' },
+          logged: outcomes.length,
+          refused: 0,
+          items: [],
+        },
+        cleanup: { failures: [] },
+      }),
+      persist: () => ({ saved: false, reason: 'the records could not be written: the disk is full' }),
+    })
+
+    const prepared = await arena.prepare('m1-price-check')
+    expect(prepared.ok).toBe(true)
+    if (!prepared.ok) return
+
+    const confirmed = await arena.confirm(prepared.prepared.id, 'the tester')
+    expect(confirmed.ok).toBe(true)
+    if (!confirmed.ok) return
+
+    // The reader is told, in words, that nothing was written down.
+    expect(confirmed.run.persisted).toEqual({
+      saved: false,
+      reason: 'the records could not be written: the disk is full',
+    })
+    // And the run itself is not lost — it still says what it did.
+    expect(confirmed.run.status).toBe('verifying')
+    expect(confirmed.run.stopReason).toBe('plan_complete')
+    expect(confirmed.run.actionsUsed).toBe(outcomes.length)
+  })
+
   it('gives every run its own name, even two in the same moment', async () => {
     // The second run of M5-T5 must not overwrite the first's records, and the
     // name is the only thing that keeps them apart. The clock is frozen here,

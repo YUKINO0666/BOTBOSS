@@ -60,10 +60,17 @@ export class Db {
     this.#path = file
     this.#db = new DatabaseSync(file)
 
-    // Foreign keys are **off by default** in SQLite, and a constraint that is
-    // not enforced is not a constraint. With them on, a run cannot be deleted
-    // while its steps are still there — the database refuses, rather than the
-    // data disappearing quietly.
+    // Foreign keys: in SQLite itself they are **off by default**, and a
+    // constraint that is not enforced is not a constraint — a run could be
+    // deleted while its own steps were still there, and the data would
+    // disappear quietly.
+    //
+    // `node:sqlite` turns them on by default (`enableForeignKeyConstraints`
+    // defaults to true), so this line is belt and braces. It stays because the
+    // project must not depend on a driver's default for a rule: a future
+    // driver, or a future option, must not be able to turn the constraint off
+    // by accident. The rule is in the schema too — the `REFERENCES` clauses
+    // are what make it a constraint at all.
     this.#db.exec('PRAGMA foreign_keys = ON')
     // Write-ahead logging: a run that is interrupted mid-write leaves the
     // records that were already committed readable and intact (M5-T6).

@@ -114,10 +114,11 @@ MUTATIONS = [
       throw error
     }""")]),
 
-    ("M08", "src/db/database.ts",
+    ("M08", "src/db/migrations.ts",
      "tests/unit/db-migrations.test.ts",
      "a run may be deleted while its own steps are still there",
-     [("    this.#db.exec('PRAGMA foreign_keys = ON')\n", "")]),
+     [("         run_id               TEXT NOT NULL REFERENCES test_runs(id),",
+       "         run_id               TEXT NOT NULL,")]),
 
     ("M09", "src/db/database.ts",
      "tests/unit/interrupted-run.test.ts",
@@ -222,7 +223,7 @@ MUTATIONS = [
   return text.charAt(0).toUpperCase() + text.slice(1)
 }""", "function capitalise(text: string): string {\n  return text\n}")]),
 
-    ("M24", "src/domain/reports/build-report.ts",
+    ("M24", "src/domain/reports/severity.ts",
      "tests/unit/report-builder.test.ts",
      "a suspected defect on a security check is worth no more than any other",
      [("    case 'suspected_defect':\n      return isSecurityCheckKind(input.kind) ? 'medium' : 'low'",
