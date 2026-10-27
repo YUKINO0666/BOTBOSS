@@ -8,7 +8,7 @@ Game-inspired AI software testing arena. Users pick missions, direct AI test age
 
 Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PROGRESS.md` (current milestone and unfinished criteria).
 
-## Current state (2026-10-26)
+## Current state (2026-10-27)
 
 **M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
 result classification), a UI shell across five routes, 536 unit tests, 41 e2e tests.
@@ -112,8 +112,9 @@ The proof that a check is a check: the same plan, browser and shop say `confirme
 seeded defect on and **nothing found** with it off. **Still missing:** the reporting
 stage (M5) — a run that found something is still `verifying`.
 
-**M3 has started — six of seven: the model planner, the no-key planner, the validated plan, the
-gate itself, the other four missions' plans, and the explorer's suggestions.** The **model
+**M3 has started — all seven tasks are built: the model planner, the no-key planner, the validated
+plan, the gate itself, the other four missions' plans, the explorer's suggestions, the security
+check catalogue and the secret-leak scan.** The **model
 planner** (M3-T1, D-046,
 **approved** by the PM on 2026-10-26) lives in **`src/llm/` — server-only**, and ESLint keeps it
 out of `src/app/**` and `src/domain/**` the way it keeps `playwright` out of them. It is built on
@@ -175,8 +176,8 @@ would be a formality; the request body is **strict** and a `confirm` carrying a 
 browser** (D-036): a `fill` shows its field and says the text is not shown, and the run summary
 afterwards holds the same rule. The route asks who is calling with the **same guard**
 `POST /api/demo/reset` uses, **extracted** into `src/runner/http/same-origin.ts` rather than
-copied. **Still missing:** the
-security check catalogue, and the secret-leak scan (M3-T7). The suite is **720 unit + 46 e2e**
+copied. **Still missing:** the reporting stage (M5) — a run that found something is still
+`verifying`. The suite is **789 unit + 46 e2e**
 (`npm run verify` green); the model path is proved **over a real socket** against a fake
 endpoint, and the **live API call is not proved** — there is no key in this environment.
 
@@ -228,6 +229,44 @@ could reach the message the arena shows a person. The scrubber now replaces the 
 in this milestone is a check that cannot fail. The table is in `docs/PROGRESS.md` with the red
 output.
 
+**A scan now has a catalogue, and exactly one of its checks is a rule** (M3-T5, D-049,
+**approved** by the PM on 2026-10-27 — the PM chose **exactly one rule**,
+`cookie_secure_on_https`, and a **fixture target in the tests** to prove it, so the demo store's
+contract is untouched and no mission was added). Seven kinds: `header_present`, `header_absent`,
+`status_is`, `cookie_flagged`, `cookie_samesite`, `source_lacks` — all **values** — and
+`cookie_secure_on_https`, which is a **rule** because both of its sides are the target's own: the
+connection says it is safe and the cookie says it may travel in the clear. The strength is a
+property of the **kind**, in code (`checkStrength`), so a plan cannot promote its own guess
+(D-041, D-045). A check that could not be judged is `inconclusive`, never a pass — a response that
+was not over https, a response that set no cookie, a document that was cut short, a read **around
+a needle**, a cookie that is not in the jar. A check that could **never** be answered is **refused
+while the plan can still be fixed** (`CHECK_NEEDS` in `src/domain/verification/checks.ts`). Two
+things the report must never carry: the header's **value** (the runner redacts only `set-cookie`,
+so a value could be a credential) and a check's **expected text** (a length and a digest — a check
+may name a secret on purpose: *"the page must not contain the password I just typed"*). The
+**refused chain** is the evidence of an open redirect: the guard stops an off-origin hop *before*
+the browser requests it, so the executor keeps the chain on the outcome and
+`location_within_origin` reads it.
+
+**The evidence is read back and looked for the arena's own key** (M3-T7, D-050 — spec §9 rule 6
+is a rule about the evidence store). `src/domain/evidence/secret-scan.ts` is the policy and
+`src/runner/evidence/secret-scan.ts` is the disk: after a run, the action log, the console log,
+the plan record, the verification report and every screenshot's **bytes** *and* **name** are looked
+for the credentials the arena holds. A finding says **which** secret and **where** — never the
+secret itself. A string shorter than four characters is **refused**. A scan that **could not be
+done** says so (`ok: false`) and never tells a reader "nothing was found". The three paths that
+could have carried a key out are closed: the **model's answer** is scrubbed over its whole shape,
+the `read_source` **needle** is a length and a digest (the needle a scan looks for may *be* the
+credential), and the **typed text** was never written down at all (D-036).
+
+**M3-T5's and M3-T7's guards were audited by breaking them on purpose** (D-047's method).
+**Thirty-four mutations** in a throwaway worktree, and **every one of them went red** — and
+**three guards had no test that could fail while the milestone was being written** (the refused
+navigation's chain, the wire mapping's keeping of what a check is about, and a scan that could not
+be done), so each was **given** a way to fail rather than left alone. **No test was weakened.**
+The proof is in the repo at `tools/proofs/m3-t5-t7-mutation-proof.py`, and the table is in
+`docs/PROGRESS.md` with the red output.
+
 **Every mission can now be run, and every plan walks the route its objective describes**
 (D-023 rule 3). `src/domain/plans/mission-plans.ts` holds a plan for all five missions:
 `m1-price-check`, `m1-guard-the-gate` (a malformed address, a sign-out, the wrong password, and
@@ -244,8 +283,10 @@ the plan says so rather than claiming evidence it cannot have. **The four new pl
 against something the plan wrote down), and the strength of a check is a property of its **kind**,
 in code (D-041). **D-045 is APPROVED** (PM, 2026-10-26 — option **A**): the table stays as it is,
 so **one mission in five reports `confirmed_failure`** and four report `suspected_defect` — and
-the second rule kind (a relation between the target's *own* words) is **deferred to the security
-check catalogue** (M3-T5/M3-T7), where a scan's checks have exactly that shape. The **reporting
+the second rule kind (a relation between the target's *own* words) was **deferred to the security
+check catalogue** (M3-T5/M3-T7), where a scan's checks have exactly that shape. **That is where it
+landed**: `cookie_secure_on_https` is the catalogue's **one rule**, and the other six kinds are
+values (D-049). The **reporting
 stage (M5)** has to carry the difference to the reader in words: a confirmed failure is the
 target contradicting itself, a suspected defect is the target disagreeing with something the
 tester wrote down.
@@ -302,10 +343,12 @@ out-of-scope line changed from "Automated security penetration testing" to "Auto
 testing of a target you are not authorized to test", and the spec now states the plan-confirm gate
 and the read-only default. The **readers and the spec's words are built, and so is the gate itself**
 — `src/domain/plans/plan-gate.ts` judges a plan before a browser is opened, and the runner is
-handed a plan that has been checked. The **catalogue of checks** now exists (D-041 — seven kinds),
-but it was written for the price mission, not for a scan: the security checks a scan would run — a
-missing header, an unflagged cookie, reflected input, an open redirect, error disclosure — are
-still not built, and neither is the read-only default as something the runner enforces.
+handed a plan that has been checked. The **catalogue of checks** exists too — the price mission's
+seven kinds (D-041) **and** the security catalogue's seven (D-049), which is where a missing
+header, an unflagged cookie, a wrong `SameSite`, a document that holds what it must not and an
+open redirect are judged; the open redirect is read from the chain the navigation guard **refused**.
+What is **still not built** is the read-only default as something the runner enforces — the gate
+asks for the confirmation today, and the runner does not itself refuse a write.
 
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once

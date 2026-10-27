@@ -2668,3 +2668,172 @@ a suggestion types never reaches the browser or the evidence), D-040 (a refused 
 refusal), D-041 and D-045 (rule vs. value), D-043 (the planner repairs, the runner refuses),
 D-044 (the server keeps the copy), D-047 (the same audit, applied to M3-T1), §6 stage 3, §9 rules
 4, 7 and 8.
+
+---
+
+## D-049 — The security check catalogue: one rule, everything else a value, and a fixture to prove it
+
+**Status:** **APPROVED** — the PM answered the two questions on 2026-10-27 · **Date:** 2026-10-27
+
+**Context.** M3-T5 is *"Verifier: deterministic assertions first (URL match, element visible,
+message present, field rejects input, demo-state record)"*, and the plan's own note for the
+security half is the one this decision answers: the security checks a scan would run — a missing
+header, an unflagged cookie, reflected input, an open redirect, error disclosure — were not
+built, and neither was the read-only default as something the runner enforces. The scan reads the
+**response** rather than the rendered page, because a page's visible text cannot show a missing
+header or a cookie without `HttpOnly` (D-042: the field's value cannot be read, and that is
+deliberate).
+
+Two questions were put to the PM — *which of the security checks are rules*, and *what target the
+catalogue is proved against* — and the two answers are this decision.
+
+**The PM's two answers (2026-10-27).**
+
+1. **Which checks are rules?** **Exactly one: `cookie_secure_on_https`.** Every other security
+   check — the missing header, the unflagged cookie, the wrong status, the open redirect, the
+   error disclosure — is a **value**.
+2. **What is it proved against?** **A fixture target written in the tests.** The demo store keeps
+   its contract, and **no new mission** is needed to prove a catalogue.
+
+**Why one rule and not more.** A **rule** is a relation between the target's *own* facts, so a
+failure means the target contradicts *itself*: the page's numbers against the page's own total
+(`amounts_match`), and — over https — the flags the target put on its own cookie against the
+scheme it served on. A **value** compares what was read with something the *plan* wrote down, so
+a failure may be the plan's fault, and only a person can say which of the two is wrong (D-041,
+D-045). `cookie_secure_on_https` is a rule because both sides are the target's own: it says the
+connection is safe and then marks its cookie as one that may travel in the clear.
+
+**The strength is a property of the kind, in code.** `checkStrength` in
+`src/domain/verification/checks.ts` looks the kind up, so **a plan cannot promote its own guess
+into a confirmed bug** — and a failed value is a `suspected_defect`, always. The table stays as
+D-045 left it: one mission in five reports a `confirmed_failure` and four report a
+`suspected_defect`.
+
+**A check that could not be judged is `inconclusive`, never a pass.** This is the rule that
+matters most on a scan, because a false all-clear is the worst thing a scan can do. Each of the
+seven kinds has a case with no answer, and each says so: a response that was not over https, a
+response that set no cookie, a document that was cut short, a read **around a needle** (the
+excerpts around the needle cannot say what the document does not contain), a cookie that is not
+in the jar, a hop nobody could place.
+
+**A plan that could never be judged is refused while it can still be fixed** (D-043's split). The
+answerability table (`CHECK_NEEDS`) says which kind of step could answer which kind of check, and
+the plan validator refuses a mismatch: a header check about a step that reads text, a cookie check
+about a step that navigates, a document check about a read around a needle. Refusing it there
+means the plan is fixed rather than the run ending `inconclusive` over a plan nobody can fix by
+running it again.
+
+**Two things the report must never carry.** The header's **value** is not quoted — the runner
+redacts only `set-cookie`, so a value could be anything the target chose to send, including a
+credential (spec §9 rule 6). And a check's **expected text** is a length and a digest in the
+plan record (D-036, D-039), because a check may name a secret on purpose — *"the page must not
+contain the password I just typed"* is one of the most valuable checks a scan can make.
+
+**The refused chain is the evidence of an open redirect.** The guard stops an off-origin hop
+*before* the browser requests it (D-033), so the interesting chain is the one the run **refused**,
+not the one it followed. The executor therefore keeps the chain on the outcome, and
+`location_within_origin` reads it: the guard's own refusal is the proof that the target tried to
+send the browser somewhere else.
+
+**The proof is a fixture, and it comes in two states.** The same plan runs against a **correct**
+fixture (the hardening headers, a cookie with `HttpOnly` and `SameSite=Lax`, no stack trace, a
+redirect inside its own origin) and a **broken** one (none of that). Every check has to **pass on
+the first and fail on the second** — a check that passes on both cannot fail, and a check that
+fails on both measures nothing (rule 9). The fixture is written in
+`tests/unit/security-scan-fixture.test.ts`; the demo store is untouched, and its contract is
+unchanged.
+
+**The rule-9 audit.** Every guard of this milestone was broken **on purpose**, in a throwaway git
+worktree, and the suite was run: **thirty-four mutations, thirty-four red** — no guard in this
+milestone is a check that cannot fail. Three of them had no test that could fail *while the
+milestone was being written* — the refused navigation's chain, the wire mapping's keeping of what
+a check is about, and a scan that could not be done — and each of the three was **given a test**
+rather than left alone. **No test was weakened anywhere in this milestone.** The table is in
+`docs/PROGRESS.md` with the red output.
+
+**What this decision does not do.** It does not add an action, a dependency or a mission. It does
+not change the demo store. It does not make the read-only default enforceable — that is still
+M5's work — and it does not yet put a finding in front of a person: a run that found something is
+still `verifying`, and the reporting stage (M5) has to carry the difference between a confirmed
+failure and a suspected defect in words.
+
+**Related:** D-023 (rule 9), D-033 (the chain is prevented, not followed), D-036 and D-039 (what
+is written down), D-040 (a refused navigation is a refusal), D-041 and D-045 (rule vs. value),
+D-042 (the value of a field cannot be read), D-043 (the planner repairs, the runner refuses),
+§6 stage 4, §9 rules 6 and 7.
+
+---
+
+## D-050 — The secret-leak scan: the evidence is read back and looked for the arena's own key
+
+**Status:** built under the PM's standing instruction (*"ทำตามแผนต่อไป"*, 2026-10-26) — the
+policy is spec §9 rule 6, and no new decision was needed · **Date:** 2026-10-27
+
+**Context.** M3-T7 is *"Secret-leak scan over logs, reports, screenshots — Test: inject a fake
+key, assert it appears nowhere"*, and risk R13 in the plan's risk table names the leak: *"Playwright
+/credentials leak into client components"*. Spec §9 rule 6 is short and absolute:
+
+> Credentials stay server-side. Never in client components, `NEXT_PUBLIC_*`, logs, screenshots, or
+> reports.
+
+**Everything the runner keeps is a log, a report or a screenshot**, so the rule is a rule about
+the evidence store. D-036 keeps the *plan's* words out of it **by construction** — what the runner
+typed is a length and a digest, and a check's expected text is too. But a construction is a
+promise about the paths that were thought of, and this milestone is the part that checks the
+promise **without having to trust it**.
+
+**What is scanned, and what is not.** The scan looks for **the arena's own credentials** — the
+model provider's API key, the base URL it is sent to, and a token hiding in that URL's query
+string. The **target's** words are a different matter and are deliberately **not** scanned for: a
+page that prints a stack trace is the evidence, and a page that echoes back what a plan typed is
+the target's word (D-036 rule 4). The scan is about the harness leaking its own secrets, not
+about the target saying things.
+
+**Every place the run keeps is read back**: the action log, the console log, the plan record, the
+verification report, and each screenshot's **bytes** *and* its **name**. The names are scanned
+because a name is a place a secret can hide too — a screenshot's label comes from the plan, and a
+plan may name a picture after the thing it found.
+
+**Three paths that could have leaked, now closed.**
+
+- **The model's answer.** It becomes a plan, and a plan's words go into the browser and into the
+  evidence — so the answer is scrubbed before it becomes one, over its **whole shape** and not
+  only the strings at the top of it.
+- **The `read_source` needle.** A scan looks for a leaked credential *by its own value*, so the
+  needle a plan looks for may *be* the credential. The log keeps its length and a digest.
+- **The typed text.** Already a length and a digest (D-036); now proved again.
+
+**A finding never carries the secret.** It carries the *label* the caller gave the secret (*"the
+model provider's API key"*), the place it turned up and how many times. A report about a leak
+that quoted the leak would be a second copy of the credential, and the reader of the report would
+be holding it.
+
+**A short string is not a secret.** Below four characters a "secret" is more likely to be a word
+in a sentence, and looking for every `cat` would drown the signal in noise. The same floor the
+credential scrubber uses, for the same reason. A short string is **refused** — not looked for, and
+not reported as "not found" either, because a scan that says "clean" about something it never
+looked for is lying.
+
+**A scan that could not be done is a reason, not a crash.** The run has already happened by then,
+and a run that threw while checking its own evidence would lose the result it had. So the scan
+reports `ok: false` and why — and a reader is never told "nothing was found" when nothing was
+looked at.
+
+**The limit is not hidden: a screenshot is a picture, and this scan cannot read a picture.**
+There is no OCR here, and adding one would mean a dependency and a model. So the scan says the
+bytes and the name hold nothing; the thing it cannot say is whether the page in the picture showed
+one. That limit is why the runner never types a credential (D-036) and why the target's own words
+are the only thing in a picture.
+
+**The rule-9 audit.** Every guard of this milestone was broken **on purpose** — including the
+model's answer, the needle, the plan record's text, the orchestrator's call and the scan's own
+failure path — and every one of them went **red**. The table is in `docs/PROGRESS.md` with the red
+output. **No test was weakened.**
+
+**What this decision does not do.** It does not scan for the *target's* secrets (that is the
+target's business, and its words are the evidence), it does not read a picture, and it does not
+reach the parts of the system that are not the evidence store — the UI's own copies of a run's
+summary carry no credential because the summary holds none.
+
+**Related:** D-023 (rule 9), D-036 (what a run writes down), D-039 (a check may name a secret on
+purpose), D-047 and D-048 (the same audit, applied to M3-T1 and M3-T4), §9 rules 6 and 7.

@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
 **Last updated:** 2026-10-27
-**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget, M2-T6 evidence capture and M2-T7 failure handling done; **the M2 gate itself — the run orchestrator with the plan-confirm gate in front of it — is built and its own test passes; the verification stage that judges what the run gathered is built too, and the PM approved its classification table on 2026-10-26**). **M3 has started — M3-T1 (the model planner), M3-T2 (the no-key planner seam), M3-T3 (the validated plan), the M3 gate itself (the route that lets the arena start a run), the other four missions' plans and M3-T4 (the explorer and the chaos tester) are built**; the field-rejection check (M3-T5's fifth example) and the secret-leak scan (M3-T7) are not
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **720 unit + 46 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven, the gate itself, and now the verification stage**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested; the **run orchestrator** puts the plan-confirm gate in front of the run, writes the plan down as `plan.json` before the run starts, and walks the predefined `m1-price-check` mission against the real shop with a real browser; and the **verification stage** turns what the run gathered into a verdict — seven kinds of check, the **rule/value** distinction that decides whether a failure is confirmed or suspected, and a run that found nothing carrying **no classification at all** (258 + 30 = 288 new tests, **460 unit** total at that point; **+40 more for the validated plan, 500 unit**; **+36 more for the arena's route and the run panel, 536 unit** total now). Every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested — **D-036 (the evidence store) is APPROVED**, **D-037 (whose failure it is) is APPROVED**, **D-038 (the demo's basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. 🟠 **M3 has started — the planner seam, the validated plan, the arena's run route and the other four missions' plans are built**: every one of the five missions can now be run from the arena through the player's own button — `m1-guard-the-gate`, `m1-double-charge`, `m1-invisible-inventory` and `m1-indistinguishable-buttons` each got a plan that walks the route their own objective describes, and each is proved to **find its defect when the shop is broken and nothing at all when it is not** (**D-045 is APPROVED** — the PM took option **A** on 2026-10-26: the four findings stay `suspected_defect`, the table keeps the spec's own rule): the scripted planner produces a full mission plan with **no API key** and says `scripted` (M3-T2), and a whole plan is now **validated** before it is shown and again before it runs (M3-T3) — an action nobody wrote, an assertion of a kind nobody wrote, an assertion about a step that does not exist, and an assertion about a step that could never answer it are all **refused before a browser is opened**; only omissions are repaired, and only upwards. 🟠 **And the M3 gate itself is built — the arena can start a run**: `POST /api/runs` prepares a plan, shows it, and runs it only once a person confirms it; the **server keeps the plan** and the browser names it by id, so an approval can never be spent on a plan of the browser's own making (D-044, **APPROVED** — the PM took option **A** on 2026-10-26); the route asks who is calling with the **same guard** the reset route uses, and the text a plan types never reaches the browser. 🟠 **And the model planner is built (M3-T1)**: the arena can now ask a model for a plan — the **official Anthropic SDK**, server-only, the provider from the environment, the answer parsed against a Zod schema, and **no fallback**: a model path that cannot produce a plan **refuses** rather than quietly producing the scripted one and calling itself `llm` (D-046, **APPROVED** — the PM took option **A**, the official SDK, and option **B**, the brief *and* the real pages read through the guard). The model sees the mission's objective and the target's markup but **neither the defect ids nor the Thai hint**; a step it writes with a field its action does not have is **refused**, a step that calls a click `read` is refused, and a **credential never travels back out** of the adapter. 🟠 **And the explorer is built (M3-T4)**: once a run has finished, the arena offers the **Explorer** and the **Chaos Tester** — *"what could be tried next?"* — and every suggestion is judged by the project's own rules before it is shown: it must stay inside the authorized scope, it must fit in **the actions the run it follows had left**, it may not be destructive, and it must be validated like any plan. **Every suggestion needs a person**, and one that is ambiguous or that may change the target's state needs an **explicit** one — a name *and* a reason. The **server keeps the suggestion** and the browser names it by id, exactly as it does for a plan (D-044), and the **text a suggestion types never reaches the browser or the evidence** (D-036). The suggestions come from the **scripted** source with no key and from the **model** source with one, and **there is no fallback** between them (rule 8) — **D-048 is APPROVED** (the PM's three answers: the scripted/model split, the run's remaining budget, and the person's approval). The ten shipped suggestions are each proved against a **broken shop**, so every one of them can fail. ✅ **D-043 is APPROVED** (PM, 2026-10-26) — the PM took option **A** on both questions: the planner repairs and the runner refuses a plan that is not whole, and an assertion that could never be judged is refused while the plan can still be fixed. 🟠 **D-041 (the verification stage) is APPROVED** — the PM took option **A** on 2026-10-26: a failed **rule** (the target contradicting its own published rule) is a `confirmed_failure`, a failed **value** is a `suspected_defect`, and a check that could not be judged is `inconclusive`. **D-042 (a field's value cannot be read) is APPROVED** — the PM took option **A**: *"a required field rejects invalid input"* is checked on the rejection message the page shows, and the permitted action set does not change. ✅ **The PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port 3000 has to be started again — a process started from a tool call does not outlive the session.
+**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget, M2-T6 evidence capture and M2-T7 failure handling done; **the M2 gate itself — the run orchestrator with the plan-confirm gate in front of it — is built and its own test passes; the verification stage that judges what the run gathered is built too, and the PM approved its classification table on 2026-10-26**). **M3 has started — all seven tasks are built: M3-T1 (the model planner), M3-T2 (the no-key planner seam), M3-T3 (the validated plan), the M3 gate itself (the route that lets the arena start a run), the other four missions' plans, M3-T4 (the explorer and the chaos tester), M3-T5 (the security check catalogue) and M3-T7 (the secret-leak scan)** — the field-rejection check (D-042) is built too, so **every task of M3 is built**; what is left is the **reporting stage (M5)** and the PM's sign-off
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **789 unit + 46 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven, the gate itself, and now the verification stage**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested; the **run orchestrator** puts the plan-confirm gate in front of the run, writes the plan down as `plan.json` before the run starts, and walks the predefined `m1-price-check` mission against the real shop with a real browser; and the **verification stage** turns what the run gathered into a verdict — seven kinds of check, the **rule/value** distinction that decides whether a failure is confirmed or suspected, and a run that found nothing carrying **no classification at all** (258 + 30 = 288 new tests, **460 unit** total at that point; **+40 more for the validated plan, 500 unit**; **+36 more for the arena's route and the run panel, 536 unit** total now). Every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested — **D-036 (the evidence store) is APPROVED**, **D-037 (whose failure it is) is APPROVED**, **D-038 (the demo's basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. 🟠 **M3 has started — the planner seam, the validated plan, the arena's run route and the other four missions' plans are built**: every one of the five missions can now be run from the arena through the player's own button — `m1-guard-the-gate`, `m1-double-charge`, `m1-invisible-inventory` and `m1-indistinguishable-buttons` each got a plan that walks the route their own objective describes, and each is proved to **find its defect when the shop is broken and nothing at all when it is not** (**D-045 is APPROVED** — the PM took option **A** on 2026-10-26: the four findings stay `suspected_defect`, the table keeps the spec's own rule): the scripted planner produces a full mission plan with **no API key** and says `scripted` (M3-T2), and a whole plan is now **validated** before it is shown and again before it runs (M3-T3) — an action nobody wrote, an assertion of a kind nobody wrote, an assertion about a step that does not exist, and an assertion about a step that could never answer it are all **refused before a browser is opened**; only omissions are repaired, and only upwards. 🟠 **And the M3 gate itself is built — the arena can start a run**: `POST /api/runs` prepares a plan, shows it, and runs it only once a person confirms it; the **server keeps the plan** and the browser names it by id, so an approval can never be spent on a plan of the browser's own making (D-044, **APPROVED** — the PM took option **A** on 2026-10-26); the route asks who is calling with the **same guard** the reset route uses, and the text a plan types never reaches the browser. 🟠 **And the model planner is built (M3-T1)**: the arena can now ask a model for a plan — the **official Anthropic SDK**, server-only, the provider from the environment, the answer parsed against a Zod schema, and **no fallback**: a model path that cannot produce a plan **refuses** rather than quietly producing the scripted one and calling itself `llm` (D-046, **APPROVED** — the PM took option **A**, the official SDK, and option **B**, the brief *and* the real pages read through the guard). The model sees the mission's objective and the target's markup but **neither the defect ids nor the Thai hint**; a step it writes with a field its action does not have is **refused**, a step that calls a click `read` is refused, and a **credential never travels back out** of the adapter. 🟠 **And the explorer is built (M3-T4)**: once a run has finished, the arena offers the **Explorer** and the **Chaos Tester** — *"what could be tried next?"* — and every suggestion is judged by the project's own rules before it is shown: it must stay inside the authorized scope, it must fit in **the actions the run it follows had left**, it may not be destructive, and it must be validated like any plan. **Every suggestion needs a person**, and one that is ambiguous or that may change the target's state needs an **explicit** one — a name *and* a reason. The **server keeps the suggestion** and the browser names it by id, exactly as it does for a plan (D-044), and the **text a suggestion types never reaches the browser or the evidence** (D-036). The suggestions come from the **scripted** source with no key and from the **model** source with one, and **there is no fallback** between them (rule 8) — **D-048 is APPROVED** (the PM's three answers: the scripted/model split, the run's remaining budget, and the person's approval). The ten shipped suggestions are each proved against a **broken shop**, so every one of them can fail. ✅ **D-043 is APPROVED** (PM, 2026-10-26) — the PM took option **A** on both questions: the planner repairs and the runner refuses a plan that is not whole, and an assertion that could never be judged is refused while the plan can still be fixed. 🟠 **D-041 (the verification stage) is APPROVED** — the PM took option **A** on 2026-10-26: a failed **rule** (the target contradicting its own published rule) is a `confirmed_failure`, a failed **value** is a `suspected_defect`, and a check that could not be judged is `inconclusive`. **D-042 (a field's value cannot be read) is APPROVED** — the PM took option **A**: *"a required field rejects invalid input"* is checked on the rejection message the page shows, and the permitted action set does not change. ✅ **The PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port **3066** has to be started again — a process started from a tool call does not outlive the session.
 
 ---
 
@@ -13,7 +13,7 @@
 | M0 — Unblock & foundation | 1–3 | ✅ **Complete** | `npm run verify` green + `npm run doctor` browser OK |
 | M1 — Demo world & missions | 4–7 | ✅ **Complete — signed off by the PM, 2026-10-24** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 182 unit + 37 e2e. |
 | M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1 … M2-T7 done, the gate built, and the verification stage built** | Runner completes a predefined mission and records evidence — **met**: the orchestrator runs the predefined `m1-price-check` plan against the real shop with a real Chromium, and the evidence (`plan.json`, `actions.jsonl`, a screenshot) is on a real disk. The runner now also **judges** that evidence — the seeded defect is called a `confirmed_failure` because the shop contradicts its own published rule (฿823.90 shown against ฿873.90 summed), and the same plan against the same shop with the defect switched off finds nothing. **D-041 is approved** (PM, 2026-10-26, option A). The reporting stage is still M5 work |
-| M3 — AI testing workflow | 13–17 | 🟡 **In progress — M3-T1, M3-T2, M3-T3, the M3 gate, the other four missions' plans and M3-T4 done** | AI-assisted runs never bypass the action policy — **not met yet**: the security checks a scan would run are not built (M3-T5/M3-T7). What *is* built is the **model planner** (M3-T1 — the official Anthropic SDK, server-only, the provider from the environment, the answer parsed against a Zod schema, and **no fallback** to the scripted plan), the validation every plan has to pass, **the route that lets the arena start a run**: a plan is prepared, shown, confirmed by a person, and only then does a real Chromium walk the real shop — and the policy is not bypassed on the way, because the runner executes only validated actions from the fixed set. **D-043 is APPROVED** (option **A** on both questions). **D-044 is APPROVED** (PM, 2026-10-26, option **A**) — the server keeps the plan and the browser names it by id. **D-046 is APPROVED** (PM, 2026-10-26, options **A** and **B**) — the official SDK, and the model sees the brief *and* the real pages through the guard (never the defect ids, never the Thai hint). **Every one of the five missions can now be run from the arena** — the other four each got a plan that walks the route their own objective describes, and each is proved to find its defect when the shop is broken and **nothing at all** when it is not. **M3-T4 is built too** — the **explorer and the chaos tester** suggest what could be tried next, every suggestion is judged (scope, budget, destructiveness, validity), every one needs a **person's approval**, an ambiguous or state-changing one needs a **reason** as well, and the **server keeps the suggestion** so an approval can never be spent on a suggestion of the browser's own making (**D-048**, the PM's three answers) |
+| M3 — AI testing workflow | 13–17 | 🟡 **In progress — all seven tasks are built; the PM's sign-off is not recorded** | AI-assisted runs never bypass the action policy — **met**: the **model planner** (M3-T1 — the official Anthropic SDK, server-only, the provider from the environment, the answer parsed against a Zod schema, and **no fallback** to the scripted plan), the validation every plan has to pass (M3-T3), **the route that lets the arena start a run** (a plan is prepared, shown, confirmed by a person, and only then does a real Chromium walk the real shop — and the policy is not bypassed on the way, because the runner executes only validated actions from the fixed set), **the security check catalogue** (M3-T5 — seven kinds of check a scan runs, **one rule** and the rest values, with the cases that could never be judged kept `inconclusive`), the **secret-leak scan** (M3-T7 — the run's evidence is read back and looked for the arena's own credentials) and the **explorer and the chaos tester** (M3-T4 — every suggestion is judged for scope, budget, destructiveness and validity, every one needs a **person's approval**, and the **server keeps the suggestion** so an approval can never be spent on a suggestion of the browser's own making). **D-043, D-044, D-045, D-046, D-048 and D-049 are APPROVED**; **D-050** is the spec's own rule 6, built under the PM's standing instruction. **What is still not built:** the reporting stage (M5), and the read-only default as something the runner enforces — the gate asks for the confirmation today. |
 | M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
 | M5 — Persistence & reports | 23–26 | ⬜ Not started | A report another developer can follow from scratch |
 | M6 — Stabilization | 27–30 | ⬜ Not started | Full suite green, clean-env setup verified |
@@ -82,6 +82,9 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-26 | **The other four missions' plans** | ✅ `src/domain/plans/mission-plans.ts` now holds a plan for **every** mission, and each one walks the route its own objective describes (D-023 rule 3): the gate plan signs up with a malformed address, signs out, signs in with the wrong password, and signs up again with an address that already has an account; the checkout plan takes one basket through to one order and looks at the shop again; the inventory plan presses *add* **five** times on a product the shop says it has **four** of, buys it, and searches again; the accessible-names plan acts on the control that **names** a product, because the name a screen reader reads out is an attribute and not the word painted on the button. Every plan declares what it expects to find. **23 new unit tests** (559 total) and **4 new e2e tests** (45 total); `npm run verify` green: **559 unit + 45 e2e**. **Four mutations shown red in a throwaway worktree**, and the proof that a plan is a check: each of the four plans **finds its defect with the shop broken and nothing at all with the shop whole**. The gate mission's fourth defect (`session-survives-logout`) is **out of a run's reach** — a run may not replay a cookie (D-036) — and the plan says so rather than claiming evidence it cannot have. **D-045 is APPROVED** — the PM took option **A** on 2026-10-26: the strength table stays as it is, so the four findings stay `suspected_defect` and no plan changes. |
 | 2026-10-26 | **M3-T1 — the model planner** (D-046, **APPROVED** — the PM took option **A** (the official SDK) and option **B** (the brief *and* the real pages, read through the guard) on 2026-10-26) | ✅ `src/llm/` is **new** and server-only: `provider.ts` (the seam — the provider from the environment, the Zod schema travelling with the request, the failures named), `anthropic.ts` (the official SDK, `client.messages.parse()` with `zodOutputFormat()`, the SDK's own typed errors mapped to the failure codes), `redact.ts` (the credential scrubber), `plan-schema.ts` (the flat **wire** schema and the **strict** mapping — a stray field, a click called `read`, a `destructive` step and a check about a step that could never answer it are all **refused**; a missing risk is repaired **upwards**), `plan-prompt.ts` (the brief, the target and the real markup — **never** the defect ids, **never** the Thai hint) and `model-planner.ts` (read → ask → judge → **one** retry → refuse). `src/runner/target/target-pages.ts` reads the target through the **same guard a run uses** (one redirect hop at a time, every hop re-validated, `GET`, no cookie, a body cut while it arrives), and `src/runner/orchestrator/planner-factory.ts` chooses the planner from the environment — **with no fallback between them**, so a run can never be labelled `llm` when a model did not write its plan (rule 8). **70 new unit tests** (629 total), and **+4 more** from the rule-9 audit below; `npm run verify` green: **633 unit + 45 e2e**. The **whole path is proved over a real socket** — the real SDK, real HTTP to a fake endpoint on this machine, and the arena's own route answering `plannerMode: "llm"` — with **no key and no money**. **The real API call remains unproven**: there is no key here, so whether the live API accepts this request is what the first person to run it with a key will find out. **Twenty-six mutations shown red in a throwaway worktree (D-047)** — and **five of them stayed green on the first pass**, which is how five guards that no test could fail were found; all five are now proved, and a leak behind one of them (a proxy's token in a base URL's query string) is closed. |
 | 2026-10-26 | **The arena's port is a decision, not a constant** | ✅ The port was written into the npm scripts as `-p 3000`, so on this **shared** machine it could not move. On 2026-10-26 another user's Next.js dev server was holding `0.0.0.0:3000` — *"RoomyAI"* — and the arena refused to start: `Error: listen EADDRINUSE: address already in use 127.0.0.1:3000`. The port now lives **beside the bind address**, in `tools/run.mjs`, and `BOT_BOSS_PORT` moves it: `BOT_BOSS_PORT=3001 npm run build && BOT_BOSS_PORT=3001 npm run start`. The rule is the hostname's rule — **a caller who chose a port keeps it** (the e2e suite runs on 3010 and is untouched) — and a port that is not a number is handed to Next as it is, so Next refuses it **out loud**: there is no silent fallback, because an arena on a port nobody asked for is worse than an arena that did not start. The **demo store is unaffected** (it binds itself to 3101). **Nine new unit tests** (633 → 642) and **four mutations shown red** in a throwaway worktree — the port never added (4 red), the caller's port overridden (1 red), the port added to a build and to the store (2 red), the environment ignored (1 red). Proven by hand too: the arena **started on 3001 and answered** `GET /` → 200 and `GET /missions` → 200. |
+| 2026-10-27 | **M3-T4 — the explorer and the chaos tester: what could be tried next** (D-048, **APPROVED** by the PM on 2026-10-26 — three answers) | ✅ `src/domain/exploration/suggestion.ts` (pure — the judgement), `src/domain/exploration/mission-suggestions.ts` (the ten shipped suggestions), `src/runner/orchestrator/{run-records,suggestion-factory,arena-runs}.ts` and the arena's suggestion panel. Once a run has finished, the arena asks the **Explorer** and the **Chaos Tester** what could be tried next, reads each suggestion in full, and approves one **by name** — every suggestion needs a person, and an ambiguous one, or one that may change the target's state, needs a name **and** a reason. The judgement is a judgement and not a paragraph: it decides in a fixed order (is it a suggestion at all; does it understate what it does; does a step that changes the target say why; is it inside the authorized scope; is it destructive; does it fit in the budget that is left; what confirmation does it need), and a refused suggestion is **shown with its reason**, because a suggestion that quietly did not appear teaches nobody anything. The bound is **the actions the run it follows had left** — the five mission plans leave 19, 5, 8, 2 and 19, and two of the ten suggestions use every action their mission has left. The number comes from the **server** (`run-records.ts`), so a client cannot say `actionsUsed: 0` and buy itself a second run's worth; the follow-up run is handed that number as its **budget**, so the bound is enforced rather than announced. **No fallback** between the scripted and the model source (rule 8): a model source that cannot write a suggestion **refuses** (`NO_MODEL`, `TARGET_UNREACHABLE`). The model is shown the brief, the target's declaration, the run's **evidence** (its own words, not its conclusion) and the target's **real pages** through the same guard a run uses — and **neither the defect ids nor the Thai hint**. **720 unit + 46 e2e** at the time; **47 mutations, 47 red**, in a throwaway worktree. |
+| 2026-10-27 | **M3-T5 — the security check catalogue: what a scan can look for** (D-049, **APPROVED** by the PM on 2026-10-27 — option **A** on both questions) | ✅ `src/domain/verification/checks.ts` and `src/domain/verification/verifier.ts` (pure) grew the **security** kinds: `header_present`, `header_absent`, `status_is`, `cookie_flagged`, `cookie_samesite` and `source_lacks` — all **values** — and `cookie_secure_on_https`, which is the **one rule**, because both of its sides are the target's own (the connection says it is safe, and the cookie says it may travel in the clear). So it is a `confirmed_failure` and the other six are `suspected_defect`, and the strength is a property of the **kind**, in code, so no plan can promote its own guess (D-041, D-045). A check that could not be judged is `inconclusive`, never a pass — a response that was not over https, a response that set no cookie, a document that was cut short, a read **around a needle**, a cookie that is not in the jar. A check that could **never** be answered is **refused while the plan can still be fixed** (`CHECK_NEEDS`): a header check needs a `read_response`, a whole-document check needs a `read_source` with no needle. Two things the report must never carry: the header's **value** (the runner redacts only `set-cookie`, so a value could be a credential) and a check's **expected text** (a length and a digest, because *"the page must not contain the password I just typed"* is one of the most valuable checks a scan can make). The **refused chain** is the evidence of an open redirect — the guard stops an off-origin hop *before* the browser requests it, so the interesting chain is the one the run refused, and the executor now keeps it on the outcome. The proof is a **two-state fixture target written in the tests**: the same plan, browser and checks say `confirmed_failure` with the defect on and **nothing found** with it off; the demo store's contract is untouched and no mission was added. |
+| 2026-10-27 | **M3-T7 — the secret-leak scan: the evidence must not hold the key** (D-050, built under the PM's standing instruction *"ทำตามแผนต่อไป"*) | ✅ `src/domain/evidence/secret-scan.ts` (pure — the policy) and `src/runner/evidence/secret-scan.ts` (the disk). After a run, its evidence is **read back** and looked for the arena's own credentials: the action log, the console log, the plan record, the verification report, every screenshot's **bytes** *and* its **name**. A finding says **which** secret and **where** — never the secret itself, because a report about a leak that quotes the leak is a second copy of the credential. A string shorter than four characters is **refused**, not looked for and not reported as "not found" either. A scan that **could not be done** says so (`ok: false`) and never tells a reader "nothing was found" when nothing was looked at. The three paths that could have carried a key out are closed: the **model's answer** is scrubbed over its whole shape before it is kept, the `read_source` **needle** is a length and a digest (a scan looks for a leaked credential *by its value*, so the needle may *be* the credential), and the **typed text** was never written down at all (D-036). **789 unit + 46 e2e**; `npm run verify` green. **Thirty-four mutations, thirty-four red** across M3-T5 and M3-T7 — and three guards had no test that could fail while the milestone was being written, so each was **given** one rather than left alone. **No test was weakened.** |
 
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
@@ -3493,6 +3496,242 @@ rule/value difference explained rather than hidden. **Nothing is waiting on the 
 answered (option **A**), D-046 is answered (options **A** and **B**), and D-048's three questions
 are answered (the scripted/model split, the run's remaining budget, and the person's approval).
 
+### M3-T5 and M3-T7 — the security check catalogue, and the secret-leak scan — 2026-10-27
+
+**Implemented.** Two of the three things M3 was still missing: the **catalogue of checks a security
+scan runs** (M3-T5) and the **secret-leak scan** over the evidence a run leaves behind (M3-T7).
+
+**The PM's two answers are in the code** (2026-10-27, and D-049 records them):
+
+1. **Which checks are rules?** **Exactly one: `cookie_secure_on_https`.** Every other security
+   check is a **value**.
+2. **What is it proved against?** **A fixture target written in the tests.** The demo store keeps
+   its contract, and no new mission is needed to prove a catalogue.
+
+#### The catalogue
+
+| Kind | What it reads | Strength | A failure means |
+| --- | --- | --- | --- |
+| `header_present` | the response's headers | value | the target lacks a header the plan named |
+| `header_absent` | the response's headers | value | the target names itself |
+| `status_is` | the response's status | value | the target answered differently |
+| `cookie_flagged` | the browser's cookie jar | value | a cookie lacks `HttpOnly` or `Secure` |
+| `cookie_samesite` | the browser's cookie jar | value | a cookie's `SameSite` is wrong, or absent |
+| `source_lacks` | the raw document | value | the document holds what it must not |
+| `cookie_secure_on_https` | the response's scheme and its `Set-Cookie` | **rule** | **the target contradicts itself** |
+
+The missions' own checks sit in the same table: `amounts_match` is the other **rule** (the page's
+numbers against the page's own total), and `text_is`, `text_contains`, `text_lacks`, `amount_is`,
+`url_is` and `element_present` are **values**.
+
+**The strength is a property of the kind, in code.** `checkStrength`
+(`src/domain/verification/checks.ts`) looks the kind up, so a plan cannot promote its own guess
+into a confirmed bug (D-041, D-045). `cookie_secure_on_https` is a rule because **both sides are
+the target's own**: it says the connection is safe and then marks its cookie as one that may travel
+in the clear.
+
+**A check that could not be judged is `inconclusive`, never a pass** — and on a scan that is the
+rule that matters most, because a false all-clear is the worst thing a scan can do. Each kind has
+a case with no answer, and each says so: a response that was not over https, a response that set
+no cookie, a document that was cut short, a read **around a needle**, a cookie that is not in the
+jar, a hop nobody could place.
+
+**A plan that could never be judged is refused while it can still be fixed.** `CHECK_NEEDS` says
+which kind of step could answer which kind of check, and the plan validator refuses a mismatch: a
+header check about a step that reads text, a cookie check about a step that navigates, a document
+check about a read around a needle. The refusal happens while the plan can still be fixed, rather
+than the run ending `inconclusive` over a plan nobody can fix by running it again (D-043).
+
+**Two things the report must never carry.** The header's **value** is not quoted — the runner
+redacts only `set-cookie`, so a value could be anything the target chose to send, including a
+credential (§9 rule 6). And a check's **expected text** is a length and a digest in the plan
+record (D-036, D-039), because a check may name a secret on purpose: *"the page must not contain
+the password I just typed"* is one of the most valuable checks a scan can make.
+
+**The refused chain is the evidence of an open redirect.** The guard stops an off-origin hop
+*before* the browser requests it (D-033), so the interesting chain is the one the run **refused**,
+not the one it followed. The executor keeps the chain on the outcome — the prevented chain and the
+refused navigation's — and `location_within_origin` reads it: the guard's own refusal is the proof
+that the target tried to send the browser somewhere else.
+
+#### The fixture — and the demo store's not being involved
+
+The catalogue is proved against a **fixture target written in the tests**
+(`tests/unit/security-scan-fixture.test.ts`), in two states, with the **same plan** run against
+both:
+
+- the **correct** one sends the hardening headers, sets a cookie with `HttpOnly` and
+  `SameSite=Lax`, keeps the stack trace out of its body, and redirects inside its own origin;
+- the **broken** one sends none of that: no `x-content-type-options`, a `server` header that names
+  it, a cookie without `HttpOnly`, a stack trace in the body, and a redirect that points at
+  another origin.
+
+Every check has to **pass on the first and fail on the second**: a check that passes on both cannot
+fail, and a check that fails on both measures nothing (rule 9). The demo store is untouched — its
+contract is unchanged and no mission was added.
+
+#### The secret-leak scan (M3-T7, D-050)
+
+Spec §9 rule 6 is short and absolute: *credentials stay server-side — never in client components,
+`NEXT_PUBLIC_*`, logs, screenshots, or reports*. Everything the runner keeps is a log, a report or
+a screenshot, so the rule is a rule about the evidence store.
+
+D-036 keeps the *plan's* words out of it **by construction**. But a construction is a promise about
+the paths that were thought of, so this is the part that checks the promise **without having to
+trust it**: after the run, the evidence is read back and looked for the secrets the arena holds.
+
+- **What is read:** the action log, the console log, the plan record, the verification report, and
+  each screenshot's **bytes** *and* its **name** — a name is a place a secret can hide too, because
+  a screenshot's label comes from the plan.
+- **What is looked for:** the arena's own credentials — the model provider's API key, the base URL
+  it is sent to, and a token hiding in that URL's query string. **The target's words are not
+  scanned for**: a page that prints a stack trace is the evidence, and a page that echoes back
+  what a plan typed is the target's word (D-036 rule 4).
+- **A finding never carries the secret** — the label, the place and the count. A report about a
+  leak that quoted the leak would be a second copy of the credential.
+- **A short string is not a secret:** below four characters a "secret" is more likely to be a word
+  in a sentence. It is *refused* — not looked for, and not reported as "not found" either.
+- **A scan that could not be done is a reason, not a crash:** the run has already happened, and a
+  reader is never told "nothing was found" when nothing was looked at.
+
+**Three paths that could have leaked, now closed.** The **model's answer** (it becomes a plan, and
+a plan's words go into the browser and into the evidence — so it is scrubbed over its whole shape);
+the **`read_source` needle** (a scan looks for a leaked credential *by its own value*, so the
+needle a plan looks for may *be* the credential — the log keeps a length and a digest); and the
+**typed text** (already a length and a digest — now proved again).
+
+#### The rule-9 audit — thirty-four guards, thirty-four red
+
+Every guard of these two milestones was broken **on purpose**, in a throwaway git worktree, and the
+named test file was run. **Thirty-four mutations, thirty-four red** — no guard in these milestones
+is a check that cannot fail. Three of them had no test that could fail *while the milestone was
+being written* — the refused navigation's chain, the wire mapping's keeping of what a check is
+about, and a scan that could not be done — and each of the three was **given a test** rather than
+left alone. **No test was weakened anywhere in this milestone.**
+
+| # | What was broken on purpose | The test that went red |
+| --- | --- | --- |
+| `T01` | the one rule is demoted to a value, so a target may contradict itself and call it a guess | fails when one of them is not — and that is a confirmed failure |
+| `T02` | a header check may be answered by a step that reads the text | refuses a header check about a step that reads text |
+| `T03` | a document check may be answered by a read around a needle | refuses a document check about a read that looked around a needle |
+| `T04` | the header check passes whether the header is there or not | fails when the response did not |
+| `T05` | the header's value is quoted in the reason, and a value may be a credential | does not quote the header’s value, which could be anything |
+| `T06` | the status check passes whatever the response answered | fails when it was another one |
+| `T07` | the Secure rule passes a cookie that may travel in the clear | fails when one of them is not — and that is a confirmed failure |
+| `T08` | the flag check passes a cookie that carries no flag | fails when it does not |
+| `T09` | the SameSite check passes a cookie that says something else | fails when the cookie says something else |
+| `T10` | a document that was cut short is judged anyway — a false all-clear | says nothing when the document was cut short |
+| `T11` | a document read around a needle is judged as if it were the document | says nothing when the read looked around a needle |
+| `T12` | the refused chain is ignored, so an open redirect is never seen | fails when the guard refused a hop that left the origin |
+| `T13` | a refused navigation does not say where the page wanted to go | calls a click whose form the guard refused a failure, not a success |
+| `T14` | a prevented chain is not kept, so the open redirect is never seen | finds every one of them on a target that gets it wrong |
+| `T15` | the document check's text is written down, and a check may name a secret on purpose | describes a check’s text by its length and a digest, and not by its words |
+| `T16` | the header's name is dropped from the record | keeps the names a check carries, because they are not secrets |
+| `T17` | the wire mapping drops the header a check is about | becomes a plan |
+| `T18` | the wire mapping lets a check carry a field its kind does not have | is refused when a check carries a field its kind does not have |
+| `T19` | the refusal of a check that could never be judged is gone | refuses a document check about a read that looked around a needle |
+| `L01` | the scan finds nothing, whatever the evidence holds | finds a secret and says where, without saying what |
+| `L02` | the finding carries the secret itself, and a report about a leak is a second copy | finds a secret and says where, without saying what |
+| `L03` | a secret shorter than four characters is looked for | refuses a secret shorter than four characters |
+| `L04` | the action log is not scanned | finds a credential that was written into the evidence |
+| `L05` | the console log is not scanned | finds a credential in the console log |
+| `L06` | the plan record is not scanned | leaves no credential in the evidence of a run that really happened |
+| `L07` | the verification report is not scanned | leaves no credential in the evidence of a run that really happened |
+| `L08` | a screenshot's bytes are not scanned | finds a credential in a screenshot’s bytes and in its name |
+| `L09` | an artefact's name is not scanned | finds a credential in a screenshot’s bytes and in its name |
+| `L10` | a scan that could not be done says it worked | finds a credential that was written into the evidence |
+| `L11` | a scan that failed is reported as a clean scan | says the scan failed when the evidence could not be read |
+| `L12` | the run does not scan its evidence at all | says the scan failed when the evidence could not be read |
+| `L13` | the model's answer is not scrubbed, and an answer becomes a plan | never puts the key into a successful answer either |
+| `L14` | only the top of the answer is scrubbed, and a plan's words are nested | scrubs a string inside the answer |
+| `L15` | the needle a scan looks for is written down, and the needle may be the credential | a log that kept the needle would write the credential to disk |
+
+```
+=== SUMMARY ===
+mutations run:   34
+proved (red):    34
+NOT proved:      0
+broken anchors:  0
+```
+
+**Commands run**
+
+```bash
+npm run verify                                    # lint + typecheck + unit + e2e
+python3 tools/proofs/m3-t5-t7-mutation-proof.py \
+    src/domain/verification/checks.ts src/domain/verification/verifier.ts \
+    src/domain/plans/plan-schema.ts src/domain/actions/action-outcome.ts \
+    src/runner/executor/executor.ts src/llm/plan-schema.ts \
+    src/domain/evidence/plan-record.ts src/domain/evidence/action-log.ts \
+    src/domain/evidence/secret-scan.ts src/runner/evidence/secret-scan.ts \
+    src/runner/orchestrator/run-orchestrator.ts src/llm/redact.ts src/llm/anthropic.ts
+```
+
+**Actual results**
+
+```
+> bot-boss-arena@0.1.0 verify
+> npm run check && npm run test:e2e
+
+> bot-boss-arena@0.1.0 lint
+> eslint .
+                                    (no output — clean)
+
+> bot-boss-arena@0.1.0 typecheck
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+                                    (no output — clean)
+
+> bot-boss-arena@0.1.0 test:unit
+> vitest run
+
+ Test Files  58 passed (58)
+      Tests  789 passed (789)
+
+  46 passed (22.5s)
+```
+
+The suite is **789 unit + 46 e2e** — up from **787** unit when the last two tests were written:
+the console log is now a place the scan reads, and a scan that could not be done says so. The
+other two guards were given an **assertion** inside a test that already existed, so they cost no
+new test but they can still fail.
+
+**Known limitations**
+
+- **The `Secure` rule is proved at the verifier's level, with a synthetic https response** — the
+  fixture serves plain http, and the rule only has something to say over https, so the rule's own
+  case is a hand-written response rather than a live TLS target. A real https target is not proved
+  here.
+- **The scan cannot read a picture.** A credential rendered as *pixels* in a screenshot is
+  invisible to it: there is no OCR, and adding one would mean a dependency and a model. The scan
+  says the bytes and the name hold nothing; it cannot say what the page in the picture showed.
+- **The scan looks for the arena's credentials, not the target's.** A page that prints a secret of
+  its own is the target's business — and the target's words are the evidence (D-036 rule 4).
+- **The read-only default is still not enforced by the runner.** A plan may still contain a write;
+  it is the gate in front of the plan that asks for the confirmation. That is M5's work.
+
+**Risks**
+
+- **A scan's silence is a claim.** "The evidence holds no credential" is only true when the scan
+  looked, so the record says how many secrets were watched and which places were read — and a scan
+  that could not be done says so instead of saying "nothing was found". The limit of the
+  screenshot is written down rather than left for a reader to discover.
+- **The catalogue's rules are few on purpose.** One rule means one mission in five reports a
+  `confirmed_failure`; every other security finding is a `suspected_defect` until a person says
+  which side is wrong. A catalogue with more rules would report more confirmed bugs, and a
+  confirmed bug that is not a bug is the one thing a bug report cannot afford.
+- **The fixture proves the checks, not a deployment.** A real target's hardening is its own; the
+  fixture is a fixture, and the demo store is untouched.
+- **The scan is a floor, not a ceiling.** It looks for the secrets the arena *knows* it holds, so
+  a credential that arrived from somewhere else — a proxy's token in a header, say — is only caught
+  by the shape rules in the adapter, not here.
+
+**Next:** the **reporting stage (M5)** — a verdict turned into a bug report another developer can
+follow from scratch, carrying the rule/value difference in words rather than hiding it (a
+confirmed failure is the target contradicting itself; a suspected defect is the target disagreeing
+with something the tester wrote down). M3 itself is done apart from the read-only default the
+runner does not yet enforce, and that belongs with the reporting stage, where the plan a person
+approved is shown next to what it found.
+
 ### M2-T1 and M2-T2 — the action schema and the navigation guard — 2026-10-24
 
 **Implemented.** The two halves of the runner that everything else in M2 stands on: the set of things
@@ -4709,11 +4948,12 @@ running as unverified.
   handling) are done — 231 new unit tests, every guard mutation-proved — and so are the **M2 gate**
   (the orchestrator, the plan-confirm gate, the plan as evidence) and the **verification stage**.
   What does not exist yet: the **reporting** stage, the arena's UI for a run, and the database.
-- **M3 has started, and six of its pieces are done.** The **model planner** (M3-T1 — the official
+- **M3 has started, and all seven of its tasks are built.** The **model planner** (M3-T1 — the official
   Anthropic SDK, server-only, the provider from the environment, the answer parsed against a Zod
   schema, and **no fallback** to the scripted plan), the **no-key planner seam** (M3-T2), the
   **validated plan** (M3-T3), the **M3 gate** (the route that lets the arena start a run), the
-  **other four missions' plans** and the **explorer's suggestions** (M3-T4) are built: a plan is
+  **other four missions' plans**, the **explorer's suggestions** (M3-T4), the **security check
+  catalogue** (M3-T5) and the **secret-leak scan** (M3-T7) are built: a plan is
   validated as a whole before it is shown and again before it runs, a plan that is not a plan is
   refused **before a browser is opened**, a person can press a button and watch a real Chromium
   walk the real shop, and **every one of the five missions can now be run that way**. A **model**
@@ -4722,8 +4962,11 @@ running as unverified.
   and the chaos tester** suggest what could be tried next once a run has finished, and every
   suggestion is judged (scope, the run's remaining budget, destructiveness, validity), shown in
   full, and approved **by a person** — the server keeps the copy, so an approval can never be
-  spent on a suggestion of the browser's own making. What does not exist yet: the **security**
-  check catalogue, and the **secret-leak scan** (M3-T7).
+  spent on a suggestion of the browser's own making. A **scan** now has a catalogue to judge
+  against — seven kinds, of which exactly one is a **rule** — and every run's evidence is **read
+  back** and looked for the arena's own credential. What does not exist yet: the **reporting
+  stage (M5)**, and the **read-only default as something the runner enforces** — the gate asks
+  for the confirmation today, but the runner does not itself refuse a write.
 - **Four of the five missions report `suspected_defect`, not `confirmed_failure`.** That is the
   strength table doing its job (D-041): the price mission's check is a **rule** — the shop's own
   total against the shop's own lines — and the other four are **values**, the shop's own words
@@ -4767,17 +5010,34 @@ running as unverified.
   value was rejected. **D-042**, approved by the PM on 2026-10-26: the permitted action set does
   not change, and a `read_value` action would come back to the PM because it moves the security
   boundary rather than adding to it. No shipped plan uses the check yet.
-- **The AI can now read a response, but it cannot yet scan one.** D-035 added the three readers a
+- **The AI can now read a response, and a scan now has a catalogue — but the read-only default is
+  still only a rule about what the planner writes.** D-035 added the three readers a
   scan needs (`read_response`, `read_source`, `read_cookies`), so the facts are available and
   redacted, and the **plan-confirm gate is built** — the runner refuses a plan that was not
-  confirmed before a browser is opened. What is **not** built: the read-only default as something
-  the runner enforces rather than a rule about what the planner writes, and the **security** checks
-  (missing security headers, cookie flags, reflected input, open redirect, error disclosure). The
-  check catalogue that does exist — seven kinds, of which `amounts_match` is the only *rule* — was
-  written for the price mission, not for a scan. The spec's out-of-scope line changed from
+  confirmed before a browser is opened. The **security catalogue** (M3-T5, D-049) now judges what
+  a scan reads: a missing security header, a header the target must not send, the status, a
+  cookie's flags, a cookie's `SameSite`, the document's own contents, and the chain a navigation
+  guard **refused** — which is where an open redirect shows up, because the guard stops an
+  off-origin hop *before* the browser asks for it. Exactly **one** of the seven is a **rule** —
+  `cookie_secure_on_https`, because both of its sides are the target's own — and the other six are
+  **values**, so a finding is a `suspected_defect` until a person says which side is wrong. What is
+  **not** built: the read-only default as something the runner enforces rather than a rule about
+  what the planner writes. The spec's out-of-scope line changed from
   "Automated security penetration testing" to "Automated security testing of a target you are not
   authorized to test" — a deliberate scope change, recorded in D-035, which the PM approved on
   2026-10-25.
+- **The secret-leak scan is a floor, and its three blind spots are written down rather than
+  left for a reader to discover** (M3-T7, D-050). It looks for the secrets the **arena** knows it
+  holds — the provider's key, the base URL, a token in that URL's query string — and not for the
+  target's own words, because a page that prints a stack trace is the *evidence*. It reads the
+  action log, the console log, the plan record, the verification report, and each screenshot's
+  **bytes** *and* its **name**; but it **cannot read a picture**: a credential rendered as pixels
+  is invisible to it, and there is no OCR (adding one would mean a dependency and a model). The
+  `Secure` rule is proved at the verifier's level with a **synthetic https response**, because the
+  fixture serves plain http and the rule only has something to say over https — a real https
+  target is not proved here. And a scan that **could not be done** says so (`ok: false`) rather
+  than telling a reader "nothing was found": the record says how many secrets were watched and
+  which places were read.
 - **The evidence exists on disk, and the arena now shows a run's summary — but nothing reads it
   back later.** M2-T6 writes the screenshots, the action log and the console log into `storage/`,
   with a 100 MB / 10 MB quota and pruning (D-036). The run panel shows what the run gathered and
@@ -4830,7 +5090,7 @@ judged is `inconclusive`. **D-042 is approved** (2026-10-26): *"a required field
 input"* is checked on the rejection message the page shows, and the permitted action set does not
 change.
 
-**M3 has started.** Its first three tasks are built: **M3-T1** (the model planner — the official
+**M3 has started, and all seven of its tasks are built.** The first three are: **M3-T1** (the model planner — the official
 SDK, server-only, the provider from the environment, and **no fallback** to the scripted plan),
 **M3-T2** (the no-key planner seam — a full mission plan with no API key, labelled `scripted`) and
 **M3-T3** (the validated plan — a plan that is not a plan is refused before a browser is opened,
@@ -4859,33 +5119,48 @@ falls back to the scripted plan and calls itself `llm` (rule 8). **D-046 is APPR
 2026-10-26). The whole path is proved **over a real socket** against a fake endpoint, with no key
 and no money; the **live API call is not proved**, because there is no key here.
 
-**Next: the plan as it was — the rest of it.** The PM's order was *"do the plans, then carry on
-with the plan as it was"*, so the original plan resumes here:
+**The plan as it was — the rest of it.** The PM's order was *"do the plans, then carry on with the
+plan as it was"*, so the original plan resumes here. Three items were left; **two are done and one
+is next**:
 
-- **M3-T4 — the explorer's suggestions.** What the run saw, offered to the player as the next
-  thing to try.
-- **M3-T5 / M3-T7 — the security check catalogue and the secret-leak scan.** The readers are
-  built (D-035); the checks a scan would run are not. This is also where **D-045 option B** would
-  pay for itself: a scan's checks are exactly the shape *"the target's own words contradict each
-  other"* — and D-045's option A **deferred** it to here rather than rejecting it.
-- **M5 — the reporting stage.** Turning a verdict into a bug report a developer can follow from
-  scratch: the evidence list, the steps, the classification and the checks, with the rule/value
-  difference explained rather than hidden.
+- ✅ **M3-T4 — the explorer's suggestions.** What the run saw, offered to the player as the next
+  thing to try: judged in a fixed order (scope, the run's remaining budget, destructiveness,
+  validity), shown in full **with its reason when it is refused**, and approved **by a person** —
+  the server keeps the copy, so an approval can never be spent on a suggestion of the browser's own
+  making (D-048).
+- ✅ **M3-T5 / M3-T7 — the security check catalogue and the secret-leak scan.** The readers are
+  built (D-035) and the **catalogue** now judges what a scan reads — a missing header, a header
+  the target must not send, the status, a cookie's flags, a cookie's `SameSite`, the document's
+  own contents, and the chain a navigation guard refused (D-049). This is where **D-045 option B**
+  paid for itself: a scan's checks are exactly the shape *"the target's own words contradict each
+  other"* — and **exactly one** of them is a rule, because exactly one has both of its sides inside
+  the target. The **secret-leak scan** (D-050) reads the evidence back and looks for the arena's own
+  credential.
+- ⬜ **M5 — the reporting stage.** **The next task.** Turning a verdict into a bug report a
+  developer can follow from scratch: the evidence list, the steps, the classification and the
+  checks, with the rule/value difference explained rather than hidden — a confirmed failure is the
+  target contradicting itself, a suspected defect is the target disagreeing with something the
+  tester wrote down.
 
-What is left of M2 is the **reporting stage** alone. What is left of M3 is the three items above.
+What is left of M2 is the **reporting stage** alone — and it is the same task M5 names. Nothing in
+M3 is half-built; what M3 does not enforce is the **read-only default**, which belongs with the
+report, where the plan a person approved is shown next to what it found.
 **D-045 is answered** — option **A**, approved by the PM on 2026-10-26 — and **D-046 is answered**
 — options **A** and **B**, approved by the PM on 2026-10-26 — so nothing is waiting on the PM.
 What remains for the PM is:
 
-1. **Start the two servers and reach the arena.** Both are running right now — the store on
-   `127.0.0.1:3101` (pid 9483) and the arena on `127.0.0.1:3000` (pid 14743), each answering HTTP
-   200 — but a process started from a tool call does not outlive the session that started it. Start
-   them from the PM's own terminal to keep them:
+1. **Start the two servers and reach the arena.** Neither is running now — a process started from a
+   tool call does not outlive the session that started it, and the store from this morning (pid
+   9483) is gone with it. Start them from the PM's own terminal to keep them:
 
    ```
    npm run demo                  # the store on 127.0.0.1:3101
-   npm run build && npm run start # the arena on 127.0.0.1:3000
+   npm run build && npm run start # the arena on 127.0.0.1:3066
    ```
+
+   The arena's port is **3066** now — it moved off 3000 on 2026-10-27, because another user's dev
+   server was holding `0.0.0.0:3000` on this shared machine. `BOT_BOSS_PORT` moves it again, and a
+   caller who chose a port keeps it (the e2e suite runs on 3010 and is untouched).
 
    The arena binds `127.0.0.1` (D-025), so it is not reachable at the machine's lab address
    `10.4.53.25` — and a browser on another machine cannot reach `127.0.0.1` either, because that
