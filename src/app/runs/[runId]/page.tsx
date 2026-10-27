@@ -5,6 +5,7 @@ import { arenaDatabase } from '@/db/database'
 import { readRunReport } from '@/db/read-report'
 import type { RunReport } from '@/domain/reports/report'
 import {
+  INCONCLUSIVE_CONFIDENCE_NOTE,
   RULE_CONFIDENCE_NOTE,
   SEVERITY_NOTE,
   VALUE_CONFIDENCE_NOTE,
@@ -236,7 +237,7 @@ function FindingView({ report }: { report: RunReport }) {
       </dl>
 
       <p className="mt-3 text-xs text-slate-500" data-testid="report-confidence-note">
-        {finding.strength === 'rule' ? RULE_CONFIDENCE_NOTE : VALUE_CONFIDENCE_NOTE}
+        {confidenceNoteFor(finding)}
       </p>
       <p className="mt-1 text-xs text-slate-500" data-testid="report-severity-note">
         {SEVERITY_NOTE}
@@ -262,4 +263,18 @@ function FindingView({ report }: { report: RunReport }) {
       </p>
     </section>
   )
+}
+
+/**
+ * The sentence that says what the confidence means.
+ *
+ * It follows the **classification**, not the strength: a finding that was
+ * never established carries no confidence at all, and the sentence has to say
+ * so rather than borrow the rule's "the evidence is the target's own" — there
+ * was no evidence.
+ */
+function confidenceNoteFor(finding: NonNullable<RunReport['finding']>): string {
+  if (finding.classification === 'confirmed_failure') return RULE_CONFIDENCE_NOTE
+  if (finding.classification === 'suspected_defect') return VALUE_CONFIDENCE_NOTE
+  return INCONCLUSIVE_CONFIDENCE_NOTE
 }

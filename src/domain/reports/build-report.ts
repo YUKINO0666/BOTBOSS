@@ -20,12 +20,14 @@ import {
   NO_OBJECTIVE,
   nextStepFor,
   REPORT_STATUS_PHRASES,
+  INCONCLUSIVE_EXPLANATION,
   RULE_EXPLANATION,
   VALUE_EXPLANATION,
 } from '@/domain/reports/vocabulary'
 import { describeCheckKind, PLAN_CHECK_KINDS, type PlanCheckKind } from '@/domain/verification/checks'
 import {
   classifyOutcome,
+  isReportableFailure,
   RULE_CONFIDENCE,
   VALUE_CONFIDENCE,
   verificationStatusFor,
@@ -131,17 +133,29 @@ function strongestFailure(failed: readonly StoredCheck[]): StoredCheck | undefin
  * the check's `reason` — the target's own words, which the run cut to a limit
  * and kept — and the **description** is that reason plus the sentence that
  * says what the strength means.
+ *
+ * ## The classification is decided before the confidence is reported
+ *
+ * The strength says how sure the check is; the **evidence** says whether
+ * there is anything to be sure about. A check that failed with nothing behind
+ * it is `inconclusive` — the run could not establish that the target is
+ * wrong — and then there is no confidence to report, so the report says
+ * zero rather than carrying the strength's number into a finding nothing
+ * supports.
  */
 function buildFinding(check: StoredCheck): ReportFinding {
   const strength = check.strength === 'rule' ? 'rule' : 'value'
-  const confidence = strength === 'rule' ? RULE_CONFIDENCE : VALUE_CONFIDENCE
-  const classification = classifyCheck(check, strength, confidence)
+  const strengthConfidence = strength === 'rule' ? RULE_CONFIDENCE : VALUE_CONFIDENCE
+  const classification = classifyCheck(check, strength, strengthConfidence)
+
+  // A finding that was never established carries no confidence.
+  const confidence = isReportableFailure(classification) ? strengthConfidence : 0
 
   const reason = check.reason.trim()
 
   return {
     title: capitalise(reason),
-    description: `${reason}. ${strength === 'rule' ? RULE_EXPLANATION : VALUE_EXPLANATION}`,
+    description: `${reason}. ${explanationFor(strength, classification)}`,
     severity: severityFor({ classification, kind: check.kind }),
     confidence,
     verificationStatus: verificationStatusFor(classification),
@@ -152,6 +166,22 @@ function buildFinding(check: StoredCheck): ReportFinding {
     expectedBehavior: expectedBehaviorFor(check.kind),
     actualBehavior: reason,
   }
+}
+
+/**
+ * The sentence that says what the finding turned out to mean.
+ *
+ * The rule and the value explanations are both about a **failure**: the
+ * target contradicts itself, or the target disagrees with the test. A finding
+ * that was never established is neither, and saying either would be claiming
+ * more than the run knows.
+ */
+function explanationFor(
+  strength: 'rule' | 'value',
+  classification: ResultClassification,
+): string {
+  if (!isReportableFailure(classification)) return INCONCLUSIVE_EXPLANATION
+  return strength === 'rule' ? RULE_EXPLANATION : VALUE_EXPLANATION
 }
 
 /**
@@ -313,6 +343,12 @@ function capitalise(text: string): string {
  * what happened when there is not. A `bug_reports` row for a clean run would
  * be a report about nothing.
  *
+ * **And neither does a finding that was never established.** A check that
+ * failed with nothing behind it is `inconclusive`: the run could not say the
+ * target was wrong, so there is no bug to file. The report still carries it
+ * — the reader sees the check and its verdict — but the table of bug reports
+ * does not, because a row in that table is a claim.
+ *
  * The **reproduction steps** are the run's steps, in the order they happened,
  * with what each one brought back. They are the steps a reader can follow to
  * see the thing for themselves, which is the whole point of keeping them.
@@ -327,6 +363,7 @@ export function buildBugReport(input: {
 }): StoredBugReport | undefined {
   const finding = input.report.finding
   if (finding === undefined) return undefined
+  if (!isReportableFailure(finding.classification)) return undefined
 
   return {
     id: input.id,

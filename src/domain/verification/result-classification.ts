@@ -142,3 +142,22 @@ export function verificationStatusFor(
       return 'unverified'
   }
 }
+
+/**
+ * Is this classification something a **bug report** can be about?
+ *
+ * The vocabulary of spec §6 stage 5 is a vocabulary of failures. A confirmed
+ * failure and a suspected defect **are** failures — the target is wrong, or
+ * something in the target disagrees with something the test wrote down. The
+ * other three say that *nothing was established*: the test was blocked, the
+ * machinery failed, or the check could not be judged.
+ *
+ * So a report about an inconclusive result, a blocked test or an
+ * infrastructure failure would be a report about nothing — and filing one
+ * would put a bug in the table that no run ever established. The report
+ * stage uses this to decide whether a finding is a bug report or only
+ * something to read.
+ */
+export function isReportableFailure(classification: ResultClassification): boolean {
+  return classification === 'confirmed_failure' || classification === 'suspected_defect'
+}

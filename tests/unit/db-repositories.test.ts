@@ -344,4 +344,33 @@ describe('the repositories', () => {
     },
     30_000,
   )
+
+  it(
+    'binds a boolean and an absent value the way SQLite holds them',
+    async () => {
+      // Two things SQLite does not hold and throws on: a boolean, and
+      // `undefined`. The database turns the first into 0 or 1 and the second
+      // into NULL, once, in one place — so a caller cannot get it wrong.
+      await aDatabase()
+      db.exec('CREATE TABLE flags (id TEXT PRIMARY KEY, flag_on INTEGER, flag_off INTEGER, absent INTEGER)')
+
+      db.run('INSERT INTO flags (id, flag_on, flag_off, absent) VALUES (?, ?, ?, ?)', [
+        'f-1',
+        true,
+        false,
+        undefined,
+      ])
+
+      const row = db.get<{ flag_on: number; flag_off: number; absent: number | null }>(
+        'SELECT flag_on, flag_off, absent FROM flags WHERE id = ?',
+        ['f-1'],
+      )
+      expect(row?.flag_on).toBe(1)
+      expect(row?.flag_off).toBe(0)
+      // Absent, not zero and not an empty string — a missing value and a
+      // value of zero are different facts.
+      expect(row?.absent).toBeNull()
+    },
+    30_000,
+  )
 })

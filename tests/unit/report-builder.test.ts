@@ -284,4 +284,60 @@ describe('the report, built from the records', () => {
     expect(refused.missionId).toBeUndefined()
     expect(refused.objective).toContain('refused before it named a mission')
   })
+
+  it('does not call a failure with no evidence a confirmed failure', () => {
+    // The report **recomputes** the classification through the run's own rule
+    // rather than copying the strength, so a check with nothing behind it
+    // cannot become a confirmed bug. The strength says how sure the check is;
+    // the evidence says whether there is anything to be sure about, and the
+    // report honours both.
+    const noEvidence: StoredCheck = { ...ruleCheck, evidenceCount: 0 }
+    const report = buildRunReport({ run, mission, steps, checks: [noEvidence], evidence: [] })
+
+    expect(report.finding?.classification).toBe('inconclusive')
+    expect(report.finding?.verificationStatus).toBe('unverified')
+    expect(report.status).toBe('inconclusive')
+    // And the finding does not claim the target is wrong.
+    expect(report.finding?.confidence).toBe(0)
+    expect(report.finding?.description).toContain('nothing has been established')
+    expect(report.finding?.description).not.toContain('contradicts itself')
+    // And the finding is not filed as a bug.
+    expect(buildBugReport({ id: 'report-1', report, createdAt: 1 })).toBeUndefined()
+  })
+
+  it('calls a suspected defect on a security check medium, and any other low', () => {
+    // A security finding that may be real but is not yet established is worth
+    // more attention than an ordinary one — but it is not a confirmed bug, so
+    // it is not high either.
+    const securityCheck: StoredCheck = { ...valueCheck, kind: 'header_present' }
+    const security = buildRunReport({ run, mission, steps, checks: [securityCheck], evidence: [] })
+    const ordinary = buildRunReport({ run, mission, steps, checks: [valueCheck], evidence: [] })
+
+    expect(security.finding?.severity).toBe('medium')
+    expect(ordinary.finding?.severity).toBe('low')
+  })
+
+  it('says a cancelled run was cancelled, and an inconclusive one was not judged', () => {
+    const cancelled = buildRunReport({
+      run: { ...run, status: 'cancelled', stopReason: 'cancelled' },
+      mission,
+      steps: [],
+      checks: [],
+      evidence: [],
+    })
+    expect(cancelled.status).toBe('cancelled')
+    expect(cancelled.finding).toBeUndefined()
+    expect(cancelled.nextStep).toContain('cancelled')
+
+    const inconclusive = buildRunReport({
+      run: { ...run, status: 'inconclusive', stopReason: 'budget_exhausted' },
+      mission,
+      steps: [],
+      checks: [],
+      evidence: [],
+    })
+    expect(inconclusive.status).toBe('inconclusive')
+    expect(inconclusive.finding).toBeUndefined()
+    expect(inconclusive.nextStep).toContain('Nobody could judge one of the checks')
+  })
 })

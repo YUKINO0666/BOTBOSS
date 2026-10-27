@@ -64,9 +64,24 @@ export const RULE_CONFIDENCE_NOTE =
 export const VALUE_CONFIDENCE_NOTE =
   'The confidence sits under the bar for a confirmed bug: the target differs from what the test wrote down, and the test may be the thing that is wrong.'
 
-/** The objective of a run that never named a mission. */
+/** What the objective of a run that never named a mission is. */
 export const NO_OBJECTIVE =
   'the plan was refused before it named a mission, so there is no objective to report'
+
+/**
+ * What a finding means when nothing was established.
+ *
+ * A check that did not pass, with nothing behind it to judge it by, is
+ * **inconclusive** — not a failure. The rule and the value explanations are
+ * both wrong here: neither says the target contradicts itself nor that it
+ * disagrees with the test, because neither is known.
+ */
+export const INCONCLUSIVE_EXPLANATION =
+  'This check did not pass, but there was nothing behind it to judge it by, so nothing has been established about the target: it is inconclusive, and no bug is reported.'
+
+/** What a confidence of zero means. */
+export const INCONCLUSIVE_CONFIDENCE_NOTE =
+  'The confidence is zero: there was nothing behind the check, so nobody could judge it and the report does not claim that the target is wrong.'
 
 /** The next step for a run, from its outcome. */
 export function nextStepFor(status: ReportStatus): string {
