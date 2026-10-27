@@ -41,6 +41,26 @@ export function isConfirmed(classification: ResultClassification): boolean {
 export const CONFIDENCE_THRESHOLD_FOR_CONFIRMED = 0.8
 
 /**
+ * The confidence a failed **rule** carries.
+ *
+ * A rule is a relation between the target's own facts, so a failure of one
+ * means the target contradicts itself: the evidence is the target's own, and
+ * nothing outside the target can make it false. The confidence is complete.
+ */
+export const RULE_CONFIDENCE = 1
+
+/**
+ * The confidence a failed **value** carries.
+ *
+ * A value compares what was read with something the plan wrote down, and the
+ * plan may be wrong. So the confidence sits deliberately **under** the bar for
+ * `confirmed_failure`: the finding needs a person, and the person is the
+ * reviewer (spec §5.F: never label an issue as confirmed when the evidence is
+ * insufficient).
+ */
+export const VALUE_CONFIDENCE = CONFIDENCE_THRESHOLD_FOR_CONFIRMED - 0.01
+
+/**
  * How a finding stands with the human reviewer.
  *
  * `blocked` is included because a blocked test is a distinct outcome from an

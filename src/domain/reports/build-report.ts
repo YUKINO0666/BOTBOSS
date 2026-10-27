@@ -1,0 +1,350 @@
+import { describeLoggedAction, type LoggedAction } from '@/domain/evidence/action-log'
+import type {
+  StoredCheck,
+  StoredEvidence,
+  StoredMission,
+  StoredRun,
+  StoredStep,
+  StoredBugReport,
+} from '@/domain/reports/records'
+import type {
+  ReportCheck,
+  ReportEvidence,
+  ReportFinding,
+  ReportStatus,
+  ReportStep,
+  RunReport,
+} from '@/domain/reports/report'
+import { severityFor } from '@/domain/reports/severity'
+import {
+  NO_OBJECTIVE,
+  nextStepFor,
+  REPORT_STATUS_PHRASES,
+  RULE_EXPLANATION,
+  VALUE_EXPLANATION,
+} from '@/domain/reports/vocabulary'
+import { describeCheckKind, PLAN_CHECK_KINDS, type PlanCheckKind } from '@/domain/verification/checks'
+import {
+  classifyOutcome,
+  RULE_CONFIDENCE,
+  VALUE_CONFIDENCE,
+  verificationStatusFor,
+  type ResultClassification,
+} from '@/domain/verification/result-classification'
+
+/**
+ * The report, built from the records.
+ *
+ * This is the stage spec §6 calls *reporting*, and the rule it obeys is the
+ * PM's (D-041, D-045, D-049): **a report is built from structured records
+ * only.** No free text is written here, and none is asked for anywhere: the
+ * title is the target's own words, the severity comes from a table in the
+ * code, the confidence is the number the run itself decided, and every other
+ * sentence is looked up by a word the records hold.
+ *
+ * Why it matters: a report is the thing a reader takes away. If a sentence in
+ * it could have been written by something that did not run the test, then the
+ * report is a piece of prose about a test, and the test is beside the point.
+ * A reader who can walk from the report back to the stored rows — the same
+ * reason, the same numbers, the same steps — can defend it. A reader who
+ * cannot is reading a story.
+ *
+ * **The classification is recomputed, not copied.** The stored check row holds
+ * the *strength* (`rule` or `value`), the *verdict* and the *evidence count*,
+ * and those three decide the classification through the same
+ * `classifyOutcome` the run used. So a report cannot disagree with the run
+ * that produced it, and the reason is the same number both times.
+ *
+ * Pure: it reads records and writes a report. It opens no file and holds no
+ * state.
+ */
+
+/** What the report is built from. */
+export type ReportInput = {
+  /** The run's own row. */
+  run: StoredRun
+  /** The mission the run was for, when it named one. */
+  mission?: StoredMission
+  /** The run's steps, in order. */
+  steps: readonly StoredStep[]
+  /** The checks the run made. */
+  checks: readonly StoredCheck[]
+  /** The run's evidence index. */
+  evidence: readonly StoredEvidence[]
+}
+
+/** Build the report for a run. */
+export function buildRunReport(input: ReportInput): RunReport {
+  const { run, mission, steps, checks, evidence } = input
+
+  const failed = checks.filter((check) => check.verdict === 'fail')
+  const strongest = strongestFailure(failed)
+  const finding = strongest === undefined ? undefined : buildFinding(strongest)
+
+  const status = reportStatusFor(run.status, finding)
+  const objective = mission?.objective ?? NO_OBJECTIVE
+
+  return {
+    runId: run.id,
+    ...(run.missionId === undefined ? {} : { missionId: run.missionId }),
+    objective,
+    status,
+    statusPhrase: REPORT_STATUS_PHRASES[status],
+    runStatus: run.status,
+    plannerMode: run.plannerMode,
+    resultSummary: run.resultSummary,
+    stopReason: run.stopReason,
+    stopDetail: run.stopDetail,
+    ...(finding === undefined ? {} : { finding }),
+    steps: steps.map(describeStoredStep),
+    checks: checks.map(describeStoredCheck),
+    evidence: evidence.map(describeStoredEvidence),
+    nextStep: nextStepFor(status),
+    startedAt: run.startedAt,
+    ...(run.completedAt === undefined ? {} : { completedAt: run.completedAt }),
+    elapsedMs: run.elapsedMs,
+    actionCount: run.actionCount,
+    maxActions: run.maxActions,
+    ...(run.confirmedBy === undefined ? {} : { confirmedBy: run.confirmedBy }),
+  }
+}
+
+/**
+ * The failure the report is about.
+ *
+ * The **strongest** failure wins, and the strongest is the one the run itself
+ * would have called the finding: a **rule** that failed beats a **value**
+ * that failed, because a rule means the target contradicts itself (D-041).
+ * Within one strength, the first check wins — the order the plan declared
+ * them in, which is the order a reader can follow.
+ */
+function strongestFailure(failed: readonly StoredCheck[]): StoredCheck | undefined {
+  const rule = failed.find((check) => check.strength === 'rule')
+  if (rule !== undefined) return rule
+  return failed[0]
+}
+
+/**
+ * The finding, from the check that failed.
+ *
+ * Every field comes from the row or from a table in the code. The **title** is
+ * the check's `reason` — the target's own words, which the run cut to a limit
+ * and kept — and the **description** is that reason plus the sentence that
+ * says what the strength means.
+ */
+function buildFinding(check: StoredCheck): ReportFinding {
+  const strength = check.strength === 'rule' ? 'rule' : 'value'
+  const confidence = strength === 'rule' ? RULE_CONFIDENCE : VALUE_CONFIDENCE
+  const classification = classifyCheck(check, strength, confidence)
+
+  const reason = check.reason.trim()
+
+  return {
+    title: capitalise(reason),
+    description: `${reason}. ${strength === 'rule' ? RULE_EXPLANATION : VALUE_EXPLANATION}`,
+    severity: severityFor({ classification, kind: check.kind }),
+    confidence,
+    verificationStatus: verificationStatusFor(classification),
+    classification,
+    strength,
+    checkId: check.id,
+    checkKind: check.kind,
+    expectedBehavior: expectedBehaviorFor(check.kind),
+    actualBehavior: reason,
+  }
+}
+
+/**
+ * The classification of a failed check, through the run's own rule.
+ *
+ * `classifyOutcome` is the one place that decides, and the report calls it
+ * with the same three numbers the verifier used — so the two cannot drift
+ * apart. A failure with no evidence behind it is `inconclusive`, never a
+ * confirmed failure (spec §9 rule 3).
+ */
+function classifyCheck(
+  check: StoredCheck,
+  strength: 'rule' | 'value',
+  confidence: number,
+): ResultClassification {
+  return classifyOutcome({
+    assertionsPassed: false,
+    evidenceCount: check.evidenceCount,
+    confidence,
+    crashed: false,
+    blocked: false,
+  })
+}
+
+/**
+ * What the target was supposed to do, in the check kind's own words.
+ *
+ * The **expectation itself is not quoted** — it is the plan's own text, and a
+ * plan may name a secret on purpose (D-036). What is quoted is what the
+ * *kind* expects, which is a property of the kind and not of the plan.
+ */
+function expectedBehaviorFor(kind: string): string {
+  if (isKnownCheckKind(kind)) return describeCheckKind(kind)
+  return 'what a check of a kind this build does not know expected'
+}
+
+/** Is this a kind of check the code knows? */
+function isKnownCheckKind(kind: string): kind is PlanCheckKind {
+  return (PLAN_CHECK_KINDS as readonly string[]).includes(kind)
+}
+
+/**
+ * The run's outcome.
+ *
+ * The run's own status answers "where did the run get to", and the finding
+ * answers "what did it find". The report's status is the second one, because
+ * that is what a reader of a report is asking.
+ *
+ * A run that never reached its checks — blocked, cancelled, or the machinery
+ * failing — has no finding, and its status says that. A run that reached them
+ * and found nothing has the word `passed`, which is deliberately **not** one
+ * of the five words spec §6 stage 5 uses: that vocabulary is a vocabulary of
+ * failures, and a clean run has none of them.
+ */
+function reportStatusFor(runStatus: string, finding: ReportFinding | undefined): ReportStatus {
+  switch (runStatus) {
+    case 'blocked':
+      return 'blocked'
+    case 'infra_failure':
+    case 'failed':
+      return 'infrastructure_failure'
+    case 'cancelled':
+      return 'cancelled'
+    case 'inconclusive':
+      return 'inconclusive'
+    default:
+      break
+  }
+
+  if (finding === undefined) return 'passed'
+  if (finding.classification === 'confirmed_failure') return 'confirmed_failure'
+  if (finding.classification === 'suspected_defect') return 'suspected_defect'
+  return 'inconclusive'
+}
+
+/** One step, in words. */
+function describeStoredStep(step: StoredStep): ReportStep {
+  return {
+    sequence: step.sequence,
+    action: describeAction(step),
+    ...(step.actualOutcome === undefined ? {} : { outcome: step.actualOutcome }),
+    status: step.status,
+    actionType: step.actionType,
+    ...(step.durationMs === undefined ? {} : { durationMs: step.durationMs }),
+  }
+}
+
+/**
+ * What the step did, in words.
+ *
+ * The step's input is stored **sanitised** — a `fill` keeps a length and a
+ * digest, never the text (D-036) — so the sentence a report shows is built
+ * from the sanitised shape. A row that does not parse is described by its
+ * action type alone: a report that said "step 4 did something unknown" is
+ * honest, and a report that threw would be a page that could not be read.
+ */
+function describeAction(step: StoredStep): string {
+  const parsed = parseLoggedAction(step.sanitizedActionInput)
+  if (parsed === undefined) return `do a "${step.actionType}"`
+  return describeLoggedAction(parsed)
+}
+
+/** The sanitised action a step ran, when the row holds one. */
+function parseLoggedAction(raw: string): LoggedAction | undefined {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return undefined
+  }
+
+  if (typeof parsed !== 'object' || parsed === null) return undefined
+  const type = (parsed as { type?: unknown }).type
+  if (typeof type !== 'string') return undefined
+
+  return parsed as LoggedAction
+}
+
+/** One check, in words. */
+function describeStoredCheck(check: StoredCheck): ReportCheck {
+  return {
+    index: check.index,
+    kind: check.kind,
+    strength: check.strength,
+    verdict: check.verdict,
+    reason: check.reason,
+    evidenceCount: check.evidenceCount,
+  }
+}
+
+/** One piece of evidence, by reference. */
+function describeStoredEvidence(evidence: StoredEvidence): ReportEvidence {
+  return {
+    id: evidence.id,
+    type: evidence.type,
+    relativePath: evidence.relativePath,
+    description: evidence.description,
+  }
+}
+
+/**
+ * A sentence's first letter, capitalised.
+ *
+ * The only change the report makes to the target's words. A title that starts
+ * in the middle of a sentence looks like a mistake, and the report should not
+ * look like a mistake.
+ */
+function capitalise(text: string): string {
+  if (text === '') return text
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/**
+ * The bug report row, when the run found something.
+ *
+ * **A run that found nothing gets no report row.** The vocabulary of spec §6
+ * stage 5 is a vocabulary of failures, and a clean run has none of them — so
+ * the report is written when there is a finding, and the run's own row says
+ * what happened when there is not. A `bug_reports` row for a clean run would
+ * be a report about nothing.
+ *
+ * The **reproduction steps** are the run's steps, in the order they happened,
+ * with what each one brought back. They are the steps a reader can follow to
+ * see the thing for themselves, which is the whole point of keeping them.
+ */
+export function buildBugReport(input: {
+  /** The report's own name. */
+  id: string
+  /** The report, already built. */
+  report: RunReport
+  /** When the report was written. */
+  createdAt: number
+}): StoredBugReport | undefined {
+  const finding = input.report.finding
+  if (finding === undefined) return undefined
+
+  return {
+    id: input.id,
+    runId: input.report.runId,
+    title: finding.title,
+    description: finding.description,
+    severity: finding.severity,
+    confidence: finding.confidence,
+    verificationStatus: finding.verificationStatus,
+    reproductionSteps: input.report.steps.map(reproductionStep),
+    expectedBehavior: finding.expectedBehavior,
+    actualBehavior: finding.actualBehavior,
+    evidenceIds: input.report.evidence.map((item) => item.id),
+    createdAt: input.createdAt,
+  }
+}
+
+/** One step, as a line of the reproduction steps. */
+function reproductionStep(step: ReportStep): string {
+  return `${step.sequence}. ${step.action}${step.outcome === undefined ? '' : ` — ${step.outcome}`}`
+}

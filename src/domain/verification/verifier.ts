@@ -5,7 +5,8 @@ import type { PlanCheck } from '@/domain/verification/checks'
 import { checkStrength, describeCheck } from '@/domain/verification/checks'
 import {
   classifyOutcome,
-  CONFIDENCE_THRESHOLD_FOR_CONFIRMED,
+  RULE_CONFIDENCE,
+  VALUE_CONFIDENCE,
   type ResultClassification,
 } from '@/domain/verification/result-classification'
 
@@ -97,19 +98,12 @@ export type VerificationReport = {
 /**
  * How confident the verifier is that a failed check is a defect of the target.
  *
- * A **rule** that failed is the target contradicting its own published rule,
- * and the evidence is the target's own numbers: nothing outside the target can
- * make that false, so the confidence is complete.
- *
- * A **value** that failed is the target differing from something the plan
- * wrote down — and the plan may be wrong. The verifier does not claim to know
- * that; it says the finding needs a person, and the person is the reviewer
- * (spec §5.F: never label an issue as confirmed when the evidence is
- * insufficient). So the confidence sits deliberately **under** the bar for
- * `confirmed_failure`.
+ * The two numbers live in `result-classification.ts` — with the threshold
+ * they answer — and they are exported because the report quotes them: a
+ * report that showed a different confidence from the one the run decided
+ * would be a second answer to the same question.
  */
-const RULE_CONFIDENCE = 1
-const VALUE_CONFIDENCE = CONFIDENCE_THRESHOLD_FOR_CONFIRMED - 0.01
+export { RULE_CONFIDENCE, VALUE_CONFIDENCE }
 
 /**
  * Judge every check of a plan against what the run observed.

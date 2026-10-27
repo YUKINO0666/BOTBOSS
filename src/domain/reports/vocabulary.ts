@@ -1,0 +1,74 @@
+import type { ReportStatus } from '@/domain/reports/report'
+
+/**
+ * The fixed sentences the report speaks in.
+ *
+ * Every sentence a report shows that is **not** the target's own words comes
+ * from here. The rule is the PM's (D-041, D-045, D-049) and the spec's: a
+ * report may not invent facts, and the way to guarantee that is to have no
+ * place to put an invented fact. A writer — a model, a person, a template
+ * that takes free text — would be a place an invented fact could go.
+ *
+ * So the sentences are looked up by a word, and the word is a word the
+ * records hold: a status, a strength. The sentences themselves are the
+ * project's own vocabulary, and they are the same ones the run's summary and
+ * the verifier already use.
+ */
+
+/** What a **rule** failure means, in words. */
+export const RULE_EXPLANATION =
+  'This is a rule: a relation between the target’s own facts, so a failure means the target contradicts itself, and the evidence is the target’s own.'
+
+/** What a **value** failure means, in words. */
+export const VALUE_EXPLANATION =
+  'This is a value: what was read against something the test wrote down, so the target may be wrong or the test may be, and a person has to say which.'
+
+/** The outcome of a run, in words. */
+export const REPORT_STATUS_PHRASES: Readonly<Record<ReportStatus, string>> = {
+  confirmed_failure: 'the run found a confirmed failure: the target contradicts itself',
+  suspected_defect:
+    'the run found a suspected defect: the target disagrees with something the test wrote down',
+  passed: 'every check the plan declared passed',
+  inconclusive: 'one of the checks could not be judged, so the mission was not checked',
+  blocked: 'the run was blocked before it touched the target',
+  infrastructure_failure: 'the run’s own machinery failed, so the target was never judged',
+  cancelled: 'the run was cancelled',
+}
+
+/** What the reader should do next. */
+export const NEXT_STEPS: Readonly<Record<ReportStatus, string>> = {
+  confirmed_failure:
+    'The target contradicts itself and the evidence is in this run’s evidence. The report is ready to file.',
+  suspected_defect:
+    'The target disagrees with something the test wrote down, and the test may be the thing that is wrong. A person has to look at it before it is filed.',
+  passed:
+    'Nothing was found: every check the plan declared passed. The report is on the record because the run happened, not because there is a bug.',
+  inconclusive:
+    'Nobody could judge one of the checks, so the mission was not checked. Read the steps to see where the run stopped, and run it again.',
+  blocked:
+    'The plan was refused before it touched the target, so nothing was tested. The reason is in the steps above.',
+  infrastructure_failure:
+    'The run’s own machinery failed, so the target was never judged. Nothing on this page says anything about the target.',
+  cancelled: 'The run was cancelled, so nothing was judged.',
+}
+
+/** What the severity number means, and what it does not. */
+export const SEVERITY_NOTE =
+  'Severity is an estimate of the finding’s standing, not of the damage: a run’s records do not know what a defect costs.'
+
+/** What the confidence number means, for a rule. */
+export const RULE_CONFIDENCE_NOTE =
+  'The confidence is complete: the evidence is the target’s own, and nothing outside the target can make it false.'
+
+/** What the confidence number means, for a value. */
+export const VALUE_CONFIDENCE_NOTE =
+  'The confidence sits under the bar for a confirmed bug: the target differs from what the test wrote down, and the test may be the thing that is wrong.'
+
+/** The objective of a run that never named a mission. */
+export const NO_OBJECTIVE =
+  'the plan was refused before it named a mission, so there is no objective to report'
+
+/** The next step for a run, from its outcome. */
+export function nextStepFor(status: ReportStatus): string {
+  return NEXT_STEPS[status]
+}

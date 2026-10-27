@@ -319,6 +319,12 @@ export class RunOrchestrator {
       now: this.#now,
       startedAt,
       fingerprint: this.#fingerprint,
+      // The run may change the target exactly when the confirmed plan says it
+      // may. The gate has already refused a plan whose state-changing step
+      // has no reason, and this is the other half of the read-only default:
+      // the runner refuses to perform a step that may change anything in a
+      // run that was not allowed to (spec §4).
+      authorisesStateChanges: !gate.readOnly,
       ...(this.#evidence === undefined ? {} : { evidence: this.#evidence }),
     })
 

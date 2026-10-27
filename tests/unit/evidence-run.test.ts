@@ -103,6 +103,10 @@ describe('a run that leaves evidence behind', () => {
           budget: { maxActions: 10, maxDurationMs: 30_000 },
           executor: { target: siteTarget() },
           evidence: store,
+          // The plan has a `click` in it, so the run is allowed to change the
+          // target's state. A run is read-only until somebody says otherwise
+          // (spec §4) — see `plan-runner.test.ts` for the refusal.
+          authorisesStateChanges: true,
         },
       )
 

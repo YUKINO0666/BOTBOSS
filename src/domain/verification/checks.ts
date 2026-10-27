@@ -473,8 +473,17 @@ export function checkStrength(check: PlanCheck): 'rule' | 'value' {
  * long, and the reason a check failed is what a reader needs, not the whole
  * expectation.
  */
-export function describeCheck(check: PlanCheck): string {
-  switch (check.kind) {
+/**
+ * What a kind of check expects, in words.
+ *
+ * The wording is a property of the **kind**, not of one check: "the total
+ * equals the sum of the lines above it" is true of every `amounts_match`
+ * whatever it is pointed at. So the words can be looked up from the kind
+ * alone — which is what the report needs, because the report is built from
+ * the stored rows, and a row holds the kind and not the check.
+ */
+export function describeCheckKind(kind: PlanCheckKind): string {
+  switch (kind) {
     case 'amounts_match':
       return 'the total equals the sum of the lines above it'
     case 'text_is':
@@ -506,4 +515,9 @@ export function describeCheck(check: PlanCheck): string {
     case 'source_lacks':
       return 'the document does not contain what must not be there'
   }
+}
+
+/** What a check expects, in words. The kind decides the wording. */
+export function describeCheck(check: PlanCheck): string {
+  return describeCheckKind(check.kind)
 }

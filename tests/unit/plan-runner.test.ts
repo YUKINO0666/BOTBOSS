@@ -308,4 +308,65 @@ describe('the plan runner and the action log', () => {  it('writes one line per 
     expect(lines[0]?.action.attemptedType).toBe('delete_everything')
     expect(lines[0]?.outcome.status).toBe('failed')
   })
+
+  it('refuses to change the target in a run that may not change anything', async () => {
+    // The read-only default (spec §4): a run changes nothing until somebody
+    // says it may. The plan here is confirmed and the click says why, so the
+    // gate lets it through — the runner is the second line, and it stops the
+    // step that would have changed the target.
+    const { runner, calls } = fakeRunner()
+    const plan = new PlanRunner(runner, { budget: { maxActions: 5, maxDurationMs: 10_000 } })
+
+    const result = await plan.run(
+      confirmedRequest([read, { type: 'click', selector: '#add' } as Action, read]),
+    )
+
+    expect(result.stop.reason).toBe('blocked')
+    expect(result.stop.detail).toContain("step 1 may change the target's state")
+    // The read step before it ran; the click did not, and nothing after it
+    // did either.
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.action.type).toBe('read_text')
+    expect(result.outcomes).toHaveLength(1)
+    expect(statusForStop(result.stop.reason)).toBe('blocked')
+  })
+
+  it('changes the target when the run is allowed to', async () => {
+    // The same plan, the same runner, and the run says it may change
+    // anything — so the click is performed.
+    const { runner, calls } = fakeRunner()
+    const plan = new PlanRunner(runner, {
+      budget: { maxActions: 5, maxDurationMs: 10_000 },
+      authorisesStateChanges: true,
+    })
+
+    const result = await plan.run(
+      confirmedRequest([read, { type: 'click', selector: '#add' } as Action]),
+    )
+
+    expect(result.stop.reason).toBe('plan_complete')
+    expect(calls).toHaveLength(2)
+    expect(calls[1]?.action.type).toBe('click')
+  })
+
+  it('refuses a destructive step the plan did not authorise', async () => {
+    // The gate refuses this plan before the runner's own step judgement is
+    // ever asked, so the run is blocked with the gate's reason — the two
+    // lines say the same thing. The step judgement itself is proved in
+    // `step-authorisation.test.ts`.
+    const { runner, calls } = fakeRunner()
+    const plan = new PlanRunner(runner, {
+      budget: { maxActions: 5, maxDurationMs: 10_000 },
+      authorisesStateChanges: true,
+    })
+
+    const request = confirmedRequest([{ type: 'click', selector: '#delete' } as Action], {
+      risk: 'destructive',
+    })
+    const result = await plan.run(request)
+
+    expect(result.stop.reason).toBe('blocked')
+    expect(result.stop.detail).toContain('the plan does not allow destructive steps')
+    expect(calls).toHaveLength(0)
+  })
 })

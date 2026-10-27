@@ -1,5 +1,5 @@
 import type { Action } from '@/domain/actions/action-schema'
-import { confirmPlan, riskFloor, type PlanRequest, type TestPlan } from '@/domain/plans/plan'
+import { confirmPlan, riskFloor, type PlanRequest, type RiskClass, type TestPlan } from '@/domain/plans/plan'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import type { PlanCheck } from '@/domain/verification/checks'
 import { fingerprint } from '@/runner/evidence/digest'
@@ -23,6 +23,14 @@ export function confirmedRequest(
     missionId?: string
     target?: TargetDeclaration
     authorisesDestructive?: boolean
+    /**
+     * The risk the steps **declare**, whatever their action can carry.
+     *
+     * The floor is what a step may not go below; this is the other way round
+     * — a step may declare more than its action can carry, and a test that
+     * wants a destructive step says so here.
+     */
+    risk?: RiskClass
     /** What the plan expects to find. Empty by default. */
     checks?: readonly PlanCheck[]
   } = {},
@@ -32,8 +40,8 @@ export function confirmedRequest(
     target: options.target ?? DEMO_TARGET,
     steps: steps.map((action) => ({
       action,
-      risk: riskFloor(action),
-      why: riskFloor(action) === 'read' ? undefined : 'the test needs the page to change',
+      risk: options.risk ?? riskFloor(action),
+      why: (options.risk ?? riskFloor(action)) === 'read' ? undefined : 'the test needs the page to change',
     })),
     checks: options.checks ?? [],
     ...(options.authorisesDestructive === undefined

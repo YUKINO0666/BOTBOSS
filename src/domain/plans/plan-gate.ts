@@ -1,5 +1,4 @@
 import {
-  effectiveRisk,
   planDigest,
   riskFloor,
   stateChangingSteps,
@@ -10,6 +9,7 @@ import {
   type RiskSummary,
   type TestPlan,
 } from '@/domain/plans/plan'
+import { judgePlanStep } from '@/domain/plans/step-authorisation'
 
 /**
  * The gate a plan has to pass before it runs.
@@ -114,25 +114,13 @@ export function judgePlan(request: PlanRequest, fingerprint: Fingerprint): PlanG
     }
   }
 
-  const unjustified = findUnjustified(plan)
-  if (unjustified !== undefined) {
-    return {
-      ok: false,
-      code: 'MISSING_REASON',
-      reason: `step ${unjustified.index} may change the target's state, but the plan does not say why`,
-    }
-  }
-
-  if (plan.authorisesDestructive !== true) {
-    const destructive = plan.steps.findIndex(
-      (step) => effectiveRisk(step) === 'destructive',
-    )
-    if (destructive !== -1) {
-      return {
-        ok: false,
-        code: 'DESTRUCTIVE_NOT_AUTHORISED',
-        reason: `step ${destructive} may destroy something, and the plan does not allow destructive steps`,
-      }
+  // Every step is judged on its own, with the same rule the runner uses
+  // (`judgePlanStep`) — so the gate and the runner cannot disagree about what
+  // a step needs.
+  for (const [index] of plan.steps.entries()) {
+    const authorisation = judgePlanStep(plan, index)
+    if (!authorisation.ok) {
+      return { ok: false, code: authorisation.code, reason: authorisation.reason }
     }
   }
 
@@ -159,17 +147,6 @@ function findUnderstatedRisk(
     const floor = riskFloor(step.action)
     if (floor !== 'read' && step.risk === 'read') {
       return { index, action: step.action, declared: step.risk }
-    }
-  }
-  return undefined
-}
-
-/** The first step that may change the target and has no reason. */
-function findUnjustified(plan: TestPlan): { index: number } | undefined {
-  for (const [index, step] of plan.steps.entries()) {
-    if (effectiveRisk(step) === 'read') continue
-    if (step.why === undefined || step.why.trim() === '') {
-      return { index }
     }
   }
   return undefined

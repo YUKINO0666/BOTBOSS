@@ -18,6 +18,7 @@ import {
 } from '@/domain/runs/budget'
 import { judgeFailure } from '@/domain/runs/failure'
 import { judgePlan } from '@/domain/plans/plan-gate'
+import { judgeStepAuthorisation } from '@/domain/plans/step-authorisation'
 import type { PlanRequest } from '@/domain/plans/plan'
 import { ActionExecutor, type ExecutorOptions } from '@/runner/executor/executor'
 import type { RunContext } from '@/runner/browser/run-context'
@@ -92,6 +93,19 @@ export type PlanRunOptions = {
   /** Where the action log goes. Without one, the run keeps no action log. */
   actionLog?: ActionLogWriter
   /**
+   * Whether this run may change the target's state at all.
+   *
+   * **The default is no.** Spec §4: *"The default plan is read-only."* So a
+   * run that has not been given this permission refuses every step that may
+   * change the target, and says why — the read-only default is enforced by
+   * the runner, not only announced by it.
+   *
+   * The orchestrator sets it when the gate said the confirmed plan may change
+   * the target, so a person who approved the plan is what lets the plan
+   * change anything.
+   */
+  authorisesStateChanges?: boolean
+  /**
    * Where the evidence goes.
    *
    * With a store, the run writes its screenshots, its console messages and
@@ -149,6 +163,7 @@ export class PlanRunner {
   readonly #startedAt: number
   readonly #actionLog: ActionLogWriter | undefined
   readonly #fingerprint: Fingerprint
+  readonly #authorisesStateChanges: boolean
   #logged = 0
   #refused = 0
 
@@ -159,6 +174,9 @@ export class PlanRunner {
     this.#startedAt = options.startedAt ?? this.#now()
     this.#actionLog = options.actionLog
     this.#fingerprint = options.fingerprint ?? fingerprint
+    // The default is read-only: a run changes nothing until somebody says it
+    // may (spec §4).
+    this.#authorisesStateChanges = options.authorisesStateChanges ?? false
   }
 
   /** The limits this run works inside. */
@@ -195,8 +213,30 @@ export class PlanRunner {
     const outcomes: ActionOutcome[] = []
     let spend: BudgetSpend = { actionsUsed: 0, elapsedMs: this.#now() - this.#startedAt }
 
-    for (const step of request.plan.steps) {
+    for (const [index, step] of request.plan.steps.entries()) {
       const action = step.action
+
+      // The read-only default, enforced here as well as at the gate.
+      //
+      // The gate asks "may this plan run?" and answers before the browser is
+      // opened. This asks "may *this step* change the target?" and answers
+      // before the action is performed — so a plan whose permission and whose
+      // run's permission disagree is stopped at the step that would have
+      // changed something (D-035, spec §4).
+      const authorisation = judgeStepAuthorisation(request.plan, index, {
+        stateChangesAllowed: this.#authorisesStateChanges,
+      })
+      if (!authorisation.ok) {
+        return {
+          outcomes,
+          stop: { reason: 'blocked', detail: authorisation.reason },
+          actionsUsed: spend.actionsUsed,
+          elapsedMs: this.#now() - this.#startedAt,
+          evidence: { logged: this.#logged, refused: this.#refused },
+          cleanup: { failures: [] },
+        }
+      }
+
       const decision = decideNextAction(spend, this.#budget)
 
       if (!decision.allowed) {
@@ -366,6 +406,7 @@ export async function runPlan(
         executor: executorOptions,
         actionLog,
         fingerprint: fingerprintFn,
+        authorisesStateChanges: options.authorisesStateChanges,
       })
       result = await runner.run(request)
     } finally {
