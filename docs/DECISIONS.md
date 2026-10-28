@@ -3082,3 +3082,107 @@ the honest ending.
 and D-036 (the gate and what a run writes down), D-038 (the demo's basket), D-041 and D-045 (rule
 vs. value), D-048 (the explorer's suggestions), D-051 (the report is a function of the rows), §1,
 §3, §4, §5, §6, §7, §9 rules 3 and 7.
+
+---
+
+## D-053 — The hunt's read routes: a picture, a run in flight, and the guard in front of them
+
+**Status:** **APPROVED** — built under the PM's standing instruction *"ทำตามแผนต่อไป"* on 2026-10-28
+· **Date:** 2026-10-28
+
+**Context.** M4-T3 (the evidence panel follows the run while it happens) needs two things the arena
+did not have: a way to ask **what the run is doing right now**, and a way to show **a picture of the
+page the run is looking at**. Both are **read routes**, and both read something that lives on the
+server's disk — the run's publication and the evidence store. D-036 says what the runner typed is
+never written down; a route that serves what *was* written down has to keep that promise from the
+other side.
+
+**A read is a different question from a write.** The guard in front of the write routes
+(`checkLocalRequest`) refuses a request with no `Origin` header — and a same-origin `GET` **does
+not send one**. So the read guard (`checkLocalRead`, `src/runner/http/same-origin.ts`) is a
+different question with a different answer, and it has four parts:
+
+1. **Host** — the arena must be addressed as a loopback name (the same check the write routes use,
+   so a read is no more reachable than a write).
+2. **`Sec-Fetch-Site`** — the browser's own word about where the request came from. `cross-site` is
+   refused outright.
+3. **`Origin`, when there is one** — a `GET` may carry it; when it does it must name the same host
+   as the `Host` header.
+4. **`Referer`, when there is one** — a browser that sends no `Sec-Fetch-Site` still sends a
+   referer for a same-origin request, and it is checked the same way.
+
+**A request that carries none of the three is not a browser request, and it is refused.** A program
+that can already reach the port is not the same as a page of the arena, and these routes read the
+run's evidence. The comparison is against the **`Host` header**, never against `request.url` — D-024
+recorded the day the reset route compared the two and refused every real request while its unit
+test stayed green, because Next.js builds `request.url` from the path alone.
+
+**The picture route has two locks, and the reader names nothing.** `GET /api/evidence/screenshot`
+takes the path the run's **own action log** recorded — the reader cannot name a file of its own.
+The first lock is the store's: it resolves every path inside its own root and refuses one that would
+leave it. The second is the route's: the path must be under `runs/<run>/screenshots/`, so a path
+that is inside the store but belongs to **another run** is refused here. **A run's evidence is its
+own.** Only that directory is served, and it is served as `image/png` with
+`x-content-type-options: nosniff` — a picture of a page the arena drove is not something a browser
+may run. A picture that is not in the store is a **404 that says so**, never an empty image: evidence
+that does not exist is not evidence (rule 7).
+
+**The panel never shows what a plan typed.** The evidence panel reads the action log and shows what
+each action acted on: the URL, the selector, the label. **Never a value** — a value may be the text
+a plan typed into a login form, and the panel is a page. A line whose action carries a value is
+shown *without* a target rather than with the secret in it, and every action that carries a value
+also carries a selector, so the panel still says what was acted on. A `read_source` names its
+needle by its **length** (D-036): the shape, not the secret.
+
+**What this decision does not do.** It does not add a permitted action, a dependency, or a service.
+It does not let a reader name a file, list the store, or read a run that is not the one it named.
+It does not serve a picture of a run that is over: the picture is served by path, and the paths the
+panel asks for are the ones the log recorded.
+
+**Related:** D-024 (the origin check that compares against the Host header), D-035 (the gate), D-036
+(what is never written down), D-051 (the report is a function of the rows), §9 rules 3 and 7.
+
+---
+
+## D-054 — The command area: six commands, and each one says why it is dark
+
+**Status:** **APPROVED** — built under the PM's standing instruction *"ทำตามแผนต่อไป"* on 2026-10-28
+· **Date:** 2026-10-28
+
+**Context.** Spec §5 E says it in one line: *"every option must trigger a real supported workflow or
+clearly explain why it is unavailable."* M4-T2 turns that line into the arena's command area, and
+the two halves of the sentence are two guarantees, both proved for every command in every state
+(`tests/unit/commands.test.ts`):
+
+1. **No dead button.** An available command names the workflow it triggers, and the workflow is one
+   the arena really has. There is **no default and no fallback**: the workflow is a TypeScript union
+   of the seven the arena implements, so a command that names a workflow nobody implements cannot
+   be written into the code at all.
+2. **No mute button.** An unavailable command says why — in **English and in Thai** — and never the
+   word "unavailable" on its own. A player who is told why a command is dark learns something about
+   the state of the hunt; a player who is told "unavailable" learns nothing.
+
+**The six commands** are the ones the plan names: `investigate`, `edge-case`, `inspect-previous`,
+`verify-suspected`, `skip-lead`, `end-raid` — and they are **two doors, one area**. On the mission
+door the squad asks the planner for a plan; on the hunt the player buys a probe from the market. So
+the *same* command has different wording and a different workflow on each screen, rather than one
+button that means two things.
+
+**The hunt does not have the Explorer, ever.** The Explorer and the Chaos Tester speak on the
+**mission door** (D-048). On the hunt, the bounded edge cases are the **probes the market sells**,
+each with its own price, its own risk and its own reason. So the hunt's `edge-case` command says
+where the workflow lives instead of pretending it is here — and the reason is decided **in the
+command area**, not left to a fact the caller could set wrongly. A command that is available has to
+trigger a workflow that exists.
+
+**A command that touches the target is dark while a run is happening.** Two runs at once would fight
+over the same shop, and the pool would be charged twice for one wave. The gate is in the command
+area, so it is the same on both doors.
+
+**What this decision does not do.** It does not add a command, a workflow, or a page. It does not
+make a command available in a state where the arena cannot carry it out, and it does not leave a
+dark command mute. The **hunt's restart** — "start a new hunt (this one ends)" — is an affordance
+and not a command: it ends the hunt and opens a fresh pool, and it says so **before** it is pressed.
+
+**Related:** D-048 (the Explorer's suggestions), D-052 (the hunt's rules), D-051 (the report is a
+function of the rows), §5 E, §10.A.

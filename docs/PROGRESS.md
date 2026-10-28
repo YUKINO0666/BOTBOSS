@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
-**Last updated:** 2026-10-27
-**Current milestone:** M2 — 🟡 in progress (M2-T1 action schema, M2-T2 navigation guard, M2-T3 isolated browser context, M2-T4 executor, M2-T5 action budget, M2-T6 evidence capture and M2-T7 failure handling done; **the M2 gate itself — the run orchestrator with the plan-confirm gate in front of it — is built and its own test passes; the verification stage that judges what the run gathered is built too, and the PM approved its classification table on 2026-10-26**). **M3 has started — all seven tasks are built: M3-T1 (the model planner), M3-T2 (the no-key planner seam), M3-T3 (the validated plan), the M3 gate itself (the route that lets the arena start a run), the other four missions' plans, M3-T4 (the explorer and the chaos tester), M3-T5 (the security check catalogue) and M3-T7 (the secret-leak scan)** — the field-rejection check (D-042) is built too, so **every task of M3 is built**. **M5 has started — all six tasks are built**: the schema and its versioned, never-destructive migrations, the repositories, the report built from the structured records, the report's fields on a page, the rerun that makes a new run and leaves the old one intact, and the proof that an interrupted run leaves the records alone. **The PM answered the four M5 questions on 2026-10-27** (D-051) — the wording comes mechanically from the stored records, the read-only default is enforced at both the gate and the runner, the report lives at `/runs/[runId]`, and the database uses a versioned `schema_migrations` table. What is left is the PM's sign-off
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **852 unit + 48 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven, the gate itself, and now the verification stage**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested; the **run orchestrator** puts the plan-confirm gate in front of the run, writes the plan down as `plan.json` before the run starts, and walks the predefined `m1-price-check` mission against the real shop with a real browser; and the **verification stage** turns what the run gathered into a verdict — seven kinds of check, the **rule/value** distinction that decides whether a failure is confirmed or suspected, and a run that found nothing carrying **no classification at all** (258 + 30 = 288 new tests, **460 unit** total at that point; **+40 more for the validated plan, 500 unit**; **+36 more for the arena's route and the run panel, 536 unit** total now). Every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested — **D-036 (the evidence store) is APPROVED**, **D-037 (whose failure it is) is APPROVED**, **D-038 (the demo's basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. 🟠 **M3 has started — the planner seam, the validated plan, the arena's run route and the other four missions' plans are built**: every one of the five missions can now be run from the arena through the player's own button — `m1-guard-the-gate`, `m1-double-charge`, `m1-invisible-inventory` and `m1-indistinguishable-buttons` each got a plan that walks the route their own objective describes, and each is proved to **find its defect when the shop is broken and nothing at all when it is not** (**D-045 is APPROVED** — the PM took option **A** on 2026-10-26: the four findings stay `suspected_defect`, the table keeps the spec's own rule): the scripted planner produces a full mission plan with **no API key** and says `scripted` (M3-T2), and a whole plan is now **validated** before it is shown and again before it runs (M3-T3) — an action nobody wrote, an assertion of a kind nobody wrote, an assertion about a step that does not exist, and an assertion about a step that could never answer it are all **refused before a browser is opened**; only omissions are repaired, and only upwards. 🟠 **And the M3 gate itself is built — the arena can start a run**: `POST /api/runs` prepares a plan, shows it, and runs it only once a person confirms it; the **server keeps the plan** and the browser names it by id, so an approval can never be spent on a plan of the browser's own making (D-044, **APPROVED** — the PM took option **A** on 2026-10-26); the route asks who is calling with the **same guard** the reset route uses, and the text a plan types never reaches the browser. 🟠 **And the model planner is built (M3-T1)**: the arena can now ask a model for a plan — the **official Anthropic SDK**, server-only, the provider from the environment, the answer parsed against a Zod schema, and **no fallback**: a model path that cannot produce a plan **refuses** rather than quietly producing the scripted one and calling itself `llm` (D-046, **APPROVED** — the PM took option **A**, the official SDK, and option **B**, the brief *and* the real pages read through the guard). The model sees the mission's objective and the target's markup but **neither the defect ids nor the Thai hint**; a step it writes with a field its action does not have is **refused**, a step that calls a click `read` is refused, and a **credential never travels back out** of the adapter. 🟠 **And the explorer is built (M3-T4)**: once a run has finished, the arena offers the **Explorer** and the **Chaos Tester** — *"what could be tried next?"* — and every suggestion is judged by the project's own rules before it is shown: it must stay inside the authorized scope, it must fit in **the actions the run it follows had left**, it may not be destructive, and it must be validated like any plan. **Every suggestion needs a person**, and one that is ambiguous or that may change the target's state needs an **explicit** one — a name *and* a reason. The **server keeps the suggestion** and the browser names it by id, exactly as it does for a plan (D-044), and the **text a suggestion types never reaches the browser or the evidence** (D-036). The suggestions come from the **scripted** source with no key and from the **model** source with one, and **there is no fallback** between them (rule 8) — **D-048 is APPROVED** (the PM's three answers: the scripted/model split, the run's remaining budget, and the person's approval). The ten shipped suggestions are each proved against a **broken shop**, so every one of them can fail. ✅ **D-043 is APPROVED** (PM, 2026-10-26) — the PM took option **A** on both questions: the planner repairs and the runner refuses a plan that is not whole, and an assertion that could never be judged is refused while the plan can still be fixed. 🟠 **D-041 (the verification stage) is APPROVED** — the PM took option **A** on 2026-10-26: a failed **rule** (the target contradicting its own published rule) is a `confirmed_failure`, a failed **value** is a `suspected_defect`, and a check that could not be judged is `inconclusive`. **D-042 (a field's value cannot be read) is APPROVED** — the PM took option **A**: *"a required field rejects invalid input"* is checked on the rejection message the page shows, and the permitted action set does not change. ✅ **The PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 **And the reporting stage is built (M5)**: the run's records are written down in a **local SQLite database** (`node:sqlite`, so **no new dependency**), whose schema is **versioned** and whose migrations are **refused before they run** if they would destroy data. The report is **a function of the stored rows** — the writer and the page call the same builder, so a reader with the database open finds the same thing the reader on the page found. The report lives at **`/runs/[runId]`**, and it shows every field the plan names: the objective, the steps, the status, the title, the severity, the confidence, the verification status, the reproduction steps, the expected against the actual, the evidence references and the next step — with the **rule/value difference carried in words** (D-041, D-045, D-051). The **read-only default is now enforced at both the gate and the runner** (D-035): the gate asks *"may this plan run?"* before a browser is opened, and the runner asks *"may this step change the target?"* before each action is performed. **A finding that was never established is not a bug report** — only a `confirmed_failure` and a `suspected_defect` are things a `bug_reports` row can be about, so a check that failed with nothing behind it is shown to the reader and **not filed**, and it carries a confidence of **zero** and the sentence *"nothing has been established about the target"* instead of *"the target contradicts itself"*. **An interrupted run leaves the records alone** (M5-T6), proved by killing a **child process** with `SIGKILL` mid-transaction and reopening the database. **D-051 is APPROVED** — the PM answered the four M5 questions on 2026-10-27. **Thirty-six mutations, thirty-six red**, in a throwaway worktree; the audit found a wrong anchor, a wrong lever, and a missing test (a write that failed was reported as one that had worked), and each was fixed and re-proved. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port **3066** has to be started again — a process started from a tool call does not outlive the session.
+**Last updated:** 2026-10-28
+**Current milestone:** M4 — 🟡 in progress (all eleven tasks are built: the campaign and its **150-action pool**, the **lead market** (30 leads and 5 quick looks, each proved against a broken shop), the **re-verify** (a failed check becomes a card, and proving it resets the shop and runs the plan's prefix again), the **detective's board** (the player's own notes, in the browser and never in the database), the **command area** (six commands, each with a reason when it is dark), the **squad and the evidence panel**, the **hunt's screens** and the **hunt's report** — and **the PM's sign-off is not recorded**). **M5 is built** (six tasks): the schema and its versioned, never-destructive migrations, the repositories, the report built from the structured records, the report's fields on a page, the rerun that makes a new run and leaves the old one intact, and the proof that an interrupted run leaves the records alone. **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool).
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **852 unit + 48 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven, the gate itself, and now the verification stage**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested; the **run orchestrator** puts the plan-confirm gate in front of the run, writes the plan down as `plan.json` before the run starts, and walks the predefined `m1-price-check` mission against the real shop with a real browser; and the **verification stage** turns what the run gathered into a verdict — seven kinds of check, the **rule/value** distinction that decides whether a failure is confirmed or suspected, and a run that found nothing carrying **no classification at all** (258 + 30 = 288 new tests, **460 unit** total at that point; **+40 more for the validated plan, 500 unit**; **+36 more for the arena's route and the run panel, 536 unit** total now). Every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested — **D-036 (the evidence store) is APPROVED**, **D-037 (whose failure it is) is APPROVED**, **D-038 (the demo's basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. 🟠 **M3 has started — the planner seam, the validated plan, the arena's run route and the other four missions' plans are built**: every one of the five missions can now be run from the arena through the player's own button — `m1-guard-the-gate`, `m1-double-charge`, `m1-invisible-inventory` and `m1-indistinguishable-buttons` each got a plan that walks the route their own objective describes, and each is proved to **find its defect when the shop is broken and nothing at all when it is not** (**D-045 is APPROVED** — the PM took option **A** on 2026-10-26: the four findings stay `suspected_defect`, the table keeps the spec's own rule): the scripted planner produces a full mission plan with **no API key** and says `scripted` (M3-T2), and a whole plan is now **validated** before it is shown and again before it runs (M3-T3) — an action nobody wrote, an assertion of a kind nobody wrote, an assertion about a step that does not exist, and an assertion about a step that could never answer it are all **refused before a browser is opened**; only omissions are repaired, and only upwards. 🟠 **And the M3 gate itself is built — the arena can start a run**: `POST /api/runs` prepares a plan, shows it, and runs it only once a person confirms it; the **server keeps the plan** and the browser names it by id, so an approval can never be spent on a plan of the browser's own making (D-044, **APPROVED** — the PM took option **A** on 2026-10-26); the route asks who is calling with the **same guard** the reset route uses, and the text a plan types never reaches the browser. 🟠 **And the model planner is built (M3-T1)**: the arena can now ask a model for a plan — the **official Anthropic SDK**, server-only, the provider from the environment, the answer parsed against a Zod schema, and **no fallback**: a model path that cannot produce a plan **refuses** rather than quietly producing the scripted one and calling itself `llm` (D-046, **APPROVED** — the PM took option **A**, the official SDK, and option **B**, the brief *and* the real pages read through the guard). The model sees the mission's objective and the target's markup but **neither the defect ids nor the Thai hint**; a step it writes with a field its action does not have is **refused**, a step that calls a click `read` is refused, and a **credential never travels back out** of the adapter. 🟠 **And the explorer is built (M3-T4)**: once a run has finished, the arena offers the **Explorer** and the **Chaos Tester** — *"what could be tried next?"* — and every suggestion is judged by the project's own rules before it is shown: it must stay inside the authorized scope, it must fit in **the actions the run it follows had left**, it may not be destructive, and it must be validated like any plan. **Every suggestion needs a person**, and one that is ambiguous or that may change the target's state needs an **explicit** one — a name *and* a reason. The **server keeps the suggestion** and the browser names it by id, exactly as it does for a plan (D-044), and the **text a suggestion types never reaches the browser or the evidence** (D-036). The suggestions come from the **scripted** source with no key and from the **model** source with one, and **there is no fallback** between them (rule 8) — **D-048 is APPROVED** (the PM's three answers: the scripted/model split, the run's remaining budget, and the person's approval). The ten shipped suggestions are each proved against a **broken shop**, so every one of them can fail. ✅ **D-043 is APPROVED** (PM, 2026-10-26) — the PM took option **A** on both questions: the planner repairs and the runner refuses a plan that is not whole, and an assertion that could never be judged is refused while the plan can still be fixed. 🟠 **D-041 (the verification stage) is APPROVED** — the PM took option **A** on 2026-10-26: a failed **rule** (the target contradicting its own published rule) is a `confirmed_failure`, a failed **value** is a `suspected_defect`, and a check that could not be judged is `inconclusive`. **D-042 (a field's value cannot be read) is APPROVED** — the PM took option **A**: *"a required field rejects invalid input"* is checked on the rejection message the page shows, and the permitted action set does not change. ✅ **The PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 **And the reporting stage is built (M5)**: the run's records are written down in a **local SQLite database** (`node:sqlite`, so **no new dependency**), whose schema is **versioned** and whose migrations are **refused before they run** if they would destroy data. The report is **a function of the stored rows** — the writer and the page call the same builder, so a reader with the database open finds the same thing the reader on the page found. The report lives at **`/runs/[runId]`**, and it shows every field the plan names: the objective, the steps, the status, the title, the severity, the confidence, the verification status, the reproduction steps, the expected against the actual, the evidence references and the next step — with the **rule/value difference carried in words** (D-041, D-045, D-051). The **read-only default is now enforced at both the gate and the runner** (D-035): the gate asks *"may this plan run?"* before a browser is opened, and the runner asks *"may this step change the target?"* before each action is performed. **A finding that was never established is not a bug report** — only a `confirmed_failure` and a `suspected_defect` are things a `bug_reports` row can be about, so a check that failed with nothing behind it is shown to the reader and **not filed**, and it carries a confidence of **zero** and the sentence *"nothing has been established about the target"* instead of *"the target contradicts itself"*. **An interrupted run leaves the records alone** (M5-T6), proved by killing a **child process** with `SIGKILL` mid-transaction and reopening the database. **D-051 is APPROVED** — the PM answered the four M5 questions on 2026-10-27. **Thirty-six mutations, thirty-six red**, in a throwaway worktree; the audit found a wrong anchor, a wrong lever, and a missing test (a write that failed was reported as one that had worked), and each was fixed and re-proved. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port **3066** has to be started again — a process started from a tool call does not outlive the session. 🟠 **And M4 is built — the hunt**: a **campaign** of runs over the five raids, a **pool of 150 actions** for the whole hunt that is handed to each run as its own budget, **five shields** (one per raid, broken by a finding that could be filed), a **lead market** of thirty probes and five quick looks — each proved against a broken shop — the **re-verify** (a failed check becomes a card; proving it **resets the shop**, re-runs the plan's prefix and **compares the two verdicts**), the **detective's board** (the player's own notes, in the browser, never in the database), the **command area** (six commands, each with a reason in two languages when it is dark), the **squad and the evidence panel** (the run's current action, its picture, its console, its history), and the **hunt's report** — a page that is a function of the stored rows, like the run's report before it. **D-052 is APPROVED** (PM, 2026-10-27: the full campaign, migration v3, and the 150-action pool). The **rule-9 audit of M4** is in `tools/proofs/m4-mutation-proof.py`: **163 mutations across 25 files, every one red** — and it found **three** things, each fixed rather than left alone: a mutation that changed nothing, **two layers that could not be told apart** (the report builder's guard and the reading layer's guard said the same thing, so no test could tell which one was holding), and a classifier that mistook a proof for a syntax error. **No test was weakened; one was added.**
 
 ---
 
@@ -14,7 +14,7 @@
 | M1 — Demo world & missions | 4–7 | ✅ **Complete — signed off by the PM, 2026-10-24** | A user can open `m1-price-check` and reproduce `cart-total-omits-shipping` by hand — verified over real HTTP and in a screenshot. `m1-guard-the-gate`, `m1-double-charge`, `m1-indistinguishable-buttons` and `m1-invisible-inventory` are deployed too, each with its shipped defects verified over real HTTP and, for all but `m1-guard-the-gate`, in a real browser. **Every mission in the catalogue now has a deployed environment.** `npm run verify` is green: 182 unit + 37 e2e. |
 | M2 — Browser runner | 8–12 | 🟡 **In progress — M2-T1 … M2-T7 done, the gate built, and the verification stage built** | Runner completes a predefined mission and records evidence — **met**: the orchestrator runs the predefined `m1-price-check` plan against the real shop with a real Chromium, and the evidence (`plan.json`, `actions.jsonl`, a screenshot) is on a real disk. The runner now also **judges** that evidence — the seeded defect is called a `confirmed_failure` because the shop contradicts its own published rule (฿823.90 shown against ฿873.90 summed), and the same plan against the same shop with the defect switched off finds nothing. **D-041 is approved** (PM, 2026-10-26, option A). The reporting stage (M5) is now built too — the run's records are written down and the report is read back from them |
 | M3 — AI testing workflow | 13–17 | 🟡 **In progress — all seven tasks are built; the PM's sign-off is not recorded** | AI-assisted runs never bypass the action policy — **met**: the **model planner** (M3-T1 — the official Anthropic SDK, server-only, the provider from the environment, the answer parsed against a Zod schema, and **no fallback** to the scripted plan), the validation every plan has to pass (M3-T3), **the route that lets the arena start a run** (a plan is prepared, shown, confirmed by a person, and only then does a real Chromium walk the real shop — and the policy is not bypassed on the way, because the runner executes only validated actions from the fixed set), **the security check catalogue** (M3-T5 — seven kinds of check a scan runs, **one rule** and the rest values, with the cases that could never be judged kept `inconclusive`), the **secret-leak scan** (M3-T7 — the run's evidence is read back and looked for the arena's own credentials) and the **explorer and the chaos tester** (M3-T4 — every suggestion is judged for scope, budget, destructiveness and validity, every one needs a **person's approval**, and the **server keeps the suggestion** so an approval can never be spent on a suggestion of the browser's own making). **D-043, D-044, D-045, D-046, D-048 and D-049 are APPROVED**; **D-050** is the spec's own rule 6, built under the PM's standing instruction. **What is still not built:** nothing in M3 — the **reporting stage (M5)** and the **read-only default as something the runner enforces** were the last two items, and both are now built (D-051) |
-| M4 — Interactive gameplay | 18–22 | ⬜ Not started | The player demonstrably influences testing |
+| M4 — Interactive gameplay | 18–22 | 🟡 **In progress — all eleven tasks are built; the PM's sign-off is not recorded** | The player demonstrably influences testing — **met**: the player's choice of **which probe to buy** changes what the browser does and what the report says (e2e: *"buying a probe shows its plan, and runs nothing"*, *"an approved probe runs, the pool is charged, and the shield breaks"*), and the player's **suspicion** is proved again before a person may confirm it (e2e: *"a suspicion is proved again, and only then may a person confirm it"*). **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool). The **pool is hard** (150 actions for the whole hunt, claimed and settled in one statement each), the **board is the player's own** and lives in the browser, and the hunt's report is **a function of the stored rows**. **163 mutations, 163 red.** What is still not built: nothing in M4 — the **PM's sign-off** is what is left |
 | M5 — Persistence & reports | 23–26 | 🟡 **In progress — all six tasks are built; the PM's sign-off is not recorded** | A report another developer can follow from scratch — **met**: the report lives at **`/runs/[runId]`** and every field the plan names is on the page (objective, steps, status, title, severity, confidence, verification status, reproduction steps, expected against actual, evidence references, next step). It is **a function of the stored rows** — the writer and the page call the same builder — so a reader with the database open finds the same thing. **D-051 is APPROVED** (PM, 2026-10-27 — four answers: the wording comes mechanically from the stored records, the read-only default is enforced at both the gate and the runner, the report lives at a page, and the database uses a versioned `schema_migrations` table). A rerun makes a **new** run and leaves the old one intact (M5-T5), and an interrupted run leaves the records alone (M5-T6, proved by `SIGKILL`ing a child process mid-transaction). **Thirty-six mutations, thirty-six red.** What is still not built: nothing in M5 — the PM's sign-off is what is left |
 | M6 — Stabilization | 27–30 | ⬜ Not started | Full suite green, clean-env setup verified |
 
@@ -90,6 +90,11 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-27 | **A real defect in the report builder — a finding that was never established was filed as a bug report** | 🔴→✅ The builder gave an `inconclusive` finding the severity `low`, the verification status `unverified`, the sentence *"the target contradicts itself"*, the **strength's** confidence, and a **row in `bug_reports`** — a report about a bug that was never established. Fixed in source with `isReportableFailure` (only `confirmed_failure` and `suspected_defect` are things a bug report can be about): the confidence of an unestablished finding is **zero**, the description says *"nothing has been established about the target: it is inconclusive, and no bug is reported"*, and the page's confidence note follows the **classification** rather than the strength. The finding is still **shown** to the reader — the check is there and the verdict is there — but it is **not filed**, because a row in that table is a claim. **No test was weakened**; a test was added. |
 | 2026-10-27 | **M5-T5 and M5-T6 — the rerun leaves the old run intact, and an interrupted run leaves the records alone** (D-051) | ✅ **M5-T5:** a rerun makes a **new** `TestRun` with its own id and leaves the old one's rows exactly as they were — proved in the unit suite and in the e2e. The run's name is a digest **and** the time, so two runs in the same millisecond still get two names (the clock is frozen in the test, to make that the case rather than the exception). **M5-T6:** an interrupted run must not corrupt what was already saved, and three things make that true — **one transaction** around the whole write, **WAL** so a reader is never stopped dead by a writer, and a proof that kills a **child node process** with `SIGKILL` mid-transaction (the child opens the database with raw `node:sqlite` and imports none of the project, so the test is about the file and not about the application) and then reopens the database: the earlier run's row is intact, the killed transaction's row is **absent**, and the database still accepts writes. |
 | 2026-10-27 | **The rule-9 audit of M5 — thirty-six mutations, thirty-six red** (D-051) | ✅ `tools/proofs/m5-mutation-proof.py` (new) — the same method as D-047 and D-048: a **throwaway git worktree** built from `HEAD`, one guard broken at a time, the file restored from its pristine bytes after each mutation, and the checkout never touched. **36 mutations, 36 red** across the migrations, the repositories, the report builder, the severity table, the writer and the arena's persistence. The audit found **three** things, and each is a finding rather than a pass: a **wrong anchor** (the severity mutation was filed against `build-report.ts`, but the code lives in `src/domain/reports/severity.ts`); a **wrong lever** (removing `PRAGMA foreign_keys = ON` did **not** disable foreign keys, because `node:sqlite` enables them by default — the constraint is the `REFERENCES` clause in the schema, so the mutation was moved there and the comment in `src/db/database.ts` was corrected to say what is true); and a **missing test** (a run whose records could not be written was reported as one that **had** been written — a write that fails must not look like a write that worked, spec §9 rule 7). Each was fixed and re-proved **3/3 red**. **No test was weakened.** |
+| 2026-10-28 | **M4-T1 … M4-T11 — the hunt: a campaign, a market of probes, and a review** (D-052, **APPROVED** by the PM on 2026-10-27) | ✅ Eleven tasks, all built: the **campaign** and its 150-action pool (`src/domain/campaign/campaign.ts`, `src/db/repositories/campaigns.ts`, migration **v3** — one table, two columns, additive only), the **lead market** (30 leads + 5 quick looks, `src/domain/campaign/leads.ts`), the **re-verify** (`src/domain/campaign/{reverify,proof}.ts`, `src/domain/plans/check-replans.ts`), the **detective's board** (in the browser, never in the database), the **command area** (`src/domain/arena/commands.ts` — six commands, each with a reason in two languages when it is dark), the **squad and the evidence panel** (`src/domain/arena/{squad-state,evidence-view}.ts`, `src/runner/orchestrator/run-progress.ts`), the **hunt's screens** (`src/app/campaign/*`, `src/app/api/campaigns/route.ts`) and the **hunt's report** (`src/domain/campaign/campaign-report.ts`, `src/app/campaigns/[campaignId]/page.tsx`). The gate — *"the player demonstrably influences testing"* — is met in the e2e: the player's choice of probe changes what the browser does and what the report says, and a suspicion is **proved again** before a person may confirm it. **1163 unit + 58 e2e**; `npm run verify` green. |
+| 2026-10-28 | **The lead market — every probe carries its real price, its real risk and its real reason** (M4-T6) | ✅ `src/domain/campaign/leads.ts` — **30 leads** (six per raid) and **5 quick looks** (one per raid). A lead's **price is its own step count**, its **risk** is the risk its actions carry, and its **reason** is why it is worth running; a probe that does not fit in the actions left is **refused with the number left** (*"this needs 7 actions and the campaign has 5 left"*). A **look** makes no claim at all: it opens a page and reads one thing, because a two-action probe that *asserted* something would fail on a basket that simply had nothing in it (a check that reads an element which is not there is **inconclusive**). **Every shipped lead is proved against a broken shop** (rule 9): the same lead, the same browser and the same shop find the defect when it is switched on and **nothing at all** when it is switched off (`tests/unit/lead-market-runs.test.ts`, sixty runs). Two of the shop's defects get **no lead at all** — `quantity-zero-keeps-line` cannot be reached through the browser, and `double-submit-creates-two-orders` cannot be told apart from `checkout-leaves-cart-intact` (D-022's third masking pair) — because a lead for either would be a check that could not fail. |
+| 2026-10-28 | **The re-verify — a suspicion is proved again, or it is not a finding** (M4-T7) | ✅ A failed check becomes a **card** with its evidence. Verifying a card **resets the shop**, rebuilds a plan that runs **only the steps up to that check**, runs it and **compares the two verdicts** — the same check, the same shop, from a clean state. It reproduces ⇒ the card may be confirmed; it does not ⇒ the card says **"not reproduced"** and the report says so. The comparison is between two verdicts the verifier produced: nothing about it is simulated. A **proof** is found by its **shape** (`src/domain/campaign/proof.ts`): the child run whose budget is the prefix and whose *single* check is the one in question, and the **latest** such proof counts — a finding that stopped reproducing is not a finding. |
+| 2026-10-28 | **The campaign's pool is hard, and the hunt's report is a function of the rows** (M4-T8, M4-T9, M4-T11) | ✅ The **pool** is 150 actions for the whole hunt (five raids of thirty), handed to each run as that run's own `maxActions` — the bound is the runner's and not a promise on a panel. A claim is granted or refused **in one statement**, so two approvals that arrive at the same moment cannot both be granted, and what the run actually spent is what the pool is charged. The **board** (the player's notes and pins) lives **in the browser**: the report is built from the database, so the board cannot reach it *architecturally* rather than by promise. The **shields** are five, one per raid, and a shield breaks on a **reportable failure** and on nothing else — a check that established nothing breaks nothing. The hunt's report is **a function of the stored rows**, like the run's report before it, and it says **what the hunt did not reach**. |
+| 2026-10-28 | **The rule-9 audit of M4 — 163 mutations, 163 red** (D-052) | ✅ `tools/proofs/m4-mutation-proof.py` (new) — the same method as D-047, D-048 and the M5 audit: a **throwaway git worktree** built from `HEAD`, one guard broken at a time, the file restored from its pristine bytes after each mutation, and the checkout never touched. **163 mutations across 25 files, every one red** — the campaign's state, the command area, the squad's words, the review's judgement, the proof's shape, the market's prices, the repositories, the hunt's report, the read routes and the panel. The audit found **three** things, and each is a finding rather than a pass: a **mutation that changed nothing** (the "pool is not claimed" case was written as the same condition twice, so the guard could not fail because it was never broken); **two layers that could not be told apart** (the report builder refuses to call a rule's own verdict a person's decision, and the reading layer refuses to hand it a decision at all — so a test through the database could not tell which guard was holding; the builder's guard is now proved **on its own**, by handing the decision to `buildRunReport` directly); and a **classifier that mistook a proof for a syntax error** (the script called any `SyntaxError` in the output a broken mutation, but a test that throws one of its own — a JSON parse of a body the guard let through — is a proof). Each was fixed and re-proved. **No test was weakened; one was added.** |
 
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
@@ -3741,6 +3746,380 @@ runner does not yet enforce, and that belongs with the reporting stage, where th
 approved is shown next to what it found. *(Both of these were done the same day — see the M5
 entry below.)*
 
+### M4 — the hunt: a campaign, a market of probes, and a review — 2026-10-28
+
+**Implemented**
+
+M4 is *"interactive gameplay"*, and its gate is one line: **the player demonstrably influences
+testing**. The player now chooses **which probe to buy**, **which suspicion to prove**, and **when to
+stop** — and what the machine found is reported without the player being able to touch it (D-052's
+third rule). All eleven tasks are built.
+
+- **M4-T1 — the squad panel.** `src/domain/arena/squad-state.ts` — the planner, the Explorer, the
+  chaos tester and the verifier, each saying in words what it is doing right now, in English and in
+  Thai. The words come from the rows the run produced; nothing on the card is a sentence the code
+  wrote about a run it did not see.
+- **M4-T2 — the player's commands.** `src/domain/arena/commands.ts` — six commands
+  (`investigate`, `edge-case`, `inspect-previous`, `verify-suspected`, `skip-lead`, `end-raid`),
+  each wired to a workflow the arena really has, and each **saying why it is dark** when it cannot
+  be used, in two languages. There is no default and no fallback, so a dead button cannot be typed
+  into the code (D-054).
+- **M4-T3 — the live evidence panel.** `src/domain/arena/evidence-view.ts`,
+  `src/runner/orchestrator/run-progress.ts` — the run's current action, its picture, its console,
+  its history and what the plan expected against what came of it. The run **publishes** what it
+  does as it does it, and the panel reads that publication; nothing polls the target.
+- **M4-T4 — the review.** `src/domain/campaign/accept-finding.ts` — a failed check becomes a **card**
+  with its evidence, and only a person may decide it: a **confirmation** needs the person who
+  approved the proof that reproduced it, and a **rejection** needs the person who approved the run
+  that raised the finding. Nine refusal codes, each with its reason, and a refused decision is
+  **shown with its reason** rather than quietly not appearing.
+- **M4-T5 — the raid's progress.** The pool, the shields and the wave chain, computed from the rows
+  (`src/domain/campaign/campaign.ts`).
+- **M4-T6 — the lead market.** `src/domain/campaign/leads.ts` — **30 leads** (six per raid) and
+  **5 quick looks**, each carrying its real price (its own step count), its real risk and its real
+  reason. A probe the pool cannot pay for is refused **with the number left**.
+- **M4-T7 — the re-verify.** `src/domain/campaign/{reverify,proof}.ts`,
+  `src/domain/plans/check-replans.ts` — verifying a card **resets the shop**, rebuilds a plan that
+  runs only the steps up to that check, runs it, and **compares the two verdicts**.
+- **M4-T8 — the detective's board.** `src/app/campaign/board.tsx` — the player's own notes and pins,
+  **in the browser and never in the database**: the report is built from the database, so the board
+  cannot reach it *architecturally* rather than by promise.
+- **M4-T9 — the campaign.** Migration **v3** (one table `campaigns`, two columns on `test_runs` —
+  additive only), the **150-action pool** handed to each run as its own budget, the **five shields**
+  (one per raid), the wave chain and the reset policy (clean shop at a raid's start, clean shop on a
+  re-verify, continuity inside a raid).
+- **M4-T10 — the hunt's screens.** `src/app/campaign/*`, `src/app/api/campaigns/route.ts`,
+  `src/app/api/runs/progress/route.ts`, `src/app/api/evidence/screenshot/route.ts` — the market, the
+  cards, the board, the squad and the evidence, and the **read routes** with their own guard
+  (D-053).
+- **M4-T11 — the hunt's report.** `src/domain/campaign/campaign-report.ts`,
+  `src/app/campaigns/[campaignId]/page.tsx` — the shields, the waves, the findings, the actions left
+  and **what the hunt did not reach**, as a function of the stored rows.
+- **The clue.** `hintTh` — *"shown after a failed attempt, never before"* — unlocked when a raid
+  finishes without a finding. The PM's own text; never the defect ids, never to the model.
+
+**Files changed**
+
+`src/domain/campaign/{campaign,leads,campaign-view,campaign-report,accept-finding,proof,reverify,shop-state}.ts` ·
+`src/domain/arena/{commands,squad-state,evidence-view}.ts` · `src/domain/plans/check-replans.ts` ·
+`src/domain/reports/{build-report,records,report,vocabulary}.ts` ·
+`src/domain/verification/result-classification.ts` · `src/db/{database,migrations,read-campaign,read-report}.ts` ·
+`src/db/repositories/{campaigns,checks,reports,runs}.ts` ·
+`src/runner/orchestrator/{campaign-service,lead-market,pending-plans,run-progress,arena-runs,persist-run,run-orchestrator}.ts` ·
+`src/runner/{http/same-origin,shop/reset-shop,evidence/evidence-store}.ts` · `src/runner/plan/plan-runner.ts` ·
+`src/app/api/{campaigns/route,evidence/screenshot/route,runs/progress/route,demo/reset/route}.ts` ·
+`src/app/campaign/{page,campaign-client,board,campaign-regions}.tsx` · `src/app/campaigns/[campaignId]/page.tsx` ·
+`src/app/arena/[missionId]/{page,run-panel,run-context,arena-regions}.tsx` ·
+`src/app/_components/{command-area,evidence-panel,live-progress,squad-panel}.tsx` ·
+`src/app/runs/[runId]/page.tsx` · `tests/unit/{arena-panel-state,arena-read-routes,campaign-review,campaign-route,campaign-state,campaign-view,check-replans,commands,db-migrations,evidence-store,lead-catalogue,lead-market-runs,lead-market-server,persist-run,report-builder}.test.ts` ·
+`e2e/{arena-live,campaign,arena,states}.spec.ts` · `tools/proofs/m4-mutation-proof.py` ·
+`docs/{DECISIONS,PROGRESS,IMPLEMENTATION_PLAN}.md`
+
+**Commands run**
+
+```
+npm run check
+npm run verify
+PROOF_OUT=/tmp/m4-proof-2.json python3 tools/proofs/m4-mutation-proof.py \
+  src/app/api/campaigns/route.ts src/app/api/evidence/screenshot/route.ts \
+  src/app/api/runs/progress/route.ts src/db/read-campaign.ts src/db/read-report.ts \
+  src/db/repositories/campaigns.ts src/db/repositories/reports.ts src/db/repositories/runs.ts \
+  src/domain/arena/commands.ts src/domain/arena/evidence-view.ts src/domain/arena/squad-state.ts \
+  src/domain/campaign/accept-finding.ts src/domain/campaign/campaign-report.ts \
+  src/domain/campaign/campaign-view.ts src/domain/campaign/campaign.ts \
+  src/domain/campaign/proof.ts src/domain/campaign/reverify.ts src/domain/campaign/shop-state.ts \
+  src/domain/plans/check-replans.ts src/domain/reports/build-report.ts \
+  src/runner/http/same-origin.ts src/runner/orchestrator/campaign-service.ts \
+  src/runner/orchestrator/lead-market.ts src/runner/orchestrator/pending-plans.ts \
+  src/runner/orchestrator/run-progress.ts
+```
+
+**Actual results**
+
+`npm run verify` — the check, the build, and the e2e against the production server. Exit code **0**:
+
+```
+> bot-boss-arena@0.1.0 verify
+> npm run check && npm run test:e2e
+
+> bot-boss-arena@0.1.0 lint
+> eslint .
+
+> bot-boss-arena@0.1.0 typecheck
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+
+> bot-boss-arena@0.1.0 test:unit
+> vitest run
+
+ Test Files  76 passed (76)
+      Tests  1163 passed (1163)
+   Start at  03:27:23
+   Duration  20.86s (tests 82%, import 15%, transform 3%)
+
+✓ Compiled successfully in 486ms
+✓ Generating static pages using 15 workers (5/5) in 427ms
+
+Running 58 tests using 1 worker
+  ✓   3 [chromium] › e2e/arena-live.spec.ts:66:7 › the squad, the commands and the evidence › the squad says what it is doing, and it changes (M4-T1) (2.2s)
+  ✓   4 [chromium] › e2e/arena-live.spec.ts:107:7 › the squad, the commands and the evidence › the evidence panel follows the run while it happens (M4-T3) (1.2s)
+  ✓   5 [chromium] › e2e/arena-live.spec.ts:148:7 › the squad, the commands and the evidence › every command on the mission door does something (M4-T2) (1.8s)
+  ✓   6 [chromium] › e2e/arena-live.spec.ts:203:7 › the squad, the commands and the evidence › a command that cannot be used says why, in both languages (M4-T2) (245ms)
+  ✓  17 [chromium] › e2e/build-freshness.spec.ts:78:5 › the build under test is not older than the source it was built from (3ms)
+  ✓  18 [chromium] › e2e/campaign.spec.ts:111:7 › the hunt › opens with a pool of 150 actions and five shields (M4-T5) (350ms)
+  ✓  19 [chromium] › e2e/campaign.spec.ts:142:7 › the hunt › buying a probe shows its plan, and runs nothing (D-035) (380ms)
+  ✓  20 [chromium] › e2e/campaign.spec.ts:170:7 › the hunt › an approved probe runs, the pool is charged, and the shield breaks (M4-T5) (732ms)
+  ✓  21 [chromium] › e2e/campaign.spec.ts:200:7 › the hunt › a suspicion is proved again, and only then may a person confirm it (M4-T4) (1.6s)
+  ✓  22 [chromium] › e2e/campaign.spec.ts:254:7 › the hunt › every command on the hunt does something (M4-T2) (963ms)
+  ✓  23 [chromium] › e2e/campaign.spec.ts:306:7 › the hunt › the squad and the evidence panel follow the wave (M4-T1, M4-T3) (810ms)
+  ...
+  58 passed (49.0s)
+```
+
+**The rule-9 audit of M4 — 163 mutations, 163 red.** The whole table, in a throwaway git worktree
+built from `HEAD`; the checkout was never touched:
+
+```
+M01 RED a run of another campaign is counted as one of this hunt's waves
+M02 RED the checks of a run that is not in the campaign are counted
+M03 RED the reports of a run that is not in the campaign are counted
+M04 RED a check that passed breaks a shield
+M05 RED a check that established nothing breaks a shield
+M06 RED the waves are read newest first, and the chain is upside down
+M07 RED every wave is the first of its chain
+M08 RED the hunt's own pool shows a negative number of actions left
+M09 RED the hunt is won when a single shield falls
+M10 RED every shield is broken from the start
+M11 RED every shield says it has been entered
+M12 RED the hunt gives up a clue for a raid it never entered
+M13 RED the hunt gives up a clue for a raid that found something
+M14 RED the pool's own number goes below zero
+M15 RED a probe that costs one action more than the pool has is bought anyway
+M16 RED the hunt moves to the raid it has already broken
+M17 RED the hunt asks the planner for a plan it does not have
+M18 RED the hunt offers the Explorer, which lives on the mission door
+M19 RED the Explorer is offered before a run has finished
+M20 RED the mission door says "no check has failed" about a card it cannot prove
+M21 RED a plan may be skipped when there is no plan on the table
+M22 RED the raid may end before anything has run
+M23 RED the hunt offers a probe when the market has nothing on sale
+M24 RED the hunt offers a probe when every shield is broken
+M25 RED the hunt offers a probe when the pool is empty
+M26 RED a second probe may be bought while a run is happening
+M27 RED the Explorer is offered while a run is happening on the mission door
+M28 RED a suspicion may be proved while a run is happening
+M29 RED the raid may end while a run is happening
+M30 RED the previous action is offered before any run has finished
+M31 RED a suspicion may be proved when no check has failed
+M32 RED the Chaos Tester claims it offered something when it did not
+M33 RED the Explorer does not say it is working while the run is going
+M34 RED the verifier does not say it is working while the run is going
+M35 RED the planner does not say a plan was refused
+M36 RED the planner's card says nothing while a plan waits for the player
+M37 RED the planner says "1 steps"
+M38 RED the Explorer says "1 actions"
+M39 RED the verifier says "1 checks" when none of them failed
+M40 RED the sentence that names a failure says "1 checks"
+M41 RED a plan with no checks is judged anyway
+M42 RED the Chaos Tester says "1 explorations"
+M43 RED the Chaos Tester talks when nothing was offered
+M44 RED the idle planner card claims a plan is on the table
+M45 RED the actions are numbered from zero
+M46 RED the panel lists the actions that worked
+M47 RED what the plan expected is numbered from zero
+M48 RED what came of it is numbered from zero
+M49 RED the panel does not show the browser's next step while the run is going
+M50 RED the panel shows the step that has already happened as the next one
+M51 RED the panel shows the needle it was told to look for
+M52 RED the panel shows a value the plan typed
+M53 RED the run in flight is numbered from zero
+M54 RED the panel keeps answering after the run is over
+M55 RED the actions the browser took are not shown while it takes them
+M56 RED a finding with nothing filed about it can be confirmed
+M57 RED a finding a person already confirmed can be confirmed again
+M58 RED a finding a person already rejected can be confirmed
+M59 RED a finding that is not waiting for a person can be confirmed
+M60 RED a suspicion that was never proved again can be confirmed
+M61 RED a second run that did not reproduce the finding is still a proof
+M62 RED a finding with nothing filed about it can be rejected
+M63 RED a finding a person already confirmed can be rejected
+M64 RED a finding a person already rejected can be rejected again
+M65 RED a finding that is not waiting for a person can be rejected
+M66 RED a finding nobody approved may be rejected by anybody
+M67 RED a decision may name nobody
+M68 RED anybody may reject a finding somebody else approved
+M69 RED a finding nobody approved the proof of may be confirmed
+M70 RED anybody may confirm a finding somebody else approved the proof of
+M71 RED a run that follows nothing is a proof
+M72 RED a wave is a proof
+M73 RED the oldest proof counts, not the latest
+M74 RED a run that made more than one check is a proof
+M75 RED a run that proved something else is a proof
+M76 RED a re-plan is built for a check the plan does not have
+M77 RED a check that names no step at all is re-planned anyway
+M78 RED a check that names a step the plan does not have is re-planned anyway
+M79 RED the re-plan stops one step short of what the check needs
+M80 RED the re-plan carries every check of the original plan
+M81 RED a rule whose total is not a step names a step anyway
+M82 RED a rule whose line is not a whole number names a step anyway
+M83 RED a negative number is a step index
+M84 RED the shop is not wiped before a re-verification
+M85 RED the shop is not wiped before the first wave of a raid
+M86 RED the shop is wiped between the waves of one raid
+M87 RED a first run that did not fail is compared all the same
+M88 RED a second run that failed again is not a reproduction
+M89 RED a second run that passed is not a failure to reproduce
+M90 RED a check that could not be judged says it was not reproduced
+M91 RED a plan never expires
+M92 RED a plan may be approved twice
+M93 RED an approval may name nobody
+M94 RED the market approves a plan it never sold
+M95 RED the claim is made for nothing, so the pool is not bound at the confirmation
+M96 RED the claimed actions are not given back when the shop could not be prepared
+M97 RED a plan may be approved twice
+M98 RED the run may spend more than the probe costs
+M99 RED the pool is charged the whole claim, whatever the run spent
+M100 RED a decision may be made about a check the run does not have
+M101 RED a decision may be made about a check that did not fail
+M102 RED a decision may be made about a run that is not part of a hunt
+M103 RED a decision may be made about a check the report is not about
+M104 RED a claim of a negative number of actions is granted
+M105 RED the hunt that was going is never finished
+M106 RED a claimed amount is still in the pool
+M107 RED a claim that would take the pool past its budget is granted
+M108 RED settling a claim leaves it reserved
+M109 RED a released claim is not given back
+M110 RED a finished hunt is not finished
+M111 RED the market sells probes from every raid
+M112 RED the quick looks are of every raid
+M113 RED a probe's price is not its own step count
+M114 RED every probe on sale is read-only
+M115 RED the market does not say why a probe costs what it costs
+M116 RED a quick look's price is not its own step count
+M117 RED every quick look is said to change the shop
+M118 RED the report counts the runs of another hunt
+M119 RED the report counts the checks of a run that is not in the hunt
+M120 RED the report counts a check that passed as a finding
+M121 RED the report counts a finding that established nothing
+M122 RED the report counts the reports of another hunt
+M123 RED the report says the hunt never reached a raid whose shield fell
+M124 RED the report lists a wave that found something as one that found nothing
+M125 RED the report does not say that the pool was spent
+M126 RED the report says a raid was never entered when it was
+M127 RED a card whose probe is not sold any more may be proved again
+M128 RED a card about another check says the report is about another check
+M129 RED a card offers a confirmation the accept action would refuse
+M130 RED a card offers a rejection the accept action would refuse
+M131 RED any failed check is the one the report is about
+M132 RED a card is numbered from one
+M133 RED a rule's own verdict is called a person's decision
+M134 RED the report does not say a person decided the finding
+M135 RED the report does not say what the person's decision was
+M136 RED the report does not name the person who decided
+M137 RED a rejected finding is read as a confirmed one
+M138 RED the report does not name the person who confirmed the finding
+M139 RED the report does not name the person who rejected the finding
+M140 RED the decision is never written into the report
+M141 RED a run does not remember the wave it follows
+M142 RED a run does not remember the hunt it belongs to
+M143 RED a run does not remember the probe it bought
+M144 RED the market answers a request from another site
+M145 RED a start request may carry a field nobody asked for
+M146 RED a hunt may be started without a name
+M147 RED a probe may be bought without naming it
+M148 RED a probe may be approved without an approver
+M149 RED a check number that is not one may be proved
+M150 RED a decision may be made without naming who is deciding
+M151 RED a cross-site request is accepted when its Origin looks right
+M152 RED a request from another site is accepted
+M153 RED a request addressed to another machine is accepted
+M154 RED the run in flight answers a request from another site
+M155 RED a request that does not say which run to look at is answered
+M156 RED a request that names both a mission and a campaign is answered
+M157 RED the route answers about a run that is not in flight
+M158 RED a picture is served to a request from another site
+M159 RED a picture is served without being asked which run and which picture
+M160 RED a picture of another run is served
+M161 RED a file of the run that is not a picture is served
+M162 RED the picture is served as something the browser may run
+M163 RED the picture is served without the nosniff header
+
+=== SUMMARY ===
+mutations run:   163
+proved (red):    163
+NOT proved:      0
+broken anchors:  0
+```
+
+**Three findings came out of that audit, and each is a finding rather than a pass.**
+
+1. **A mutation that changed nothing.** M95 was written as `if (!claim.ok && !claim.ok)` — the same
+   condition twice, so the guard it meant to break was never broken, and the test stayed **green**.
+   The house style of `COND && !COND` is right when the point is to keep a block alive; it is wrong
+   when the point is to break a guard. M95 now claims **nothing** (`claim(0, campaign)`), and the
+   test that says *"refuses a confirmation when the pool has moved since the probe was shown"* goes
+   red.
+2. **Two layers that could not be told apart.** M133 broke the report builder's guard — *a rule's own
+   `verified` is not a person's decision* — and the test stayed **green**, because the reading layer
+   (`readReview`) refuses to hand the builder a decision at all. The same shape of hole D-047 found
+   in the planner's mapping, where the project schema refused what the mapping also refused. The
+   guard that decides **what a report says** is now proved **on its own**: the decision is handed to
+   `buildRunReport` directly, in `tests/unit/report-builder.test.ts`, and M133 is red. The reading
+   layer's guard stands behind it and cannot be told apart from it — the proof says so rather than
+   pretending otherwise.
+3. **A classifier that mistook a proof for a syntax error.** M161 came out **SYNTAX**, and it was
+   not: the mutation let a file that is not a picture through the guard, the route served it as an
+   image, and the **test's own** `response.json()` threw a `SyntaxError` on the bytes it got back.
+   The script called any `SyntaxError` in the output a broken mutation. The marker is now the
+   **transformer's** message (`Transform failed`), and a test that throws one of its own is RED —
+   which is what it was all along.
+
+**No test was weakened; one was added** (`tests/unit/report-builder.test.ts`, *"does not call a
+rule's own verdict a person's decision"*).
+
+**Known limitations**
+
+- **A campaign that runs out of actions is not a failure.** The hunt's report says
+  **inconclusive**, and that is the honest ending: the pool is 150 actions for five raids, and the
+  shipped probes cost 3–17 each.
+- **The market is fixed.** Thirty leads and five looks, hand-written. Nothing generates a probe, and
+  a probe that does not exist cannot be bought — the hunt is a designed thing, not a sandbox.
+- **The board is per-browser.** The player's notes live in the browser's own storage under the
+  hunt's id: they do not follow the player to another machine, and they are lost when the browser
+  clears them. That is the price of keeping them out of the database.
+- **A card can be proved only while its probe is on sale.** When the market stops selling a probe,
+  the cards it produced say so and cannot be proved again — the reason is shown on the card.
+- **The evidence panel polls.** It asks the progress route while a run is happening; a run that
+  ends between two polls leaves the panel on its last answer until the next one.
+- **The hunt's report is per-hunt.** There is no page that lists every hunt, and no search over
+  them; the arena shows the hunt it is in.
+- **Two of the shop's defects have no probe at all** — `quantity-zero-keeps-line` (unreachable
+  through the browser) and `double-submit-creates-two-orders` (cannot be told apart from
+  `checkout-leaves-cart-intact`). A probe for either would be a check that could not fail, and rule
+  9 does not care how interesting it sounds.
+
+**Risks**
+
+- **The pool is the game's difficulty, and it is enforced in one statement.** A bug in the claim or
+  the settle would let a player buy more than 150 actions, or charge the pool twice — M95, M99,
+  M104, M106, M107, M108 and M109 are the mutations that would catch it, and all seven are red.
+- **A card is a claim about a finding.** It may only be confirmed by the person who approved the
+  proof that reproduced it, and only rejected by the person who approved the run — M56 through M70
+  break each of those refusals, and every one is red.
+- **The read routes serve the evidence store.** A picture is the only thing they serve, the path
+  must be under the run's own `screenshots/` directory, and the request must come from the arena's
+  own page — M151 through M163 are the mutations, and all thirteen are red.
+- **The board could have become a back door into the report.** It is in the browser and the report
+  is built from the database, so the board cannot reach it — but that is an architectural fact
+  about two stores, not a promise, and the promise would be worth nothing if a future migration
+  moved a note into a row.
+- **The player's agency is over the investigation, never over the truth.** A player can choose what
+  is tested and can stop, and the report then says what the machine found. Nothing in M4 lets a
+  player write a finding, and the only free text the arena holds anywhere is the board's.
+
+**Next:** the PM's sign-off on **M4**, and then **M6 — stabilisation**: the full suite on a clean
+environment, the setup from the documentation, and the honest end of the milestone plan. M5's
+sign-off is still open too.
+
 ### M5 — the reporting stage: the records, the report, and the page — 2026-10-27
 
 **Implemented**
@@ -5274,23 +5653,27 @@ running as unverified.
 
 ## Next step
 
-**M5 is built, and the reporting stage is no longer the next task.** The arena can start a run, the
-run's records are written down in a local database, and the report is read back from those records
+**M4 is built, and the hunt is no longer the next task.** The arena can start a run, the run's
+records are written down in a local database, and the report is read back from those records
 at `/runs/[runId]`. The PM answered the four M5 questions on 2026-10-27 (D-051): the wording comes
 mechanically from the stored records, the read-only default is enforced at both the gate and the
 runner, the report lives at a page, and the database uses a versioned `schema_migrations` table.
 **Thirty-six mutations, thirty-six red.**
 
+**M4 is built too.** The arena now *plays*: the player buys a probe from a market, proves a
+suspicion again from a clean shop, decides a card, and ends the hunt with a report of what it did
+and did not reach. **All eleven tasks are built**, the milestone's own gate — *"the player
+demonstrably influences testing"* — is proved by the e2e, and **163 mutations, 163 red**.
+
 **What is left, in order:**
 
-1. **The PM's sign-off on M5** — the milestone's own gate is *"a report another developer can follow
+1. **The PM's sign-off on M4** — the milestone's own gate is *"the player demonstrably influences
+   testing"*, and the e2e proves it: the player chooses the probe, the proof is run again from a
+   clean shop, the two verdicts are compared, and only a person may decide the card. **163
+   mutations, 163 red.** Nothing is waiting on the PM's answer; this is a note, not a question.
+2. **The PM's sign-off on M5** — the milestone's own gate is *"a report another developer can follow
    from scratch"*, and the e2e proves every field renders and that a rerun leaves the old run
-   intact. Nothing is waiting on the PM's answer; this is a note, not a question.
-2. **M4 — the interactive gameplay**, the only milestone left before M6. It is the one the player
-   feels: the arena currently starts a run and shows a report, but it does not yet *play* — there
-   is no "completed" state, no score, and no sense of a run as a thing the player did. M5 changed
-   the shape of what the arena produces (a run now leaves records and a page), so M4 builds on top
-   of it rather than around it.
+   intact. **Thirty-six mutations, thirty-six red.** Also a note, not a question.
 3. **M6 — stabilization**: the full suite green, and the clean-environment setup verified.
 
 **M1's gate is met for the whole catalogue.** A user can open `m1-price-check`, add one ฿420
