@@ -45,6 +45,13 @@ export default async function MissionsPage({
         <p className="max-w-2xl text-sm text-slate-500" lang="th">
           เลือกภารกิจที่ต้องการสืบสวน แต่ละภารกิจจะทำงานกับเว็บตัวอย่างที่เราควบคุม และระบุว่าคุณต้องเก็บหลักฐานอะไรบ้าง
         </p>
+        <Link
+          href="/campaign"
+          className="text-sm text-arena-accent hover:underline"
+          data-testid="missions-the-hunt"
+        >
+          Or play the hunt — five raids, one pool of 150 actions →
+        </Link>
       </header>
 
       <MissionFilters query={filter.query} difficulty={filter.difficulty} />

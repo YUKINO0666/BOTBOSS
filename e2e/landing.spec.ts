@@ -54,4 +54,33 @@ test.describe('landing page', () => {
     await expect(page).toHaveURL(/\/$/)
     await expect(page.getByTestId('landing')).toBeVisible()
   })
+
+  /**
+   * The hunt has to be reachable **by clicking**.
+   *
+   * The hunt is the game's own shape (D-052), and it was built behind a URL
+   * that nothing pointed at: the landing page offered the demo and the
+   * blocked target, the missions page offered the five raids, and the hunt was
+   * somewhere a player had to be told about. The e2e reached it by typing the
+   * address, so nothing was red.
+   *
+   * So the link is now a thing the e2e checks — a page that cannot be reached
+   * is a page that does not exist, however good it looks.
+   */
+  test('the hunt is one click away from the landing page', async ({ page }) => {
+    await page.goto('/')
+    await page.getByTestId('cta-the-hunt-link').click()
+
+    await expect(page).toHaveURL(/\/campaign$/)
+    await expect(page.getByTestId('campaign')).toBeVisible()
+    await expect(page.getByTestId('campaign-header')).toBeVisible()
+  })
+
+  test('the hunt is one click away from the missions page', async ({ page }) => {
+    await page.goto('/missions')
+    await page.getByTestId('missions-the-hunt').click()
+
+    await expect(page).toHaveURL(/\/campaign$/)
+    await expect(page.getByTestId('campaign')).toBeVisible()
+  })
 })

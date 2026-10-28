@@ -33,6 +33,25 @@ export default function LandingPage() {
         </Link>
       </section>
 
+      <section className="arena-panel p-5" data-testid="cta-the-hunt">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold">The hunt</h2>
+            <p className="max-w-2xl text-sm text-slate-400">
+              The whole campaign, played as a game: five raids, one pool of 150 actions, and a
+              market of probes you choose from. Nothing runs until you say so.
+            </p>
+            <p className="max-w-2xl text-sm text-slate-500" lang="th">
+              การล่าค้นทั้งรอบ เล่นเป็นเกม — ห้ามัลติภาค กองกำลัง 150 การกระทำ และตลาดเบาะที่คุณเลือกเอง
+              และไม่มีอะไรรันจนกว่าคุณจะสั่ง
+            </p>
+          </div>
+          <Link href="/campaign" className="arena-button px-4 py-2" data-testid="cta-the-hunt-link">
+            Open the hunt
+          </Link>
+        </div>
+      </section>
+
       <footer className="border-t border-arena-border pt-6 text-sm text-slate-500">
         <p>
           Evidence before claims. Every reported issue is backed by recorded actions and screenshots
