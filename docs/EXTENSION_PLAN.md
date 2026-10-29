@@ -1,0 +1,324 @@
+# BOT BOSS ARENA — VS Code Extension Implementation Plan
+
+**Companion to:** [`EXTENSION_SPEC.md`](EXTENSION_SPEC.md) — the goals, the requirements, the
+architecture, the rules. This document is the **build order** that follows from that spec's
+ranking.
+
+**Status:** 🟡 **Nothing is started.** The extension is **queued behind the arena's remaining
+work** (PM answer 4, 2026-10-29): `GAME.md` §7 UX fixes first, then the PM's sign-off on M4 and
+M5. The disk cleanup precedes the dependency request, and the dependency request precedes the
+first `npm install` (PM answer 3).
+
+**The ordering rule:** the goals are ranked by the importance of the objective
+([`EXTENSION_SPEC.md` §2](EXTENSION_SPEC.md#2-the-goals-ranked-by-how-much-of-the-promise-fails-without-them)),
+and the milestones below follow that ranking **except where the dependency graph forbids it** —
+and every such departure is listed, with its reason, in §1.3.
+
+---
+
+## 1. The order
+
+### 1.1 The two tracks
+
+```
+TRACK A — the trust spine          TRACK B — the substance
+G1  nothing runs without a yes     G4  the change is known, the project is known
+G2  nothing is claimed that         G3  every claim carries its reason
+    was not verified                        │
+G5  the unknown stays visible        G6  the core answers to callers outside the editor
+```
+
+**The first honest release needs both tracks.** Track A alone is a safety mechanism with nothing
+to protect; Track B alone is a product that claims what it never checked. That meeting point is
+**E3** — and it is the reason E1 and E2 are not "the MVP" (they are not shippable alone; they are
+the two halves that make E3 shippable).
+
+### 1.2 The milestone list
+
+| # | Milestone | Delivers | Depends on | Ships a usable product? |
+| --- | --- | --- | --- | --- |
+| **E0** | the ground: clean the disk, ask for the dependencies, measure the host | the preconditions | — | no |
+| **E1** | the consent boundary | **G1**, the minimum of G4, the G6 constraint | E0 | no — it can refuse, but it cannot yet verify |
+| **E2** | the evidence spine | **G2**, the minimum of G3 | E1 | no — it can prove, but it cannot yet explain |
+| **E3** | the reasons — **first honest release** | **G3** in full | E2 | **yes** |
+| **E4** | the context | **G4** in full | E3 | yes, better |
+| **E5** | the unknown | **G5** | E3 | yes, honest |
+| **E6** | the seam | **G6** as a deliverable | E4 | yes, and callable from outside VS Code |
+
+### 1.3 The three departures from the ranking — and the honest reason for each
+
+| # | The ranking says | The plan does | Why the plan is right |
+| --- | --- | --- | --- |
+| **A** | G1 (rank 1) is first | **E1 starts at G4's minimum slice** | The gate has to show *what would run*. A gate with nothing behind it is a dialog box. E1 delivers **only** the diff reader and the project's test commands — the rest of G4 waits for E4. |
+| **B** | G2 (rank 2) before G3 (rank 3) | **E2 (G2) before E3 (G3)** | Evidence needs a plan to execute. E2 therefore runs a **scripted** plan — the project's own test commands, chosen by the extension's own rules — so that G2 is proved **before** any model writes a plan. This is the arena's own order (the scripted planner M3-T2, the model planner M3-T1, and **no fallback between them**). |
+| **C** | G5 (rank 5) after G2 | **E5, after E3** | A limitations section needs a run to have had limits. E5 *adds* a section to a report that already exists, rather than repairing one. |
+
+**What did not change:** every requirement in the spec is delivered, and no requirement is
+delivered by a milestone that cannot be proved.
+
+---
+
+## 2. E0 — The ground
+
+**Why it is first:** it is the only milestone that touches the machine outside the repository, and
+the PM's answers put it before the first dependency is installed.
+
+| Task | What it does | Done when |
+| --- | --- | --- |
+| **E0-T1** | **Clean the disk** and record what was removed and how much (§3) | `df` shows the free space, and every removed item is in the log |
+| **E0-T2** | **Request the dependency approval** with §3's list | the PM approves or rejects each item by name |
+| **E0-T3** | **Measure the extension host's Node version** (Q1) — `process.versions.node` in the host, and the oldest editor whose host is ≥ 22.5 | the `engines.vscode` floor is written down, with the measurement that chose it |
+| **E0-T4** | Decide Q3 (`readLlmConfig`'s move) and Q5 with the PM | the answers are in `DECISIONS.md` |
+| **E0-T5** | Skeleton only: `extension/package.json`, `extension/tsconfig.json`, `extension/esbuild.mjs`, `extension/src/extension.ts` with one command that says "not implemented yet" | the extension builds and installs as a `.vsix` and its command appears in the palette |
+| **E0-T6** | The **lint rules** of the spec's §5.5, written **before** any extension code | they cost nothing to write early and they shape every task after; `NO_VSCODE_IN_CORE` and `NO_RAW_CHILD_PROCESS_IN_CORE` are what make the G1 boundary structural rather than a convention. **A rule that cannot fail is not a rule** (rule 9), so each one is *proved* in E1-T1, where there is code to break it |
+
+**E0's exit criterion:** the extension installs, its one command appears, and nothing else exists
+that could run anything.
+
+**E0's proof:** the extension's own test proves the command is registered. The lint rules are
+**written** here but **proved** in E1 — a rule with no code to fail against is a decoration, and
+rule 9 does not care that it is a lint rule.
+
+---
+
+## 3. E0-T1 — The disk cleanup (the candidate list, for the PM's per-item approval)
+
+D-013 requires that **nothing is deleted until the PM has reviewed a written explanation of each
+candidate and approved specific items.** This is that list. **Every item is measured, and every
+item is either ours to reclaim or explicitly not ours.**
+
+### 3.1 Round 1 — the two unused VS Code Server builds ✅ DELETED
+
+| # | Item | Size | Why it was safe | Verdict |
+| --- | --- | --- | --- | --- |
+| 1 | `~/.vscode-server/cli/servers/Stable-6d62b1d5dace93a33b3a6d3eca1317bd5e15bcb1` (v1.142.0) | **629 M** | **0 processes** reference this build; it is an older VS Code Server than the one in use | ✅ **DELETED 2026-10-29 — the PM approved this item by name** |
+| 2 | `~/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7` (v1.143.1) | **641 M** | **0 processes** reference this build. The agent host (pid 6687) runs from `~/.vscode-server/code-e646868…` — a **different directory** (34 M, the agent-host binary), and its only open file under `.vscode-server` is `cli/agent-host-stable.log` | ✅ **DELETED 2026-10-29 — the PM approved this item by name** |
+
+**≈ 1.27 GB reclaimed.** It is exactly the class D-013 names: *"Reclaimable space belongs
+exclusively to this user (VS Code server versions, pip/npm caches)"*.
+
+**The build that is in use was untouched:** `Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf`
+(v1.144.0, **641 M**) had **29 live processes** before and after, and the agent host (pid 6687) was
+still running afterwards.
+
+### 3.2 Round 2 — the survey of the whole server ✅ DELETED
+
+The PM asked for a list of **old projects and anything else** that could go. The survey measured
+every directory this user owns; these were the candidates, and these are the ones the PM approved:
+
+| # | Item | Size | Why it was safe | Verdict |
+| --- | --- | --- | --- | --- |
+| 3 | `BOT BOSS ARENA/.next/cache` (turbopack build cache) | 105 M | a build cache — Next regenerates it; `next start` never reads it | ✅ **DELETED** |
+| 4 | `BOT BOSS ARENA/.next/dev` | 49 M | stale `next dev` output from **2026-10-23**; the production server reads `.next/server` and `.next/static` only | ✅ **DELETED** |
+| 5 | `~/.nvm/.cache` | 30 M | nvm's **download** cache; node v22.23.3 is installed under `~/.nvm/versions/node/` | ✅ **DELETED** |
+| 6 | `~/.npm/_cacache` | 36 M | the npm package cache (`~/.npm` went 54 M → 18 M) | ✅ **DELETED** |
+| 7 | `~/.cache/typescript` | 9.5 M | the TypeScript language service's cache | ✅ **DELETED** |
+| 8 | `~/.vscode-server/data/logs/<9 old sessions>` | 13 M | server logs from 26–29 Oct; **the live session's log was kept** | ✅ **DELETED** |
+| 9 | `BOT BOSS ARENA/playwright-report` | 572 K | a test report; regenerated by `npm run test:e2e` | ✅ **DELETED** |
+| 10 | `~/.vscode-server/data/CachedExtensionVSIXs/anthropic.claude-code-2.1.312-linux-x64` | 131 M | a **cache** of the extension package; VS Code re-downloads it on demand. The **installed** extension (293 M) was kept | ✅ **DELETED** |
+| 11 | `~/.vscode-server/extensions/github.vscode-pull-request-github-0.166.1 / 0.168.0 / 0.170.0 / 0.172.0` | 37 M | four superseded copies; VS Code keeps the newest (0.174.0) and re-downloads on demand | ✅ **DELETED** |
+
+**Round 2 freed ≈ 410 MB of our own files.** Verified on both sides — `du` of this user's home
+went **5.2 G → 4.8 G**, and every deleted path was re-checked as gone.
+
+**What the PM did not approve, and what was therefore not touched:**
+
+| Item | Size | Why it stays |
+| --- | --- | --- |
+| `~/.claude/projects/-home-dsi67040-koratHack` | 49 M | the session transcripts of another project — deleting them means the old sessions can no longer be resumed |
+| `BOT BOSS ARENA/test-results` | 8 K | already empty; the classifier refused the path because it was not named individually |
+| `lab1_wordgame/node_modules`, `lab2_doom/node_modules` | 11.4 M | the two **October labs** — their `node_modules` are regenerable with `npm ci`, but the paths were not named individually, so the classifier refused them. **The sources are 19 K and 30 K and were never a candidate.** |
+
+### 3.3 Not ours — explicitly not touched
+
+| Item | Size | Why not |
+| --- | --- | --- |
+| `~/.cache/ms-playwright` | 681 M | **pre-downloaded Chromium**; `CLAUDE.md` forbids triggering a re-download. The extension does not use Playwright at all. |
+| `~/.local/lib/python3.12/site-packages` | 1.2 G | the ML stack (nvidia / pyarrow / scipy / xgboost / pandas / sklearn / streamlit) — another project of this user's, not ours |
+| `~/.tooling` | 80 M | the rootless Chromium libraries and `fonts.conf` — **required** by every browser launch (D-016) |
+| `BOT BOSS ARENA/node_modules` | 779 M | the arena's real dependency tree |
+| `BOT BOSS ARENA/.next/server` + `.next/static` + `.next/build` | 21 M | **the arena is running** (pid 792691, `127.0.0.1:3001`) and serves from them |
+| `koratHack/` | 74 M | a real project of this user's, last touched 2026-10-20 — source, not rubbish |
+| `lab1_wordgame/`, `lab2_doom/` sources | 47 K | the October labs' source — tiny, and the point of keeping them |
+| `BOT BOSS ARENA/storage/` | 19 M | **real evidence** — the arena's own evidence store (rule 7) |
+| `/var/crash/_usr_bin_node.2353.crash` | 358 M | owned by **dsi67008**, another lab user; the directory is sticky |
+| `/var/log/journal`, `/var/lib/snapd` | 2.1 G | need `sudo`; there is none |
+| the other users' home directories | ~300 G | **not ours under any circumstances** (D-013) |
+
+### 3.4 The finding that matters: our deletions freed 410 MB, and the volume gave back almost none of it
+
+| | before round 2 | after round 2 |
+| --- | --- | --- |
+| `du` of this user's home | 5.2 G | **4.8 G** (−410 M) |
+| `df` free space on the volume | 5.11 GB | **5.06 GB** (−50 M) |
+
+**Both numbers are correct, and the gap is the finding.** Our files really are gone — `du` says so,
+and every path was re-checked. But the volume's free space did **not** rise by the same amount, so
+**roughly 460 MB was consumed on the shared volume by somebody else during the same window.**
+
+That is the real shape of this disk: it is **not ours to fix**. We can reclaim our own ~410 MB
+(and did), but the volume's ~300 GB of other users' data keeps growing, so **our headroom is a
+moving target**. Two consequences worth stating plainly:
+
+1. **A cleanup here is not a one-off.** It is a recurring operation, and it should be measured
+   rather than assumed.
+2. **The extension's own footprint is not the problem** (≈ 12 MB of dependencies). The arena's
+   `npm run build` is, and that is why the headroom matters to the arena and not to the extension.
+
+**Measured, not assumed — the whole cleanup:**
+
+```
+$ df -h /                          →  343G  325G  3.9G  99% /   (start of the day)
+$ df -h /                          →  343G  324G  5.1G  99% /   (after both rounds)
+$ du -x -h -d1 /home/dsi67040     →  5.2G → 4.8G
+$ npm run doctor                   →  ✓ PASS  Free disk space  5.06 GB free      (7/7 PASS)
+$ curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3001/   →  200    (the arena still serves)
+$ ps -eo pid,args | grep -c "[s]ervers/Stable-2c33b50b"           →  29    (the server in use, untouched)
+```
+
+---
+
+## 4. E1 — The consent boundary
+
+**Delivers:** **G1** (nothing runs without a person saying yes), the minimum slice of **G4** (the
+diff reader and the project's test commands), and the **G6 constraint** (the core never imports
+`vscode`).
+
+| Task | What it does | Notes |
+| --- | --- | --- |
+| **E1-T1** | **Prove the lint rules** — break each one in turn and show it going **red**: a `core/` module that imports `vscode`, a `core/` module that imports `child_process`, a module anywhere in `extension/` that imports `playwright`, a module that imports `node:sqlite` outside the stores, a module that reads `.claude/settings.json` | the rules were written in E0; **here** there is code to break them, which is the only point at which a rule can be shown to be a rule |
+| **E1-T2** | The **diff reader** — working tree, staged, a commit range — as a structured summary (files, symbols, kinds of change) | pure module, no I/O beyond `git`; `git` is invoked with `execFile` and an **argument array**, never a shell string |
+| **E1-T3** | The **project detector** — language, framework, package manager, test framework, and **the project's own test commands**, read from the project's own files (`package.json` scripts, `pytest.ini`, `Makefile`, …) | no guessing: a command the project did not declare is not offered |
+| **E1-T4** | The **command policy** — the allowlist by shape, the working-directory rule, the risk classes | pure, and it is the same shape as the arena's action schema: a Zod schema, `.strict()` |
+| **E1-T5** | The **gate** — the exact command, the working directory, the risk class, the reason; approval **by name**, bound to a **digest of that exact argv + cwd** | the arena's plan-confirm gate, transplanted: the approval is spent on the thing that was seen (D-044) |
+| **E1-T6** | The **executor** — runs only what the gate approved | the only module that may spawn; it cannot be reached without the gate |
+| **E1-T7** | The **first command** — "analyze this change" — which proposes and asks | the command exists before the report does, because refusing is goal 1 |
+| **E1-T8** | The **core's headless entry** — the same core runs with no VS Code present | G6's constraint, made real in the first milestone rather than in the last |
+
+**E1's exit criterion:** against a **real repository with a real test suite**, the extension
+proposes a command; a person approves it **by name**; the command runs and its output is captured.
+An unapproved command does not run, and the refusal is recorded with its reason.
+
+**E1's proof (rule 9):** break the gate — an approval that is not bound to the command, a command
+outside the allowlist, an approval from a different workspace — and each break goes **red**.
+
+---
+
+## 5. E2 — The evidence spine
+
+**Delivers:** **G2** (nothing is claimed that was not verified) and the minimum of **G3** (the
+plan's rationale, in the scripted planner).
+
+| Task | What it does |
+| --- | --- |
+| **E2-T1** | The **scripted planner** — a plan built from the project's own commands by the extension's own rules, with no model and no key. It is labelled `scripted`. |
+| **E2-T2** | The **evidence collector** — exit code, stdout, stderr, duration, and the artefacts the **project** produced |
+| **E2-T3** | The **verifier** — the six statuses, with the split the arena already has: **whose failure is it?** (the product's → Failed; the machine's → Infrastructure Failure; never run → Not Verified; could not be judged → Inconclusive) |
+| **E2-T4** | The **records** — the run's rows, in the extension's own SQLite file, with the arena's versioned, **never-destructive** migrations |
+| **E2-T5** | The **report builder** — a **function of the stored records**, no free text; the same builder serves the panel, the export and the history |
+| **E2-T6** | The **export** — Markdown and JSON, carrying the same statuses. An export must not launder an unverified check into an apparent fact. |
+
+**E2's exit criterion:** all **six** statuses are reachable and provable; a check that never ran
+reads **Not Verified**, never Passed; the report is a function of the rows — the same rows produce
+the same report in the panel, in the export and in the database.
+
+**E2's proof (rule 9):** every status has a way to be produced *and* a way not to be produced.
+The mutation proof breaks the status machine one transition at a time.
+
+**E2's rule-8 note:** the label is `scripted` here, and it is honest. The model planner arrives in
+E3 — and when it does, there is **no fallback** between the two (the arena's D-046).
+
+---
+
+## 6. E3 — The reasons · **the first honest release**
+
+**Delivers:** **G3** in full. This is the milestone where the product becomes *the product*.
+
+| Task | What it does |
+| --- | --- |
+| **E3-T1** | The **AI Planner Adapter** — the arena's `LlmProvider` seam, imported: the Zod schema travels with the request, the failures are **named**, the credential never travels back out (`redactAnswer` over the answer's whole shape) |
+| **E3-T2** | The **prompt and the answer schema** — the model is shown the diff and the project's context; the answer is **flat** and **strict**; a step with a field its kind does not have is refused; a missing risk is repaired **upwards** |
+| **E3-T3** | The **risk hypotheses** — a reason, an evidence reference into the diff, and an explicit list of unknowns |
+| **E3-T4** | The **plan validator** — a whole plan, validated before it is shown and again before it runs; only **omissions** are repaired, and only **upwards** |
+| **E3-T5** | The **fix prompt** (FR-08) — the failing check, the evidence, the diff context, the reason. A prompt with no reason is refused. |
+| **E3-T6** | The **arena panel** — the plan, the approval, the statuses, the evidence |
+| **E3-T7** | The **no-fallback rule** — the model path that cannot produce a plan **refuses** (`NO_MODEL`); it never quietly produces the scripted plan and calls itself `llm` |
+
+**E3's exit criterion:** a real change produces ranked hypotheses, each with a reason, an
+evidence reference and unknowns; the plan is **shown before** it is approved; the run produces the
+six statuses; the report says what was verified and what was not.
+
+**E3's proof (rule 9):** break the plan validator, the mapping from the model's answer to the
+plan, the refusal rules, and the fallback rule — every one goes red.
+
+---
+
+## 7. E4 — The context
+
+**Delivers:** **G4** in full.
+
+| Task | What it does |
+| --- | --- |
+| **E4-T1** | **Multi-root and monorepo** — a workspace with several packages; each package's own commands |
+| **E4-T2** | **Test discovery** — the project's existing tests, identified by **what they read**, never by counting (the arena's rule — a check that finds its step by index points at the wrong line the moment a step is added) |
+| **E4-T3** | **History** — per project, keyed by the workspace root (Q4) |
+| **E4-T4** | **Comparison** — two runs of the same project, side by side: what changed in the statuses, not just in the output |
+| **E4-T5** | A change with **no discoverable test** says so, rather than inventing one |
+
+**E4's exit criterion:** a monorepo is analysed correctly; a project with no test suite is
+reported honestly.
+
+---
+
+## 8. E5 — The unknown
+
+**Delivers:** **G5**.
+
+| Task | What it does |
+| --- | --- |
+| **E5-T1** | The **limitations section** — generated from the records: what was skipped, what could not be judged, what was not read, what was not approved |
+| **E5-T2** | The **unknowns** of every hypothesis, carried into the report |
+| **E5-T3** | The **not-verified list** — the checks that were never run, each with why |
+| **E5-T4** | The section must be **non-empty** when something was skipped, and **empty** when nothing was — and it is never written by hand |
+
+**E5's exit criterion:** the report's limitations section is a function of the records, it is
+counted, and it is never prose.
+
+---
+
+## 9. E6 — The seam
+
+**Delivers:** **G6** as a deliverable (the constraint has been in place since E1).
+
+| Task | What it does |
+| --- | --- |
+| **E6-T1** | The **headless CLI** — the core, with no VS Code present, producing the same records |
+| **E6-T2** | The **hook entry point** — the seam a future Claude Code hook calls. The hook itself is **P1**; the entry point is not. |
+| **E6-T3** | The **core's public surface** — one typed entry per role (Planner / Verifier / Executor) |
+| **E6-T4** | The **proof that the core is VS Code-free** — the lint rule, plus a test that runs the core in a process where `vscode` **cannot be resolved** |
+
+**E6's exit criterion:** the core runs headless and produces byte-identical records to the same
+run inside VS Code.
+
+---
+
+## 10. The verification gate, for every milestone
+
+| Gate | What it demands |
+| --- | --- |
+| `npm run check` in `extension/` | lint + typecheck + unit, green |
+| the arena's suite | **still green** — the extension must not break the arena (`npm run verify` at the repo root) |
+| **the mutation proof** | every guard broken in a throwaway worktree, every one **red** (`tools/proofs/` — the arena's precedent) |
+| **the real output** | pasted into `docs/PROGRESS.md`, not paraphrased |
+| **the PM's sign-off** | recorded in `docs/DECISIONS.md` |
+
+**No milestone closes on a green suite alone.** A green suite that cannot go red proves nothing
+about what it measures (rule 9).
+
+---
+
+## 11. The log format
+
+Every milestone entry records: **Implemented** · **Files changed** · **Commands run** ·
+**Actual results** (pasted) · **Tests passed / failed / skipped** · **Known limitations** ·
+**Risks** · **Next step** — the same seven parts the arena uses, in `docs/PROGRESS.md`.
