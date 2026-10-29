@@ -42,6 +42,25 @@ npm run doctor               # must report PASS before you continue
 `npm run setup:browser-libs` is idempotent — re-run it after an OS upgrade or if `doctor`
 reports missing libraries. It is the only step that touches the network outside `npm ci`.
 
+> **This sequence is a test, not a suggestion.** On 2026-10-29 the arena ran it as a
+> **clean checkout** — `git clone` to a temporary directory, then the four commands above — and
+> it found **two defects the working tree could not have found**: `HEAD` did not typecheck, and
+> a fresh clone **could not run the unit suite at all** (a tool's command line ran when the
+> module was imported, and it read a file the repository deliberately does not contain).
+> The full transcript, with the real output, is
+> [`docs/SETUP-TRANSCRIPT.md`](SETUP-TRANSCRIPT.md); the rule it established is **D-059**.
+>
+> **Run it yourself** before you believe a change is installable:
+>
+> ```bash
+> git clone <this repository> /tmp/arena-check && cd /tmp/arena-check
+> npm ci && npm run setup:browser-libs && npm run doctor && npm run build
+> npm run check
+> ```
+>
+> It needs **≈1 GB** of free disk — which matters on this machine, and it is why the clone is
+> deleted afterwards.
+
 ### What the setup script does
 
 1. `apt-get download` the Ubuntu `.deb` packages Chromium needs (no root, download only)
@@ -81,6 +100,8 @@ the measurement over the screenshot.
 | `npm run check` | lint + typecheck + unit (fast loop, ~5 s) |
 | `npm run verify` | `check` + e2e (the full gate) |
 | `npm run setup:browser-libs` | Regenerate the rootless browser libraries |
+| `node tools/demo-rehearsal.mjs` | Rehearse the whole demo against the running arena and photograph it |
+| `node tools/shots.mjs` | Photograph the arena's screens (landing, missions, hunt, arena) |
 
 ### The port is a decision, and it can be moved
 
@@ -127,6 +148,18 @@ It makes its own throwaway git worktree in a temporary directory, breaks one gua
 runs the test file that guards it, and puts the file back after every mutation — so the checkout
 is never modified and the state under proof is a commit. The files it may write are the ones
 named on the command line; anything else is refused. `ONLY=M11` re-proves a single mutation.
+
+**The one that works slightly differently** is `tools/proofs/m6-mutation-proof.py`, because the
+guard it proves was written on 2026-10-29 and was **not committed yet**: it applies the main
+checkout's uncommitted diff to the worktree as well, so the proof covers the state as it **will
+be** committed. Once the change is committed the diff is empty and the script behaves exactly
+like the others.
+
+```bash
+python3 tools/proofs/m6-mutation-proof.py \
+  tools/check-settings.mjs \
+  tests/unit/check-settings.test.ts
+```
 
 The demo store has to be running (`npm run demo`, port 3101): the ten shipped suggestions are
 proved against a real shop and a real browser.

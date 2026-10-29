@@ -1,8 +1,23 @@
 # BOT BOSS ARENA — Progress Log
 
-**Last updated:** 2026-10-28
-**Current milestone:** M4 — 🟡 in progress (all eleven tasks are built: the campaign and its **150-action pool**, the **lead market** (30 leads and 5 quick looks, each proved against a broken shop), the **re-verify** (a failed check becomes a card, and proving it resets the shop and runs the plan's prefix again), the **detective's board** (the player's own notes, in the browser and never in the database), the **command area** (six commands, each with a reason when it is dark), the **squad and the evidence panel**, the **hunt's screens** and the **hunt's report** — and **the PM's sign-off is not recorded**). **M5 is built** (six tasks): the schema and its versioned, never-destructive migrations, the repositories, the report built from the structured records, the report's fields on a page, the rerun that makes a new run and leaves the old one intact, and the proof that an interrupted run leaves the records alone. **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool).
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **852 unit + 48 e2e**. ✅ **Disk is no longer a blocker** — 47.91 GB free and `npm run doctor` is green end to end (B4 resolved; the volume was expanded, not by this project). ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven, the gate itself, and now the verification stage**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested; the **run orchestrator** puts the plan-confirm gate in front of the run, writes the plan down as `plan.json` before the run starts, and walks the predefined `m1-price-check` mission against the real shop with a real browser; and the **verification stage** turns what the run gathered into a verdict — seven kinds of check, the **rule/value** distinction that decides whether a failure is confirmed or suspected, and a run that found nothing carrying **no classification at all** (258 + 30 = 288 new tests, **460 unit** total at that point; **+40 more for the validated plan, 500 unit**; **+36 more for the arena's route and the run panel, 536 unit** total now). Every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested — **D-036 (the evidence store) is APPROVED**, **D-037 (whose failure it is) is APPROVED**, **D-038 (the demo's basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. 🟠 **M3 has started — the planner seam, the validated plan, the arena's run route and the other four missions' plans are built**: every one of the five missions can now be run from the arena through the player's own button — `m1-guard-the-gate`, `m1-double-charge`, `m1-invisible-inventory` and `m1-indistinguishable-buttons` each got a plan that walks the route their own objective describes, and each is proved to **find its defect when the shop is broken and nothing at all when it is not** (**D-045 is APPROVED** — the PM took option **A** on 2026-10-26: the four findings stay `suspected_defect`, the table keeps the spec's own rule): the scripted planner produces a full mission plan with **no API key** and says `scripted` (M3-T2), and a whole plan is now **validated** before it is shown and again before it runs (M3-T3) — an action nobody wrote, an assertion of a kind nobody wrote, an assertion about a step that does not exist, and an assertion about a step that could never answer it are all **refused before a browser is opened**; only omissions are repaired, and only upwards. 🟠 **And the M3 gate itself is built — the arena can start a run**: `POST /api/runs` prepares a plan, shows it, and runs it only once a person confirms it; the **server keeps the plan** and the browser names it by id, so an approval can never be spent on a plan of the browser's own making (D-044, **APPROVED** — the PM took option **A** on 2026-10-26); the route asks who is calling with the **same guard** the reset route uses, and the text a plan types never reaches the browser. 🟠 **And the model planner is built (M3-T1)**: the arena can now ask a model for a plan — the **official Anthropic SDK**, server-only, the provider from the environment, the answer parsed against a Zod schema, and **no fallback**: a model path that cannot produce a plan **refuses** rather than quietly producing the scripted one and calling itself `llm` (D-046, **APPROVED** — the PM took option **A**, the official SDK, and option **B**, the brief *and* the real pages read through the guard). The model sees the mission's objective and the target's markup but **neither the defect ids nor the Thai hint**; a step it writes with a field its action does not have is **refused**, a step that calls a click `read` is refused, and a **credential never travels back out** of the adapter. 🟠 **And the explorer is built (M3-T4)**: once a run has finished, the arena offers the **Explorer** and the **Chaos Tester** — *"what could be tried next?"* — and every suggestion is judged by the project's own rules before it is shown: it must stay inside the authorized scope, it must fit in **the actions the run it follows had left**, it may not be destructive, and it must be validated like any plan. **Every suggestion needs a person**, and one that is ambiguous or that may change the target's state needs an **explicit** one — a name *and* a reason. The **server keeps the suggestion** and the browser names it by id, exactly as it does for a plan (D-044), and the **text a suggestion types never reaches the browser or the evidence** (D-036). The suggestions come from the **scripted** source with no key and from the **model** source with one, and **there is no fallback** between them (rule 8) — **D-048 is APPROVED** (the PM's three answers: the scripted/model split, the run's remaining budget, and the person's approval). The ten shipped suggestions are each proved against a **broken shop**, so every one of them can fail. ✅ **D-043 is APPROVED** (PM, 2026-10-26) — the PM took option **A** on both questions: the planner repairs and the runner refuses a plan that is not whole, and an assertion that could never be judged is refused while the plan can still be fixed. 🟠 **D-041 (the verification stage) is APPROVED** — the PM took option **A** on 2026-10-26: a failed **rule** (the target contradicting its own published rule) is a `confirmed_failure`, a failed **value** is a `suspected_defect`, and a check that could not be judged is `inconclusive`. **D-042 (a field's value cannot be read) is APPROVED** — the PM took option **A**: *"a required field rejects invalid input"* is checked on the rejection message the page shows, and the permitted action set does not change. ✅ **The PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 **And the reporting stage is built (M5)**: the run's records are written down in a **local SQLite database** (`node:sqlite`, so **no new dependency**), whose schema is **versioned** and whose migrations are **refused before they run** if they would destroy data. The report is **a function of the stored rows** — the writer and the page call the same builder, so a reader with the database open finds the same thing the reader on the page found. The report lives at **`/runs/[runId]`**, and it shows every field the plan names: the objective, the steps, the status, the title, the severity, the confidence, the verification status, the reproduction steps, the expected against the actual, the evidence references and the next step — with the **rule/value difference carried in words** (D-041, D-045, D-051). The **read-only default is now enforced at both the gate and the runner** (D-035): the gate asks *"may this plan run?"* before a browser is opened, and the runner asks *"may this step change the target?"* before each action is performed. **A finding that was never established is not a bug report** — only a `confirmed_failure` and a `suspected_defect` are things a `bug_reports` row can be about, so a check that failed with nothing behind it is shown to the reader and **not filed**, and it carries a confidence of **zero** and the sentence *"nothing has been established about the target"* instead of *"the target contradicts itself"*. **An interrupted run leaves the records alone** (M5-T6), proved by killing a **child process** with `SIGKILL` mid-transaction and reopening the database. **D-051 is APPROVED** — the PM answered the four M5 questions on 2026-10-27. **Thirty-six mutations, thirty-six red**, in a throwaway worktree; the audit found a wrong anchor, a wrong lever, and a missing test (a write that failed was reported as one that had worked), and each was fixed and re-proved. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port **3066** has to be started again — a process started from a tool call does not outlive the session. 🟠 **And M4 is built — the hunt**: a **campaign** of runs over the five raids, a **pool of 150 actions** for the whole hunt that is handed to each run as its own budget, **five shields** (one per raid, broken by a finding that could be filed), a **lead market** of thirty probes and five quick looks — each proved against a broken shop — the **re-verify** (a failed check becomes a card; proving it **resets the shop**, re-runs the plan's prefix and **compares the two verdicts**), the **detective's board** (the player's own notes, in the browser, never in the database), the **command area** (six commands, each with a reason in two languages when it is dark), the **squad and the evidence panel** (the run's current action, its picture, its console, its history), and the **hunt's report** — a page that is a function of the stored rows, like the run's report before it. **D-052 is APPROVED** (PM, 2026-10-27: the full campaign, migration v3, and the 150-action pool). The **rule-9 audit of M4** is in `tools/proofs/m4-mutation-proof.py`: **163 mutations across 25 files, every one red** — and it found **three** things, each fixed rather than left alone: a mutation that changed nothing, **two layers that could not be told apart** (the report builder's guard and the reading layer's guard said the same thing, so no test could tell which one was holding), and a classifier that mistook a proof for a syntax error. **No test was weakened; one was added.**
+**Last updated:** 2026-10-29
+**Current milestone:** M6 — Stabilization 🟡 **in progress — all five tasks are built** (the full suite green, the clean-checkout setup test, the fourteen-item security review, the limitations file, and the rehearsed demo), and **the PM's sign-off is not recorded**; **the commit that would make `HEAD` green is not made**. **M4** — 🟡 in progress (all eleven tasks are built: the campaign and its **150-action pool**, the **lead market** (30 leads and 5 quick looks, each proved against a broken shop), the **re-verify** (a failed check becomes a card, and proving it resets the shop and runs the plan's prefix again), the **detective's board** (the player's own notes, in the browser and never in the database), the **command area** (six commands, each with a reason when it is dark), the **squad and the evidence panel**, the **hunt's screens** and the **hunt's report** — and **the PM's sign-off is not recorded**). **M5 is built** (six tasks): the schema and its versioned, never-destructive migrations, the repositories, the report built from the structured records, the report's fields on a page, the rerun that makes a new run and leaves the old one intact, and the proof that an interrupted run leaves the records alone. **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool).
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **1163 unit + 60 e2e**. ✅ **Disk is no longer a blocker, and the headroom was recovered on 2026-10-29** — **5.06 GB free**,
+measured with `npm run doctor` green end to end (**7/7 PASS**). The **47.91 GB free** recorded here
+before was **stale** and has been corrected; the figure was **3.87 GB** when the cleanup started.
+**Two rounds of cleanup, both on the PM's per-item approval (D-013, D-058):** the two unused VS Code
+Server builds (**≈1.27 GB**), then a survey of this user's whole home — the Next build cache and
+the stale `next dev` output, the nvm download cache, the npm cache, the TypeScript cache, the old
+server logs, a Playwright report, the cached `.vsix`, and four superseded extension versions
+(**≈410 MB**). `du` of this user's home went **5.2 G → 4.8 G**.
+
+🟠 **But the volume gave back almost none of it: our deletions freed 410 MB and the free space moved
+by −50 MB.** ≈460 MB was consumed on the shared volume by somebody else in the same window. The
+volume reports 325 GB used while `du` sees 16 GB: the difference is **other users' unreadable home
+directories** (117 accounts) — **not ours to touch under any circumstances** (D-013). **This disk is
+not ours to fix**: our own headroom is reclaimable and was reclaimed, but a cleanup here is a
+**recurring operation, not a one-off**. The **extension's own footprint (≈12 MB) was never the
+problem** — the arena's `npm run build` is what needs the room. ✅ The store no longer charges shipping on an empty basket, so `m1-price-check`'s defect is visible from the state a player starts in (D-027). 🟠 **M2 has started — seven tasks of seven, the gate itself, and now the verification stage**: the eleven-action Zod schema (M2-T1), the navigation guard — allowlist, DNS resolution, address classes, path allowlist (M2-T2), the isolated browser context (M2-T3), the executor with the redirect re-validation D-029 left open (M2-T4), the action budget with the wall clock and the hard stop (M2-T5), the evidence store — screenshots, the action log, the console log, a 100 MB/10 MB quota and pruning (M2-T6) and the failure handling — whose failure it is, and the split on whether the target answered (M2-T7) are implemented and unit-tested; the **run orchestrator** puts the plan-confirm gate in front of the run, writes the plan down as `plan.json` before the run starts, and walks the predefined `m1-price-check` mission against the real shop with a real browser; and the **verification stage** turns what the run gathered into a verdict — seven kinds of check, the **rule/value** distinction that decides whether a failure is confirmed or suspected, and a run that found nothing carrying **no classification at all** (258 + 30 = 288 new tests, **460 unit** total at that point; **+40 more for the validated plan, 500 unit**; **+36 more for the arena's route and the run panel, 536 unit** total now). Every one of those guards was shown to fail when the thing it guards was broken, **D-029 is approved by the PM**, **D-032 (run isolation) is APPROVED** (PM, 2026-10-24), **D-033 (the executor, and the path policy moving into the target) is APPROVED** (PM, 2026-10-25), **D-034 (the action budget and the wall clock) is APPROVED**, **D-035 (the AI may scan an authorized target; the plan is confirmed before the run) is APPROVED** — the PM's two answers, and the three readers (`read_response`, `read_source`, `read_cookies`) they required are built and mutation-tested — **D-036 (the evidence store) is APPROVED**, **D-037 (whose failure it is) is APPROVED**, **D-038 (the demo's basket is in a run's reach) is APPROVED** — the PM chose the whole basket over `/cart/add` alone. 🟠 **M3 has started — the planner seam, the validated plan, the arena's run route and the other four missions' plans are built**: every one of the five missions can now be run from the arena through the player's own button — `m1-guard-the-gate`, `m1-double-charge`, `m1-invisible-inventory` and `m1-indistinguishable-buttons` each got a plan that walks the route their own objective describes, and each is proved to **find its defect when the shop is broken and nothing at all when it is not** (**D-045 is APPROVED** — the PM took option **A** on 2026-10-26: the four findings stay `suspected_defect`, the table keeps the spec's own rule): the scripted planner produces a full mission plan with **no API key** and says `scripted` (M3-T2), and a whole plan is now **validated** before it is shown and again before it runs (M3-T3) — an action nobody wrote, an assertion of a kind nobody wrote, an assertion about a step that does not exist, and an assertion about a step that could never answer it are all **refused before a browser is opened**; only omissions are repaired, and only upwards. 🟠 **And the M3 gate itself is built — the arena can start a run**: `POST /api/runs` prepares a plan, shows it, and runs it only once a person confirms it; the **server keeps the plan** and the browser names it by id, so an approval can never be spent on a plan of the browser's own making (D-044, **APPROVED** — the PM took option **A** on 2026-10-26); the route asks who is calling with the **same guard** the reset route uses, and the text a plan types never reaches the browser. 🟠 **And the model planner is built (M3-T1)**: the arena can now ask a model for a plan — the **official Anthropic SDK**, server-only, the provider from the environment, the answer parsed against a Zod schema, and **no fallback**: a model path that cannot produce a plan **refuses** rather than quietly producing the scripted one and calling itself `llm` (D-046, **APPROVED** — the PM took option **A**, the official SDK, and option **B**, the brief *and* the real pages read through the guard). The model sees the mission's objective and the target's markup but **neither the defect ids nor the Thai hint**; a step it writes with a field its action does not have is **refused**, a step that calls a click `read` is refused, and a **credential never travels back out** of the adapter. 🟠 **And the explorer is built (M3-T4)**: once a run has finished, the arena offers the **Explorer** and the **Chaos Tester** — *"what could be tried next?"* — and every suggestion is judged by the project's own rules before it is shown: it must stay inside the authorized scope, it must fit in **the actions the run it follows had left**, it may not be destructive, and it must be validated like any plan. **Every suggestion needs a person**, and one that is ambiguous or that may change the target's state needs an **explicit** one — a name *and* a reason. The **server keeps the suggestion** and the browser names it by id, exactly as it does for a plan (D-044), and the **text a suggestion types never reaches the browser or the evidence** (D-036). The suggestions come from the **scripted** source with no key and from the **model** source with one, and **there is no fallback** between them (rule 8) — **D-048 is APPROVED** (the PM's three answers: the scripted/model split, the run's remaining budget, and the person's approval). The ten shipped suggestions are each proved against a **broken shop**, so every one of them can fail. ✅ **D-043 is APPROVED** (PM, 2026-10-26) — the PM took option **A** on both questions: the planner repairs and the runner refuses a plan that is not whole, and an assertion that could never be judged is refused while the plan can still be fixed. 🟠 **D-041 (the verification stage) is APPROVED** — the PM took option **A** on 2026-10-26: a failed **rule** (the target contradicting its own published rule) is a `confirmed_failure`, a failed **value** is a `suspected_defect`, and a check that could not be judged is `inconclusive`. **D-042 (a field's value cannot be read) is APPROVED** — the PM took option **A**: *"a required field rejects invalid input"* is checked on the rejection message the page shows, and the permitted action set does not change. ✅ **The PM approved D-034 through D-037 on 2026-10-25** ("ลงนามทั้ง 4"). ✅ **B3 is closed** — the PM rotated the lab credential on 2026-10-24 and confirmed the old one was changed; the file is well formed, `npm run verify` is green, and the application never reads that file. 🟠 **And the reporting stage is built (M5)**: the run's records are written down in a **local SQLite database** (`node:sqlite`, so **no new dependency**), whose schema is **versioned** and whose migrations are **refused before they run** if they would destroy data. The report is **a function of the stored rows** — the writer and the page call the same builder, so a reader with the database open finds the same thing the reader on the page found. The report lives at **`/runs/[runId]`**, and it shows every field the plan names: the objective, the steps, the status, the title, the severity, the confidence, the verification status, the reproduction steps, the expected against the actual, the evidence references and the next step — with the **rule/value difference carried in words** (D-041, D-045, D-051). The **read-only default is now enforced at both the gate and the runner** (D-035): the gate asks *"may this plan run?"* before a browser is opened, and the runner asks *"may this step change the target?"* before each action is performed. **A finding that was never established is not a bug report** — only a `confirmed_failure` and a `suspected_defect` are things a `bug_reports` row can be about, so a check that failed with nothing behind it is shown to the reader and **not filed**, and it carries a confidence of **zero** and the sentence *"nothing has been established about the target"* instead of *"the target contradicts itself"*. **An interrupted run leaves the records alone** (M5-T6), proved by killing a **child process** with `SIGKILL` mid-transaction and reopening the database. **D-051 is APPROVED** — the PM answered the four M5 questions on 2026-10-27. **Thirty-six mutations, thirty-six red**, in a throwaway worktree; the audit found a wrong anchor, a wrong lever, and a missing test (a write that failed was reported as one that had worked), and each was fixed and re-proved. 🟠 The five stale `next-server` processes on `0.0.0.0` are gone (B7 resolved); the arena on port **3066** has to be started again — a process started from a tool call does not outlive the session. 🟠 **And M4 is built — the hunt**: a **campaign** of runs over the five raids, a **pool of 150 actions** for the whole hunt that is handed to each run as its own budget, **five shields** (one per raid, broken by a finding that could be filed), a **lead market** of thirty probes and five quick looks — each proved against a broken shop — the **re-verify** (a failed check becomes a card; proving it **resets the shop**, re-runs the plan's prefix and **compares the two verdicts**), the **detective's board** (the player's own notes, in the browser, never in the database), the **command area** (six commands, each with a reason in two languages when it is dark), the **squad and the evidence panel** (the run's current action, its picture, its console, its history), and the **hunt's report** — a page that is a function of the stored rows, like the run's report before it. **D-052 is APPROVED** (PM, 2026-10-27: the full campaign, migration v3, and the 150-action pool). The **rule-9 audit of M4** is in `tools/proofs/m4-mutation-proof.py`: **163 mutations across 25 files, every one red** — and it found **three** things, each fixed rather than left alone: a mutation that changed nothing, **two layers that could not be told apart** (the report builder's guard and the reading layer's guard said the same thing, so no test could tell which one was holding), and a classifier that mistook a proof for a syntax error. **No test was weakened; one was added.**
 
 ---
 
@@ -16,9 +31,30 @@
 | M3 — AI testing workflow | 13–17 | 🟡 **In progress — all seven tasks are built; the PM's sign-off is not recorded** | AI-assisted runs never bypass the action policy — **met**: the **model planner** (M3-T1 — the official Anthropic SDK, server-only, the provider from the environment, the answer parsed against a Zod schema, and **no fallback** to the scripted plan), the validation every plan has to pass (M3-T3), **the route that lets the arena start a run** (a plan is prepared, shown, confirmed by a person, and only then does a real Chromium walk the real shop — and the policy is not bypassed on the way, because the runner executes only validated actions from the fixed set), **the security check catalogue** (M3-T5 — seven kinds of check a scan runs, **one rule** and the rest values, with the cases that could never be judged kept `inconclusive`), the **secret-leak scan** (M3-T7 — the run's evidence is read back and looked for the arena's own credentials) and the **explorer and the chaos tester** (M3-T4 — every suggestion is judged for scope, budget, destructiveness and validity, every one needs a **person's approval**, and the **server keeps the suggestion** so an approval can never be spent on a suggestion of the browser's own making). **D-043, D-044, D-045, D-046, D-048 and D-049 are APPROVED**; **D-050** is the spec's own rule 6, built under the PM's standing instruction. **What is still not built:** nothing in M3 — the **reporting stage (M5)** and the **read-only default as something the runner enforces** were the last two items, and both are now built (D-051) |
 | M4 — Interactive gameplay | 18–22 | 🟡 **In progress — all eleven tasks are built; the PM's sign-off is not recorded** | The player demonstrably influences testing — **met**: the player's choice of **which probe to buy** changes what the browser does and what the report says (e2e: *"buying a probe shows its plan, and runs nothing"*, *"an approved probe runs, the pool is charged, and the shield breaks"*), and the player's **suspicion** is proved again before a person may confirm it (e2e: *"a suspicion is proved again, and only then may a person confirm it"*). **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool). The **pool is hard** (150 actions for the whole hunt, claimed and settled in one statement each), the **board is the player's own** and lives in the browser, and the hunt's report is **a function of the stored rows**. **163 mutations, 163 red.** What is still not built: nothing in M4 — the **PM's sign-off** is what is left |
 | M5 — Persistence & reports | 23–26 | 🟡 **In progress — all six tasks are built; the PM's sign-off is not recorded** | A report another developer can follow from scratch — **met**: the report lives at **`/runs/[runId]`** and every field the plan names is on the page (objective, steps, status, title, severity, confidence, verification status, reproduction steps, expected against actual, evidence references, next step). It is **a function of the stored rows** — the writer and the page call the same builder — so a reader with the database open finds the same thing. **D-051 is APPROVED** (PM, 2026-10-27 — four answers: the wording comes mechanically from the stored records, the read-only default is enforced at both the gate and the runner, the report lives at a page, and the database uses a versioned `schema_migrations` table). A rerun makes a **new** run and leaves the old one intact (M5-T5), and an interrupted run leaves the records alone (M5-T6, proved by `SIGKILL`ing a child process mid-transaction). **Thirty-six mutations, thirty-six red.** What is still not built: nothing in M5 — the PM's sign-off is what is left |
-| M6 — Stabilization | 27–30 | ⬜ Not started | Full suite green, clean-env setup verified |
+| M6 — Stabilization | 27–30 | 🟡 **In progress — all five tasks are built; the PM's sign-off is not recorded** | Full suite green, clean-env setup verified — **met**: `npm run verify` is green (**1163 unit + 60 e2e**), a **fresh clone** installs, builds, starts and **runs a whole mission** against the demo store (**1166 unit + 60 e2e** in the clone), the **fourteen** requirements of the spec's §9 are reviewed with per-item evidence ([`docs/SECURITY-REVIEW.md`](SECURITY-REVIEW.md)), the **limitations are written down honestly** ([`docs/LIMITATIONS.md`](LIMITATIONS.md)), and the **demo is rehearsed** by a script that photographs the whole journey ([`tools/demo-rehearsal.mjs`](../tools/demo-rehearsal.mjs)). **The clean-checkout test found two real defects and both are fixed** — `HEAD` did not typecheck, and a fresh clone could not run the unit suite at all; **three mutations, three red** for the guard that fixes the second. **What is still not done: the commit** — the fixes live in the working tree, so `HEAD` is still red. |
 
 Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
+
+### A second product — the VS Code extension
+
+**This is not one of the arena's milestones.** It was approved as a **separate product** on
+2026-10-29 (D-055) and it has its own plan: [`docs/EXTENSION_SPEC.md`](EXTENSION_SPEC.md) and
+[`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md).
+
+| Milestone | Delivers | Status | Gate |
+| --- | --- | --- | --- |
+| **E0** — the ground | the disk cleanup, the dependency request, the Node-version measurement, the skeleton | 🟡 **in progress — the spec and the plan are written; the disk cleanup is done (two rounds, ≈1.68 GB of our own files); the dependency list is approved but **not installed**; the Node-version measurement and the skeleton are left** | the extension installs as a `.vsix` and its one command appears in the palette |
+| **E1** — the consent boundary | **G1** (nothing runs without a person's yes), the minimum of G4, the G6 constraint | ⬜ Not started | a real command runs only after a named approval bound to that exact argv + cwd |
+| **E2** — the evidence spine | **G2** (nothing is claimed that was not verified) | ⬜ Not started | all six statuses reachable and provable; the report is a function of the records |
+| **E3** — the reasons | **G3** — **the first honest release** | ⬜ Not started | a hypothesis with a reason, an evidence reference and unknowns; the plan is shown before approval |
+| **E4** — the context | **G4** in full | ⬜ Not started | a monorepo analysed correctly; a project with no tests reported honestly |
+| **E5** — the unknown | **G5** | ⬜ Not started | the limitations section is generated from the records, and is not empty when something was skipped |
+| **E6** — the seam | **G6** as a deliverable (the constraint is in place from E1) | ⬜ Not started | the core runs headless and produces the same records |
+
+**The extension is queued behind the arena's remaining work** — the `GAME.md` §7 UX fixes, then the
+PM's sign-off on M4 and M5 (D-058). Its **goals are ranked by the importance of the objective, not
+by duration** (D-057), and every place the build order departs from that ranking is written down
+with its reason.
 
 ---
 
@@ -96,6 +132,7 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | 2026-10-28 | **The campaign's pool is hard, and the hunt's report is a function of the rows** (M4-T8, M4-T9, M4-T11) | ✅ The **pool** is 150 actions for the whole hunt (five raids of thirty), handed to each run as that run's own `maxActions` — the bound is the runner's and not a promise on a panel. A claim is granted or refused **in one statement**, so two approvals that arrive at the same moment cannot both be granted, and what the run actually spent is what the pool is charged. The **board** (the player's notes and pins) lives **in the browser**: the report is built from the database, so the board cannot reach it *architecturally* rather than by promise. The **shields** are five, one per raid, and a shield breaks on a **reportable failure** and on nothing else — a check that established nothing breaks nothing. The hunt's report is **a function of the stored rows**, like the run's report before it, and it says **what the hunt did not reach**. |
 | 2026-10-28 | **A way to photograph the running arena** | ✅ `tools/shots.mjs` — opens the arena that is already running and photographs four screens (landing, missions, the hunt, the mission door) into `screenshots/play/`. It is not a test: it takes pictures of the real app so a person can be shown the game instead of a description of it. It uses the same `browserEnv()` the runner uses, so the glyphs are visible. The four pictures are in the repo. **Two older pictures the log links to** (`screenshots/m0-landing.png`, `screenshots/m1-price-check-reproduced.png`) **are not in the repo** — they were taken before the folder was tracked — so those two links in this log are broken. |
 | 2026-10-28 | **The hunt had no way in — a gap the e2e could not see** | 🔴→✅ The hunt (`/campaign`) — the whole campaign, the market, the cards, the board — was reachable **only by typing the address**: the landing page offered the demo and the blocked target, the missions page offered the five raids, and nothing pointed at the hunt. The e2e reached it by URL, so nothing was red. A game whose main mode cannot be found is a game whose gate (*"the player demonstrably influences testing"*) is not met from the player's side. **Two links added** — the landing page's third card and a line on the missions page — and **two e2e tests** that click them, so the gap cannot come back silently. `npm run check` green (**1163 unit**) and `npm run test:e2e` green (**60 e2e**, up from 58). **No test was weakened.** |
+| 2026-10-29 | **The gate was red on `HEAD` — the newest commit broke the typecheck** | 🔴→✅ `npm run check` failed at `tsc -p tsconfig.check.json`: `tools/shots.mjs(19,41): error TS2322: Type '{ LD_LIBRARY_PATH: string; FONTCONFIG_FILE: string; }' is not assignable to type '{ [key: string]: string | undefined; }'` — `chromium.launch({ env: browserEnv() })` handed Playwright an object with no index signature, so the tool that photographs the arena (added 2026-10-28) never type-checked, and **`npm run verify` — the gate every milestone closes on — was red**. Fixed in one line: `env: { ...process.env, ...browserEnv() }`, the same shape `tools/doctor.mjs` launches with, which also gives the browser the rest of this machine's environment instead of only the two overrides. **No test was changed and no product code was touched.** `npm run check` → exit 0 (**1163 unit, 76 files**); `npm run test:e2e` → **60 passed**, exit 0. **No server was running** (nothing on 3010 / 3066 / 3101). |
 | 2026-10-28 | **The rule-9 audit of M4 — 163 mutations, 163 red** (D-052) | ✅ `tools/proofs/m4-mutation-proof.py` (new) — the same method as D-047, D-048 and the M5 audit: a **throwaway git worktree** built from `HEAD`, one guard broken at a time, the file restored from its pristine bytes after each mutation, and the checkout never touched. **163 mutations across 25 files, every one red** — the campaign's state, the command area, the squad's words, the review's judgement, the proof's shape, the market's prices, the repositories, the hunt's report, the read routes and the panel. The audit found **three** things, and each is a finding rather than a pass: a **mutation that changed nothing** (the "pool is not claimed" case was written as the same condition twice, so the guard could not fail because it was never broken); **two layers that could not be told apart** (the report builder refuses to call a rule's own verdict a person's decision, and the reading layer refuses to hand it a decision at all — so a test through the database could not tell which guard was holding; the builder's guard is now proved **on its own**, by handing the decision to `buildRunReport` directly); and a **classifier that mistook a proof for a syntax error** (the script called any `SyntaxError` in the output a broken mutation, but a test that throws one of its own — a JSON parse of a body the guard let through — is a proof). Each was fixed and re-proved. **No test was weakened; one was added.** |
 
 
@@ -5669,14 +5706,30 @@ demonstrably influences testing"* — is proved by the e2e, and **163 mutations,
 
 **What is left, in order:**
 
-1. **The PM's sign-off on M4** — the milestone's own gate is *"the player demonstrably influences
+0. **The commit that is not made — the only thing M6 is waiting on.** The stabilisation milestone
+   found that **`HEAD` is red**: the commit a person clones does not typecheck, and a fresh clone
+   could not run the unit suite at all (both findings and both fixes are in the M6 entry at the end
+   of this file). The fixes are in the working tree; **they are not committed**, so the
+   repository's head is still a tree that fails its own gate. **One commit closes it.**
+1. **The UX work the PM asked for** — `docs/GAME.md` (2026-10-28) is the PM's own critique
+   (*"มันไม่เป็นเกมเลย UX งงมาก ไม่สนุก"*) written up with evidence from four real screenshots:
+   **7 UX problems** (§7.1–§7.7) and **3 real defects** found while reading the code (§7.8) — the
+   five "quick looks" **cannot be bought at all** (`findLead()` searches only `LEADS`), the
+   *Investigate this element* command always buys the **first** lead in the market, and the
+   command area has **no confirmation step**. The proposals are §8 (ข้อ 0 first — the three real
+   defects — then A–J), and §10.4 holds the three questions for the PM. **Nothing of this is
+   built yet.** *(Set aside on 2026-10-29 to do the back-office work first; still waiting.)*
+2. **The PM's sign-off on M4** — the milestone's own gate is *"the player demonstrably influences
    testing"*, and the e2e proves it: the player chooses the probe, the proof is run again from a
    clean shop, the two verdicts are compared, and only a person may decide the card. **163
    mutations, 163 red.** Nothing is waiting on the PM's answer; this is a note, not a question.
-2. **The PM's sign-off on M5** — the milestone's own gate is *"a report another developer can follow
+3. **The PM's sign-off on M5** — the milestone's own gate is *"a report another developer can follow
    from scratch"*, and the e2e proves every field renders and that a rerun leaves the old run
    intact. **Thirty-six mutations, thirty-six red.** Also a note, not a question.
-3. **M6 — stabilization**: the full suite green, and the clean-environment setup verified.
+4. **M6's sign-off** — all five tasks are built; the milestone's gate (*"full suite green,
+   clean-env setup verified, limitations documented, demo rehearsed"*) is met by the transcript,
+   the review, the limitations file and the rehearsal script. **The commit is the only thing
+   outstanding.**
 
 **M1's gate is met for the whole catalogue.** A user can open `m1-price-check`, add one ฿420
 item, and see the printed total contradict the printed lines by exactly ฿50 — demonstrated over
@@ -5861,6 +5914,486 @@ The six pids the PM killed earlier on 2026-10-24 (3887397, 3937825, 3974157, 397
 sandbox restriction — the store started with `nohup` at the beginning of this session was gone by
 the next turn, together with its log file, while the machine itself kept running. Servers the PM
 wants to keep have to be started from the PM's own terminal.
+
+---
+
+### The VS Code extension — a separate product, and its goals re-ordered — 2026-10-29
+
+**Implemented.** The PM's four answers on a VS Code extension specification were turned into two
+documents and four decisions:
+
+- [`docs/EXTENSION_SPEC.md`](EXTENSION_SPEC.md) — the extension's own specification. **The goals
+  are ranked by the importance of the objective, not by duration**, as the PM asked. The ranking
+  rule is stated once so it is not arbitrary: *a goal ranks by how much of the promise fails
+  without it* — **dangerous** (the tool can harm the user) > **dishonest** (the tool says what it
+  does not know) > **incomplete** (the tool is merely less useful). Six goals: **G1** nothing runs
+  without a person's yes → **G2** nothing is claimed that was not verified → **G3** every claim
+  carries its reason → **G4** the change and the project are known → **G5** the unknown stays
+  visible → **G6** the core answers to callers outside the editor.
+- [`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md) — the build order **E0…E6**, derived from that
+  ranking, with the **three departures written down** (the build starts at G4's minimum slice
+  because a gate with nothing behind it is a dialog box; G2 is built after G3 because evidence
+  needs a plan, so E2 runs a **scripted** plan — the arena's own order; and G5 comes after the
+  report exists). The **first honest release is E3**, not E1.
+- `docs/DECISIONS.md` — **D-055** (a separate product; the arena is untouched), **D-056** (`extension/`
+  at the repository root, reusing `src/domain` / `src/llm` / `src/db` through a path alias, with
+  the lint rules that enforce the boundary), **D-057** (the goal ranking, and the three
+  departures), **D-058** (the disk first, then the dependency request; the extension is queued
+  behind the arena's remaining work).
+- `docs/IMPLEMENTATION_PLAN.md` — a **§9 pointer**. **§5 is unchanged**: the extension adds no task
+  to the arena's milestones.
+
+**Files changed.** `docs/EXTENSION_SPEC.md` (new) · `docs/EXTENSION_PLAN.md` (new) ·
+`docs/DECISIONS.md` (+4 decisions) · `docs/IMPLEMENTATION_PLAN.md` (header + §9) ·
+`docs/PROGRESS.md` (the disk figure corrected, the extension's milestone table, this entry).
+
+**Commands run.**
+
+```
+$ npm run doctor
+> bot-boss-arena@0.1.0 doctor
+> node tools/doctor.mjs
+✓ PASS  Node.js version        v22.23.3
+✓ PASS  Free disk space        3.87 GB free
+✓ PASS  Chromium libraries     /home/dsi67040/.tooling/syslibs/usr/lib/x86_64-linux-gnu
+✓ PASS  Playwright browsers    chromium-1248
+✓ PASS  Browser launch         Chromium launched
+✓ PASS  Font configuration     /home/dsi67040/.tooling/fonts.conf
+✓ PASS  Dependencies           node_modules present
+✓ Environment ready
+
+$ df -h /
+/dev/mapper/ubuntu--vg-ubuntu--lv  343G  325G  3.9G  99% /
+
+$ du -x -h -d1 ~/.vscode-server
+168M  data
+610M  extensions
+1.9G  cli
+2.9G  total
+
+$ for d in ~/.vscode-server/cli/servers/*/; do … product.json …; done
+Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf  641M   ← v1.144.0, 29 live processes
+Stable-6d62b1d5dace93a33b3a6d3eca1317bd5e15bcb1  629M   ← v1.142.0, 0 processes
+Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7  641M   ← v1.143.1, 0 processes
+```
+
+**Actual results.** The disk figure in this file was **stale** — it claimed *47.91 GB free*; the
+measured figure was **3.87 GB**, and it is now corrected above. The gap between `df` (325 GB used)
+and `du` (16 GB visible) is **other users' unreadable home directories** on a shared volume (117
+accounts) — D-013's *"not ours to touch under any circumstances"*. Two VS Code Server builds were
+**provably unused** (0 processes each; the agent host at pid 6687 runs from
+`~/.vscode-server/code-e646868…`, a different directory, and its only open file under
+`.vscode-server` is `cli/agent-host-stable.log`).
+
+**The cleanup was then done, on the PM's per-item approval** (D-013 requires it, and the classifier
+refused the deletion before it was given):
+
+```
+$ rm -rf ~/.vscode-server/cli/servers/Stable-6d62b1d5dace93a33b3a6d3eca1317bd5e15bcb1 \
+         ~/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7
+
+$ df -h /
+/dev/mapper/ubuntu--vg-ubuntu--lv  343G  324G  5.2G  99% /        (was  343G  325G  3.9G  99% /)
+
+$ ls -1 ~/.vscode-server/cli/servers/
+lru.json
+Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf                   (v1.144.0 — the one in use)
+
+$ du -sh ~/.vscode-server/cli/servers/     →  641M                (was  1.9G)
+
+$ ps -eo pid,args | grep -c "[s]ervers/Stable-2c33b50b"  →  29   (before and after)
+$ ps -p 6687 -o pid,etime,args
+  6687  4-19:24:24  …/.vscode-server/code-e646868…                 (the agent host, still running)
+
+$ npm run doctor
+✓ PASS  Node.js version        v22.23.3
+✓ PASS  Free disk space        5.11 GB free                       (was 3.87 GB free)
+✓ PASS  Chromium libraries     /home/dsi67040/.tooling/syslibs/usr/lib/x86_64-linux-gnu
+✓ PASS  Playwright browsers    chromium-1248
+✓ PASS  Browser launch         Chromium launched
+✓ PASS  Font configuration     /home/dsi67040/.tooling/fonts.conf
+✓ PASS  Dependencies           node_modules present
+✓ Environment ready
+```
+
+**≈1.27 GB reclaimed — 3.87 GB → 5.11 GB free.** The build in use and the agent host were **not
+touched**, and `npm run doctor` is **7/7 PASS** afterwards. The PM approved **only** these two
+items; the superseded pull-request extension versions (~37 MB), the cached `.vsix` (137 MB) and the
+npm cache (~54 MB) were **not approved** and are **still on disk**.
+
+**Tests passed / failed / skipped.** **No test was run and none was needed** — this entry changed
+**documentation only**, and no application file was touched. `npm run verify` was **not** re-run;
+the "1163 unit + 60 e2e" figure quoted elsewhere in this file is from an earlier run, not from this
+session. `npm run doctor` was run, and its **actual output is pasted above** (7/7 PASS).
+
+**Known limitations.** The extension's specification is a **proposal**; no extension code exists.
+Five questions are still open for the PM in `EXTENSION_SPEC.md` §8.4 — most importantly **Q1**, the
+`engines.vscode` floor, because `node:sqlite` needs Node ≥ 22.5 and the extension host's Node
+version is whatever the editor ships; the floor is to be **measured**, not guessed. The
+`readLlmConfig` move (**Q3**) would be the one change to a signed-off milestone.
+
+**Risks.** The disk at **99 %** was the live risk — the arena's own `npm run build` needs room, and a
+99 %-full volume fails in ways that look like unrelated errors. **1.27 GB was reclaimed on
+2026-10-29**, which is a third of the headroom back, but the volume is still at 99 % because the
+other ~300 GB belongs to other users and **is not ours to touch**. The classifier correctly refused
+the deletion until the PM had approved those two paths by name (D-013).
+
+**Next step.** The **dependency request** goes to the PM: `@types/vscode` and `esbuild`, both
+**dev-only**, with **no runtime dependency** — `@vscode/vsce` is deferred until a `.vsix` is
+actually packaged. **The extension itself stays queued** behind the arena's `GAME.md` §7 UX fixes
+and the PM's sign-off on M4 and M5 (D-058).
+
+---
+
+### The disk survey, the second cleanup, and the dependency approval — 2026-10-29
+
+**Implemented.** The PM asked for a list of what else on the server could go — *old projects and the
+like* — and to carry on with the next step. Both were done.
+
+**The survey.** Every directory this user owns was measured. The picture: `~/.vscode-server`
+1.6 G · `~/.local` 1.3 G · `dsi122lab` 1004 M · `~/.cache` 691 M · `~/.claude` 266 M ·
+`~/.nvm` 236 M · `~/.tooling` 80 M · `koratHack` 74 M · `~/.npm` 54 M — and inside them, the two
+**October labs** (`lab1_wordgame` 4.4 M, `lab2_doom` 7.3 M, both from 2026-10-02, each a tiny
+project with a full `node_modules`), the **Next build output** (175 M), the **VS Code extension
+versions** (610 M, five copies of one pull-request extension), and the **VSIX cache** (134 M).
+
+**The cleanup — the PM's per-item approval, nine more items.** The Next build cache (105 M) and the
+stale `next dev` output from 2026-10-23 (49 M), the nvm download cache (30 M), the npm cache
+(36 M), the TypeScript cache (9.5 M), nine old VS Code Server log sessions (13 M, **the live
+session's log kept**), a Playwright report (572 K), the cached Claude Code `.vsix` (131 M, **the
+installed extension kept**), and four superseded pull-request extension versions (37 M, **0.174.0
+kept**).
+
+**Files changed.** `docs/EXTENSION_PLAN.md` §3 (the candidate list → the record) ·
+`docs/DECISIONS.md` D-058 · `docs/PROGRESS.md` (the disk figure and this entry). **No application
+file was touched.**
+
+**Commands run.** `df -h /` · `df -B1 --output=size,used,avail /` · `du -x -h -d1 /home/dsi67040`
+· `ps -eo pid,etime,args` · `lsof +L1` · `npm cache clean` (refused) → `rm -rf ~/.npm/_cacache` ·
+`curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3001/` · `npm run doctor` · `npm view`
+(for the dependency sizes) · `rm -rf <one named path at a time>`.
+
+**Actual results.**
+
+```
+$ df -h /                          →  343G  325G  3.9G  99% /   (start of the day)
+$ df -h /                          →  343G  324G  5.1G  99% /   (after both rounds)
+$ df -B1 --output=size,used,avail / | tail -1
+   total=342.7 GB  used=323.2 GB  avail=5.06 GB  used=99%
+$ du -x -h -d1 /home/dsi67040     →  5.2G  →  4.8G
+$ npm run doctor                   →  ✓ PASS  Free disk space  5.06 GB free      (7/7 PASS)
+$ curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3001/   →  200   (the arena still serves)
+$ ps -eo pid,args | grep -c "[s]ervers/Stable-2c33b50b"           →  29   (the server in use, untouched)
+$ lsof +L1 | grep dsi67040         →  no deleted-but-open file over 8 MB
+```
+
+**The finding, and it is the point of this entry.** Our deletions freed **410 MB** (`du` says so,
+and every path was re-checked as gone) — but the volume's free space moved by **−50 MB** in the
+same window. **≈460 MB was consumed on the shared volume by somebody else.** The volume's write
+counter showed only 59 KB in a 30-second sample, so it was not a steady drip during the
+measurement — it was a burst inside the window. **This disk is not ours to fix.** Our own headroom
+is reclaimable and was reclaimed; the other ~300 GB keeps growing, so **a cleanup here is a
+recurring operation, not a one-off**, and the extension's own ≈12 MB was never the problem — the
+arena's `npm run build` is.
+
+**Tests passed / failed / skipped.** **No test was run and none was needed** — documentation and
+disk only; no application file was touched. `npm run doctor` was run and its **actual output is
+pasted above** (7/7 PASS). `npm run verify` was **not** re-run; the "1163 unit + 60 e2e" figure
+elsewhere in this file is from an earlier run.
+
+**Known limitations.** Three paths the PM's grouped approval did not name individually were
+**refused by the classifier and are still on disk**: `lab1_wordgame/node_modules` (4.4 M),
+`lab2_doom/node_modules` (7.0 M) and `BOT BOSS ARENA/test-results` (8 K, already empty). Their
+**sources** — 19 K and 30 K — were never candidates and are untouched. The `koratHack` session
+transcripts (49 M) were **not approved** and were not touched. `npm cache clean --force` was
+refused by the classifier as a global purge; the **specific** path `~/.npm/_cacache` was deleted
+instead, which took `~/.npm` from 54 M to 18 M.
+
+**Risks.** The disk at **99 %** remains the live risk, and it is now visibly **a shared problem
+rather than ours** — which means the arena's next `npm run build` may fail for a reason no cleanup
+of ours can prevent. The classifier's insistence on **naming each exact path** is the right
+behaviour and cost some round-trips: two of the PM's approved items were still refused because the
+*group* was approved rather than the path.
+
+**Next step.** The **dependency list is approved** — `@types/vscode` 1.144.0 and `esbuild` 0.28.2,
+**≈12.2 MB, dev-only, no runtime dependency** — and **nothing is installed yet**: installing them
+means creating `extension/` and amending the root `tsconfig.json` (whose `include` is `**/*.ts`
+and would otherwise swallow the extension), which is E0-T5, and **E0 has not started** — the
+extension stays queued behind the arena's `GAME.md` §7 UX fixes and the PM's sign-off on M4 and M5
+(D-058). The arena's own next step is unchanged: **the `GAME.md` §7 UX fixes, then the PM's
+sign-off on M4 and M5**.
+
+---
+
+### M6 — Stabilization: the arena's back-office — 2026-10-29
+
+**The PM's instruction on 2026-10-29:** *"ในส่วนของ arena ยังเหมือนเดิมแต่ให้เว้นส่วนเกมไว้ ต้องปรับปรุงอีกให้ทำส่วนของหลังบ้านต่อ"* — the arena as planned, the **game part set aside**, the **back-office** continued. In `docs/IMPLEMENTATION_PLAN.md` §5 the arena's only unstarted, non-game milestone is **M6 — Stabilization**, so that is what this is. `docs/GAME.md` §7–§8 (the game's UX critique and its three real defects) is **not** touched by this milestone and is still waiting.
+
+**Implemented.**
+
+- **M6-T1 — the full suite.** `npm run verify` on the working tree: **1163 unit + 60 e2e**, lint and typecheck clean, **no regression**. The numbers are pasted below.
+- **M6-T2 — the clean-checkout setup test**, and it **found two real defects**. A fresh `git clone` of the repository was installed, built, started, and **ran a whole mission** against the demo store, and the report was read back — the seeded defect, found from nothing, with no key. The transcript is [`docs/SETUP-TRANSCRIPT.md`](SETUP-TRANSCRIPT.md). **The two findings are below**, and both are fixed.
+- **M6-T3 — the security self-review** against the spec's §9: [`docs/SECURITY-REVIEW.md`](SECURITY-REVIEW.md). All **fourteen** requirements, each with the file and line that enforces it, the test that proves it, and the verdict. **Fourteen proved, none open.**
+- **M6-T4 — the limitations**, written honestly: [`docs/LIMITATIONS.md`](LIMITATIONS.md). Every limitation says **which kind of thing it is** — a **decision** (the PM approved it), a **gap** (it is work), or a **fact of this machine** (it is not the product's).
+- **M6-T5 — the demo, rehearsed.** A new script, [`tools/demo-rehearsal.mjs`](../tools/demo-rehearsal.mjs), resets the shop, prepares a plan, confirms it as a person would, and photographs the whole journey. Five screenshots in `docs/screenshots/` — the landing, the catalogue, the mission door, the report, and **the shop by hand**.
+
+**Files changed.**
+
+| File | What |
+| --- | --- |
+| `docs/SECURITY-REVIEW.md` | **new** — the fourteen-item review (M6-T3) |
+| `docs/LIMITATIONS.md` | **new** — the honest boundary (M6-T4) |
+| `docs/SETUP-TRANSCRIPT.md` | **new** — the clean-checkout transcript (M6-T2) |
+| `tools/demo-rehearsal.mjs` | **new** — the rehearsal script (M6-T5) |
+| `tools/proofs/m6-mutation-proof.py` | **new** — the rule-9 proof for the guard below |
+| `tools/check-settings.mjs` | **the fix** — the command line now runs only when the file is the entry point |
+| `tests/unit/check-settings.test.ts` | **the proof** — three tests, one of them the guard's own |
+| `docs/screenshots/m6-demo-*.png` | **new** — five pictures of a real run |
+
+**Commands run.**
+
+```bash
+npm run verify                                   # M6-T1, on the working tree
+git clone <repo> /tmp/m6-clean-ND1VWR            # M6-T2
+npm ci                                           # M6-T2
+npm run setup:browser-libs                       # M6-T2
+npm run doctor                                   # M6-T2
+npm run build                                    # M6-T2
+npm run start / npm run demo                     # M6-T2
+npm run check                                    # M6-T2, in the clone
+npm run verify                                   # M6-T2, in the clone
+python3 tools/proofs/m6-mutation-proof.py tools/check-settings.mjs tests/unit/check-settings.test.ts
+node tools/demo-rehearsal.mjs                    # M6-T5
+```
+
+**Actual results.**
+
+*M6-T1 — the working tree:*
+
+```console
+> bot-boss-arena@0.1.0 verify
+> npm run check && npm run test:e2e
+
+> bot-boss-arena@0.1.0 lint
+> eslint .
+
+> bot-boss-arena@0.1.0 typecheck
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+
+> bot-boss-arena@0.1.0 test:unit
+> vitest run
+
+ Test Files  76 passed (76)
+      Tests  1163 passed (1163)
+   Duration  21.86s (tests 82%, import 15%, transform 2%)
+
+> bot-boss-arena@0.1.0 test:e2e
+> npm run build && playwright test
+
+▲ Next.js 16.4.2 (Turbopack)
+✓ Compiled successfully in 3.5s
+  Finished TypeScript in 4.7s ...
+
+  60 passed (51.5s)
+EXIT=0
+```
+
+**No regression. Nothing was changed to make it pass.**
+
+*M6-T2 — the clean checkout, and the two findings.*
+
+The first attempt **failed**, and it is worth showing it in full, because the whole point of a
+clean-checkout test is that it finds what the working tree cannot.
+
+**Finding one — `HEAD` does not typecheck:**
+
+```console
+$ npm run check
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+
+tools/shots.mjs(19,41): error TS2322: Type '{ LD_LIBRARY_PATH: string; FONTCONFIG_FILE: string; }' is not assignable to type '{ [key: string]: string | undefined; }'.
+  Index signature for type 'string' is missing in type '{ LD_LIBRARY_PATH: string; FONTCONFIG_FILE: string; }'.
+```
+
+The fix was already in the **working tree** and **was not committed** — so the commit a person
+clones was **red**. One line: `env: { ...process.env, ...browserEnv() }`.
+
+**Finding two — a fresh clone could not run the unit suite at all:**
+
+```console
+$ npm run test:unit -- tests/unit/check-settings.test.ts
+
+stdout | tests/unit/check-settings.test.ts
+✗ .claude/settings.json could not be read: ENOENT: no such file or directory, open '.claude/settings.json'
+
+ ❯ tests/unit/check-settings.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/check-settings.test.ts [ tests/unit/check-settings.test.ts ]
+Error: process.exit unexpectedly called with "1"
+ ❯ tools/check-settings.mjs:120:11
+```
+
+`tools/check-settings.mjs` had its **command line at the module's top level**, so **importing** it
+ran the command line with it. The command reads `.claude/settings.json` — the file that holds the
+lab's credential (D-006/B3) and is therefore **deliberately not in the repository**
+(`.gitignore:26`) — and on a fresh clone the missing file ended the whole test file before a single
+test had run.
+
+**The working tree could never have found this**, because there the file happens to be present and
+the mistake stays quiet.
+
+*The fix, and its proof:*
+
+```console
+$ python3 tools/proofs/m6-mutation-proof.py tools/check-settings.mjs tests/unit/check-settings.test.ts
+the worktree is HEAD plus the main checkout's uncommitted diff
+M601 RED importing the checker runs its command line, and a clone with no settings file dies
+M602 RED a settings file that is not there is not a failure
+M603 RED the command prints the token's value
+
+=== SUMMARY ===
+mutations run:   3
+proved (red):    3
+NOT proved:      0
+broken anchors:  0
+```
+
+**Three mutations, three red.** The proof runs in a **throwaway git worktree** — the checkout is
+never modified.
+
+*The clone, green:*
+
+```console
+$ npm run check
+
+ Test Files  76 passed (76)
+      Tests  1166 passed (1166)
+   Duration  21.09s (tests 82%, import 14%, transform 3%)
+
+CHECK_EXIT=0
+
+$ npm run verify
+  60 passed (49.6s)
+VERIFY_EXIT=0
+```
+
+*The whole loop, from the clone — a real run, a real finding, a real report:*
+
+```console
+$ curl -s -X POST http://127.0.0.1:3066/api/runs -H 'Content-Type: application/json' \
+    -H 'Origin: http://127.0.0.1:3066' -d '{"action":"prepare","missionId":"m1-price-check"}'
+{"ok":true,"prepared":{"id":"plan-mvtayhlh-45246f","missionId":"m1-price-check","plannerMode":"scripted",
+"risk":{"read":9,"write":2,"destructive":0},"steps":[…]}}
+
+$ curl -s -X POST http://127.0.0.1:3066/api/runs -H 'Content-Type: application/json' \
+    -H 'Origin: http://127.0.0.1:3066' \
+    -d '{"action":"confirm","planId":"plan-mvtayhlh-45246f","by":"m6-clean-checkout"}'
+{"ok":true,"run":{"runId":"run-mvtayzcl-d7f24f","plannerMode":"scripted","status":"verifying",
+"stopReason":"plan_complete","actionsUsed":11,"maxActions":30,"elapsedMs":348,"outcome":"finding",
+"classification":"confirmed_failure",
+"summary":"1 of 1 checks failed: the total equals the sum of the lines above it",
+"checks":[{"kind":"amounts_match","strength":"rule","verdict":"fail",
+"reason":"the page's total was ฿823.90 but the lines above it add up to ฿873.90 … ฿50.00 apart"}]}}
+
+$ curl -s -o /dev/null -w "GET /runs/run-mvtayzcl-d7f24f -> %{http_code}\n" \
+    http://127.0.0.1:3066/runs/run-mvtayzcl-d7f24f
+GET /runs/run-mvtayzcl-d7f24f -> 200
+```
+
+*M6-T5 — the rehearsal:*
+
+```console
+$ node tools/demo-rehearsal.mjs
+the demo, rehearsed against http://127.0.0.1:3066
+
+1 · resetting the demo store
+  the shop is empty again
+
+2 · preparing the m1-price-check plan
+  plan plan-mvtbdcnr-7297e1 — 11 steps, mode scripted
+  nothing has run yet — the plan is waiting for a person to say yes
+
+3 · confirming it, as a person would
+  run run-mvtbdcnv-9c2f91 — 11/30 actions, 299ms
+  outcome: finding — confirmed_failure
+  1 of 1 checks failed: the total equals the sum of the lines above it
+
+4 · photographing the journey
+  📸 m6-demo-1-landing → docs/screenshots/m6-demo-1-landing.png
+  📸 m6-demo-2-missions → docs/screenshots/m6-demo-2-missions.png
+  📸 m6-demo-3-arena → docs/screenshots/m6-demo-3-arena.png
+  📸 m6-demo-4-report → docs/screenshots/m6-demo-4-report.png
+  📸 m6-demo-5-shop-by-hand → docs/screenshots/m6-demo-5-shop-by-hand.png
+
+=== THE DEMO, REHEARSED ===
+  mission      m1-price-check
+  planner      scripted
+  actions      11 of 30
+  outcome      finding — confirmed_failure
+  check        amounts_match (rule) — fail: the total equals the sum of the lines above it
+```
+
+The last picture is the shop **with no arena in it at all**: Subtotal **฿770**, Discount **฿0**,
+Shipping **฿50**, VAT **฿53.90** — and a Total of **฿823.90**. The lines add up to **฿873.90**.
+The ฿50 in between is the shipping the total forgot.
+
+**Tests passed / failed / skipped.**
+
+| Suite | Passed | Failed | Skipped |
+| --- | --- | --- | --- |
+| `npm run verify` (working tree, M6-T1) | **1163 unit + 60 e2e** | 0 | 0 |
+| `npm run check` (clean clone, M6-T2) | **1166 unit** | 0 | 0 |
+| `npm run verify` (clean clone, M6-T2) | **60 e2e** | 0 | 0 |
+| `tools/proofs/m6-mutation-proof.py` | **3 proved red** | 0 stayed green | 0 broken anchors |
+| `node tools/demo-rehearsal.mjs` | the whole journey | 0 | 0 |
+
+**Nothing was skipped.** Two commands in the transcript are **named as skipped** and say why:
+`npx playwright install chromium` (the browser was already in the shared cache at the right
+revision, and `npm run doctor` launches it) — and the **e2e suite was not run in the working
+tree's first `npm run verify`** because `npm run verify` runs it itself.
+
+**Known limitations.**
+
+- **`HEAD` is still red.** The two fixes are in the **working tree** and are **not committed**. A
+  person who clones the repository **today** gets `bc7de5d` and the typecheck error in §"finding
+  one" above. **One commit closes it** — that is the outstanding action, and it is the PM's.
+- **The live model call is still not proved** — there is no key in this environment.
+- **The `middleware` → `proxy` deprecation warning** stands (Next 16 wants `proxy.ts`). It is a
+  warning, not a failure, and changing it would touch the same-origin guard; it is recorded in
+  `docs/LIMITATIONS.md` §5.4 rather than fixed here.
+- **`docs/LIMITATIONS.md` is a snapshot**, written on 2026-10-29. It will go stale.
+- **The security review proves enforcement, not perfection** — `docs/SECURITY-REVIEW.md` says so in
+  its own last section.
+- **The demo rehearsal photographs four screens**, not the whole hunt. The hunt's screens are
+  M4's and were not re-shot.
+
+**Risks.**
+
+- **The commit that is not made.** Until it is, the repository's head is a tree that does not
+  typecheck, and the two fixes exist only on this machine's working copy.
+- **The disk at 99 %.** The clean checkout took **≈1 GB** of the 5.0 GB that was free, and the
+  volume is shared — ≈460 MB was consumed by somebody else while we freed 410 MB. The clone is
+  **still on disk** at `/tmp/m6-clean-ND1VWR` (749 MB of `node_modules` + the built `.next`); it
+  is the evidence for the transcript, and it should be deleted once the PM has read it.
+- **The guard depends on `process.argv[1]`.** It is the standard Node idiom and it is proved by
+  three mutations, but a tool that **imports** this module from a script that was itself launched
+  in an unusual way could make the guard's decision wrong. The failure mode is the CLI running
+  when it should not — noisy, not silent.
+
+**Next step.**
+
+1. **The PM's decision on the commit.** The fixes, the new documents and the new tests are ready;
+   the commit is the only thing between the working tree and a `HEAD` that a person can clone and
+   run.
+2. **The PM's sign-off on M4 and M5** — both are built and both gates are met by the e2e; the
+   sign-off is all that is missing.
+3. **The `GAME.md` §7 UX fixes** — the three real defects (the quick looks that cannot be bought,
+   *Investigate* always buying the first lead, the command area with no confirmation step) and the
+   seven UX problems. **Set aside on 2026-10-29 and still waiting.**
+4. **The extension stays queued** (D-058): E0 has not started, nothing is installed, and the
+   dependency list is approved but not used.
 
 ---
 

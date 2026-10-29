@@ -3186,3 +3186,292 @@ and not a command: it ends the hunt and opens a fresh pool, and it says so **bef
 
 **Related:** D-048 (the Explorer's suggestions), D-052 (the hunt's rules), D-051 (the report is a
 function of the rows), §5 E, §10.A.
+
+---
+
+## D-055 — The VS Code extension is a separate product, and the arena is untouched
+
+**Status:** **APPROVED** — the PM's answer **A** on 2026-10-29 · **Date:** 2026-10-29
+
+**Context.** A VS Code extension specification was put to the PM: analyze a git diff, discover the
+project's tests, propose risk hypotheses and a test plan, require a person's approval before
+anything is executed, collect evidence, and export a verification report. The specification also
+said the extension's **local core** should be shared with future Claude Code hooks and plugins, and
+that *"two independent analysis or test-execution systems"* must not be built.
+
+**The decision.** The extension is **a separate product**: it has its own specification
+(`docs/EXTENSION_SPEC.md`) and its own implementation plan (`docs/EXTENSION_PLAN.md`), and the
+arena is **not** touched by it. `docs/PRODUCT_SPEC.md` remains the arena's authoritative source of
+truth, and the extension's specification does not become a second source of truth for the arena.
+
+**What "untouched" means, exactly.** The arena's behaviour, its specification, its data and its
+milestones are unchanged. The extension *imports* from `src/domain`, `src/llm` and `src/db` — it
+never modifies them. The **only** shared build files are `eslint.config.mjs`, which gains a block
+for `extension/**` (a block that *protects* the arena), and the root `tsconfig.json`, which gains
+an alias. Neither changes an existing path.
+
+**What this decision does not do.** It does not merge the two products, and it does not make the
+extension a feature of the arena. Two products, one repository, one set of rules each.
+
+**Related:** D-056 (where the code lives), D-057 (the goal order), D-058 (when it is built).
+
+---
+
+## D-056 — The extension lives at the repository root, and reuses what the arena already has
+
+**Status:** **APPROVED** — the PM's answer **A** on 2026-10-29 · **Date:** 2026-10-29
+
+**Context.** The extension needs a home and a way to reuse the arena's work without copying it.
+The specification's own line is that two independent systems must not be built — and the arena has
+already built the pieces an extension needs: the **LLM seam** (`src/llm/provider.ts`, a Zod schema
+that travels with the request, and **named** failures), the **credential scrubber**
+(`src/llm/redact.ts`), the **SQLite machinery** (`src/db/database.ts`, versioned and
+never-destructive migrations), and the **verification vocabulary**
+(`src/domain/verification/`).
+
+**The decision.** `extension/` lives at the **repository root**, with its own `package.json`, its
+own `tsconfig.json` and its own bundler. It reuses `src/domain`, `src/llm` and `src/db` through a
+**path alias**, and `src/` is **not** restructured.
+
+**The seams that are reused, and not rewritten.**
+
+| The extension needs | It uses |
+| --- | --- |
+| a model provider | `src/llm/provider.ts` + `src/llm/anthropic.ts` — the same `LlmProvider`, the same named failures (`NO_PROVIDER`, `TIMEOUT`, `RATE_LIMITED`, `AUTH`, `NETWORK`, `PROVIDER_ERROR`, `MALFORMED`, `REFUSED`) |
+| a credential that never travels out | `src/llm/redact.ts` — `redactSecrets`, `redactCredentialShaped`, `redactAnswer` |
+| a store with versioned migrations | `src/db/database.ts` — `openDatabase(file)` takes a path, so the extension gets **its own file** (`storage/extension.db`) with the arena's machinery and its own migrations |
+| the rule-vs-value vocabulary and the statuses | `src/domain/verification/` |
+
+**Two stores, one set of rules.** The extension's records live in **their own database file**, not
+in the arena's: one product's migration must never be able to touch the other product's tables. The
+rule that only `src/db/**` touches SQLite is **extended**, not replaced: only `src/db/**` and
+`extension/src/store/**` may import `node:sqlite`, and that is a lint rule.
+
+**What is decided by a lint rule, not by a convention.** `extension/src/core/**` may not import
+`vscode` (so the core can be called from a hook), and may not import `child_process` (so the
+planner cannot execute anything even by accident — the only path from a plan to a command runs
+through the executor, which asks the gate). The arena's existing `no-restricted-imports` block is
+where these live.
+
+**One question is still open.** The provider's *environment reader* (`readLlmConfig`) is in
+`src/runner/orchestrator/`, and the extension needs the same four variables. Moving it to
+`src/llm/config.ts` with a re-export where it is would be a **move**, not a change of behaviour;
+leaving it means the extension carries its own ~15-line reader. Two readers drift, and a provider
+variable one knows and the other does not is a bug waiting for the day the second one is used. The
+PM is asked (spec §8.4 Q3).
+
+**Related:** D-055 (a separate product), D-057 (the goal order), D-058 (when it is built).
+
+---
+
+## D-057 — The extension's goals are ranked by the importance of the objective, not by duration
+
+**Status:** **APPROVED** — the PM's instruction on 2026-10-29 · **Date:** 2026-10-29
+
+**Context.** The original specification ordered its work by **elapsed days** — "Days 1–4", "Days
+5–10", "Days 17–21". That ordering is a **scheduling artifact**: it says when a thing could be
+built, not what the product is for. It put a skeleton UI first, because a skeleton is easy, and it
+put the runner late, because the runner is work.
+
+**The decision.** The extension's specification ranks its **goals** by the importance of the
+objective, and the milestones follow that ranking **except where the dependency graph forbids it** —
+and **every such departure is written down, with its reason.**
+
+**The ranking rule, stated once so it is not arbitrary.** A goal ranks by *how much of the promise
+fails without it*, in three kinds: **dangerous** (the tool can harm the user), **dishonest** (the
+tool tells the user something it does not know), **incomplete** (the tool is merely less useful).
+Within a kind, by how often that kind is the thing that actually goes wrong.
+
+**The six goals, in order.**
+
+| Rank | Goal | Without it, the product is… | Kind |
+| --- | --- | --- | --- |
+| 1 | **G1 — nothing runs without a person saying yes** | *dangerous* | dangerous |
+| 2 | **G2 — nothing is claimed that was not verified** | *dishonest* | dishonest |
+| 3 | **G3 — every claim carries its reason** | *unjustified* | dishonest |
+| 4 | **G4 — the change is known, and the project is known** | *applies to no project* | incomplete |
+| 5 | **G5 — the unknown stays visible** | *quietly overconfident* | incomplete |
+| 6 | **G6 — the core answers to callers outside the editor** | *locked into VS Code* | incomplete — but a **constraint from the first milestone** |
+
+**The three departures, and why each is right.**
+
+1. The build **starts at G4's minimum slice**, not at G1 — because the gate has to show *what would
+   run*, and a gate with nothing behind it is a dialog box.
+2. **G2 is built after G3** — because evidence needs a plan to execute. E2 therefore runs a
+   **scripted** plan, so the evidence goal is proved *before* any model writes a plan. This is the
+   arena's own order (the scripted planner M3-T2, the model planner M3-T1, and **no fallback**
+   between them).
+3. **G5 comes after the report exists** — a limitations section needs a run to have had limits.
+
+**The consequence that matters.** The **first honest release** is **E3**, not E1. Track A (the
+trust spine: G1 → G2 → G5) alone is a safety mechanism with nothing to protect; Track B (the
+substance: G4 → G3 → G6) alone is a product that claims what it never checked. A release must
+contain both, and the day-plan hid that by shipping a skeleton on "Day 4".
+
+**The rule that does not move.** G6 is a **constraint from the first line of code**, not a
+deliverable at the end: the core never imports `vscode`, and that is checked by a lint rule rather
+than hoped for. A shared core decided late is a core that was built wrong.
+
+**What this decision does not do.** It does not drop a requirement — every requirement in the
+specification is delivered, and the change is *when*. It does not reorder the arena's own
+milestones.
+
+**Related:** D-055, D-056, D-058.
+
+---
+
+## D-058 — The extension is queued behind the arena's remaining work, and the disk comes first
+
+**Status:** **APPROVED** — the PM's answers 3 and 4 on 2026-10-29 · **Date:** 2026-10-29
+
+**Context.** Two things had to be settled before a single line of extension code is written: the
+**disk**, and the **order** against the arena's own remaining work.
+
+**The disk.** The volume is at **99 % — 3.9 GB free** (`df`), and `docs/PROGRESS.md`'s claim of
+"47.91 GB free" is **stale**. The discrepancy between `df` (325 GB used) and `du` (16 GB visible)
+is **other users' unreadable home directories** on a shared volume (117 accounts) — the ~300 GB
+that D-013 says is *"not ours to touch under any circumstances"*. So the reclaimable space is
+**ours only**, and D-013 requires that **nothing is deleted until the PM has reviewed a written
+explanation of each candidate and approved specific items**. The candidates are listed, measured
+and itemised in `docs/EXTENSION_PLAN.md` §3.
+
+**The decision.**
+
+1. **The disk is cleaned first, and the new dependencies are requested after that** — the PM's
+   answer 3. The dependency list is deliberately short: `@types/vscode` (types only) and `esbuild`
+   (the bundler), **both dev-only**; `@vscode/vsce` is **deferred** until a `.vsix` is actually
+   packaged; and **no runtime dependency is proposed at all** — `child_process`, `node:sqlite`
+   and `node:fs` are built in.
+2. **The extension is queued behind the arena's remaining work** — the PM's answer 4: `GAME.md` §7
+   UX fixes, and the PM's sign-off on M4 and M5. The extension is **not started**.
+
+**Two constraints on the dependency request.** The extension's own footprint must fit in the space
+the cleanup frees, and **no dependency change may trigger a Playwright browser re-download** —
+`~/.cache/ms-playwright` is pre-downloaded and precious, and the extension does not use Playwright
+at all.
+
+**What this decision does not do.** It does not authorise the deletion of anything by itself: the
+cleanup needs the PM's **per-item** approval, and the extension needs the PM's approval of the
+dependency list. Nothing is installed, and no extension code is written, before both.
+
+**What happened on 2026-10-29.** The PM approved **two items by name**: the unused VS Code Server
+builds **v1.142.0** (629 M) and **v1.143.1** (641 M) — each with **0 live processes**, and the
+agent host running from a *different* directory (`~/.vscode-server/code-e646868…`). They were
+deleted; **≈1.27 GB was reclaimed** and the free space went from **3.87 GB to 5.11 GB**, with
+`npm run doctor` **7/7 PASS** afterwards and the build in use (v1.144.0, 29 processes) untouched.
+
+**A second round, at the PM's request to look for old projects.** The whole of this user's home
+was measured, and the PM approved **nine more items** — the Next build cache and the stale
+`next dev` output, the nvm download cache, the npm cache, the TypeScript cache, the old
+VS Code Server logs, a Playwright report, the cached Claude Code `.vsix`, and the four superseded
+pull-request extension versions. **≈ 410 MB of our own files**, verified gone by `du` (5.2 G →
+4.8 G) and by re-checking every path. The **session transcripts of `koratHack` (49 M) were not
+approved and were not touched**, and neither were the two October labs' `node_modules` (11.4 M) —
+the sources are 47 K and were never a candidate.
+
+**The finding that changed the picture.** Our deletions freed **410 MB**, and the volume's free
+space moved by **−50 MB** in the same window: **≈ 460 MB was consumed on the shared volume by
+somebody else.** So this disk is **not ours to fix** — our own headroom is reclaimable and was
+reclaimed, but the volume's other ~300 GB keeps growing. **A cleanup here is a recurring
+operation, not a one-off**, and the extension's own footprint (≈ 12 MB) was never the problem; the
+arena's `npm run build` is.
+
+**The dependency list is approved, and nothing is installed.** The PM approved **both** items —
+`@types/vscode` **1.144.0** (types only, 745 KB unpacked, and the same version as the VS Code
+Server in use) and `esbuild` **0.28.2** (147 KB + the `linux-x64` binary at 11.4 MB) — **≈ 12.2 MB,
+both dev-only**, with **no runtime dependency at all**. `@vscode/vsce` is **deferred** until a
+`.vsix` is actually packaged. **The packages are not installed yet**: the extension is queued
+behind the arena's remaining work, and installing them would mean creating `extension/` and
+amending the root `tsconfig.json` (whose `include` is `**/*.ts` and would otherwise swallow the
+extension) — which is E0-T5, and E0 has not started.
+
+**Related:** D-013 (the disk), D-055, D-056, D-057.
+
+---
+
+## D-059 — A command line runs only when the file is the entry point, and a clean checkout is a test
+
+**Date:** 2026-10-29 · **Milestone:** M6 — Stabilization · **Status:** decided by the agent, in the
+milestone the PM asked for; **the commit is the PM's**
+
+### What happened
+
+M6-T2 is *"clean-checkout setup test (`git clone` to a temp dir → running app)"*. The clone was
+made, installed, built, started, and **ran a whole mission** against the demo store. It found
+**two** things that the working tree could not have found.
+
+**The first:** `HEAD` does not typecheck. `tools/shots.mjs` handed Playwright an environment
+object with no index signature. The one-line fix was already in the working tree and **had not
+been committed** — so the commit a person clones was red.
+
+**The second, and the one worth a decision:** **a fresh clone could not run the unit suite at
+all.** `tools/check-settings.mjs` had its **command line at the module's top level**, so
+**importing** the module ran the command line with it. The command reads
+`.claude/settings.json` — the file that holds **the lab's credential** (D-006/B3) and is
+therefore **deliberately not in the repository** (`.gitignore:26`). On a fresh clone the file is
+missing, the command prints a failure and calls `process.exit(1)`, and the whole test file ends
+with it — before a single test had run.
+
+The working tree **could never have found this**, because there the settings file happens to be
+present and the mistake stays quiet.
+
+### The decision
+
+1. **A module's command line runs only when that module is the entry point.** The tool's pure
+   part — `inspectSettings` — is importable without side effects:
+
+   ```js
+   function isEntryPoint() {
+     const entry = process.argv[1]
+     if (entry === undefined) return false
+     try {
+       return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))
+     } catch {
+       return false
+     }
+   }
+
+   if (isEntryPoint()) {
+     runCli()
+   }
+   ```
+
+   `realpathSync` on both sides, so a symlinked or relative path still counts as the same file.
+   The standard Node idiom, and the only thing that lets a test import a command.
+
+2. **A tool that reads a file the repository deliberately does not have must not decide the
+   program's fate when it is missing.** The command still **fails** (exit 1) when it is run
+   directly on a missing file — that is a real failure and it says so. What changed is only
+   *when* it runs.
+
+3. **The guard is proved by a mutation, not by a comment.**
+   `tools/proofs/m6-mutation-proof.py` breaks it three ways — the guard removed, the failure
+   removed, and the tool's own promise broken (it prints the token's value) — and the test file
+   goes **red** each time. **Three mutations, three red.**
+
+4. **A clean checkout is a test, and it is part of the milestone's gate.** Not an optional
+   nicety: it is the only procedure that sees the tree **as a person receives it**. It found two
+   defects that 1163 unit tests and 60 e2e tests, run on the working tree, could not.
+
+### Why this is a decision and not a bug fix
+
+It changes **where a command line may live** — a rule that applies to every tool in
+`tools/`, now and later. And it rests on a fact that is easy to forget: **a file the
+repository must not contain is still a file a tool may be asked to read**, and the two
+requirements pull in opposite directions. The rule that resolves them is: *the command line is
+the tool's, and it runs when the tool is the program — not when the tool is a library.*
+
+### What this decision does not do
+
+- It does **not** put `.claude/settings.json` in the repository. That file holds a credential
+  and must never be committed (D-006/B3).
+- It does **not** weaken the checker's own promise: the command still prints **shapes, never
+  values**, and M603 proves it.
+- It does **not** commit anything. **The fixes are in the working tree, and `HEAD` is still red
+  until the PM's commit.**
+- It does **not** make the checker work in a clone: it makes it **refuse honestly**, which is
+  what a missing file deserves.
+
+**Related:** D-006/B3 (the credential is not ours to read), D-013 (the disk), D-030 (a stale
+build looks like a product bug — the same family of mistake), and M6-T2 in
+`docs/PROGRESS.md`.

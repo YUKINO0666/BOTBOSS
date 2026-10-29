@@ -16,7 +16,10 @@ const OUT = process.env.BOT_BOSS_SHOT_DIR ?? 'screenshots/play'
 
 mkdirSync(OUT, { recursive: true })
 
-const browser = await chromium.launch({ env: browserEnv() })
+// The browser inherits this machine's environment, plus the two overrides
+// this box needs (the rootless libraries and the font config) — the same
+// shape tools/doctor.mjs launches with.
+const browser = await chromium.launch({ env: { ...process.env, ...browserEnv() } })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 
 const shots = [

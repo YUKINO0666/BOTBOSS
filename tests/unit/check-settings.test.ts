@@ -1,4 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { spawn } from 'node:child_process'
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { inspectSettings } from '../../tools/check-settings.mjs'
 
@@ -127,5 +133,87 @@ describe('the settings checker', () => {
       'ANTHROPIC_BASE_URL',
       'ANTHROPIC_MODEL',
     ])
+  })
+})
+
+/**
+ * The checker as a **command**, and the guard that keeps importing it quiet.
+ *
+ * The command line used to sit at the module's top level, so *importing* the
+ * checker ran it: it read `.claude/settings.json`, which is deliberately not
+ * in the repository (it holds a credential — D-006/B3 — so it is gitignored),
+ * and on a fresh clone the missing file ended the whole test file with
+ * `process.exit(1)` **before a single test had run**.
+ *
+ * The working tree could not have caught that, because there the settings file
+ * happens to be there and the mistake stays quiet. A **clean checkout** found
+ * it (M6-T2, 2026-10-29) — which is the whole reason a milestone exists to
+ * clone the repository and install it from nothing.
+ *
+ * So the guard gets its own proof here: it is shown to fail.
+ */
+const MODULE_PATH = fileURLToPath(new URL('../../tools/check-settings.mjs', import.meta.url))
+
+/** Run a child node process and collect what it said and what it returned. */
+function runNode(args: string[], cwd: string): Promise<{ status: number | null; stdout: string; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', (chunk) => {
+      stdout += String(chunk)
+    })
+    child.stderr.on('data', (chunk) => {
+      stderr += String(chunk)
+    })
+    child.on('error', reject)
+    child.on('close', (status) => resolve({ status, stdout, stderr }))
+  })
+}
+
+describe('the checker as a command', () => {
+  let root = ''
+
+  afterEach(async () => {
+    if (root !== '') await rm(root, { recursive: true, force: true })
+    root = ''
+  })
+
+  it('does not run the command line when it is imported', async () => {
+    root = await mkdtemp(path.join(tmpdir(), 'bot-boss-settings-'))
+
+    // No `.claude/settings.json` here — the file is not in the repository, and
+    // that is the point: the import must not care.
+    const result = await runNode(
+      ['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(MODULE_PATH).href)});`],
+      root,
+    )
+
+    expect(result.status).toBe(0)
+    expect(result.stdout).toBe('')
+    expect(result.stderr).toBe('')
+  })
+
+  it('still checks a file when it is run as a command', async () => {
+    root = await mkdtemp(path.join(tmpdir(), 'bot-boss-settings-'))
+    await mkdir(path.join(root, '.claude'), { recursive: true })
+    await writeFile(path.join(root, '.claude', 'settings.json'), SOUND, 'utf8')
+
+    const result = await runNode([MODULE_PATH], root)
+
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain('the file is well formed')
+    // The promise the tool makes: shapes, never values.
+    expect(result.stdout).not.toContain(A_TOKEN)
+    expect(result.stdout).not.toContain('sk-ant')
+  })
+
+  it('says a file that is not there, and fails', async () => {
+    root = await mkdtemp(path.join(tmpdir(), 'bot-boss-settings-'))
+
+    const result = await runNode([MODULE_PATH], root)
+
+    expect(result.status).toBe(1)
+    expect(result.stdout).toContain('could not be read')
   })
 })

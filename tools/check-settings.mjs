@@ -18,8 +18,9 @@
  * Exit code 0 when the file is sound, 1 when it is not.
  */
 
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 
 /** The keys the tooling configuration is expected to carry. */
 const EXPECTED_ENV_KEYS = ['ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_BASE_URL', 'ANTHROPIC_MODEL']
@@ -110,32 +111,74 @@ function isGitIgnored(path) {
   }
 }
 
-const target = process.argv[2] ?? '.claude/settings.json'
-
-let text
-try {
-  text = readFileSync(target, 'utf8')
-} catch (error) {
-  console.log(`✗ ${target} could not be read: ${error instanceof Error ? error.message : String(error)}`)
-  process.exit(1)
+/**
+ * Is this file the program the user ran?
+ *
+ * The checker is **imported** by a unit test, and the test wants the pure part
+ * of it — `inspectSettings` — and nothing else. Without this guard, importing
+ * the module runs the command line with it: the command reads
+ * `.claude/settings.json`, which is deliberately **not** in the repository (it
+ * holds a credential, D-006/B3, so it is gitignored), so on a fresh clone the
+ * file is missing, the command prints a failure and calls `process.exit(1)` —
+ * and the whole test file dies before a single test has run.
+ *
+ * That is what a clean checkout is for: it found this on 2026-10-29, and the
+ * working tree could not have, because there the settings file happens to be
+ * present and the mistake stays quiet.
+ *
+ * `realpathSync` on both sides so a symlinked path, or a relative one, still
+ * counts as "the same file".
+ *
+ * @returns {boolean}
+ */
+function isEntryPoint() {
+  const entry = process.argv[1]
+  if (entry === undefined) return false
+  try {
+    return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
 }
 
-const report = inspectSettings(text)
+/**
+ * The command line: read the file, print its shape, and say whether it is sound.
+ *
+ * It prints **shapes, never values** — the same promise `inspectSettings`
+ * makes, and the reason the report is safe to show a person.
+ */
+function runCli() {
+  const target = process.argv[2] ?? '.claude/settings.json'
 
-console.log(`${target}`)
-console.log(`  valid JSON        : ${report.error === undefined ? 'yes' : 'no'}`)
-if (report.error) console.log(`  ${report.error}`)
+  let text
+  try {
+    text = readFileSync(target, 'utf8')
+  } catch (error) {
+    console.log(`✗ ${target} could not be read: ${error instanceof Error ? error.message : String(error)}`)
+    process.exit(1)
+  }
 
-console.log(`  env keys          : ${report.envKeys.length === 0 ? '(none)' : report.envKeys.join(', ')}`)
-console.log(`  token present     : ${report.token?.present ? `yes (${report.token.length} characters)` : 'no'}`)
-console.log(`  base url host     : ${report.baseUrlHost ?? '(not set or not a URL)'}`)
-console.log(`  model             : ${report.model?.present ? `set (${report.model.length} characters)` : 'not set'}`)
-console.log(`  missing keys      : ${report.missingKeys.length === 0 ? 'none' : report.missingKeys.join(', ')}`)
-console.log(`  excluded from git : ${isGitIgnored(target) ? 'yes' : 'NO — fix .gitignore before committing'}`)
+  const report = inspectSettings(text)
 
-if (!report.ok) {
-  console.log('\n✗ the file is not ready. The values above are shapes, not contents.')
-  process.exit(1)
+  console.log(`${target}`)
+  console.log(`  valid JSON        : ${report.error === undefined ? 'yes' : 'no'}`)
+  if (report.error) console.log(`  ${report.error}`)
+
+  console.log(`  env keys          : ${report.envKeys.length === 0 ? '(none)' : report.envKeys.join(', ')}`)
+  console.log(`  token present     : ${report.token?.present ? `yes (${report.token.length} characters)` : 'no'}`)
+  console.log(`  base url host     : ${report.baseUrlHost ?? '(not set or not a URL)'}`)
+  console.log(`  model             : ${report.model?.present ? `set (${report.model.length} characters)` : 'not set'}`)
+  console.log(`  missing keys      : ${report.missingKeys.length === 0 ? 'none' : report.missingKeys.join(', ')}`)
+  console.log(`  excluded from git : ${isGitIgnored(target) ? 'yes' : 'NO — fix .gitignore before committing'}`)
+
+  if (!report.ok) {
+    console.log('\n✗ the file is not ready. The values above are shapes, not contents.')
+    process.exit(1)
+  }
+
+  console.log('\n✓ the file is well formed. No value was printed.')
 }
 
-console.log('\n✓ the file is well formed. No value was printed.')
+if (isEntryPoint()) {
+  runCli()
+}

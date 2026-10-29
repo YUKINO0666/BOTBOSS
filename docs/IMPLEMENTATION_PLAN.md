@@ -3,6 +3,8 @@
 **Status:** Proposed — awaiting PM approval
 **Prepared:** 2026-10-23
 **Source of truth:** [`docs/PRODUCT_SPEC.md`](PRODUCT_SPEC.md)
+**Scope:** the **arena**. A VS Code extension was approved as a **separate product** on 2026-10-29
+— see §9 for the pointer; its milestones are **not** in §5.
 
 ---
 
@@ -434,5 +436,28 @@ User-defined objectives · more mission templates · JSON/Markdown export · sav
 3. Approve the dependency set in §4, or trim it.
 4. Decide whether to `git init` and whether to touch `.claude/settings.json` (§1.6).
 5. Confirm the milestone order in §5, or re-prioritise.
+
+---
+
+## 9. A second product — the VS Code extension
+
+**This section is a pointer, not a milestone.** A VS Code extension specification was approved as a
+**separate product** on 2026-10-29 (D-055). It has **its own** specification and **its own**
+implementation plan, and **none of its milestones are in §5**:
+
+| | |
+| --- | --- |
+| The extension's specification | [`docs/EXTENSION_SPEC.md`](EXTENSION_SPEC.md) |
+| The extension's implementation plan | [`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md) — milestones **E0 … E6** |
+| Its decisions | [`docs/DECISIONS.md`](DECISIONS.md) D-055 … D-058 |
+
+**§5 above is unchanged.** The arena's milestone list, its gates and its order are the arena's,
+and the extension does not add a task to it. The extension **reuses** `src/domain`, `src/llm` and
+`src/db` through a path alias and **does not modify** them (D-056); the only shared build files
+are `eslint.config.mjs` (which gains a block that *protects* the arena) and the root `tsconfig.json`.
+
+**The extension is queued behind this plan**, not beside it (D-058): the arena's `GAME.md` §7 UX
+fixes come first, and the PM's sign-off on M4 and M5 comes before the extension's first line of
+code.
 
 On approval I will start **M0 only**, and report back with the actual output of every command before moving to M1.
