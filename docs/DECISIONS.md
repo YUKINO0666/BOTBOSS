@@ -3467,10 +3467,22 @@ the tool's, and it runs when the tool is the program — not when the tool is a 
   and must never be committed (D-006/B3).
 - It does **not** weaken the checker's own promise: the command still prints **shapes, never
   values**, and M603 proves it.
-- It does **not** commit anything. **The fixes are in the working tree, and `HEAD` is still red
-  until the PM's commit.**
 - It does **not** make the checker work in a clone: it makes it **refuse honestly**, which is
   what a missing file deserves.
+
+### The outcome — 2026-10-29
+
+**The PM approved the commit** (option: *commit on `main` now*) and it is made:
+
+| Commit | What |
+| --- | --- |
+| `ff3b018` | the extension's spec and its plan (the second product) |
+| `aabc296` | both fixes, the new documents, the new tests, the new tools, the screenshots |
+
+`git status --porcelain` is **empty** and `git diff HEAD --stat` is **empty** — the working tree
+and `HEAD` are the same tree, and the suite that is green (**1166 unit + 60 e2e**,
+`VERIFY_EXIT=0`) was run on exactly that content. **The commit that this decision was waiting for
+is made, so `HEAD` is green.**
 
 **Related:** D-006/B3 (the credential is not ours to read), D-013 (the disk), D-030 (a stale
 build looks like a product bug — the same family of mistake), and M6-T2 in

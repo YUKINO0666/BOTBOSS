@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
 **Last updated:** 2026-10-29
-**Current milestone:** M6 — Stabilization 🟡 **in progress — all five tasks are built** (the full suite green, the clean-checkout setup test, the fourteen-item security review, the limitations file, and the rehearsed demo), and **the PM's sign-off is not recorded**; **the commit that would make `HEAD` green is not made**. **M4** — 🟡 in progress (all eleven tasks are built: the campaign and its **150-action pool**, the **lead market** (30 leads and 5 quick looks, each proved against a broken shop), the **re-verify** (a failed check becomes a card, and proving it resets the shop and runs the plan's prefix again), the **detective's board** (the player's own notes, in the browser and never in the database), the **command area** (six commands, each with a reason when it is dark), the **squad and the evidence panel**, the **hunt's screens** and the **hunt's report** — and **the PM's sign-off is not recorded**). **M5 is built** (six tasks): the schema and its versioned, never-destructive migrations, the repositories, the report built from the structured records, the report's fields on a page, the rerun that makes a new run and leaves the old one intact, and the proof that an interrupted run leaves the records alone. **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool).
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **1163 unit + 60 e2e**. ✅ **Disk is no longer a blocker, and the headroom was recovered on 2026-10-29** — **5.06 GB free**,
+**Current milestone:** M6 — Stabilization 🟡 **in progress — all five tasks are built** (the full suite green, the clean-checkout setup test, the fourteen-item security review, the limitations file, and the rehearsed demo), and **the PM's sign-off is not recorded**; **the commit that makes `HEAD` green is made** (`aabc296`, PM-approved 2026-10-29) — the working tree and `HEAD` are the same tree (`git status --porcelain` is empty). **M4** — 🟡 in progress (all eleven tasks are built: the campaign and its **150-action pool**, the **lead market** (30 leads and 5 quick looks, each proved against a broken shop), the **re-verify** (a failed check becomes a card, and proving it resets the shop and runs the plan's prefix again), the **detective's board** (the player's own notes, in the browser and never in the database), the **command area** (six commands, each with a reason when it is dark), the **squad and the evidence panel**, the **hunt's screens** and the **hunt's report** — and **the PM's sign-off is not recorded**). **M5 is built** (six tasks): the schema and its versioned, never-destructive migrations, the repositories, the report built from the structured records, the report's fields on a page, the rerun that makes a new run and leaves the old one intact, and the proof that an interrupted run leaves the records alone. **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool).
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **1166 unit + 60 e2e**. ✅ **Disk is no longer a blocker, and the headroom was recovered on 2026-10-29** — **5.06 GB free**,
 measured with `npm run doctor` green end to end (**7/7 PASS**). The **47.91 GB free** recorded here
 before was **stale** and has been corrected; the figure was **3.87 GB** when the cleanup started.
 **Two rounds of cleanup, both on the PM's per-item approval (D-013, D-058):** the two unused VS Code
@@ -31,7 +31,7 @@ problem** — the arena's `npm run build` is what needs the room. ✅ The store 
 | M3 — AI testing workflow | 13–17 | 🟡 **In progress — all seven tasks are built; the PM's sign-off is not recorded** | AI-assisted runs never bypass the action policy — **met**: the **model planner** (M3-T1 — the official Anthropic SDK, server-only, the provider from the environment, the answer parsed against a Zod schema, and **no fallback** to the scripted plan), the validation every plan has to pass (M3-T3), **the route that lets the arena start a run** (a plan is prepared, shown, confirmed by a person, and only then does a real Chromium walk the real shop — and the policy is not bypassed on the way, because the runner executes only validated actions from the fixed set), **the security check catalogue** (M3-T5 — seven kinds of check a scan runs, **one rule** and the rest values, with the cases that could never be judged kept `inconclusive`), the **secret-leak scan** (M3-T7 — the run's evidence is read back and looked for the arena's own credentials) and the **explorer and the chaos tester** (M3-T4 — every suggestion is judged for scope, budget, destructiveness and validity, every one needs a **person's approval**, and the **server keeps the suggestion** so an approval can never be spent on a suggestion of the browser's own making). **D-043, D-044, D-045, D-046, D-048 and D-049 are APPROVED**; **D-050** is the spec's own rule 6, built under the PM's standing instruction. **What is still not built:** nothing in M3 — the **reporting stage (M5)** and the **read-only default as something the runner enforces** were the last two items, and both are now built (D-051) |
 | M4 — Interactive gameplay | 18–22 | 🟡 **In progress — all eleven tasks are built; the PM's sign-off is not recorded** | The player demonstrably influences testing — **met**: the player's choice of **which probe to buy** changes what the browser does and what the report says (e2e: *"buying a probe shows its plan, and runs nothing"*, *"an approved probe runs, the pool is charged, and the shield breaks"*), and the player's **suspicion** is proved again before a person may confirm it (e2e: *"a suspicion is proved again, and only then may a person confirm it"*). **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool). The **pool is hard** (150 actions for the whole hunt, claimed and settled in one statement each), the **board is the player's own** and lives in the browser, and the hunt's report is **a function of the stored rows**. **163 mutations, 163 red.** What is still not built: nothing in M4 — the **PM's sign-off** is what is left |
 | M5 — Persistence & reports | 23–26 | 🟡 **In progress — all six tasks are built; the PM's sign-off is not recorded** | A report another developer can follow from scratch — **met**: the report lives at **`/runs/[runId]`** and every field the plan names is on the page (objective, steps, status, title, severity, confidence, verification status, reproduction steps, expected against actual, evidence references, next step). It is **a function of the stored rows** — the writer and the page call the same builder — so a reader with the database open finds the same thing. **D-051 is APPROVED** (PM, 2026-10-27 — four answers: the wording comes mechanically from the stored records, the read-only default is enforced at both the gate and the runner, the report lives at a page, and the database uses a versioned `schema_migrations` table). A rerun makes a **new** run and leaves the old one intact (M5-T5), and an interrupted run leaves the records alone (M5-T6, proved by `SIGKILL`ing a child process mid-transaction). **Thirty-six mutations, thirty-six red.** What is still not built: nothing in M5 — the PM's sign-off is what is left |
-| M6 — Stabilization | 27–30 | 🟡 **In progress — all five tasks are built; the PM's sign-off is not recorded** | Full suite green, clean-env setup verified — **met**: `npm run verify` is green (**1163 unit + 60 e2e**), a **fresh clone** installs, builds, starts and **runs a whole mission** against the demo store (**1166 unit + 60 e2e** in the clone), the **fourteen** requirements of the spec's §9 are reviewed with per-item evidence ([`docs/SECURITY-REVIEW.md`](SECURITY-REVIEW.md)), the **limitations are written down honestly** ([`docs/LIMITATIONS.md`](LIMITATIONS.md)), and the **demo is rehearsed** by a script that photographs the whole journey ([`tools/demo-rehearsal.mjs`](../tools/demo-rehearsal.mjs)). **The clean-checkout test found two real defects and both are fixed** — `HEAD` did not typecheck, and a fresh clone could not run the unit suite at all; **three mutations, three red** for the guard that fixes the second. **What is still not done: the commit** — the fixes live in the working tree, so `HEAD` is still red. |
+| M6 — Stabilization | 27–30 | 🟡 **In progress — all five tasks are built; the PM's sign-off is not recorded** | Full suite green, clean-env setup verified — **met**: `npm run verify` is green (**1166 unit + 60 e2e**), a **fresh clone** installs, builds, starts and **runs a whole mission** against the demo store (**1166 unit + 60 e2e** in the clone), the **fourteen** requirements of the spec's §9 are reviewed with per-item evidence ([`docs/SECURITY-REVIEW.md`](SECURITY-REVIEW.md)), the **limitations are written down honestly** ([`docs/LIMITATIONS.md`](LIMITATIONS.md)), and the **demo is rehearsed** by a script that photographs the whole journey ([`tools/demo-rehearsal.mjs`](../tools/demo-rehearsal.mjs)). **The clean-checkout test found two real defects and both are fixed** — `HEAD` did not typecheck, and a fresh clone could not run the unit suite at all; **three mutations, three red** for the guard that fixes the second. **The commit is made** (`aabc296`, PM-approved 2026-10-29) — `HEAD` is green, and the working tree and `HEAD` are byte-identical. **What is still not done: the PM's sign-off.** |
 
 Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 
@@ -5706,11 +5706,12 @@ demonstrably influences testing"* — is proved by the e2e, and **163 mutations,
 
 **What is left, in order:**
 
-0. **The commit that is not made — the only thing M6 is waiting on.** The stabilisation milestone
-   found that **`HEAD` is red**: the commit a person clones does not typecheck, and a fresh clone
+0. ~~**The commit that is not made.**~~ **Done — 2026-10-29.** The stabilisation milestone
+   found that **`HEAD` was red**: the commit a person clones did not typecheck, and a fresh clone
    could not run the unit suite at all (both findings and both fixes are in the M6 entry at the end
-   of this file). The fixes are in the working tree; **they are not committed**, so the
-   repository's head is still a tree that fails its own gate. **One commit closes it.**
+   of this file). Both fixes are committed (`aabc296`, PM-approved), and the working tree and
+   `HEAD` are now the same tree (`git status --porcelain` is empty) — **the repository a person
+   clones is the tree the suite is green on.**
 1. **The UX work the PM asked for** — `docs/GAME.md` (2026-10-28) is the PM's own critique
    (*"มันไม่เป็นเกมเลย UX งงมาก ไม่สนุก"*) written up with evidence from four real screenshots:
    **7 UX problems** (§7.1–§7.7) and **3 real defects** found while reading the code (§7.8) — the
@@ -6131,7 +6132,7 @@ sign-off on M4 and M5**.
 
 **Implemented.**
 
-- **M6-T1 — the full suite.** `npm run verify` on the working tree: **1163 unit + 60 e2e**, lint and typecheck clean, **no regression**. The numbers are pasted below.
+- **M6-T1 — the full suite.** `npm run verify` on the working tree: **1163 unit + 60 e2e**, lint and typecheck clean, **no regression**. The numbers are pasted below. **And again on the tree that was committed** — after both fixes: **1166 unit + 60 e2e**, `VERIFY_EXIT=0`.
 - **M6-T2 — the clean-checkout setup test**, and it **found two real defects**. A fresh `git clone` of the repository was installed, built, started, and **ran a whole mission** against the demo store, and the report was read back — the seeded defect, found from nothing, with no key. The transcript is [`docs/SETUP-TRANSCRIPT.md`](SETUP-TRANSCRIPT.md). **The two findings are below**, and both are fixed.
 - **M6-T3 — the security self-review** against the spec's §9: [`docs/SECURITY-REVIEW.md`](SECURITY-REVIEW.md). All **fourteen** requirements, each with the file and line that enforces it, the test that proves it, and the verdict. **Fourteen proved, none open.**
 - **M6-T4 — the limitations**, written honestly: [`docs/LIMITATIONS.md`](LIMITATIONS.md). Every limitation says **which kind of thing it is** — a **decision** (the PM approved it), a **gap** (it is work), or a **fact of this machine** (it is not the product's).
@@ -6149,6 +6150,17 @@ sign-off on M4 and M5**.
 | `tools/check-settings.mjs` | **the fix** — the command line now runs only when the file is the entry point |
 | `tests/unit/check-settings.test.ts` | **the proof** — three tests, one of them the guard's own |
 | `docs/screenshots/m6-demo-*.png` | **new** — five pictures of a real run |
+
+**The commit — 2026-10-29, on the PM's approval.**
+
+| Commit | What |
+| --- | --- |
+| `ff3b018` | `docs(extension)` — the extension's spec and its plan (the second product; nothing built) |
+| `aabc296` | `fix(m6)` — **both fixes, the new documents, the new tests, the new tools and the screenshots** |
+
+After `aabc296`, `git status --porcelain` is **empty** and `git diff HEAD --stat` is **empty** —
+the working tree and `HEAD` are the same tree, and the suite that is green was run on exactly that
+content. `HEAD` is green.
 
 **Commands run.**
 
@@ -6344,6 +6356,7 @@ The ฿50 in between is the shipping the total forgot.
 | Suite | Passed | Failed | Skipped |
 | --- | --- | --- | --- |
 | `npm run verify` (working tree, M6-T1) | **1163 unit + 60 e2e** | 0 | 0 |
+| `npm run verify` (working tree, **the tree that was committed**) | **1166 unit + 60 e2e** | 0 | 0 |
 | `npm run check` (clean clone, M6-T2) | **1166 unit** | 0 | 0 |
 | `npm run verify` (clean clone, M6-T2) | **60 e2e** | 0 | 0 |
 | `tools/proofs/m6-mutation-proof.py` | **3 proved red** | 0 stayed green | 0 broken anchors |
@@ -6356,9 +6369,9 @@ tree's first `npm run verify`** because `npm run verify` runs it itself.
 
 **Known limitations.**
 
-- **`HEAD` is still red.** The two fixes are in the **working tree** and are **not committed**. A
-  person who clones the repository **today** gets `bc7de5d` and the typecheck error in §"finding
-  one" above. **One commit closes it** — that is the outstanding action, and it is the PM's.
+- ~~**`HEAD` is still red.**~~ **Closed on 2026-10-29.** The two fixes are committed (`aabc296`,
+  PM-approved), so a person who clones the repository **today** gets the tree the suite is green
+  on — and the working tree and `HEAD` are byte-identical (`git status --porcelain` is empty).
 - **The live model call is still not proved** — there is no key in this environment.
 - **The `middleware` → `proxy` deprecation warning** stands (Next 16 wants `proxy.ts`). It is a
   warning, not a failure, and changing it would touch the same-origin guard; it is recorded in
@@ -6371,12 +6384,15 @@ tree's first `npm run verify`** because `npm run verify` runs it itself.
 
 **Risks.**
 
-- **The commit that is not made.** Until it is, the repository's head is a tree that does not
-  typecheck, and the two fixes exist only on this machine's working copy.
+- **The commit that is not made** — **closed on 2026-10-29.** The PM approved the commit and it is
+  made: `aabc296` carries both fixes, the new documents, the new tests and the new tools. The
+  working tree and `HEAD` are byte-identical (`git status --porcelain` is empty), and the suite
+  that is green was run on exactly that content.
 - **The disk at 99 %.** The clean checkout took **≈1 GB** of the 5.0 GB that was free, and the
-  volume is shared — ≈460 MB was consumed by somebody else while we freed 410 MB. The clone is
-  **still on disk** at `/tmp/m6-clean-ND1VWR` (749 MB of `node_modules` + the built `.next`); it
-  is the evidence for the transcript, and it should be deleted once the PM has read it.
+  volume is shared — ≈460 MB was consumed by somebody else while we freed 410 MB. The clone was
+  **deleted** on 2026-10-29 with the PM's approval (D-013: the path was named, measured and
+  approved item by item), and **838 MB came back** — free space went 4.0 GB → 4.8 GB. Its evidence
+  is the pasted transcript in [`docs/SETUP-TRANSCRIPT.md`](SETUP-TRANSCRIPT.md), not the directory.
 - **The guard depends on `process.argv[1]`.** It is the standard Node idiom and it is proved by
   three mutations, but a tool that **imports** this module from a script that was itself launched
   in an unusual way could make the guard's decision wrong. The failure mode is the CLI running
@@ -6384,9 +6400,10 @@ tree's first `npm run verify`** because `npm run verify` runs it itself.
 
 **Next step.**
 
-1. **The PM's decision on the commit.** The fixes, the new documents and the new tests are ready;
-   the commit is the only thing between the working tree and a `HEAD` that a person can clone and
-   run.
+1. **The PM's sign-off on M6** — all five tasks are built and the milestone's gate (*"full suite
+   green, clean-env setup verified, limitations documented, demo rehearsed"*) is met by the
+   transcript, the review, the limitations file and the rehearsal script. **The commit that was
+   outstanding is made.**
 2. **The PM's sign-off on M4 and M5** — both are built and both gates are met by the e2e; the
    sign-off is all that is missing.
 3. **The `GAME.md` §7 UX fixes** — the three real defects (the quick looks that cannot be bought,

@@ -150,10 +150,11 @@ is never modified and the state under proof is a commit. The files it may write 
 named on the command line; anything else is refused. `ONLY=M11` re-proves a single mutation.
 
 **The one that works slightly differently** is `tools/proofs/m6-mutation-proof.py`, because the
-guard it proves was written on 2026-10-29 and was **not committed yet**: it applies the main
-checkout's uncommitted diff to the worktree as well, so the proof covers the state as it **will
-be** committed. Once the change is committed the diff is empty and the script behaves exactly
-like the others.
+guard it proves was written on 2026-10-29 and was **not committed when the proof was first run**:
+it applies the main checkout's uncommitted diff to the worktree as well, so the proof covers the
+state as it **will be** committed. The guard is committed now (`aabc296`), so the diff is empty
+and the script behaves exactly like the others — but the ability to carry an uncommitted diff is
+kept, because the next guard will be written the same way.
 
 ```bash
 python3 tools/proofs/m6-mutation-proof.py \

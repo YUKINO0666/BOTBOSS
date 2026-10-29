@@ -490,10 +490,18 @@ VERIFY_EXIT=0
 
 **1166 unit + 60 e2e, from a clone, with the two fixes carried over.**
 
-> **The fix that is still missing.** The two fixes above live in the **working tree** and are
-> **not committed**. A person who clones the repository **today** gets `HEAD` = `bc7de5d`, and
-> `HEAD` is **red** — §8.1 above is exactly what they would see. **One commit closes it.** That
-> is the single outstanding action from this milestone, and it is a decision for the PM.
+> **The fix that is still missing — closed on 2026-10-29.** When this was written, the two fixes
+> above lived in the **working tree** and were **not committed**: a person who cloned the
+> repository got `HEAD` = `bc7de5d`, and `HEAD` was **red** — §8.1 above is exactly what they
+> would have seen. **The PM approved the commit and it is made** (`aabc296`), and the working tree
+> and `HEAD` are now the same tree (`git status --porcelain` is empty). **A person who clones the
+> repository today gets the green tree.**
+
+> **And the clone itself is gone.** `/tmp/m6-clean-ND1VWR` took **838 MB** of a volume that was
+> 99 % full and shared with 117 other accounts. It was **deleted on 2026-10-29 with the PM's
+> approval** (D-013: the path was named, measured and approved item by item), and **838 MB came
+> back** — free space 4.0 GB → 4.8 GB. **The evidence is this transcript, not the directory**; a
+> reader who wants to repeat it clones again and runs `npm ci` (8.2 s).
 
 
 ---
