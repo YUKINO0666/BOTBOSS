@@ -1,0 +1,16 @@
+# Everything that is not the extension itself.
+#
+# A .vsix is what a user installs, so it must carry the bundle and the
+# manifest — and nothing that only matters to building them. The sources are
+# in the repository; a copy inside the installed extension is a second copy
+# that can go stale without anyone noticing.
+.vscode/**
+src/**
+test/**
+node_modules/**
+esbuild.mjs
+tsconfig.json
+vitest.config.mts
+package-lock.json
+**/*.map
+**/*.ts

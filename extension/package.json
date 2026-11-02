@@ -1,0 +1,43 @@
+{
+  "name": "bot-boss-arena-extension",
+  "displayName": "BOT BOSS ARENA",
+  "version": "0.0.1",
+  "description": "The VS Code extension of BOT BOSS ARENA — E0, the skeleton",
+  "license": "UNLICENSED",
+  "publisher": "bot-boss-arena",
+  "categories": [
+    "Testing",
+    "Other"
+  ],
+  "keywords": [
+    "testing",
+    "agents",
+    "evidence"
+  ],
+  "engines": {
+    "vscode": "^1.102.0"
+  },
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "botBossArena.analyzeChange",
+        "title": "Analyze Change",
+        "category": "BOT BOSS ARENA"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "lint": "cd .. && eslint extension/src extension/test",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "check": "npm run lint && npm run typecheck && npm run test"
+  },
+  "devDependencies": {
+    "@types/vscode": "1.144.0",
+    "esbuild": "0.28.2"
+  }
+}

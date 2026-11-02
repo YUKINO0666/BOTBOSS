@@ -1,0 +1,365 @@
+#!/usr/bin/env python3
+"""The rule-9 mutation proof for E0 — the extension's ground.
+
+Each mutation breaks one guard on purpose. The proof is that the test file
+named for it goes RED. A mutation that stays GREEN is a guard no test could
+fail — and that is a finding, not a pass.
+
+**How to run it**
+
+    python3 tools/proofs/e0-mutation-proof.py \\
+        extension/src/commands/ids.ts \\
+        extension/src/extension.ts \\
+        extension/package.json \\
+        eslint.config.mjs \\
+        extension/test/extension.test.ts \\
+        tests/unit/extension-lint-rules.test.ts
+
+The script makes its own **throwaway git worktree** in a temporary directory,
+symlinks `node_modules` into it, breaks one guard at a time, runs the test
+file that guards it, and puts the file back after every mutation. The
+worktree is removed at the end, so the checkout is never modified.
+
+**Why it carries the working tree, and how.**
+
+The extension was written on 2026-11-01 and **has not been committed**, so a
+worktree of `HEAD` alone would not contain the thing being proved — and a
+proof of a state that does not exist would prove nothing. Two things are
+carried over:
+
+- **tracked files** are carried with `git apply`, from the diff of the main
+  checkout. When the change is committed the diff is empty and this step
+  does nothing.
+- **untracked files** are copied, because `git diff` cannot carry a file the
+  repository has never heard of. The extension is entirely untracked, and so
+  is its test.
+
+`ONLY=E003` runs a single mutation, for re-proving one case on its own.
+`PROOF_OUT=results.json` writes the machine-readable result next to the
+summary.
+
+The milestone it covers (docs/EXTENSION_PLAN.md §2):
+
+- **E0-T5** — the skeleton, and the test that proves the command is
+  **registered** rather than merely declared.
+- **E0-T6** — the lint rules, and the test that runs the repository's real
+  ESLint config against sample code.
+
+**What is proved, in one line each.**
+
+- The **palette** (`package.json`'s `contributes.commands`) and the
+  **handler** (`activate()`) cannot drift apart.
+- A command that appears in the palette but is **not registered** is caught.
+- A command that **claims** it did something it did not do is caught.
+- The manifest cannot promise an editor whose host cannot run `node:sqlite`.
+- The manifest cannot point at a bundle nobody builds.
+- The lint rule that keeps the core away from the editor's API cannot be
+  deleted without the suite noticing.
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+# The checkout this script was run from: `tools/proofs/<this file>`.
+MAIN = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# The throwaway worktree, created by `main()` and removed when it is done.
+WORKTREE = None
+
+# The bytes of each allowed file, as they were when the proof started.
+PRISTINE = {}
+
+# Where the extension's own test lives, and where the arena's lint test lives.
+EXTENSION_TEST = "extension/test/extension.test.ts"
+ARENA_LINT_TEST = "tests/unit/extension-lint-rules.test.ts"
+
+MUTATIONS = [
+    # --- the skeleton ------------------------------------------------------------
+    ("E001", "extension/src/commands/ids.ts", EXTENSION_TEST,
+     "the palette and the handler no longer agree on the command's id",
+     [("id: 'botBossArena.analyzeChange',", "id: 'botBossArena.someOtherThing',")]),
+
+    ("E002", "extension/src/extension.ts", EXTENSION_TEST,
+     "a command in the palette that nothing handles",
+     [("""    context.subscriptions.push(
+      vscode.commands.registerCommand(command.id, () => {
+        void vscode.window.showInformationMessage(command.notImplemented)
+      }),
+    )""",
+       """    // nothing is registered""")]),
+
+    ("E003", "extension/src/commands/ids.ts", EXTENSION_TEST,
+     "the command claims it is ready when it is not",
+     [("Analyze Change is not built yet", "Analyze Change is ready")]),
+
+    ("E004", "extension/package.json", EXTENSION_TEST,
+     "the manifest promises an editor whose host cannot run node:sqlite",
+     [('"vscode": "^1.102.0"', '"vscode": "^1.100.0"')]),
+
+    ("E005", "extension/package.json", EXTENSION_TEST,
+     "the manifest points at a bundle nobody builds",
+     [('"main": "./dist/extension.js"', '"main": "./dist/extension.cjs"')]),
+
+    # --- the lint rules ----------------------------------------------------------
+    ("E006", "eslint.config.mjs", ARENA_LINT_TEST,
+     "the core may import the editor's API, because the rule stopped existing",
+     [("""            EXTENSION_NO_VSCODE_IN_CORE,
+            EXTENSION_NO_PLAYWRIGHT,""",
+       """            EXTENSION_NO_PLAYWRIGHT,""")]),
+]
+
+# The name of a test that failed, as vitest prints it.
+FAILED_NAME = re.compile(r"^\s*(?:×|✕|FAIL)\s+(.*)$")
+
+
+def target_of(path):
+    """Where a file lives inside the worktree."""
+    return os.path.join(WORKTREE, path)
+
+
+def make_worktree():
+    """A throwaway worktree of the current commit, in a temporary directory.
+
+    A real `git worktree`, so the checkout is never touched. The temporary
+    directory lives outside the repository, so nothing this script does shows
+    up in `git status`.
+    """
+    root = tempfile.mkdtemp(prefix="bot-boss-e0-mutation-proof-")
+    path = os.path.join(root, "worktree")
+    subprocess.run(
+        ["git", "worktree", "add", "--detach", path, "HEAD"],
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    # The worktree has no `node_modules` of its own and the tests need one. A
+    # symlink is enough, and it costs nothing.
+    os.symlink(os.path.join(MAIN, "node_modules"), os.path.join(path, "node_modules"))
+    return root, path
+
+
+def copy_untracked(paths):
+    """Copy the files the repository has never heard of into the worktree.
+
+    `git diff` cannot carry an untracked file, and the extension is entirely
+    untracked — so without this the worktree would not contain the thing
+    being proved. Gitignored files (`node_modules`, `dist`) are left alone:
+    `git ls-files --others --exclude-standard` does not list them.
+    """
+    listed = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", "--"] + paths,
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split("\n")
+    copied = []
+    for relative in [line.strip() for line in listed if line.strip()]:
+        source = os.path.join(MAIN, relative)
+        if os.path.isdir(source):
+            continue
+        destination = target_of(relative)
+        os.makedirs(os.path.dirname(destination), exist_ok=True)
+        shutil.copy2(source, destination)
+        copied.append(relative)
+    return copied
+
+
+def carry_the_working_tree(paths):
+    """Put the main checkout's uncommitted work into the worktree.
+
+    The extension was written on 2026-11-01 and has not been committed, so a
+    worktree of `HEAD` alone would not contain the thing being proved.
+    `git apply` carries the tracked changes over — and once they are
+    committed the diff is empty, and this step does nothing. The untracked
+    files are copied.
+    """
+    patch = subprocess.run(
+        ["git", "diff", "--"] + paths,
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    carried = False
+    if patch.strip() != "":
+        result = subprocess.run(
+            ["git", "apply", "-"],
+            cwd=WORKTREE,
+            input=patch,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"the working tree's diff did not apply to the worktree:\n{result.stderr}"
+            )
+        carried = True
+    copied = copy_untracked(paths)
+    return carried, copied
+
+
+def drop_worktree(root, path):
+    """Remove the worktree this script made, and the directory holding it."""
+    subprocess.run(
+        ["git", "worktree", "remove", "--force", path],
+        cwd=MAIN,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    shutil.rmtree(root, ignore_errors=True)
+
+
+def apply(mutation):
+    """Break one guard, in the worktree."""
+    _, path, _, _, edits = mutation
+    source = PRISTINE[path].decode("utf-8")
+    for old, new in edits:
+        count = source.count(old)
+        if count != 1:
+            raise RuntimeError(f"the anchor matched {count} times, not once:\n{old}")
+        source = source.replace(old, new)
+    with open(target_of(path), "w", encoding="utf-8") as handle:
+        handle.write(source)
+
+
+def restore(path):
+    """Put a file back exactly as it was."""
+    with open(target_of(path), "wb") as handle:
+        handle.write(PRISTINE[path])
+
+
+def run(test_file):
+    """Run one test file inside the worktree.
+
+    The extension's own test runs under the extension's own vitest config;
+    the arena's lint test runs under the arena's. The two are different
+    projects with different configs, and running one under the other's
+    config would prove something else.
+    """
+    if test_file.startswith("extension/"):
+        command = [
+            "node",
+            os.path.join(WORKTREE, "node_modules", "vitest", "vitest.mjs"),
+            "run",
+            "--config",
+            os.path.join(WORKTREE, "extension", "vitest.config.mts"),
+        ]
+        cwd = os.path.join(WORKTREE, "extension")
+    else:
+        command = [
+            "node",
+            os.path.join(WORKTREE, "node_modules", "vitest", "vitest.mjs"),
+            "run",
+            test_file,
+        ]
+        cwd = WORKTREE
+    result = subprocess.run(
+        command,
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        timeout=900,
+    )
+    return result.returncode, result.stdout + result.stderr
+
+
+def main():
+    global PRISTINE, WORKTREE
+
+    # The files this proof may write are named on the command line.
+    allowed = sys.argv[1:]
+    if not allowed:
+        raise SystemExit("name the files this proof may write")
+
+    root, worktree = make_worktree()
+    WORKTREE = worktree
+
+    try:
+        run_proof(allowed)
+    finally:
+        drop_worktree(root, worktree)
+
+
+def run_proof(allowed):
+    carried, copied = carry_the_working_tree(allowed)
+    print(
+        "the worktree is HEAD"
+        + (" plus the main checkout's uncommitted diff" if carried else " (the change is committed)"),
+        flush=True,
+    )
+    if copied:
+        print(f"untracked files carried over: {len(copied)}", flush=True)
+
+    for path in allowed:
+        with open(target_of(path), "rb") as handle:
+            PRISTINE[path] = handle.read()
+
+    results = []
+
+    # An optional filter, so a single mutation can be re-proved on its own:
+    # ONLY=E003 python3 tools/proofs/e0-mutation-proof.py <files>
+    only = [part for part in os.environ.get("ONLY", "").split(",") if part.strip()]
+
+    for mutation in MUTATIONS:
+        mid, path, test_file, what, _ = mutation
+        if only and mid not in only:
+            continue
+        if path not in allowed:
+            print(f"{mid} REFUSED: {path} is not on the list of files this proof may write")
+            results.append({"id": mid, "state": "REFUSED", "what": what, "failed": []})
+            continue
+        try:
+            apply(mutation)
+        except RuntimeError as error:
+            print(f"{mid} ANCHOR: {error}", flush=True)
+            results.append({"id": mid, "state": "ANCHOR", "what": what, "failed": []})
+            restore(path)
+            continue
+
+        code, output = run(test_file)
+        restore(path)
+
+        syntax = "SyntaxError" in output or "Transform failed" in output
+        names = []
+        for line in output.splitlines():
+            match = FAILED_NAME.match(line)
+            if match:
+                name = match.group(1).strip()
+                if name not in names:
+                    names.append(name)
+
+        state = "GREEN" if code == 0 else ("SYNTAX" if syntax else "RED")
+        results.append({"id": mid, "state": state, "what": what, "failed": names[:4]})
+        print(f"{mid} {state} {what}", flush=True)
+        for name in names[:3]:
+            print(f"      - {name}", flush=True)
+
+    print("\n=== SUMMARY ===")
+    green = [r for r in results if r["state"] == "GREEN"]
+    red = [r for r in results if r["state"] == "RED"]
+    other = [r for r in results if r["state"] not in ("GREEN", "RED")]
+    print(f"mutations run:   {len(results)}")
+    print(f"proved (red):    {len(red)}")
+    print(f"NOT proved:      {len(green)}")
+    print(f"broken anchors:  {len(other)}")
+    for row in other:
+        print(f"  {row['id']} {row['state']}: {row['what']}")
+    for row in green:
+        print(f"  {row['id']} stayed green: {row['what']}")
+
+    out = os.environ.get("PROOF_OUT")
+    if out:
+        with open(out, "w", encoding="utf-8") as handle:
+            json.dump(results, handle, indent=2, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    main()

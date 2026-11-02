@@ -65,19 +65,133 @@ the PM's answers put it before the first dependency is installed.
 
 | Task | What it does | Done when |
 | --- | --- | --- |
-| **E0-T1** | **Clean the disk** and record what was removed and how much (§3) | `df` shows the free space, and every removed item is in the log |
-| **E0-T2** | **Request the dependency approval** with §3's list | the PM approves or rejects each item by name |
-| **E0-T3** | **Measure the extension host's Node version** (Q1) — `process.versions.node` in the host, and the oldest editor whose host is ≥ 22.5 | the `engines.vscode` floor is written down, with the measurement that chose it |
-| **E0-T4** | Decide Q3 (`readLlmConfig`'s move) and Q5 with the PM | the answers are in `DECISIONS.md` |
-| **E0-T5** | Skeleton only: `extension/package.json`, `extension/tsconfig.json`, `extension/esbuild.mjs`, `extension/src/extension.ts` with one command that says "not implemented yet" | the extension builds and installs as a `.vsix` and its command appears in the palette |
-| **E0-T6** | The **lint rules** of the spec's §5.5, written **before** any extension code | they cost nothing to write early and they shape every task after; `NO_VSCODE_IN_CORE` and `NO_RAW_CHILD_PROCESS_IN_CORE` are what make the G1 boundary structural rather than a convention. **A rule that cannot fail is not a rule** (rule 9), so each one is *proved* in E1-T1, where there is code to break it |
+| **E0-T1** | **Clean the disk** and record what was removed and how much (§3) | ✅ **done** — two rounds on the PM's per-item approval, ≈1.68 GB of our own files; 5.06 GB free |
+| **E0-T2** | **Request the dependency approval** with §3's list | ✅ **done** — the PM approved both by name: `@types/vscode` 1.144.0 and `esbuild` 0.28.2, dev-only, ≈12.2 MB. **Nothing is installed yet** — installing them is E0-T5, because it means creating `extension/` and amending the root `tsconfig.json` |
+| **E0-T3** | **Measure the extension host's Node version** (Q1) — `process.versions.node` in the host, and the oldest editor whose host is ≥ 22.5 | ✅ **done 2026-11-01** — **`engines.vscode` = `^1.102.0`**, chosen by measurement; see §2.1 |
+| **E0-T4** | Decide Q3 (`readLlmConfig`'s move) and Q5 with the PM | ✅ **done 2026-11-01** — D-060: Q3 **yes** (moved to `src/llm/config.ts`, re-exported), Q5 **no** (the extension never runs against the arena's missions) |
+| **E0-T5** | Skeleton only: `extension/package.json`, `extension/tsconfig.json`, `extension/esbuild.mjs`, `extension/src/extension.ts` with one command that says "not implemented yet" | ✅ **built and proved 2026-11-01** — the skeleton **builds** (a **2.3 kb** bundle), the command is **registered** (proved by the extension's own test, not by a declaration), and **six mutations are six red** (`tools/proofs/e0-mutation-proof.py`). **The `.vsix` is deferred to E1 by the PM** — `@vscode/vsce` is **not installed** and **not approved** (§2.2) |
+| **E0-T6** | The **lint rules** of the spec's §5.5, written **before** any extension code | ✅ **written and proved 2026-11-01** — all five are in `eslint.config.mjs`, and `tests/unit/extension-lint-rules.test.ts` shows each one **goes red** on a violation and **stays quiet** on clean code, using the repository's real config |
 
-**E0's exit criterion:** the extension installs, its one command appears, and nothing else exists
-that could run anything.
+**E0's exit criterion — narrowed by the PM on 2026-11-01.** It used to be *"the extension installs,
+its one command appears, and nothing else exists that could run anything"*, and **installing**
+means a `.vsix`, which needs `@vscode/vsce` — **116 packages, 102 MB**, eight times what the PM
+approved. The PM's answer was *"ยังไม่ติดตั้ง ปิด E0 ไว้ก่อน"* — **do not install it; close E0
+first.** So the criterion is now **what is true and proved**: the extension **builds**, its one
+command is **registered**, the lint rules **hold**, and the host floor is **measured** (D-060).
+**Packaging moves to E1** (§2.2).
 
-**E0's proof:** the extension's own test proves the command is registered. The lint rules are
-**written** here but **proved** in E1 — a rule with no code to fail against is a decoration, and
-rule 9 does not care that it is a lint rule.
+**E0's proof:** the extension's own test proves the command is registered — **and six mutations
+prove the test can fail.** `tools/proofs/e0-mutation-proof.py` breaks six guards one at a time in
+a **throwaway git worktree** (the arena's D-047 method), and **six go red**:
+
+| | What the mutation breaks | The test that catches it |
+| --- | --- | --- |
+| **E001** | the palette and the handler no longer agree on the command's id | the manifest test |
+| **E002** | a command in the palette that nothing handles | the registration test |
+| **E003** | the command claims it is ready when it is not | the message test |
+| **E004** | the manifest promises an editor whose host cannot run `node:sqlite` | the floor test |
+| **E005** | the manifest points at a bundle nobody builds | the `main` test |
+| **E006** | the rule that keeps the core away from the editor's API | the lint test |
+
+**The lint rules are proved *here*, not in E1.** The plan used to say the rules would be proved
+in E1, where there would be code to break. There is a better way, and it is already done: the
+rules are run against **sample code written in memory**, through the **repository's real ESLint
+config** (`eslint.config.mjs` is imported, not copied — a test that built its own copy would
+pass while the real rule rotted). **12 tests, all green.** A rule with no code to fail against
+is still a rule that can fail, if somebody writes the code that breaks it.
+
+---
+
+### 2.1 E0-T3 — The measurement, and the floor it chose
+
+**The extension host is the *server's* Node, not Electron's.** The running process says it:
+
+```
+~/.vscode-server/cli/servers/Stable-e646868…/server/node
+  ~/.vscode-server/cli/servers/Stable-e646868…/server/out/bootstrap-fork
+  --type=extensionHost --transformURIs --useHostProxy=false
+```
+
+| What was measured | Result |
+| --- | --- |
+| The host's runtime, from the live process list | `server/node … --type=extensionHost` |
+| That Node's version | **24.22.1** (`electron: null` — it is plain Node) |
+| The servers installed here | 1.143.1 (2026-10-22) and 1.144.0 (2026-10-27), both Node 24.22.1 |
+| `node:sqlite` in that Node | **works** — `DatabaseSync, StatementSync, Session, constants, backup` |
+
+**The version → Node mapping**, read out of the release tags themselves
+(`build/npm/preinstall.js`, where VS Code pins the Node its server is built against):
+
+| VS Code | Node | ≥ 22.5? |
+| --- | --- | --- |
+| 1.100 | 20.18.1 | ✗ |
+| 1.101 | 20.18.1 | ✗ |
+| **1.102** | **22.15.1** | **✓ — the floor** |
+| 1.103 | 22.15.1 | ✓ |
+| 1.104 | 22.15.1 | ✓ |
+
+**The floor is `^1.102.0`, and the store checks its capability at run time.** The PM's answer was
+*"^1.102.0 + ตรวจ capability ตอนรัน"*, and the second half is not decoration: **the desktop
+(Electron) host was not measured**, because this machine has no desktop VS Code — only the
+server. A version gate alone would be a promise about a host nobody here can measure, so the
+store uses `node:sqlite` when the host has it and falls back to a JSON file under
+`globalStorageUri` when it does not.
+
+**One finding came out of the measurement and is not fixed here:** the arena's own
+`NO_TOOLING_SECRETS` lint rule catches an **import** of `.claude/settings.json` and does not
+catch a **read** of it. The extension's rules close that hole for `extension/**`; the arena's
+`src/**` still has it, and closing it is the PM's decision (D-060).
+
+### 2.2 E0-T5 — The skeleton, and the one dependency it still wants
+
+**What was built on 2026-11-01** — `extension/package.json`, `extension/tsconfig.json`,
+`extension/esbuild.mjs`, `extension/src/extension.ts`, `extension/src/commands/ids.ts`,
+`extension/test/extension.test.ts` and a stub for the editor's API.
+
+**Three decisions were made in the building, and they are worth naming.**
+
+- **The extension's dependencies live in the extension's own manifest.** `extension/package.json`
+  declares the two dev dependencies the PM approved, and `npm install` runs **inside
+  `extension/`**. The arena's root `package.json` and `package-lock.json` are **untouched** — the
+  arena is a signed-off product, and a second product's build tools do not belong in it. The
+  extension's tools that are *not* its own (`eslint`, `tsc`, `vitest`) come from the repository's
+  root `node_modules`, by the ordinary ancestor lookup.
+- **The root `tsconfig.json` excludes `extension/`,** so the arena's typecheck does not compile the
+  extension and the extension's typecheck does not compile the arena. The extension's own
+  `tsconfig.json` extends the root and re-declares `paths` as `["../src/*"]` — the alias the
+  extension uses to reach `src/domain`, `src/llm` and `src/db` (EXTENSION_SPEC §5.1).
+- **The command's id is written down once,** in `src/commands/ids.ts`, and two tests hold the
+  manifest and the handler to it. A command that appears in the palette and does nothing is the
+  failure this prevents.
+
+**What is proved.** The extension's own test runs `activate()` against a stub of the editor's API
+and looks at what was registered — **registered, not declared** — and `tools/proofs/e0-mutation-proof.py`
+breaks six guards one at a time in a throwaway worktree: **six red**.
+
+**The one thing E0 wanted, its price, and the PM's answer.** E0's exit criterion was *"the
+extension installs, its one command appears, and nothing else exists that could run anything"* —
+and **installing** means a `.vsix`. The tool that makes one is **`@vscode/vsce`**, and it was
+**deferred** in E0-T2 until a `.vsix` was actually wanted. It is wanted now. Measured:
+
+| | `@types/vscode` + `esbuild` (approved) | `@vscode/vsce` 4.1.0 (not approved) |
+| --- | --- | --- |
+| packages | 3 | **116** |
+| on disk | **12.2 MB** | **102 MB** |
+| what it drags in | nothing | Azure Identity, Azure DevOps, secretlint, a native keyring |
+| shipped to the user? | no | **no** — the `.vsix` carries no `node_modules` |
+
+**102 MB is eight times what the PM has approved, for a tool that only zips a folder.** The
+alternatives were: package by hand (a bespoke ZIP writer and manifest — `zip` is **not** on this
+machine, only `unzip`), or close E0 on *"it builds, the command is registered, and the lint rules
+hold"* and package in E1, when there is a command worth installing.
+
+**The PM's answer (2026-11-01): *"ยังไม่ติดตั้ง ปิด E0 ไว้ก่อน"*** — **do not install it; close E0
+first.** So `@vscode/vsce` is **not installed**, the dependency list stays at the **3 packages /
+12.2 MB** the PM approved by name, and **packaging moves to E1**. See `docs/DECISIONS.md` D-062 §3.
+
+**One loose end, stated plainly:** the measurement left a **102 MB** directory at `/tmp/vsce-size`.
+Deleting it needs the PM's word under D-013 (disk cleanup is per-item), and it has **not** been
+deleted.
 
 ---
 
