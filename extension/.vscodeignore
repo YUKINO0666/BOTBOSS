@@ -14,3 +14,6 @@ vitest.config.mts
 package-lock.json
 **/*.map
 **/*.ts
+# The typechecker's cache — a build artifact of the machine that built it,
+# never something a person installs.
+*.tsbuildinfo

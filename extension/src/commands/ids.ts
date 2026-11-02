@@ -21,24 +21,29 @@ export type ExtensionCommand = {
   readonly id: string
   /** The title the palette shows. */
   readonly title: string
-  /** What the command says when it is run and there is nothing behind it yet. */
-  readonly notImplemented: string
+  /**
+   * What the command promises, in one line.
+   *
+   * **It is a promise, and the test holds it to it.** In E0 the promise was
+   * *"not built yet"* — the honest answer of a skeleton. In E1 it is the
+   * consent boundary itself: **nothing runs without a name**. A command that
+   * promised more than it does would be the E0 failure all over again.
+   */
+  readonly promise: string
 }
 
 /**
- * The commands — **one**, in E0.
+ * The commands — **one**, and it is E1's.
  *
- * E0's rule is *"the extension installs, its one command appears, and nothing
- * else exists that could run anything"* (EXTENSION_PLAN §2). So the command
- * is **real** — it is registered, it is in the palette, it answers when it is
- * chosen — and what it answers is that **the work behind it has not been
- * built yet**. It does not pretend, and it does not run anything.
+ * The command is real, it is in the palette, and **what it does is bounded**:
+ * it reads the change, it proposes what the project itself declared, and it
+ * asks — by name — before anything runs. The promise below is the whole of
+ * the promise, and the test proves it.
  */
 export const EXTENSION_COMMANDS: readonly ExtensionCommand[] = [
   {
     id: 'botBossArena.analyzeChange',
     title: 'Analyze Change',
-    notImplemented:
-      'BOT BOSS ARENA: Analyze Change is not built yet — this is the E0 skeleton, and the command exists so the extension can be installed and seen.',
+    promise: 'BOT BOSS ARENA: nothing runs without a name.',
   },
 ]

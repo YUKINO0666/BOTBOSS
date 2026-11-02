@@ -189,6 +189,13 @@ hold"* and package in E1, when there is a command worth installing.
 first.** So `@vscode/vsce` is **not installed**, the dependency list stays at the **3 packages /
 12.2 MB** the PM approved by name, and **packaging moves to E1**. See `docs/DECISIONS.md` D-062 §3.
 
+**And then the PM's answer changed (2026-11-02): *"ติดตั้ง @vscode/vsce"*** — the dependency is
+approved, it is **installed inside the extension's own manifest** (the arena's root manifest is
+untouched), and **the `.vsix` is built, proved and installed** —
+[`docs/DECISIONS.md` D-065](DECISIONS.md#d-065--the-extension-is-packaged-and-the-package-is-proved-by-reading-it-back).
+**250 KB, five entries**, no sources, no dependencies, no build cache and **no tooling
+credential** — and it **installs into the VS Code Server on this machine**.
+
 **One loose end, stated plainly:** the measurement left a **102 MB** directory at `/tmp/vsce-size`.
 Deleting it needs the PM's word under D-013 (disk cleanup is per-item), and it has **not** been
 deleted.
@@ -303,7 +310,7 @@ diff reader and the project's test commands), and the **G6 constraint** (the cor
 | **E1-T1** | **Prove the lint rules** — break each one in turn and show it going **red**: a `core/` module that imports `vscode`, a `core/` module that imports `child_process`, a module anywhere in `extension/` that imports `playwright`, a module that imports `node:sqlite` outside the stores, a module that reads `.claude/settings.json` | the rules were written in E0; **here** there is code to break them, which is the only point at which a rule can be shown to be a rule |
 | **E1-T2** | The **diff reader** — working tree, staged, a commit range — as a structured summary (files, symbols, kinds of change) | pure module, no I/O beyond `git`; `git` is invoked with `execFile` and an **argument array**, never a shell string |
 | **E1-T3** | The **project detector** — language, framework, package manager, test framework, and **the project's own test commands**, read from the project's own files (`package.json` scripts, `pytest.ini`, `Makefile`, …) | no guessing: a command the project did not declare is not offered |
-| **E1-T4** | The **command policy** — the allowlist by shape, the working-directory rule, the risk classes | pure, and it is the same shape as the arena's action schema: a Zod schema, `.strict()` |
+| **E1-T4** | The **command policy** — the allowlist by shape, the working-directory rule, the risk classes | pure, and it is the same shape as the arena's action schema: a Zod schema, `.strict()` — **and the schema is applied, not merely written down** ([D-064](DECISIONS.md#d-064--the-extensions-schemas-are-applied-not-merely-written-down)) |
 | **E1-T5** | The **gate** — the exact command, the working directory, the risk class, the reason; approval **by name**, bound to a **digest of that exact argv + cwd** | the arena's plan-confirm gate, transplanted: the approval is spent on the thing that was seen (D-044) |
 | **E1-T6** | The **executor** — runs only what the gate approved | the only module that may spawn; it cannot be reached without the gate |
 | **E1-T7** | The **first command** — "analyze this change" — which proposes and asks | the command exists before the report does, because refusing is goal 1 |
@@ -315,6 +322,111 @@ An unapproved command does not run, and the refusal is recorded with its reason.
 
 **E1's proof (rule 9):** break the gate — an approval that is not bound to the command, a command
 outside the allowlist, an approval from a different workspace — and each break goes **red**.
+
+### 4.1 What E1 became — 2026-11-02
+
+**Every task is done**, and the table above is now a record of what was built:
+
+| Task | Where it lives | What proves it |
+| --- | --- | --- |
+| **E1-T1** — the lint rules | `eslint.config.mjs` — the seven rules of EXTENSION_SPEC §5.5, plus **`extension/headless-has-no-editor`**, which is new in E1 | `tests/unit/extension-lint-rules.test.ts` — **19 tests**, each rule shown to go red on a violation; mutations **E121–E125** |
+| **E1-T2** — the diff reader | `extension/src/core/git/diff-reader.ts` | `extension/test/diff-reader.test.ts`; mutations **E112**, **E119** |
+| **E1-T3** — the project detector | `extension/src/core/project/detector.ts`, `extension/src/core/project/file-reader.ts` | `extension/test/detector.test.ts`, `extension/test/file-reader.test.ts`; mutations **E113**, **E114** |
+| **E1-T4** — the command policy | `extension/src/core/planning/command-policy.ts` | `extension/test/command-policy.test.ts`; mutations **E104–E107**, **E127** |
+| **E1-T5** — the gate | `extension/src/core/planning/gate.ts` | `extension/test/gate.test.ts`; mutations **E101–E103**, **E126**, **E128**, **E129** |
+| **E1-T6** — the executor and the log | `extension/src/core/execution/executor.ts`, `extension/src/core/run-log.ts` | `extension/test/executor.test.ts`, `extension/test/run-log.test.ts`; mutations **E108–E111**, **E120** |
+| **E1-T7** — the analysis and the command | `extension/src/core/analyze.ts`, `extension/src/commands/analyze-change.ts` | `extension/test/analyze.test.ts`; mutations **E116–E118** |
+| **E1-T8** — the core's headless entry | `extension/src/core/headless.ts`, `extension/src/headless.ts`, `extension/src/headless-cli.ts` | `extension/test/headless.test.ts`; mutation **E115** |
+
+**The exit criterion is met, against a real repository.** `extension/test/e1-exit-criterion.test.ts`
+runs the whole journey over a **real git repository with a real test suite** on disk: the diff is
+read with the real `git`, the project is detected from its own `package.json`, a command is
+proposed, a person approves it **by name**, the command runs through the real executor, and **its
+output is captured**. The same test then shows the other half: **an unapproved command does not
+run** — the spawner is never called — and **the refusal is recorded with its reason**.
+
+**The rule-9 proof: thirty mutations, thirty red** (`tools/proofs/e1-mutation-proof.py`
+— D-047's method: a throwaway git worktree, one guard broken at a time, each shown to go red, **no
+test weakened**).
+
+| What is broken | Mutation | Red because |
+| --- | --- | --- |
+| the approval is no longer bound to the command | **E101** | *"refuses a digest of another command"* |
+| an approval with nobody's name on it is accepted | **E102** | *"refuses when the name is blank"* |
+| an approval that does not cover the risk is accepted | **E103** | *"refuses a read approval for a write command"* |
+| the allowlist accepts a shape the extension does not know | **E104** | *"refuses a shape that is not on the list"* |
+| a command outside the workspace is accepted | **E105** | *"refuses a working directory outside the workspace"* |
+| an argument outside the workspace is accepted | **E106** | *"refuses an argument that points outside the workspace"* |
+| the destructive shapes stopped matching | **E107** | *"names a destructive shape as destructive"* |
+| the executor runs without asking the gate | **E108** | *"refuses when there is no approval"* |
+| git may run any subcommand | **E109** | *"refuses a git subcommand that talks to a remote"* |
+| the program is not git | **E110** | *"runs a read-only git subcommand"* |
+| the output is not bounded | **E111** | *"cuts a huge output and says that it cut it"* |
+| a failed git reads as an empty diff | **E112** | *"refuses to read when git could not give the file list"* |
+| a refused git becomes an empty diff | **E119** | *"refuses a git subcommand that is not read-only"* |
+| the reader reads outside the workspace | **E113** | *"does not read a file outside the root"* |
+| a script the extension cannot read is offered anyway | **E114** | *"does not offer a script it cannot read"* |
+| the headless path runs without a name | **E115** | *"runs nothing without one, and says why"* |
+| an approval for a proposal the session never made is accepted | **E116** | *"refuses an approval for a proposal it never made"* |
+| the command runs when the person types no name | **E117** | *"runs nothing when the person types no name"* |
+| the command does not show the person what is about to run | **E118** | *"shows the person what is about to run"* |
+| the log carries the command's output | **E120** | *"holds the decision, not the output"* |
+| the core may spawn a process | **E121** | the lint rule's own case goes red |
+| the extension may import Playwright | **E122** | the lint rule's own case goes red |
+| a module may touch the database anywhere | **E123** | the lint rule's own case goes red |
+| a module may read the tooling credential | **E124** | the lint rule's own case goes red |
+| the headless entry may import the editor | **E125** | the lint rule's own case goes red |
+| the approval's shape is no longer checked | **E126** | *"refuses an approval that carries a command of its own"* |
+| the command's shape is no longer checked | **E127** | *"refuses a command that carries a field of its own"* |
+| the approval's schema lost its strictness | **E128** | *"refuses an approval that carries a command of its own"* |
+| the proposal's shape is no longer checked | **E129** | *"refuses a proposal that carries a field of its own"* |
+| the line counts are read from the wrong record | **E130** | *"gives every file the numbers of that file"* — against **real git** |
+
+**The audit found one thing, and it was in the extension's own guard.** The three schemas — the
+command's, the approval's and the proposal's — were **written down and never parsed**: the types
+were derived from them, and nothing ever applied them, so the strictness was a promise in a
+comment. That is a *check that cannot fail* in the arena's own sense, and it is now fixed and
+proved ([D-064](DECISIONS.md#d-064--the-extensions-schemas-are-applied-not-merely-written-down)).
+
+**And the packaging found a second one, in the same spirit.** The diff reader read git's line
+counts from the **wrong record** — git writes the counts and the path in **one** record — so
+**every count after the first file belonged to another file**, and the suite was green only
+because **the fixture had been written from the same guess as the parser**. It is fixed, the
+fixtures carry **what git prints**, a **new test runs real git**, and the defect is **E130**
+([D-066](DECISIONS.md#d-066--a-fixture-written-from-a-guess-is-not-a-fixture-the-diff-readers-guards-are-proved-against-real-git)).
+
+**E1 as a whole: thirty mutations, thirty red.**
+
+### 4.2 What the packaging added — 2026-11-02
+
+The `.vsix` D-062 §3 deferred here is **built, proved and installed**.
+
+| What | Where | How it is proved |
+| --- | --- | --- |
+| the **dependency** | `extension/package.json` (`@vscode/vsce`, in the extension's **own** manifest) | the arena's root manifest is **untouched** |
+| the **package** | `npm --prefix extension run package` | **250 KB, five entries** |
+| **what is inside it** | `tools/package-extension.mjs` | **21 checks**, and **two failure modes proved red** against packages built on purpose |
+| **that it installs** | the VS Code Server on this machine | `code --install-extension` → *"successfully installed"*; `code --list-extensions` → `bot-boss-arena.bot-boss-arena-extension@0.0.1` |
+| **that the installed copy works** | `~/.vscode-server/extensions/…/dist/headless.js` | it analysed **this** repository: 14 changed files, six commands proposed, each traced to the project's own `package.json`, **and nothing run** |
+
+**The floor and the types were made to agree.** The packager refused the first package —
+`@types/vscode 1.144.0` was newer than the **measured** floor `^1.102.0` — so the **types were
+lowered to the floor** (`1.102.0`). The typecheck can no longer compile a call to an editor API
+that the promised floor does not have: **the promise got stronger, not weaker**
+([D-065](DECISIONS.md#d-065--the-extension-is-packaged-and-the-package-is-proved-by-reading-it-back)).
+
+**What the bundle costs, measured:**
+
+```
+dist/extension.js   793,823 bytes  (473,737 minified)   — of which zod is 757,084 / 454,790
+dist/headless.js    793,859 bytes                      — the same core, with no editor in it
+```
+
+The extension has **no runtime dependency** (everything is inlined), and the only library in it
+that the arena does not also use is `zod` — at the **same pinned version** the arena pins, reached
+by the same ancestor lookup the extension uses for `vitest`, `tsc` and `eslint`. The alternative
+(`zod/mini`, the same package) would take the bundle to **≈71 kB**; the number is recorded in
+D-064 so the choice is the PM's.
 
 ---
 

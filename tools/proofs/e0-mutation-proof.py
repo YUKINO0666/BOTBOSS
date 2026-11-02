@@ -87,15 +87,14 @@ MUTATIONS = [
     ("E002", "extension/src/extension.ts", EXTENSION_TEST,
      "a command in the palette that nothing handles",
      [("""    context.subscriptions.push(
-      vscode.commands.registerCommand(command.id, () => {
-        void vscode.window.showInformationMessage(command.notImplemented)
-      }),
+      vscode.commands.registerCommand(command.id, () => runCommand(context)),
     )""",
        """    // nothing is registered""")]),
 
     ("E003", "extension/src/commands/ids.ts", EXTENSION_TEST,
-     "the command claims it is ready when it is not",
-     [("Analyze Change is not built yet", "Analyze Change is ready")]),
+     "the command promises more than it does",
+     [("promise: 'BOT BOSS ARENA: nothing runs without a name.',",
+       "promise: 'BOT BOSS ARENA: the change is analysed.',")]),
 
     ("E004", "extension/package.json", EXTENSION_TEST,
      "the manifest promises an editor whose host cannot run node:sqlite",
@@ -108,9 +107,23 @@ MUTATIONS = [
     # --- the lint rules ----------------------------------------------------------
     ("E006", "eslint.config.mjs", ARENA_LINT_TEST,
      "the core may import the editor's API, because the rule stopped existing",
-     [("""            EXTENSION_NO_VSCODE_IN_CORE,
+     [("""    name: 'extension/no-vscode-in-core',
+    files: ['extension/src/core/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            EXTENSION_NO_VSCODE_IN_CORE,
             EXTENSION_NO_PLAYWRIGHT,""",
-       """            EXTENSION_NO_PLAYWRIGHT,""")]),
+       """    name: 'extension/no-vscode-in-core',
+    files: ['extension/src/core/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            EXTENSION_NO_PLAYWRIGHT,""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.
@@ -206,7 +219,12 @@ def carry_the_working_tree(paths):
 
 
 def drop_worktree(root, path):
-    """Remove the worktree this script made, and the directory holding it."""
+    """Remove the worktree this script made, and the directory holding it.
+
+    **The directory is removed only if it is empty.** `os.rmdir` refuses to
+    remove a directory that still holds anything, so this step cannot delete
+    a file it did not create — it is the opposite of a recursive delete.
+    """
     subprocess.run(
         ["git", "worktree", "remove", "--force", path],
         cwd=MAIN,
@@ -214,7 +232,11 @@ def drop_worktree(root, path):
         capture_output=True,
         text=True,
     )
-    shutil.rmtree(root, ignore_errors=True)
+    try:
+        os.rmdir(root)
+    except OSError:
+        # Something is still in it — leave it alone rather than delete it.
+        pass
 
 
 def apply(mutation):
@@ -243,14 +265,19 @@ def run(test_file):
     the arena's lint test runs under the arena's. The two are different
     projects with different configs, and running one under the other's
     config would prove something else.
+
+    **Only the named file is run**, so a failure names the guard that broke
+    rather than whichever test happened to be near it.
     """
     if test_file.startswith("extension/"):
+        relative = test_file[len("extension/"):]
         command = [
             "node",
             os.path.join(WORKTREE, "node_modules", "vitest", "vitest.mjs"),
             "run",
             "--config",
             os.path.join(WORKTREE, "extension", "vitest.config.mts"),
+            relative,
         ]
         cwd = os.path.join(WORKTREE, "extension")
     else:
@@ -328,6 +355,15 @@ def run_proof(allowed):
         restore(path)
 
         syntax = "SyntaxError" in output or "Transform failed" in output
+        # **A file that could not even be loaded is not a guard that went
+        # red.** A missing module makes the test file fail to collect, and
+        # that is a broken proof, not a proved one — so it gets its own state
+        # and it never counts as RED.
+        broken = (
+            "Failed to load" in output
+            or "Cannot find module" in output
+            or "Failed to resolve import" in output
+        )
         names = []
         for line in output.splitlines():
             match = FAILED_NAME.match(line)
@@ -336,7 +372,14 @@ def run_proof(allowed):
                 if name not in names:
                     names.append(name)
 
-        state = "GREEN" if code == 0 else ("SYNTAX" if syntax else "RED")
+        if code == 0:
+            state = "GREEN"
+        elif syntax:
+            state = "SYNTAX"
+        elif broken:
+            state = "BROKE"
+        else:
+            state = "RED"
         results.append({"id": mid, "state": state, "what": what, "failed": names[:4]})
         print(f"{mid} {state} {what}", flush=True)
         for name in names[:3]:
@@ -349,7 +392,7 @@ def run_proof(allowed):
     print(f"mutations run:   {len(results)}")
     print(f"proved (red):    {len(red)}")
     print(f"NOT proved:      {len(green)}")
-    print(f"broken anchors:  {len(other)}")
+    print(f"broken / other:  {len(other)}")
     for row in other:
         print(f"  {row['id']} {row['state']}: {row['what']}")
     for row in green:

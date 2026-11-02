@@ -1,6 +1,12 @@
 import * as vscode from 'vscode'
+import path from 'node:path'
 
+import { analyzeChange, type EditorPort, type ProposalChoice } from './commands/analyze-change'
 import { EXTENSION_COMMANDS } from './commands/ids'
+import { AnalysisSession } from './core/analyze'
+import { gitRunner } from './core/git/git-runner'
+import { fileReader } from './core/project/file-reader'
+import { fileRunLog } from './core/run-log'
 
 /**
  * The extension's entry point.
@@ -11,11 +17,92 @@ import { EXTENSION_COMMANDS } from './commands/ids'
  * `src/core/**` may import the editor's API, because the core is the part a
  * hook outside the editor would call.
  *
- * **E0 registers exactly one command, and it runs nothing.** The command is
- * real — it is in the palette, and it answers — and what it answers is that
- * the work behind it has not been built yet. Nothing here starts a process,
- * opens a browser, reads a credential or writes to the user's repository.
+ * **What the command does, in one line:** it reads the change, it proposes
+ * what the project itself declared, and it asks — by name — before anything
+ * runs. **The editor is reached through a port** (`EditorPort`), which is
+ * what keeps the logic testable and the core free of the editor.
  */
+
+/** The channel the captured output goes to. */
+let output: vscode.OutputChannel | undefined
+
+/**
+ * The editor, as the command needs it.
+ *
+ * **A port, not the editor.** The command's logic takes this and knows
+ * nothing about `vscode`, so a test can drive the whole command without an
+ * editor — and the core can be called from outside one entirely.
+ */
+function editorPort(): EditorPort {
+  return {
+    workspaceRoot(): string | undefined {
+      const folder = vscode.workspace.workspaceFolders?.[0]
+      return folder?.uri.fsPath
+    },
+    showInformation(message: string): void {
+      void vscode.window.showInformationMessage(message)
+    },
+    showWarning(message: string): void {
+      void vscode.window.showWarningMessage(message)
+    },
+    showError(message: string): void {
+      void vscode.window.showErrorMessage(message)
+    },
+    showOutput(text: string): void {
+      output?.appendLine(text)
+    },
+    async chooseProposal(choices: readonly ProposalChoice[]): Promise<string | undefined> {
+      const picked = await vscode.window.showQuickPick(
+        choices.map((choice) => ({
+          label: choice.label,
+          detail: choice.detail,
+          id: choice.id,
+        })),
+        { placeHolder: 'Which command may run?' },
+      )
+      return picked?.id
+    },
+    async askName(prompt: string): Promise<string | undefined> {
+      return vscode.window.showInputBox({
+        prompt,
+        placeHolder: 'your name',
+        // `validateInput` is the editor's own hook — the name box refuses a
+        // blank answer, so the refusal is the editor's and not only ours.
+        validateInput: (value: string) =>
+          value.trim() === '' ? 'a name is needed — an approval with nobody on it is not one' : undefined,
+      })
+    },
+  }
+}
+
+/**
+ * Run the command.
+ *
+ * **The session is per run**, so the proposals of one analysis are the
+ * proposals of that analysis and no other — and the decisions go into the
+ * extension's own storage, never into the workspace.
+ */
+async function runCommand(context: vscode.ExtensionContext): Promise<void> {
+  const editor = editorPort()
+  const cwd = editor.workspaceRoot()
+  if (cwd === undefined) {
+    editor.showWarning(
+      'BOT BOSS ARENA: open a folder first — there is no project to analyse without one.',
+    )
+    return
+  }
+
+  const session = new AnalysisSession({
+    log: fileRunLog(path.join(context.globalStorageUri.fsPath, 'runs')),
+  })
+
+  await analyzeChange({
+    editor,
+    session,
+    readFile: fileReader(cwd),
+    git: gitRunner(),
+  })
+}
 
 /**
  * VS Code calls this when the extension is activated.
@@ -26,11 +113,12 @@ import { EXTENSION_COMMANDS } from './commands/ids'
  * one that can be relied on for cleanup.
  */
 export function activate(context: vscode.ExtensionContext): void {
+  output = vscode.window.createOutputChannel('BOT BOSS ARENA')
+  context.subscriptions.push(output)
+
   for (const command of EXTENSION_COMMANDS) {
     context.subscriptions.push(
-      vscode.commands.registerCommand(command.id, () => {
-        void vscode.window.showInformationMessage(command.notImplemented)
-      }),
+      vscode.commands.registerCommand(command.id, () => runCommand(context)),
     )
   }
 }
@@ -44,5 +132,5 @@ export function activate(context: vscode.ExtensionContext): void {
  * about.
  */
 export function deactivate(): void {
-  // Nothing to clean up in E0 — the extension holds no resource.
+  output = undefined
 }

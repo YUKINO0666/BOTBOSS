@@ -44,7 +44,7 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | Milestone | Delivers | Status | Gate |
 | --- | --- | --- | --- |
 | **E0** — the ground | the disk cleanup, the dependency request, the Node-version measurement, the skeleton | ✅ **closed 2026-11-01** — the disk cleanup is done (two rounds, ≈1.68 GB of our own files); the dependency list is approved **and installed** (3 packages / 12.2 MB, into the extension's own manifest); the **Node-version measurement is done** (`engines.vscode` = `^1.102.0`, chosen by measurement, with a run-time capability check and a JSON fallback); the **lint rules are written and proved** (12 tests, each rule shown to go red on a violation and to stay quiet on clean code); **the skeleton is built** (a 2.3 kb bundle, one command **registered**, 8 green tests, **six mutations six red**). **The `.vsix` is deferred to E1 by the PM** — `@vscode/vsce` is **not installed** and **not approved** | the extension **builds**, its one command is **registered**, the lint rules **hold**, and the host floor is **measured** — the packaging moves to E1 |
-| **E1** — the consent boundary | **G1** (nothing runs without a person's yes), the minimum of G4, the G6 constraint | ⬜ Not started | a real command runs only after a named approval bound to that exact argv + cwd |
+| **E1** — the consent boundary | **G1** (nothing runs without a person's yes), the minimum of G4, the G6 constraint | 🟡 **Built 2026-11-02 — the PM's sign-off is not recorded** — **all eight tasks are done**: the lint rules are **proved** (19 tests, each rule shown to go red), the diff reader, the project detector, the command policy, the gate, the executor, the first command (*"analyze this change"*) and the core's headless entry. **The exit criterion is met against a real repository with a real test suite**: a command is proposed, a person approves it **by name**, it runs and **its output is captured**; an unapproved command **does not run** and the refusal is **recorded with its reason**. **29 mutations, 29 red.** The audit found **one thing in the extension's own guard** — the three Zod schemas were **written down and never parsed**, so the strictness was a promise in a comment; they are now **applied** at the boundaries and proved ([D-064](DECISIONS.md#d-064--the-extensions-schemas-are-applied-not-merely-written-down)). **The `.vsix` is now built, proved and installed** (the PM approved `@vscode/vsce` on 2026-11-02): **250 KB**, five entries, **no sources, no dependencies, no tooling credential**, and it **installs into the VS Code Server on this machine** ([D-065](DECISIONS.md#d-065--the-extension-is-packaged-and-the-package-is-proved-by-reading-it-back)). **The packaging also found a real defect** — the diff reader read git's line counts from the **wrong record**, and the suite was green only because the fixture had been written from **the same guess as the parser**; it is fixed, proved against **real git**, and is now **mutation E130**. **E1 is now 30 mutations, 30 red** ([D-066](DECISIONS.md#d-066--a-fixture-written-from-a-guess-is-not-a-fixture-the-diff-readers-guards-are-proved-against-real-git)) | a real command runs only after a named approval bound to that exact argv + cwd — **met**: `extension/test/e1-exit-criterion.test.ts` runs the whole journey over a **real git repository with a real test suite** on disk, and the unapproved half of the criterion with it (the spawner is never called) |
 | **E2** — the evidence spine | **G2** (nothing is claimed that was not verified) | ⬜ Not started | all six statuses reachable and provable; the report is a function of the records |
 | **E3** — the reasons | **G3** — **the first honest release** | ⬜ Not started | a hypothesis with a reason, an evidence reference and unknowns; the plan is shown before approval |
 | **E4** — the context | **G4** in full | ⬜ Not started | a monorepo analysed correctly; a project with no tests reported honestly |
@@ -156,7 +156,9 @@ now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
 
 ---
 
+| 2026-11-02 | **The extension's consent boundary is built — E1** (D-064) | ✅ **All eight tasks of E1 are done**, and the exit criterion is met **against a real repository with a real test suite**: the extension reads the change with the real `git`, detects the project from its own `package.json`, **proposes** a command, a person approves it **by name**, and the command **runs and its output is captured** — and an unapproved command **does not run** (the spawner is never called) and the refusal is **recorded with its reason**. The **gate** is the arena's plan-confirm gate transplanted: the approval is bound to a **digest of the exact argv + cwd**, so it can never be spent on a command the person did not see; the **policy** allowlists by shape, refuses anything outside the workspace, and has **no shape that removes something**; the **executor** is the only module that may spawn and **asks the gate again** before it does. The core **never imports `vscode`** — the lint rule says so, and the **headless entry** is the proof. **29 mutations, 29 red** (rule 9's method, a throwaway worktree, **no test weakened** — **30** since the packaging found the diff reader's defect, D-066). **The audit found one thing in the extension's own guard:** the three Zod schemas were **written down and never parsed** — the strictness was a promise in a comment, and a schema nobody applies is a *check that cannot fail*; they are now **applied** at the boundaries and **proved** ([D-064](DECISIONS.md#d-064--the-extensions-schemas-are-applied-not-merely-written-down)). `npm run check` → exit 0 (**1233 unit, 80 files**); the extension's own `npm run check` → exit 0 (**140 tests, 12 files**). |
 | 2026-11-02 | **M7 is signed off, and `CLAUDE.md` is brought up to date** | ✅ The PM approved the milestone (*"อนุมัติ M7"*). The sign-off is recorded in three places: the milestone status table (**✅ Complete — signed off by the PM, 2026-11-02**), [D-061](DECISIONS.md#d-061--the-arenas-ai-squad-becomes-a-real-team-of-agents)'s status line, and the M7 state paragraph in `IMPLEMENTATION_PLAN.md` §5. **`CLAUDE.md` was stale** — it described **M2** as the current milestone, five milestones ago — and now carries: M0/M1 signed off, M2/M3/M5 built, **M4 (the hunt)**, **M6 (stabilisation)**, **M7 (the team, signed off)**, the **extension as a second product** (E0 closed, the `.vsix` deferred to E1 by the PM), the **measured** test counts (**1226 unit + 62 e2e**), the extension's **own** manifest and `node_modules`, the corrected disk situation (the disk is **shared**, not tight — 101 GB free, but it moves under us), and **rule 9's method** (the throwaway worktree, never in place) in the workflow. |
+| 2026-11-02 | **The extension is packaged — and the packaging found a real defect** (E1's packaging — D-065, D-066) | ✅ The PM approved `@vscode/vsce` (*"ติดตั้ง @vscode/vsce"*) and the `.vsix` is **built, proved and installed**: **250 KB**, five entries, **no sources, no dependencies, no maps, no build cache, and no tooling credential** — and the package **installs into the VS Code Server on this machine** and the **installed** headless entry analyses this repository for real. The package is proved by **reading the archive back** (`tools/package-extension.mjs`, **21 checks, two failure modes proved red**), not by reading the packager's list. The packager **refused the first package** — `@types/vscode 1.144.0` was newer than the **measured floor** `^1.102.0` — so the **types were lowered to the floor** (`1.102.0`): the promise about which editors are supported got **stronger**, not weaker. **And the packaging found a defect in E1's own diff reader**: it read git's line counts from the **wrong record**, so every count after the first file belonged to another file — and the whole suite was green because **the fixture had been written from the same guess as the parser**. The parser is fixed, the fixtures carry what git prints, a **new test runs real git**, and the defect is now **mutation E130** — **30 mutations, 30 red**, **no test weakened** |
 | 2026-11-01 | **The squad becomes a team: two agents, two runs, in order** (M7 — D-061, D-063) | ✅ Migration **v4** adds `test_runs.agent_role` and `test_runs.team_id` — **additive**, and a row from before there were teams says nothing about either. A run's row carries **which agent made it**; a check reaches its agent **through its run**; the team reads as a **set** from either side. The **order** is a pure judgement with three refusals (`PARENT_UNKNOWN`, `PARENT_RUNNING`, `A_RUN_IS_IN_FLIGHT`), and the check and the claim sit together with **no `await` between them** — the demo store is **one world**, so two runs at once would read each other's writes. The **150-action pool is reused, not rewritten**. The squad panel now describes **each agent's own run**, the Verifier judges **the team's** checks and says whose finding it was, and the live-run registry holds the runs by **their own id** so the second never overwrites the first. The team's report is **a function of the stored rows** — no free text, every sentence looked up — and a reader with the database open finds the same thing the page found (e2e, raw SQL). **38 mutations, 38 red**; the audit found **one guard with no test at all** (the first run's shop check — a test was **added**) and **one mutation that stayed green** (the run that ends was asked about by *screen*, not by *run* — the test was **strengthened**, not weakened). `npm run check` → exit 0 (**1226 unit, 80 files**); `npm run test:e2e` → **62 passed**, exit 0. |
 
 ## Open blockers
@@ -500,6 +502,547 @@ $ npm run doctor
 ---
 
 ## Verification log
+
+### E1 — the extension's consent boundary: nothing runs without a person's yes — 2026-11-02
+
+**Implemented**
+
+The extension's first milestone after the ground is **built**, and the finding the milestone's own
+audit made — **the schemas were written down and never parsed** — is **fixed and proved**. All eight
+tasks are done, and the exit criterion is met **against a real repository with a real test suite**.
+
+- **E1-T1 — the lint rules, proved.** The seven rules of EXTENSION_SPEC §5.5 are in
+  `eslint.config.mjs`, plus **one new in E1**: `extension/headless-has-no-editor`, which keeps the
+  headless entry free of the editor's API. `tests/unit/extension-lint-rules.test.ts` grew from 12
+  to **19 tests**: each rule is shown to go **red** on a violation, and the exemptions are shown to
+  be **narrow** (the executor may spawn; the store may touch the database; the headless entry may
+  not spawn).
+- **E1-T2 — the diff reader** (`extension/src/core/git/diff-reader.ts`). The working tree, the
+  staged change and a commit range, as a structured summary. **A git that failed is an error, not
+  an empty diff** — and it says which question git could not answer.
+- **E1-T3 — the project detector** (`extension/src/core/project/detector.ts`,
+  `file-reader.ts`). Language, framework, package manager, test framework, and **the project's own
+  test commands** — read from `package.json`, `pytest.ini`, `pyproject.toml`, `Cargo.toml`, `go.mod`
+  and `Makefile`. **No guessing**: a script the extension cannot read is **not offered at all**, and
+  the reader **refuses a path outside the workspace**.
+- **E1-T4 — the command policy** (`extension/src/core/planning/command-policy.ts`). The allowlist
+  by shape (15 shapes, **none of which removes anything**), the working-directory rule, and the
+  risk classes (`read | write | destructive`, the arena's own vocabulary). A command the project
+  did not declare is refused; so is an unknown shape, a **destructive** shape, a directory outside
+  the workspace, and an argument that points out of it.
+- **E1-T5 — the gate** (`extension/src/core/planning/gate.ts`). The arena's plan-confirm gate,
+  transplanted: the approval is bound to a **digest of the exact argv + cwd**, so it can never be
+  spent on a command the person did not see, in another workspace, or on another risk class.
+- **E1-T6 — the executor and the log** (`extension/src/core/execution/executor.ts`,
+  `run-log.ts`). The **only** module that may spawn — the lint rule says so. It asks the gate
+  **again** before it spawns, runs **no shell** (`execFile` with an argument array), and **bounds**
+  the output and says that it cut it. The log holds **the decision, not the output**.
+- **E1-T7 — the analysis and the command** (`extension/src/core/analyze.ts`,
+  `extension/src/commands/analyze-change.ts`). The order is the design: **read, propose, ask, and
+  only then run**. The person is shown the exact command, the working directory, the risk and the
+  reason, and **types their name** — no name, no run, and the refusal is **recorded with its
+  reason**.
+- **E1-T8 — the core's headless entry** (`extension/src/core/headless.ts`,
+  `extension/src/headless.ts`, `extension/src/headless-cli.ts`). **The same core**, with no
+  editor in it: a hook outside the editor runs the same session, the same policy, the same gate
+  and the same executor. Its exit codes are stated (`1` the analysis failed, `2` the arguments
+  were wrong, `3` nothing ran) and a failing command's own exit code is **passed through**.
+- **The finding, and the fix (D-064).** The three Zod schemas — the command's, the approval's and
+  the proposal's — were **written down and never parsed**: the types were derived from them and
+  nothing ever applied them, so the strictness was **a promise in a comment**. A schema nobody
+  applies cannot refuse anything, and the arena's rule 9 (*a check that cannot fail is not a
+  check*) says the same of a schema. They are now **parsed at the boundaries**: the policy parses
+  the command, the gate parses the approval and the proposal, and an object of the wrong shape is
+  **refused** with its own code (`MALFORMED`). **An approval that smuggles a command in beside
+  its three fields is refused, and the spawner is never called.**
+
+**Files changed**
+
+- **New:** `extension/src/core/analyze.ts` · `extension/src/core/execution/executor.ts` ·
+  `extension/src/core/git/diff-reader.ts` · `extension/src/core/git/git-runner.ts` ·
+  `extension/src/core/headless.ts` · `extension/src/core/planning/command-policy.ts` ·
+  `extension/src/core/planning/gate.ts` · `extension/src/core/project/detector.ts` ·
+  `extension/src/core/project/file-reader.ts` · `extension/src/core/run-log.ts` ·
+  `extension/src/commands/analyze-change.ts` · `extension/src/headless.ts` ·
+  `extension/src/headless-cli.ts` · `extension/test/` (**12 test files** and the git fixture) ·
+  `tools/proofs/e1-mutation-proof.py`
+- **Changed:** `eslint.config.mjs` (the new `extension/headless-has-no-editor` block) ·
+  `tests/unit/extension-lint-rules.test.ts` (**12 → 19 tests**) · `extension/src/extension.ts` ·
+  `extension/src/commands/ids.ts` · `extension/test/extension.test.ts` ·
+  `extension/test/stubs/vscode.ts` · `extension/esbuild.mjs` · `docs/DECISIONS.md` (**D-064**) ·
+  `docs/EXTENSION_PLAN.md` (**§4.1 — what E1 became**, and the proof's table) ·
+  `docs/PROGRESS.md` (the extension's milestone row, the completed-work row, this entry)
+
+**Commands run**
+
+```
+$ npm run check                       # the arena: lint + typecheck + unit
+$ npm run test:e2e                   # the arena's e2e (build first — D-030)
+$ cd extension && npm run check      # the extension: lint + typecheck + test
+$ cd extension && npm run build      # the two bundles
+$ python3 tools/proofs/e1-mutation-proof.py <the 26 files it may write and carry>
+```
+
+**Actual results**
+
+```
+$ npm run check
+ARENA_EXIT=0
+
+ Test Files  80 passed (80)
+      Tests  1233 passed (1233)
+   Start at  14:27:48
+   Duration  20.39s (tests 81%, import 17%, transform 2%)
+```
+
+```
+$ npm run test:e2e
+  62 passed (57.4s)
+E2E_EXIT=0
+```
+
+```
+$ cd extension && npm run check
+EXT_EXIT=0
+
+> bot-boss-arena-extension@0.0.1 lint
+> cd .. && eslint extension/src extension/test
+
+> bot-boss-arena-extension@0.0.1 typecheck
+> tsc -p tsconfig.json --noEmit
+
+> bot-boss-arena-extension@0.0.1 test
+> vitest run
+
+ Test Files  12 passed (12)
+      Tests  140 passed (140)
+   Start at  14:28:17
+   Duration  641ms (tests 48%, import 38%, transform 11%, worker 3%)
+```
+
+```
+$ python3 tools/proofs/e1-mutation-proof.py <the files it may write>
+the worktree is HEAD plus the main checkout's uncommitted diff
+untracked files carried over: 25
+E101 RED the approval is no longer bound to the command it was given for
+E102 RED an approval with nobody's name on it is accepted
+E103 RED an approval that does not cover the risk is accepted
+E126 RED the approval's shape is no longer checked
+E127 RED the command's shape is no longer checked
+E128 RED the approval's schema lost its strictness
+E129 RED the proposal's shape is no longer checked
+…
+
+=== SUMMARY ===
+mutations run:   29
+proved (red):    29
+NOT proved:      0
+broken / other:  0
+```
+
+The four new mutations, proved on their own (`ONLY=E126,E127,E128,E129`) — **each red for the
+right reason**, not for a broken import:
+
+```
+the worktree is HEAD plus the main checkout's uncommitted diff
+untracked files carried over: 25
+E126 RED the approval's shape is no longer checked
+      - refuses an approval that carries a command of its own 6ms
+      - refuses an approval that carries a field of its own 1ms
+      - refuses an approval whose covers is not a risk class 1ms
+E127 RED the command's shape is no longer checked
+      - refuses a command that carries a field of its own 5ms
+      - refuses a command with no arguments at all 1ms
+      - test/command-policy.test.ts > a command of another shape is refused > refuses a command that carries a field of its own
+E128 RED the approval's schema lost its strictness
+      - refuses an approval that carries a command of its own 4ms
+      - refuses an approval that carries a field of its own 1ms
+      - test/gate.test.ts > an object of another shape is refused > refuses an approval that carries a command of its own
+E129 RED the proposal's shape is no longer checked
+      - refuses a proposal that carries a field of its own 6ms
+      - refuses a proposal whose command carries a field of its own 1ms
+      - test/gate.test.ts > an object of another shape is refused > refuses a proposal that carries a field of its own
+
+=== SUMMARY ===
+mutations run:   4
+proved (red):    4
+NOT proved:      0
+broken / other:  0
+```
+
+The footprint, measured:
+
+```
+extension/dist/extension.js   793,823 bytes   (473,737 minified)   — of which zod is 757,084
+extension/dist/headless.js    793,859 bytes                       — the same core, no editor in it
+```
+
+**Tests passed / failed / skipped**
+
+| Suite | Passed | Failed | Skipped |
+| --- | --- | --- | --- |
+| `npm run check` (the arena: lint + typecheck + unit) | **1233 unit** (80 files) | 0 | 0 |
+| `npm run test:e2e` (the arena, over a real Chromium) | **62** | 0 | 0 |
+| `extension/` — `npm run check` (lint + typecheck + test) | **140** (12 files) | 0 | 0 |
+| `tools/proofs/e1-mutation-proof.py` | **29 mutations, 29 red** (E1 as built — **30** since the packaging found the diff reader's defect; see the next section) | 0 | 0 |
+
+**Nothing was skipped.** The e2e figure is from **this** session, after the change.
+
+**Known limitations**
+
+- ~~**The extension is still not packaged.** There is **no `.vsix`** — `@vscode/vsce` is not installed
+  and not approved (D-062 §3). The bundle **builds** and the command is **registered**; installing
+  it into a real editor is not something this machine can do.~~ **Superseded — the extension is
+  packaged, proved and installed** (2026-11-02, [D-065](DECISIONS.md#d-065--the-extension-is-packaged-and-the-package-is-proved-by-reading-it-back)):
+  **250 KB**, five entries, and it **installs into the VS Code Server on this machine**.
+- **The extension's tests use a stub of the editor's API.** They prove the registration, the
+  refusal paths and the whole journey of the core — **not** that VS Code accepts the bundle.
+- **The bundle is 794 kB, and 757 kB of it is `zod`.** The extension has **no runtime dependency**
+  (everything is inlined) and the only library it uses that the arena does not is `zod`, at the
+  **same pinned version** the arena pins, reached by the same ancestor lookup it uses for `vitest`
+  and `tsc`. **`zod/mini` — the same package — would take the bundle to ≈71 kB**; the measurement is
+  in D-064 and the choice is the PM's.
+- **The extension's manifest does not declare `zod`.** It declares exactly the two dev
+  dependencies D-058 approved. The arrangement is deliberate and is written down (D-064 §3), but a
+  reader of the manifest alone cannot see where the library comes from.
+- **The run log is written under the extension's own storage** (`globalStorageUri`), not in the
+  workspace — by design, but a reader may look for it in the project.
+- **A 102 MB directory is still on disk** at `/tmp/vsce-size`, left by the packaging measurement.
+  Deleting it is a **per-item** decision under D-013 and has **not** been done.
+
+**Risks**
+
+- **The extension runs the developer's own commands in the developer's own tree.** That is what the
+  milestone is for, and it is why the **gate** is the only door to the executor — but the blast
+  radius of a mistake is the developer's working tree, not a sandbox. The mitigations are the
+  allowlist (nothing that removes anything), the workspace rule, the digest binding and the named
+  approval; **none of them is a sandbox**, and this milestone does not claim one.
+- **The digest binds the command, not the world.** Between the approval and the run, the project's
+  own files can change — a `package.json` script that is approved as `npm test` may be a different
+  script by the time it runs. The extension re-reads the project at the start of every analysis,
+  but the **window between the person's yes and the spawn** is real, and E2's evidence spine is
+  where it should be closed.
+- **The core trusts the project's own declaration about the risk.** A project that declares
+  `lint` as a read-only script that deletes files would be read as `read`. The shape's floor is
+  the *stronger* of the two, so a mislabelled script is not made safer by the label — but a script
+  named something else entirely is only refused if it matches **no** known shape.
+- **The extension is a second product inside one repository**, and it reuses the arena's pinned
+  `zod` by ancestor lookup. The coupling is deliberate and documented, and it is invisible until
+  the arena's dependency changes.
+
+**Next step**
+
+1. **The PM's sign-off on E1** — the milestone is built and proved; what is missing is the
+   signature, as with M4, M5 and M6.
+2. **The PM's call on the bundle (D-064 §3)** — keep `zod` as it is (794 kB), or move the three
+   schemas to `zod/mini` (≈71 kB, same package, same meaning).
+3. **E2 — the evidence spine** (`docs/EXTENSION_PLAN.md` §5): the scripted planner, the evidence
+   collector, the six statuses, the records in the extension's own SQLite file, the report as a
+   **function of the stored rows**, and the export.
+4. ~~**The `.vsix`** — deferred by the PM to E1; if packaging is wanted now, `@vscode/vsce` is
+   **116 packages and 102 MB** and needs the PM's approval by name.~~ **Done — the PM approved the
+   dependency on 2026-11-02** (*"ติดตั้ง @vscode/vsce"*), the package is built, proved and
+   installed ([D-065](DECISIONS.md#d-065--the-extension-is-packaged-and-the-package-is-proved-by-reading-it-back)).
+5. **`/tmp/vsce-size`** — 102 MB, and its deletion is the PM's per-item call.
+
+---
+
+### E1's packaging, and the defect the packaging found — 2026-11-02
+
+**Implemented**
+
+The `.vsix` D-062 §3 deferred to E1 is **built, proved and installed** — and the packaging found
+a **real defect in E1's own diff reader**, which is fixed and proved.
+
+- **The dependency, approved by name.** The PM approved `@vscode/vsce` (*"ติดตั้ง @vscode/vsce"*)
+  on 2026-11-02. It is installed **inside the extension's own manifest** (D-062's rule: two
+  products, two manifests, two `node_modules`); the arena's root `package.json` and
+  `package-lock.json` are **untouched**. The audit is reported as it is: **two moderate
+  advisories in `minimatch`, via `@vscode/vsce`, with no fix available** — in the **packaging
+  tool**, a development-time dependency that never reaches the shipped extension.
+- **The floor and the types now agree — and the promise got stronger.** The packager **refused**
+  the first package: `@types/vscode 1.144.0` was newer than the **measured** floor
+  `engines.vscode ^1.102.0`. The types were **lowered to the floor** (`1.102.0`), so the
+  typecheck can no longer compile a call to an editor API the promised floor does not have. The
+  floor was not raised to meet the types.
+- **The package is proved by reading it back.** `tools/package-extension.mjs` opens the `.vsix`
+  (it is a ZIP) and judges **every entry** against what it may and may not carry — **no source
+  file, no `node_modules/`, no source map, no `*.tsbuildinfo`, no `.claude/`, no `.env`** — and
+  checks that the packaged manifest **is** the written one, that it points at a file the archive
+  **carries**, and that the packaged bundle is **not a stale one**. **21 checks**, and **two
+  failure modes are proved red** against packages built on purpose in a temporary directory.
+- **It installs into a real editor**, and the **installed** copy does the work: the headless
+  entry from the installed folder analysed this repository — 14 changed files, six commands
+  proposed, each traced to the project's own `package.json`, **and nothing run**.
+- **The defect the packaging found.** The diff reader read git's line counts from the **wrong
+  record**: git writes the counts and the path in **one** record, and the parser took the counts
+  from one and threw the next away. So **every count after the first file belonged to another
+  file**, and from the sixth on every file claimed **no change at all**. **The whole suite was
+  green, because the fixture had been written from the same guess as the parser** — a recording
+  of a tool's output is evidence about the tool only when the recording *is* the tool's output.
+  The parser is fixed, the fixtures carry **what git prints**, a **new test runs real git** and
+  asserts the numbers against what was written by hand, and the defect is now **mutation E130**.
+- **E1's proof is now 30 mutations, 30 red.** The two mutations the scripted run could not load
+  (**E115**, **E119** — their test files needed the extension's **untracked** sources, which the
+  throwaway worktree did not carry in full) were proved **by hand in a throwaway worktree made
+  for it**, and both are red **for the right reason**. **No test was weakened.**
+
+**Files changed**
+
+- **New:** `tools/package-extension.mjs` · `extension/test/diff-reader-real-git.test.ts`
+- **Changed:** `extension/src/core/git/diff-reader.ts` (**the parser**) ·
+  `extension/test/diff-reader.test.ts` (**the fixtures**, and a new per-file assertion) ·
+  `extension/package.json` (the `package` script, the description, **`@types/vscode` → `1.102.0`**,
+  **`@vscode/vsce`** added) · `extension/package-lock.json` · `extension/.vscodeignore`
+  (`*.tsbuildinfo`) · `tools/proofs/e1-mutation-proof.py` (**E130**, and `PROOF_KEEP=1`) ·
+  `docs/DECISIONS.md` (**D-065**, **D-066**) · `docs/PROGRESS.md` (this entry)
+
+**Commands run**
+
+```
+$ npm run check                                   # the arena: lint + typecheck + unit
+$ npm run test:e2e                               # the arena's e2e (build first — D-030)
+$ cd extension && npm run check                  # the extension: lint + typecheck + test
+$ npm --prefix extension run build               # the two bundles
+$ npm --prefix extension run package             # the official packager
+$ node tools/package-extension.mjs               # read the package back
+$ node tools/package-extension.mjs <a broken package>   # the two red cases
+$ code --install-extension extension/….vsix --force
+$ code --list-extensions --show-versions
+$ node ~/.vscode-server/extensions/…/dist/headless.js analyze --cwd "$PWD"
+$ python3 tools/proofs/e1-mutation-proof.py <the files it may write and carry>
+```
+
+**Actual results**
+
+```
+$ npm run check
+ARENA_EXIT=0
+
+ Test Files  80 passed (80)
+      Tests  1233 passed (1233)
+   Start at  17:49:52
+   Duration  21.61s (tests 82%, import 15%, transform 2%)
+```
+
+```
+$ npm run test:e2e
+  62 passed (55.1s)
+E2E_EXIT=0
+```
+
+```
+$ cd extension && npm run check
+EXT_EXIT=0
+
+ Test Files  13 passed (13)
+      Tests  143 passed (143)
+   Start at  17:48:56
+   Duration  642ms (import 48%, transform 42%, tests 10%)
+```
+
+```
+$ npm --prefix extension run build
+  dist/extension.js      775.2kb
+  dist/headless.js      775.3kb
+```
+
+```
+$ npm --prefix extension run package
+> vsce package --no-dependencies --allow-missing-repository --skip-license
+
+ INFO  Files included in the VSIX:
+bot-boss-arena-extension-0.0.1.vsix
+├─ [Content_Types].xml
+├─ extension.vsixmanifest
+└─ extension/
+   ├─ package.json [1.23 KB]
+   └─ dist/
+      ├─ extension.js [775.22 KB]
+      └─ headless.js [775.25 KB]
+
+ DONE  Packaged: …/extension/bot-boss-arena-extension-0.0.1.vsix (5 files, 250.06 KB)
+```
+
+```
+$ node tools/package-extension.mjs
+The package extension/bot-boss-arena-extension-0.0.1.vsix carries 5 entries:
+  extension.vsixmanifest [2.01 KB]
+  [Content_Types].xml [1.02 KB]
+  extension/package.json [1.23 KB]
+  extension/dist/extension.js [793.82 KB]
+  extension/dist/headless.js [793.86 KB]
+
+  ok   carries [Content_Types].xml
+  ok   carries extension.vsixmanifest
+  ok   carries extension/package.json
+  ok   carries extension/dist/extension.js
+  ok   carries extension/dist/headless.js
+  ok   carries no a source file
+  ok   carries no a source map
+  ok   carries no the typecheck cache
+  ok   carries no a dependency
+  ok   carries no the extension sources
+  ok   carries no the tooling credential
+  ok   carries no an environment file
+  ok   the packaged manifest's name is the written one — "bot-boss-arena-extension" vs "bot-boss-arena-extension"
+  ok   the packaged manifest's version is the written one — "0.0.1" vs "0.0.1"
+  ok   the packaged manifest's publisher is the written one — "bot-boss-arena" vs "bot-boss-arena"
+  ok   the packaged manifest's main is the written one — "./dist/extension.js" vs "./dist/extension.js"
+  ok   the packaged manifest's license is the written one — "UNLICENSED" vs "UNLICENSED"
+  ok   the packaged manifest keeps the measured host floor — ^1.102.0
+  ok   the packaged bundle is not a stale one — 793823 bytes
+  ok   the archive names the extension manifest as its manifest
+  ok   the packaged manifest points at a file the archive carries — extension/dist/extension.js
+
+21/21 checks passed — extension/bot-boss-arena-extension-0.0.1.vsix (250.06 KB)
+```
+
+The two red cases — **the check can fail**, and it fails for the right reason:
+
+```
+### broken #1: the package carries a source file
+ FAIL  carries no a source file
+ FAIL  carries no the extension sources
+19/21 checks passed — …/with-source.vsix (249.63 KB)
+The package is not sound: carries no a source file; carries no the extension sources
+
+### broken #2: the manifest points at a bundle the package does not carry
+ FAIL  carries extension/dist/extension.js
+ FAIL  carries extension/dist/headless.js
+ FAIL  the packaged bundle is not a stale one
+ FAIL  the packaged manifest points at a file the archive carries
+17/21 checks passed — …/without-bundle.vsix (1.79 KB)
+```
+
+```
+$ code --install-extension extension/bot-boss-arena-extension-0.0.1.vsix --force
+Installing extensions on SSH: 10.4.53.25...
+Extension 'bot-boss-arena-extension-0.0.1.vsix' was successfully installed.
+
+$ code --list-extensions --show-versions | grep bot-boss
+bot-boss-arena.bot-boss-arena-extension@0.0.1
+
+$ find ~/.vscode-server/extensions/bot-boss-arena.bot-boss-arena-extension-0.0.1 -type f
+  .vsixmanifest
+  package.json
+  dist/headless.js
+  dist/extension.js
+```
+
+**The installed copy, on this repository:**
+
+```
+$ node ~/.vscode-server/extensions/…/dist/headless.js analyze --cwd "$PWD"
+BOT BOSS ARENA — the extension's core, headless
+workspace: /home/dsi67040/dsi122lab/BOT BOSS ARENA
+scope: working-tree
+changes: 14 file(s), +2404 −69
+  modified  docs/DECISIONS.md  (+102 −0)
+  modified  docs/EXTENSION_PLAN.md  (+242 −1)
+  …
+proposed:
+  [proposal-1] npm run lint  (write) — the project declared it in package.json#scripts.lint
+  [proposal-2] npm run typecheck  (write) — the project declared it in package.json#scripts.typecheck
+  [proposal-3] npm run test:unit  (write) — the project declared it in package.json#scripts.test:unit
+  [proposal-4] npm run test:e2e  (write) — the project declared it in package.json#scripts.test:e2e
+  [proposal-5] npm run check  (write) — the project declared it in package.json#scripts.check
+  [proposal-6] vitest run  (write) — the project declared it in package.json#devDependencies.vitest
+nothing ran: this mode only reads and proposes.
+```
+
+**The numbers in that summary were wrong when this was first run** — the defect above — and they
+are right now: `docs/DECISIONS.md` shows `+102 −0`, `docs/EXTENSION_PLAN.md` `+242 −1`, and the
+six files that showed `+0 −0` now show their own numbers.
+
+**The proof**
+
+```
+$ python3 tools/proofs/e1-mutation-proof.py <the files it may write and carry>
+the worktree is HEAD (the change is committed)
+untracked files carried over: 2
+E130 RED the line counts are read from the wrong record, so every file after the first shows
+           another file's numbers
+      - gives every file the numbers of that file 11ms
+      - test/diff-reader-real-git.test.ts > the reader against real git > gives every file the
+        numbers of that file
+
+=== SUMMARY ===
+mutations run:   1
+proved (red):    1
+NOT proved:      0
+broken / other:  0
+```
+
+and, in the scripted run of the whole set, **28 red** with **E115** and **E119** *broken* (their
+test files could not be loaded in the throwaway worktree) — proved by hand, in a worktree made
+for it:
+
+```
+E115 RED the headless path runs without a name
+      - Expected  3, Received  0        (the refusal's exit code became a success)
+E119 RED a refused git becomes an empty diff instead of a failure
+      - Expected  1, Received  0        (a refused git reported success)
+```
+
+**E1 as a whole: 30 mutations, 30 red.**
+
+**Tests passed / failed / skipped**
+
+| Suite | Passed | Failed | Skipped |
+| --- | --- | --- | --- |
+| `npm run check` (the arena: lint + typecheck + unit) | **1233 unit** (80 files) | 0 | 0 |
+| `npm run test:e2e` (the arena, over a real Chromium) | **62** | 0 | 0 |
+| `extension/` — `npm run check` (lint + typecheck + test) | **143** (13 files) | 0 | 0 |
+| `tools/package-extension.mjs` | **21 checks** | 0 | 0 |
+| `tools/proofs/e1-mutation-proof.py` | **30 mutations, 30 red** | 0 | 0 |
+
+**Nothing was skipped.** The e2e figure is from **this** session, after the change.
+
+**Known limitations**
+
+- **The `.vsix` is not committed.** It is a build artifact (250 KB, and it changes with every
+  build); it is **gitignored** and rebuilt by `npm --prefix extension run package`.
+- **The version is still `0.0.1`.** E1 is built and proved, but **the PM's sign-off is not
+  recorded**, and a version number is the PM's to give.
+- **The package has no LICENSE file.** The extension is `UNLICENSED` (the arena is a private lab
+  project), so there is no licence to ship and none is claimed; the packager's warning is expected
+  and the flag `--skip-license` says so in the open.
+- **The extension's tests still use a stub of the editor's API.** They prove the registration, the
+  refusal paths and the whole journey of the core — **not** that VS Code accepts the bundle. What
+  is proved about the bundle is that it **installs** and that the **installed** headless entry
+  runs.
+- **The audit is not clean.** Two moderate advisories in `minimatch`, via `@vscode/vsce`, with no
+  fix available — in the packaging tool, at development time.
+- **The diff reader still says *looks like* about a symbol.** It names the declarations among the
+  changed lines by matching their shape; it does not parse the file and it does not claim to know
+  every symbol a change touched. That wording is in the code and it is not going to be softened.
+
+**Risks**
+
+- **A hand-written fixture is a guess with a passing grade.** The defect above is the proof of it,
+  and it was **found by running the tool on a real repository**, not by reading the tests. Every
+  module that parses another tool's output now has **one test that runs that tool**
+  ([D-066](DECISIONS.md#d-066--a-fixture-written-from-a-guess-is-not-a-fixture-the-diff-readers-guards-are-proved-against-real-git)).
+- **`@types/vsce` is a development-time dependency with an advisory and no fix.** It cannot reach
+  the shipped extension, but the advisory will be in every `npm audit` until the package is
+  replaced upstream.
+- **The bundle is 794 kB, and 757 kB of it is `zod`.** Unchanged by this work, and the PM's call
+  is still open (D-064 §3: `zod/mini` would take it to ≈71 kB, same package, same meaning).
+
+**Next step**
+
+1. **The PM's sign-off on E1** — the milestone is built, packaged and proved; what is missing is
+   the approval and the version number.
+2. **E2 — the evidence spine** (`docs/EXTENSION_PLAN.md` §5).
+3. **The `zod` decision** (D-064 §3) — `zod` as it is (794 kB), or `zod/mini` (≈71 kB).
+4. **The throwaway worktrees and temporary directories this session left behind**, for the PM's
+   per-item call (D-013): three `/tmp/bot-boss-e1-mutation-proof-*` worktrees, one
+   `/tmp/e1-proof-manual-*` worktree, `/tmp/vsix-proof-*` (two broken packages),
+   `/tmp/gitfmt-*` (the repository the format was measured on), and `/tmp/vsce-size` (102 MB,
+   from E0). **Nothing was deleted.**
+
+---
 
 ### M7 — the squad becomes a team: two agents, two runs, in order — 2026-11-01
 

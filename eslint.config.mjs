@@ -58,6 +58,20 @@ const EXTENSION_NO_VSCODE_IN_CORE = {
     'The extension core must be callable from a hook: no module under extension/src/core/** may import "vscode".',
 }
 
+/**
+ * The headless entry may not import the editor either (G6).
+ *
+ * The core is callable from a hook outside the editor, and the **headless
+ * entry is that proof made real** — it is the door a caller outside VS Code
+ * comes through. A headless path that imports the editor's API is not a
+ * headless path, and a proof of G6 that imports the editor proves nothing.
+ */
+const EXTENSION_NO_VSCODE_IN_HEADLESS = {
+  group: ['vscode'],
+  message:
+    'The headless entry is the core\'s answer to a caller outside the editor: it may not import "vscode", or it is not headless.',
+}
+
 const EXTENSION_NO_PLAYWRIGHT = {
   group: ['playwright', 'playwright-core', '@playwright/test'],
   message:
@@ -73,6 +87,38 @@ const EXTENSION_NO_LLM_IN_UI = {
   group: ['@/llm', '@/llm/*'],
   message:
     'The webview is untrusted surface: the key stays in the extension host, so no UI module may import the LLM adapter.',
+}
+
+/**
+ * One place touches the database.
+ *
+ * The arena's store is `src/db/**` and the extension's own store is
+ * `extension/src/store/**` — **two products, two files, two migration
+ * histories**, and one migration must never be able to touch the other's
+ * tables (EXTENSION_SPEC §5.4). So the rule names both places and refuses
+ * the import everywhere else.
+ */
+const NO_SQLITE_OUTSIDE_STORES = {
+  group: ['node:sqlite'],
+  message:
+    'Only src/db/** and extension/src/store/** may import node:sqlite. One place touches the database.',
+}
+
+/**
+ * The core produces plans; only the executor may spawn (EXTENSION_SPEC §5.5).
+ *
+ * This is **G1 expressed as a lint rule**: the planner cannot execute
+ * anything even by accident, and the only path from "a plan" to "a command
+ * running" runs through the executor, which asks the gate.
+ *
+ * The **executor itself is exempt** — it is the one module whose whole job
+ * is to spawn — and the block that exempts it repeats every other pattern,
+ * so the exemption cannot weaken the rules around it.
+ */
+const NO_RAW_CHILD_PROCESS_IN_CORE = {
+  group: ['child_process', 'node:child_process'],
+  message:
+    'The core produces plans: only extension/src/core/execution/executor.ts may spawn a process. This is the consent boundary (G1) as a lint rule.',
 }
 
 /**
@@ -141,7 +187,10 @@ const config = [
     // path today — the rule costs nothing and stops the route existing.
     files: ['src/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [NO_TOOLING_SECRETS] }],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [NO_TOOLING_SECRETS, NO_SQLITE_OUTSIDE_STORES] },
+      ],
       'no-restricted-syntax': ['error', ...TOOLING_SECRET_READ],
     },
   },
@@ -151,7 +200,14 @@ const config = [
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [RUNNER_ONLY, NO_TOOLING_SECRETS, NO_LLM] },
+        {
+          patterns: [
+            RUNNER_ONLY,
+            NO_TOOLING_SECRETS,
+            NO_LLM,
+            NO_SQLITE_OUTSIDE_STORES,
+          ],
+        },
       ],
       'no-restricted-syntax': ['error', ...TOOLING_SECRET_READ],
     },
@@ -162,8 +218,28 @@ const config = [
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [NO_FRAMEWORK, RUNNER_ONLY, NO_TOOLING_SECRETS, NO_LLM] },
+        {
+          patterns: [
+            NO_FRAMEWORK,
+            RUNNER_ONLY,
+            NO_TOOLING_SECRETS,
+            NO_LLM,
+            NO_SQLITE_OUTSIDE_STORES,
+          ],
+        },
       ],
+      'no-restricted-syntax': ['error', ...TOOLING_SECRET_READ],
+    },
+  },
+  {
+    // **The store is the one place that touches the database**, so the rule
+    // above is lifted here — and **lifted, not widened**: this block repeats
+    // every other pattern it inherits, so exempting `src/db/**` from the
+    // SQLite rule cannot weaken the tooling-secret rule that came with it.
+    name: 'stores-only/arena-store',
+    files: ['src/db/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [NO_TOOLING_SECRETS] }],
       'no-restricted-syntax': ['error', ...TOOLING_SECRET_READ],
     },
   },
@@ -186,6 +262,7 @@ const config = [
             EXTENSION_NO_PLAYWRIGHT,
             EXTENSION_NO_NEXT,
             NO_TOOLING_SECRETS,
+            NO_SQLITE_OUTSIDE_STORES,
           ],
         },
       ],
@@ -205,6 +282,7 @@ const config = [
             EXTENSION_NO_PLAYWRIGHT,
             EXTENSION_NO_NEXT,
             NO_TOOLING_SECRETS,
+            NO_SQLITE_OUTSIDE_STORES,
           ],
         },
       ],
@@ -213,7 +291,8 @@ const config = [
   },
   {
     // The core must be callable from a hook, so it may not import the
-    // editor's API (G6).
+    // editor's API (G6) — and it may not spawn anything either: only the
+    // executor may, and it asks the gate first (G1).
     name: 'extension/no-vscode-in-core',
     files: ['extension/src/core/**/*.{ts,tsx}'],
     rules: {
@@ -222,6 +301,82 @@ const config = [
         {
           patterns: [
             EXTENSION_NO_VSCODE_IN_CORE,
+            EXTENSION_NO_PLAYWRIGHT,
+            EXTENSION_NO_NEXT,
+            NO_TOOLING_SECRETS,
+            NO_SQLITE_OUTSIDE_STORES,
+            NO_RAW_CHILD_PROCESS_IN_CORE,
+          ],
+        },
+      ],
+      'no-restricted-syntax': ['error', ...TOOLING_SECRET_READ],
+    },
+  },
+  {
+    // **The headless entry is the core's answer to a caller outside the
+    // editor** (G6) — so it may not import the editor's API, and it may not
+    // spawn anything either: the headless path goes through the executor like
+    // every other path.
+    //
+    // The patterns are **repeated**, not inherited, for the reason the block
+    // above says: in flat config the last matching block wins for a rule.
+    name: 'extension/headless-has-no-editor',
+    files: ['extension/src/headless.ts', 'extension/src/headless-cli.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            EXTENSION_NO_VSCODE_IN_HEADLESS,
+            EXTENSION_NO_PLAYWRIGHT,
+            EXTENSION_NO_NEXT,
+            NO_TOOLING_SECRETS,
+            NO_SQLITE_OUTSIDE_STORES,
+            NO_RAW_CHILD_PROCESS_IN_CORE,
+          ],
+        },
+      ],
+      'no-restricted-syntax': ['error', ...TOOLING_SECRET_READ],
+    },
+  },
+  {
+    // **The executor is exempt from the child-process rule and nothing
+    // else.** Spawning a process is its whole job; every other boundary
+    // still holds for it — no `vscode`, no Playwright, no Next, no tooling
+    // secret, and the database belongs to the store.
+    //
+    // The patterns are **repeated** rather than inherited, because in flat
+    // config the last matching block wins for a rule: a block that listed
+    // only what it wanted to lift would *weaken* every rule it omitted.
+    name: 'extension/the-executor-may-spawn',
+    files: ['extension/src/core/execution/executor.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            EXTENSION_NO_VSCODE_IN_CORE,
+            EXTENSION_NO_PLAYWRIGHT,
+            EXTENSION_NO_NEXT,
+            NO_TOOLING_SECRETS,
+            NO_SQLITE_OUTSIDE_STORES,
+          ],
+        },
+      ],
+      'no-restricted-syntax': ['error', ...TOOLING_SECRET_READ],
+    },
+  },
+  {
+    // **The extension's own store** — the second of the two places that may
+    // touch a database (EXTENSION_SPEC §5.4). Its own file, its own
+    // migrations, and the arena's tables are not its business.
+    name: 'extension/store-is-the-store',
+    files: ['extension/src/store/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
             EXTENSION_NO_PLAYWRIGHT,
             EXTENSION_NO_NEXT,
             NO_TOOLING_SECRETS,

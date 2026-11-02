@@ -43,6 +43,9 @@ const EXTENSION_BLOCKS = [
   'extension/boundaries',
   'extension/no-llm-in-ui',
   'extension/no-vscode-in-core',
+  'extension/headless-has-no-editor',
+  'extension/the-executor-may-spawn',
+  'extension/store-is-the-store',
 ]
 
 /**
@@ -143,6 +146,32 @@ const CASES: Case[] = [
     ruleId: 'no-restricted-syntax',
     says: 'Never read tooling configuration',
   },
+  {
+    what: 'NO_SQLITE_OUTSIDE_STORES — one place touches the database',
+    file: 'extension/src/core/project/detector.ts',
+    breaks:
+      "import { DatabaseSync } from 'node:sqlite'\nexport const db = new DatabaseSync(':memory:')\n",
+    clean: 'export function detect() {\n  return { language: null }\n}\n',
+    ruleId: 'no-restricted-imports',
+    says: 'Only src/db/** and extension/src/store/** may import node:sqlite',
+  },
+  {
+    what: 'NO_RAW_CHILD_PROCESS_IN_CORE — the core produces plans, only the executor spawns',
+    file: 'extension/src/core/planning/gate.ts',
+    breaks:
+      "import { execFile } from 'node:child_process'\nexport const run = execFile\n",
+    clean: 'export function judge() {\n  return { ok: true }\n}\n',
+    ruleId: 'no-restricted-imports',
+    says: 'only extension/src/core/execution/executor.ts may spawn a process',
+  },
+  {
+    what: 'the headless entry may not import the editor — it is the answer to a caller outside it',
+    file: 'extension/src/headless.ts',
+    breaks: "import * as vscode from 'vscode'\nexport const answer = vscode\n",
+    clean: 'export function main() {\n  return 0\n}\n',
+    ruleId: 'no-restricted-imports',
+    says: 'answer to a caller outside the editor',
+  },
 ]
 
 describe('every extension rule can go red, and stays quiet on clean code', () => {
@@ -192,6 +221,40 @@ describe('the narrow blocks do not weaken the broad one', () => {
       'extension/src/ui/panel.ts',
     )
     expect(messages.some((m) => m.message.includes('callable from a hook'))).toBe(false)
+  })
+})
+
+describe('the exemptions are narrow, and only where they are written down', () => {
+  it('the executor may spawn — spawning is its whole job', () => {
+    const messages = lint(
+      "import { execFile } from 'node:child_process'\nexport const run = execFile\n",
+      'extension/src/core/execution/executor.ts',
+    )
+    expect(messages.some((m) => m.message.includes('may spawn a process'))).toBe(false)
+  })
+
+  it('the store may touch the database — it is the store', () => {
+    const messages = lint(
+      "import { DatabaseSync } from 'node:sqlite'\nexport const db = new DatabaseSync(':memory:')\n",
+      'extension/src/store/db.ts',
+    )
+    expect(messages.some((m) => m.message.includes('may import node:sqlite'))).toBe(false)
+  })
+
+  it('the headless entry may not spawn, even though the executor may', () => {
+    const messages = lint(
+      "import { execFile } from 'node:child_process'\nexport const run = execFile\n",
+      'extension/src/headless-cli.ts',
+    )
+    expect(messages.some((m) => m.message.includes('may spawn a process'))).toBe(true)
+  })
+
+  it('the headless entry may not import the editor, and the core rule still holds there', () => {
+    const messages = lint(
+      "import * as vscode from 'vscode'\nexport const answer = vscode\n",
+      'extension/src/core/headless.ts',
+    )
+    expect(messages.some((m) => m.message.includes('callable from a hook'))).toBe(true)
   })
 })
 

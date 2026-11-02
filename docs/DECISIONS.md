@@ -3903,3 +3903,350 @@ mutation went red.
 **Related:** D-041/D-045 (rule vs value), D-048 (the suggestions), D-052 (the campaign's pool),
 D-061 (the team itself), D-047 (the mutation method), and M5's rule that a report is a function of
 the stored rows.
+
+---
+
+## D-064 — The extension's schemas are **applied**, not merely written down
+
+**Status:** **decided** — it follows from the arena's own rule 4 and rule 9, and from the extension's
+plan (E1-T4)
+**Date:** 2026-11-02 · **Milestone:** E1 (the extension's consent boundary)
+
+E1 built the extension's consent boundary: the diff reader, the project detector, the command
+policy, the gate, the executor, the first command, and the core's headless entry. The audit at the
+end of the milestone found **one thing that was written down and never used**, and this decision is
+about it.
+
+### 1. The finding — a schema nobody parses is a decoration
+
+The extension's policy and gate were built with **Zod schemas, `.strict()`** — the arena's own shape
+(D-035's action schema, where *every action object is strict, so no payload can ride along with an
+otherwise-valid action*). The schemas were correct, and they were **never applied**: nothing called
+`.parse()` or `.safeParse()`, and the types were derived from the schemas with `z.infer`.
+
+So the extension's strictness was **a promise in a comment**:
+
+| Object | What the schema said | What the code did |
+| --- | --- | --- |
+| the **command** | `.strict()` — no field the shape does not have | read `argv` and `cwd`, **ignored** anything else |
+| the **approval** | `.strict()` — no field the shape does not have | read `digest`, `name` and `covers`, **ignored** anything else |
+| the **proposal** | `.strict()` — no field the shape does not have | read five fields, **ignored** anything else |
+
+The arena's rule 9 says a check that cannot fail is not a check. **The same is true of a schema**:
+a schema nobody parses cannot refuse anything, and a strictness that is never exercised is not a
+strictness. The extension's core was carrying 757 kB of a validation library that validated
+nothing.
+
+### 2. The rule — the shapes are parsed at the boundaries, and the refusal has its own code
+
+**The three objects that cross a boundary are parsed before they are judged**, and an object of the
+wrong shape is **refused** rather than repaired:
+
+| Where | What is parsed | What a refusal says |
+| --- | --- | --- |
+| `judgeCommand` (the policy) | the **command** | `MALFORMED` — *"a command the extension cannot read is a command it will not run"* |
+| `judgeApproval` (the gate) | the **approval** | `MALFORMED` — *"an approval that carries anything else is not the approval that was asked for"* |
+| `judgeApproval` (the gate) | the **proposal** | `MALFORMED` — *"nothing that was not shown may run"* |
+
+**The order of the checks is the order of the promise.** The shape is checked **first** — before
+*"did anybody say yes?"*, before *"is this the command it was shown?"* — because an object the
+extension cannot read is not an approval and not a proposal at all.
+
+**One refusal keeps its own reason.** An approval whose **name** is not a name is still `NO_NAME`
+(*"an approval with nobody on it is not one"*) — the shape check does not swallow the one refusal
+whose reason the person understands. Everything else — a field the approval does not have, a
+`covers` that is not a risk class — is `MALFORMED`.
+
+**Why this is the same rule the arena already has.** The arena's action schema is strict because a
+payload must not ride along with an otherwise-valid action. The extension's analogue is the
+**approval**: it is the object that comes from *outside* (a person's name, a caller's JSON, a hook
+outside the editor), and an approval that smuggles a **command of its own** beside its three fields
+is not the approval the person was asked for. The arena's D-044 — *"the server keeps the plan and
+the browser names it by id"* — is the same shape: the thing that is approved is the thing the
+extension made, and a caller cannot bring its own.
+
+**What the executor does with it.** The executor asks the gate **again** before it spawns
+(E1-T6), so a malformed approval cannot reach a process even if a caller skipped the session: the
+gate refuses it, and **the spawner is never called**.
+
+### 3. The dependency — the extension reuses the repository's pinned Zod, and says so
+
+The extension's manifest carries **exactly the two dev dependencies the PM approved** (D-058:
+`@types/vscode`, `esbuild`) and **nothing else**. The extension's own `zod` import is resolved the
+way `vitest`, `tsc` and `eslint` are: **from the repository's root `node_modules`**, by the
+ordinary ancestor lookup, at the **same pinned version** the arena pins (`zod@4.6.7`). The shipped
+extension has **no runtime dependency at all**, because the bundle inlines everything.
+
+**The cost, measured and stated rather than hidden:**
+
+```
+$ node -e "…esbuild, minify:false…"     →  dist/extension.js   793,823 bytes
+$ node -e "…esbuild, minify:true…"      →  473,737 bytes
+   of which zod                          →  757,084 bytes (plain) / 454,790 bytes (minified)
+$ node -e "…zod/mini, the same three schemas…" →  34,742 bytes (plain) / 16,592 bytes (minified)
+```
+
+**The alternative is measured and ready, and it is the PM's to take:** `zod/mini` — the *same
+package*, the same `strictObject`, a tree-shakeable core — would take the bundle from **794 kB to
+about 71 kB** with no new dependency and no change of meaning. It was **not** taken here, because
+the classic API is what the arena's own action schema is written in, and the extension is meant to
+read like the arena's policy in miniature. **This decision records the number so the choice is the
+PM's, not a reader's guess.**
+
+### 4. What is proved, and how
+
+**Four new mutations, four red** (`tools/proofs/e1-mutation-proof.py` — E126 the approval's shape
+is no longer checked, E127 the command's shape is no longer checked, E128 the approval's schema
+lost its strictness, E129 the proposal's shape is no longer checked). **Twenty-nine mutations,
+twenty-nine red** for E1 as a whole. **No test was weakened** — the nine new cases were added
+*beside* the old ones, and the old refusals still refuse.
+
+**Related:** D-035 (the arena's strict action schema), D-044 (the server keeps the plan),
+D-047 (the mutation method), D-058 (the extension's dependency list), D-062 (the extension's own
+manifest), and the arena's rule 4 — *"the browser runner executes only Zod-validated actions from a
+fixed set"* — whose extension-side twin is this decision.
+
+---
+
+## D-065 — The extension is packaged, and the package is proved by **reading it back**
+
+**Status:** **decided** — the PM approved the dependency on 2026-11-02 (*"ติดตั้ง @vscode/vsce"*)
+**Date:** 2026-11-02 · **Milestone:** E1 (the extension's consent boundary — the packaging that
+D-062 §3 deferred to here)
+
+D-062 §3 deferred the `.vsix` to E1 and refused to approve `@vscode/vsce` there: **116 packages and
+102 MB**, eight times what the PM had approved by name. On 2026-11-02 the PM approved it, and the
+packaging is **built and proved**.
+
+### 1. The dependency, and what it costs
+
+`@vscode/vsce@4.1.0` is installed **inside the extension's own manifest** (D-062's rule: the
+extension has its own `node_modules`, and a dependency of the arena's is not a dependency of the
+extension's). The arena's root `package.json` and `package-lock.json` are **untouched**.
+
+The audit is reported as it is, not hidden:
+
+```
+$ npm --prefix extension audit
+minimatch  <11.0.1
+Severity: moderate
+minimatch has potential denial of service via globparts amplification
+node_modules/minimatch
+  @vscode/vsce  *
+  Depends on vulnerable versions of minimatch
+  No fix available
+2 moderate severity vulnerabilities
+```
+
+**The advisory is in the packaging tool, it has no fix, and it is a development-time dependency**:
+it never reaches the shipped extension, which has **no runtime dependency at all** (the bundle
+inlines everything). It is recorded here so the choice is visible rather than discovered later.
+
+### 2. The floor and the types are made to agree — which makes the promise stronger
+
+The packager **refused** the first package outright:
+
+```
+ERROR  @types/vscode 1.144.0 greater than engines.vscode ^1.102.0.
+       Either upgrade engines.vscode or use an older @types/vscode version
+```
+
+The floor `^1.102.0` was **measured** in E0-T3 and approved in D-060: it is the promise about
+*which editors this extension supports*. The types were pinned at `1.144.0` — simply the newest
+that existed. So the two disagreed, and the disagreement was in the direction that matters: **the
+types allowed code that the promised floor could not run.**
+
+**The fix is to lower the types, not to raise the floor.** `@types/vscode` is pinned at **1.102.0**
+— the version that matches the measured floor. The typecheck now **cannot compile** a call to an
+editor API that the floor does not have, which is what a floor is for. **The promise got
+stronger; it did not get weaker.**
+
+### 3. The package is proved by **opening it again**, not by reading the packager's list
+
+`vsce package` prints the files it included, and a person can read that list. **A list nobody
+re-reads is a list that stops being true** the moment a `.vscodeignore` line is dropped — so the
+list is turned into a **check**: `tools/package-extension.mjs` opens the `.vsix` (it is a ZIP) and
+judges **every entry** against what it may and may not carry.
+
+| The check | What it protects |
+| --- | --- |
+| carries `extension.vsixmanifest`, `[Content_Types].xml`, `extension/package.json`, both bundles | the package is a package |
+| carries **no source file**, no `node_modules/`, no source map, no `*.tsbuildinfo` | the package is the extension, **not the repository** |
+| carries **no `.claude/`** and no `.env` | **the project's own rule** — a package is a copy of the tree handed to somebody else |
+| the packaged manifest **is** the written one (name, version, publisher, main, license, the floor) | the package does not lie about what it is |
+| the packaged manifest points at a file the archive **carries** | an extension that cannot load does not install itself |
+| the packaged bundle is **not a stale one** (its size, read from the archive) | `dist/` is a build artifact, and a stale one is silent |
+
+**The two failure modes are proved red**, against packages built on purpose in a temporary
+directory — **not** by changing the repository:
+
+```
+### broken #1: the package carries a source file
+ FAIL  carries no a source file
+ FAIL  carries no the extension sources
+19/21 checks passed
+
+### broken #2: the manifest points at a bundle the package does not carry
+ FAIL  carries extension/dist/extension.js
+ FAIL  carries extension/dist/headless.js
+ FAIL  the packaged bundle is not a stale one
+ FAIL  the packaged manifest points at a file the archive carries
+17/21 checks passed
+```
+
+### 4. It installs, into a real editor
+
+The package is not only a ZIP that passes a checklist: it was **installed into the VS Code Server
+on this machine**, and the editor lists it.
+
+```
+$ code --install-extension extension/bot-boss-arena-extension-0.0.1.vsix --force
+Installing extensions on SSH: 10.4.53.25...
+Extension 'bot-boss-arena-extension-0.0.1.vsix' was successfully installed.
+
+$ code --list-extensions --show-versions
+bot-boss-arena.bot-boss-arena-extension@0.0.1
+
+$ find ~/.vscode-server/extensions/bot-boss-arena.bot-boss-arena-extension-0.0.1 -type f
+  .vsixmanifest
+  package.json
+  dist/headless.js
+  dist/extension.js
+```
+
+**And the installed copy does the work** — the headless entry from the *installed* folder, run
+against this repository, which has a real test suite:
+
+```
+$ node ~/.vscode-server/extensions/…/dist/headless.js analyze --cwd "$PWD"
+BOT BOSS ARENA — the extension's core, headless
+workspace: /home/dsi67040/dsi122lab/BOT BOSS ARENA
+scope: working-tree
+changes: 14 file(s), +2404 −69
+proposed:
+  [proposal-1] npm run lint  (write) — the project declared it in package.json#scripts.lint
+  [proposal-2] npm run typecheck  (write) — the project declared it in package.json#scripts.typecheck
+  [proposal-3] npm run test:unit  (write) — the project declared it in package.json#scripts.test:unit
+  …
+nothing ran: this mode only reads and proposes.
+```
+
+### 5. What is **not** in the repository
+
+**The `.vsix` is a build artifact and is not committed** (250 KB, and it changes with every
+build). It is **gitignored**, and it is rebuilt by `npm --prefix extension run package`. The
+**version stays `0.0.1`**: E1 is built and proved, but the PM's sign-off is not recorded, and a
+version number is the PM's to give.
+
+### 6. A note on the tool's own honesty
+
+**The packaging script does not package.** The packaging is the official packager's job, and the
+exact command is **declared in the extension's own manifest** (`npm --prefix extension run
+package`), so it is reviewable rather than hidden in a tool. What the script does is the part
+that is *ours* to keep honest: reading the result back.
+
+**Related:** D-058 (the extension's dependency list), D-060 (the measured host floor), D-062 §3
+(the packaging deferred to E1), D-064 (the schemas applied), and the arena's rule 9 — *"a check
+that cannot fail is not a check"* — which is why the packaging check has two proved failure modes
+and not just a green run.
+
+---
+
+## D-066 — A fixture written from a guess is not a fixture: the diff reader's guards are proved
+against **real git**
+
+**Status:** **decided** — it follows from the arena's rule 9 and D-047's method
+**Date:** 2026-11-02 · **Milestone:** E1 (the extension's consent boundary) — **a defect found
+while the packaging was being proved**
+
+### 1. The defect — every line count after the first file belonged to another file
+
+The extension's diff reader asks git three questions and parses the answers. The **line counts**
+come from `git diff --numstat -z`, and the parser read them from the **wrong record**:
+
+```ts
+// what the parser did
+const numbers = tokens[index] ?? ''       // "12\t3\tsrc/thing.ts"  ← one whole record
+const [added, removed] = numbers.split('\t')
+…
+index += hasTwoPaths[entry] === true ? 2 : 1   // ← and then it skipped the NEXT record
+```
+
+**What git actually writes** (measured on git 2.43, `git diff --cached --numstat -z`):
+
+```
+-\t-\tlogo.png\0                 a binary file: the counts are dashes
+2\t0\tone.txt\0                  an ordinary file: counts AND path in ONE record
+0\t0\t\0two.txt\0three.txt\0      a rename: the path field is empty, and the two
+                                 paths follow as records of their own
+```
+
+So the parser took the counts from one record and **threw the next record away**, believing it
+held the path. The result: **the first file's numbers were right, the second file had the third
+file's numbers, the third had the fifth's**, and from the sixth on every file showed **no change
+at all**. On this repository the summary said `+2404 −69` in total while four of the fourteen
+files claimed `+0 −0` — files that had changed by ninety-six lines.
+
+### 2. Why the whole suite was green
+
+**Because the fixture was written from the same guess.** `extension/test/diff-reader.test.ts`
+built its recorded git output as `nul('12\t3', 'src/thing.ts')` — counts in one record, path in
+the next — which is **not what git prints**. The parser and the fixture agreed with each other,
+and both were wrong. **The test proved that the reader agreed with the recording; it never proved
+that the reader agreed with git.**
+
+This is the arena's rule 9 in a new shape: *a check that cannot fail is not a check*. A recording
+of a tool's output is a check **only if the recording is the tool's real output** — and a
+hand-written one is a guess with a passing grade.
+
+### 3. The fix, and the guard that keeps it honest
+
+- **The parser** reads the record the way git writes it: the counts and the path are **in the
+  same record**, and a rename's two paths are the **next two records**.
+- **The fixtures** now carry **what git prints**, and the rename case carries the empty path
+  field and the two path records — the case the old layout could not express.
+- **A new test, against real git** (`extension/test/diff-reader-real-git.test.ts`): a real
+  repository with a modified file, a renamed file and a **binary** file, read through the real
+  `git`, with the numbers **asserted against what was written by hand** — never against what git
+  printed, which would only prove the reader is consistent with itself.
+
+### 4. It is proved red, as a mutation
+
+**E130** in `tools/proofs/e1-mutation-proof.py` puts the old, wrong layout back, and the new test
+**goes red**:
+
+```
+E130 RED the line counts are read from the wrong record, so every file after the first
+           shows another file's numbers
+      - gives every file the numbers of that file 11ms
+      - test/diff-reader-real-git.test.ts > the reader against real git > gives every file
+        the numbers of that file
+
+=== SUMMARY ===
+mutations run:   1
+proved (red):    1
+```
+
+**The rule, written down so it applies to the next reader too:** *a fixture that is written by
+hand from a guess is not evidence about the tool — it is evidence about the guess.* Where a
+module parses another tool's output, **one test must run the tool**.
+
+### 5. The wider effect — E1's proof is now **30 mutations, 30 red**
+
+The two mutations that could not be proved in the scripted run (**E115**, **E119** — their test
+files could not be loaded in the throwaway worktree because the extension's **untracked** sources
+were not carried in full) were proved **by hand, in a throwaway worktree made for it**, and both
+are red for the right reason:
+
+```
+E115 RED the headless path runs without a name
+      - Expected  3, Received  0        (the refusal's exit code became a success)
+E119 RED a refused git becomes an empty diff instead of a failure
+      - Expected  1, Received  0        (a refused git reported success)
+```
+
+**No test was weakened.** The old cases still refuse; the new one was added beside them.
+
+**Related:** D-047 (the mutation method), the arena's rule 9 (*a check that cannot fail is not a
+check*), D-064 (a schema nobody applies is a decoration — the same disease in a different shape),
+and D-065 §3 (a list nobody re-reads stops being true).
