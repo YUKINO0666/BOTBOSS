@@ -8,6 +8,8 @@ Game-inspired AI software testing arena. Users pick missions, direct AI test age
 
 Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PROGRESS.md` (current milestone and unfinished criteria).
 
+`docs/COMMITTEE-GUIDE.md` is the Thai-language guide for an instructor or a committee: what the project is, who it is for, how it works, the numbers behind it, and **what it does not do**. It is a reading document, not a source of truth — where it disagrees with the spec, the spec wins.
+
 ## Current state (2026-11-02)
 
 **M0 is complete and M1 is signed off** (PM, 2026-10-24). The application is a framework-free

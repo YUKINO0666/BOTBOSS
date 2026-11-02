@@ -1044,6 +1044,113 @@ E119 RED a refused git becomes an empty diff instead of a failure
 
 ---
 
+### The committee guide — the project explained to an instructor, in Thai — 2026-11-02
+
+**Implemented**
+
+The PM asked: *"อธิบายโปรเจคนี้ให้กรรมการหรืออาจารย์เข้าใจได้มากที่สุด กลุ่มเป้าหมายคืออะไร ว้าวยังไง"*
+— explain this project so a committee or an instructor can understand it as much as possible:
+**who it is for, and how it works**. That question had been open since the first ask, and it is
+answered by a **reading document**, not by another feature.
+
+- **`docs/COMMITTEE-GUIDE.md`** — a Thai-language guide for someone who has **never opened the
+  code**. Nine sections: the shortest summary; **the three target groups** (a learner in a
+  software-engineering course, a developer who uses the extension, and the committee itself);
+  **how it works** from the player's side — the three doors on the home page, the five stages of
+  a mission (plan → confirm → run → verify → report) and the price mission worked through as a
+  concrete example, the hunt, and the extension's one command; **the architecture** and the
+  boundaries ESLint enforces rather than asks for; **what "evidence" means here** — the five
+  classifications, the rule-vs-value line, and the evidence that must never exist; the
+  **numbers**; **what it still cannot do**; **how to check it yourself**; and **the questions a
+  committee is likely to ask**, answered plainly.
+- **The guide answers the honest question too.** A document that only lists what the project can
+  do is an advertisement. §6 lists what it **cannot** do — the `/target` door is deliberately shut,
+  four of the five missions report `suspected_defect` rather than `confirmed_failure` **by
+  design** (D-045), an `<input>`'s value is deliberately unreadable (D-042), the marketplace
+  requirements are unmet, the audit carries two moderate advisories, and the bundle is 794 kB of
+  which 757 kB is `zod` with the `zod/mini` alternative still the PM's call (D-064 §3).
+- **A pointer, not a source of truth.** `CLAUDE.md` now names the guide in one line, and says
+  plainly that where it disagrees with the spec, **the spec wins** — the guide is a reading
+  document for people, and the documents for the work stay as they are.
+
+**Files changed**
+
+- **New:** `docs/COMMITTEE-GUIDE.md`
+- **Changed:** `CLAUDE.md` (one pointer) · `docs/PROGRESS.md` (this entry)
+
+**Commands run**
+
+```
+$ npm run docs:defects                     # the defect doc is generated — read it, do not count by hand
+$ node -e "…"                             # the counts the guide quotes
+$ grep -n "href=\"/" src/app/page.tsx      # the three doors the home page offers
+```
+
+**Actual results**
+
+```
+$ npm run docs:defects
+Wrote /home/dsi67040/dsi122lab/BOT BOSS ARENA/demo/defects.md (14 defects)
+
+$ git diff --stat demo/defects.md
+(no output — the generated doc was already current; it was not touched)
+```
+
+```
+$ node -e "…"                 # the counts the guide quotes
+defects: 0 | enabled: 10 | disabled: 5
+---MISSIONS---
+5
+---ACTIONS---
+11
+---CHECKS---
+15
+---BUNDLE---
+793823 bytes
+```
+
+> **The first count was wrong, and the guide says so now.** A hand-written grep of
+> `demo/defects.mjs` matched **15** occurrences of `enabled:` — because one of them is a
+> **comment** in the file's own header, not an entry. The registry holds **14** defects, **9**
+> enabled, and `demo/defects.md` says so. The guide quotes **14 / 9** because that is what the
+> generated document says. *This is the same lesson as D-066, one level up: a count taken from a
+> tool's **output** is evidence; a count taken by hand from its **source** is a guess.*
+
+```
+$ grep -n "href=\"/" src/app/page.tsx
+19:        <Link href="/missions" className="arena-button" data-testid="cta-play-demo">
+27:        <Link href="/target" className="arena-button" data-testid="cta-test-my-website">
+49:          <Link href="/campaign" className="arena-button px-4 py-2" data-testid="cta-the-hunt-link">
+```
+
+**Known limitations**
+
+- **The guide is prose, not a test.** Its numbers are checked by hand against the generated
+  defect doc, the routes, the source of the action and check kinds, and the bundle on disk — but
+  nothing fails the build when a number in it goes stale. A unit test that reads the guide's
+  table and compares it with the registry is the obvious next step, and is **not** written.
+- **It is one language.** The project's documents are in English; this one is in Thai, for the
+  audience it names. It does not replace `docs/PRODUCT_SPEC.md`.
+- **It describes E1 as it stands** — the extension's first command, the consent boundary, the
+  packaged `.vsix`. **E2 (the evidence spine) is not built**, and the guide says so.
+
+**Risks**
+
+- **A guide that overstates is worse than no guide.** Every claim in it is one that a reader
+  could check, and the ones that could not be checked (the judgement calls — "by design",
+  "deliberately") are marked as decisions with their decision numbers beside them.
+- **The defect count in it was wrong once already** — caught before the commit, by reading the
+  generated file instead of the source. The number that reached the document is the generated
+  one.
+
+**Next step**
+
+1. **The PM's per-item call** on the temporary directories this session left behind (D-013) —
+   listed in the E1 packaging entry above, and **nothing has been deleted**.
+2. **E2 — the evidence spine** (`docs/EXTENSION_PLAN.md` §5), and the `zod` decision (D-064 §3).
+
+---
+
 ### M7 — the squad becomes a team: two agents, two runs, in order — 2026-11-01
 
 **Implemented**
