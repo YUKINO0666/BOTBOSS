@@ -1036,11 +1036,17 @@ E119 RED a refused git becomes an empty diff instead of a failure
    the approval and the version number.
 2. **E2 — the evidence spine** (`docs/EXTENSION_PLAN.md` §5).
 3. **The `zod` decision** (D-064 §3) — `zod` as it is (794 kB), or `zod/mini` (≈71 kB).
-4. **The throwaway worktrees and temporary directories this session left behind**, for the PM's
+4. **The throwaway worktrees and temporary directories this session left behind** — for the PM's
    per-item call (D-013): three `/tmp/bot-boss-e1-mutation-proof-*` worktrees, one
    `/tmp/e1-proof-manual-*` worktree, `/tmp/vsix-proof-*` (two broken packages),
    `/tmp/gitfmt-*` (the repository the format was measured on), and `/tmp/vsce-size` (102 MB,
-   from E0). **Nothing was deleted.**
+   from E0). **The PM gave the per-item call on 2026-11-02 and it was carried out the same day:**
+   the **four worktrees** were removed with `git worktree remove --force` (the registry
+   `git worktree list` is back to the main checkout alone), with **/tmp/vsix-proof-1gOhLl** and
+   **/tmp/gitfmt-*** (the two directories and the pointer note); **`/tmp/vsce-size` was kept**, by
+   the PM's own choice — the disk is at 78% with 100 GB free, and the 102 MB figure it holds is
+   the one recorded in D-065. **Only the named items were removed**; `/tmp/vsix-proof-dir.txt`
+   (4 KB, a pointer note) was outside the approved names and was left alone.
 
 ---
 
