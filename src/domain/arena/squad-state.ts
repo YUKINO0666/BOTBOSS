@@ -21,8 +21,27 @@
  * card that invents activity, and inventing activity is what the demo store
  * does, not the arena.
  *
+ * ## And now there are two agents (M7, D-061)
+ *
+ * The four cards used to describe **one** run: the Explorer card said how many
+ * actions *the run* performed, and the Chaos Tester card said how many
+ * suggestions were on the table. The PM's answer — *"ทีมเอไจเอนต์จริงในสนาม"* —
+ * is that the squad becomes agents that **work**, so the two acting cards now
+ * describe **their own agent's run**:
+ *
+ * - the **Explorer** card says what the Explorer's run did;
+ * - the **Chaos Tester** card says what the Chaos Tester's run did;
+ * - the **Planner** card still describes the plan, and the **Verifier** card
+ *   now judges **the team's** checks — both agents', not one run's.
+ *
+ * The `agents` field carries that. When it is absent the cards describe one
+ * run, exactly as they did before — which is what a lone run on a mission door
+ * still is.
+ *
  * Pure: facts in, cards out.
  */
+
+import { AGENT_ROLES, type AgentRole } from '@/domain/arena/agent-role'
 
 /** The four roles, as they are named in the spec. */
 export const SQUAD_ROLES = [
@@ -57,7 +76,7 @@ export const SQUAD_ROLES = [
 ] as const
 
 /** Which role a card is for. */
-export type SquadRoleKey = (typeof SQUAD_ROLES)[number]['key']
+export type SquadRoleKey = 'planner' | 'verifier' | AgentRole
 
 /** What a card is doing. */
 export type SquadStatus =
@@ -92,6 +111,40 @@ export type SquadMember = {
 export type SquadPhase = 'idle' | 'preparing' | 'prepared' | 'running' | 'done' | 'failed'
 
 /**
+ * What one agent knows, right now (M7).
+ *
+ * The two acting cards each describe **their own agent's run** — the
+ * Explorer's card says what the Explorer did, and the Chaos Tester's card
+ * says what the Chaos Tester did. Each agent's facts are separate because
+ * each agent's run is separate: two runs, two browser contexts, two sets of
+ * evidence.
+ */
+export type AgentFacts = {
+  /** Which agent this is. */
+  role: AgentRole
+  /** Where that agent's run is. */
+  phase: SquadPhase
+  /**
+   * How many runs this agent made.
+   *
+   * Absent means one. An agent that ran twice has two browsers and two sets
+   * of evidence, and the card says so rather than showing only the last one
+   * and letting the reader think it was one run.
+   */
+  runs?: number
+  /** How many steps that agent's plan had. */
+  planSteps?: number
+  /** How many actions that agent performed. */
+  actionsUsed?: number
+  /** What each of that agent's checks came to. */
+  checks?: readonly { verdict: 'pass' | 'fail' | 'inconclusive' }[]
+  /** What that agent's run found, when it found something. */
+  classification?: string
+  /** Why that agent's run did not happen, when it did not. */
+  failureReason?: string
+}
+
+/**
  * What the squad knows, right now.
  *
  * Every field is optional because every field is a fact that only exists at
@@ -113,6 +166,13 @@ export type SquadInput = {
   failureReason?: string
   /** How many suggestions the Explorer and the Chaos Tester offered. */
   suggestions?: { explorer: number; chaos: number }
+  /**
+   * The team's agents (M7).
+   *
+   * Absent means **one run** — the cards describe it, as they always did.
+   * Present means each acting card describes **its own** agent's run.
+   */
+  agents?: readonly AgentFacts[]
 }
 
 /**
@@ -146,16 +206,26 @@ function statusOf(key: SquadRoleKey, input: SquadInput): SquadStatus {
       }
       return 'idle'
 
-    case 'explorer':
+    case 'explorer': {
+      const agent = agentOf(input, 'explorer')
+      if (agent !== undefined) return agentStatus(agent)
       if (input.phase === 'failed') return 'refused'
       if (input.phase === 'running') return 'working'
       if (input.phase === 'done') return 'done'
       return 'idle'
+    }
 
-    case 'chaos':
+    case 'chaos': {
+      const agent = agentOf(input, 'chaos')
+      if (agent !== undefined) return agentStatus(agent)
       if (input.phase === 'failed') return 'refused'
+      // With a team, the Chaos Tester's card is about the Chaos Tester's own
+      // run — and it has none until one is approved. Offering suggestions is
+      // not the same as having run, so the card is idle until it runs.
+      if (input.agents !== undefined) return 'idle'
       if ((input.suggestions?.chaos ?? 0) > 0) return 'done'
       return 'idle'
+    }
 
     case 'verifier':
       if (input.phase === 'failed') return 'refused'
@@ -163,6 +233,25 @@ function statusOf(key: SquadRoleKey, input: SquadInput): SquadStatus {
       if (input.phase === 'done') return 'done'
       return 'idle'
   }
+}
+
+/**
+ * One agent's state.
+ *
+ * The agent's **own** phase, not the team's: the Explorer can be done while
+ * the Chaos Tester is still working, and a card that showed the team's phase
+ * for both would say the Explorer was still walking after it had stopped.
+ */
+function agentStatus(agent: AgentFacts): SquadStatus {
+  if (agent.phase === 'failed') return 'refused'
+  if (agent.phase === 'running') return 'working'
+  if (agent.phase === 'done') return 'done'
+  return 'idle'
+}
+
+/** The facts of one agent, when the squad knows them (M7). */
+function agentOf(input: SquadInput, role: AgentRole): AgentFacts | undefined {
+  return input.agents?.find((agent) => agent.role === role)
 }
 
 /** What the card says. */
@@ -190,7 +279,9 @@ function wordsOf(key: SquadRoleKey, input: SquadInput): string {
       }
       break
 
-    case 'explorer':
+    case 'explorer': {
+      const agent = agentOf(input, 'explorer')
+      if (agent !== undefined) return explorerWords(agent)
       switch (input.phase) {
         case 'idle':
         case 'preparing':
@@ -204,8 +295,20 @@ function wordsOf(key: SquadRoleKey, input: SquadInput): string {
           return `Did not run: ${input.failureReason ?? 'the run was refused'}`
       }
       break
+    }
 
     case 'chaos': {
+      const agent = agentOf(input, 'chaos')
+      if (agent !== undefined) return chaosWords(agent)
+      // With a team, the Chaos Tester says what it is **waiting for** — and
+      // that is the Explorer's evidence, not a count of suggestions.
+      if (input.agents !== undefined) {
+        const chaos = input.suggestions?.chaos ?? 0
+        if (chaos > 0) {
+          return `Offered ${chaos} edge case${chaos === 1 ? '' : 's'} — waiting for your approval`
+        }
+        return 'Waiting for the Explorer to finish, so there is something to push at'
+      }
       const chaos = input.suggestions?.chaos ?? 0
       const explorer = input.suggestions?.explorer ?? 0
       if (input.phase === 'failed') {
@@ -227,7 +330,24 @@ function wordsOf(key: SquadRoleKey, input: SquadInput): string {
           return 'Idle — nothing to check yet'
         case 'running':
           return 'Waiting for the run to finish'
-        case 'done':
+        case 'done': {
+          // With **two** agents, the Verifier judged **both** agents' checks —
+          // so the counts are the team's, and the card says whose finding it
+          // was. With one agent there is nothing to tell apart, and the
+          // single-run sentence is the exact one.
+          const team = input.agents
+          if (team !== undefined && team.length > 1) {
+            const teamChecks = team.flatMap((member) => member.checks ?? [])
+            const teamFailed = teamChecks.filter((check) => check.verdict === 'fail').length
+            const found = team.find((member) => member.classification !== undefined)
+            return `Judged ${teamChecks.length} check${teamChecks.length === 1 ? '' : 's'} from ${
+              team.length
+            } agent${team.length === 1 ? '' : 's'} — ${teamFailed} failed${
+              found === undefined
+                ? ''
+                : `, and the ${nameOf(found.role)} is a ${found.classification}`
+            }`
+          }
           if (checks === 0) {
             return 'The plan declared no checks, so there was nothing to judge'
           }
@@ -237,6 +357,7 @@ function wordsOf(key: SquadRoleKey, input: SquadInput): string {
           return `Judged ${checks} check${checks === 1 ? '' : 's'} — ${failed} failed${
             input.classification === undefined ? '' : `, and the run is a ${input.classification}`
           }`
+        }
         case 'failed':
           return `Did not run: ${input.failureReason ?? 'the run was refused'}`
       }
@@ -245,3 +366,63 @@ function wordsOf(key: SquadRoleKey, input: SquadInput): string {
 
   return ''
 }
+
+/** What the Explorer's card says, when it has a run of its own (M7). */
+function explorerWords(agent: AgentFacts): string {
+  const actions = agent.actionsUsed ?? 0
+  const runs = agent.runs ?? 1
+  switch (agent.phase) {
+    case 'idle':
+    case 'preparing':
+    case 'prepared':
+      return 'Idle — no approved plan to walk yet'
+    case 'running':
+      return 'Walking the plan against the demo store'
+    case 'done':
+      if (runs > 1) {
+        return `Performed ${actions} actions in the browser, across ${runs} runs`
+      }
+      return `Performed ${actions} action${actions === 1 ? '' : 's'} in the browser`
+    case 'failed':
+      return `Did not run: ${agent.failureReason ?? 'the run was refused'}`
+  }
+}
+
+/**
+ * What the Chaos Tester's card says, when it has a run of its own (M7).
+ *
+ * It is not the Explorer's sentence: the Chaos Tester did not walk the
+ * journey, it **pushed at what the Explorer found**, and a card that said
+ * "walking the plan" for both agents would describe a team that did the same
+ * work twice.
+ */
+function chaosWords(agent: AgentFacts): string {
+  const actions = agent.actionsUsed ?? 0
+  const runs = agent.runs ?? 1
+  switch (agent.phase) {
+    case 'idle':
+      return 'Idle — waiting for the Explorer to finish, so there is something to push at'
+    case 'preparing':
+      return 'Writing its own plan — nothing runs until it is shown to you'
+    case 'prepared':
+      return 'Proposed a plan of its own — waiting for your approval'
+    case 'running':
+      return 'Pushing at the seams the Explorer found'
+    case 'done':
+      if (runs > 1) {
+        return `Tried ${actions} actions against the seams the Explorer found, across ${runs} runs`
+      }
+      return `Tried ${actions} action${actions === 1 ? '' : 's'} against the seams the Explorer found`
+    case 'failed':
+      return `Did not run: ${agent.failureReason ?? 'the run was refused'}`
+  }
+}
+
+/** An agent's name, as the panel writes it. */
+function nameOf(role: AgentRole): string {
+  const card = SQUAD_ROLES.find((member) => member.key === role)
+  return card?.role ?? role
+}
+
+/** The agents, in the order the panel shows them. */
+export const SQUAD_AGENT_ORDER: readonly AgentRole[] = AGENT_ROLES

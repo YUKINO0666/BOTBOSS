@@ -399,6 +399,35 @@ truth; a refused probe is a win.
 | M6-T4 | Document limitations honestly, including anything not achieved | `docs/LIMITATIONS.md` |
 | M6-T5 | Rehearse the demo; capture screenshots | Demo script + screenshots |
 
+### M7 — The squad becomes a team
+*Gate: two agents work the target in turn, and what the team found is a function of the stored rows.*
+
+**Added on 2026-11-01** after the PM chose the direction (*"ทีมเอไจเอนต์จริงในสนาม"*) and then
+the shape (*"2 เอเจนต์ 2 runs ตามลำดับ"*). The design and the measurements behind it are in
+[D-061](DECISIONS.md#d-061--the-arenas-ai-squad-becomes-a-real-team-of-agents): two agents that
+act (the Explorer, then the Chaos Tester), two roles that judge (the Planner before, the Verifier
+after), **in order** because the demo store is one world (`demo/server.mjs:122`).
+
+| ID | Task | Verification |
+| --- | --- | --- |
+| **M7-T1** | **The agent a run belongs to** — an **additive** migration (v4) adding `test_runs.agent_role`; a check's agent is reachable from its run. `test_steps.agent_role` already exists and is pinned to `'runner'`; it stays pinned | Migration test: v1→v2→v3→v4 preserves every row; re-running is idempotent. Unit: a run carries its agent's role, and a check reaches its agent |
+| **M7-T2** | **The team's two runs, in order** — the Explorer runs (its own plan, browser context and evidence directory), then the Chaos Tester runs, its plan built from an **approved suggestion** over the Explorer's evidence (the judgement that already exists, D-048). The 150-action pool is claimed by the claim that already exists (`reserveCampaignActions`, a single conditional `UPDATE`) | Unit: the second run starts only after the first has finished; a claim that would overdraw the pool is refused. Rule 9: the ordering guard and the claim go red when broken |
+| **M7-T3** | **The squad panel reads the team** — two agents' cards, each with its own plan, progress and verdict; the Planner's and the Verifier's cards keep judging. The live-run registry gets **one entry per agent** | E2e: two agents appear, each with its own state, and the second does not overwrite the first |
+| **M7-T4** | **The team is a function of the stored rows** — two runs, two sets of checks, two `bug_reports` rows; the campaign merge counts them. **No free text** in the builder, and no conclusion assembled by hand (M5's rule) | E2e: a reader with the database open finds the same thing the page found. Unit: the report builder's inputs contain no hand-written finding |
+| **M7-T5** | **The guards are proved** — the D-047 method: a throwaway git worktree, one guard broken at a time, each shown to go **red**, no test weakened | `tools/proofs/m7-mutation-proof.py` — every mutation red, with the output pasted into PROGRESS.md |
+
+**State (2026-11-02):** all five tasks are **built** — the migration (v4), the run's agent and its
+team, the pure ordering judgement and its two wirings, the panel that reads the team, the team's
+report as a function of the rows, and the rule-9 proof (**38 mutations, 38 red**). `npm run check`
+is green (**1226 unit**) and `npm run test:e2e` is green (**62 e2e**). **The PM signed off on
+2026-11-02.** The design and the two decisions it produced are [D-061](DECISIONS.md#d-061--the-arenas-ai-squad-becomes-a-real-team-of-agents)
+and [D-063](DECISIONS.md#d-063--the-team-has-its-own-column-the-registry-remembers-two-runs-and-the-follow-up-belongs-to-the-agent-that-proposed-it).
+
+**The four rules the team may never break** (D-061): one browser context per agent (D-032); the
+plan gate is judged **per agent, before a browser is opened** (D-035); **rule 8** — one planner,
+chosen once, no fallback for either agent; and **the strength of a check is a property of its
+kind** (D-041/D-045) — no agent promotes its own guess.
+
 ---
 
 ## 6. Risks and mitigations

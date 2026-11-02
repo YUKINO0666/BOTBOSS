@@ -36,6 +36,21 @@ import type { PreparedCheck, PreparedStep } from '@/domain/plans/plan-view'
  * that exist are made by the functions below — so a caller cannot invent a
  * scope that another caller will not find.
  *
+ * ## And now a team may be watching the same screen (M7, D-061)
+ *
+ * The team's **second** agent runs on the same screen as the first — the
+ * Chaos Tester works on the mission door, where the Explorer's run was. So
+ * the screen's scope cannot also be the run's key: the second run would
+ * overwrite the first, and the panel would show one agent's actions under the
+ * other agent's name.
+ *
+ * So the registry holds **two** maps: the runs, keyed by **their own id**, and
+ * the screens, keyed by scope, saying which run each is watching. A run that
+ * begins takes over the screen it is on; a run that ends gives the screen
+ * back **only if the screen was still watching it** — so a run that ends after
+ * another has begun does not take the screen away from the one that is
+ * happening.
+ *
  * ## Nothing here decides what the panel shows
  *
  * The registry holds the facts; `src/domain/arena/evidence-view.ts` decides
@@ -76,7 +91,7 @@ export type RunInFlight = {
   maxActions: number
 }
 
-/** What the registry knows about one scope. */
+/** What the registry knows about one run. */
 type LiveRun = {
   run: RunInFlight
   /** The actions that have happened, as the runner reported them. */
@@ -85,32 +100,38 @@ type LiveRun = {
   console: { type: string; text: string }[]
 }
 
-/** The runs in flight, by scope. */
+/** The runs in flight, by their own ids. */
 const live = new Map<string, LiveRun>()
+
+/** Which run each screen is watching. */
+const watching = new Map<string, string>()
 
 /**
  * Say that a run has started.
  *
- * A second run in the same scope **replaces** the first: the panel shows the
- * run that is happening now, and a run that is over is not happening now.
+ * The run takes over the scope it is on — the panel shows the run that is
+ * happening now, and a run that is over is not happening now. The run's own
+ * entry is kept under **its** id, so a second run on the same screen does not
+ * overwrite the first one's actions.
  */
 export function beginRun(scope: string, run: RunInFlight): void {
-  live.set(scope, { run, actions: [], console: [] })
+  live.set(run.runId, { run, actions: [], console: [] })
+  watching.set(scope, run.runId)
 }
 
 /** Tell the registry about an action, as it happens. */
-export function publishAction(scope: string, entry: ActionLogEntry): void {
-  const current = live.get(scope)
+export function publishAction(runId: string, entry: ActionLogEntry): void {
+  const current = live.get(runId)
   if (current === undefined) return
   current.actions.push(entry)
 }
 
 /** Tell the registry about a console message, as it happens. */
 export function publishConsole(
-  scope: string,
+  runId: string,
   message: { type: string; text: string },
 ): void {
-  const current = live.get(scope)
+  const current = live.get(runId)
   if (current === undefined) return
   current.console.push(message)
 }
@@ -118,31 +139,64 @@ export function publishConsole(
 /**
  * Say that a run is over.
  *
- * The entry is **kept**: the panel still shows what the run did after it has
- * finished, and the page reads the run's own summary for the rest. Only the
- * "in flight" part ends — a scope with no run in it says so plainly.
+ * The entry is **removed**: nothing is in flight any more, and the screen
+ * that was watching it says so plainly — the progress route answers 404 and
+ * the client stops asking. What the run did is not lost: the client already
+ * holds the run's summary, and the records are on disk (M5).
+ *
+ * The screen gives the run back **only if it is still watching it**. A run
+ * that ends after another has begun on the same screen does not take the
+ * screen away from the one that is happening now.
  */
-export function endRun(scope: string): void {
-  const current = live.get(scope)
-  if (current === undefined) return
-  live.delete(scope)
+export function endRun(runId: string): void {
+  live.delete(runId)
+  for (const [scope, watchingRunId] of watching) {
+    if (watchingRunId === runId) watching.delete(scope)
+  }
 }
 
 /** The run in flight for a scope, when there is one. */
 export function runInFlight(scope: string): RunInFlight | undefined {
-  return live.get(scope)?.run
+  const runId = watching.get(scope)
+  if (runId === undefined) return undefined
+  return live.get(runId)?.run
+}
+
+/**
+ * Whether a run is still going.
+ *
+ * Asked by name, because the team's order is about **a run** and not about a
+ * screen: the Chaos Tester waits for the Explorer, and the Explorer is known
+ * by the id the suggestion names (D-061).
+ */
+export function isRunInFlight(runId: string): boolean {
+  return live.has(runId)
 }
 
 /** The actions that have happened, as the panel shows them. */
 export function actionsInFlight(scope: string): EvidenceAction[] {
-  const current = live.get(scope)
+  const current = currentRun(scope)
+  if (current === undefined) return []
+  return actionsFromEntries(current.actions)
+}
+
+/**
+ * A **run's own** actions, whoever is watching.
+ *
+ * The scope's actions are the ones the panel shows, and a screen shows the
+ * run that is happening now. But a team has two runs, and the first one's
+ * actions are still the first one's: asking for them **by the run's id** is
+ * how the Explorer's card keeps its own history while the Chaos Tester works.
+ */
+export function actionsOfRun(runId: string): EvidenceAction[] {
+  const current = live.get(runId)
   if (current === undefined) return []
   return actionsFromEntries(current.actions)
 }
 
 /** The page's console messages, as the panel shows them. */
 export function consoleInFlight(scope: string): EvidenceConsoleLine[] {
-  const current = live.get(scope)
+  const current = currentRun(scope)
   if (current === undefined) return []
   return consoleFromEntries(current.console)
 }
@@ -154,12 +208,20 @@ export function consoleInFlight(scope: string): EvidenceConsoleLine[] {
  * save it — a picture that does not exist is not shown (rule 7).
  */
 export function screenshotInFlight(scope: string): string | undefined {
-  const current = live.get(scope)
+  const current = currentRun(scope)
   if (current === undefined) return undefined
   return screenshotFromEntries(current.actions)
+}
+
+/** The run the scope is watching. */
+function currentRun(scope: string): LiveRun | undefined {
+  const runId = watching.get(scope)
+  if (runId === undefined) return undefined
+  return live.get(runId)
 }
 
 /** Forget everything. For a test, and for a fresh process. */
 export function clearRuns(): void {
   live.clear()
+  watching.clear()
 }

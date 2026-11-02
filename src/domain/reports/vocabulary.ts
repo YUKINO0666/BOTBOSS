@@ -102,3 +102,46 @@ export const REVIEW_PHRASES: Readonly<Record<'verified' | 'rejected', string>> =
 export function nextStepFor(status: ReportStatus): string {
   return NEXT_STEPS[status]
 }
+
+/**
+ * What the **team** found, in words (M7-T4).
+ *
+ * The same rule as every other sentence here: looked up by a word the rows
+ * hold — the team's status — and never assembled by hand. The team's status
+ * is its strongest member's status, and the strongest member's status was
+ * decided by the run itself.
+ */
+export const TEAM_SUMMARIES: Readonly<Record<ReportStatus, string>> = {
+  confirmed_failure: 'the team found a confirmed failure: the target contradicts itself',
+  suspected_defect:
+    'the team found a suspected defect: the target disagrees with something the test wrote down',
+  passed: 'every check the team declared passed',
+  inconclusive: 'one of the team’s checks could not be judged, so the mission was not checked',
+  blocked: 'the team was blocked before it touched the target',
+  infrastructure_failure: 'the team’s own machinery failed, so the target was never judged',
+  cancelled: 'the team was cancelled',
+}
+
+/**
+ * What a reader should do next, when the reader is looking at a **team**.
+ *
+ * The same words as a single run's, where the run's and the team's mean the
+ * same thing — and different where they do not: a team's evidence is in
+ * *its runs*, plural, and a team that passed did so across two runs rather
+ * than one.
+ */
+export const TEAM_NEXT_STEPS: Readonly<Record<ReportStatus, string>> = {
+  confirmed_failure:
+    'The target contradicts itself and the evidence is in this team’s runs. The report is ready to file.',
+  suspected_defect:
+    'The target disagrees with something the test wrote down, and the test may be the thing that is wrong. A person has to look at it before it is filed.',
+  passed:
+    'Nothing was found: every check the team declared passed. The runs are on the record because they happened, not because there is a bug.',
+  inconclusive:
+    'Nobody could judge one of the checks, so the mission was not checked. Read the steps to see where the runs stopped, and run them again.',
+  blocked:
+    'The plan was refused before it touched the target, so nothing was tested. The reason is in the steps above.',
+  infrastructure_failure:
+    'The team’s own machinery failed, so the target was never judged. Nothing on this page says anything about the target.',
+  cancelled: 'The team was cancelled, so nothing was judged.',
+}

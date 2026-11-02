@@ -381,11 +381,11 @@ export class LeadMarket {
         // The run may not spend more than the probe costs — the price is a
         // fact about the probe, and the run honours it.
         budget: { maxActions: cost, maxDurationMs: 120_000 },
-        onAction: (entry) => publishAction(scope, entry),
-        onConsole: (message) => publishConsole(scope, message),
+        onAction: (entry) => publishAction(runId, entry),
+        onConsole: (message) => publishConsole(runId, message),
       })
     } finally {
-      endRun(scope)
+      endRun(runId)
     }
 
     // The pool is charged with what the run actually spent, and the rest of
@@ -531,11 +531,11 @@ export class LeadMarket {
         confirmation,
         plannerMode: 'scripted',
         budget: { maxActions: cost, maxDurationMs: 120_000 },
-        onAction: (entry) => publishAction(scope, entry),
-        onConsole: (message) => publishConsole(scope, message),
+        onAction: (entry) => publishAction(runId, entry),
+        onConsole: (message) => publishConsole(runId, message),
       })
     } finally {
-      endRun(scope)
+      endRun(runId)
     }
 
     this.#campaigns.settle(cost, run.actionsUsed, campaign.id)

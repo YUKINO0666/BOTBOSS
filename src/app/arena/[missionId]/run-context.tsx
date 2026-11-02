@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 
 import type { InspectedAction } from '@/domain/arena/evidence-view'
+import type { AgentRole } from '@/domain/arena/agent-role'
 import type { PreparedSuggestion, RefusedSuggestion } from '@/domain/exploration/suggestion-view'
 import type { PlannerMode } from '@/domain/plans/plan'
 import type { PreparedPlan, RunSummary } from '@/domain/plans/plan-view'
@@ -48,12 +49,33 @@ export type RunPhase =
   | { kind: 'preparing' }
   /** A plan is on the table, waiting for an approval. */
   | { kind: 'prepared'; prepared: PreparedPlan }
-  /** The plan was approved and the run is happening. */
-  | { kind: 'running'; prepared: PreparedPlan }
+  /** An agent's run is happening. */
+  | {
+      kind: 'running'
+      prepared: PreparedPlan
+      /** Which agent is working right now (M7). */
+      agent: AgentRole
+      /** The runs that have already finished, oldest first. */
+      team: readonly TeamRun[]
+    }
   /** The run is over, and what it found is known. */
-  | { kind: 'done'; prepared: PreparedPlan; run: RunSummary; followUp?: RunSummary }
+  | { kind: 'done'; prepared: PreparedPlan; team: readonly TeamRun[] }
   /** Something was refused, and it is said in words. */
   | { kind: 'failed'; prepared?: PreparedPlan; reason: string }
+
+/**
+ * One run of the team, and the agent that made it (M7).
+ *
+ * The team's runs are **separate** — separate browser contexts, separate
+ * evidence, separate budgets — so the panel shows each one on its own card
+ * and the second never overwrites the first (D-061).
+ */
+export type TeamRun = {
+  /** Which agent made it. */
+  agent: AgentRole
+  /** The run, as the arena shows it. */
+  run: RunSummary
+}
 
 /** Where the suggestions are. */
 export type SuggestionPhase =
@@ -157,7 +179,9 @@ export function RunProvider({
   }, [missionId])
 
   const confirm = useCallback(async (prepared: PreparedPlan, by: string): Promise<void> => {
-    setPhase({ kind: 'running', prepared })
+    // The **Explorer** is the first agent (D-061): the team starts with the
+    // run that walks the journey and finds the seams.
+    setPhase({ kind: 'running', prepared, agent: 'explorer', team: [] })
     setSuggestions({ kind: 'none' })
 
     let outcome: RunSummary
@@ -186,13 +210,18 @@ export function RunProvider({
       return
     }
 
-    setPhase({ kind: 'done', prepared, run: outcome })
+    // The server says which agent made the run; the panel must not guess.
+    const agent = outcome.agentRole ?? 'explorer'
+    setPhase({ kind: 'done', prepared, team: [{ agent, run: outcome }] })
   }, [])
 
   const askForSuggestions = useCallback(async (): Promise<void> => {
     if (phase.kind !== 'done') return
 
-    const runId = (phase.followUp ?? phase.run).runId
+    // The suggestions follow the **latest** run — the one that just finished.
+    const latest = phase.team[phase.team.length - 1]
+    if (latest === undefined) return
+    const runId = latest.run.runId
     setSuggestions({ kind: 'asking' })
 
     try {
@@ -236,6 +265,18 @@ export function RunProvider({
     async (suggestion: PreparedSuggestion, by: string, reason: string): Promise<void> => {
       if (phase.kind !== 'done') return
 
+      // The second agent works **after** the first, and the panel shows it
+      // working: the team's runs are one after the other, and the run that
+      // finished stays on its own card (D-061).
+      //
+      // Which agent this is, the suggestion says — the role that proposed it
+      // is the agent that runs it — and the server has the last word, because
+      // the server is what runs it.
+      const agent = suggestion.origin
+      const team = phase.team
+      setPhase({ kind: 'running', prepared: phase.prepared, agent, team })
+      setSuggestions({ kind: 'none' })
+
       try {
         const response = await fetch('/api/runs', {
           method: 'POST',
@@ -260,8 +301,11 @@ export function RunProvider({
           return
         }
 
-        setPhase({ kind: 'done', prepared: phase.prepared, run: phase.run, followUp: body.run })
-        setSuggestions({ kind: 'none' })
+        setPhase({
+          kind: 'done',
+          prepared: phase.prepared,
+          team: [...team, { agent: body.run.agentRole ?? agent, run: body.run }],
+        })
       } catch {
         setPhase({ kind: 'failed', prepared: phase.prepared, reason: 'the arena could not be reached' })
         return
@@ -285,7 +329,10 @@ export function RunProvider({
   const inspectPrevious = useCallback((): void => {
     if (phase.kind !== 'done') return
 
-    const run = phase.followUp ?? phase.run
+    // The **latest** run — the one that just finished.
+    const latest = phase.team[phase.team.length - 1]
+    if (latest === undefined) return
+    const run = latest.run
     const last = run.steps[run.steps.length - 1]
     if (last === undefined) {
       setInspected(undefined)
@@ -336,4 +383,15 @@ export function useRun(): RunContextValue {
     throw new Error('useRun was called outside a RunProvider')
   }
   return value
+}
+
+/**
+ * The team's **latest** run, when there is one.
+ *
+ * The latest is the run the panel talks about: the one that just finished is
+ * the one the reader is looking at. The team's other runs keep their own
+ * cards, and the panel shows them there.
+ */
+export function lastOf(team: readonly TeamRun[]): TeamRun | undefined {
+  return team[team.length - 1]
 }

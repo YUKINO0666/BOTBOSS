@@ -1,6 +1,8 @@
 import { planDigest, confirmPlan, type Fingerprint, type PlanConfirmation, type PlannerMode, type TestPlan } from '@/domain/plans/plan'
 import { parseTestPlan } from '@/domain/plans/plan-schema'
 import { defaultPlanner, type Planner } from '@/domain/plans/planner'
+import type { AgentRole } from '@/domain/arena/agent-role'
+import { judgeShopFree } from '@/domain/arena/team-order'
 import type { RunBudget } from '@/domain/runs/budget'
 import { DEFAULT_RUN_BUDGET } from '@/domain/runs/budget'
 import {
@@ -23,6 +25,7 @@ import {
   missionScope,
   publishAction,
   publishConsole,
+  runInFlight,
 } from '@/runner/orchestrator/run-progress'
 import {
   clearPendingPlans,
@@ -123,13 +126,21 @@ export type PersistRun = (
   plan: TestPlan,
   by: string,
   /**
-   * Where the run sits in the hunt.
+   * Where the run sits in the hunt, and which agent it belongs to.
    *
-   * The run does not know: the campaign, the wave it follows and the lead it
-   * was bought with are the arena's bookkeeping, and they are written onto
-   * the run's row by the writer.
+   * The run does not know: the campaign, the wave it follows, the lead it
+   * was bought with and the agent that made it are the arena's bookkeeping,
+   * and they are written onto the run's row by the writer.
    */
-  where?: { campaignId?: string; parentRunId?: string; leadId?: string },
+  where?: {
+    campaignId?: string
+    parentRunId?: string
+    leadId?: string
+    /** Which agent the run belongs to (D-061, M7). */
+    agentRole?: AgentRole
+    /** Which team the run is in (D-061, M7). */
+    teamId?: string
+  },
 ) => { saved: boolean; reason?: string }
 
 /** Why a confirmation was refused. */
@@ -140,6 +151,14 @@ export type ConfirmRefusalCode =
   | 'NO_NAME'
   /** This arena has no runner, so there is nothing that could run a plan. */
   | 'NO_RUNNER'
+  /**
+   * Another run is in the shop right now (M7-T2, D-061).
+   *
+   * The shop is one world, so one run at a time — and the check and the claim
+   * are together, with no await between them, so two approvals arriving at
+   * the same moment cannot both be granted.
+   */
+  | 'A_RUN_IS_IN_FLIGHT'
 
 /** What a confirmation came to. */
 export type ConfirmOutcome =
@@ -331,6 +350,18 @@ export class ArenaRuns {
     // scope is claimed **before** the browser opens and released when the run
     // is over.
     const scope = missionScope(pending.missionId)
+
+    // **The shop is one world** (M7-T2, D-061). The demo store's basket and
+    // promo code are global to it, so two runs at once would read each other's
+    // writes and manufacture failures out of a shared fixture.
+    //
+    // The check and the claim are together — there is no `await` between them
+    // — so two approvals arriving at the same moment cannot both be granted.
+    const shop = judgeShopFree({ anotherInFlight: runInFlight(scope) !== undefined })
+    if (!shop.ok) {
+      return { ok: false, code: shop.code, reason: shop.reason }
+    }
+
     const runId = this.#runId()
     const prepared = describePlanForApproval(pending.plan, {
       id: pending.id,
@@ -354,25 +385,29 @@ export class ArenaRuns {
         plan: pending.plan,
         confirmation,
         plannerMode: pending.plannerMode,
-        onAction: (entry) => publishAction(scope, entry),
-        onConsole: (message) => publishConsole(scope, message),
+        onAction: (entry) => publishAction(runId, entry),
+        onConsole: (message) => publishConsole(runId, message),
       })
     } finally {
-      endRun(scope)
+      endRun(runId)
     }
 
     // The run's records are written down (M5). This happens **after** the
     // run and **before** the run is recorded for the suggestions, and it can
     // fail without losing the run: the writer answers with what it did, and
     // the answer is carried to the reader.
-    const persisted = this.#persist?.(run, pending.plan, name)
+    //
+    // The run belongs to the **Explorer** (D-061): it walks the plan and
+    // finds the seams. A team of one is still a team of one, and the row says
+    // which agent made it.
+    const persisted = this.#persist?.(run, pending.plan, name, { agentRole: 'explorer' })
 
     // The run is recorded, so a suggestion may follow it (M3-T4). The record
     // is made from the run the orchestrator returned, so it cannot disagree
     // with what actually happened.
     recordRun(run, this.#now())
 
-    return { ok: true, run: summariseRun(run, persisted) }
+    return { ok: true, run: summariseRun(run, persisted, 'explorer') }
   }
 
   /** The prepared plan with that id, when it is still there. */
@@ -388,16 +423,22 @@ export class ArenaRuns {
  * enough to say which plan ran, and the text may be a password — D-036), and
  * the text a `fill` typed (the same rule). What a `read_text` brought back is
  * here, because that is the target's own word and it is the evidence.
+ *
+ * The **agent** is here too (M7): the reader has to know which agent made
+ * the run, and the run itself does not know — the agent is the arena's
+ * bookkeeping, and the caller is the one that knows it.
  */
 export function summariseRun(
   run: OrchestratedRun,
   persisted?: { saved: boolean; reason?: string },
+  agentRole?: AgentRole,
 ): RunSummary {
   const verification = run.verification
 
   return {
     runId: run.runId,
     ...(run.missionId === undefined ? {} : { missionId: run.missionId }),
+    ...(agentRole === undefined ? {} : { agentRole }),
     plannerMode: run.plannerMode,
     status: run.status,
     stopReason: run.stop.reason,

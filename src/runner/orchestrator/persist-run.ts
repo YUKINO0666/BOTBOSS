@@ -80,6 +80,19 @@ export type PersistRunInput = {
   parentRunId?: string
   /** The lead the run was bought with, when it was bought with one. */
   leadId?: string
+  /**
+   * Which agent the run belongs to (D-061, M7).
+   *
+   * The run itself does not know: the agent is the arena's bookkeeping, and
+   * it is written onto the run's row here, where the row is built.
+   */
+  agentRole?: string
+  /**
+   * Which team the run is in (D-061, M7).
+   *
+   * The id of the run that started the team — the Explorer's run.
+   */
+  teamId?: string
 }
 
 /** What was written. */
@@ -120,6 +133,8 @@ export function persistRun(input: PersistRunInput): PersistRunResult {
     ...(input.campaignId === undefined ? {} : { campaignId: input.campaignId }),
     ...(input.parentRunId === undefined ? {} : { parentRunId: input.parentRunId }),
     ...(input.leadId === undefined ? {} : { leadId: input.leadId }),
+    ...(input.agentRole === undefined ? {} : { agentRole: input.agentRole }),
+    ...(input.teamId === undefined ? {} : { teamId: input.teamId }),
   })
   const stepRows = buildStepRows(run, input.plan, fingerprintFn)
   const checkRows = buildCheckRows(run)
@@ -202,7 +217,13 @@ function buildRunRow(
   run: OrchestratedRun,
   missionId: string | undefined,
   confirmedBy: string | undefined,
-  campaign: { campaignId?: string; parentRunId?: string; leadId?: string },
+  campaign: {
+    campaignId?: string
+    parentRunId?: string
+    leadId?: string
+    agentRole?: string
+    teamId?: string
+  },
 ): StoredRun {
   // The run knows when it started and how long it took, so it knows when it
   // ended. A run that was cut short ended all the same.

@@ -1,8 +1,8 @@
 # BOT BOSS ARENA — Progress Log
 
-**Last updated:** 2026-10-29
-**Current milestone:** M6 — Stabilization 🟡 **in progress — all five tasks are built** (the full suite green, the clean-checkout setup test, the fourteen-item security review, the limitations file, and the rehearsed demo), and **the PM's sign-off is not recorded**; **the commit that makes `HEAD` green is made** (`aabc296`, PM-approved 2026-10-29) — the working tree and `HEAD` are the same tree (`git status --porcelain` is empty). **M4** — 🟡 in progress (all eleven tasks are built: the campaign and its **150-action pool**, the **lead market** (30 leads and 5 quick looks, each proved against a broken shop), the **re-verify** (a failed check becomes a card, and proving it resets the shop and runs the plan's prefix again), the **detective's board** (the player's own notes, in the browser and never in the database), the **command area** (six commands, each with a reason when it is dark), the **squad and the evidence panel**, the **hunt's screens** and the **hunt's report** — and **the PM's sign-off is not recorded**). **M5 is built** (six tasks): the schema and its versioned, never-destructive migrations, the repositories, the report built from the structured records, the report's fields on a page, the rerun that makes a new run and leaves the old one intact, and the proof that an interrupted run leaves the records alone. **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool).
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **1166 unit + 60 e2e**. ✅ **Disk is no longer a blocker, and the headroom was recovered on 2026-10-29** — **5.06 GB free**,
+**Last updated:** 2026-11-01
+**Current milestone:** M7 — the squad becomes a team ✅ **signed off by the PM on 2026-11-02** (all five tasks are built: the agent a run belongs to, the team's two runs in order, the squad panel reading the team, the team as a function of the stored rows, and the rule-9 proof — **38 mutations, 38 red**). **M6 — Stabilization** 🟡 **in progress — all five tasks are built** (the full suite green, the clean-checkout setup test, the fourteen-item security review, the limitations file, and the rehearsed demo), and **the PM's sign-off is not recorded**; **the commit that makes `HEAD` green is made** (`aabc296`, PM-approved 2026-10-29) — the working tree and `HEAD` are the same tree (`git status --porcelain` is empty). **M4** — 🟡 in progress (all eleven tasks are built: the campaign and its **150-action pool**, the **lead market** (30 leads and 5 quick looks, each proved against a broken shop), the **re-verify** (a failed check becomes a card, and proving it resets the shop and runs the plan's prefix again), the **detective's board** (the player's own notes, in the browser and never in the database), the **command area** (six commands, each with a reason when it is dark), the **squad and the evidence panel**, the **hunt's screens** and the **hunt's report** — and **the PM's sign-off is not recorded**). **M5 is built** (six tasks): the schema and its versioned, never-destructive migrations, the repositories, the report built from the structured records, the report's fields on a page, the rerun that makes a new run and leaves the old one intact, and the proof that an interrupted run leaves the records alone. **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool).
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **1226 unit + 62 e2e**. ✅ **Disk is no longer a blocker, and the headroom was recovered on 2026-10-29** — **5.06 GB free**,
 measured with `npm run doctor` green end to end (**7/7 PASS**). The **47.91 GB free** recorded here
 before was **stale** and has been corrected; the figure was **3.87 GB** when the cleanup started.
 **Two rounds of cleanup, both on the PM's per-item approval (D-013, D-058):** the two unused VS Code
@@ -32,7 +32,7 @@ problem** — the arena's `npm run build` is what needs the room. ✅ The store 
 | M4 — Interactive gameplay | 18–22 | 🟡 **In progress — all eleven tasks are built; the PM's sign-off is not recorded** | The player demonstrably influences testing — **met**: the player's choice of **which probe to buy** changes what the browser does and what the report says (e2e: *"buying a probe shows its plan, and runs nothing"*, *"an approved probe runs, the pool is charged, and the shield breaks"*), and the player's **suspicion** is proved again before a person may confirm it (e2e: *"a suspicion is proved again, and only then may a person confirm it"*). **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool). The **pool is hard** (150 actions for the whole hunt, claimed and settled in one statement each), the **board is the player's own** and lives in the browser, and the hunt's report is **a function of the stored rows**. **163 mutations, 163 red.** What is still not built: nothing in M4 — the **PM's sign-off** is what is left |
 | M5 — Persistence & reports | 23–26 | 🟡 **In progress — all six tasks are built; the PM's sign-off is not recorded** | A report another developer can follow from scratch — **met**: the report lives at **`/runs/[runId]`** and every field the plan names is on the page (objective, steps, status, title, severity, confidence, verification status, reproduction steps, expected against actual, evidence references, next step). It is **a function of the stored rows** — the writer and the page call the same builder — so a reader with the database open finds the same thing. **D-051 is APPROVED** (PM, 2026-10-27 — four answers: the wording comes mechanically from the stored records, the read-only default is enforced at both the gate and the runner, the report lives at a page, and the database uses a versioned `schema_migrations` table). A rerun makes a **new** run and leaves the old one intact (M5-T5), and an interrupted run leaves the records alone (M5-T6, proved by `SIGKILL`ing a child process mid-transaction). **Thirty-six mutations, thirty-six red.** What is still not built: nothing in M5 — the PM's sign-off is what is left |
 | M6 — Stabilization | 27–30 | 🟡 **In progress — all five tasks are built; the PM's sign-off is not recorded** | Full suite green, clean-env setup verified — **met**: `npm run verify` is green (**1166 unit + 60 e2e**), a **fresh clone** installs, builds, starts and **runs a whole mission** against the demo store (**1166 unit + 60 e2e** in the clone), the **fourteen** requirements of the spec's §9 are reviewed with per-item evidence ([`docs/SECURITY-REVIEW.md`](SECURITY-REVIEW.md)), the **limitations are written down honestly** ([`docs/LIMITATIONS.md`](LIMITATIONS.md)), and the **demo is rehearsed** by a script that photographs the whole journey ([`tools/demo-rehearsal.mjs`](../tools/demo-rehearsal.mjs)). **The clean-checkout test found two real defects and both are fixed** — `HEAD` did not typecheck, and a fresh clone could not run the unit suite at all; **three mutations, three red** for the guard that fixes the second. **The commit is made** (`aabc296`, PM-approved 2026-10-29) — `HEAD` is green, and the working tree and `HEAD` are byte-identical. **What is still not done: the PM's sign-off.** |
-
+| **M7 — The squad becomes a team** | 1 | ✅ **Complete — signed off by the PM, 2026-11-02** | Two agents work the target in turn, and what the team found is a function of the stored rows — **met**: the **Explorer** runs, then the **Chaos Tester** runs on an **approved suggestion** over the Explorer's evidence, each with its own plan, browser context and evidence directory, and the second **never overwrites the first** (the live-run registry holds the runs by their own id and the screens by scope). The team has **its own column** (`test_runs.team_id`, migration v4 — additive, never destructive), a run's row carries **which agent made it**, and a check reaches its agent **through its run**. The order is a **pure judgement** (`src/domain/arena/team-order.ts`: `PARENT_UNKNOWN`, `PARENT_RUNNING`, `A_RUN_IS_IN_FLIGHT`) and the check and the claim sit together with **no `await` between them**, so two approvals arriving together cannot both be granted — the demo store is **one world**. The **150-action pool is reused, not rewritten**. The team's report is **a function of the stored rows**, with **no free text** in the builder, and a reader with the database open finds the same thing the page found (e2e, reading the rows with raw SQL). **38 mutations, 38 red** — and the audit found **one guard with no test at all** (the first run's shop check) and **one mutation that stayed green** (the run that ends was asked about by *screen*, not by *run* — the test was **strengthened**, not weakened). **D-061 is APPROVED** (PM, 2026-11-01: *"2 เอเจนต์ 2 runs ตามลำดับ"*); **D-063** records the team's own column, the registry's two maps and the follow-up's agent. **The PM signed off on 2026-11-02.** What is still not built: nothing in M7 |
 Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 
 ### A second product — the VS Code extension
@@ -43,7 +43,7 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 
 | Milestone | Delivers | Status | Gate |
 | --- | --- | --- | --- |
-| **E0** — the ground | the disk cleanup, the dependency request, the Node-version measurement, the skeleton | 🟡 **in progress — the spec and the plan are written; the disk cleanup is done (two rounds, ≈1.68 GB of our own files); the dependency list is approved but **not installed**; the Node-version measurement and the skeleton are left** | the extension installs as a `.vsix` and its one command appears in the palette |
+| **E0** — the ground | the disk cleanup, the dependency request, the Node-version measurement, the skeleton | ✅ **closed 2026-11-01** — the disk cleanup is done (two rounds, ≈1.68 GB of our own files); the dependency list is approved **and installed** (3 packages / 12.2 MB, into the extension's own manifest); the **Node-version measurement is done** (`engines.vscode` = `^1.102.0`, chosen by measurement, with a run-time capability check and a JSON fallback); the **lint rules are written and proved** (12 tests, each rule shown to go red on a violation and to stay quiet on clean code); **the skeleton is built** (a 2.3 kb bundle, one command **registered**, 8 green tests, **six mutations six red**). **The `.vsix` is deferred to E1 by the PM** — `@vscode/vsce` is **not installed** and **not approved** | the extension **builds**, its one command is **registered**, the lint rules **hold**, and the host floor is **measured** — the packaging moves to E1 |
 | **E1** — the consent boundary | **G1** (nothing runs without a person's yes), the minimum of G4, the G6 constraint | ⬜ Not started | a real command runs only after a named approval bound to that exact argv + cwd |
 | **E2** — the evidence spine | **G2** (nothing is claimed that was not verified) | ⬜ Not started | all six statuses reachable and provable; the report is a function of the records |
 | **E3** — the reasons | **G3** — **the first honest release** | ⬜ Not started | a hypothesis with a reason, an evidence reference and unknowns; the plan is shown before approval |
@@ -51,10 +51,23 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | **E5** — the unknown | **G5** | ⬜ Not started | the limitations section is generated from the records, and is not empty when something was skipped |
 | **E6** — the seam | **G6** as a deliverable (the constraint is in place from E1) | ⬜ Not started | the core runs headless and produces the same records |
 
-**The extension is queued behind the arena's remaining work** — the `GAME.md` §7 UX fixes, then the
-PM's sign-off on M4 and M5 (D-058). Its **goals are ranked by the importance of the objective, not
-by duration** (D-057), and every place the build order departs from that ranking is written down
-with its reason.
+**The extension's place in the queue changed on 2026-11-01.** D-058 queued it behind the
+`GAME.md` §7 UX fixes and the PM's sign-off on M4 and M5; the PM has now **set the game work
+aside** ("ข้ามส่วนของเกมไปก่อน"), so the extension is **free to move**. Its **goals are ranked
+by the importance of the objective, not by duration** (D-057), and every place the build order
+departs from that ranking is written down with its reason.
+
+**A second thing changed on 2026-11-01: the arena is going to get real agent teams** (D-061).
+The PM's answer to *"สร้าง agent teams"* — which had **no referent in the repository** — was
+*"ทีมเอไจเอนต์จริงในสนาม"*: the "AI Squad" becomes agents that work, not four cards that
+describe one browser's work. **The shape is decided too** — *"2 เอเจนต์ 2 runs ตามลำดับ"*:
+**two agents, two runs, in order**. The Explorer runs, then the Chaos Tester runs, each with its
+own plan, browser context and evidence, and both claim from the campaign's 150-action pool through
+the one claim that already exists. **In order**, because the demo store is **one world**
+(`demo/server.mjs:122`) — two agents at once would read each other's writes and manufacture false
+negatives. The measurements are in D-061 (concurrent Chromium: **380 / 764 / 1,149 MB** for 1 / 2 /
+3 browsers; **no** mutex, lock or semaphore anywhere in `src/`), and the milestone is **M7** in
+`docs/IMPLEMENTATION_PLAN.md` §5.
 
 ---
 
@@ -134,12 +147,17 @@ with its reason.
 | 2026-10-28 | **The hunt had no way in — a gap the e2e could not see** | 🔴→✅ The hunt (`/campaign`) — the whole campaign, the market, the cards, the board — was reachable **only by typing the address**: the landing page offered the demo and the blocked target, the missions page offered the five raids, and nothing pointed at the hunt. The e2e reached it by URL, so nothing was red. A game whose main mode cannot be found is a game whose gate (*"the player demonstrably influences testing"*) is not met from the player's side. **Two links added** — the landing page's third card and a line on the missions page — and **two e2e tests** that click them, so the gap cannot come back silently. `npm run check` green (**1163 unit**) and `npm run test:e2e` green (**60 e2e**, up from 58). **No test was weakened.** |
 | 2026-10-29 | **The gate was red on `HEAD` — the newest commit broke the typecheck** | 🔴→✅ `npm run check` failed at `tsc -p tsconfig.check.json`: `tools/shots.mjs(19,41): error TS2322: Type '{ LD_LIBRARY_PATH: string; FONTCONFIG_FILE: string; }' is not assignable to type '{ [key: string]: string | undefined; }'` — `chromium.launch({ env: browserEnv() })` handed Playwright an object with no index signature, so the tool that photographs the arena (added 2026-10-28) never type-checked, and **`npm run verify` — the gate every milestone closes on — was red**. Fixed in one line: `env: { ...process.env, ...browserEnv() }`, the same shape `tools/doctor.mjs` launches with, which also gives the browser the rest of this machine's environment instead of only the two overrides. **No test was changed and no product code was touched.** `npm run check` → exit 0 (**1163 unit, 76 files**); `npm run test:e2e` → **60 passed**, exit 0. **No server was running** (nothing on 3010 / 3066 / 3101). |
 | 2026-10-28 | **The rule-9 audit of M4 — 163 mutations, 163 red** (D-052) | ✅ `tools/proofs/m4-mutation-proof.py` (new) — the same method as D-047, D-048 and the M5 audit: a **throwaway git worktree** built from `HEAD`, one guard broken at a time, the file restored from its pristine bytes after each mutation, and the checkout never touched. **163 mutations across 25 files, every one red** — the campaign's state, the command area, the squad's words, the review's judgement, the proof's shape, the market's prices, the repositories, the hunt's report, the read routes and the panel. The audit found **three** things, and each is a finding rather than a pass: a **mutation that changed nothing** (the "pool is not claimed" case was written as the same condition twice, so the guard could not fail because it was never broken); **two layers that could not be told apart** (the report builder refuses to call a rule's own verdict a person's decision, and the reading layer refuses to hand it a decision at all — so a test through the database could not tell which guard was holding; the builder's guard is now proved **on its own**, by handing the decision to `buildRunReport` directly); and a **classifier that mistook a proof for a syntax error** (the script called any `SyntaxError` in the output a broken mutation, but a test that throws one of its own — a JSON parse of a body the guard let through — is a proof). Each was fixed and re-proved. **No test was weakened; one was added.** |
+| 2026-11-01 | **The extension's skeleton is built, E0 is closed, and the arena's lint hole is shut** (E0-T5 — D-062) | ✅ `extension/` exists with its **own manifest**, its own `tsconfig.json`, its own esbuild script, an entry point and **one command** — a **2,390-byte** bundle that **builds**, and a test that proves the command is **registered**, not declared. The two approved dev dependencies are installed **inside `extension/`** (3 packages, 12 MB); the arena's root manifest is **untouched**. **The `.vsix` is deferred by the PM** (*"ยังไม่ติดตั้ง ปิด E0 ไว้ก่อน"*): `@vscode/vsce` is **116 packages and 102 MB** — eight times what was approved — so it is **not installed**, E0 closes on what is proved, and the packaging moves to **E1**. **The arena's lint hole is shut** (*"แก้เลย บรรทัดเดียว"*): `src/**` blocked an *import* of `.claude/settings.json` but not a `readFileSync` of it — one rule, in the **three** `src/**` blocks, and the narrow blocks **repeat** it so they cannot weaken it (flat config: the last matching block wins). `npm run check` → exit 0 (**1188 unit, 78 files**); the extension's own `npm run check` → exit 0 (**8 tests**); `tools/proofs/e0-mutation-proof.py` → **6 mutations, 6 red**. **A limit said out loud:** a path built at run time (`'.claude' + '/settings.json'`) is not a literal and is not caught — the test asserts that, rather than pretending the rule is stronger than it is. |
+| 2026-11-01 | **The extension's host is measured, two questions are answered, and the lint rules can go red** (E0-T3, E0-T4, E0-T6 — D-060) | ✅ **E0-T3:** the extension host is the **server's** Node (**24.22.1**), and VS Code pins its server Node in each release tag's `build/npm/preinstall.js` — 1.100/1.101 → 20.18.1 ✗, **1.102 → 22.15.1 ✓**, 1.103/1.104 → 22.15.1 — so the floor is **`engines.vscode` = `^1.102.0`**, **chosen by measurement, not guessed**, and the store **checks `node:sqlite` at run time** and falls back to a JSON file under `globalStorageUri` (the desktop/Electron host was **not** measurable here, so a version gate alone would promise what nobody here can check). **E0-T4 (Q3 yes):** `readLlmConfig` **moved to `src/llm/config.ts`** and re-exported from `src/llm/provider.ts`, so the arena and the extension read the environment through **one** reader — a move, not a change, and every call site is untouched. **E0-T6:** the five rules of EXTENSION_SPEC §5.5 are in `eslint.config.mjs`, and **`tests/unit/extension-lint-rules.test.ts` shows each one goes red on a violation and stays quiet on clean code** — using the repository's **real** config, imported rather than copied, so a test cannot pass while the real rule rots. `npm run check` → exit 0 (**1178 unit, 77 files**). **Found and left unfixed on purpose:** the arena's own `src/**` rule blocks an *import* of `.claude/settings.json` but not a `readFileSync` of it — a **security-boundary** change, so it is the PM's decision (D-060), not this session's. |
 
 
 **M0 is complete.** The gate — `npm run verify` green — was run and passed. Application code
 now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
 
 ---
+
+| 2026-11-02 | **M7 is signed off, and `CLAUDE.md` is brought up to date** | ✅ The PM approved the milestone (*"อนุมัติ M7"*). The sign-off is recorded in three places: the milestone status table (**✅ Complete — signed off by the PM, 2026-11-02**), [D-061](DECISIONS.md#d-061--the-arenas-ai-squad-becomes-a-real-team-of-agents)'s status line, and the M7 state paragraph in `IMPLEMENTATION_PLAN.md` §5. **`CLAUDE.md` was stale** — it described **M2** as the current milestone, five milestones ago — and now carries: M0/M1 signed off, M2/M3/M5 built, **M4 (the hunt)**, **M6 (stabilisation)**, **M7 (the team, signed off)**, the **extension as a second product** (E0 closed, the `.vsix` deferred to E1 by the PM), the **measured** test counts (**1226 unit + 62 e2e**), the extension's **own** manifest and `node_modules`, the corrected disk situation (the disk is **shared**, not tight — 101 GB free, but it moves under us), and **rule 9's method** (the throwaway worktree, never in place) in the workflow. |
+| 2026-11-01 | **The squad becomes a team: two agents, two runs, in order** (M7 — D-061, D-063) | ✅ Migration **v4** adds `test_runs.agent_role` and `test_runs.team_id` — **additive**, and a row from before there were teams says nothing about either. A run's row carries **which agent made it**; a check reaches its agent **through its run**; the team reads as a **set** from either side. The **order** is a pure judgement with three refusals (`PARENT_UNKNOWN`, `PARENT_RUNNING`, `A_RUN_IS_IN_FLIGHT`), and the check and the claim sit together with **no `await` between them** — the demo store is **one world**, so two runs at once would read each other's writes. The **150-action pool is reused, not rewritten**. The squad panel now describes **each agent's own run**, the Verifier judges **the team's** checks and says whose finding it was, and the live-run registry holds the runs by **their own id** so the second never overwrites the first. The team's report is **a function of the stored rows** — no free text, every sentence looked up — and a reader with the database open finds the same thing the page found (e2e, raw SQL). **38 mutations, 38 red**; the audit found **one guard with no test at all** (the first run's shop check — a test was **added**) and **one mutation that stayed green** (the run that ends was asked about by *screen*, not by *run* — the test was **strengthened**, not weakened). `npm run check` → exit 0 (**1226 unit, 80 files**); `npm run test:e2e` → **62 passed**, exit 0. |
 
 ## Open blockers
 
@@ -482,6 +500,223 @@ $ npm run doctor
 ---
 
 ## Verification log
+
+### M7 — the squad becomes a team: two agents, two runs, in order — 2026-11-01
+
+**Implemented**
+
+- **M7-T1 — the agent a run belongs to.** Migration **v4** (additive, never destructive):
+  `ALTER TABLE test_runs ADD COLUMN agent_role TEXT` and `… ADD COLUMN team_id TEXT`. A run's row
+  now carries **which agent made it** and **which team it is in** (`src/runner/orchestrator/persist-run.ts`),
+  and the reader gives both back (`src/db/repositories/runs.ts`). A **check reaches its agent
+  through its run** — `verification_checks` needed no column of its own. The team is read as a
+  **set**: the root run plus the runs that name it (`listTeamRuns`), so it reads the same from
+  either side. A run from before there were teams is a **team of one**, and the arena does not
+  guess an agent for it (D-061). **The team has its own column and not `parent_run_id`** — the
+  hunt's chain is a chain; a team is a set (D-063).
+- **M7-T2 — the team's two runs, in order.** The judgement is **pure** and lives in
+  `src/domain/arena/team-order.ts`: given three facts — is the run it follows still on the server,
+  is it still going, is anybody else in the shop — it answers with one of three refusals
+  (`PARENT_UNKNOWN`, `PARENT_RUNNING`, `A_RUN_IS_IN_FLIGHT`) or with yes. The facts come from the
+  server, and **the check and the claim sit together with no `await` between them**, so two
+  approvals arriving at the same moment cannot both be granted. The demo store is **one world**
+  (`demo/server.mjs:122`), which is why the order is not a convention but the reason the team is
+  two runs and not two processes (D-061). The **150-action pool is reused, not rewritten**:
+  `reserveCampaignActions` is still the single conditional `UPDATE` that decides the claim.
+- **M7-T3 — the squad panel reads the team.** Each acting card now describes **its own agent's
+  run** (`src/domain/arena/squad-state.ts`): the Explorer says what the Explorer did, the Chaos
+  Tester says what the Chaos Tester did, and the Verifier judges **the team's** checks and says
+  **whose** finding it was. The live-run registry holds **two maps** — the runs by their own id,
+  the screens by scope — so the second run on the same screen does not overwrite the first, and a
+  run that ends does not take the screen from the run that is happening now.
+- **M7-T4 — the team is a function of the stored rows.** `src/domain/reports/team-report.ts` is
+  pure and holds **no sentence of its own**: every member's report is the run's own report (the
+  very one `/runs/[runId]` shows, from the very same builder), the counts are counted from the
+  rows, the team's outcome is its **strongest** member's, and every sentence is looked up by a
+  word the rows hold (`TEAM_SUMMARIES`, `TEAM_NEXT_STEPS`). The reader
+  (`src/db/read-team.ts`) hands each member to the **same reader the single-run page uses**.
+- **M7-T5 — the guards are proved.** `tools/proofs/m7-mutation-proof.py` — D-047's method: a
+  throwaway git worktree, one guard broken at a time, each shown to go **red**, **no test
+  weakened**. **Thirty-eight mutations, thirty-eight red.**
+
+**Files changed**
+
+`src/domain/arena/{agent-role,squad-state,team-order}.ts` · `src/db/{migrations,read-team}.ts` ·
+`src/db/repositories/runs.ts` · `src/domain/plans/plan-view.ts` ·
+`src/domain/reports/{records,team-report,vocabulary}.ts` ·
+`src/runner/orchestrator/{arena-runs,arena-suggestions,persist-run,run-progress}.ts` ·
+`src/app/arena/[missionId]/{arena-regions,run-context,run-panel}.tsx` · `src/app/runs/[runId]/page.tsx` ·
+`tests/unit/{m7-team,m7-team-report}.test.ts` · `tests/unit/{db-migrations,arena-read-routes}.test.ts` ·
+`e2e/team.spec.ts` · `tools/proofs/m7-mutation-proof.py` · `docs/{DECISIONS,PROGRESS,IMPLEMENTATION_PLAN}.md`
+
+**Commands run**
+
+```
+npm run check
+npm run test:e2e
+PROOF_OUT=/tmp/m7-proof-results.json python3 tools/proofs/m7-mutation-proof.py \
+  src/domain/arena/agent-role.ts src/domain/arena/squad-state.ts \
+  src/domain/arena/team-order.ts src/db/migrations.ts src/db/read-team.ts \
+  src/db/repositories/campaigns.ts src/db/repositories/runs.ts \
+  src/domain/plans/plan-view.ts src/domain/reports/records.ts \
+  src/domain/reports/team-report.ts src/domain/reports/vocabulary.ts \
+  src/runner/orchestrator/arena-runs.ts src/runner/orchestrator/arena-suggestions.ts \
+  src/runner/orchestrator/persist-run.ts src/runner/orchestrator/run-progress.ts \
+  tests/unit/m7-team.test.ts tests/unit/m7-team-report.test.ts
+```
+
+**Actual results**
+
+`npm run check` — lint, typecheck and unit, all green:
+
+```
+> bot-boss-arena@0.1.0 lint
+> eslint .
+
+> bot-boss-arena@0.1.0 typecheck
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+
+> bot-boss-arena@0.1.0 test:unit
+> vitest run
+
+ Test Files  80 passed (80)
+      Tests  1226 passed (1226)
+   Start at  21:17:50
+   Duration  21.78s (tests 81%, import 19%, transform 3%)
+```
+
+`npm run test:e2e` — the build, then the e2e against the production server; **the two new team
+tests are in it**, and the run that follows a suggestion still passes:
+
+```
+Running 62 tests using 1 worker
+  ✓  40 [chromium] › e2e/run-from-arena.spec.ts:201:7 › the explorer and the chaos tester › suggests what could be tried next, and runs only the one that is approved (1.6s)
+  ...
+  ✓  61 [chromium] › e2e/team.spec.ts:113:7 › the team, on the mission door › two agents, each with its own state, and the second keeps the first (M7-T3) (2.4s)
+  ✓  62 [chromium] › e2e/team.spec.ts:178:7 › the team, on the mission door › a reader with the database open finds the same thing the page found (M7-T4) (2.4s)
+
+  62 passed (56.9s)
+```
+
+**The rule-9 audit — thirty-eight mutations, thirty-eight red.** The whole table, in a throwaway git
+worktree built from `HEAD` **plus the main checkout's uncommitted work** (the team was written on
+2026-11-01 and is not committed yet, and a proof of a state that does not exist would prove
+nothing); the checkout was never touched:
+
+```
+the worktree is HEAD plus the main checkout's uncommitted work
+M701 RED the agent is dropped from the run’s own row
+M702 RED the team is dropped from the run’s own row
+M703 RED the reader forgets which agent a run belonged to
+M704 RED the reader forgets which team a run was in
+M705 RED the team is read from the parent link instead of the team’s own column
+M706 RED the root of the team is looked up in the wrong column
+M707 RED the migration that gives a run its team is never applied
+M738 RED an agent nobody knows is guessed at
+M708 RED the run a suggestion follows may be forgotten
+M709 RED the run a suggestion follows may still be going
+M710 RED the shop may be entered twice
+M711 RED the follow-up does not ask whether the run it follows is still going
+M712 RED the follow-up does not ask whether the shop is free
+M713 RED the follow-up does not ask whether the run it follows is still on the server
+M714 RED the first run does not ask whether the shop is free
+M715 RED the follow-up does not say which agent it is
+M716 RED the follow-up does not say which team it is in
+M717 RED the campaign’s pool counts what was spent but not what is held
+M718 RED the runs are keyed by the screen, so the second overwrites the first
+M719 RED a run that ends takes the screen from the run that is happening now
+M720 RED a run that ends is still in flight
+M721 RED a run is never in flight by name
+M722 RED the Chaos Tester’s card describes the team, not its own run
+M723 RED the Explorer’s card describes the team, not its own run
+M724 RED the Verifier judges one run, not the team’s checks
+M725 RED an agent that ran twice is shown as one run
+M726 RED the Chaos Tester is shown as done before it has run
+M727 RED the Chaos Tester does not say what it is waiting for
+M728 RED the team’s checks are not counted
+M729 RED the failures are not counted
+M730 RED a failure with nothing behind it is counted as a finding
+M731 RED the team takes the outcome of its first run, not its strongest
+M732 RED the team writes a summary of its own
+M733 RED the finding does not say whose it is
+M734 RED a run whose report cannot be read borrows another’s
+M735 RED an agent nobody knows is counted as one of ours
+M736 RED the team’s checks are not read back
+M737 RED the team writes a next step of its own
+
+=== SUMMARY ===
+mutations run:   38
+proved (red):    38
+NOT proved:      0
+broken anchors:  0
+```
+
+**And the audit found something — and one guard had no test at all.**
+
+- **A guard with no test could fail.** The **first run's** shop check — *"no two runs in the shop
+  at once"* — was in `arena-runs.ts` and **no test covered it**: the only test of that rule called
+  the pure `judgeShopFree` directly, so the wiring was invisible. A test was **added**
+  (`refuses to start while another run is in the shop`), and it is what proves M714 red.
+- **One mutation stayed green, and the reason was real.** M720 — *"a run that ends is still in
+  flight"* — stayed green on the first run, because the test asked whether the **screen** was
+  free, and the screen's entry is dropped by a **different** line. That is not a cosmetic detail:
+  the team's order asks **by run id**, so a finished run that stayed in the registry would refuse
+  the Chaos Tester **for ever**, with `PARENT_RUNNING`. The test was **strengthened** (not
+  weakened) — it now asserts that the run itself is no longer in flight — and M720 went red:
+
+  ```
+  M720 RED a run that ends is still in flight
+        - publishes itself while it runs, so the panel can watch it 6ms
+  ```
+
+- **One thing this proof does not claim.** `endRun` also drops the screen's entry when the run on
+  it is over. That is **housekeeping, not a guard**: the scope is one of a small, fixed set of
+  keys, so the map cannot grow without bound, and a pointer to a finished run answers nothing —
+  the run itself is gone from the registry, so the screen is free either way. There is no
+  observable difference, so there is no mutation that could show that cleanup breaking, and the
+  proof says so rather than pretending otherwise.
+
+**Known limitations**
+
+- **Two agents, in order.** There is no parallelism, by decision (D-061): the demo store is one
+  world, and two agents at once would read each other's writes. The team's wall time is two
+  runs' worth, not one.
+- **The second run sees what the first left.** The Explorer may leave items in the shop's global
+  basket, and the Chaos Tester's plan walks the same shop. That is the shared world, not a bug —
+  but a reader comparing the two runs' baskets is comparing two moments, not two isolated shops.
+- **The team's report shows its strongest member's finding.** A team of two runs with one
+  `confirmed_failure` and one `suspected_defect` reports the confirmed failure; the other
+  finding is still in the members' own reports.
+- **A run whose report cannot be read is left out of the team** — a member the reader cannot read
+  is not a member.
+- **The model's half is not exercised here.** The suggestions come from the **scripted** source
+  (there is no key in this environment), and **rule 8** holds: no fallback, and the source is
+  chosen once from the environment.
+- **The live-run registry is in memory.** A restart loses the knowledge of what was in flight; the
+  run's record on the server survives, so a run that was interrupted is known, but a run that was
+  in flight at the moment of the restart is not.
+
+**Risks**
+
+- **The team's own column is new.** It is **additive** and says nothing about the rows that were
+  already there, but a database written by an older build has no teams in it, and every run in it
+  reads as a team of one until it is run again.
+- **`team_id` and `parent_run_id` mean different things and both are written.** A future change
+  that reaches for the wrong one would fold the hunt's chain into the team; M705 and M706 are the
+  mutations that would catch it.
+- **The second run's budget comes from the first run's remainder** (D-048), and the campaign's
+  pool is claimed for both — so a team spends up to two runs' worth of the 150.
+
+**Next step**
+
+- **The PM signed off on M7 — 2026-11-02** (*"อนุมัติ M7"*), and `CLAUDE.md` was brought up to
+  date in the same breath: it described **M2** as the current milestone, and it now carries M4,
+  M6, M7 and the extension's own state.
+- Then the **extension** (E1), which D-058's queue frees once the game's own work is set aside
+  (the PM: *"ข้ามส่วนของเกมไปก่อน"*).
+- Still open, and **waiting on the PM**: `/tmp/vsce-size` (**102 MB**) needs a per-item word under
+  D-013.
+
 
 *Every command run against this project, with its real output. "Not yet run" entries are deliberate — nothing here is claimed as passing.*
 
@@ -5719,15 +5954,31 @@ demonstrably influences testing"* — is proved by the e2e, and **163 mutations,
    *Investigate this element* command always buys the **first** lead in the market, and the
    command area has **no confirmation step**. The proposals are §8 (ข้อ 0 first — the three real
    defects — then A–J), and §10.4 holds the three questions for the PM. **Nothing of this is
-   built yet.** *(Set aside on 2026-10-29 to do the back-office work first; still waiting.)*
-2. **The PM's sign-off on M4** — the milestone's own gate is *"the player demonstrably influences
+   built yet.** *(Set aside on 2026-10-29 to do the back-office work first, and **set aside again
+   on 2026-11-01** — the PM's words: *"ข้ามส่วนของเกมไปก่อน"*. Still waiting.)*
+2. **The arena gets real agent teams** (D-061) — the PM's answer to *"สร้าง agent teams"*, which had
+   **no referent in the repository**, was *"ทีมเอไจเอนต์จริงในสนาม"*: the "AI Squad" becomes agents
+   that work, not four cards that describe one browser's work. **The shape is now decided too**
+   (2026-11-01): **two agents, two runs, in order** — the Explorer, then the Chaos Tester, each
+   with its own plan, browser context and evidence, sharing the campaign's 150-action pool
+   through the claim that already exists. **In order** because the demo store is **one world**
+   (`demo/server.mjs:122`) — two agents at once would read each other's writes. The measurements
+   are in D-061: concurrent Chromium is **380 / 764 / 1,149 MB** for 1 / 2 / 3 browsers, and
+   there is **no concurrency primitive** anywhere in `src/`. The milestone is **M7**, in
+   `docs/IMPLEMENTATION_PLAN.md` §5.
+3. **The VS Code extension** — **released from the queue on 2026-11-01** (the game work was set
+   aside, so D-058's ordering no longer binds). **E0 is closed** — all six tasks are done, and the
+   PM deferred the `.vsix` to E1 rather than install `@vscode/vsce` (**116 packages, 102 MB** —
+   eight times what was approved). **E1** is next: the consent boundary, and with it the
+   packaging.
+4. **The PM's sign-off on M4** — the milestone's own gate is *"the player demonstrably influences
    testing"*, and the e2e proves it: the player chooses the probe, the proof is run again from a
    clean shop, the two verdicts are compared, and only a person may decide the card. **163
    mutations, 163 red.** Nothing is waiting on the PM's answer; this is a note, not a question.
-3. **The PM's sign-off on M5** — the milestone's own gate is *"a report another developer can follow
+5. **The PM's sign-off on M5** — the milestone's own gate is *"a report another developer can follow
    from scratch"*, and the e2e proves every field renders and that a rerun leaves the old run
    intact. **Thirty-six mutations, thirty-six red.** Also a note, not a question.
-4. **M6's sign-off** — all five tasks are built; the milestone's gate (*"full suite green,
+6. **M6's sign-off** — all five tasks are built; the milestone's gate (*"full suite green,
    clean-env setup verified, limitations documented, demo rehearsed"*) is met by the transcript,
    the review, the limitations file and the rehearsal script. **The commit is the only thing
    outstanding.**
@@ -6411,6 +6662,295 @@ tree's first `npm run verify`** because `npm run verify` runs it itself.
    seven UX problems. **Set aside on 2026-10-29 and still waiting.**
 4. **The extension stays queued** (D-058): E0 has not started, nothing is installed, and the
    dependency list is approved but not used.
+
+---
+
+### E0-T3, E0-T4 and E0-T6 — the host is measured, two questions are answered, and the lint rules can go red — 2026-11-01
+
+**Implemented.** Three of the extension's six E0 tasks are done, and **the game work was set aside by
+the PM** — *"ข้ามส่วนของเกมไปก่อน"* — which released D-058's ordering and let the extension move.
+
+- **E0-T3 — the measurement.** The question the extension's spec called *"the `engines.vscode` floor"*
+  was **measured, not guessed**. The running extension host is the **server's** Node, not Electron's
+  (**24.22.1** here), and VS Code pins its server Node in each release tag's
+  `build/npm/preinstall.js`: 1.100 → 20.18.1, 1.101 → 20.18.1, **1.102 → 22.15.1 ✅**, 1.103 and
+  1.104 → 22.15.1. `node:sqlite` needs ≥ 22.5, so the floor is **`^1.102.0`** — the PM's answer was
+  *"^1.102.0 + ตรวจ capability ตอนรัน"*, and the second half is not decoration: **the desktop
+  (Electron) host was not measured** (this machine has no desktop VS Code, only the server), so a
+  version gate alone would promise something about a host nobody here can measure. The store therefore
+  **checks the capability at run time** and falls back to a JSON file under `globalStorageUri`.
+- **E0-T4 — two questions answered (D-060).** **Q3: yes** — `readLlmConfig` **moved to
+  `src/llm/config.ts`** and is re-exported from `src/llm/provider.ts`, so the arena and the extension
+  read the environment through **one** reader. **Q5: no** — the extension **never runs against the
+  arena's missions**, so the two sides' evidence stays separate.
+- **E0-T6 — the lint rules, written before any extension code exists** (EXTENSION_SPEC §5.5). Five
+  rules are in `eslint.config.mjs`: `NO_VSCODE_IN_CORE`, `NO_PLAYWRIGHT_IN_EXTENSION`,
+  `NO_NEXT_IN_EXTENSION`, `NO_TOOLING_SECRETS` and `NO_LLM_IN_UI` — and **twelve tests** show each one
+  **goes red on a violation and stays quiet on clean code**. The tests import the repository's
+  **real** config rather than copying its patterns, so a test cannot pass while the real rule rots
+  (the M4 audit's *"two layers that could not be told apart"* finding, avoided by construction).
+
+**Files changed.** `src/llm/config.ts` (new — the moved config reader) · `src/llm/provider.ts` (the
+move: it re-exports, every call site is unchanged) · `eslint.config.mjs` (three extension blocks) ·
+`tests/unit/extension-lint-rules.test.ts` (new — 12 tests) · `docs/DECISIONS.md` (**D-060**, **D-061**) ·
+`docs/EXTENSION_PLAN.md` (the E0 table, and the new **§2.1**) · `docs/PROGRESS.md` (the extension's
+milestone row, the queue paragraph, this entry).
+
+**Commands run.**
+
+```
+$ npm run check          # lint + typecheck + unit
+$ node -p "process.version"                     # and the host's own version
+$ ps -eo pid,args | grep '[e]xtensionHost'      # which runtime the host is
+$ grep -n 'node' ~/.vscode-server/.../build/npm/preinstall.js   # the version → Node mapping
+$ npx vitest run tests/unit/extension-lint-rules.test.ts        # the 12 rule tests, alone
+```
+
+**Actual results.**
+
+```
+$ npm run check
+> eslint .
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+> vitest run
+
+ Test Files  77 passed (77)
+      Tests  1178 passed (1178)
+   Start at  18:58:49
+   Duration  21.54s (tests 81%, import 16%, transform 2%)
+```
+
+The measurement itself:
+
+```
+~/.vscode-server/cli/servers/Stable-e646868…/server/node
+  …/server/out/bootstrap-fork --type=extensionHost --transformURIs --useHostProxy=false
+  → 24.22.1   (electron: null — it is plain Node, and node:sqlite is there)
+
+VS Code  Node       ≥ 22.5?
+1.100    20.18.1    ✗
+1.101    20.18.1    ✗
+1.102    22.15.1    ✓  ← the floor
+1.103    22.15.1    ✓
+1.104    22.15.1    ✓
+```
+
+**Tests passed / failed / skipped.**
+
+| Suite | Passed | Failed | Skipped |
+| --- | --- | --- | --- |
+| `npm run check` (lint + typecheck + unit) | **1178 unit** (77 files) | 0 | 0 |
+| `tests/unit/extension-lint-rules.test.ts` (inside the figure above) | **12** | 0 | 0 |
+
+**Nothing was skipped.** `npm run verify` (which also runs the 60 e2e) was **not** re-run in this
+entry: no application file's behaviour changed — `src/llm/config.ts` is a **move**, and every call
+site of `readLlmConfig` is byte-identical in behaviour and covered by the 1178. The e2e figure
+quoted elsewhere in this file is from an earlier run, not from this session.
+
+**Known limitations.**
+
+- **The extension still has no code.** `extension/` does not exist; **E0-T5** (the skeleton, the
+  install of the two approved dev dependencies, and the root `tsconfig.json`'s exclusion of
+  `extension/`) is the only E0 task left.
+- **The desktop (Electron) host is unmeasured.** The floor is a promise about the *remote* host, which
+  is why the capability check exists; the JSON fallback has **never been exercised**, because no
+  Electron host was available to exercise it on.
+- **The arena's own lint has a hole** that this work found: `src/**` blocks an **import** of
+  `.claude/settings.json` but not a **`readFileSync`** of it. The extension's rules close the hole for
+  `extension/**`; `src/**` still has it. **It is left unfixed on purpose** — it is the arena's
+  security boundary, so it is the PM's decision (D-060), not this session's.
+- **The rule tests prove the rules, not the extension.** They run the project's real ESLint config
+  against **in-memory samples**; there is no extension source for them to bite yet.
+
+**Risks.**
+
+- **D-061 is a direction, not a design.** The PM's answer was *"ทีมเอไจเอนต์จริงในสนาม"* — the "AI
+  Squad" becomes agents that work, not four cards that describe one browser's work. The arena today
+  has **one** planner (scripted **or** model, chosen once — rule 8) and **one** runner in **one**
+  browser context (D-032). Turning that into N agents touches the **150-action pool**, the **one
+  plan gate**, the **one evidence store** and the **report-as-a-function-of-rows** — so the design
+  goes to the PM as **options with measurements**, before a line is written.
+- **The extension's `engines.vscode` floor is a promise about a host nobody here can measure.** If a
+  desktop user is on 1.101, the extension must degrade to the JSON store rather than crash — which
+  is exactly why the capability check is in the plan and not the version alone.
+
+**Next step.**
+
+1. **E0-T5** — the skeleton: `extension/package.json`, `extension/tsconfig.json`,
+   `extension/esbuild.mjs`, `extension/src/extension.ts` with one command that says *"not
+   implemented yet"*, plus the two approved dev dependencies (`@types/vscode` 1.144.0, `esbuild`
+   0.28.2) and the root `tsconfig.json` exclusion.
+2. **The agent-team design** (D-061) — options with measurements, for the PM.
+3. **The arena's `src/**` lint hole** — one line, zero risk, and the PM's call.
+4. **The PM's sign-off on M4, M5 and M6** — all three are built; the sign-off is what is missing.
+
+---
+
+### E0-T5 and the arena's lint hole — the skeleton is built, E0 is closed, and the hole is shut — 2026-11-01
+
+**Implemented.** The last task of the extension's ground milestone is **built and proved**, the PM's
+three answers are written down, and the arena's own lint hole — the one this work found and left
+open on purpose — is **shut**.
+
+- **E0-T5 — the extension's skeleton.** `extension/` exists with its **own manifest**, its own
+  `tsconfig.json`, its own esbuild script, an entry point, **one command**, and a test that proves
+  the command is **registered** — not declared. It **builds**: a **2,390-byte** bundle (2.3 kb). It
+  **runs nothing**: the command says plainly that the work behind it is not built yet. The two
+  approved dev dependencies (`@types/vscode` 1.144.0, `esbuild` 0.28.2) are installed **inside
+  `extension/`** — **3 packages, 12 MB** — and the arena's root `package.json` and
+  `package-lock.json` are **untouched** (D-062 §2).
+- **The `.vsix` is deferred, by the PM's answer.** The PM was asked what to do about
+  `@vscode/vsce` — **116 packages, 102 MB**, eight times what had been approved, for a tool that
+  only zips a folder. The answer was *"ยังไม่ติดตั้ง ปิด E0 ไว้ก่อน"* — **do not install it; close E0
+  first**. So it is **not installed**, **E0 closes** on what is true and proved, and the packaging
+  moves to **E1** (D-062 §3).
+- **The arena's lint hole is shut.** `src/**` blocked an **import** of `.claude/settings.json` but
+  said nothing about a **`readFileSync`** of it — and the import is the polite spelling; the read is
+  the route a file actually takes. The PM's answer was *"แก้เลย บรรทัดเดียว"* — **fix it now, one
+  line**. One rule (`no-restricted-syntax`, two selectors) was added to the **three** `src/**`
+  blocks, and the narrow blocks **repeat** it, because in flat config the last matching block wins
+  and a narrower block that forgot to repeat would have *weakened* the rule for its own files.
+  **Ten new tests** prove it against the **repository's real config** (D-060).
+- **The agent team's shape is decided.** D-061 now carries the design, not just the direction:
+  **two agents, two runs, in order** — the Explorer, then the Chaos Tester, each with its own plan,
+  browser context and evidence, sharing the campaign's 150-action pool through the claim that
+  already exists. **In order** because the demo store is **one world** (`demo/server.mjs:122`), and
+  two agents at once would read each other's writes. The milestone is **M7**.
+
+**Files changed.**
+
+- **New:** `extension/package.json` · `extension/tsconfig.json` · `extension/esbuild.mjs` ·
+  `extension/src/extension.ts` · `extension/src/commands/ids.ts` · `extension/test/extension.test.ts` ·
+  `extension/test/stubs/vscode.ts` · `extension/vitest.config.mts` · `extension/.vscodeignore` ·
+  `extension/node_modules/` (3 packages, installed) · `extension/dist/` (built, **git-ignored**) ·
+  `tests/unit/arena-tooling-secret-rule.test.ts` · `tools/proofs/e0-mutation-proof.py`
+- **Changed:** `eslint.config.mjs` (the tooling-secret **read** rule, in three `src/**` blocks) ·
+  `tsconfig.json` (the root excludes `extension/`) · `.gitignore` (`extension/dist/`) ·
+  `docs/DECISIONS.md` (**D-060** closed, **D-061** rewritten, **D-062** §3 answered) ·
+  `docs/IMPLEMENTATION_PLAN.md` (**M7** added) · `docs/EXTENSION_PLAN.md` (the E0 table, §2.2) ·
+  `docs/PROGRESS.md` (the extension's milestone row, the next-step list, this entry)
+
+**Commands run.**
+
+```
+$ npm run check                       # the arena: lint + typecheck + unit
+$ cd extension && npm run check      # the extension: lint + typecheck + test
+$ python3 tools/proofs/e0-mutation-proof.py extension/package.json extension/tsconfig.json \
+    extension/esbuild.mjs extension/src/extension.ts extension/src/commands/ids.ts \
+    extension/test/extension.test.ts extension/test/stubs/vscode.ts eslint.config.mjs
+```
+
+**Actual results.**
+
+```
+$ npm run check
+ARENA_EXIT=0
+
+ Test Files  78 passed (78)
+      Tests  1188 passed (1188)
+   Start at  20:21:46
+   Duration  21.40s (tests 82%, import 16%, transform 2%)
+```
+
+```
+$ cd extension && npm run check
+EXT_EXIT=0
+
+> bot-boss-arena-extension@0.0.1 lint
+> cd .. && eslint extension/src extension/test
+
+> bot-boss-arena-extension@0.0.1 typecheck
+> tsc -p tsconfig.json --noEmit
+
+> bot-boss-arena-extension@0.0.1 test
+> vitest run
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  20:22:09
+   Duration  105ms (import 40%, transform 26%, tests 21%, worker 12%, environment 1%)
+```
+
+```
+$ python3 tools/proofs/e0-mutation-proof.py <the files it may write>
+the worktree is HEAD plus the main checkout's uncommitted diff
+untracked files carried over: 7
+E001 RED the palette and the handler no longer agree on the command's id
+E002 RED a command in the palette that nothing handles
+E003 RED the command claims it is ready when it is not
+E004 RED the manifest promises an editor whose host cannot run node:sqlite
+E005 RED the manifest points at a bundle nobody builds
+E006 RED the core may import the editor's API, because the rule stopped existing
+
+=== SUMMARY ===
+mutations run:   6
+proved (red):    6
+NOT proved:      0
+broken anchors:  0
+PROOF_EXIT=0
+```
+
+The footprint, measured:
+
+```
+extension/dist/extension.js      2,390 bytes   (the bundle)
+extension/node_modules/          12 MB         (3 packages: @types/vscode, esbuild, and one of its own)
+```
+
+**Tests passed / failed / skipped.**
+
+| Suite | Passed | Failed | Skipped |
+| --- | --- | --- | --- |
+| `npm run check` (the arena: lint + typecheck + unit) | **1188 unit** (78 files) | 0 | 0 |
+| `tests/unit/arena-tooling-secret-rule.test.ts` (inside the figure above) | **10** | 0 | 0 |
+| `extension/` — `npm run check` (lint + typecheck + test) | **8** (1 file) | 0 | 0 |
+| `tools/proofs/e0-mutation-proof.py` | **6 mutations, 6 red** | 0 | 0 |
+
+**Nothing was skipped.** `npm run verify` (which also runs the e2e) was **not** re-run in this
+entry: no application behaviour changed. The lint rule is a **lint** rule — it fails a build, not
+a run — and `npm run check` runs the linter over the whole tree, so the rule is exercised by the
+figure above. The e2e figure quoted elsewhere in this file is from an earlier run, not from this
+session.
+
+**Known limitations.**
+
+- **The extension has no `.vsix` and is not installable.** By the PM's decision, not by omission
+  (D-062 §3). E1 is where it is packaged.
+- **The command does nothing.** It says so, in the words the player sees, and a test holds it to
+  that wording — a command that claims to be ready when it is not is one of the six mutations.
+- **The lint rule does not catch a path built at run time.** `'.claude' + '/settings.json'` is a
+  concatenation, not a literal, and the selector matches the literal. **The test says so out
+  loud** rather than pretending the rule is stronger than it is. (The extension's own code does
+  not build the path at run time, and the rule is in both products' configs.)
+- **The JSON fallback for a host without `node:sqlite` has never been exercised** — no Electron
+  host was available here. That limit is unchanged from the E0-T3 entry.
+- **The extension's tests use a stub of the editor's API**, so they prove the registration is
+  correct, not that VS Code accepts it.
+- **A 102 MB directory is still on disk** at `/tmp/vsce-size`, left by the packaging measurement.
+  Deleting it is a **per-item** decision under D-013 and has **not** been done.
+
+**Risks.**
+
+- **Two agents is more surface, and the pool is one.** The team's runs share the campaign's
+  150-action pool through `reserveCampaignActions` — a single conditional `UPDATE`, so two claims
+  cannot both be granted. The per-run budget (30) and the per-run context (D-032) are unchanged,
+  so the **bound** survives; what is new is that **two runs happen** where one did, and the second
+  one's plan is built from the first one's evidence (M7-T2).
+- **The demo store is one world.** Two agents acting at once would read each other's writes and
+  manufacture false negatives out of a shared fixture — which is why the team is **sequential** and
+  why the peak is one browser (**380 MB**, measured) rather than two (**764 MB**).
+- **The extension's `engines.vscode` floor is a promise about a host nobody here can measure** —
+  unchanged, and the capability check is the reason it is safe.
+
+**Next step.**
+
+1. **M7** — the agent team, as D-061 decides it: **M7-T1** the agent a run belongs to (an additive
+   v4 migration) · **M7-T2** the team's two runs, in order, sharing the pool through the claim that
+   already exists · **M7-T3** the squad panel reads the team · **M7-T4** the team is a function of
+   the stored rows · **M7-T5** the guards are proved by the D-047 method.
+2. **E1** — the extension's consent boundary, and with it the `.vsix`.
+3. **The PM's sign-off on M4, M5 and M6** — all three are built; the sign-off is what is missing.
+4. **The `/tmp/vsce-size` directory** — 102 MB, and its deletion is the PM's per-item call.
 
 ---
 

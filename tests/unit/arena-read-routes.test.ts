@@ -187,9 +187,8 @@ describe('GET /api/runs/progress — what it answers', () => {
     // Mutation: the publication not being read makes this red — the panel
     // would show nothing while the browser works.
     aRunInFlight()
-    const scope = missionScope('m1-price-check')
-    publishAction(scope, anAction())
-    publishConsole(scope, { type: 'warning', text: 'the cart is empty' })
+    publishAction('run-1', anAction())
+    publishConsole('run-1', { type: 'warning', text: 'the cart is empty' })
 
     const response = await progressGET(aReadRequest('/api/runs/progress?mission=m1-price-check'))
     const body = await response.json()
@@ -238,9 +237,8 @@ describe('GET /api/runs/progress — what it answers', () => {
     // that cannot fail is not a check, so the raw value is here now, and the
     // panel must not show it.
     aRunInFlight()
-    const scope = missionScope('m1-price-check')
     publishAction(
-      scope,
+      'run-1',
       anAction({
         action: {
           type: 'fill',
@@ -260,10 +258,10 @@ describe('GET /api/runs/progress — what it answers', () => {
   })
 
   it('stops answering when the run is over', async () => {
-    // Mutation: `endRun` not clearing the scope makes this red — the panel
+    // Mutation: `endRun` not clearing the run makes this red — the panel
     // would keep showing a run that has finished.
     aRunInFlight()
-    endRun(missionScope('m1-price-check'))
+    endRun('run-1')
 
     const response = await progressGET(aReadRequest('/api/runs/progress?mission=m1-price-check'))
 

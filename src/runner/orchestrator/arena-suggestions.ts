@@ -1,4 +1,5 @@
 import { findMission } from '@/domain/missions/catalog'
+import { judgeTeamOrder, type TeamOrderRefusalCode } from '@/domain/arena/team-order'
 import {
   judgeSuggestion,
   type SuggestionConfirmation,
@@ -15,13 +16,23 @@ import {
   type PreparedSuggestion,
   type RefusedSuggestion,
 } from '@/domain/exploration/suggestion-view'
-import { confirmPlan, type Fingerprint, type PlannerMode, type TestPlan } from '@/domain/plans/plan'
-import type { RunSummary } from '@/domain/plans/plan-view'
+import { confirmPlan, planDigest, type Fingerprint, type PlannerMode, type TestPlan } from '@/domain/plans/plan'
+import { describePlanForApproval, type RunSummary } from '@/domain/plans/plan-view'
 import { DEFAULT_RUN_BUDGET, type RunBudget } from '@/domain/runs/budget'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import { summariseRun, type ExecutePlan, type PersistRun } from '@/runner/orchestrator/arena-runs'
 import { fingerprint } from '@/runner/evidence/digest'
 import { findRunRecord, recordRun } from '@/runner/orchestrator/run-records'
+import {
+  beginRun,
+  endRun,
+  isRunInFlight,
+  missionScope,
+  publishAction,
+  publishConsole,
+  runInFlight,
+} from '@/runner/orchestrator/run-progress'
+import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
 
 /**
  * How a confirmed suggestion is run.
@@ -112,6 +123,13 @@ export type ConfirmSuggestionRefusalCode =
   | 'NO_REASON'
   /** This arena has no runner, so there is nothing that could run a suggestion. */
   | 'NO_RUNNER'
+  /**
+   * The team's order would be broken (M7-T2, D-061).
+   *
+   * The second agent runs after the first, and never at the same time as
+   * anything else — the shop is one world.
+   */
+  | TeamOrderRefusalCode
 
 /** What a confirmation came to. */
 export type ConfirmSuggestionOutcome =
@@ -131,6 +149,22 @@ type PendingSuggestion = {
   id: string
   /** The mission it follows. */
   missionId: string
+  /**
+   * The run it follows — the run whose evidence it was built from.
+   *
+   * This is what makes the suggestion **a team member** (D-061, M7): the
+   * follow-up run belongs to the same team as the run it follows, and the
+   * ordering guard asks about *this* run by name.
+   */
+  parentRunId: string
+  /**
+   * Which role proposed it — `explorer` or `chaos`.
+   *
+   * The role that proposed a suggestion is the agent that **runs** it, so the
+   * follow-up's row says which agent it belongs to. A chaos suggestion is the
+   * Chaos Tester's own work: it pushes at the seams the Explorer found.
+   */
+  origin: SuggestionOrigin
   /** The plan that will run — the server's copy, never the browser's. */
   plan: TestPlan
   /** Where the suggestion came from (rule 8). */
@@ -329,6 +363,8 @@ export class ArenaSuggestions {
       pendingStore().set(id, {
         id,
         missionId: record.missionId,
+        parentRunId: runId,
+        origin: originOf(verdict.suggestion),
         plan,
         mode: outcome.mode,
         confirmation: verdict.confirmation,
@@ -413,6 +449,24 @@ export class ArenaSuggestions {
       }
     }
 
+    // **The team's order** (M7-T2, D-061). The second agent runs after the
+    // first, and never at the same time as anything else: the shop is one
+    // world, and two runs at once read each other's writes.
+    //
+    // The judgement is pure and lives in `src/domain/arena/team-order.ts`; the
+    // facts come from the server — the run's own record, and the live-run
+    // registry that knows what is in the shop right now.
+    const scope = missionScope(pending.missionId)
+    const order = judgeTeamOrder({
+      parentRunId: pending.parentRunId,
+      parentKnown: findRunRecord(pending.parentRunId, this.#now()) !== undefined,
+      parentRunning: isRunInFlight(pending.parentRunId),
+      anotherInFlight: runInFlight(scope) !== undefined,
+    })
+    if (!order.ok) {
+      return { ok: false, code: order.code, reason: order.reason }
+    }
+
     const confirmation = confirmPlan(
       pending.plan,
       name,
@@ -425,23 +479,57 @@ export class ArenaSuggestions {
       maxDurationMs: DEFAULT_RUN_BUDGET.maxDurationMs,
     }
 
-    const run = await this.#execute({
-      runId: this.#runId(),
-      plan: pending.plan,
-      confirmation,
+    // The panel is told about the run while it is happening (M4-T3). The
+    // scope is claimed **before** the browser opens — there is no await
+    // between the check above and the claim here, so no other request can slip
+    // in between them.
+    const runId = this.#runId()
+    const shown = describePlanForApproval(pending.plan, {
+      id: pending.id,
+      digest: planDigest(pending.plan, this.#fingerprint),
+      preparedAt: pending.preparedAt,
       plannerMode: pending.mode,
-      budget,
+    })
+    beginRun(scope, {
+      runId,
+      missionId: pending.missionId,
+      startedAt: this.#now(),
+      steps: shown.steps,
+      checks: shown.checks,
+      // The bound is the actions the run it follows had left — the same number
+      // the suggestion was judged against.
+      maxActions: pending.remainingActions,
     })
 
+    let run: OrchestratedRun
+    try {
+      run = await this.#execute({
+        runId,
+        plan: pending.plan,
+        confirmation,
+        plannerMode: pending.mode,
+        budget,
+        onAction: (entry) => publishAction(runId, entry),
+        onConsole: (message) => publishConsole(runId, message),
+      })
+    } finally {
+      endRun(runId)
+    }
+
     // The follow-up run's records are written down (M5), like any other
-    // run's.
-    const persisted = this.#persist?.(run, pending.plan, name)
+    // run's — and it says **which agent it was** and **which team it is in**
+    // (D-061). The team is the run it follows: the root names no team, and
+    // the members name the root.
+    const persisted = this.#persist?.(run, pending.plan, name, {
+      agentRole: pending.origin,
+      teamId: pending.parentRunId,
+    })
 
     // The follow-up run is recorded like any other, so a suggestion may follow
     // a suggestion.
     recordRun(run, this.#now())
 
-    return { ok: true, run: summariseRun(run, persisted) }
+    return { ok: true, run: summariseRun(run, persisted, pending.origin) }
   }
 
   /** The prepared suggestion with that id, when it is still there. */

@@ -5,7 +5,7 @@ import { useState } from 'react'
 
 import type { PreparedSuggestion } from '@/domain/exploration/suggestion-view'
 import type { PreparedPlan, RunSummary } from '@/domain/plans/plan-view'
-import { useRun } from './run-context'
+import { lastOf, useRun } from './run-context'
 
 /**
  * The three regions the run shows itself in.
@@ -93,12 +93,18 @@ function statusOf(phase: ReturnType<typeof useRun>['phase']): {
       return { stage: 'Awaiting approval', budget: '—', words: 'Plan prepared, not confirmed' }
     case 'running':
       return { stage: 'Running', budget: '—', words: 'Running against the demo store' }
-    case 'done':
-      return {
-        stage: phase.run.status,
-        budget: budgetOf(phase.run),
-        words: STATUS_WORDS[phase.run.status] ?? phase.run.status,
+    case 'done': {
+      // The **latest** run of the team: the one that just finished.
+      const latest = lastOf(phase.team)
+      if (latest === undefined) {
+        return { stage: '—', budget: '—', words: '—' }
       }
+      return {
+        stage: latest.run.status,
+        budget: budgetOf(latest.run),
+        words: STATUS_WORDS[latest.run.status] ?? latest.run.status,
+      }
+    }
     case 'failed':
       return { stage: 'Refused', budget: '—', words: 'The run did not happen' }
   }
@@ -184,10 +190,13 @@ export function RunControls() {
   }
 
   if (phase.kind === 'running') {
+    // Which agent is working — the team runs one after the other, and the
+    // card says who is in the shop right now (D-061).
+    const agentName = phase.agent === 'explorer' ? 'The Explorer' : 'The Chaos Tester'
     return (
       <div className="mt-3 space-y-2" data-testid="run-controls">
         <p className="text-sm font-semibold text-arena-accent" data-testid="run-running">
-          Running against the demo store…
+          {agentName} is running against the demo store…
         </p>
         <p className="text-xs text-slate-500">
           A real browser is open against {phase.prepared.origin}. Nothing happens on the page you
@@ -198,12 +207,13 @@ export function RunControls() {
   }
 
   if (phase.kind === 'done') {
+    const latest = lastOf(phase.team)
     return (
       <div className="mt-3 space-y-3" data-testid="run-controls">
         <p className="text-sm font-semibold" data-testid="run-done">
-          The run finished: {phase.run.status}
+          The run finished: {latest?.run.status ?? '—'}
         </p>
-        <p className="text-xs text-slate-400">{phase.run.summary}</p>
+        <p className="text-xs text-slate-400">{latest?.run.summary ?? ''}</p>
         <Suggestions name={name} />
         <div className="flex flex-wrap gap-2">
           <button

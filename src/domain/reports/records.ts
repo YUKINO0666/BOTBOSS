@@ -93,6 +93,24 @@ export type StoredRun = {
    * list of runs.
    */
   parentRunId?: string
+  /**
+   * Which agent the run belongs to (D-061, M7).
+   *
+   * `explorer` or `chaos` — the two roles that act. The Planner and the
+   * Verifier are roles that judge, not agents that act, so they never name a
+   * run. Absent on rows written before migration v4 and on rows of a run that
+   * belongs to no team, and a reader must show that absence rather than guess
+   * an agent for it.
+   */
+  agentRole?: string
+  /**
+   * Which team the run is in (D-061, M7).
+   *
+   * The id of the run that **started** the team — the Explorer's run. The
+   * team is that run and the runs that name it, so a reader with the database
+   * open finds the same team the panel shows.
+   */
+  teamId?: string
   targetUrl: string
   /** Where the run got to: `verifying`, `inconclusive`, `infra_failure`, … */
   status: string

@@ -19,15 +19,17 @@ import type { StoredRun } from '@/domain/reports/records'
 export function saveRun(db: Db, run: StoredRun): void {
   db.run(
     `INSERT INTO test_runs (
-       id, mission_id, campaign_id, parent_run_id, lead_id, target_url, status,
-       started_at, completed_at, action_count, result_summary, planner_mode,
-       stop_reason, stop_detail, max_actions, elapsed_ms, confirmed_by
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       id, mission_id, campaign_id, parent_run_id, lead_id, agent_role, team_id,
+       target_url, status, started_at, completed_at, action_count, result_summary,
+       planner_mode, stop_reason, stop_detail, max_actions, elapsed_ms, confirmed_by
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
        mission_id = excluded.mission_id,
        campaign_id = excluded.campaign_id,
        parent_run_id = excluded.parent_run_id,
        lead_id = excluded.lead_id,
+       agent_role = excluded.agent_role,
+       team_id = excluded.team_id,
        target_url = excluded.target_url,
        status = excluded.status,
        started_at = excluded.started_at,
@@ -46,6 +48,8 @@ export function saveRun(db: Db, run: StoredRun): void {
       run.campaignId ?? null,
       run.parentRunId ?? null,
       run.leadId ?? null,
+      run.agentRole ?? null,
+      run.teamId ?? null,
       run.targetUrl,
       run.status,
       run.startedAt,
@@ -90,6 +94,30 @@ export function listRuns(db: Db, limit = 50): StoredRun[] {
     .map(toRun)
 }
 
+/**
+ * The team a run is in, oldest first (D-061, M7).
+ *
+ * The team is **the run that started it** plus the runs that name it. So the
+ * query is the root and its members, and the root is the run whose id the
+ * members carry in `team_id`.
+ *
+ * A run that is in no team is its own team of one — the reader shows one
+ * agent's work and does not pretend there was a team.
+ */
+export function listTeamRuns(db: Db, runId: string): StoredRun[] {
+  const row = db.get<{ team_id: string | null }>(
+    'SELECT team_id FROM test_runs WHERE id = ?',
+    [runId],
+  )
+  const root = row?.team_id ?? runId
+
+  const rows = db.all<RunRow>(
+    'SELECT * FROM test_runs WHERE id = ? OR team_id = ? ORDER BY started_at, id',
+    [root, root],
+  )
+  return rows.map(toRun)
+}
+
 /** How many runs are stored. */
 export function countRuns(db: Db): number {
   const row = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM test_runs')
@@ -102,6 +130,8 @@ type RunRow = {
   campaign_id: string | null
   parent_run_id: string | null
   lead_id: string | null
+  agent_role: string | null
+  team_id: string | null
   target_url: string
   status: string
   started_at: number
@@ -123,6 +153,8 @@ function toRun(row: RunRow): StoredRun {
     ...(row.campaign_id === null ? {} : { campaignId: row.campaign_id }),
     ...(row.parent_run_id === null ? {} : { parentRunId: row.parent_run_id }),
     ...(row.lead_id === null ? {} : { leadId: row.lead_id }),
+    ...(row.agent_role === null ? {} : { agentRole: row.agent_role }),
+    ...(row.team_id === null ? {} : { teamId: row.team_id }),
     targetUrl: row.target_url,
     status: row.status,
     startedAt: row.started_at,

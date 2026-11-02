@@ -53,7 +53,7 @@ describe('the migrations', () => {
     async () => {
       const { db } = await aDatabase()
 
-      expect(currentVersion(db)).toBe(3)
+      expect(currentVersion(db)).toBe(4)
       const tables = db
         .all<{ name: string }>(
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
@@ -77,7 +77,7 @@ describe('the migrations', () => {
   )
 
   it(
-    'keeps the data when v1 becomes v2 and then v3',
+    'keeps the data when v1 becomes v2, then v3, then v4',
     async () => {
       root = await mkdtemp(path.join(tmpdir(), 'bot-boss-db-'))
       // A database with **no** migrations applied yet — not `openDatabase`,
@@ -122,9 +122,9 @@ describe('the migrations', () => {
       applyMigrations(db, [migration(1), migration(2)])
       expect(currentVersion(db)).toBe(2)
 
-      // And then v3, the campaign.
+      // And then v3, the campaign, and v4, the team.
       applyMigrations(db)
-      expect(currentVersion(db)).toBe(3)
+      expect(currentVersion(db)).toBe(4)
 
       // The rows are still there, byte for byte.
       const run = db.get<{ id: string; result_summary: string; action_count: number }>(
@@ -145,6 +145,16 @@ describe('the migrations', () => {
         ['run-1'],
       )
       expect(link).toEqual({ campaign_id: null, parent_run_id: null })
+
+      // And it says which agent it was and which team it is in — and it says
+      // **nothing**, because it was run before there were teams (M7-T1). The
+      // migration is additive: it adds the columns, and it does not rewrite
+      // the rows that were already there.
+      const team = db.get<{ agent_role: string | null; team_id: string | null }>(
+        'SELECT agent_role, team_id FROM test_runs WHERE id = ?',
+        ['run-1'],
+      )
+      expect(team).toEqual({ agent_role: null, team_id: null })
 
       db.close()
     },
@@ -172,14 +182,14 @@ describe('the migrations', () => {
       const after = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM schema_migrations')
 
       expect(after?.count).toBe(before?.count)
-      expect(currentVersion(db)).toBe(3)
+      expect(currentVersion(db)).toBe(4)
       expect(db.all('SELECT id FROM missions')).toHaveLength(1)
 
       // And opening the same file again is the same story: the migrations are
       // already applied, so nothing runs.
       db.close()
       const reopened = openDatabase(file)
-      expect(currentVersion(reopened)).toBe(3)
+      expect(currentVersion(reopened)).toBe(4)
       expect(reopened.all('SELECT id FROM missions')).toHaveLength(1)
       reopened.close()
     },
@@ -205,7 +215,7 @@ describe('the migrations', () => {
       expect(() => applyMigrations(db, [...MIGRATIONS, destructive])).toThrow(
         /would destroy data/,
       )
-      expect(currentVersion(db)).toBe(3)
+      expect(currentVersion(db)).toBe(4)
       expect(
         db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE name = 'bug_reports'"),
       ).toHaveLength(1)
@@ -257,7 +267,7 @@ describe('the migrations', () => {
       // The failed migration's first statement is not there either: the whole
       // migration is one transaction.
       expect(db.all("SELECT name FROM sqlite_master WHERE name = 'ok_table'")).toHaveLength(0)
-      expect(currentVersion(db)).toBe(3)
+      expect(currentVersion(db)).toBe(4)
 
       db.close()
     },
@@ -367,6 +377,88 @@ describe('the migrations', () => {
         ],
       )
       expect(() => db.run('DELETE FROM test_runs WHERE id = ?', ['run-1'])).toThrow()
+
+      db.close()
+    },
+    30_000,
+  )
+
+  it(
+    'gives the run its agent and its team (M7-T1)',
+    async () => {
+      const { db } = await aDatabase()
+
+      // The two columns migration v4 added. **Additive** — the run's own row
+      // is not rewritten, so a run written before the team existed says
+      // nothing rather than saying something untrue.
+      const columns = db
+        .all<{ name: string }>('PRAGMA table_info(test_runs)')
+        .map((row) => row.name)
+      expect(columns).toContain('agent_role')
+      expect(columns).toContain('team_id')
+
+      db.run(
+        'INSERT INTO test_runs (id, mission_id, target_url, status, started_at, completed_at, action_count, result_summary, planner_mode, stop_reason, stop_detail, max_actions, elapsed_ms, confirmed_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        [
+          'run-1',
+          null,
+          'http://127.0.0.1:3101/',
+          'verifying',
+          1,
+          2,
+          1,
+          'a summary',
+          'scripted',
+          'plan_complete',
+          'the plan ran',
+          30,
+          10,
+          'the project',
+        ],
+      )
+
+      // The Explorer: the run that started the team. It names no team —
+      // there was no team when it started, and the row says so.
+      db.run('UPDATE test_runs SET agent_role = ? WHERE id = ?', ['explorer', 'run-1'])
+      expect(
+        db.get<{ agent_role: string | null; team_id: string | null }>(
+          'SELECT agent_role, team_id FROM test_runs WHERE id = ?',
+          ['run-1'],
+        ),
+      ).toEqual({ agent_role: 'explorer', team_id: null })
+
+      // The Chaos Tester: the run that follows it, and names the team.
+      db.run(
+        'INSERT INTO test_runs (id, mission_id, agent_role, team_id, target_url, status, started_at, completed_at, action_count, result_summary, planner_mode, stop_reason, stop_detail, max_actions, elapsed_ms, confirmed_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        [
+          'run-2',
+          null,
+          'chaos',
+          'run-1',
+          'http://127.0.0.1:3101/',
+          'verifying',
+          3,
+          4,
+          1,
+          'a summary',
+          'scripted',
+          'plan_complete',
+          'the plan ran',
+          30,
+          10,
+          'the project',
+        ],
+      )
+
+      // And the team is found from either side: the root names no team, and
+      // the member names the root.
+      const team = db.all<{ id: string; agent_role: string | null }>(
+        "SELECT id, agent_role FROM test_runs WHERE id = 'run-1' OR team_id = 'run-1' ORDER BY started_at, id",
+      )
+      expect(team).toEqual([
+        { id: 'run-1', agent_role: 'explorer' },
+        { id: 'run-2', agent_role: 'chaos' },
+      ])
 
       db.close()
     },

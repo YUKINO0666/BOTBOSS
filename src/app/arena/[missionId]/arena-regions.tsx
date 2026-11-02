@@ -9,8 +9,10 @@ import { useLiveProgress } from '@/app/_components/live-progress'
 import { SquadPanel } from '@/app/_components/squad-panel'
 import type { CommandFacts } from '@/domain/arena/commands'
 import type { EvidencePhase } from '@/domain/arena/evidence-view'
-import type { SquadInput } from '@/domain/arena/squad-state'
-import { useRun, type RunPhase } from './run-context'
+import { agentNameOf, type AgentRole } from '@/domain/arena/agent-role'
+import type { AgentFacts, SquadInput } from '@/domain/arena/squad-state'
+import { SQUAD_AGENT_ORDER } from '@/domain/arena/squad-state'
+import { useRun, lastOf, type RunPhase } from './run-context'
 import { RunSummaryView } from './run-panel'
 
 /**
@@ -34,22 +36,73 @@ import { RunSummaryView } from './run-panel'
 export function SquadRegion() {
   const { phase, suggestions } = useRun()
 
-  const finished = phase.kind === 'done' ? (phase.followUp ?? phase.run) : undefined
   const counts = suggestionCounts(suggestions)
+  const team = teamFacts(phase)
+
+  // The team's **latest** run carries the top-level facts: the reader is
+  // looking at the run that just finished, and the cards below carry each
+  // agent's own.
+  const latest = team[team.length - 1]
 
   const input: SquadInput = {
     phase: phaseOf(phase),
     ...(planOf(phase) === undefined ? {} : { planSteps: planOf(phase) }),
-    ...(finished === undefined ? {} : { actionsUsed: finished.actionsUsed }),
-    ...(finished === undefined
+    ...(latest === undefined ? {} : { actionsUsed: latest.actionsUsed ?? 0 }),
+    ...(latest === undefined
       ? {}
-      : { checks: finished.checks.map((check) => ({ verdict: check.verdict })) }),
-    ...(finished?.classification === undefined ? {} : { classification: finished.classification }),
+      : { checks: (latest.checks ?? []).map((check) => ({ verdict: check.verdict })) }),
+    ...(latest?.classification === undefined ? {} : { classification: latest.classification }),
     ...(phase.kind === 'failed' ? { failureReason: phase.reason } : {}),
     ...(counts === undefined ? {} : { suggestions: counts }),
+    ...(team.length === 0 ? {} : { agents: team }),
   }
 
   return <SquadPanel input={input} />
+}
+
+/**
+ * The team's agents, and what each one did.
+ *
+ * Each agent's facts are **its own** — the Explorer's card says what the
+ * Explorer did and the Chaos Tester's card says what the Chaos Tester did,
+ * because they are two runs with two browsers and two sets of evidence
+ * (D-061). An agent that ran twice keeps **both** runs' numbers, and says how
+ * many runs it made; a card that showed only the last one would let the
+ * reader think one run had done it all.
+ */
+function teamFacts(phase: RunPhase): AgentFacts[] {
+  if (phase.kind !== 'done' && phase.kind !== 'running') return []
+
+  const byRole = new Map<AgentRole, AgentFacts>()
+
+  for (const member of phase.team) {
+    const previous = byRole.get(member.agent)
+    byRole.set(member.agent, {
+      role: member.agent,
+      phase: 'done',
+      runs: (previous?.runs ?? 0) + 1,
+      actionsUsed: (previous?.actionsUsed ?? 0) + member.run.actionsUsed,
+      checks: [
+        ...(previous?.checks ?? []),
+        ...member.run.checks.map((check) => ({ verdict: check.verdict })),
+      ],
+      ...(member.run.classification === undefined
+        ? {}
+        : { classification: member.run.classification }),
+    })
+  }
+
+  // The agent working right now. Its run is not finished, so it is not on the
+  // card as done.
+  if (phase.kind === 'running') {
+    const working = byRole.get(phase.agent)
+    byRole.set(phase.agent, { ...(working ?? { role: phase.agent }), phase: 'running' })
+  }
+
+  return SQUAD_AGENT_ORDER.flatMap((role) => {
+    const fact = byRole.get(role)
+    return fact === undefined ? [] : [fact]
+  })
 }
 
 /**
@@ -64,6 +117,9 @@ export function CommandRegion() {
   const router = useRouter()
   const { phase, prepare, reset, askForSuggestions, inspectPrevious } = useRun()
 
+  // The **latest** run of the team: the one the reader is looking at.
+  const latest = phase.kind === 'done' ? lastOf(phase.team)?.run : undefined
+
   const facts: CommandFacts = {
     running: phase.kind === 'running' || phase.kind === 'preparing',
     prepared: phase.kind === 'prepared',
@@ -74,8 +130,7 @@ export function CommandRegion() {
     canAskSuggestions: phase.kind === 'done',
     canInvestigate: true,
     huntComplete: false,
-    actionsLeft:
-      phase.kind === 'done' ? Math.max(0, phase.run.maxActions - phase.run.actionsUsed) : 30,
+    actionsLeft: latest === undefined ? 30 : Math.max(0, latest.maxActions - latest.actionsUsed),
     reportReady: phase.kind === 'done',
   }
 
@@ -105,7 +160,9 @@ export function CommandRegion() {
 
   const onOpenReport = useCallback(() => {
     if (phase.kind !== 'done') return
-    router.push(`/runs/${phase.run.runId}`)
+    const latest = lastOf(phase.team)
+    if (latest === undefined) return
+    router.push(`/runs/${latest.run.runId}`)
   }, [phase, router])
 
   const handlers: CommandHandlers = {
@@ -138,7 +195,10 @@ export function EvidenceRegion({ missionId }: { missionId: string }) {
     phase.kind === 'prepared' || phase.kind === 'running' || phase.kind === 'done'
       ? phase.prepared
       : undefined
-  const run = phase.kind === 'done' ? phase.run : undefined
+  // The panel shows the **latest** run — the one that just finished. Each
+  // run of the team also has its own summary below, so the first one is
+  // never lost (M7).
+  const run = phase.kind === 'done' ? lastOf(phase.team)?.run : undefined
 
   const evidencePhase: EvidencePhase =
     phase.kind === 'running'
@@ -180,14 +240,26 @@ export function EvidenceRegion({ missionId }: { missionId: string }) {
 
       {phase.kind === 'done' ? (
         <div className="mt-3 space-y-3" data-testid="run-evidence">
-          <RunSummaryView run={phase.run} heading="The run" linkTestId="run-report-link" />
-          {phase.followUp ? (
+          {/* Every run of the team, in the order they happened — the second
+              agent's run never replaces the first one's (M7).
+
+              The heading names the **agent** that made the run, because a
+              team is two agents and a card that did not say which one would
+              leave the reader guessing. The follow-up keeps the words it has
+              always had — *"the follow-up run"* — so a reader who learned
+              them before the team arrived still recognises them. */}
+          {phase.team.map((member, index) => (
             <RunSummaryView
-              run={phase.followUp}
-              heading="The follow-up run"
-              linkTestId="follow-up-report-link"
+              key={member.run.runId}
+              run={member.run}
+              heading={
+                index === 0
+                  ? `The ${agentNameOf(member.agent)}’s run`
+                  : `The follow-up run — the ${agentNameOf(member.agent)}`
+              }
+              linkTestId={index === 0 ? 'run-report-link' : 'follow-up-report-link'}
             />
-          ) : null}
+          ))}
         </div>
       ) : null}
     </div>

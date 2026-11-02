@@ -74,6 +74,23 @@ export type Migration = {
  * the arena rebuild that run's plan later and **prove it again** (M4-T7),
  * without keeping the text a plan typed anywhere (D-036).
  *
+ * **v4** adds the **team** (D-061, M7): two columns on `test_runs`, and
+ * nothing else. `agent_role` says **which agent** the run belongs to — the
+ * Explorer or the Chaos Tester — and `team_id` says **which team** it is in,
+ * naming the run that started the team.
+ *
+ * Both are **nullable**, and that is the point: a run written before this
+ * migration belongs to no agent and to no team, and a reader must be able to
+ * say so rather than guess. The rows are not rewritten — a migration that
+ * changed old rows would be a migration that could lose them.
+ *
+ * `team_id` is **not** `parent_run_id`. The hunt's chain already uses
+ * `parent_run_id` for two shapes — a wave that follows a wave, and a
+ * re-verification that proves a card again — and the proof search tells them
+ * apart by their shape (`src/domain/campaign/proof.ts`). A team's second run
+ * is neither, so it gets its own column rather than being mistaken for a
+ * proof.
+ *
  * A later migration is **added**, never edited. Editing a migration that has
  * already run means a database in the world has a shape that the file does
  * not describe.
@@ -180,6 +197,14 @@ export const MIGRATIONS: readonly Migration[] = [
       `ALTER TABLE test_runs ADD COLUMN parent_run_id TEXT REFERENCES test_runs(id)`,
       `ALTER TABLE test_runs ADD COLUMN lead_id TEXT`,
       `ALTER TABLE verification_checks ADD COLUMN says TEXT`,
+    ],
+  },
+  {
+    version: 4,
+    name: 'the team: which agent a run belongs to, and which team it is in',
+    statements: [
+      `ALTER TABLE test_runs ADD COLUMN agent_role TEXT`,
+      `ALTER TABLE test_runs ADD COLUMN team_id TEXT`,
     ],
   },
 ]

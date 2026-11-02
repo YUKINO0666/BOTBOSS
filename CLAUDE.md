@@ -8,15 +8,14 @@ Game-inspired AI software testing arena. Users pick missions, direct AI test age
 
 Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PROGRESS.md` (current milestone and unfinished criteria).
 
-## Current state (2026-10-27)
+## Current state (2026-11-02)
 
-**M0 is complete.** Application code exists: a framework-free domain layer (run lifecycle,
-result classification), a UI shell across five routes, 852 unit tests, 48 e2e tests.
-`npm run verify` passes.
+**M0 is complete and M1 is signed off** (PM, 2026-10-24). The application is a framework-free
+domain layer (run lifecycle, result classification), a UI shell across five routes, a browser
+runner, a planner, a verifier, a SQLite record store and a report. The suite is **1226 unit +
+62 e2e** and `npm run verify` passes.
 
-**M1 is signed off** (PM, 2026-10-24). `/missions` renders the real catalogue and
-`/arena/[missionId]` renders the mission against the demo store. **All five** missions have a
-deployed environment: `m1-price-check` (one seeded defect), `m1-guard-the-gate` (four auth defects),
+**All five** missions have a deployed environment: `m1-price-check` (one seeded defect), `m1-guard-the-gate` (four auth defects),
 `m1-double-charge` (one checkout defect), `m1-indistinguishable-buttons` (one accessibility
 defect) and `m1-invisible-inventory` (two inventory defects) — each PM-approved defect by defect,
 each reproduced by hand. The catalogue holds no mission that is not deployed, so the
@@ -25,7 +24,7 @@ in `src/domain/missions/deployment-notice.ts` and is pinned by a unit guard (D-0
 `/target` still renders its honest blocked state. Read `docs/PROGRESS.md` → Current milestone and
 Next step before starting work; do not assume the state recorded here is current.
 
-**M2 has started — seven tasks of seven, the milestone's gate, and the verification stage.** The
+**M2 is built — seven tasks of seven, the milestone's gate, and the verification stage.** The
 eleven-action Zod schema
 (`src/domain/actions/action-schema.ts`: every action object is `.strict()`, so no payload can ride
 along with an otherwise-valid action), the navigation guard (`src/domain/targets/` for the
@@ -112,7 +111,7 @@ The proof that a check is a check: the same plan, browser and shop say `confirme
 seeded defect on and **nothing found** with it off. The **reporting stage (M5) is built now** — a run
 that found something leaves records and a report (see the M5 paragraph below).
 
-**M3 has started — all seven tasks are built: the model planner, the no-key planner, the validated
+**M3 is built — all seven tasks: the model planner, the no-key planner, the validated
 plan, the gate itself, the other four missions' plans, the explorer's suggestions, the security
 check catalogue and the secret-leak scan.** The **model
 planner** (M3-T1, D-046,
@@ -176,7 +175,7 @@ would be a formality; the request body is **strict** and a `confirm` carrying a 
 browser** (D-036): a `fill` shows its field and says the text is not shown, and the run summary
 afterwards holds the same rule. The route asks who is calling with the **same guard**
 `POST /api/demo/reset` uses, **extracted** into `src/runner/http/same-origin.ts` rather than
-copied. The suite is **852 unit + 48 e2e**
+copied. The suite is **1226 unit + 62 e2e**
 (`npm run verify` green); the model path is proved **over a real socket** against a fake
 endpoint, and the **live API call is not proved** — there is no key in this environment.
 
@@ -350,7 +349,7 @@ The **read-only default is enforced at both the gate and the runner** now (D-051
 *"may this plan run?"* before a browser is opened, and the runner asks *"may this step change the
 target?"* before each action is performed.
 
-**M5 has started — all six tasks are built: the records, the report, and the page** (D-051,
+**M5 is built — all six tasks: the records, the report, and the page** (D-051,
 **approved** by the PM on 2026-10-27 — four answers). The run's records are written down in a
 **local SQLite database** (`node:sqlite`, which Node 22 ships, so **no new dependency**), and
 `src/db/` is the **only** place in the application that touches SQLite. The schema is spec §7's
@@ -392,6 +391,54 @@ three things: a **wrong anchor** (the severity mutation was filed against the wr
 `node:sqlite` enables them **by default** — the constraint is the `REFERENCES` clause in the
 schema), and a **missing test** (a write that failed was reported as one that had succeeded). Each
 was fixed and re-proved red. **No test was weakened.**
+
+**M4 is built — the hunt** (D-052, **approved** by the PM on 2026-10-27 — the full campaign,
+migration v3 and the 150-action pool; the milestone's own sign-off is not recorded). A
+**campaign** of runs over the five raids and a **pool of 150 actions** for the whole hunt, handed
+to each run as its own budget; **five shields**, one per raid, each broken by a finding that
+could be filed; a **lead market** of thirty probes and five quick looks, each proved against a
+broken shop; the **re-verify** — a failed check becomes a card, and proving it **resets the
+shop**, re-runs the plan's prefix and **compares the two verdicts**; the **detective's board**,
+which is the player's own notes and lives in the browser, never in the database; the **command
+area** (six commands, each with a reason in two languages when it is dark); the **squad and the
+evidence panel** (the run's current action, its picture, its console, its history); the hunt's
+screens; and the **hunt's report**, which is a function of the stored rows like the run's report
+before it. **163 mutations, 163 red** — and the audit found three things, each fixed rather than
+left alone: a mutation that changed nothing, **two layers that could not be told apart**, and a
+classifier that mistook a proof for a syntax error. **No test was weakened; one was added.**
+
+**M6 is built — stabilization** (the milestone's own sign-off is not recorded; the commit that
+makes `HEAD` green is made, `aabc296`, PM-approved 2026-10-29). `npm run verify` is green; a
+**fresh clone** installs, builds, starts and runs a whole mission against the demo store; the
+spec's §9 is reviewed with per-item evidence (`docs/SECURITY-REVIEW.md`); the limitations are
+written down honestly (`docs/LIMITATIONS.md`); and the demo is rehearsed by
+`tools/demo-rehearsal.mjs`. **The clean-checkout test found two real defects and both are
+fixed** — `HEAD` did not typecheck, and a fresh clone could not run the unit suite at all;
+**three mutations, three red** for the guard that fixes the second.
+
+**M7 is built and signed off** (PM, **2026-11-02**; D-061, D-063). The "AI Squad" is **two
+agents that work, in order**: the **Explorer** runs, then the **Chaos Tester** runs on an
+**approved suggestion** over the Explorer's evidence — each with its own plan, browser context
+and evidence directory, and the second **never overwrites the first**. The team has **its own
+column** (`test_runs.team_id`, migration v4 — additive, never destructive; `agent_role` says
+which agent made the run, and a check reaches its agent through its run). The order is a **pure
+judgement** (`src/domain/arena/team-order.ts`: `PARENT_UNKNOWN`, `PARENT_RUNNING`,
+`A_RUN_IS_IN_FLIGHT`) and the check and the claim sit together with **no `await` between them**,
+so two approvals arriving at the same moment cannot both be granted — the demo store is **one
+world** (`demo/server.mjs:122`). The **150-action pool is reused, not rewritten**. The team's
+report is **a function of the stored rows**, with **no free text** in the builder. **38 mutations,
+38 red** — and the audit found **one guard with no test at all** (the first run's shop check) and
+**one mutation that stayed green** (the run that ends was asked about by *screen*, not by *run* —
+the test was **strengthened**, not weakened).
+
+**A second product — the VS Code extension** (approved as a separate product on 2026-10-29,
+D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`). **E0 is
+closed** (2026-11-01): the disk cleanup, the three approved dependencies in the extension's own
+manifest, the **measured** host floor (`engines.vscode` = `^1.102.0`, with a run-time capability
+check), the lint rules (12 tests, each rule shown to go red on a violation), and the skeleton
+(2.3 kb bundle, one command **registered**, 8 green tests, six mutations six red). The `.vsix`
+is **deferred to E1 by the PM** — `@vscode/vsce` is **not installed**. The extension has **its
+own `node_modules`** and its own manifest; it does not share the arena's.
 
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once
@@ -485,21 +532,25 @@ These come from the spec (§9 Security, §12 Operating Rules). Do not relax them
 - `src/db/` — the only place that touches SQLite. Versioned, non-destructive migrations.
 - `src/app/` — UI only. Must not import `playwright` or read secrets (enforced by ESLint `no-restricted-imports`, not by convention).
 - `demo/` — the system under test. A zero-dependency Node server, deliberately imperfect, with documented seeded defects.
+- `extension/` — **a second product** (the VS Code extension), with its own manifest, its own `node_modules` and its own plan (`docs/EXTENSION_PLAN.md`). The arena's ESLint covers it, and its own rules are written to keep the tool's boundaries in place: `extension/src/ui/**` may not import `extension/src/core/**` (the UI is the only thing that touches the host), and **nothing** anywhere may read the lab's tooling credential.
 
 ## Dependencies
 
-Versions are pinned exactly and `package-lock.json` is committed. Do not add a dependency without explaining the trade-off and getting approval. Do not add Docker, a database server, or any paid service.
+Versions are pinned exactly and `package-lock.json` is committed. Do not add a dependency without explaining the trade-off and getting approval. Do not add Docker, a database server, or any paid service. The **extension has its own manifest and its own `node_modules`** (`extension/`) — a dependency of the arena's is not a dependency of the extension's, and the extension's are not the arena's.
 
-Watch two environment constraints: **disk space is very tight** and **Playwright browsers are pre-downloaded at `~/.cache/ms-playwright`**. Never let a dependency change trigger a browser re-download; verify with `npx playwright install --dry-run chromium` if you touch Playwright versions.
+Watch two environment constraints: **the disk is shared with other users** (101 GB free as of 2026-11-02, but the volume moves underneath us — check `df -h /` before a big build, and **delete nothing without the PM's per-item approval**, D-013) and **Playwright browsers are pre-downloaded at `~/.cache/ms-playwright`**. Never let a dependency change trigger a browser re-download; verify with `npx playwright install --dry-run chromium` if you touch Playwright versions.
 
 ## Workflow
 
-One milestone at a time, from `docs/IMPLEMENTATION_PLAN.md` §5. At the end of every milestone:
+One milestone at a time, from `docs/IMPLEMENTATION_PLAN.md` §5 — and the extension's own plan,
+`docs/EXTENSION_PLAN.md`, for the extension. At the end of every milestone:
 
 1. Run `npm run check` (and `npm run verify` at a gate).
 2. Inspect the actual output.
 3. Update `docs/PROGRESS.md` — milestone status, verification log, blockers, limitations.
 4. Add or update a decision in `docs/DECISIONS.md` if the change was architectural, security-related, or affected the data model.
 5. Report: **Implemented** · **Files changed** · **Commands run** · **Actual results** · **Known limitations** · **Risks** · **Next step**.
+
+**Rule 9 is proved in a throwaway git worktree, never in place** (D-047's method): `git worktree add --detach <tmp> HEAD`, carry the working tree's uncommitted work across, break **one guard at a time**, show it go **red**, restore the file from its pristine bytes. A mutation proof may only touch the files it names on the command line, and it must never write to the checkout it was run from. The proofs are in `tools/proofs/`; the tables are in `docs/PROGRESS.md` with the red output.
 
 Ask the PM before anything touching architecture, security, migrations, credentials, external services, or deployment.

@@ -1,4 +1,5 @@
 import type { Action } from '@/domain/actions/action-schema'
+import type { AgentRole } from '@/domain/arena/agent-role'
 import type { PlannerMode, RiskClass, RiskSummary, TestPlan } from '@/domain/plans/plan'
 import { effectiveRisk, summariseRisk } from '@/domain/plans/plan'
 import type { RunStatus } from '@/domain/runs/run-status'
@@ -139,6 +140,13 @@ export type RunSummary = {
   runId: string
   /** Which mission it was for, when it said. */
   missionId?: string
+  /**
+   * Which agent made the run (M7, D-061).
+   *
+   * `explorer` or `chaos` — the two agents that act. Absent for a run that
+   * belongs to no team: the arena must not guess an agent for it.
+   */
+  agentRole?: AgentRole
   /** Where the plan came from (rule 8). */
   plannerMode: PlannerMode
   /** Where the run got to. */

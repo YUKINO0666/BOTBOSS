@@ -3487,3 +3487,419 @@ is made, so `HEAD` is green.**
 **Related:** D-006/B3 (the credential is not ours to read), D-013 (the disk), D-030 (a stale
 build looks like a product bug — the same family of mistake), and M6-T2 in
 `docs/PROGRESS.md`.
+
+---
+
+## D-060 — The extension's host floor is measured, and the store degrades instead of breaking
+
+**Status:** **APPROVED** — the PM's answers on 2026-11-01 (E0-T3, E0-T4) · **Date:** 2026-11-01
+**Milestone:** the VS Code extension — **E0**
+
+### The measurement (E0-T3)
+
+The spec says the floor *"is measured, not guessed"*. It was.
+
+**What the extension host actually is, on this machine.** The running process says it outright:
+
+```
+/home/dsi67040/.vscode-server/cli/servers/Stable-e646868…/server/node
+  /home/dsi67040/.vscode-server/cli/servers/Stable-e646868…/server/out/bootstrap-fork
+  --type=extensionHost --transformURIs --useHostProxy=false
+```
+
+The extension host is **the server's bundled Node**, not Electron's. That is the fact the
+spec did not have: on a remote setup the host's Node is the *server's* Node, which is newer
+than the desktop editor's Electron Node for the same release.
+
+| What was measured | Result |
+| --- | --- |
+| The extension host's runtime, from the live process list | `server/node … --type=extensionHost` |
+| That Node's version | **24.22.1** (`v8 13.6.233.17-node.58`, `electron: null`) |
+| VS Code server in use | **1.143.1** (2026-10-22) and **1.144.0** (2026-10-27) — both Node 24.22.1 |
+| `node:sqlite` in that Node | **works** — `DatabaseSync, StatementSync, Session, constants, backup` |
+
+**The version → Node mapping, read out of the release tags** (`build/npm/preinstall.js`, which
+is where VS Code pins the Node its server is built against):
+
+| VS Code | Node | `node:sqlite` (needs ≥ 22.5) |
+| --- | --- | --- |
+| 1.100 | 20.18.1 | ✗ |
+| 1.101 | 20.18.1 | ✗ |
+| **1.102** | **22.15.1** | **✓** |
+| 1.103 | 22.15.1 | ✓ |
+| 1.104 | 22.15.1 | ✓ |
+
+### The decision
+
+1. **`engines.vscode` is `^1.102.0`** — chosen by the measurement above, not by a habit of
+   supporting the last version. 1.101 is not enough: its Node is 20.18.1.
+2. **The store checks its capability at run time, and degrades.** `node:sqlite` is used when the
+   host has it; when it does not, the store falls back to a JSON file under `globalStorageUri`.
+   The PM's answer: *"^1.102.0 + ตรวจ capability ตอนรัน"*.
+   **Why this is not optional:** the floor above is measured for the **remote server** host. This
+   machine has no desktop VS Code — only the server — so the **desktop (Electron) host was not
+   measured**, and Electron's renderer does not have `node:sqlite` at all. A version gate alone
+   would be a promise about a host nobody here can measure.
+3. **`readLlmConfig` moves to `src/llm/config.ts`** and is re-exported from `src/llm/provider.ts`
+   (Q3 — the PM's answer: *"ย้ายไป src/llm/config.ts"*). The arena and the extension then read
+   the provider's environment through **one** reader; two readers drift, and the drift is found
+   by a user rather than by a test. The move is a move: every call site still resolves to the
+   same function, and the behaviour is unchanged.
+4. **The extension never runs against the arena's missions** (Q5 — the PM's answer: *"ไม่ —
+   แยกหลักฐานของสองฝั่ง"*). The arena's missions are proved by the arena's own probes
+   (D-023). Pointing the extension at a repository by hand during development is allowed; it
+   is not a product feature, and the two products' evidence never prove each other.
+
+### The lint rules (E0-T6)
+
+The five rules of the spec's §5.5 are **written**, and each one is **proved able to go red** by
+`tests/unit/extension-lint-rules.test.ts` — which runs the repository's **real** ESLint config
+against sample code written in memory. A test that built its own copy of the patterns would pass
+while the real rule rotted; that is the "two layers that could not be told apart" finding from
+the M4 audit, and this file avoids it by importing `eslint.config.mjs` itself.
+
+**The narrow blocks do not weaken the broad one.** In flat config the **last** matching block
+wins for a rule, so the broad block comes first and each narrow block **repeats** the broad
+block's patterns. A block that forgot to repeat them would *weaken* the rule for its own files —
+the failure mode the arena's own comment in `eslint.config.mjs` warns about.
+
+### A finding this work produced — and the PM closed it the same day
+
+The arena's own `NO_TOOLING_SECRETS` lint rule caught an **import** of `.claude/settings.json`
+and did **not** catch a **read** of it:
+
+```
+src/domain/x.ts | import { readFileSync } from 'node:fs'
+    NO MESSAGE — not caught
+src/domain/x.ts | import settings from '../.claude/settings.json'
+    no-restricted-imports :: '../.claude/settings.json' import is restricted…
+```
+
+The extension's rules closed that hole **for `extension/**`**. Closing it for the arena's
+`src/**` is a change to the arena's own security boundary, so it was **the PM's to decide** — and
+**the PM decided on 2026-11-01: *"แก้เลย บรรทัดเดียว"*** (fix it, one line).
+
+**It is closed.** `eslint.config.mjs`'s three `src/**` blocks now carry
+`'no-restricted-syntax': ['error', ...TOOLING_SECRET_READ]` — the same two selectors the
+extension's blocks carry — so a literal or a template element that names the file is an **error**
+in the arena as well as in the extension. **No file under `src/` mentions the path**, so the rule
+broke nothing; `npm run check` is green (**1188 unit, 78 files**).
+
+**And the rule is proved.** `tests/unit/arena-tooling-secret-rule.test.ts` runs the
+**repository's real config** (imported, not copied) against sample code: the rule **fires** on a
+read and on a template literal, **stays quiet** on an ordinary read, **still catches the import**,
+and the narrow blocks (`src/app/**`, `src/domain/**`) do **not weaken** the broad one. `tools/**`
+is deliberately **outside** the rule — `tools/check-settings.mjs` reads that file on purpose, to
+report its shape without printing a value (D-006).
+
+**What the rule does not catch, said out loud:** a path **built at run time**
+(`'.claude' + '/settings.json'`) is not a literal and is not caught. The test says so rather than
+pretending the rule is stronger than it is.
+
+**Related:** D-006/D-031 (the credential is not ours to read), D-055/D-056/D-057/D-058 (the
+extension as a second product), EXTENSION_SPEC §5.4/§5.5/§8.4, and the M4 rule-9 audit.
+
+---
+
+## D-061 — The arena's "AI Squad" becomes a real team of agents
+
+**Status:** **design APPROVED by the PM on 2026-11-01** — *two agents, two runs, in order*;
+**the M7 milestone was signed off by the PM on 2026-11-02**
+**Date:** 2026-11-01 · **Milestone:** M7 (the squad becomes a team)
+
+### 1. What the PM decided, and what it replaced
+
+The PM was asked what *"สร้าง agent teams"* means, because the phrase had **no referent in the
+repository**: `grep` finds no "agent team" in any document, and neither product has one.
+
+| Product | What it had on 2026-11-01 |
+| --- | --- |
+| The arena — the "AI Squad" | Four **role cards** showing the live state of **one** run. `src/domain/arena/squad-state.ts` says so in its own words: *"the four roles are 'logical roles' — they do not have to be separate agents"*. One planner (scripted **or** model, chosen once — rule 8) and one runner in one browser context (D-032). No second agent, no message between agents, no parallelism. |
+| The extension | Three roles — Planner, Verifier, Executor — and the spec says outright: *"It is not an agent that edits code."* |
+
+**The PM's answer, in order:** *"ทีมเอไจเอนต์จริงในสนาม"* (real agents in the arena), and then the
+shape: **"2 เอเจนต์ 2 runs ตามลำดับ"** — **two agents, two runs, one after the other.**
+
+### 2. The design, and the measurements behind it
+
+**Two agents, two real runs.** The **Explorer** and the **Chaos Tester** stop being cards over one
+run's actions and become two agents, each with **its own plan**, **its own browser context**,
+**its own evidence directory**, **its own row** and **its own budget slice**. The Planner and the
+Verifier were never agents that act — the Planner writes the plan *before* the run, the Verifier
+judges the checks *after* it, and the Verifier is a pure function (D-041). So the team is
+**two agents that act** and **two roles that judge**, and the squad panel shows all four.
+
+**Sequential, not parallel — because the demo store is one world.** `demo/server.mjs:122` holds
+`let state = freshState()`: the basket and the promo code are **global to the store**. Two agents
+acting at the same moment would read each other's writes — the Chaos Tester's basket would hold the
+Explorer's items, and the price the Explorer saw would be a price the Chaos Tester had moved. That
+manufactures false negatives out of a shared fixture, and a false negative in a test arena is a
+defect report about nothing. So the team's runs are **one after the other**, each with its own
+browser.
+
+**The cost, measured.** Concurrent Chromium processes, measured by RSS with `ps -eo rss,args`
+against the pre-downloaded browser:
+
+| Browsers at once | RSS |
+| --- | --- |
+| 1 | **380 MB** |
+| 2 | **764 MB** |
+| 3 | **1,149 MB** |
+
+Sequential costs **380 MB** at its peak instead of 764 MB, and it buys the thing parallel does not:
+each agent sees the store as it left it. The price is wall time — roughly **twice** one run, because
+the two runs do not overlap.
+
+**There is no concurrency primitive in the arena today** — no mutex, no lock, no semaphore anywhere
+under `src/`. That is not an obstacle for a **sequential** team, and it is the reason the team is
+sequential: adding a lock would be a new mechanism in a codebase that has never needed one, and it
+would still not make the shared store safe.
+
+**The pool claim is already the right shape.** The 150-action campaign pool (D-052) is claimed by
+`reserveCampaignActions` (`src/db/repositories/campaigns.ts:106-111`) — a **single conditional
+`UPDATE`**, so the check and the claim are the same statement and two claims that arrive at the
+same moment cannot both be granted. Two agents claim from that pool **as it stands**; the claim is
+reused, not rewritten.
+
+### 3. What changes, and what does not
+
+**Changes** — each of these is measured against the code, not assumed:
+
+| Thing | Today | Becomes |
+| --- | --- | --- |
+| The agent a run belongs to | `test_steps.agent_role` exists and is pinned to `'runner'` (`src/runner/orchestrator/persist-run.ts:255`) | the run carries its agent's role — an **additive** migration, never a rewrite of the data (M5's rule) |
+| Which check belongs to which agent | `verification_checks` has no agent column | the agent is reachable from the check (its run's role), or carried by the check itself |
+| The squad panel | four cards over **one** run (`src/domain/arena/squad-state.ts:126`) | the panel reads the **team**: two agents' states, each with its own plan, progress and verdict |
+| The live-run registry | **one entry per scope** (`src/runner/orchestrator/run-progress.ts:89,97`) | one entry **per agent** — two agents in flight are two entries, or the second would overwrite the first |
+| The evidence quota | the store's bound is **global in effect** — `EvidenceStore.open` scans the whole root, and `decideEvidenceWrite` counts every file in it (`src/domain/evidence/evidence-policy.ts:115-171`) — but the **index is per instance**, so two runs writing at the same moment would each prune against a view that did not contain the other's new files | **unchanged, because the team is sequential**: only one run writes at a time, so the store's view is never stale. The **per-run** bound (10 MB) stays per run, and each agent's evidence lives under its own run id |
+| The report | one `bug_reports` row per run (`persist-run.ts:138`), N checks reduced to one finding (`src/domain/verification/build-report.ts:102-103,146-150`) | two runs, two rows — and the **campaign merge** (`src/domain/campaign/campaign.ts:208-220`) already reduces N runs × M checks to counts, so the team's story is still a function of the stored rows |
+
+**Does not change** — these hold for **every** agent, or the team is not the same product:
+
+- **One browser context per run** (D-032) — now one per **agent**; a second context for the same
+  agent is still refused (`src/runner/browser/run-context.ts:131-136`).
+- **The plan gate** (D-035) — judged **before a browser is opened**, for **each** agent's plan.
+- **Rule 8** — one planner, chosen once from the environment; no agent gets a fallback the others do
+  not, and no agent's failure produces the scripted plan under an `llm` label.
+- **D-023 rule 3** — no agent is shown a defect id or a hint.
+- **D-036** — the text an agent types is never written down, for either agent.
+- **D-034/D-052** — the per-run budget stays **30 actions**; the campaign pool stays **150**.
+- **D-041/D-045** — the strength of a check is a property of its **kind**, in code: no agent can
+  promote its own guess into a confirmed bug.
+
+### 4. The honest limits of this decision
+
+- **Two agents is not a crowd.** The team is deliberately two, because the store is one world and
+  the pool is 150: a third agent would spend a third of the pool on a third browser to act in the
+  same shop.
+- **Sequential means slower.** Two runs take about twice as long as one, and the arena's wall clock
+  is per run — so the team's total is two runs' worth, not one run's.
+- **The Explorer and the Chaos Tester have different duties, and that is what makes two agents
+  worth running.** The Explorer walks the journey and finds the seams; the Chaos Tester pushes at
+  what the Explorer found. If both agents did the same thing, one would be enough — and the PM's
+  answer would have been the same shape with one fewer run.
+
+**Related:** D-023 (rule 3), D-032 (one context per run), D-034 (the budget), D-035 (the plan gate),
+D-036 (typed text), D-041/D-045 (rule vs value), D-052 (the campaign and the pool), D-054 (the
+command area), D-055 (the extension is a separate product), and GAME.md §7 (why it does not feel
+like a game yet).
+
+---
+
+## D-062 — The extension's skeleton: its own manifest, its own `node_modules`, and a command that is **registered**
+
+**Status:** the skeleton's shape is **decided** — it follows from D-056 and from the PM's E0-T2
+approval · the **`.vsix` packaging is DEFERRED by the PM** to E1 (§3 below)
+**Date:** 2026-11-01 · **Milestone:** E0 (the extension's ground)
+
+### 1. What was built
+
+`extension/` exists. It has a manifest, a `tsconfig.json`, an esbuild script, an entry point, **one
+command**, and a test that proves the command is **registered** — not declared. It **builds**:
+a **2.3 kb** bundle. It **runs nothing**: the command says plainly that the work behind it is not
+built yet.
+
+### 2. Three decisions, and why
+
+**The extension's dependencies live in the extension's own manifest.** `extension/package.json`
+declares the two dev dependencies the PM approved by name, and `npm install` runs **inside
+`extension/`**. The arena's root `package.json` and `package-lock.json` are **untouched**.
+
+*Why:* the arena is a **signed-off** product and the extension is a **second** product (D-055). One
+product's build tools do not belong in the other's manifest, and a lockfile that lists both is a
+lockfile neither can trust. The extension's other tools — `eslint`, `tsc`, `vitest` — are **not**
+its own: they come from the repository's root `node_modules` by the ordinary ancestor lookup, so
+the extension adds **exactly** the two packages that were approved and nothing else.
+
+**The root `tsconfig.json` excludes `extension/`.** The extension's own `tsconfig.json` extends the
+root and re-declares `paths` as `["../src/*"]` — the alias by which the extension reaches
+`src/domain`, `src/llm` and `src/db` (EXTENSION_SPEC §5.1: the extension **imports** the arena's
+modules; it never modifies them).
+
+*Why:* two programs, two programs' typechecks. Without the exclusion the arena's `tsc` would
+compile the extension — with the extension's `@types/vscode` in scope — and the extension's `tsc`
+would compile the arena.
+
+**The command's id is written down once**, in `extension/src/commands/ids.ts`, and two tests hold
+the manifest and the handler to it.
+
+*Why:* a command that appears in the palette and does nothing when it is chosen is the failure
+this prevents, and it is a failure **nothing else would catch** — the manifest is not code, and
+the code is not the manifest.
+
+### 3. The one thing E0 still wanted, its price, and the PM's answer
+
+E0's exit criterion is *"the extension installs, its one command appears, and nothing else exists
+that could run anything"*, and **installing** means a `.vsix`. The tool that makes one is
+**`@vscode/vsce`**, deferred in E0-T2 until a `.vsix` was actually wanted. It is wanted now.
+
+| | `@types/vscode` + `esbuild` (approved) | `@vscode/vsce` 4.1.0 (not approved) |
+| --- | --- | --- |
+| packages | 3 | **116** |
+| on disk | **12.2 MB** | **102 MB** (measured) |
+| what it drags in | nothing | Azure Identity, Azure DevOps, secretlint, a native keyring |
+| shipped to the user? | no | **no** — the `.vsix` carries no `node_modules` |
+
+**102 MB is eight times what the PM has approved, for a tool that only zips a folder.** The
+alternatives were to package by hand (a bespoke ZIP writer and manifest — `zip` is **not** on this
+machine, only `unzip`), or to close E0 on *"it builds, the command is registered, and the lint
+rules hold"* and package in E1, when there is a command worth installing.
+
+**The PM's answer (2026-11-01): *"ยังไม่ติดตั้ง ปิด E0 ไว้ก่อน"*** — **do not install it; close E0
+first.**
+
+**What that decides:**
+
+- **`@vscode/vsce` is not installed.** The dependency list stays at the **3 packages / 12.2 MB**
+  the PM approved by name, and the arena's root manifest is still untouched.
+- **E0 closes without a `.vsix`.** Its exit criterion is narrowed to what is true and proved:
+  *the extension **builds** (a 2.3 kb bundle), its one command is **registered** — not declared —
+  the lint rules **hold**, and the host floor is **measured** (D-060).*
+- **Packaging moves to E1**, where there is a command worth installing and the `.vsix` is the last
+  step rather than the first.
+
+**What it does not decide:** the shape of E1's package, and whether `vsce` is approved then. That
+question is asked again when there is something to package.
+
+**One loose end, stated plainly:** the measurement left a **102 MB** directory at `/tmp/vsce-size`.
+Deleting it needs the PM's word under D-013 (disk cleanup is per-item), and it has **not** been
+deleted.
+
+### 4. What is proved, and how
+
+The extension's own test runs `activate()` against a stub of the editor's API and looks at **what
+was registered**. `tools/proofs/e0-mutation-proof.py` breaks six guards one at a time in a
+**throwaway git worktree** (D-047's method) — **six red**: the palette and the handler drifting
+apart, a command nothing handles, a command claiming it is ready, a manifest promising an editor
+whose host cannot run `node:sqlite`, a manifest pointing at a bundle nobody builds, and the lint
+rule that keeps the core away from the editor's API disappearing.
+
+**No test was weakened.**
+
+**Related:** D-055/D-056/D-057 (the extension as a second product), D-060 (the host floor, the
+capability check, and the config move), E0-T2 (the dependency approval), E0-T6 (the lint rules),
+and the D-047 mutation method.
+
+---
+
+## D-063 — The team has its own column, the registry remembers two runs, and the follow-up belongs to the agent that proposed it
+
+**Status:** **decided** — it follows from D-061, which the PM approved on 2026-11-01
+**Date:** 2026-11-01 · **Milestone:** M7 (the squad becomes a team)
+
+D-061 decided *what* the team is: two agents, two runs, in order. It left three questions open, and
+this is where they are answered. Each is a question the code could not answer for itself.
+
+### 1. The team gets its own column, and not `parent_run_id`
+
+`test_runs` already had a `parent_run_id` — the **hunt's chain**: the run a wave follows, the run a
+proof was made from. The team is **not** that chain, and pretending it is would have cost a reader
+a fact they cannot get back:
+
+| Question | The chain (`parent_run_id`) | The team (`team_id`) |
+| --- | --- | --- |
+| How many predecessors may there be? | one | **one** — the run that started the team |
+| What does it mean when the run it names is deleted? | the chain is broken | the team is broken |
+| May a run belong to two of them? | no | no |
+
+The difference is not the shape — both are one parent — it is **what the link means**. `parent_run_id`
+says *"this wave came from that wave"*; `team_id` says *"this run is one of that team's runs"*, and a
+team is read as a **set**: the root plus everything that names it. A reader asking *"what else did
+this team do?"* cannot get the answer from a chain, because a chain is walked, not gathered.
+
+So the migration (v4) is **additive** — `ALTER TABLE test_runs ADD COLUMN agent_role TEXT` and
+`ALTER TABLE test_runs ADD COLUMN team_id TEXT` — and it says **nothing** about the rows that were
+already there: a run from before there were teams has `agent_role = NULL` and `team_id = NULL`, and
+the reader shows it as a **team of one** rather than guessing an agent for it (D-061's rule that
+the arena must not guess).
+
+**The rule that holds the two apart:** the root run carries `team_id = NULL` and every member
+carries the root's id. `listTeamRuns(db, runId)` resolves the root as `row.team_id ?? runId` and
+gathers `WHERE id = ? OR team_id = ?`, so the team reads the same from either side.
+
+### 2. The live-run registry holds two maps, and a run that ends gives the screen back only if the screen was still watching it
+
+The registry used to hold **one entry per scope**: the mission door's run and the campaign page's
+run were separate, but the team's two runs are on the **same screen** — the Chaos Tester works on
+the mission door, where the Explorer's run was. One map keyed by scope would have made the second
+run **overwrite** the first, and the panel would have shown the Explorer's actions under the Chaos
+Tester's name. A panel that misattributes another agent's work is worse than no panel.
+
+So the registry holds **two** maps (`src/runner/orchestrator/run-progress.ts`): the runs, keyed by
+**their own id**, and the screens, keyed by scope, saying which run each is watching. The panel
+asks by scope (it shows the run that is happening now); the team's order asks **by run id**
+(`isRunInFlight`) — because the question *"is the run this suggestion follows still going?"* is
+about a run, not about a screen.
+
+**The rule about ending:** a run that ends gives the screen back **only if the screen was still
+watching it**. A run that ends *after* another has begun on the same screen must not take the
+screen away from the one that is happening — otherwise the panel goes blank in the middle of the
+second agent's run.
+
+**What this decision does not claim:** the screen's own cleanup (dropping a scope's entry when its
+run ends) is **housekeeping, not a guard**. The scope is one of a small, fixed set of keys, so the
+map cannot grow without bound, and a pointer to a finished run answers nothing — the run itself is
+gone from the registry. There is no observable difference between the two states, so there is no
+mutation that could show that cleanup breaking, and the proof says so rather than pretending
+otherwise.
+
+### 3. The follow-up belongs to the agent that proposed it
+
+The Chaos Tester runs **an approved suggestion** (D-048), and a suggestion says where it came from:
+`origin: 'explorer' | 'chaos'`. The rule is one line — **the role that proposed a suggestion is the
+agent that runs it** — and it is what makes the second card say something true: the Chaos Tester's
+card says what the Chaos Tester's run did, not what the Explorer's did.
+
+The alternative — always calling the second agent the Chaos Tester — would be a card that says
+"tried 12 actions" whether or not the Chaos Tester was the one that tried them. And the other
+alternative — asking the reader — would put the arena's bookkeeping on a person.
+
+### 4. The order is checked where the claim is made, with no `await` between them
+
+The team's order is a **pure** judgement (`src/domain/arena/team-order.ts`): given three facts —
+is the run it follows still on the server, is it still going, is anybody else in the shop — it
+answers with one of three refusals (`PARENT_UNKNOWN`, `PARENT_RUNNING`, `A_RUN_IS_IN_FLIGHT`) or
+with yes.
+
+The facts come from the server, and the **check and the claim sit together with no `await` between
+them**: the run is claimed (`beginRun`) immediately after the check passes. Two approvals arriving
+at the same moment cannot both be granted, because the event loop does not switch between the check
+and the claim. This is the same shape as the campaign's pool claim (D-052), which is a single
+conditional `UPDATE` — **reused, not rewritten** (D-061).
+
+### 5. What is proved, and how
+
+**Thirty-eight mutations, thirty-eight red** (`tools/proofs/m7-mutation-proof.py`, D-047's method:
+a throwaway git worktree, one guard broken at a time, each shown to go red, **no test weakened**).
+
+**And the audit found something.** One mutation — *"a run that ends is still in flight"* — **stayed
+green**. The reason was real: the test asked whether the **screen** was free, and the screen's entry
+is dropped by a different line, so removing the run's own entry from the registry was invisible.
+That is not a cosmetic detail — the team's order asks **by run id**, so a finished run that stayed
+in the registry would refuse the Chaos Tester **for ever**, with `PARENT_RUNNING`. The test was
+**strengthened** (not weakened): it now asserts that the run itself is no longer in flight, and the
+mutation went red.
+
+**Related:** D-041/D-045 (rule vs value), D-048 (the suggestions), D-052 (the campaign's pool),
+D-061 (the team itself), D-047 (the mutation method), and M5's rule that a report is a function of
+the stored rows.

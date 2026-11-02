@@ -3,7 +3,9 @@ import { notFound } from 'next/navigation'
 
 import { arenaDatabase } from '@/db/database'
 import { readRunReport } from '@/db/read-report'
+import { readTeamReport } from '@/db/read-team'
 import type { RunReport } from '@/domain/reports/report'
+import type { TeamReport } from '@/domain/reports/team-report'
 import {
   INCONCLUSIVE_CONFIDENCE_NOTE,
   RULE_CONFIDENCE_NOTE,
@@ -51,6 +53,11 @@ export default async function RunReportPage({
 
   if (report === undefined) notFound()
 
+  // The team this run belongs to (M7-T4). A lone run is a team of one, and
+  // the team panel is only shown when there is more than one run in it — the
+  // run's own report is already the truth about a run that stands alone.
+  const team = readTeamReport(arenaDatabase(), runId, DEMO_TARGET)
+
   return (
     <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-6 p-6" data-testid="report">
       <header className="arena-panel p-5" data-testid="report-header">
@@ -78,6 +85,8 @@ export default async function RunReportPage({
           {report.resultSummary}
         </p>
       </header>
+
+      {team !== undefined && team.members.length > 1 ? <TeamView team={team} /> : null}
 
       {report.finding === undefined ? (
         <section className="arena-panel p-5" data-testid="report-no-finding">
@@ -187,6 +196,64 @@ export default async function RunReportPage({
         </Link>
       </footer>
     </main>
+  )
+}
+
+/**
+ * The team, and what each of its agents did (M7-T4).
+ *
+ * Every number here is counted from the stored rows and every sentence is
+ * looked up in the code — the same rule the single-run report obeys. The
+ * panel is a **view of the rows**, so a reader who opens the database finds
+ * the same team, the same runs and the same finding.
+ *
+ * The members are listed oldest first, which is the order they happened in:
+ * the Explorer walked the journey, and the Chaos Tester pushed at what it
+ * found.
+ */
+function TeamView({ team }: { team: TeamReport }) {
+  return (
+    <section className="arena-panel p-5" data-testid="report-team">
+      <h2 className="text-sm font-semibold">The team</h2>
+      <p className="mt-2 text-xs text-slate-400" data-testid="report-team-summary">
+        {team.summary}
+      </p>
+      <p className="mt-1 text-xs text-slate-500" data-testid="report-team-counts">
+        {team.runs} run{team.runs === 1 ? '' : 's'} · {team.checks} check
+        {team.checks === 1 ? '' : 's'} · {team.failed} failed · {team.findings} finding
+        {team.findings === 1 ? '' : 's'}
+      </p>
+      <p className="mt-1 text-xs font-semibold" data-testid="report-team-status">
+        {team.status}
+      </p>
+
+      <ul className="mt-3 space-y-2" data-testid="report-team-members">
+        {team.members.map((member) => (
+          <li key={member.runId} className="text-xs text-slate-300" data-testid="report-team-member">
+            <span className="font-semibold text-slate-200">{member.agentName}</span>{' '}
+            <Link href={`/runs/${member.runId}`} className="text-arena-accent hover:underline">
+              {member.runId}
+            </Link>{' '}
+            <span className="text-slate-500">
+              — {member.report.actionCount} of {member.report.maxActions} actions ·{' '}
+              {member.report.checks.length} check{member.report.checks.length === 1 ? '' : 's'} ·{' '}
+              {member.report.status}
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      {team.finding === undefined ? null : (
+        <p className="mt-3 text-xs text-slate-400" data-testid="report-team-finding">
+          The team&rsquo;s finding was found by the {team.finding.agentName}, in run{' '}
+          {team.finding.runId}: {team.finding.finding.title}
+        </p>
+      )}
+
+      <p className="mt-3 text-xs text-slate-300" data-testid="report-team-next-step">
+        {team.nextStep}
+      </p>
+    </section>
   )
 }
 
