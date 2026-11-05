@@ -28,6 +28,7 @@ fail — and that is a finding, not a pass.
         extension/src/store/records.ts \\
         extension/src/store/report.ts \\
         extension/test/command-policy.test.ts \\
+        extension/test/executor.test.ts \\
         extension/test/e2-build-report.test.ts \\
         extension/test/e2-collector.test.ts \\
         extension/test/e2-exit-criterion.test.ts \\
@@ -156,6 +157,23 @@ below:
   questions** and both must hold, so the seam's own promise (*without a name
   there are no approvals*) now has **a test of its own**: the map is empty,
   not merely unhelpful. **No test was weakened.**
+- **E221 and E241 — found again on 2026-11-05, when E3-T8 landed on top of
+  this proof.** E3-T8 gave the executor a **second** refusal path — the
+  script's text is re-read at the spawn — and that path **masked** the
+  coverage check in the test file this mutation named. The approvals in
+  `e2-plan-runner.test.ts` are written by hand and carry **no
+  `scriptDigest`**, so with the gate neutered the *binding* check refused
+  first and the test still passed: **E221 stayed green**, and it was no
+  longer proving what it said. The guard was never lost — the executor's own
+  test (`extension/test/executor.test.ts`) writes its approvals with the
+  digest, so the binding check lets them through and **the coverage check is
+  the only thing left standing** — and E221 now names that file. The second
+  finding was a **stale anchor**: E3-T8 added a column to the exported table,
+  so E241's line no longer existed and the mutation could not be applied at
+  all (**ANCHOR**, not a failure). Both are the same shape as the finding
+  above — *a mutation that cannot fail is a finding* — and both were **fixed
+  in the proof, not in the test**: **no test was weakened, and no guard was
+  touched.**
 """
 
 import json
@@ -179,6 +197,7 @@ PRISTINE = {}
 STATUS_TEST = "extension/test/e2-status.test.ts"
 VERIFIER_TEST = "extension/test/e2-verifier.test.ts"
 RUNNER_TEST = "extension/test/e2-plan-runner.test.ts"
+EXECUTOR_TEST = "extension/test/executor.test.ts"
 PLANNER_TEST = "extension/test/e2-scripted-planner.test.ts"
 COLLECTOR_TEST = "extension/test/e2-collector.test.ts"
 REPORT_TEST = "extension/test/e2-build-report.test.ts"
@@ -326,7 +345,7 @@ MUTATIONS = [
      [("""    if (verdict.status === 'infrastructure_failure') stopped = true""",
        """    // the machine breaking does not stop the plan""")]),
 
-    ("E221", "extension/src/core/execution/executor.ts", RUNNER_TEST,
+    ("E221", "extension/src/core/execution/executor.ts", EXECUTOR_TEST,
      "the executor spawns without asking the gate",
      [("""  const verdict = judgeApproval(input.proposal, input.approval)""",
        """  const verdict = { ok: true as const, code: '', reason: '' }""")]),
@@ -498,8 +517,8 @@ MUTATIONS = [
 
     ("E241", "extension/src/core/reports/export.ts", EXPORT_TEST,
      "a check that never ran is written as a check that passed",
-     [("""      `| ${step.sequence} | \\`${escapeCell(step.label)}\\` | **${step.statusLabel}** | ${escapeCell(step.reason)} | ${escapeCell(step.detail)} |`,""",
-       """      `| ${step.sequence} | \\`${escapeCell(step.label)}\\` | **Passed** | ${escapeCell(step.reason)} | ${escapeCell(step.detail)} |`,""")]),
+     [("""      `| ${step.sequence} | \\`${escapeCell(step.label)}\\` | **${step.statusLabel}** | ${escapeCell(step.reason)} | ${escapeCell(bindingPhrase(step))} | ${escapeCell(step.detail)} |`,""",
+       """      `| ${step.sequence} | \\`${escapeCell(step.label)}\\` | **Passed** | ${escapeCell(step.reason)} | ${escapeCell(bindingPhrase(step))} | ${escapeCell(step.detail)} |`,""")]),
 
     # --- the store -----------------------------------------------------------
     ("E242", "extension/src/store/records.ts", STORE_TEST,

@@ -1,6 +1,6 @@
 # BOT BOSS ARENA — Progress Log
 
-**Last updated:** 2026-11-01
+**Last updated:** 2026-11-05
 **Current milestone:** M7 — the squad becomes a team ✅ **signed off by the PM on 2026-11-02** (all five tasks are built: the agent a run belongs to, the team's two runs in order, the squad panel reading the team, the team as a function of the stored rows, and the rule-9 proof — **38 mutations, 38 red**). **M6 — Stabilization** 🟡 **in progress — all five tasks are built** (the full suite green, the clean-checkout setup test, the fourteen-item security review, the limitations file, and the rehearsed demo), and **the PM's sign-off is not recorded**; **the commit that makes `HEAD` green is made** (`aabc296`, PM-approved 2026-10-29) — the working tree and `HEAD` are the same tree (`git status --porcelain` is empty). **M4** — 🟡 in progress (all eleven tasks are built: the campaign and its **150-action pool**, the **lead market** (30 leads and 5 quick looks, each proved against a broken shop), the **re-verify** (a failed check becomes a card, and proving it resets the shop and runs the plan's prefix again), the **detective's board** (the player's own notes, in the browser and never in the database), the **command area** (six commands, each with a reason when it is dark), the **squad and the evidence panel**, the **hunt's screens** and the **hunt's report** — and **the PM's sign-off is not recorded**). **M5 is built** (six tasks): the schema and its versioned, never-destructive migrations, the repositories, the report built from the structured records, the report's fields on a page, the rerun that makes a new run and leaves the old one intact, and the proof that an interrupted run leaves the records alone. **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool).
 **Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **1226 unit + 62 e2e**. ✅ **Disk is no longer a blocker, and the headroom was recovered on 2026-10-29** — **5.06 GB free**,
 measured with `npm run doctor` green end to end (**7/7 PASS**). The **47.91 GB free** recorded here
@@ -1020,11 +1020,108 @@ broken / other:  0
 1. **E3-T3b — the Impact Analyzer** (JS/TS and Python, deterministic) — the next task in the
    approved order (`docs/EXTENSION_PLAN.md` §6.1). **Pure, deterministic, no model**: it can be
    built and proved without a key, a socket or a network.
-2. **The PM's per-item call on the seven throwaway worktrees** — the proof's own worktrees were
+2. **The PM's per-item call on the throwaway worktrees** — the proof's own worktrees were
    kept because the sandbox refused the cleanup (`git worktree remove --force`), and they sit in
    `/tmp/bot-boss-e3-mutation-proof-*` — **57 MB in all**, seven checkouts of `HEAD` with the
-   carried untracked files. Nothing of the project's is in them; they are the proof's scratch
-   space.
+   carried untracked files, **as of this milestone**. Nothing of the project's is in them; they
+   are the proof's scratch space. **The count grows with every run that is kept** — the section
+   below names the current total.
+
+---
+
+### The E2 proof went stale under E3-T8 — two entries repaired, no test touched — 2026-11-05
+
+**Implemented**
+
+The E2 mutation proof was re-run **at the commit that carries both milestones** — and it reported
+**57 red out of 59**: **E221 stayed green**, and **E241 could not be applied at all**. Neither was a
+broken guard. Both were **the proof's own entries going stale** when E3-T8 changed the very code
+they mutate, and **the E2 proof was never re-run after that change** — E3-T8 ran its own proof and
+did not re-run E2's.
+
+- **E221 — "the executor spawns without asking the gate"** — named
+  `extension/test/e2-plan-runner.test.ts`. E3-T8 gave the executor a **second** refusal path: the
+  project's script is read again at the spawn, and a mismatch is refused. The approvals in that
+  test file are **written by hand and carry no `scriptDigest`**, so with the gate neutered the
+  *binding* check refused first — the run came out the same either way, and the mutation stayed
+  green. **The guard was never lost.** `extension/test/executor.test.ts` writes its approvals
+  **with** the digest, so the binding check lets them through and the coverage check is the only
+  thing left standing — **E221 now names that file.**
+- **E241 — "a check that never ran is written as a check that passed"** — replaces one line of the
+  exported Markdown table. E3-T8 **added a column** to that table (the binding), so the line the
+  mutation looked for **no longer existed** and the mutation could not be applied: the proof said
+  `ANCHOR`, which is not a failure. **The anchor now carries the column.**
+
+**Both were fixed in the proof, not in the test.** No test was weakened, no guard was touched, no
+assertion was loosened, and the extension's own suite is unchanged by the repair.
+
+```
+$ ONLY=E221,E241 python3 tools/proofs/e2-mutation-proof.py <the 32 files it may write and carry>
+E221 RED the executor spawns without asking the gate
+      - refuses an approval that does not cover the risk 4ms
+      - test/executor.test.ts > nothing runs without an approval that holds > refuses an approval that does not cover the risk
+E241 RED a check that never ran is written as a check that passed
+      - writes a check that never ran as Not Verified 6ms
+      - test/e2-export.test.ts > the Markdown is the report, for a person > writes a check that never ran as Not Verified
+
+=== SUMMARY ===
+mutations run:   2
+proved (red):    2
+NOT proved:      0
+broken / other:  0
+```
+
+```
+$ python3 tools/proofs/e2-mutation-proof.py <the 32 files it may write and carry>
+the worktree is HEAD (the change is committed)
+E201 RED a check that never ran reads as passed
+…
+E259 RED the report read out of the database drops the steps
+
+=== SUMMARY ===
+mutations run:   59
+proved (red):    59
+NOT proved:      0
+broken / other:  0
+```
+
+**The E3 proof was re-run at the same commit, and needed no repair:**
+
+```
+$ python3 tools/proofs/e3-mutation-proof.py <the 32 files it may write and carry>
+the worktree is HEAD (the change is committed)
+…
+=== SUMMARY ===
+mutations run:   50
+proved (red):    50
+NOT proved:      0
+broken / other:  0
+```
+
+**Known limitations**
+
+- **The staleness was found by hand.** Nothing in the suite checks that a mutation's anchor still
+  matches the file it names, so a proof whose code has moved can go quiet again — and the next
+  person to move the code has to notice, the way this time. **The rule that catches it is already
+  written down: re-run the whole proof after the code it mutates has moved.**
+- **A proof that reports fewer reds than it has mutations is not a pass.** It is a finding, and
+  this time the finding was in the *instrument*, not in the product.
+
+**Risks**
+
+- **A stale proof reads like a passing proof.** The run said *57 red*; the log said *59 red*. The
+  two disagreed, and the log was the one that was wrong — which is why the number was re-measured
+  before the claim was carried forward.
+
+**Next step**
+
+1. **E3-T3b — the Impact Analyzer** (JS/TS and Python, deterministic) — the next task in the
+   approved order (`docs/EXTENSION_PLAN.md` §6.1). **Pure, deterministic, no model**: it can be
+   built and proved without a key, a socket or a network.
+2. **The PM's per-item call on the throwaway worktrees** — the proof's own worktrees were kept
+   because the sandbox refused the cleanup, and they sit in `/tmp/bot-boss-*-mutation-proof-*` —
+   **ten checkouts**, the seven from before plus the three this session's runs left behind.
+   Nothing of the project's is in them; they are the proof's scratch space.
 
 ---
 
