@@ -1,6 +1,6 @@
 # BOT BOSS ARENA — Progress Log
 
-**Last updated:** 2026-11-05
+**Last updated:** 2026-11-06
 **Current milestone:** M7 — the squad becomes a team ✅ **signed off by the PM on 2026-11-02** (all five tasks are built: the agent a run belongs to, the team's two runs in order, the squad panel reading the team, the team as a function of the stored rows, and the rule-9 proof — **38 mutations, 38 red**). **M6 — Stabilization** 🟡 **in progress — all five tasks are built** (the full suite green, the clean-checkout setup test, the fourteen-item security review, the limitations file, and the rehearsed demo), and **the PM's sign-off is not recorded**; **the commit that makes `HEAD` green is made** (`aabc296`, PM-approved 2026-10-29) — the working tree and `HEAD` are the same tree (`git status --porcelain` is empty). **M4** — 🟡 in progress (all eleven tasks are built: the campaign and its **150-action pool**, the **lead market** (30 leads and 5 quick looks, each proved against a broken shop), the **re-verify** (a failed check becomes a card, and proving it resets the shop and runs the plan's prefix again), the **detective's board** (the player's own notes, in the browser and never in the database), the **command area** (six commands, each with a reason when it is dark), the **squad and the evidence panel**, the **hunt's screens** and the **hunt's report** — and **the PM's sign-off is not recorded**). **M5 is built** (six tasks): the schema and its versioned, never-destructive migrations, the repositories, the report built from the structured records, the report's fields on a page, the rerun that makes a new run and leaves the old one intact, and the proof that an interrupted run leaves the records alone. **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool).
 **Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **1226 unit + 62 e2e**. ✅ **Disk is no longer a blocker, and the headroom was recovered on 2026-10-29** — **5.06 GB free**,
 measured with `npm run doctor` green end to end (**7/7 PASS**). The **47.91 GB free** recorded here
@@ -1122,6 +1122,188 @@ broken / other:  0
    because the sandbox refused the cleanup, and they sit in `/tmp/bot-boss-*-mutation-proof-*` —
    **ten checkouts**, the seven from before plus the three this session's runs left behind.
    Nothing of the project's is in them; they are the proof's scratch space.
+
+---
+
+### The instruments were lying — the exit code is the verdict, and a stale proof refuses to run — 2026-11-06
+
+**Implemented**
+
+Three risks were named on 2026-11-05. **All three are closed**, and the two that could have
+destroyed a milestone's evidence are closed by guards that were **broken on purpose** and shown
+to fail.
+
+#### Risk A — a stale proof read like a passing proof
+
+**The root cause was the harness, not the mutation.** The rule-9 proof scripts printed
+`NOT proved: 1` and **exited 0**. So a proof that proved nothing looked like a proof that passed
+— to a chain of commands, to `&& echo OK`, and to anyone who read the log. And a proof whose
+anchors had gone stale **carried on and reported a number that read like a result**, because a
+mutation that cannot be applied was reported as *a failure of the product* rather than as *a proof
+that is out of date*.
+
+**Four rules, in one place, and both scripts use it.** `tools/proofs/proof_rules.py` is the shared
+module — pure, no I/O beyond reading the file a mutation names — and the two facts it holds are
+the two facts that were being guessed at before:
+
+| the question | the rule | where |
+| --- | --- | --- |
+| **may this mutation be applied at all?** | **an anchor must match exactly once** — matched twice and it would break a file it was not written for; matched zero times and it is stale | `edit_source` |
+| **is this proof still live?** | **every anchor is checked before anything runs**; a stale one refuses the run and names the mutation and the file | `stale_anchors`, `report_stale` |
+| **what did the run earn?** | **the exit code is the verdict** — decided in one function, so the two scripts cannot disagree about it | `report` |
+| **can a verdict be read back without running it again?** | **`--verdict <file>`** — the same function, fed a results file | `verdict_of` |
+
+**The two failure codes are not the same, and the difference is the point.** `EXIT_NOT_PROVED` (1)
+means *it ran, and something did not go red*. `EXIT_STALE` (2) means *it did not run, because it is
+out of date*. A caller that only wants to know "did everything get proved" treats both as failure —
+which is what a non-zero exit does — and a person reading the output can tell them apart.
+
+**Two new modes, and they answer a question without running anything.** `--preflight` asks *is
+this proof still live?* — 0 when every anchor is where it expects, **2** when one is not, and **it
+runs nothing**. `--verdict <file>` re-reads the results a run produced and exits with the code
+that run earned, so a run's number can be checked without spending another run.
+
+**The standing guard is in the ordinary suite.** `tests/unit/proof-scripts.test.ts` is an arena
+unit test, so **every `npm run check` now asks the question**: is each proof still live? A
+mutation that names code which has moved fails the suite the same day it moves — not the day
+somebody remembers to re-run the proof.
+
+**The instrument was itself audited, and two real defects were found by doing so.** The harness
+decided whether a mutation had gone red by searching the test output for the words
+`SyntaxError`, `Transform failed`, `Failed to load`, `Cannot find module` and
+`Failed to resolve import` — and **the harness prints the file it broke**, so a file that
+*mentions* those words in a comment or in a quoted line made a test that had gone red for the
+right reason be reported as **a broken file**. Both detections are now **anchored to the start of
+a line**, which is where vitest's own report and a traceback put them. Without that fix two of
+the twelve mutations below were classified `SYNTAX` and `BROKE` — *a finding about the
+instrument*, not about the guards.
+
+#### Risk B — two sessions, one file
+
+`docs/PROGRESS.md` is being edited by **another session in parallel**, and the file moved by
+thirty lines **while this entry was being written**. The rule that keeps the two apart is now
+written down:
+
+- **A commit never carries another session's in-flight sections.** The sections *The design
+  system, applied to the screens*, *The accessibility audit*, *The PM's four answers, applied* and
+  *The design and accessibility rounds* belong to that session's work in progress; they are **in
+  the working tree and not in this commit**, and that session commits them.
+- **A session never stages a whole shared file blindly.** The blob is built by hand — the
+  committed file plus this session's own sections — and **the result is checked by reading the
+  staged blob back** before the commit is made. `git add docs/PROGRESS.md` would have taken the
+  other session's unfinished work along with it.
+- **The working tree keeps both.** This entry is in the working tree as well as in the commit, so
+  the other session's `git add` carries it forward rather than dropping it.
+
+#### Risk C — the shared disk
+
+**The PM's per-item call was made and carried out.** The ten throwaway worktrees the earlier runs
+left behind — `git worktree list` named every one of them — were **approved one by one on
+2026-11-06** and removed with `git worktree remove --force`, and each empty parent directory was
+removed with `rmdir` (which refuses to remove a directory that still holds anything, so it cannot
+delete a file it did not create). **82 MB returned to a disk that is shared with other users.**
+The same call approved the proof scripts' own cleanup path, so a run no longer leaves a worktree
+behind for the next one to inherit.
+
+**Files changed**
+
+- `tools/proofs/proof_rules.py` — **new**: the shared rules — the anchor, the staleness, the
+  summary, and the exit code.
+- `tools/proofs/e2-mutation-proof.py`, `tools/proofs/e3-mutation-proof.py` — the shared rules,
+  the pre-flight, the verdict mode, the exit code, and the anchored detection markers.
+- `tools/proofs/proof-scripts-mutation-proof.py` — **new**: the rule-9 proof for the instruments
+  themselves — twelve mutations, one for each guard.
+- `tests/unit/proof-scripts.test.ts` — **new**: the standing guard — ten tests.
+
+**Commands run**
+
+```bash
+python3 tools/proofs/proof-scripts-mutation-proof.py <the four files it may write>   # 12 mutations
+python3 tools/proofs/e2-mutation-proof.py <the thirty-two files it may write>         # 59 mutations
+python3 tools/proofs/e3-mutation-proof.py <the thirty-two files it may write>         # 50 mutations
+npm run check                                                                          # the arena
+cd extension && npm run check                                                         # the extension
+```
+
+**Actual results**
+
+```
+=== SUMMARY ===
+mutations run:   12
+proved (red):    12
+NOT proved:      0
+broken / other:  0
+```
+
+```
+=== SUMMARY ===
+mutations run:   59
+proved (red):    59
+NOT proved:      0
+broken / other:  0
+```
+
+```
+=== SUMMARY ===
+mutations run:   50
+proved (red):    50
+NOT proved:      0
+broken / other:  0
+```
+
+```
+ Test Files  90 passed (90)
+      Tests  1383 passed (1383)
+```
+
+```
+ Test Files  27 passed (27)
+      Tests  411 passed (411)
+```
+
+**The twelve mutations, and what each one turned red** — the proof of the proof:
+
+```
+P101 RED the anchor rule accepts an anchor that is no longer there
+P102 RED the question asked about an anchor does not use the rule that applies it
+P103 RED a stale anchor is never reported
+P104 RED the refusal to run a stale proof exits as though it had passed
+P105 RED the exit code does not follow the verdict
+P106 RED the E2 proof's pre-flight does not ask whether it is still live
+P107 RED the E3 proof's pre-flight does not ask whether it is still live
+P108 RED the E2 proof reads a verdict and throws it away
+P109 RED the E3 proof reads a verdict and throws it away
+P110 RED the E2 proof grows a verdict of its own instead of the shared one
+P111 RED the E2 proof's own exit code is not the verdict
+P112 RED the E3 proof's own exit code is not the verdict
+```
+
+**Known limitations**
+
+- **The arena's unit count is 1383, and 10 of those are new here.** The other 140 are the parallel
+  session's in-flight work, which is in the working tree and not in this commit — so **the 1383
+  describes the working tree, not the committed tree**.
+- **The pre-flight asks about the *checkout the proof would run against*,** which is `HEAD` plus
+  the working tree's diff. It does not ask whether the proof is *still the right proof* for the
+  code — a mutation that is live but no longer **means** what it says is still a finding, and only
+  a person can see that.
+- **The stale detection is textual.** A mutation that names its code by a line that has been
+  reworded is caught; one that names it by something that happens to still match is not.
+
+**Risks**
+
+- **A proof can still be *green* and still be measuring the wrong thing.** The exit code and the
+  pre-flight make a proof honest about **what it did**; they cannot make it honest about **what it
+  was for**. The audit that catches that is still a person's reading of the mutation list.
+
+**Next step**
+
+1. **E3-T3b — the Impact Analyzer** (JS/TS and Python, deterministic) — the next task in the
+   approved order (`docs/EXTENSION_PLAN.md` §6.1). **Pure, deterministic, no model**: it can be
+   built and proved without a key, a socket or a network.
+2. **The stale test count in `CLAUDE.md`** — it says 1226 unit + 62 e2e, and the number in the
+   working tree is 1383. **The count in the log must be the count at the committed tree**, so it is
+   taken at the next commit rather than from a tree that carries another session's work.
 
 ---
 
