@@ -1,6 +1,13 @@
 import { execFile } from 'node:child_process'
+import path from 'node:path'
 
-import { judgeApproval, type Approval, type Proposal } from '../planning/gate'
+import { judgeApproval, judgeScriptBinding, type Approval, type Proposal } from '../planning/gate'
+import {
+  digestOfScript,
+  pointerFor,
+  scriptTextIn,
+  type Binding,
+} from '../planning/script-binding'
 
 /**
  * The executor (E1-T6).
@@ -18,6 +25,12 @@ import { judgeApproval, type Approval, type Proposal } from '../planning/gate'
  * already, and the executor asks it again before it spawns, because the
  * executor is the thing that actually touches the machine: a caller that
  * skips the gate gains nothing by reaching this module directly.
+ *
+ * **And since E3-T8 the gate asks a third question here** (D-068 §6): *is
+ * the project's script this command runs still the script that was
+ * approved?* That question needs the file system, and **this is the last
+ * moment it can be asked** — so the script is read again, right here, and a
+ * script that changed is refused **before anything is spawned**.
  *
  * **Two things are spawned, and they are not the same thing:**
  *
@@ -51,6 +64,14 @@ export type SpawnRunner = (input: {
   timeoutMs: number
 }) => Promise<ProcessResult>
 
+/**
+ * How a file is read — the seam, so a test need not touch a disk.
+ *
+ * **The same shape as the detector's reader** (`../project/detector.ts`), so
+ * the real one can be handed over unchanged.
+ */
+export type FileRead = (file: string) => Promise<string | null>
+
 /** How long a command may run before it is killed. */
 export const DEFAULT_TIMEOUT_MS = 600_000
 
@@ -73,6 +94,10 @@ export type ExecutorCode =
   | 'NOT_APPROVED'
   /** The git subcommand is not one the extension may run. */
   | 'GIT_NOT_READ_ONLY'
+  /** The project's script changed after it was approved (E3-T8). */
+  | 'SCRIPT_CHANGED'
+  /** The project's script could not be read, so nothing was confirmed (E3-T8). */
+  | 'SCRIPT_UNREADABLE'
 
 /** What the executor did. */
 export type ExecutorOutcome =
@@ -174,11 +199,57 @@ export async function runGit(input: {
 }
 
 /**
+ * What the project's script says **now**.
+ *
+ * **This is the re-check, and it happens here** (E3-T8, D-068 §6) — at the
+ * moment of the spawn, in the one module that spawns. The script is read
+ * again, its text is hashed again, and the hash is compared with the one the
+ * approval carries.
+ *
+ * **The binding is derived from the argv, not taken from the caller.** A
+ * caller that said "this command runs no script" to get a script-bound
+ * command past the gate would be caught here, because the executor reads the
+ * argv itself and looks the script up.
+ *
+ * **`null` when the script could not be read** — the file is not there, the
+ * script is not in it, or no reader was given. That is not "no script": it is
+ * a script that could not be confirmed, and the gate refuses it.
+ */
+async function currentBinding(
+  command: { readonly argv: readonly string[]; readonly cwd: string },
+  readFile: FileRead | undefined,
+): Promise<Binding | null> {
+  const pointer = pointerFor(command.argv)
+  if (pointer === null) return { kind: 'argv' }
+  if (readFile === undefined) return null
+
+  const fileText = await readFile(path.join(command.cwd, pointer.file))
+  if (fileText === null) return null
+
+  const text = scriptTextIn(pointer, fileText)
+  if (text === null) return null
+
+  return {
+    kind: 'script',
+    file: pointer.file,
+    name: pointer.name,
+    digest: digestOfScript(pointer, text),
+  }
+}
+
+/**
  * Run the command **the gate approved**.
  *
  * The approval is judged here, again, and a refusal is returned rather than
  * thrown: **a refusal is a normal outcome**, and it is recorded with its
  * reason.
+ *
+ * **And the project's script is read again before anything is spawned**
+ * (E3-T8). The gate's first question — *is this approval of this command?* —
+ * is answered from the proposal and the approval. The second — *is the script
+ * this command runs still the script that was approved?* — needs the file
+ * system, and **this is the last moment it can be asked**. A script that
+ * changed is refused with that reason, and **nothing is spawned**.
  */
 export async function executeApproved(input: {
   /** What the person was shown. */
@@ -187,12 +258,31 @@ export async function executeApproved(input: {
   approval: Approval | undefined
   /** How the process is spawned. */
   spawn?: SpawnRunner
+  /** How a file is read — needed to re-check the project's script. */
+  readFile?: FileRead
   /** How long the command may run. */
   timeoutMs?: number
 }): Promise<ExecutorOutcome> {
   const verdict = judgeApproval(input.proposal, input.approval)
   if (!verdict.ok) {
     return { status: 'refused', code: 'NOT_APPROVED', reason: verdict.reason }
+  }
+
+  // **The script, read now** (E3-T8).
+  const current = await currentBinding(input.proposal.command, input.readFile)
+  const binding = judgeScriptBinding({
+    shown: input.proposal.binding,
+    approved: input.approval?.scriptDigest,
+    current,
+  })
+  if (!binding.ok) {
+    return {
+      status: 'refused',
+      code: binding.code === 'SCRIPT_CHANGED' || binding.code === 'SCRIPT_UNREADABLE'
+        ? binding.code
+        : 'NOT_APPROVED',
+      reason: binding.reason,
+    }
   }
 
   const spawn = input.spawn ?? spawnWithExecFile

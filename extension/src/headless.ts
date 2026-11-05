@@ -1,19 +1,31 @@
 import { appendFile, mkdir } from 'node:fs/promises'
 import path from 'node:path'
 
-import { runHeadless, HEADLESS_EXIT, type HeadlessMode, type HeadlessOptions } from './core/headless'
+import {
+  runHeadless,
+  HEADLESS_EXIT,
+  type HeadlessMode,
+  type HeadlessOptions,
+  type ReportFormat,
+} from './core/headless'
 import { gitRunner } from './core/git/git-runner'
 import { fileReader } from './core/project/file-reader'
 import type { DiffScope } from './core/git/diff-reader'
 import type { RiskClass } from './core/planning/command-policy'
 import type { RunLogEntry, RunLogWriter } from './core/run-log'
+import { openExtensionDatabase } from './store/database'
+import { writeRunRecords } from './store/records'
+import { fileProbe } from './store/file-probe'
+import { writeEvidenceFile } from './store/evidence-files'
+import { EXTENSION_EVIDENCE_ROOT } from './store/evidence-files'
 
 /**
- * The headless entry (E1-T8's door).
+ * The headless entry (E1-T8's door, E2-T7's).
  *
  * ```
  * node dist/headless.js analyze --cwd <dir> [--scope working-tree|staged|range] [--from a --to b]
  * node dist/headless.js run     --cwd <dir> --approve <name> [--covers read|write|destructive] [--proposal <id>]
+ * node dist/headless.js verify  --cwd <dir> --approve <name> [--covers ...] [--format markdown|json]
  * ```
  *
  * **It imports no editor.** This file is the proof of goal G6 — *"the core
@@ -27,6 +39,11 @@ import type { RunLogEntry, RunLogWriter } from './core/run-log'
  * refused and why — and a refusal that was recorded nowhere is a refusal
  * nobody can read.
  *
+ * **The `verify` mode writes the run's records to the extension's own
+ * database**, and the report it prints is built from the rows that were
+ * written — so the report on the screen and the report in the database are
+ * the same report, and the exit code says what came of it.
+ *
  * **This module has no side effect when it is imported.** The program lives
  * in `headless-cli.ts`, so a test can import this file and call `main()`
  * without running it.
@@ -38,9 +55,11 @@ const USAGE = [
   'usage:',
   '  headless.js analyze --cwd <dir> [--scope working-tree|staged|range] [--from <a> --to <b>] [--log <file>]',
   '  headless.js run --cwd <dir> --approve <name> [--covers read|write|destructive] [--proposal <id>] [--log <file>]',
+  '  headless.js verify --cwd <dir> --approve <name> [--covers read|write|destructive] [--format markdown|json] [--log <file>]',
   '',
   '  analyze   read the change and propose what may be run — nothing runs',
   '  run       the same, and then run the approved command — without --approve nothing runs',
+  '  verify    the whole journey — the plan, the run, the evidence and the report',
 ].join('\n')
 
 /** The arguments, as the parser leaves them. */
@@ -63,6 +82,8 @@ export type HeadlessArgs = {
   readonly proposal: string | undefined
   /** Where the decisions are recorded. */
   readonly log: string | undefined
+  /** The format the report is printed in. */
+  readonly format: ReportFormat
 }
 
 /** Is this a risk class? */
@@ -73,6 +94,11 @@ function isRiskClass(value: string): value is RiskClass {
 /** Is this a scope? */
 function isScope(value: string): value is DiffScope {
   return value === 'working-tree' || value === 'staged' || value === 'range'
+}
+
+/** Is this a report format? */
+function isReportFormat(value: string): value is ReportFormat {
+  return value === 'markdown' || value === 'json'
 }
 
 /**
@@ -86,8 +112,10 @@ export function parseArgs(argv: readonly string[]): HeadlessArgs | { readonly er
   const args = argv.slice()
   const mode = args.shift()
 
-  if (mode !== 'analyze' && mode !== 'run') {
-    return { error: `the first argument must be "analyze" or "run", not "${mode ?? ''}"` }
+  if (mode !== 'analyze' && mode !== 'run' && mode !== 'verify') {
+    return {
+      error: `the first argument must be "analyze", "run" or "verify", not "${mode ?? ''}"`,
+    }
   }
 
   const read = {
@@ -99,6 +127,7 @@ export function parseArgs(argv: readonly string[]): HeadlessArgs | { readonly er
     covers: undefined as RiskClass | undefined,
     proposal: undefined as string | undefined,
     log: undefined as string | undefined,
+    format: 'markdown' as ReportFormat,
   }
 
   while (args.length > 0) {
@@ -138,6 +167,12 @@ export function parseArgs(argv: readonly string[]): HeadlessArgs | { readonly er
       case '--log':
         read.log = value
         break
+      case '--format':
+        if (!isReportFormat(value)) {
+          return { error: 'the format must be markdown or json' }
+        }
+        read.format = value
+        break
       default:
         return { error: `the flag ${flag} is not one this command knows` }
     }
@@ -157,6 +192,7 @@ export function parseArgs(argv: readonly string[]): HeadlessArgs | { readonly er
     covers: read.covers,
     proposal: read.proposal,
     log: read.log,
+    format: read.format,
   }
 }
 
@@ -200,6 +236,29 @@ export async function main(
     ...(parsed.approve === undefined ? {} : { approve: parsed.approve }),
     ...(parsed.covers === undefined ? {} : { covers: parsed.covers }),
     ...(parsed.proposal === undefined ? {} : { proposalId: parsed.proposal }),
+    format: parsed.format,
+    ...(parsed.mode === 'verify'
+      ? {
+          probe: fileProbe,
+          writeOutput: async (input) => {
+            const written = await writeEvidenceFile({
+              root: path.join(process.cwd(), EXTENSION_EVIDENCE_ROOT),
+              runId: input.runId,
+              name: input.name,
+              text: input.text,
+            })
+            return written
+          },
+          records: async (rows) => {
+            const db = openExtensionDatabase()
+            try {
+              writeRunRecords(db, rows)
+            } finally {
+              db.close()
+            }
+          },
+        }
+      : {}),
   }
 
   const outcome = await runHeadless({

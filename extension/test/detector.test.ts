@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { detectProject, type FileReader } from '../src/core/project/detector'
+import { digestOfScript } from '../src/core/planning/script-binding'
 
 /**
  * The project detector (E1-T3).
@@ -12,6 +13,13 @@ import { detectProject, type FileReader } from '../src/core/project/detector'
  * **"Declared" means declared.** The detector reads files through a seam, so
  * the test hands it a map of files rather than a disk, and every command it
  * offers can be traced to the file it came from.
+ *
+ * ## The binding is read **where the declaration was read** (E3-T8)
+ *
+ * The script's own text is right there, in the file the declaration came
+ * from — so the digest is of that text and of nothing else. **And a command
+ * the project declared another way runs no script of its own**, so it is
+ * bound by the argv alone.
  *
  * ## Rule 9
  *
@@ -174,5 +182,82 @@ describe('the detector reads only what is there', () => {
       '/somewhere/else',
     )
     expect(project.testCommands[0]?.command.cwd).toBe('/somewhere/else')
+  })
+})
+
+/**
+ * **The binding is read where the declaration was read** (E3-T8).
+ *
+ * The script's text is in the file the declaration came from, so the digest
+ * is of **that text** — and a command the project declared another way runs
+ * **no script of its own**, so it is bound by the argv alone.
+ */
+describe('the binding is read where the declaration was read', () => {
+  it('binds an npm script to its own text', async () => {
+    const project = await detect({
+      '/workspace/project/package.json': packageJson({ test: 'vitest run' }),
+    })
+    expect(project.testCommands[0]?.binding).toEqual({
+      kind: 'script',
+      file: 'package.json',
+      name: 'test',
+      digest: digestOfScript({ file: 'package.json', name: 'test' }, 'vitest run'),
+    })
+  })
+
+  it('binds another script to its own text, under its own name', async () => {
+    const project = await detect({
+      '/workspace/project/package.json': packageJson({
+        test: 'vitest run',
+        'test:e2e': 'playwright test',
+      }),
+    })
+    const e2e = project.testCommands.find(
+      (entry) => entry.command.argv.join(' ') === 'npm run test:e2e',
+    )
+    expect(e2e?.binding).toEqual({
+      kind: 'script',
+      file: 'package.json',
+      name: 'test:e2e',
+      digest: digestOfScript({ file: 'package.json', name: 'test:e2e' }, 'playwright test'),
+    })
+  })
+
+  it('binds a Makefile target to its own recipe', async () => {
+    const project = await detect({
+      '/workspace/project/Makefile': 'test:\n\tgo test ./...\n',
+    })
+    const binding = project.testCommands[0]?.binding
+    expect(binding?.kind).toBe('script')
+    if (binding?.kind !== 'script') return
+    expect(binding.file).toBe('Makefile')
+    expect(binding.name).toBe('test')
+    // **The recipe, and not the whole file.**
+    expect(binding.digest).toBe(
+      digestOfScript({ file: 'Makefile', name: 'test' }, 'test:\n\tgo test ./...'),
+    )
+  })
+
+  it('binds a tool-declared command by its argv alone', async () => {
+    // **The project declared the tool, not a script of its own.**
+    const project = await detect({
+      '/workspace/project/package.json': packageJson(
+        {},
+        { devDependencies: { vitest: '5.0.0' } },
+      ),
+    })
+    expect(project.testCommands[0]?.binding).toEqual({ kind: 'argv' })
+  })
+
+  it('binds pytest, cargo and go by their argv alone', async () => {
+    const projects: readonly (readonly [string, string])[] = [
+      ['/workspace/project/pytest.ini', '[pytest]\n'],
+      ['/workspace/project/Cargo.toml', '[package]\nname = "x"\n'],
+      ['/workspace/project/go.mod', 'module example.com/x\n'],
+    ]
+    for (const [file, text] of projects) {
+      const project = await detect({ [file]: text })
+      expect(project.testCommands[0]?.binding, file).toEqual({ kind: 'argv' })
+    }
   })
 })

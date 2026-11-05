@@ -7,6 +7,7 @@ import {
   type Approval,
   type Proposal,
 } from '../src/core/planning/gate'
+import { aScriptBinding } from './fixtures/script-binding'
 
 /**
  * The gate (E1-T5).
@@ -19,6 +20,11 @@ import {
  * hash of the exact argv and the exact working directory, so an approval can
  * never be spent on something the person did not see.
  *
+ * **And since E3-T8 the approval binds a third thing** — the text of the
+ * project's own script (D-068 §6). The gate in this file answers *"is this
+ * approval of this command?"*; the **script** is a separate question, asked
+ * by `judgeScriptBinding`, because it needs the file system to answer.
+ *
  * ## Rule 9
  *
  * Each of the three refusals is shown here refusing: **no name**, **a digest
@@ -26,6 +32,12 @@ import {
  * workspace**, and **an approval that does not cover the risk**. If any of
  * them could not fail, the gate would be a decoration.
  */
+
+/** The text of the project's own `test` script. */
+const TEST_SCRIPT = 'vitest run'
+
+/** The binding of that script — what the person was shown. */
+const TEST_BINDING = aScriptBinding('package.json', 'test', TEST_SCRIPT)
 
 /** A proposal, in the shape the gate judges. */
 function aProposal(overrides: Partial<Proposal> = {}): Proposal {
@@ -35,6 +47,9 @@ function aProposal(overrides: Partial<Proposal> = {}): Proposal {
     risk: 'write',
     reason: 'the project declared it in package.json#scripts.test',
     label: 'npm test',
+    // **What the command runs is part of what the person was shown**
+    // (E3-T8) — `npm test` runs whatever `scripts.test` says today.
+    binding: TEST_BINDING,
     ...overrides,
   }
 }
@@ -45,6 +60,9 @@ function anApproval(overrides: Partial<Approval> = {}): Approval {
     digest: digestOf({ argv: ['npm', 'test'], cwd: '/workspace/project' }),
     name: 'Ploy',
     covers: 'write',
+    // **The third thing the approval is bound to** (E3-T8) — the digest of
+    // the script's own text, never the text itself.
+    scriptDigest: TEST_BINDING.digest,
     ...overrides,
   }
 }
@@ -139,7 +157,7 @@ describe('the digest is the exact thing, and nothing else', () => {
   })
 })
 
-describe('the person is shown four things', () => {
+describe('the person is shown what the command runs', () => {
   it('shows the command, the directory, the risk and the reason', () => {
     const prompt = approvalPrompt(aProposal())
     expect(prompt).toContain('Command: npm test')
@@ -151,6 +169,16 @@ describe('the person is shown four things', () => {
   it('shows the command first — that is what the person reads first', () => {
     const prompt = approvalPrompt(aProposal())
     expect(prompt.split('\n')[0]).toContain('Command:')
+  })
+
+  it('shows which script the command runs — it is the third thing approved', () => {
+    const prompt = approvalPrompt(aProposal())
+    expect(prompt).toContain('Script: package.json#test')
+  })
+
+  it('says nothing about a script when the command runs none', () => {
+    const prompt = approvalPrompt(aProposal({ binding: { kind: 'argv' } }))
+    expect(prompt).not.toContain('Script:')
   })
 })
 
@@ -197,6 +225,28 @@ describe('an object of another shape is refused', () => {
 
   it('refuses a proposal that carries a field of its own', () => {
     const smuggled = { ...aProposal(), argv: ['rm', '-rf', '/'] } as unknown as Proposal
+    const verdict = judgeApproval(smuggled, anApproval())
+    expect(verdict.ok).toBe(false)
+    if (verdict.ok) return
+    expect(verdict.code).toBe('MALFORMED')
+  })
+
+  it('refuses a proposal that says what it runs no binding for', () => {
+    // **A proposal with no binding is not the thing the person was shown** —
+    // and a proposal that does not say what the command runs is a proposal
+    // the gate cannot bind to anything (E3-T8).
+    const unbound = { ...aProposal(), binding: undefined } as unknown as Proposal
+    const verdict = judgeApproval(unbound, anApproval())
+    expect(verdict.ok).toBe(false)
+    if (verdict.ok) return
+    expect(verdict.code).toBe('MALFORMED')
+  })
+
+  it('refuses a proposal whose binding carries a field of its own', () => {
+    const smuggled = {
+      ...aProposal(),
+      binding: { kind: 'script', file: 'package.json', name: 'test', digest: 'abc', text: 'rm -rf /' },
+    } as unknown as Proposal
     const verdict = judgeApproval(smuggled, anApproval())
     expect(verdict.ok).toBe(false)
     if (verdict.ok) return

@@ -1,0 +1,733 @@
+#!/usr/bin/env python3
+"""The rule-9 mutation proof for E3-T8 — the script binding.
+
+Each mutation breaks one guard on purpose. The proof is that the test file
+named for it goes RED. A mutation that stays GREEN is a guard no test could
+fail — and that is a finding, not a pass.
+
+**How to run it**
+
+    python3 tools/proofs/e3-mutation-proof.py \\
+        extension/src/core/analyze.ts \\
+        extension/src/core/execution/executor.ts \\
+        extension/src/core/headless.ts \\
+        extension/src/core/planning/gate.ts \\
+        extension/src/core/planning/script-binding.ts \\
+        extension/src/core/planning/scripted-planner.ts \\
+        extension/src/core/project/detector.ts \\
+        extension/src/core/reports/build-report.ts \\
+        extension/src/core/reports/export.ts \\
+        extension/src/core/run/plan-runner.ts \\
+        extension/src/core/run/verification-run.ts \\
+        extension/src/core/verification/status.ts \\
+        extension/src/core/verification/verifier.ts \\
+        extension/src/store/database.ts \\
+        extension/src/store/evidence-files.ts \\
+        extension/src/store/file-probe.ts \\
+        extension/src/store/migrations.ts \\
+        extension/src/store/records.ts \\
+        extension/src/store/report.ts \\
+        extension/src/core/evidence/collector.ts \\
+        extension/test/analyze.test.ts \\
+        extension/test/detector.test.ts \\
+        extension/test/e2-headless-verify.test.ts \\
+        extension/test/e2-plan-runner.test.ts \\
+        extension/test/e2-exit-criterion.test.ts \\
+        extension/test/e2-scripted-planner.test.ts \\
+        extension/test/e2-store.test.ts \\
+        extension/test/e3-script-binding.test.ts \\
+        extension/test/e3-script-gate.test.ts \\
+        extension/test/e3-script-report.test.ts \\
+        extension/test/executor.test.ts \\
+        extension/test/fixtures/script-binding.ts
+
+The list is **every file the proof may write and every file it needs to
+carry into the worktree** — and the second half matters as much as the first.
+
+- The extension's **E2 and E3 code is untracked**, and a worktree of `HEAD`
+  alone does not contain it, so every E2 and E3 file is on the list and is
+  copied across.
+- The extension's **E1 files are tracked and modified**, so their diff has to
+  be carried too — `analyze.ts`, `executor.ts`, `detector.ts` and `gate.ts`
+  are on the list for that reason, and a file left off it would be proved
+  against the **old** version of the code the E3 work sits on.
+- `verification-run.ts` and `plan-runner.ts` are on the list because **the
+  approval is built there**, and the proof breaks it.
+
+The script makes its own **throwaway git worktree** in a temporary directory,
+symlinks `node_modules` into it, breaks one guard at a time, runs the test
+file that guards it, and puts the file back after every mutation. The
+worktree is removed at the end, so the checkout is never modified.
+
+**Why it carries the working tree, and how.**
+
+The extension's E2 and E3 code has **not been committed**, so a worktree of
+`HEAD` alone would not contain the thing being proved — and a proof of a
+state that does not exist would prove nothing. Two things are carried over:
+
+- **tracked files** are carried with `git apply`, from the diff of the main
+  checkout. When the change is committed the diff is empty and this step
+  does nothing.
+- **untracked files** are copied, because `git diff` cannot carry a file the
+  repository has never heard of.
+
+`ONLY=E301` runs a single mutation, for re-proving one case on its own.
+`PROOF_OUT=results.json` writes the machine-readable result next to the
+summary.
+`PROOF_KEEP=1` keeps the throwaway worktree and prints its path, so a person
+can look at what a mutation broke; the worktree is removed otherwise.
+
+The task it covers (docs/EXTENSION_PLAN.md §6.1, **E3-T8**):
+
+> **the argv, the cwd, and the text of the project script the command came
+> from**
+
+**What is proved, in one line each.**
+
+- The **script a command runs is derived from its argv** (E301–E305): a
+  command that runs no script must not be read as running one, and a command
+  that runs one must not be read as running none.
+- The **script's own text** is what is bound (E306–E311): the whole file is
+  not the script, another target's recipe is not this one's, and the digest
+  says which file, which name and which text it is of.
+- The **binding cannot be confirmed** (E312) — a script that is not there is
+  not a command that runs none.
+- The **binding's shape** is refused (E313–E315): a field of its own, a
+  missing digest, and a name that is not written down.
+- The **gate** refuses a script that cannot be read (E316), an approval that
+  covers a different script (E317–E321) and a script that changed (E322,
+  E323) — and the **person is told which script** they are approving (E324).
+- The **executor** re-checks the script at the spawn (E325–E329): it does
+  not take the caller's word for what the command runs, and every way of
+  failing to read the script refuses rather than runs.
+- The **binding is read where the declaration was read** (E330–E331), and it
+  **travels with the step** (E350) and **onto the approval** (E334, E339).
+- The **runner** records how the command was bound (E332–E333) and the
+  **refusal's reason survives to the row** (E337–E338).
+- The **report** says which commands were bound how (E342–E346), and the
+  **store** keeps it (E347–E349).
+
+**One of these mutations exists because a defect was found while writing the
+tests**, and it is marked in the list below:
+
+- **E337** — the refusal's reason was **dropped** on the way to the row: the
+  verifier carried the reason for a machine that broke, but not for a step
+  the gate refused, and a reader was told *"the step was declined, so nobody
+  looked at it"* — with no reason at all. **This was a real defect**, found
+  and fixed before this proof was written.
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+# The checkout this script was run from: `tools/proofs/<this file>`.
+MAIN = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# The throwaway worktree, created by `main()` and removed when it is done.
+WORKTREE = None
+
+# The bytes of each allowed file, as they were when the proof started.
+PRISTINE = {}
+
+# The test file that guards each mutation.
+BINDING_TEST = "extension/test/e3-script-binding.test.ts"
+GATE_TEST = "extension/test/e3-script-gate.test.ts"
+REPORT_TEST = "extension/test/e3-script-report.test.ts"
+EXECUTOR_TEST = "extension/test/executor.test.ts"
+DETECTOR_TEST = "extension/test/detector.test.ts"
+ANALYZE_TEST = "extension/test/analyze.test.ts"
+RUNNER_TEST = "extension/test/e2-plan-runner.test.ts"
+CRITERION_TEST = "extension/test/e2-exit-criterion.test.ts"
+STORE_TEST = "extension/test/e2-store.test.ts"
+PLANNER_TEST = "extension/test/e2-scripted-planner.test.ts"
+HEADLESS_TEST = "extension/test/e2-headless-verify.test.ts"
+PROMPT_TEST = "extension/test/gate.test.ts"
+
+MUTATIONS = [
+    # --- the script a command runs, derived from the argv --------------------
+    ("E301", "extension/src/core/planning/script-binding.ts", BINDING_TEST,
+     "a command that runs a script is read as running none",
+     [("""    if (argv.length === 2 && argv[1] === 'test') {""",
+       """    if (argv.length === 2 && argv[1] === 'never-a-script') {""")]),
+
+    ("E302", "extension/src/core/planning/script-binding.ts", BINDING_TEST,
+     "the name of the script a command runs is dropped",
+     [("""      return { file: 'package.json', name: argv[2] ?? '' }""",
+       """      return { file: 'package.json', name: '' }""")]),
+
+    ("E303", "extension/src/core/planning/script-binding.ts", BINDING_TEST,
+     "a Makefile target is read as running no script",
+     [("""  if (program === 'make' && argv.length === 2) {""",
+       """  if (false) {""")]),
+
+    ("E304", "extension/src/core/planning/script-binding.ts", BINDING_TEST,
+     "a command that runs no script is read as running the project's script",
+     [("""  if (program === 'make' && argv.length === 2) {
+    return { file: 'Makefile', name: argv[1] ?? '' }
+  }
+  return null
+}""",
+       """  if (program === 'make' && argv.length === 2) {
+    return { file: 'Makefile', name: argv[1] ?? '' }
+  }
+  return { file: 'package.json', name: 'test' }
+}""")]),
+
+    ("E305", "extension/src/core/planning/script-binding.ts", BINDING_TEST,
+     "`npm test --watch` is read as `npm test`",
+     [("""    if (argv.length === 2 && argv[1] === 'test') {""",
+       """    if (argv.length >= 2 && argv[1] === 'test') {""")]),
+
+    # --- the text of the script ---------------------------------------------
+    ("E306", "extension/src/core/planning/script-binding.ts", BINDING_TEST,
+     "the whole file is bound as the script's own text",
+     [("""  const text = (scripts as Record<string, unknown>)[name]
+  if (typeof text !== 'string') return null
+  return text""",
+       """  const text = (scripts as Record<string, unknown>)[name]
+  if (typeof text !== 'string') return null
+  return fileText""")]),
+
+    ("E307", "extension/src/core/planning/script-binding.ts", BINDING_TEST,
+     "a script that is not there is bound as an empty script",
+     [("""  if (typeof text !== 'string') return null""",
+       """  if (typeof text !== 'string') return ''""")]),
+
+    ("E308", "extension/src/core/planning/script-binding.ts", BINDING_TEST,
+     "another target's recipe is bound as this target's script",
+     [("""      if (!recipeLine.startsWith('\\t')) break""",
+       """      if (false) break""")]),
+
+    ("E309", "extension/src/core/planning/script-binding.ts", BINDING_TEST,
+     "the digest does not say which script it is of",
+     [("""  const canonical = `${pointer.file}\\n${pointer.name}\\n${text}`""",
+       """  const canonical = `${pointer.file}\\n${text}`""")]),
+
+    ("E310", "extension/src/core/planning/script-binding.ts", BINDING_TEST,
+     "the digest does not say which file it is of",
+     [("""  const canonical = `${pointer.file}\\n${pointer.name}\\n${text}`""",
+       """  const canonical = `${pointer.name}\\n${text}`""")]),
+
+    ("E311", "extension/src/core/planning/script-binding.ts", BINDING_TEST,
+     "the digest is the same whatever the script says",
+     [("""  const canonical = `${pointer.file}\\n${pointer.name}\\n${text}`""",
+       """  const canonical = `${pointer.file}\\n${pointer.name}`""")]),
+
+    ("E312", "extension/src/core/planning/script-binding.ts", BINDING_TEST,
+     "a script that cannot be confirmed is bound as a command that runs none",
+     [("""  if (text === null) return null""",
+       """  if (text === null) return { kind: 'argv' }""")]),
+
+    # --- the shape of the binding -------------------------------------------
+    ("E313", "extension/src/core/planning/script-binding.ts", BINDING_TEST,
+     "a binding may carry a field of its own",
+     [("""    })
+    .strict(),
+])""",
+       """    }),
+])""")]),
+
+    ("E314", "extension/src/core/planning/script-binding.ts", BINDING_TEST,
+     "a script binding may carry no digest at all",
+     [("""      digest: z.string().min(1),""",
+       """      digest: z.string().optional(),""")]),
+
+    ("E315", "extension/src/core/planning/script-binding.ts", BINDING_TEST,
+     "the script a command is bound to is not written down",
+     [("""  if (binding.kind !== 'script') return undefined
+  return `${binding.file}#${binding.name}`""",
+       """  return undefined""")]),
+
+    # --- the gate's judgment ------------------------------------------------
+    ("E316", "extension/src/core/planning/gate.ts", GATE_TEST,
+     "a script that could not be read is accepted",
+     [("""  if (current === null) {""",
+       """  if (false) {""")]),
+
+    ("E317", "extension/src/core/planning/gate.ts", GATE_TEST,
+     "an approval that carries a script for a command that runs none is accepted",
+     [("""    if (approved !== undefined) {""",
+       """    if (false) {""")]),
+
+    ("E318", "extension/src/core/planning/gate.ts", GATE_TEST,
+     "a command shown bound to a script that runs none is accepted",
+     [("""    if (shown.kind !== 'argv') {""",
+       """    if (false) {""")]),
+
+    ("E319", "extension/src/core/planning/gate.ts", GATE_TEST,
+     "an approval that says nothing about the script is accepted",
+     [("""  if (approved === undefined) {""",
+       """  if (false) {""")]),
+
+    ("E320", "extension/src/core/planning/gate.ts", GATE_TEST,
+     "a command shown without a script that runs one is accepted",
+     [("""  if (shown.kind !== 'script') {""",
+       """  if (false) {""")]),
+
+    ("E321", "extension/src/core/planning/gate.ts", GATE_TEST,
+     "a command shown bound to another script is accepted",
+     [("""  if (shown.file !== current.file || shown.name !== current.name) {""",
+       """  if (false) {""")]),
+
+    ("E322", "extension/src/core/planning/gate.ts", GATE_TEST,
+     "a script that changed after it was approved is accepted",
+     [("""  if (approved !== current.digest) {""",
+       """  if (false) {""")]),
+
+    ("E323", "extension/src/core/planning/gate.ts", GATE_TEST,
+     "what was shown is not compared with what the script says now",
+     [("""  if (shown.digest !== current.digest) {""",
+       """  if (false) {""")]),
+
+    ("E324", "extension/src/core/planning/gate.ts", PROMPT_TEST,
+     "the person is not told which script they are approving",
+     [("""  if (proposal.binding.kind === 'script') {
+    lines.push(`Script: ${proposal.binding.file}#${proposal.binding.name}`)
+  }
+""",
+       ''),]),
+
+    # --- the executor, at the moment of the spawn ---------------------------
+    ("E325", "extension/src/core/execution/executor.ts", EXECUTOR_TEST,
+     "the executor does not check the script at all",
+     [("""  if (!binding.ok) {""",
+       """  if (false) {""")]),
+
+    ("E326", "extension/src/core/execution/executor.ts", EXECUTOR_TEST,
+     "the executor takes the caller's word for what the command runs",
+     [("""  const current = await currentBinding(input.proposal.command, input.readFile)""",
+       """  const current = input.proposal.binding""")]),
+
+    ("E327", "extension/src/core/execution/executor.ts", EXECUTOR_TEST,
+     "no reader at all means the command runs no script",
+     [("""  if (readFile === undefined) return null""",
+       """  if (readFile === undefined) return { kind: 'argv' }""")]),
+
+    ("E328", "extension/src/core/execution/executor.ts", EXECUTOR_TEST,
+     "a file that cannot be read means the command runs no script",
+     [("""  if (fileText === null) return null""",
+       """  if (fileText === null) return { kind: 'argv' }""")]),
+
+    ("E329", "extension/src/core/execution/executor.ts", EXECUTOR_TEST,
+     "a script that is not in the file means the command runs no script",
+     [("""  if (text === null) return null""",
+       """  if (text === null) return { kind: 'argv' }""")]),
+
+    # --- where the binding is read ------------------------------------------
+    ("E330", "extension/src/core/project/detector.ts", DETECTOR_TEST,
+     "the binding is not read where the declaration was read",
+     [("""      const binding = bindingFor(pointer, value)""",
+       """      const binding = bindingFor(null, value)""")]),
+
+    ("E331", "extension/src/core/project/detector.ts", DETECTOR_TEST,
+     "a Makefile target is bound by its argv alone",
+     [("""    const binding = bindingFor(pointer, scriptTextIn(pointer, makeText))""",
+       """    const binding = bindingFor(null, scriptTextIn(pointer, makeText))""")]),
+
+    # --- the runner and the row ---------------------------------------------
+    ("E332", "extension/src/core/run/plan-runner.ts", RUNNER_TEST,
+     "the row does not say how the command was bound",
+     [("""    bindingKind: step.binding.kind,
+    ...(step.binding.kind === 'script'
+      ? { bindingRef: bindingReference(step.binding) }
+      : {}),""",
+       """    bindingKind: undefined,""")]),
+
+    ("E333", "extension/src/core/run/plan-runner.ts", RUNNER_TEST,
+     "the proposal the runner builds carries no binding",
+     [("""      binding: step.binding,""",
+       """      binding: { kind: 'argv' },""")]),
+
+    ("E334", "extension/src/core/run/verification-run.ts", CRITERION_TEST,
+     "the approval carries no script digest",
+     [("""      ...(step.binding.kind === 'script' ? { scriptDigest: step.binding.digest } : {}),""",
+       """      ...{},""")]),
+
+    ("E335", "extension/src/core/run/verification-run.ts", CRITERION_TEST,
+     "the verification runs with no reader at all",
+     [("""    ...(input.readFile === undefined
+      ? { readFile: fileReader(input.project.root) }
+      : { readFile: input.readFile }),""",
+       """    ...{},""")]),
+
+    # --- the reason reaches the row -----------------------------------------
+    ("E336", "extension/src/core/headless.ts", HEADLESS_TEST,
+     "the headless journey does not hand the reader to the verification",
+     [("""    // headless journey would refuse every command the project declared.
+    readFile: input.readFile,""",
+       """    // headless journey would refuse every command the project declared.""")]),
+
+    ("E337", "extension/src/core/verification/status.ts", RUNNER_TEST,
+     "the refusal's reason is dropped on the way to the row",
+     [("""    return reason === undefined
+      ? 'the step was declined, so nobody looked at it'
+      : `the step was declined: ${reason}`""",
+       """    return 'the step was declined, so nobody looked at it'""")]),
+
+    ("E338", "extension/src/core/verification/verifier.ts", RUNNER_TEST,
+     "the verifier does not pass the refusal's reason on",
+     [("""        ...(result.kind === 'machine_failed' || result.kind === 'declined'
+          ? { reason: result.reason }
+          : {}),""",
+       """        ...{},""")]),
+
+    # --- the session ---------------------------------------------------------
+    ("E339", "extension/src/core/analyze.ts", ANALYZE_TEST,
+     "the approval the session makes carries no script digest",
+     [("""      ...(proposal.binding.kind === 'script'
+        ? { scriptDigest: proposal.binding.digest }
+        : {}),""",
+       """      ...{},""")]),
+
+    ("E340", "extension/src/core/analyze.ts", ANALYZE_TEST,
+     "the session does not hand its reader to the executor",
+     [("""      ...(this.#readFile === undefined ? {} : { readFile: this.#readFile }),""",
+       """      ...{},""")]),
+
+    ("E341", "extension/src/core/analyze.ts", ANALYZE_TEST,
+     "the proposal carries no binding",
+     [("""        binding: declared.binding,""",
+       """        binding: { kind: 'argv' },""")]),
+
+    # --- the report and the export ------------------------------------------
+    ("E342", "extension/src/core/reports/build-report.ts", REPORT_TEST,
+     "the report drops the binding",
+     [("""    ...(step.bindingKind === undefined ? {} : { binding: step.bindingKind }),""",
+       """    ...{},""")]),
+
+    ("E343", "extension/src/core/reports/build-report.ts", REPORT_TEST,
+     "a row that says nothing is read as a command bound by its argv alone",
+     [("""  const kind = step.binding ?? 'none'""",
+       """  const kind = step.binding ?? 'argv'""")]),
+
+    ("E344", "extension/src/core/reports/build-report.ts", REPORT_TEST,
+     "the report drops the binding's reference",
+     [("""    ...(step.bindingRef === undefined ? {} : { bindingRef: step.bindingRef }),""",
+       """    ...{},""")]),
+
+    ("E345", "extension/src/core/reports/export.ts", REPORT_TEST,
+     "the exported table has no column for the binding",
+     [("""  lines.push('| # | Step | Status | Why it was chosen | Bound by | What came of it |')""",
+       """  lines.push('| # | Step | Status | Why it was chosen | What came of it |')""")]),
+
+    ("E346", "extension/src/core/reports/export.ts", REPORT_TEST,
+     "the exported JSON drops the binding",
+     [("""      ...(step.binding === undefined ? {} : { binding: step.binding }),""",
+       """      ...{},""")]),
+
+    # --- the store -----------------------------------------------------------
+    ("E347", "extension/src/store/records.ts", STORE_TEST,
+     "the row does not carry the binding into the database",
+     [("""          step.bindingKind ?? null,""",
+       """          null,""")]),
+
+    ("E348", "extension/src/store/records.ts", STORE_TEST,
+     "the binding is not read back out of the database",
+     [("""      ...(row.binding_kind === null || row.binding_kind === undefined
+        ? {}
+        : { bindingKind: String(row.binding_kind) }),""",
+       """      ...{},""")]),
+
+    ("E349", "extension/src/store/migrations.ts", STORE_TEST,
+     "the migration does not add the binding's columns",
+     [("""      `ALTER TABLE steps ADD COLUMN binding_kind TEXT`,""",
+       """      `SELECT 1`,""")]),
+
+    # --- the planner ---------------------------------------------------------
+    ("E350", "extension/src/core/planning/scripted-planner.ts", PLANNER_TEST,
+     "the step does not carry the binding the declaration came with",
+     [("""      binding: declared.binding,""",
+       """      binding: { kind: 'argv' },""")]),
+]
+
+# The name of a test that failed, as vitest prints it.
+FAILED_NAME = re.compile(r"^\s*(?:×|✕|FAIL)\s+(.*)$")
+
+
+def target_of(path):
+    """Where a file lives inside the worktree."""
+    return os.path.join(WORKTREE, path)
+
+
+def make_worktree():
+    """A throwaway worktree of the current commit, in a temporary directory.
+
+    A real `git worktree`, so the checkout is never touched. The temporary
+    directory lives outside the repository, so nothing this script does shows
+    up in `git status`.
+    """
+    root = tempfile.mkdtemp(prefix="bot-boss-e3-mutation-proof-")
+    path = os.path.join(root, "worktree")
+    subprocess.run(
+        ["git", "worktree", "add", "--detach", path, "HEAD"],
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    # The worktree has no `node_modules` of its own and the tests need one. A
+    # symlink is enough, and it costs nothing.
+    os.symlink(os.path.join(MAIN, "node_modules"), os.path.join(path, "node_modules"))
+    os.symlink(
+        os.path.join(MAIN, "extension", "node_modules"),
+        os.path.join(path, "extension", "node_modules"),
+    )
+    return root, path
+
+
+def copy_untracked(paths):
+    """Copy the files the repository has never heard of into the worktree.
+
+    `git diff` cannot carry an untracked file, and the extension's whole E2
+    and E3 core is untracked — so without this the worktree would not contain
+    the thing being proved. Gitignored files (`node_modules`, `dist`) are left
+    alone: `git ls-files --others --exclude-standard` does not list them.
+    """
+    listed = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", "--"] + paths,
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split("\n")
+    copied = []
+    for relative in [line.strip() for line in listed if line.strip()]:
+        source = os.path.join(MAIN, relative)
+        if os.path.isdir(source):
+            continue
+        destination = target_of(relative)
+        os.makedirs(os.path.dirname(destination), exist_ok=True)
+        shutil.copy2(source, destination)
+        copied.append(relative)
+    return copied
+
+
+def carry_the_working_tree(paths):
+    """Put the main checkout's uncommitted work into the worktree.
+
+    The extension's E2 and E3 code has not been committed, so a worktree of
+    `HEAD` alone would not contain the thing being proved. `git apply` carries
+    the tracked changes over — and once they are committed the diff is empty,
+    and this step does nothing. The untracked files are copied.
+    """
+    patch = subprocess.run(
+        ["git", "diff", "--"] + paths,
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    carried = False
+    if patch.strip() != "":
+        result = subprocess.run(
+            ["git", "apply", "-"],
+            cwd=WORKTREE,
+            input=patch,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"the working tree's diff did not apply to the worktree:\n{result.stderr}"
+            )
+        carried = True
+    copied = copy_untracked(paths)
+    return carried, copied
+
+
+def drop_worktree(root, path):
+    """Remove the worktree this script made, and the directory holding it.
+
+    **The directory is removed only if it is empty.** `os.rmdir` refuses to
+    remove a directory that still holds anything, so this step cannot delete
+    a file it did not create — it is the opposite of a recursive delete.
+    """
+    subprocess.run(
+        ["git", "worktree", "remove", "--force", path],
+        cwd=MAIN,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    try:
+        os.rmdir(root)
+    except OSError:
+        # Something is still in it — leave it alone rather than delete it.
+        pass
+
+
+def apply(mutation):
+    """Break one guard, in the worktree."""
+    _, path, _, _, edits = mutation
+    source = PRISTINE[path].decode("utf-8")
+    for old, new in edits:
+        count = source.count(old)
+        if count != 1:
+            raise RuntimeError(f"the anchor matched {count} times, not once:\n{old}")
+        source = source.replace(old, new)
+    with open(target_of(path), "w", encoding="utf-8") as handle:
+        handle.write(source)
+
+
+def restore(path):
+    """Put a file back exactly as it was."""
+    with open(target_of(path), "wb") as handle:
+        handle.write(PRISTINE[path])
+
+
+def run(test_file):
+    """Run one test file inside the worktree.
+
+    The extension's own test runs under the extension's own vitest config,
+    with the arena's `src` reached the same way the extension reaches it.
+    """
+    relative = test_file[len("extension/"):]
+    command = [
+        "node",
+        os.path.join(WORKTREE, "node_modules", "vitest", "vitest.mjs"),
+        "run",
+        "--config",
+        os.path.join(WORKTREE, "extension", "vitest.config.mts"),
+        relative,
+    ]
+    cwd = os.path.join(WORKTREE, "extension")
+    result = subprocess.run(
+        command,
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        timeout=900,
+    )
+    return result.returncode, result.stdout + result.stderr
+
+
+def main():
+    global PRISTINE, WORKTREE
+
+    # The files this proof may write are named on the command line.
+    allowed = sys.argv[1:]
+    if not allowed:
+        raise SystemExit("name the files this proof may write")
+
+    root, worktree = make_worktree()
+    WORKTREE = worktree
+
+    try:
+        run_proof(allowed)
+    finally:
+        if os.environ.get("PROOF_KEEP") == "1":
+            # **The worktree is kept, and its path is printed.** A person can
+            # then look at what the mutation broke, and the removal is a
+            # decision rather than a side effect.
+            print(f"the worktree was kept: {worktree}", flush=True)
+        else:
+            drop_worktree(root, worktree)
+
+
+def run_proof(allowed):
+    carried, copied = carry_the_working_tree(allowed)
+    print(
+        "the worktree is HEAD"
+        + (" plus the main checkout's uncommitted diff" if carried else " (the change is committed)"),
+        flush=True,
+    )
+    if copied:
+        print(f"untracked files carried over: {len(copied)}", flush=True)
+
+    for path in allowed:
+        # **A directory is carried, not written.** The list may name a folder
+        # of fixtures — the files inside it are copied into the worktree, and
+        # the proof never writes to any of them — so there are no pristine
+        # bytes to keep for the folder itself.
+        if os.path.isdir(target_of(path)):
+            continue
+        with open(target_of(path), "rb") as handle:
+            PRISTINE[path] = handle.read()
+
+    results = []
+
+    # An optional filter, so a single mutation can be re-proved on its own:
+    # ONLY=E325 python3 tools/proofs/e3-mutation-proof.py <files>
+    only = [part for part in os.environ.get("ONLY", "").split(",") if part.strip()]
+
+    for mutation in MUTATIONS:
+        mid, path, test_file, what, _ = mutation
+        if only and mid not in only:
+            continue
+        if path not in allowed:
+            print(f"{mid} REFUSED: {path} is not on the list of files this proof may write")
+            results.append({"id": mid, "state": "REFUSED", "what": what, "failed": []})
+            continue
+        try:
+            apply(mutation)
+        except RuntimeError as error:
+            print(f"{mid} ANCHOR: {error}", flush=True)
+            results.append({"id": mid, "state": "ANCHOR", "what": what, "failed": []})
+            restore(path)
+            continue
+
+        code, output = run(test_file)
+        restore(path)
+
+        if os.environ.get("PROOF_VERBOSE") == "1":
+            print("--- the output of the test run ---", flush=True)
+            print(output, flush=True)
+            print("--- end of the output ---", flush=True)
+
+        syntax = "SyntaxError" in output or "Transform failed" in output
+        # **A file that could not even be loaded is not a guard that went
+        # red.** A missing module makes the test file fail to collect, and
+        # that is a broken proof, not a proved one — so it gets its own state
+        # and it never counts as RED.
+        broken = (
+            "Failed to load" in output
+            or "Cannot find module" in output
+            or "Failed to resolve import" in output
+        )
+        names = []
+        for line in output.splitlines():
+            match = FAILED_NAME.match(line)
+            if match:
+                name = match.group(1).strip()
+                if name not in names:
+                    names.append(name)
+
+        if code == 0:
+            state = "GREEN"
+        elif syntax:
+            state = "SYNTAX"
+        elif broken:
+            state = "BROKE"
+        else:
+            state = "RED"
+        results.append({"id": mid, "state": state, "what": what, "failed": names[:4]})
+        print(f"{mid} {state} {what}", flush=True)
+        for name in names[:3]:
+            print(f"      - {name}", flush=True)
+
+    print("\n=== SUMMARY ===")
+    green = [r for r in results if r["state"] == "GREEN"]
+    red = [r for r in results if r["state"] == "RED"]
+    other = [r for r in results if r["state"] not in ("GREEN", "RED")]
+    print(f"mutations run:   {len(results)}")
+    print(f"proved (red):    {len(red)}")
+    print(f"NOT proved:      {len(green)}")
+    print(f"broken / other:  {len(other)}")
+    for row in other:
+        print(f"  {row['id']} {row['state']}: {row['what']}")
+    for row in green:
+        print(f"  {row['id']} stayed green: {row['what']}")
+
+    out = os.environ.get("PROOF_OUT")
+    if out:
+        with open(out, "w", encoding="utf-8") as handle:
+            json.dump(results, handle, indent=2, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    main()

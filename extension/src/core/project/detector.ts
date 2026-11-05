@@ -1,6 +1,7 @@
 import path from 'node:path'
 
 import type { PermittedCommand, RiskClass } from '../planning/command-policy'
+import { bindingFor, scriptTextIn } from '../planning/script-binding'
 
 /**
  * The project detector (E1-T3).
@@ -44,16 +45,28 @@ export type ProjectProfile = {
 }
 
 /** The scripts a project may declare that the extension understands. */
-const SCRIPT_FAMILIES: readonly { match: RegExp; risk: RiskClass; kind: 'test' | 'check' }[] = [
+const SCRIPT_FAMILIES: readonly {
+  match: RegExp
+  risk: RiskClass
+  kind: 'test' | 'check'
+}[] = [
   { match: /^(test|e2e|unit|integration|spec)(:.*)?$/, risk: 'write', kind: 'test' },
   { match: /^check(:.*)?$/, risk: 'write', kind: 'check' },
   { match: /^(lint|typecheck|type-check|tsc)(:.*)?$/, risk: 'read', kind: 'check' },
 ]
 
-/** The risk a script's *name* gives it. */
-function riskOfScript(name: string): RiskClass | null {
+/**
+ * What a script's *name* says about it.
+ *
+ * **The name is the project's own declaration** — `npm run test` is a test
+ * because the project called it `test`, and `npm run typecheck` is a check
+ * because the project called it `typecheck`. Nothing is guessed from the
+ * shape of the command, because a command's shape says how it is run and not
+ * what it means.
+ */
+function familyOfScript(name: string): { risk: RiskClass; kind: 'test' | 'check' } | null {
   for (const family of SCRIPT_FAMILIES) {
-    if (family.match.test(name)) return family.risk
+    if (family.match.test(name)) return { risk: family.risk, kind: family.kind }
   }
   return null
 }
@@ -154,16 +167,25 @@ export async function detectProject(input: {
 
     for (const [name, value] of Object.entries(scripts)) {
       if (typeof value !== 'string') continue
-      const risk = riskOfScript(name)
-      if (risk === null) continue
+      const family = familyOfScript(name)
+      if (family === null) continue
+
+      // **The binding, read where the declaration was read** (E3-T8): the
+      // script's own text is right here, in the file the declaration came
+      // from, so the digest is of that text and of nothing else.
+      const pointer = { file: 'package.json', name }
+      const binding = bindingFor(pointer, value)
+      if (binding === null) continue
 
       if (name === 'test') {
         const prefix = declared?.run ?? ['npm']
         testCommands.push({
           id: `${prefix[0]}:test`,
           command: { argv: [...prefix, 'test'], cwd: root },
-          risk,
+          risk: family.risk,
+          kind: family.kind,
           source: 'package.json#scripts.test',
+          binding,
         })
         continue
       }
@@ -175,8 +197,10 @@ export async function detectProject(input: {
       testCommands.push({
         id: `${prefix[0]}:${name}`,
         command: { argv: [...prefix, 'run', name], cwd: root },
-        risk,
+        risk: family.risk,
+        kind: family.kind,
         source: `package.json#scripts.${name}`,
+        binding,
       })
     }
 
@@ -191,7 +215,12 @@ export async function detectProject(input: {
           id: 'vitest:run',
           command: { argv: ['vitest', 'run'], cwd: root },
           risk: 'write',
+          kind: 'test',
           source: 'package.json#devDependencies.vitest',
+          // **No declared script** — the project declared the *tool*, not a
+          // script of its own (E3-T8). So the command is bound by the argv
+          // and the working directory alone, and the report says so.
+          binding: { kind: 'argv' },
         })
       }
     }
@@ -207,7 +236,9 @@ export async function detectProject(input: {
         id: 'pytest',
         command: { argv: ['pytest'], cwd: root },
         risk: 'write',
+        kind: 'test',
         source: 'pytest.ini',
+        binding: { kind: 'argv' },
       })
     }
   }
@@ -220,7 +251,9 @@ export async function detectProject(input: {
       id: 'cargo:test',
       command: { argv: ['cargo', 'test'], cwd: root },
       risk: 'write',
+      kind: 'test',
       source: 'Cargo.toml',
+      binding: { kind: 'argv' },
     })
   }
 
@@ -232,7 +265,9 @@ export async function detectProject(input: {
       id: 'go:test',
       command: { argv: ['go', 'test', './...'], cwd: root },
       risk: 'write',
+      kind: 'test',
       source: 'go.mod',
+      binding: { kind: 'argv' },
     })
   }
 
@@ -240,12 +275,18 @@ export async function detectProject(input: {
   const makeText = await read('Makefile')
   if (makeText !== null) {
     const hasTestTarget = /^test\s*:/m.test(makeText)
-    if (hasTestTarget) {
+    // **The target's own recipe is the script** (E3-T8) — the text make will
+    // run for this target, and nothing else in the file.
+    const pointer = { file: 'Makefile', name: 'test' }
+    const binding = bindingFor(pointer, scriptTextIn(pointer, makeText))
+    if (hasTestTarget && binding !== null) {
       testCommands.push({
         id: 'make:test',
         command: { argv: ['make', 'test'], cwd: root },
         risk: 'write',
+        kind: 'test',
         source: 'Makefile#test',
+        binding,
       })
     }
   }

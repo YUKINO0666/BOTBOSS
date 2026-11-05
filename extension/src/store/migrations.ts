@@ -1,0 +1,131 @@
+import { assertNonDestructive, type Migration } from '@/db/migrations'
+
+/**
+ * The extension's own database history (E2-T4).
+ *
+ * ## A second database, with a second history
+ *
+ * The arena keeps its records in `storage/arena.db` and the extension keeps
+ * its own in `storage/extension.db` (D-056). **Two products, two files, two
+ * migration histories** — and one migration must never be able to touch the
+ * other's tables.
+ *
+ * So this file is the extension's own list, and it is **pure data**: no SQLite
+ * import, no I/O. It can be read, checked and unit-tested without a database,
+ * exactly like the arena's.
+ *
+ * **The rule is the arena's, reused rather than copied**: the refusal of a
+ * destructive migration is `assertNonDestructive` from `src/db/migrations.ts`,
+ * and it is applied **when the migration is applied**, not when it is
+ * written — so a migration added by mistake cannot be run by accident.
+ *
+ * ## What is in here
+ *
+ * **v1** is the whole of E2's record: a **run**, its **steps** and its
+ * **evidence**. Three tables, and each of them answers one question:
+ *
+ * - `runs` — *what was attempted, and how did it end?*
+ * - `steps` — *what was each step, and what came of it?*
+ * - `evidence` — *what was gathered, and where is it?*
+ *
+ * **v2** adds **how each command was bound** (E3-T8): the kind — `script` or
+ * `argv` — and, when it was bound to a script, which one. **Two columns,
+ * added and never taken away**, so the report can say how far each approval
+ * reached without guessing it from the command's shape.
+ *
+ * **The six statuses are stored as words**, and the words are the extension's
+ * own (`passed`, `failed`, `inconclusive`, `skipped`, `infrastructure_failure`,
+ * `not_verified`). They are stored rather than derived, because the report is
+ * a **function of the stored rows** — a report that recomputed the status
+ * would be a report about something other than what happened.
+ *
+ * ## What is deliberately *not* here
+ *
+ * - **No free text.** Every sentence a report shows is looked up in code from
+ *   a word these rows hold.
+ * - **The typed expectation is not here.** A plan's expectation may name a
+ *   secret on purpose — the arena's rule (D-036). What is here is the
+ *   *expectation's kind* and the step's **reason**, which is the project's
+ *   own words.
+ * - **The output is not here either.** It is a file in the extension's
+ *   evidence directory, and the row holds the path, the size and a digest —
+ *   the same shape the arena's evidence index has.
+ */
+
+/** The extension's migrations, in order. */
+export const EXTENSION_MIGRATIONS: readonly Migration[] = [
+  {
+    version: 1,
+    name: 'the extension: a run, its steps and its evidence',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS runs (
+         id            TEXT PRIMARY KEY,
+         project_root  TEXT NOT NULL,
+         planner_mode  TEXT NOT NULL,
+         status        TEXT NOT NULL,
+         started_at    INTEGER NOT NULL,
+         completed_at  INTEGER,
+         duration_ms   INTEGER NOT NULL,
+         approved_by   TEXT,
+         summary       TEXT NOT NULL
+       )`,
+      `CREATE TABLE IF NOT EXISTS steps (
+         id            TEXT PRIMARY KEY,
+         run_id        TEXT NOT NULL REFERENCES runs(id),
+         sequence      INTEGER NOT NULL,
+         kind          TEXT NOT NULL,
+         expects       TEXT NOT NULL,
+         label         TEXT NOT NULL,
+         argv          TEXT,
+         cwd           TEXT,
+         risk          TEXT,
+         reason        TEXT NOT NULL,
+         status        TEXT NOT NULL,
+         exit_code     INTEGER,
+         duration_ms   INTEGER,
+         detail        TEXT NOT NULL
+       )`,
+      `CREATE TABLE IF NOT EXISTS evidence (
+         id            TEXT PRIMARY KEY,
+         run_id        TEXT NOT NULL REFERENCES runs(id),
+         step_id       TEXT REFERENCES steps(id),
+         kind          TEXT NOT NULL,
+         reference     TEXT NOT NULL,
+         source        TEXT,
+         bytes         INTEGER NOT NULL,
+         digest        TEXT NOT NULL,
+         truncated     INTEGER NOT NULL DEFAULT 0
+       )`,
+    ],
+  },
+  {
+    version: 2,
+    name: 'the extension: how each command was bound',
+    statements: [
+      // **Two columns, and nothing else changes** (E3-T8). A step records
+      // *how* it was bound — `script` or `argv` — and, when it was bound to a
+      // script, **which** one (`package.json#test`).
+      //
+      // **Additive, and never destructive**: `ALTER TABLE ... ADD COLUMN` only
+      // ever adds, and the refusal below would catch anything else.
+      `ALTER TABLE steps ADD COLUMN binding_kind TEXT`,
+      `ALTER TABLE steps ADD COLUMN binding_ref TEXT`,
+    ],
+  },
+]
+
+/**
+ * Is this migration safe to apply?
+ *
+ * **The arena's own rule, reused** — `assertNonDestructive` reads every
+ * statement and refuses the ones that would throw data away (`DROP TABLE`,
+ * `DROP COLUMN`, `DROP INDEX`, `DELETE FROM`, `TRUNCATE`).
+ *
+ * **The extension calls this before it applies a migration**, so the
+ * extension's history is guarded by exactly the same rule as the arena's — and
+ * there is only one implementation of the rule, so there is only one place for
+ * it to be wrong.
+ */
+export function refuseDestructive(migration: Migration): string | undefined {
+  return assertNonDestructive(migration)
+}

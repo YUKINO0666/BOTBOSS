@@ -367,8 +367,8 @@ original proposal's and is kept so the two documents can be read side by side.
 | **FR-02** | **Discover Project Context.** Detect language, framework, package manager, test framework and the project's *own* test commands, from the repository's own files. | G4 | E1 (min.) + E4 |
 | **FR-03** | **Impact & Risk Analysis.** Ranked risk hypotheses; each carries a **reason**, an **evidence reference** into the diff, and an explicit list of **unknowns**. | G3 (+ G5 for the unknowns) | E3 + E5 |
 | **FR-04** | **Test Planning.** Propose which of the project's existing tests to run and which new cases to add; each with a **rationale** and an **expected outcome**. | G3 (+ G1 for the display) | E3 |
-| **FR-05** | **Execution Gate.** Nothing executes without explicit approval; the exact command, the working directory and a dry-run preview are shown first; anything outside the allowlist is refused. | **G1** | E1 |
-| **FR-06** | **Evidence Collection.** Per command: exit code, stdout, stderr, duration, and the artifacts the **project** produced (a screenshot or a trace **when the project configured and produced it** — the extension does not drive a browser itself). | **G2** | E2 |
+| **FR-05** | **Execution Gate.** Nothing executes without explicit approval; the exact command, the working directory and a dry-run preview are shown first; anything outside the allowlist is refused. **The approval is bound to what was shown** — the argv, the working directory, and the text of the project script the command came from — and the person **states the risk ceiling** they approve (D-068 §6–§7). **The report says which commands were bound how**, and a command with no declared script is bound by its argv and working directory alone. | **G1** | E1 (min.) + E3 (the binding and the ceiling) |
+| **FR-06** | **Evidence Collection.** Per command: exit code, stdout, stderr, duration, and the artifacts the **project** produced (a screenshot or a trace **when the project configured and produced it** — the extension does not drive a browser itself). The artefacts are looked for at **the tools' conventional paths, and only when the project declares the tool that writes them** (D-067 §6.1). | **G2** | E2 |
 | **FR-07** | **Verification Report.** One status per check from {Passed, Failed, Inconclusive, Skipped, Infrastructure Failure, Not Verified}. Never a blanket "everything is safe". | **G2** (+ G5) | E2 (+ E5) |
 | **FR-08** | **Fix Prompt.** For a failed check, a prompt the developer can hand to an AI coding agent: the failing check, the evidence, the diff context, the reason. | G3 (+ G1 — control returns to the human) | E3 |
 | **FR-09** | **Export & History.** Export the report as **Markdown** and **JSON**; keep the history of runs per project so two runs can be compared. | G2 (the export carries the statuses) + G5 | E2 (export) + E4 (history) + E6 (comparison) |
@@ -609,6 +609,13 @@ deliberately short:
 | `esbuild` **0.28.2** | dev | VS Code extensions ship one bundled `dist/extension.js`; esbuild is the standard bundler and the fastest to run | 147 KB + the `linux-x64` binary at **11.4 MB**, dev-only |
 | `@vscode/vsce` | dev | **only** to package a `.vsix` | **deferred** — not needed for the MVP, and not needed for the first release. Requested separately, later. |
 | — | runtime | **none** | `child_process`, `node:sqlite` and `node:fs` are built in. **No runtime dependency is proposed.** |
+
+**A bundled library is not a dependency.** The extension's `dependencies` stay **empty**, and its
+`node_modules` stays its own (D-056). What it *does* carry is **compiled into the bundle**: `zod`
+since E1, and — from E3-T1 — the **Anthropic SDK**, which the extension **bundles from the
+arena's copy** rather than installing a second one (D-069, the PM's choice on 2026-11-04). The
+price was measured: **+1,118,654 bytes** of bundled JavaScript, **+229,884** zipped, taking the
+`.vsix` from **256,064** to roughly **480 KB**. **The manifest does not change.**
 
 **The list was approved by the PM on 2026-10-29** (D-058) — both dev-only items, **≈12.2 MB
 together**, with `@vscode/vsce` deferred. **They are not installed yet**: installing them means

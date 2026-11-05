@@ -45,8 +45,8 @@ Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 | --- | --- | --- | --- |
 | **E0** — the ground | the disk cleanup, the dependency request, the Node-version measurement, the skeleton | ✅ **closed 2026-11-01** — the disk cleanup is done (two rounds, ≈1.68 GB of our own files); the dependency list is approved **and installed** (3 packages / 12.2 MB, into the extension's own manifest); the **Node-version measurement is done** (`engines.vscode` = `^1.102.0`, chosen by measurement, with a run-time capability check and a JSON fallback); the **lint rules are written and proved** (12 tests, each rule shown to go red on a violation and to stay quiet on clean code); **the skeleton is built** (a 2.3 kb bundle, one command **registered**, 8 green tests, **six mutations six red**). **The `.vsix` is deferred to E1 by the PM** — `@vscode/vsce` is **not installed** and **not approved** | the extension **builds**, its one command is **registered**, the lint rules **hold**, and the host floor is **measured** — the packaging moves to E1 |
 | **E1** — the consent boundary | **G1** (nothing runs without a person's yes), the minimum of G4, the G6 constraint | 🟡 **Built 2026-11-02 — the PM's sign-off is not recorded** — **all eight tasks are done**: the lint rules are **proved** (19 tests, each rule shown to go red), the diff reader, the project detector, the command policy, the gate, the executor, the first command (*"analyze this change"*) and the core's headless entry. **The exit criterion is met against a real repository with a real test suite**: a command is proposed, a person approves it **by name**, it runs and **its output is captured**; an unapproved command **does not run** and the refusal is **recorded with its reason**. **29 mutations, 29 red.** The audit found **one thing in the extension's own guard** — the three Zod schemas were **written down and never parsed**, so the strictness was a promise in a comment; they are now **applied** at the boundaries and proved ([D-064](DECISIONS.md#d-064--the-extensions-schemas-are-applied-not-merely-written-down)). **The `.vsix` is now built, proved and installed** (the PM approved `@vscode/vsce` on 2026-11-02): **250 KB**, five entries, **no sources, no dependencies, no tooling credential**, and it **installs into the VS Code Server on this machine** ([D-065](DECISIONS.md#d-065--the-extension-is-packaged-and-the-package-is-proved-by-reading-it-back)). **The packaging also found a real defect** — the diff reader read git's line counts from the **wrong record**, and the suite was green only because the fixture had been written from **the same guess as the parser**; it is fixed, proved against **real git**, and is now **mutation E130**. **E1 is now 30 mutations, 30 red** ([D-066](DECISIONS.md#d-066--a-fixture-written-from-a-guess-is-not-a-fixture-the-diff-readers-guards-are-proved-against-real-git)) | a real command runs only after a named approval bound to that exact argv + cwd — **met**: `extension/test/e1-exit-criterion.test.ts` runs the whole journey over a **real git repository with a real test suite** on disk, and the unapproved half of the criterion with it (the spawner is never called) |
-| **E2** — the evidence spine | **G2** (nothing is claimed that was not verified) | ⬜ Not started | all six statuses reachable and provable; the report is a function of the records |
-| **E3** — the reasons | **G3** — **the first honest release** | ⬜ Not started | a hypothesis with a reason, an evidence reference and unknowns; the plan is shown before approval |
+| **E2** — the evidence spine | **G2** (nothing is claimed that was not verified) | ✅ **Built 2026-11-02 — signed off by the PM on 2026-11-04** — **all seven tasks are done**: the **scripted planner** (the project's own commands, chosen by the extension's own rules, labelled `scripted`), the **evidence collector** (exit code, stdout, stderr, duration, and **the artefacts the project itself produced** — the extension takes no screenshot of its own), the **six statuses** and the **verifier** (*whose failure is it?*), the **records** in the extension's own SQLite file with versioned never-destructive migrations, the **report builder** (a **function of the stored rows**, no free text), the **export** (Markdown and JSON), and the **verify journey** — the plan shown before anything runs, a person approving **by name**, the rows written, the report leaving. **185 tests in 11 files** for E2 alone, **328 in 24** for the extension. **59 mutations, 59 red** ([D-068](DECISIONS.md#d-068--the-consent-boundary-is-two-questions-not-one--and-each-of-them-must-be-able-to-fail)). The audit found **three real defects**, each fixed rather than left alone: the **probe followed a symbolic link out of the project** (it measured the path with `stat`, and `stat` follows a link); the **consent boundary was asked the same question twice** — the runner and the executor judged the very same proposal and approval, one line apart, and **neither could be shown to fail**; and the seam that builds the approvals and the gate both refused an unnamed approval, so the seam's own guard was invisible. **No test was weakened** | all six statuses reachable and provable; the report is a function of the records — **met**: `extension/test/e2-exit-criterion.test.ts` walks the whole journey, and the report read out of the database is **the same report** the run produced — the same rows, the same Markdown, the same JSON — and **a check that never ran reads *Not Verified*, never *Passed*** |
+| **E3** — the reasons | **G3** — **the first honest release** | 🟡 **Started 2026-11-05 — one task of nine is done**: **E3-T8**, the approval binds the project's own script's **text** as well as the argv and the cwd (D-068 §6). The binding is **derived from the argv**, the script is **read again at the moment of the spawn**, and a script that changed makes the step **refused with that reason** — **nothing spawned**. A command that declares a **tool** rather than a script is bound by its argv and cwd **alone**, and the **report says which commands were bound how** (migration **v2**). **83 new tests** (411 in 27 files for the extension), **50 mutations, 50 red**, **no test weakened**; the audit found **three things** — a **dropped refusal reason**, a **headless journey that never handed its reader over**, and **two guards that could not be told apart** from their neighbours — each **fixed or strengthened** | a hypothesis with a reason, an evidence reference and unknowns; the plan is shown before approval — **not met yet** (E3-T3b, T1, T2, T3, T4, T7, T5, T6 remain) |
 | **E4** — the context | **G4** in full | ⬜ Not started | a monorepo analysed correctly; a project with no tests reported honestly |
 | **E5** — the unknown | **G5** | ⬜ Not started | the limitations section is generated from the records, and is not empty when something was skipped |
 | **E6** — the seam | **G6** as a deliverable (the constraint is in place from E1) | ⬜ Not started | the core runs headless and produces the same records |
@@ -159,6 +159,9 @@ now exists: 2 domain modules, 3 pages, 11 unit tests, 5 e2e tests.
 | 2026-11-02 | **The extension's consent boundary is built — E1** (D-064) | ✅ **All eight tasks of E1 are done**, and the exit criterion is met **against a real repository with a real test suite**: the extension reads the change with the real `git`, detects the project from its own `package.json`, **proposes** a command, a person approves it **by name**, and the command **runs and its output is captured** — and an unapproved command **does not run** (the spawner is never called) and the refusal is **recorded with its reason**. The **gate** is the arena's plan-confirm gate transplanted: the approval is bound to a **digest of the exact argv + cwd**, so it can never be spent on a command the person did not see; the **policy** allowlists by shape, refuses anything outside the workspace, and has **no shape that removes something**; the **executor** is the only module that may spawn and **asks the gate again** before it does. The core **never imports `vscode`** — the lint rule says so, and the **headless entry** is the proof. **29 mutations, 29 red** (rule 9's method, a throwaway worktree, **no test weakened** — **30** since the packaging found the diff reader's defect, D-066). **The audit found one thing in the extension's own guard:** the three Zod schemas were **written down and never parsed** — the strictness was a promise in a comment, and a schema nobody applies is a *check that cannot fail*; they are now **applied** at the boundaries and **proved** ([D-064](DECISIONS.md#d-064--the-extensions-schemas-are-applied-not-merely-written-down)). `npm run check` → exit 0 (**1233 unit, 80 files**); the extension's own `npm run check` → exit 0 (**140 tests, 12 files**). |
 | 2026-11-02 | **M7 is signed off, and `CLAUDE.md` is brought up to date** | ✅ The PM approved the milestone (*"อนุมัติ M7"*). The sign-off is recorded in three places: the milestone status table (**✅ Complete — signed off by the PM, 2026-11-02**), [D-061](DECISIONS.md#d-061--the-arenas-ai-squad-becomes-a-real-team-of-agents)'s status line, and the M7 state paragraph in `IMPLEMENTATION_PLAN.md` §5. **`CLAUDE.md` was stale** — it described **M2** as the current milestone, five milestones ago — and now carries: M0/M1 signed off, M2/M3/M5 built, **M4 (the hunt)**, **M6 (stabilisation)**, **M7 (the team, signed off)**, the **extension as a second product** (E0 closed, the `.vsix` deferred to E1 by the PM), the **measured** test counts (**1226 unit + 62 e2e**), the extension's **own** manifest and `node_modules`, the corrected disk situation (the disk is **shared**, not tight — 101 GB free, but it moves under us), and **rule 9's method** (the throwaway worktree, never in place) in the workflow. |
 | 2026-11-02 | **The extension is packaged — and the packaging found a real defect** (E1's packaging — D-065, D-066) | ✅ The PM approved `@vscode/vsce` (*"ติดตั้ง @vscode/vsce"*) and the `.vsix` is **built, proved and installed**: **250 KB**, five entries, **no sources, no dependencies, no maps, no build cache, and no tooling credential** — and the package **installs into the VS Code Server on this machine** and the **installed** headless entry analyses this repository for real. The package is proved by **reading the archive back** (`tools/package-extension.mjs`, **21 checks, two failure modes proved red**), not by reading the packager's list. The packager **refused the first package** — `@types/vscode 1.144.0` was newer than the **measured floor** `^1.102.0` — so the **types were lowered to the floor** (`1.102.0`): the promise about which editors are supported got **stronger**, not weaker. **And the packaging found a defect in E1's own diff reader**: it read git's line counts from the **wrong record**, so every count after the first file belonged to another file — and the whole suite was green because **the fixture had been written from the same guess as the parser**. The parser is fixed, the fixtures carry what git prints, a **new test runs real git**, and the defect is now **mutation E130** — **30 mutations, 30 red**, **no test weakened** |
+| 2026-11-04 | **E2 is signed off, and D-067 and D-068 are approved** | ✅ The PM signed E2 (*"ลงนาม E2"*), then answered **the four questions that were still open** in D-067 and D-068 — each with the price of every option, measured. **D-067** (the platform's direction): **approved** — the **artefacts are looked for at the tools' four conventional paths, and only when the project declares the tool** (D-067 §6.1; the decision's wording was corrected to say what the code does, because the rule says the spec wins over the code and not the other way round); the **Impact Analyzer covers JavaScript/TypeScript and Python**, and **says so when it cannot compute a radius** (§6.2). **D-068** (the consent boundary): **approved** — the **approval binds the argv, the cwd and the text of the project script it came from**, and a script that changed since the approval makes the step **refused with that reason** (§6); the **person states the risk ceiling once for the whole plan**, with the plan's own strongest risk as the default (§7). **E3 grew a task** — E3-T8, the binding — and now has **nine**; the plan says nine, because the plan records what was decided. **The workflow was written down before the work starts** (`docs/EXTENSION_PLAN.md` §6.1: the build order and why; §6.2: the one open dependency question, with the SDK measured at **+1,118,654 bytes** bundled, **+229,884** zipped, against a **256,064-byte** `.vsix`). `npm run check` → exit 0 (**1233 unit, 80 files**); `cd extension && npm run check` → exit 0 (**328 tests, 24 files**) |
+| 2026-11-02 | **The extension's evidence spine is built — E2** (D-068) | ✅ **Signed off by the PM on 2026-11-04.** **All seven tasks of E2 are done**, and the exit criterion is met: **all six statuses are reachable and provable**, **a check that never ran reads *Not Verified*, never *Passed***, and **the report is a function of the rows** — the same rows produce the same report in the Markdown export, in the JSON export and **in the database**. The **evidence is the project's own** (D-067): the extension runs the project's command and **finds** the artefacts the project made — the coverage directory, the JUnit XML, the HTML report, the screenshot directory — and **takes no screenshot of its own**. The **output is scrubbed** before it is stored (the arena's own credential-shaped scrubber, reused — D-056), **bounded**, and the cut is **said**. The **records** live in the extension's **own** SQLite file with the arena's **versioned, never-destructive** migrations (D-056), and a **destructive migration is refused when it is applied**, not when it is written. The **consent boundary** is now **two questions, not one** (D-068): the runner asks *was this step approved at all*, the executor asks *does that approval cover this command*. **59 mutations, 59 red** (rule 9's method — a throwaway worktree, **no test weakened**). The audit found **three real defects**, each fixed rather than left alone: the **probe followed a symbolic link out of the project** (`stat` follows a link — `lstat` now, and the test that found it is the one E247 proves); the **gate was asked the same question twice** (the runner and the executor judged the very same proposal and approval, one line apart, and **neither could be shown to fail** — the duplicate was removed and each layer now asks a **different** question); and the seam that builds the approvals and the gate both refused an unnamed approval, so the seam's own guard was **invisible** — it now has **a test of its own**. `npm run check` → exit 0 (**1233 unit, 80 files**); `npm run verify` → exit 0 (**62 e2e**); the extension's own `npm run check` → exit 0 (**328 tests, 24 files** — **185 of them E2's**, in 11 files). |
+| 2026-11-05 | **The extension binds what was shown — E3-T8** (D-068 §6) | ✅ **The first task of E3 is built and proved.** The hole it closes: E2 recorded the window as open — the approval was bound to the **argv and the cwd**, and `npm test` is a **pointer**, so a person could approve `npm test`, somebody could edit `package.json` before the spawn, and **the approval would still hold**. Now the approval binds **the argv, the cwd and the text of the project's own script**, and **the text is read again at the moment of the spawn**: a script that changed makes the step **refused with that reason**, with **nothing spawned**. The binding is **derived from the argv** (`extension/src/core/planning/script-binding.ts`), never asserted by the caller — the executor reads the argv itself, so a proposal that lies about what the command runs is caught. A command that declares a **tool** rather than a script (`vitest run`, `pytest`, `cargo test`, `go test`) is bound by its argv and cwd **alone**, and the **report says which commands were bound how** (migration **v2**: `binding_kind`, `binding_ref` — **additive**, and a row that says nothing is **not** read as *"argv"*). **Fail-closed everywhere**: no reader, an unreadable file, a missing script, a missing digest, a stray digest and a lying proposal all refuse. **83 new tests** (**411 in 27 files** for the extension), **50 mutations, 50 red** (rule 9's method — a throwaway worktree, **no test weakened**). The audit found **three things**, each fixed or strengthened rather than left alone: the **refusal's reason was dropped** on the way to the row; the **headless journey never handed its reader** to the verification, so every script-bound command was refused; and **two guards could not be told apart** from their neighbours — the tests were **strengthened**, not weakened. `npm run check` → exit 0 (**1233 unit, 80 files**); `npm run test:e2e` → **62 passed**, exit 0; `cd extension && npm run check` → exit 0 (**411 tests, 27 files**). |
 | 2026-11-01 | **The squad becomes a team: two agents, two runs, in order** (M7 — D-061, D-063) | ✅ Migration **v4** adds `test_runs.agent_role` and `test_runs.team_id` — **additive**, and a row from before there were teams says nothing about either. A run's row carries **which agent made it**; a check reaches its agent **through its run**; the team reads as a **set** from either side. The **order** is a pure judgement with three refusals (`PARENT_UNKNOWN`, `PARENT_RUNNING`, `A_RUN_IS_IN_FLIGHT`), and the check and the claim sit together with **no `await` between them** — the demo store is **one world**, so two runs at once would read each other's writes. The **150-action pool is reused, not rewritten**. The squad panel now describes **each agent's own run**, the Verifier judges **the team's** checks and says whose finding it was, and the live-run registry holds the runs by **their own id** so the second never overwrites the first. The team's report is **a function of the stored rows** — no free text, every sentence looked up — and a reader with the database open finds the same thing the page found (e2e, raw SQL). **38 mutations, 38 red**; the audit found **one guard with no test at all** (the first run's shop check — a test was **added**) and **one mutation that stayed green** (the run that ends was asked about by *screen*, not by *run* — the test was **strengthened**, not weakened). `npm run check` → exit 0 (**1226 unit, 80 files**); `npm run test:e2e` → **62 passed**, exit 0. |
 
 ## Open blockers
@@ -502,6 +505,528 @@ $ npm run doctor
 ---
 
 ## Verification log
+
+### E2 — the evidence spine: a check that never ran reads *Not Verified*, never *Passed* — built 2026-11-02, **signed off by the PM on 2026-11-04**
+
+**Implemented**
+
+The extension's second milestone is **built**, and its exit criterion is **met**: **all six statuses
+are reachable and provable**, **a check that never ran reads *Not Verified*, never *Passed***, and
+**the report is a function of the rows** — the same rows produce the same report in the Markdown
+export, in the JSON export and in the database.
+
+- **E2-T1 — the scripted planner** (`extension/src/core/planning/scripted-planner.ts`). A plan built
+  from **the project's own commands**, chosen by the extension's own rules, with **no model and no
+  key** — and it is **labelled `scripted`** (rule 8: a label that can lie is worse than no label).
+  **Checks are ordered before the commands they check**, a coverage report is asked for **only when
+  the command asked for one**, a command the policy refused is **not** put into the plan anyway, and
+  an artefact step is **never promoted to a rule**.
+- **E2-T2 — the evidence collector** (`extension/src/core/evidence/collector.ts`) and **the project's
+  own probe** (`extension/src/store/file-probe.ts`). The evidence is **what the project produced**:
+  the exit code, the stdout, the stderr, the duration, and **the artefacts the project's own tools
+  wrote** — the coverage directory, the JUnit XML, the Playwright HTML report, the screenshot
+  directory. **The extension takes no screenshot of its own** (D-067, FR-06): it *finds and names*
+  the artefacts, and **a picture the project made is the project's picture**. The output is
+  **scrubbed** before it is stored (the arena's own credential-shaped scrubber, reused — D-056),
+  **bounded**, and **the cut is said**. Artefacts are **referenced, not copied** — the row holds the
+  path, the size and a digest.
+- **E2-T3 — the six statuses and the verifier** (`extension/src/core/verification/status.ts`,
+  `verifier.ts`). **Passed · Failed · Inconclusive · Skipped · Infrastructure Failure · Not
+  Verified** — with the arena's split kept exactly: **whose failure is it?** A failure of the
+  project is `failed`; a broken machine is `infrastructure_failure` and **the plan stops**; a check
+  that never ran is `not_verified`; a result that could not be judged is `inconclusive`; a check
+  that was declined is `skipped`. The **strength** is a property of the **kind** (D-041): a command
+  step is a **rule** (the project contradicted its own declared expectation) and an artefact step is
+  a **value** (the extension may be wrong about where the tool writes it) — so **a plan cannot
+  promote its own guess into a confirmed bug**.
+- **E2-T4 — the records** (`extension/src/store/database.ts`, `migrations.ts`, `records.ts`,
+  `evidence-files.ts`, `report.ts`). The extension's **own** SQLite file, its own migration
+  history, and the arena's **versioned, never-destructive** machinery reused rather than rewritten
+  (D-056). **A destructive migration is refused when it is applied**, not when it is written. The
+  write of a run is **one unit**, a name is **sanitised**, a file may not be written **outside the
+  run's own directory**, and a run that was never written is **not there** — it answers *nothing*.
+- **E2-T5 — the report builder** (`extension/src/core/reports/build-report.ts`). **A function of the
+  stored rows, with no free text** — every sentence is **looked up by a word the records hold**, the
+  severity and the confidence are **looked up from the strength**, and the **classification is
+  recomputed, not copied**. **A finding that was never established is not a finding**: only
+  `failed` is a finding, and a run that found nothing carries **no finding at all**.
+- **E2-T6 — the export** (`extension/src/core/reports/export.ts`). Markdown and JSON, carrying **the
+  same statuses** — and a check that never ran is written as ***Not Verified***, never as *Passed*.
+- **E2-T7 — the verify journey** (`extension/src/core/run/plan-runner.ts`,
+  `verification-run.ts`, and the `verify` mode of `core/headless.ts` + `src/headless.ts`). **Ask →
+  Run → Gather → Judge**, in that order and no other. The plan is **shown before anything runs**; a
+  person approves **by name**; the commands run; the evidence is gathered; every step is judged;
+  the rows are written; and the report leaves as Markdown or JSON. **When the machine breaks, the
+  plan stops** — the steps after it are `not_verified`, because nothing was established about them.
+  **The output is recorded only when it was written down** — a row pointing at a file nobody wrote
+  would be evidence that does not exist (rule 7).
+
+**Files changed**
+
+- **New:** `extension/src/core/evidence/collector.ts` · `extension/src/core/planning/scripted-planner.ts` ·
+  `extension/src/core/reports/build-report.ts` · `extension/src/core/reports/export.ts` ·
+  `extension/src/core/run/plan-runner.ts` · `extension/src/core/run/verification-run.ts` ·
+  `extension/src/core/verification/status.ts` · `extension/src/core/verification/verifier.ts` ·
+  `extension/src/store/database.ts` · `extension/src/store/evidence-files.ts` ·
+  `extension/src/store/file-probe.ts` · `extension/src/store/migrations.ts` ·
+  `extension/src/store/records.ts` · `extension/src/store/report.ts` ·
+  `extension/test/e2-*.test.ts` (**11 test files**) · `tools/proofs/e2-mutation-proof.py`
+- **Changed:** `extension/src/core/execution/executor.ts` (the gate's question, unchanged — but now
+  it is **the only copy of it**) · `extension/src/core/headless.ts` · `extension/src/headless.ts` ·
+  `docs/DECISIONS.md` (**D-068**) · `docs/EXTENSION_PLAN.md` (**§5.2 — what E2 became**, and
+  **E2-T7** named) · `docs/PROGRESS.md` (the extension's milestone row, the completed-work row, this
+  entry)
+
+**Commands run**
+
+```
+$ npm run check                                        # the arena: lint + typecheck + unit
+$ npm run verify                                       # the arena: check + e2e
+$ cd extension && npm run check                        # the extension: lint + typecheck + test
+$ cd extension && npx vitest run test/e2-*.test.ts     # E2's own tests, counted
+$ python3 tools/proofs/e2-mutation-proof.py <the 32 files it may write and carry>
+$ ONLY=… python3 tools/proofs/e2-mutation-proof.py <the same 32 files>   # each of the 59, re-proved on its own
+```
+
+**Actual results**
+
+```
+$ npm run check
+ Test Files  80 passed (80)
+      Tests  1233 passed (1233)
+   Start at  19:00:46
+   Duration  20.66s (tests 80%, import 17%, transform 2%)
+```
+
+```
+$ npm run verify
+  …
+  61 [chromium] › e2e/team.spec.ts:113:7 › the team, on the mission door › two agents, each with its own state, and the second keeps the first (M7-T3) (2.3s)
+  62 [chromium] › e2e/team.spec.ts:178:7 › the team, on the mission door › a reader with the database open finds the same thing the page found (M7-T4) (2.4s)
+
+  62 passed (57.3s)
+```
+
+```
+$ cd extension && npm run check
+> bot-boss-arena-extension@0.0.1 lint
+> cd .. && eslint extension/src extension/test
+
+> bot-boss-arena-extension@0.0.1 typecheck
+> tsc -p tsconfig.json --noEmit
+
+> bot-boss-arena-extension@0.0.1 test
+> vitest run
+
+ Test Files  24 passed (24)
+      Tests  328 passed (328)
+   Start at  19:01:12
+   Duration  782ms (tests 42%, import 38%, transform 17%, worker 3%)
+```
+
+```
+$ cd extension && npx vitest run test/e2-*.test.ts
+ Test Files  11 passed (11)
+      Tests  185 passed (185)
+   Start at  19:01:19
+   Duration  385ms (import 50%, tests 33%, transform 13%, worker 3%)
+```
+
+```
+$ python3 tools/proofs/e2-mutation-proof.py <the 32 files it may write and carry>
+the worktree is HEAD plus the main checkout's uncommitted diff
+untracked files carried over: 25
+E201 RED a check that never ran reads as passed
+E202 RED a check that was declined on purpose reads as passed
+E203 RED a machine that broke reads as a failure of the project
+…
+E259 RED the report read out of the database drops the steps
+      - is the same report in the database as in the run 25ms
+      - test/e2-exit-criterion.test.ts > the report is a function of the rows > is the same report in the database as in the run
+
+=== SUMMARY ===
+mutations run:   59
+proved (red):    59
+NOT proved:      0
+broken / other:  0
+```
+
+**And then each of the fifty-nine was re-proved on its own**, so that the table below could quote the
+test that went red rather than a paraphrase of it — five runs, `ONLY=` a few at a time, **59 run, 59
+red, 0 not proved, 0 broken** between them:
+
+```
+$ ONLY=E206,E207,E209,E211,E212,E213,E214,E215,E216,E219,E220,E222,E223,E234,E235,E236,E237,E238 …   # 18
+$ ONLY=E218,E224,E225,E226,E228,E229 …                                                                    # 6
+$ ONLY=E201,E202,E203,E204,E205,E208,E210,E217,E221,E230,E231,E232,E233,E239,E240,E241 …              # 16
+$ ONLY=E242,E243,E244,E245,E246,E247,E248,E249,E250,E251,E252,E253,E254,E255,E256,E257,E258,E259 …   # 18
+$ ONLY=E227 …                                                                                             # 1
+```
+
+**The rule-9 table — what is broken, and what goes red**
+
+| What is broken | Mutation | Red because |
+| --- | --- | --- |
+| a check that never ran reads as passed | **E201** | *"reads a check that was never reached as Not Verified"* |
+| a check that was declined on purpose reads as passed | **E202** | *"reads a check that was declined on purpose as Skipped"* |
+| a machine that broke reads as a failure of the project | **E203** | *"reads a machine that fell over as an Infrastructure Failure"* |
+| a result that could not be judged reads as passed | **E204** | *"reads a result that could not be judged as Inconclusive"* |
+| a command that failed reads as passed | **E205** | *"reads a command that failed as Failed"* |
+| a check that never ran counts as something established | **E206** | *"establishes nothing at all about the project for the three empty statuses"* |
+| a result that could not be judged counts as a failure | **E207** | *"calls only a failure a failure"* |
+| a failed value is filed as a confirmed failure | **E208** | *"calls a failed value a suspected defect — the plan may be the thing that is wrong"* |
+| a check that never verified is given a classification | **E209** | *"has no classification at all for a check that was never verified"* |
+| a check that never ran says it is verified | **E210** | *"says a check that never ran is unverified, and a declined one is blocked"* |
+| a check that never ran is filed as a finding | **E211** | *"has no classification at all for a check that was never verified"* |
+| a value carries the confidence of a rule | **E212** | *"gives a rule the arena confidence and a value less"* |
+| a step that never ran is described as a step that passed | **E213** | *"says the step was never run"* |
+| an expectation the build has never seen is guessed at | **E214** | *"does not guess at an expectation it has never seen"* |
+| a declined step is classified as a confirmed failure | **E215** | *"keeps the arena: inconclusive, infrastructure failure and blocked"* |
+| the artefact is judged before the question of whether it ran at all | **E216** | *"is not verified when the command it belongs to never ran"* |
+| a killed process reads as a failure of the project | **E217** | *"a killed process is the machine's failure, not the project's"* |
+| a test command that said nothing reads as passed | **E218** | *"cannot judge a test command that succeeded and said nothing"* |
+| any artefact at all counts as the one the command asked for | **E219** | *"does not pass on some other artefact that happens to exist"* |
+| the plan does not stop when the machine breaks | **E220** | *"leaves the later steps not verified"* |
+| **the executor spawns without asking the gate** | **E221** | *"refuses an approval that is for another command"* · *"refuses an approval that does not cover the risk"* |
+| a row of evidence is written for output that was never written down | **E222** | *"records nothing when there is no writer"* |
+| an artefact is judged from another command's artefacts | **E223** | *"passes when the artefact is there"* |
+| the steps are ordered by the policy's risk instead of the declared kind | **E224** | *"puts the read-only check first"* |
+| a coverage report is asked for even when the command did not ask for one | **E225** | *"asks for nothing when the command said nothing about coverage"* |
+| a command the policy refused is put into the plan anyway | **E226** | *"refuses a destructive command the project declared"* |
+| the plan claims a planner it was not made by | **E227** | *"is labelled scripted, so a reader knows who wrote it"* |
+| a test command is asked for its exit code alone | **E228** | *"asks a test command for its exit code and its output"* |
+| an artefact step is promoted to a rule | **E229** | *"makes an artefact a value — the plan may be wrong about where it is"* |
+| the output is not scrubbed before it is stored | **E230** | *"removes a key that is shaped like one"* · *"removes a bearer token"* |
+| the cut of the output is not said | **E231** | *"says the output was cut"* |
+| a report of a tool the project does not declare is looked for anyway | **E232** | *"does not look for a report of a tool the project does not declare"* |
+| a path that would leave the project is not refused | **E233** | *"knows a path that would leave the project"* |
+| the report's status is copied from the run's row instead of recomputed | **E234** | *"asks the reader to look at the failing step"* |
+| the strength is not looked up from the kind | **E235** | *"does not read the strength from the row"* |
+| the strongest failure is not checked against the status itself | **E236** | *"has no strongest failure when nothing failed"* |
+| the counts hold only the statuses that happened | **E237** | *"counts every status"* |
+| the confidence of a finding is not looked up from the strength | **E238** | *"files a failed value as a suspected defect"* |
+| a pipe in a label breaks the table | **E239** | *"does not let a pipe in a label break the table"* |
+| the export does not carry the counts | **E240** | *"exports the same counts the report holds"* |
+| a check that never ran is written as a check that passed | **E241** | *"writes a check that never ran as Not Verified"* |
+| the write is not one unit | **E242** | *"leaves nothing behind when the write fails half-way"* |
+| a name is not sanitised | **E243** | *"sanitises a name that would walk out of the directory"* |
+| a file may be written outside the directory of its run | **E244** | *"puts every file in the run own directory"* |
+| a destructive migration is not refused | **E245** | *"refuses a migration that drops a table"* |
+| a run that was never written is given an empty report | **E246** | *"finds nothing for a run that was never written"* |
+| the path the probe was given is measured with `stat`, which follows a link | **E247** | *"answers null for a link at the top of the probe"* |
+| a link inside a directory is opened | **E248** | *"does not open a link inside a directory either"* |
+| a path that is not there is answered with something | **E249** | *"answers null for a file that does not exist"* |
+| the verify mode runs without a name, and says nothing about it | **E250** | *"says nothing ran when nobody approved"* |
+| **a name is not needed for the approvals to exist** | **E251** | *"builds no approval at all when nobody is named"* |
+| the plan is not shown to the person before anything runs | **E252** | *"lists the steps the project declared"* |
+| a run that did not pass passes anyway | **E253** | *"fails when a test failed — a failing suite must fail"* |
+| the third mode is not read | **E254** | *"reads the verify mode"* |
+| the format of the report is not read | **E255** | *"reads the format"* |
+| the approval is not bound to the command it was given for | **E256** | *"says Not Verified for the step the machine never reached"* |
+| the approval does not cover the risk the plan may reach | **E257** | *"says Not Verified for the step the machine never reached"* |
+| the report is built from something other than the rows the run produced | **E258** | *"is the same report in the database as in the run"* |
+| the report read out of the database drops the steps | **E259** | *"is the same report in the database as in the run"* |
+
+**The three defects the audit found, and what was done about them**
+
+1. **The probe followed a symbolic link out of the project.** `file-probe.ts` measured the path it
+   was given with `stat`, and **`stat` follows a link** — so a project holding a link named
+   `coverage` pointing outside itself would have had that file read, and its digest put in the
+   report. **The module's own comment claimed the opposite.** It is `lstat` now, the link at the
+   top *and* the link inside a directory are both refused, and **the file probe had no test at
+   all** — it has one now (`extension/test/e2-file-probe.test.ts`, ten tests), and the collector's
+   `isInside` had none either.
+2. **The consent boundary was asked the same question twice** (D-068). The runner judged the
+   approval against the proposal **and** handed the very same proposal and approval to the
+   executor, which judged them again — two identical checks one line apart, and **neither could
+   be shown to fail**, because the other caught whatever it let through. The runner's copy was
+   removed: the runner now asks *was this step approved at all*, and the executor asks *does that
+   approval cover this command*.
+3. **The seam that builds the approvals and the gate both refused an unnamed approval**, so the
+   seam's own guard could not be shown to fail. They are **different questions** and both must
+   hold, so the seam's own promise — *without a name there are no approvals* — now has **a test of
+   its own**: the map is **empty**, not merely unhelpful.
+
+**Tests passed / failed / skipped**
+
+| Suite | Passed | Failed | Skipped |
+| --- | --- | --- | --- |
+| `npm run check` (the arena: lint + typecheck + unit) | **1233 unit** (80 files) | 0 | 0 |
+| `npm run verify` (the arena, over a real Chromium) | **62 e2e** | 0 | 0 |
+| `extension/` — `npm run check` (lint + typecheck + test) | **328** (24 files) — **185** of them E2's, in 11 files | 0 | 0 |
+| `tools/proofs/e2-mutation-proof.py` | **59 mutations, 59 red** | 0 | 0 |
+
+**Nothing was skipped.** Every figure above is from **this** session, and every one of them was run
+and its output inspected.
+
+**Known limitations**
+
+- **The extension still runs the developer's own commands in the developer's own tree.** E2 did not
+  change that, and it does not claim a sandbox.
+- **The window between the person's yes and the spawn is still open** (E1's risk, still true). The
+  extension re-reads the project at the start of every analysis, but a `package.json` script can
+  change between the approval and the run. **E2 did not close it**, and it says so here rather than
+  in a report.
+- **The report is Markdown and JSON only.** There is **no panel** — the plan, the approval and the
+  statuses in a VS Code panel are **E3-T6**, built from the **same rows** this milestone's report
+  builder already reads.
+- **The plan is still `scripted`.** The model planner is **E3**, and when it arrives there is
+  **no fallback** between the two (D-046, E3-T7).
+- **The artefacts the extension looks for are four fixed places** — `coverage`,
+  `playwright-report`, `test-results`, `junit.xml` — and only when the project **declares** the
+  tool that writes them. A project that writes its report somewhere else yields a report with the
+  exit code, the output and the duration and **no artefact**, and the report says so.
+- **The extension's own store is not yet read by any UI.** The rows are written and read back by
+  the report, and the panel that shows them to a person is E3.
+- **E2's proof covers the extension's guards, not the arena's.** The arena's own suite is green
+  (**1233 unit + 62 e2e**) and untouched by this milestone.
+
+**Risks**
+
+- **The evidence is the project's, so its quality is the project's.** A test runner that prints
+  nothing is `inconclusive`, not `passed` — the extension will not say a check passed on the
+  strength of an exit code alone when the expectation asks for output. But a project whose tooling
+  writes **no artefacts at all** yields a report with no picture, and **the extension does not take
+  one** (D-067, FR-06).
+- **The digest binds the command, not the world.** The command is hashed as an argv and a cwd; the
+  files behind it can change between the approval and the spawn. **Unchanged by E2**, and it is the
+  same risk E1 recorded.
+- **A report that is a function of the rows is only as good as the rows.** The report recomputes
+  the classification rather than copying it, but it trusts the **status** in the row — a row
+  written by a broken run would be reported faithfully. This is why the write is **one unit** and
+  why the run's own status is **recomputed from the steps** rather than copied.
+- **Two layers of consent are still two layers**, and a reader may ask why the boundary is asked
+  twice. D-068 §2 says why: the two are **different questions**, and the one that cannot be
+  skipped is the one that asks whether the approval **covers this command**.
+
+**Next step**
+
+1. ~~**The PM's sign-off on E2.**~~ **Done — 2026-11-04.** The milestone is built, proved and
+   signed off; **59 mutations, 59 red**, and the three defects the audit found were fixed rather
+   than left alone.
+2. ~~**The PM's signature on D-067 and D-068.**~~ **Done — 2026-11-04.** Both are **APPROVED**.
+   D-067's three choices were the PM's on 2026-11-02; the **four questions that were still open**
+   were put to the PM with the price of each option and answered the same day: **the artefacts are
+   looked for at the tools' four conventional paths, and only when the project declares the tool**
+   (D-067 §6.1); **the Impact Analyzer covers JavaScript/TypeScript and Python**, and says so when
+   it cannot compute a radius (D-067 §6.2); **the approval binds the argv, the cwd and the text of
+   the project script it came from** (D-068 §6); and **the person states the risk ceiling once for
+   the whole plan**, with the plan's own strongest risk as the default (D-068 §7).
+3. **E3 — the reasons** (`docs/EXTENSION_PLAN.md` §6) — **the workflow was written down and approved
+   on 2026-11-04** (§6.1: the build order and why each task sits where it does), and **the one open
+   dependency question was answered** — **A**: the extension **bundles** the arena's model
+   implementation (D-069), one implementation, **+229,884 bytes** zipped, **the manifest does not
+   change**. The nine tasks, in the order they are built: **E3-T8** (the approval binds the script's
+   own text) → **E3-T3b** (the Impact Analyzer — **JS/TS and Python**, deterministic) → **E3-T1**
+   (the AI planner adapter) → **E3-T2** (the prompt and the answer schema) → **E3-T3** (the risk
+   hypotheses) → **E3-T4** (the plan validator) → **E3-T7** (the no-fallback rule) → **E3-T5** (the
+   fix prompt) → **E3-T6** (the arena panel, which is where the person states the risk ceiling).
+   **E3-T8 is done — 2026-11-05** (see the section above): **50 mutations, 50 red**.
+4. **`/tmp/vsce-size`** — 102 MB, and its deletion is the PM's per-item call (D-013).
+
+---
+
+### E3-T8 — the extension binds what was shown: the argv, the cwd, and the project's own script — 2026-11-05
+
+**Implemented**
+
+**E3's first task is built**, and it closes the window E2 recorded as open. E2's own limitation
+said it plainly: *"the approval binds the argv and the cwd, so a `package.json#scripts.test` that
+changes between the approval and the spawn is still covered by the approval the person gave."*
+
+**And that was a real hole.** `npm test` is a **pointer** — what runs is whatever `scripts.test`
+says *today* — so a person could approve `npm test`, somebody could edit `package.json` before the
+spawn, and **the approval would still hold**: the argv did not change. The extension would run
+**something nobody approved**.
+
+**The rule that closes it: the approval binds what was *shown*.** The argv, the cwd, **and the
+text of the project's own script** — and the text is **read again at the moment of the spawn**.
+
+| piece | where | what it does |
+| --- | --- | --- |
+| **the binding** | `extension/src/core/planning/script-binding.ts` | **derives** the script a command runs from its argv (`pointerFor`), reads that script's **own text** (`scriptTextIn`), and digests it (`digestOfScript`) |
+| **the judgment** | `extension/src/core/planning/gate.ts` — `judgeScriptBinding` | **four questions in a fixed order**: could the script be read · does the command run a script · does the approval cover that script · has it changed |
+| **the re-check** | `extension/src/core/execution/executor.ts` | **at the spawn** — the last moment it can be asked — and **the binding is derived from the argv there too**, never taken from the caller |
+| **the approval** | `extension/src/core/planning/gate.ts` — `ApprovalSchema` | carries `scriptDigest` — **the digest, never the text** |
+| **the row** | migration **v2** — `binding_kind`, `binding_ref` | **says** how the command was bound, so the report **reads** it rather than guessing it from the command's shape |
+| **the report** | `extension/src/core/reports/build-report.ts`, `export.ts` | **says which commands were bound how** — in words, and as data |
+
+**What counts as a script.** An npm/pnpm/yarn `scripts` entry and a Makefile target **are**
+scripts. `vitest run`, `pytest`, `cargo test`, `go test` declare a **tool**, not a script of the
+project's own — so they are bound by the **argv and the cwd alone**, and the report says so. **A
+binding that cannot be confirmed is not a binding of "no script"** — it is refused.
+
+**Fail-closed, everywhere.** No reader at all · a file that cannot be read · a script that is not
+in the file · an approval with no script digest · an approval carrying a digest for a command that
+runs no script · a script whose text changed · a proposal that lies about what the command runs —
+**all refuse, and nothing is spawned.** Every one of those refusals is proved by a test that
+asserts the spawner **was never called**.
+
+**Files changed**
+
+- `extension/src/core/planning/script-binding.ts` — **new**: the binding module.
+- `extension/src/core/planning/gate.ts` — the approval's third field, the judgment, and the prompt
+  line that tells the person **which** script they are approving.
+- `extension/src/core/execution/executor.ts` — the re-check at the spawn.
+- `extension/src/core/project/detector.ts` — the binding is computed **where the declaration was
+  read**.
+- `extension/src/core/planning/command-policy.ts`, `scripted-planner.ts` — the binding travels with
+  the declared command and with the step.
+- `extension/src/core/run/plan-runner.ts`, `verification-run.ts` — the approval carries the
+  digest, and the row records the binding.
+- `extension/src/core/reports/build-report.ts`, `export.ts` — the report and the export say it.
+- `extension/src/core/verification/status.ts`, `verifier.ts` — the refusal's **reason** reaches the
+  row.
+- `extension/src/core/analyze.ts`, `extension/src/core/headless.ts` — the session and the headless
+  journey hand the reader over.
+- `extension/src/store/migrations.ts`, `records.ts` — **migration v2**, and the two columns.
+- **Tests**: three new files (`e3-script-binding`, `e3-script-gate`, `e3-script-report`) and
+  additions to eight existing ones.
+
+**Commands run**
+
+```bash
+cd extension && npm run check          # lint + typecheck + 411 tests
+npm run check                           # the arena: lint + typecheck + 1233 unit
+npm run test:e2e                       # the arena over a real Chromium: 62 e2e
+python3 tools/proofs/e3-mutation-proof.py <the files it may write>   # 50 mutations
+```
+
+**Actual results**
+
+```
+Test Files  27 passed (27)
+     Tests  411 passed (411)
+```
+
+```
+ Test Files  80 passed (80)
+      Tests  1233 passed (1233)
+```
+
+```
+  62 passed (57.0s)
+```
+
+```
+E301 RED a command that runs a script is read as running none
+E302 RED the name of the script a command runs is dropped
+E303 RED a Makefile target is read as running no script
+E304 RED a command that runs no script is read as running the project's script
+E305 RED `npm test --watch` is read as `npm test`
+E306 RED the whole file is bound as the script's own text
+E307 RED a script that is not there is bound as an empty script
+E308 RED another target's recipe is bound as this target's script
+E309 RED the digest does not say which script it is of
+E310 RED the digest does not say which file it is of
+E311 RED the digest is the same whatever the script says
+E312 RED a script that cannot be confirmed is bound as a command that runs none
+E313 RED a binding may carry a field of its own
+E314 RED a script binding may carry no digest at all
+E315 RED the script a command is bound to is not written down
+E316 RED a script that could not be read is accepted
+E317 RED an approval that carries a script for a command that runs none is accepted
+E318 RED a command shown bound to a script that runs none is accepted
+E319 RED an approval that says nothing about the script is accepted
+E320 RED a command shown without a script that runs one is accepted
+E321 RED a command shown bound to another script is accepted
+E322 RED a script that changed after it was approved is accepted
+E323 RED what was shown is not compared with what the script says now
+E324 RED the person is not told which script they are approving
+E325 RED the executor does not check the script at all
+E326 RED the executor takes the caller's word for what the command runs
+E327 RED no reader at all means the command runs no script
+E328 RED a file that cannot be read means the command runs no script
+E329 RED a script that is not in the file means the command runs no script
+E330 RED the binding is not read where the declaration was read
+E331 RED a Makefile target is bound by its argv alone
+E332 RED the row does not say how the command was bound
+E333 RED the proposal the runner builds carries no binding
+E334 RED the approval carries no script digest
+E335 RED the verification runs with no reader at all
+E336 RED the headless journey does not hand the reader to the verification
+E337 RED the refusal's reason is dropped on the way to the row
+E338 RED the verifier does not pass the refusal's reason on
+E339 RED the approval the session makes carries no script digest
+E340 RED the session does not hand its reader to the executor
+E341 RED the proposal carries no binding
+E342 RED the report drops the binding
+E343 RED a row that says nothing is read as a command bound by its argv alone
+E344 RED the report drops the binding's reference
+E345 RED the exported table has no column for the binding
+E346 RED the exported JSON drops the binding
+E347 RED the row does not carry the binding into the database
+E348 RED the binding is not read back out of the database
+E349 RED the migration does not add the binding's columns
+E350 RED the step does not carry the binding the declaration came with
+mutations run:   50
+proved (red):    50
+NOT proved:      0
+broken / other:  0
+```
+
+**The audit found three things, and each was fixed or strengthened rather than left alone**
+
+1. **The refusal's reason was dropped on the way to the row** — **a real defect**. The verifier
+   carried the reason for a machine that broke, but **not** for a step the gate refused, and the
+   report said *"the step was declined, so nobody looked at it"* — **with no reason at all**. A
+   reader was told that something happened and not what. Now the reason is **the evidence**, and
+   the row carries it: *"the step was declined: the project's script package.json#test changed after
+   it was approved…"*. **Mutation E337 proves it.**
+2. **The headless journey never handed its reader to the verification** — **a real defect**. The
+   reader was wired into the analysis and into the session, but **not** into the journey, so the
+   default reader read a path that is not there and **every script-bound command was refused**.
+   The headless CLI would have refused every command the project declared. **Mutation E336 proves
+   it.**
+3. **Two guards could not be told apart from their neighbours** — E320 (*a command shown without a
+   script that runs one*) and E322 (*a script that changed after it was approved*) both stayed
+   **green**, because the guard beside them refused the same case. The tests were **strengthened,
+   not weakened**: E320's test now asserts **the reason** is that one's own, and E322 has a **new
+   case** where the approval is the thing that is out of date — the only shape in which that guard
+   fires on its own. **No test was weakened.**
+
+**Known limitations**
+
+- **`make test` may run a prerequisite target's recipe, and that recipe is not bound.** Only the
+  target's own recipe is bound, and the report says **which** target — the extension does not
+  claim more than it has.
+- **The binding covers the script's own text, not the files the script runs.** A `test` script that
+  invokes a binary the project just changed is still covered by the approval, because the binary is
+  not the script's text. **This is the same shape as the arena's own D-036 rule** — the text a plan
+  types is never written down, and a file behind it is not bound either.
+- **The window between the person's yes and the spawn is still open for everything the script does
+  not name.** E3-T8 closed the window on the **script**; it did not close it on the world.
+- **The extension still runs the developer's own commands in the developer's own tree.** E3-T8 did
+  not change that, and it does not claim a sandbox.
+- **The plan is still `scripted`.** The model planner is E3-T1 and E3-T2, and when it arrives there
+  is **no fallback** between the two (D-046, E3-T7).
+
+**Risks**
+
+- **A digest binds a text, not a meaning.** Two different scripts can hash to different digests
+  and be the same thing; the same script can be rewritten into different words and be a different
+  thing. The binding catches **the text changing**, which is the hole E2 recorded, and **does not
+  claim to catch intent**.
+- **The binding is derived from the argv, so a command that runs a script by another route is
+  bound by its argv alone.** `npm run test --if-present` and a project whose `Makefile` calls
+  another target are the shapes where the script is not where the pointer says. The extension
+  refuses what it cannot confirm; it does not guess at a shape it does not know.
+- **The report's binding column is only as good as the row.** A row written by a broken run would
+  be reported faithfully — which is why the write is **one unit** and why the report **recomputes**
+  what it can.
+
+**Next step**
+
+1. **E3-T3b — the Impact Analyzer** (JS/TS and Python, deterministic) — the next task in the
+   approved order (`docs/EXTENSION_PLAN.md` §6.1). **Pure, deterministic, no model**: it can be
+   built and proved without a key, a socket or a network.
+2. **The PM's per-item call on the seven throwaway worktrees** — the proof's own worktrees were
+   kept because the sandbox refused the cleanup (`git worktree remove --force`), and they sit in
+   `/tmp/bot-boss-e3-mutation-proof-*` — **57 MB in all**, seven checkouts of `HEAD` with the
+   carried untracked files. Nothing of the project's is in them; they are the proof's scratch
+   space.
+
+---
 
 ### E1 — the extension's consent boundary: nothing runs without a person's yes — 2026-11-02
 
@@ -6623,10 +7148,19 @@ demonstrably influences testing"* — is proved by the e2e, and **163 mutations,
    there is **no concurrency primitive** anywhere in `src/`. The milestone is **M7**, in
    `docs/IMPLEMENTATION_PLAN.md` §5.
 3. **The VS Code extension** — **released from the queue on 2026-11-01** (the game work was set
-   aside, so D-058's ordering no longer binds). **E0 is closed** — all six tasks are done, and the
+   aside, so D-058's ordering no longer binds), and it is now the **platform** (D-067,
+   **approved 2026-11-04**). **E0 is closed** — all six tasks are done, and the
    PM deferred the `.vsix` to E1 rather than install `@vscode/vsce` (**116 packages, 102 MB** —
-   eight times what was approved). **E1** is next: the consent boundary, and with it the
-   packaging.
+   eight times what was approved). **E1 is built** — the consent boundary, the packaging
+   (**250 KB**, five entries, no sources, no tooling credential, proved by reading the archive
+   back), and the **real defect** the packaging found (the diff reader read git's line counts from
+   the wrong record), with **30 mutations, 30 red**. **E2 is built** — the evidence spine: the
+   scripted planner, the evidence collector, the six statuses, the verifier, the records, the
+   report and the export, with **59 mutations, 59 red**; the milestone's own exit criterion is
+   met — **a check that never ran reads *Not Verified*, never *Passed***, and the report is **a
+   function of the rows**, the same in the export and in the database. **E3 is next**: the reasons
+   — the model planner, the risk hypotheses, the **Impact Analyzer** (deterministic), the plan
+   validator, the fix prompt and the arena panel.
 4. **The PM's sign-off on M4** — the milestone's own gate is *"the player demonstrably influences
    testing"*, and the e2e proves it: the player chooses the probe, the proof is run again from a
    clean shop, the two verdicts are compared, and only a person may decide the card. **163

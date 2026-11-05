@@ -4,15 +4,47 @@
 architecture, the rules. This document is the **build order** that follows from that spec's
 ranking.
 
-**Status:** 🟡 **Nothing is started.** The extension is **queued behind the arena's remaining
-work** (PM answer 4, 2026-10-29): `GAME.md` §7 UX fixes first, then the PM's sign-off on M4 and
-M5. The disk cleanup precedes the dependency request, and the dependency request precedes the
-first `npm install` (PM answer 3).
+**Status:** 🟢 **E0 closed (2026-11-01) · E1 built and packaged (2026-11-02, sign-off not recorded)
+· E2 built (2026-11-02) and signed off by the PM (2026-11-04) · E3 next.** The extension is **no longer queued
+behind the arena**: D-067 (2026-11-02) makes the extension the platform and the arena the demo
+world, the game and the reusable engine. The disk cleanup preceded the dependency request, and the
+dependency request preceded the first `npm install` (PM answer 3).
 
 **The ordering rule:** the goals are ranked by the importance of the objective
 ([`EXTENSION_SPEC.md` §2](EXTENSION_SPEC.md#2-the-goals-ranked-by-how-much-of-the-promise-fails-without-them)),
 and the milestones below follow that ranking **except where the dependency graph forbids it** —
 and every such departure is listed, with its reason, in §1.3.
+
+---
+
+## 0. The product direction this plan now serves (D-067, 2026-11-02)
+
+The PM's direction: **an AI software-testing assistant for developers and freelancers**, delivered
+as a **VS Code extension**, whose four differentiators are **Change Impact Intelligence**, a
+**Multi-Agent Testing Team**, a **Verified Testing Workflow** with the four verdicts
+Passed / Failed / Inconclusive / Not Verified, and a **Gamified Testing Experience**.
+
+**How the vision's six steps land on the milestones** — so nobody has to hold two plans in their
+head:
+
+| the vision's step | where it is built | milestone |
+| --- | --- | --- |
+| 1. Connect to Project | `core/project/detector.ts`, `core/project/file-reader.ts` | **E1** ✅ |
+| 2. Analyze Changes | `core/git/diff-reader.ts` — over real git, proved (D-066) | **E1** ✅ |
+| 3. Generate Testing Strategy | `core/planning/command-policy.ts` — the project's own declared commands | **E1** ✅ (the policy) / **E3** (the reasoning) |
+| 4. Execute Tests | `core/planning/gate.ts` + `core/execution/executor.ts` | **E1** ✅ |
+| 5. Verify with Evidence | the evidence collector, the verifier, the records | **E2** ✅ |
+| 6. Review & Improve | the report builder and the export | **E2** ✅ (the report) / **E5** (the limitations) |
+
+**And the differentiator that is nowhere yet — Change Impact Intelligence — is E3-T3b**, and it is
+**deterministic**: the blast radius is computed by pure code from the changed files and the
+project's own configuration, never by a model, so it can be proved red under rule 9 and it cannot
+be wrong by *being plausible*. The model's job in E3 is to **explain** the radius, not to invent it.
+
+**The one vocabulary** (D-067 §4): **Impact Analyzer · Planner · Verifier · Executor**. The
+extension's three roles from `EXTENSION_SPEC.md` §5.3, plus the Impact Analyzer the vision asks
+for. The arena's `explorer` / `chaos` words stay in the arena's old database rows — a migration
+that rewrote them could lose data — but the code and the docs speak the new ones.
 
 ---
 
@@ -438,11 +470,24 @@ plan's rationale, in the scripted planner).
 | Task | What it does |
 | --- | --- |
 | **E2-T1** | The **scripted planner** — a plan built from the project's own commands by the extension's own rules, with no model and no key. It is labelled `scripted`. |
-| **E2-T2** | The **evidence collector** — exit code, stdout, stderr, duration, and the artefacts the **project** produced |
+| **E2-T2** | The **evidence collector** — exit code, stdout, stderr, duration, and the artefacts the **project** produced. **The extension takes no screenshot of its own** (D-067, FR-06): it finds the artefacts the *project's own* configuration names, and a picture the project made is the project's picture |
 | **E2-T3** | The **verifier** — the six statuses, with the split the arena already has: **whose failure is it?** (the product's → Failed; the machine's → Infrastructure Failure; never run → Not Verified; could not be judged → Inconclusive) |
 | **E2-T4** | The **records** — the run's rows, in the extension's own SQLite file, with the arena's versioned, **never-destructive** migrations |
 | **E2-T5** | The **report builder** — a **function of the stored records**, no free text; the same builder serves the panel, the export and the history |
 | **E2-T6** | The **export** — Markdown and JSON, carrying the same statuses. An export must not launder an unverified check into an apparent fact. |
+| **E2-T7** | The **verify journey** — the headless door E1-T8 built, filled in: the plan is **shown before anything runs**, a person approves **by name**, the commands run, the evidence is gathered, the rows are written, and the report leaves as Markdown or JSON. **Added on 2026-11-02, while E2 was being built** — the exit criterion below needs a door to be walked through, and the pieces alone are not a journey. |
+
+### 5.1 The three rules E2 must not break
+
+1. **A check that never ran reads Not Verified, never Passed.** This is E2's exit criterion and it
+   is the one the mutation proof exists for: the status machine is broken **one transition at a
+   time**, and every break must go red.
+2. **The report is a function of the rows.** The panel, the Markdown export and the JSON export
+   call the **same** builder, and the builder contains **no free text** — every sentence is looked
+   up by a word the records hold. The arena's M5 discipline, applied to the extension.
+3. **The label is `scripted` and stays `scripted`.** The model planner is E3, and there is **no
+   fallback** between the two (D-046, E3-T7). A run that could not be planned **refuses**; it
+   never quietly produces the scripted plan and calls itself something else.
 
 **E2's exit criterion:** all **six** statuses are reachable and provable; a check that never ran
 reads **Not Verified**, never Passed; the report is a function of the rows — the same rows produce
@@ -454,28 +499,179 @@ The mutation proof breaks the status machine one transition at a time.
 **E2's rule-8 note:** the label is `scripted` here, and it is honest. The model planner arrives in
 E3 — and when it does, there is **no fallback** between the two (the arena's D-046).
 
+### 5.2 What E2 became — 2026-11-02
+
+**Every task is done**, and the table above is now a record of what was built:
+
+| Task | Where it lives | What proves it |
+| --- | --- | --- |
+| **E2-T1** — the scripted planner | `extension/src/core/planning/scripted-planner.ts` | `extension/test/e2-scripted-planner.test.ts`; mutations **E224–E229** |
+| **E2-T2** — the evidence collector | `extension/src/core/evidence/collector.ts`, and the project's own probe at `extension/src/store/file-probe.ts` | `extension/test/e2-collector.test.ts`, `extension/test/e2-file-probe.test.ts`; mutations **E230–E233**, **E247–E249** |
+| **E2-T3** — the verifier | `extension/src/core/verification/status.ts` (the six statuses), `extension/src/core/verification/verifier.ts` (the judgement) | `extension/test/e2-status.test.ts`, `extension/test/e2-verifier.test.ts`; mutations **E201–E219** |
+| **E2-T4** — the records | `extension/src/store/database.ts`, `migrations.ts`, `records.ts`, `evidence-files.ts`, `report.ts` | `extension/test/e2-store.test.ts`; mutations **E242–E246**, **E259** |
+| **E2-T5** — the report builder | `extension/src/core/reports/build-report.ts` | `extension/test/e2-build-report.test.ts`; mutations **E234–E238** |
+| **E2-T6** — the export | `extension/src/core/reports/export.ts` | `extension/test/e2-export.test.ts`; mutations **E239–E241** |
+| **E2-T7** — the verify journey | `extension/src/core/run/plan-runner.ts`, `extension/src/core/run/verification-run.ts`, and the `verify` mode of `extension/src/core/headless.ts` + `extension/src/headless.ts` | `extension/test/e2-plan-runner.test.ts`, `extension/test/e2-headless-verify.test.ts`, `extension/test/e2-exit-criterion.test.ts`; mutations **E220–E223**, **E250–E258** |
+
+**The suite:** **185 tests in 11 files** for E2 alone, and **328 in 24** for the extension as a
+whole (`cd extension && npm run check`).
+
+**The rule-9 proof: fifty-nine mutations, fifty-nine red**
+(`tools/proofs/e2-mutation-proof.py` — D-047's method: a throwaway git worktree, one guard broken
+at a time, each shown to go red, **no test weakened**). The full table is in
+[`PROGRESS.md`](PROGRESS.md#e2--the-evidence-spine-2026-11-02).
+
+**Three real defects were found while the proof was being written**, and all three were fixed
+rather than left alone:
+
+1. **The probe followed a link out of the project.** `file-probe.ts` measured the path it was
+   given with `stat`, and `stat` **follows** a symbolic link — so a project holding a link named
+   `coverage` pointing outside itself would have had that file read, and its digest put in the
+   report. It is `lstat` now, and the test that E247 proves is the one that found it.
+2. **The consent boundary was asked the same question twice.** The runner judged the approval
+   against the proposal **and** handed the very same proposal and approval to the executor, which
+   judged them again — two identical checks one line apart, and **neither could be shown to fail**,
+   because the other caught whatever it let through. The runner's copy was removed: the runner asks
+   *was this step approved at all*, and the executor asks *does that approval cover this command*.
+3. **The seam that builds the approvals refused to build one without a name**, and the **gate**
+   refuses an unnamed approval too — so the run came out the same either way and the seam's own
+   guard could not be shown to fail. The two are **different questions** and both must hold, so
+   the seam's promise (*without a name there are no approvals*) now has a test of its own.
+
+**What E2 does not do.** It does not run a model (E3), it does not compute a blast radius (E3-T3b),
+it does not show anything in a **panel** (E3-T6), and it does not write a **limitations section**
+(E5). The report it produces is **Markdown and JSON** — the panel arrives in E3, built from the
+**same rows** this milestone's report builder already reads.
+
 ---
 
 ## 6. E3 — The reasons · **the first honest release**
 
 **Delivers:** **G3** in full. This is the milestone where the product becomes *the product*.
 
+**E3 grew a task on 2026-11-04.** D-067 and D-068 were approved that day, and two of the PM's
+answers changed what E3 has to build: the **Impact Analyzer covers two languages** (JS/TS and
+Python — E3-T3b) and **the approval binds the project script's own text** (E3-T8, a new task).
+E3 now has **nine** tasks, and the plan says nine, because the plan is the record of what was
+decided — not of what was imagined before the decisions were made.
+
 | Task | What it does |
 | --- | --- |
 | **E3-T1** | The **AI Planner Adapter** — the arena's `LlmProvider` seam, imported: the Zod schema travels with the request, the failures are **named**, the credential never travels back out (`redactAnswer` over the answer's whole shape) |
 | **E3-T2** | The **prompt and the answer schema** — the model is shown the diff and the project's context; the answer is **flat** and **strict**; a step with a field its kind does not have is refused; a missing risk is repaired **upwards** |
 | **E3-T3** | The **risk hypotheses** — a reason, an evidence reference into the diff, and an explicit list of unknowns |
+| **E3-T3b** | The **Impact Analyzer** (D-067) — **deterministic**: the **blast radius** of the change, computed by pure code from the changed files' own imports. A model may **explain** the radius; it may never **invent** it, and the radius itself is provable under rule 9. **Two languages, each proved on its own: JavaScript/TypeScript and Python** (the PM's answer, 2026-11-04 — D-067 §6.2). **A project in any other language gets the changed files themselves, and a sentence saying the radius was not computed for it** |
 | **E3-T4** | The **plan validator** — a whole plan, validated before it is shown and again before it runs; only **omissions** are repaired, and only **upwards** |
 | **E3-T5** | The **fix prompt** (FR-08) — the failing check, the evidence, the diff context, the reason. A prompt with no reason is refused. |
-| **E3-T6** | The **arena panel** — the plan, the approval, the statuses, the evidence |
+| **E3-T6** | The **arena panel** — the plan, the approval, the statuses, the evidence. **The person states the risk ceiling they approve** — once, for the whole plan, with the plan's own strongest risk as the default (D-068 §7) |
 | **E3-T7** | The **no-fallback rule** — the model path that cannot produce a plan **refuses** (`NO_MODEL`); it never quietly produces the scripted plan and calls itself `llm` |
+| **E3-T8** | **The approval binds what was shown** (D-068 §6) — the argv, the cwd, **and the text of the project script the command came from**. If the script changed between the approval and the spawn, the approval no longer covers it and the step is **refused with that reason**. A command with no declared script is bound by argv and cwd alone, and **the report says which commands were bound how** — ✅ **built 2026-11-05**, see §6.3 |
 
 **E3's exit criterion:** a real change produces ranked hypotheses, each with a reason, an
 evidence reference and unknowns; the plan is **shown before** it is approved; the run produces the
 six statuses; the report says what was verified and what was not.
 
 **E3's proof (rule 9):** break the plan validator, the mapping from the model's answer to the
-plan, the refusal rules, and the fallback rule — every one goes red.
+plan, the refusal rules, and the fallback rule — every one goes red. **And break the Impact
+Analyzer**: a radius computed from the wrong file, or from the model instead of from the code,
+goes red too — **and break each of the two import extractors on its own.** **And break the
+approval's new third term**: an approval that no longer matches the script it was given, and a
+ceiling the person did not state, each go red too.
+
+### 6.1 The order E3 is built in — 2026-11-04
+
+The order is **not** the order of the table; it is the order in which each task can be **proved
+on its own**, and in which nothing downstream has to be built twice.
+
+| # | Task | Why here |
+| --- | --- | --- |
+| 1 | **E3-T8** — the approval binds the script | Nothing depends on it, and **everything that shows an approval depends on it** — the panel (T6) would otherwise show an approval that is not the one the gate will check |
+| 2 | **E3-T3b** — the Impact Analyzer (JS/TS + Python) | **Pure, deterministic, no model** — it can be built and proved without a key, a socket or a network, and the risk hypotheses (T3) need its radius as an evidence reference |
+| 3 | **E3-T1** — the AI planner adapter | The seam and the provider; **the one task with an open dependency question** (§6.2) |
+| 4 | **E3-T2** — the prompt and the answer schema | Needs the adapter (T1); the schema is **strict**, and the mapping's refusals are proved here |
+| 5 | **E3-T3** — the risk hypotheses | Needs the model's answer (T2) and the radius (T3b) — a hypothesis's **evidence reference** points into the diff, and its **unknowns** are what the radius could not say |
+| 6 | **E3-T4** — the plan validator | Needs a whole plan (T2, T3) to validate; it runs **twice** — before the plan is shown and before it runs |
+| 7 | **E3-T7** — the no-fallback rule | Needs the model path (T1) to refuse; the label must never lie (rule 8) |
+| 8 | **E3-T5** — the fix prompt | Needs the verified result (E2) and the reason (T3) — **a prompt with no reason is refused** |
+| 9 | **E3-T6** — the arena panel | Last: it shows the validated plan (T4), the approval that is bound (T8), the ceiling the person states (D-068 §7), the statuses (E2) and the evidence |
+
+**The rule-9 plan:** every task carries its own mutations, and **no task is closed on a green
+suite alone**. The count is not written down before the tasks are built — the count is what the
+proof prints, and the proof's table goes into `docs/PROGRESS.md` with the red output.
+
+### 6.2 The dependency question before E3-T1 — **answered: A (D-069)**
+
+The extension's core may import the arena's **seam** (`src/llm/provider.ts` — the request type,
+the named failure codes, and the config reader) because that file imports **only `zod`**. The
+**SDK** lives in exactly one file: `src/llm/anthropic.ts`. So E3-T1 is a question about **that one
+file**, and it is a dependency question, which CLAUDE.md says to put to the PM.
+
+**What was measured (2026-11-04):**
+
+| | bytes |
+| --- | --- |
+| the extension's bundle today | **793,823** |
+| the `.vsix` today (D-065: five entries, no sources, **no dependencies**) | **256,064** |
+| `@anthropic-ai/sdk` unpacked in the arena's `node_modules` | **24 MB** |
+| the SDK bundled **and minified** into the extension | **+1,118,654** |
+| the same, zipped as the `.vsix` is | **+229,884** (125,404 → 355,288) |
+
+| | what it costs |
+| --- | --- |
+| **A — bundle the arena's implementation** (`extension/src/core/**` imports `@/llm/anthropic`; esbuild bundles the SDK) | **one** implementation — the arena's, already proved by M3's mutations — and **+230 KB on the `.vsix`**. D-065's proof is re-run and its wording changes from *"no dependencies"* to *"no `node_modules`, one bundled SDK"* |
+| **B — the SDK becomes the extension's own runtime dependency** (`extension/package.json` + `vsce package` carries it) | the **arena's rule stays true** (the extension's dependencies are the extension's — D-056), but the `.vsix` now carries a pruned `node_modules`, and D-065's *"five entries"* becomes false |
+| **C — the core talks to the seam; a thin HTTP client implements it, with no SDK** | **zero** bytes added and the `.vsix` stays 256 KB — but it is a **second implementation** of the structured-output call, and a second implementation is the thing D-056 keeps warning about |
+
+**The PM's answer (2026-11-04): A — the extension bundles the arena's implementation.** Recorded as
+**D-069**. In one line: **one implementation of the Anthropic call, and a price of +229,884 bytes
+zipped** (the `.vsix` goes 256,064 → roughly 480 KB). The manifest does not change — the SDK
+joins `zod` as a library **compiled into the bundle**, and the extension's `dependencies` stay
+empty. **D-069 §7** says how it is proved: the arena's suite stays green, the extension's own
+suite gains the adapter's guards, and the model path is proved **over a real socket** against a
+fake endpoint — **the live API call is not proved**, because there is no key here.
+
+**The key is not part of this question** — it comes from the environment through the **one reader
+both products use** (`readLlmConfig`, D-060), not from a second place, and the lint rule
+`extension/no-llm-in-ui` still stands.
+
+### 6.3 What E3-T8 became — 2026-11-05
+
+**The hole it closes.** E2 recorded the window as open: the approval was bound to the **argv and
+the cwd**, and `npm test` is a **pointer** — what runs is whatever `scripts.test` says *today*. So
+a person could approve `npm test`, somebody could edit `package.json` before the spawn, and the
+approval would still hold: the argv did not change. The extension would run **something nobody
+approved**.
+
+**The rule that closes it: the approval binds what was *shown*.** The argv, the cwd, **and the
+text of the project's own script** — and the text is **read again at the moment of the spawn**.
+
+| piece | where | what it does |
+| --- | --- | --- |
+| the **binding** | `extension/src/core/planning/script-binding.ts` | **derives** the script a command runs from its argv, reads that script's **own text**, and digests it |
+| the **judgment** | `extension/src/core/planning/gate.ts` (`judgeScriptBinding`) | four questions in a fixed order: could it be read · does the command run a script · does the approval cover it · has it changed |
+| the **re-check** | `extension/src/core/execution/executor.ts` | at the spawn, and **the binding is derived from the argv there too** — never taken from the caller |
+| the **approval** | `extension/src/core/planning/gate.ts` (`ApprovalSchema`) | carries `scriptDigest` — **the digest, never the text** |
+| the **row** | migration **v2** (`binding_kind`, `binding_ref`) | **says** how the command was bound, so the report **reads** it rather than guessing it from the command's shape |
+| the **report** | `extension/src/core/reports/build-report.ts`, `export.ts` | says which commands were bound how, in words and as data |
+
+**What is *not* a script.** An npm/pnpm/yarn `scripts` entry and a Makefile target **are**
+scripts. `vitest run`, `pytest`, `cargo test`, `go test` declare a **tool**, not a script — so
+they are bound by the argv and the cwd alone, **and the report says so**. A binding that cannot be
+confirmed is **not** a binding of "no script": it is refused.
+
+**Fail-closed.** No reader · an unreadable file · a script that is not in the file · an approval
+with no digest · an approval with a digest for a command that runs no script · a changed script ·
+a proposal that lies about what the command runs — **all refuse, and nothing is spawned**.
+
+**The limitation, stated.** `make test` may run a **prerequisite target's recipe**, and that
+recipe is **not** bound — only the target's own recipe is.
+
+**The proof:** `tools/proofs/e3-mutation-proof.py` — **50 mutations, 50 red**, in a throwaway
+worktree, **no test weakened**. The audit found **three things** and fixed each rather than leaving
+it alone: the **refusal's reason was dropped** on the way to the row; the **headless journey never
+handed its reader to the verification**, so every script-bound command was refused; and **two
+guards could not be told apart** from their neighbours — the tests were **strengthened**, not
+weakened. The table and the red output are in `docs/PROGRESS.md`.
 
 ---
 

@@ -447,8 +447,30 @@ on 2026-11-02): **250 KB**, five entries, no sources and **no tooling credential
 red), and it **installs into the VS Code Server on this machine**. The packaging also found a
 **real defect** — the diff reader read git's line counts from the **wrong record**, and the suite
 was green only because the fixture had been written from **the same guess as the parser**; it is
-fixed and proved against **real git** (D-066). The extension has **its
+fixed and proved against **real git** (D-066). **E2 is built and signed off** (PM, **2026-11-04**):
+the extension's **evidence spine** — the scripted planner, the evidence collector (the artefacts are
+**the project's own**, and the extension takes no screenshot of its own), the **six statuses**
+(**a check that never ran reads *Not Verified*, never *Passed***), the verifier, the records in the
+extension's own SQLite file, the **report that is a function of the stored rows**, the export and
+the verify journey — with **59 mutations, 59 red** and **no test weakened**; the audit found
+**three real defects**, each fixed rather than left alone. The extension has **its
 own `node_modules`** and its own manifest; it does not share the arena's.
+
+**E3 has started — its first task is built** (**E3-T8**, D-068 §6, **2026-11-05**). **The approval
+binds what was shown**: the argv, the cwd, **and the text of the project's own script**. `npm test`
+is a **pointer** — what runs is whatever `scripts.test` says *today* — so the binding is **derived
+from the argv** (`extension/src/core/planning/script-binding.ts`), the script's **own text** is
+read again **at the moment of the spawn**, and a script that changed makes the step **refused with
+that reason**, with **nothing spawned**. A command that declares a **tool** rather than a script
+(`vitest run`, `pytest`, `cargo test`, `go test`) is bound by the argv and the cwd **alone** — and
+the **report says which commands were bound how** (migration **v2**: `binding_kind`,
+`binding_ref`). **Fail-closed everywhere**: no reader, an unreadable file, a missing script, a
+missing digest, a stray digest and a lying proposal all refuse. **50 mutations, 50 red**
+(`tools/proofs/e3-mutation-proof.py`), **no test weakened**; the audit found **three things** — the
+refusal's **reason was dropped** on the way to the row, the **headless journey never handed its
+reader** to the verification, and **two guards could not be told apart** from their neighbours —
+and each was **strengthened or fixed**, never left alone. The **stated limitation**: `make test`
+may run a **prerequisite target's recipe**, which is **not** bound.
 
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once

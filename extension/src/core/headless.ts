@@ -1,12 +1,20 @@
 import { AnalysisSession } from './analyze'
 import type { DiffScope, GitRunner } from './git/diff-reader'
 import type { SpawnRunner } from './execution/executor'
+import type { FileProbe } from './evidence/collector'
 import type { FileReader } from './project/detector'
+import { detectProject } from './project/detector'
 import type { RiskClass } from './planning/command-policy'
+import { buildScriptedPlan } from './planning/scripted-planner'
+import { toJson, toMarkdown } from './reports/export'
+import type { RunReport } from './reports/build-report'
+import { verifyProject } from './run/verification-run'
+import type { OutputWriter } from './run/plan-runner'
+import type { StoredEvidence, StoredRun, StoredStep } from '../store/records'
 import type { RunLogWriter } from './run-log'
 
 /**
- * The headless core (E1-T8).
+ * The headless core (E1-T8, E2-T7).
  *
  * > The **core's headless entry** — the same core runs with no VS Code present
  *
@@ -16,19 +24,27 @@ import type { RunLogWriter } from './run-log'
  * second implementation of the consent boundary would be a second boundary,
  * and the one nobody audits.
  *
- * **Two modes, and the second one is the point:**
+ * **Three modes, and the third one is E2's journey:**
  *
  * - `analyze` — read the change, propose what may be run, and **stop**. This
  *   is what a person runs to *see*; nothing runs, ever.
  * - `run` — the same, and then **only if a person said yes**: `--approve
  *   <name>`. Without it, the answer is a refusal, recorded with its reason.
+ * - `verify` — **the whole journey**: read the project's own commands, build
+ *   the plan, ask, run what was approved, gather the evidence, judge every
+ *   step and **report**. The report is the thing that leaves, so it is
+ *   printed in a format a person can paste into a ticket.
  *
  * **The exit code says what happened**, and the tool's own codes are small
- * and stated: `1` the analysis failed, `2` the arguments were wrong, `3`
- * nothing ran because the approval did not hold. **When a command ran, its
- * own exit code is passed through** — a failing test suite must fail.
+ * and stated: `1` the analysis failed **or the run did not pass**, `2` the
+ * arguments were wrong, `3` nothing ran because the approval did not hold.
+ * **When a command ran, its own exit code is passed through** — a failing
+ * test suite must fail.
  */
-export type HeadlessMode = 'analyze' | 'run'
+export type HeadlessMode = 'analyze' | 'run' | 'verify'
+
+/** The formats the report can be printed in. */
+export type ReportFormat = 'markdown' | 'json'
 
 /** What the person asked for. */
 export type HeadlessOptions = {
@@ -46,6 +62,18 @@ export type HeadlessOptions = {
   readonly covers?: RiskClass
   /** Which proposal to run — the first one, when this is not given. */
   readonly proposalId?: string
+  /** The format the report is printed in. */
+  readonly format?: ReportFormat
+  /** Where the run's records are written. */
+  readonly records?: (rows: {
+    readonly run: StoredRun
+    readonly steps: readonly StoredStep[]
+    readonly evidence: readonly StoredEvidence[]
+  }) => Promise<void>
+  /** How a path is measured. */
+  readonly probe?: FileProbe
+  /** How the output is written down. */
+  readonly writeOutput?: OutputWriter
 }
 
 /** What happened. */
@@ -54,6 +82,13 @@ export type HeadlessOutcome = {
   readonly exitCode: number
   /** The lines to print. */
   readonly lines: readonly string[]
+  /** The verification run, when the mode was `verify`. */
+  readonly verification?: {
+    readonly run: StoredRun
+    readonly steps: readonly StoredStep[]
+    readonly evidence: readonly StoredEvidence[]
+    readonly report: RunReport
+  }
 }
 
 /** The tool's own exit codes — stated, so a caller can tell them from a command's. */
@@ -65,6 +100,19 @@ export const HEADLESS_EXIT = {
   /** Nothing ran: the approval did not hold. */
   refused: 3,
 } as const
+
+/**
+ * The exit code of a verification run.
+ *
+ * **A run that did not pass does not pass.** The only `0` is a run in which
+ * every step passed; anything else is `1`, and a run in which nothing ran at
+ * all is `3` — the refusal code, because that is what it was.
+ */
+export function exitCodeForReport(report: RunReport): number {
+  if (report.status === 'passed') return 0
+  if (report.status === 'skipped') return HEADLESS_EXIT.refused
+  return HEADLESS_EXIT.analysisFailed
+}
 
 /**
  * Run the core with no editor.
@@ -86,6 +134,21 @@ export async function runHeadless(input: {
   log?: RunLogWriter
 }): Promise<HeadlessOutcome> {
   const { options } = input
+
+  // --- the verification journey (E2) ---------------------------------------
+  //
+  // **It comes first, and it does not need git.** The journey reads the
+  // project's own files, not the diff — a developer may want to verify a
+  // project that is not a repository at all.
+  if (options.mode === 'verify') {
+    return runVerification({
+      options,
+      readFile: input.readFile,
+      ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
+      ...(input.log === undefined ? {} : { log: input.log }),
+    })
+  }
+
   const session = new AnalysisSession(input.log === undefined ? {} : { log: input.log })
   const lines: string[] = [
     'BOT BOSS ARENA — the extension\'s core, headless',
@@ -182,4 +245,117 @@ export async function runHeadless(input: {
   if (run.stderr !== '') lines.push('--- stderr ---', run.stderr)
 
   return { exitCode: run.exitCode ?? 0, lines }
+}
+
+/**
+ * The verification journey (E2).
+ *
+ * ## The order, and it is the order of the product
+ *
+ * 1. **Connect** — the project's own files are read.
+ * 2. **Read the plan** — the project's own commands become the plan, and
+ *    every command the policy refuses is **shown with its reason**.
+ * 3. **Ask** — the plan is printed, and **without `--approve` nothing
+ *    runs**. The refusal is not silent: the exit code says it, and the
+ *    report says which steps were declined.
+ * 4. **Run** — only the commands the gate allowed.
+ * 5. **Verify with evidence** — every step is judged, and a check that never
+ *    ran reads *Not Verified*.
+ * 6. **Report** — the report, in a format a person can paste into a ticket.
+ *
+ * ## The records are written through a seam
+ *
+ * **The core does not touch the database.** The caller hands in a `records`
+ * function, so the journey is testable without a disk — and so the store
+ * stays the only place that touches one.
+ */
+async function runVerification(input: {
+  readonly options: HeadlessOptions
+  readonly readFile: FileReader
+  readonly spawn?: SpawnRunner
+  readonly log?: RunLogWriter
+}): Promise<HeadlessOutcome> {
+  const { options } = input
+  const lines: string[] = [
+    "BOT BOSS ARENA — the extension's core, headless",
+    `workspace: ${options.cwd}`,
+    'mode: verify',
+  ]
+
+  const project = await detectProject({ root: options.cwd, readFile: input.readFile })
+  const plan = buildScriptedPlan({ project, workspaceRoot: options.cwd })
+
+  lines.push(
+    `project: ${project.language ?? 'unknown'}${project.framework === null ? '' : ` / ${project.framework}`}, test framework: ${project.testFramework ?? 'none declared'}`,
+  )
+  lines.push(`plan: ${plan.steps.length} step(s), made by the ${plan.plannerMode} planner`)
+
+  if (plan.steps.length === 0) {
+    lines.push('the project declared no command the extension may run, so there is nothing to verify.')
+    for (const refused of plan.refused) {
+      lines.push(`  refused: ${refused.label} — ${refused.reason}`)
+    }
+    return { exitCode: HEADLESS_EXIT.analysisFailed, lines }
+  }
+
+  lines.push('the plan, and what each step may do:')
+  for (const step of plan.steps) {
+    if (step.kind === 'command') {
+      lines.push(`  [${step.id}] ${step.label}  (${step.risk}) — ${step.reason}`)
+    } else {
+      lines.push(`  [${step.id}] check for "${step.label}" — ${step.reason}`)
+    }
+  }
+  for (const refused of plan.refused) {
+    lines.push(`  refused: ${refused.label} — ${refused.reason}`)
+  }
+
+  if (options.approve === undefined || options.approve.trim() === '') {
+    lines.push('nothing ran: nobody approved the plan, and nothing runs without a yes.')
+    return { exitCode: HEADLESS_EXIT.refused, lines }
+  }
+
+  lines.push(`approved by ${options.approve}`)
+
+  const verification = await verifyProject({
+    runId: `run-${Date.now()}`,
+    project,
+    workspaceRoot: options.cwd,
+    approve: options.approve,
+    ...(options.covers === undefined ? {} : { covers: options.covers }),
+    plan,
+    ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
+    // **The reader, so the project's script can be re-checked at the spawn**
+    // (E3-T8). Without it a script-bound command would be refused — and the
+    // headless journey would refuse every command the project declared.
+    readFile: input.readFile,
+    ...(options.probe === undefined ? {} : { probe: options.probe }),
+    ...(options.writeOutput === undefined ? {} : { writeOutput: options.writeOutput }),
+  })
+
+  if (options.records !== undefined) {
+    await options.records({
+      run: verification.run,
+      steps: verification.steps,
+      evidence: verification.evidence,
+    })
+  }
+
+  const report = verification.report
+  lines.push(
+    options.format === 'json'
+      ? toJson(report)
+      : toMarkdown(report),
+  )
+
+  return {
+    exitCode: exitCodeForReport(report),
+    lines,
+    verification: {
+      run: verification.run,
+      steps: verification.steps,
+      evidence: verification.evidence,
+      report,
+    },
+  }
 }

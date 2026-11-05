@@ -1,0 +1,321 @@
+import { randomUUID } from 'node:crypto'
+
+import type { Db } from '@/db/database'
+
+/**
+ * The extension's records (E2-T4).
+ *
+ * > The **records** — the run's rows, in the extension's own SQLite file,
+ * > with the arena's versioned, **never-destructive** migrations.
+ *
+ * ## What is stored is what the report is built from
+ *
+ * **The report is a function of these rows** — and the rows are written by
+ * the run and read by the report, with nothing in between. That is the
+ * arena's M5 discipline, and it is the reason a reader with the database open
+ * finds the same thing the reader of the export found.
+ *
+ * **A record is written once, and never rewritten.** A step's status is the
+ * status the run decided; a report that recomputed it would be a report about
+ * something other than what happened.
+ *
+ * ## The text that is deliberately not here
+ *
+ * - **The output** is a file in the extension's evidence directory; the row
+ *   holds the path, the size and a digest.
+ * - **The plan's expectation** is not stored — a plan may name a secret on
+ *   purpose (D-036). What is stored is the **kind** of expectation.
+ * - **No sentence is stored.** Every phrase a report shows is looked up in
+ *   code from a word these rows hold.
+ */
+
+/** A run, as it is stored. */
+export type StoredRun = {
+  /** The run's own id. */
+  readonly id: string
+  /** The root of the project the run was for. */
+  readonly projectRoot: string
+  /** How the plan was made — `scripted` in E2. */
+  readonly plannerMode: string
+  /** The run's own status. */
+  readonly status: string
+  /** When it started, in milliseconds since the epoch. */
+  readonly startedAt: number
+  /** When it finished, when it did. */
+  readonly completedAt?: number
+  /** How long it took, in milliseconds. */
+  readonly durationMs: number
+  /** The name on the approval, when a person gave one. */
+  readonly approvedBy?: string
+  /** What the plan was, in words — the project's own declarations. */
+  readonly summary: string
+}
+
+/** A step, as it is stored. */
+export type StoredStep = {
+  /** The step's own id. */
+  readonly id: string
+  /** The run it belongs to. */
+  readonly runId: string
+  /** Its place in the plan, counting from one. */
+  readonly sequence: number
+  /** `command` or `artefact`. */
+  readonly kind: string
+  /**
+   * What the plan expected — the **kind** of expectation, never the
+   * expectation itself.
+   *
+   * A plan's expectation may name a secret on purpose (the arena's rule,
+   * D-036), so the text is not stored; the **kind** is, because the report
+   * needs to say what was expected and the kind is what it can say.
+   */
+  readonly expects: string
+  /** The step as a person reads it. */
+  readonly label: string
+  /** The command, as JSON — only a command step has one. */
+  readonly argv?: string
+  /** The directory the command ran in — only a command step has one. */
+  readonly cwd?: string
+  /** What the command may do to the world — only a command step has one. */
+  readonly risk?: string
+  /** Why the plan chose it — the project's own words. */
+  readonly reason: string
+  /**
+   * **How this command was bound** — `script` or `argv` (E3-T8).
+   *
+   * **It is what the run did, not what the shape of the command suggests.**
+   * A step that ran a script the project declared is bound to that script's
+   * text; a step that ran no declared script is bound by the argv and the
+   * working directory alone. The report says which, so a reader knows how far
+   * the approval reached.
+   */
+  readonly bindingKind?: string
+  /** **Which** script, when there was one — `package.json#test`. */
+  readonly bindingRef?: string
+  /** What came of it. */
+  readonly status: string
+  /** The exit code, when the command ran. */
+  readonly exitCode?: number
+  /** How long it took, when it ran. */
+  readonly durationMs?: number
+  /** Why the status is what it is — in words a report can quote. */
+  readonly detail: string
+}
+
+/** A piece of evidence, as it is stored. */
+export type StoredEvidence = {
+  /** The evidence's own id. */
+  readonly id: string
+  /** The run it belongs to. */
+  readonly runId: string
+  /** The step it came from, when it came from one. */
+  readonly stepId?: string
+  /** `stdout`, `stderr` or `artefact`. */
+  readonly kind: string
+  /**
+   * Where it is.
+   *
+   * **Two kinds of place, and the kind says which.** The command's own
+   * output is a path **relative to the extension's evidence directory**; an
+   * artefact is the **project's own relative path** — the file stays where
+   * the project's tool wrote it, and the row only names it (rule 7: the
+   * evidence is referenced, never copied, and never invented).
+   */
+  readonly reference: string
+  /** Which tool produced it, when it was an artefact. */
+  readonly source?: string
+  /** How big it is, in bytes. */
+  readonly bytes: number
+  /** A digest of it — the first sixteen hex characters of a sha256. */
+  readonly digest: string
+  /** **Was it cut?** The cut is said, never silent. */
+  readonly truncated: boolean
+}
+
+/** A fresh id. */
+export function newId(): string {
+  return randomUUID()
+}
+
+/**
+ * Write a run.
+ *
+ * **Inside a transaction**, so a run that is interrupted half-way leaves
+ * nothing half-written — the arena's M5-T6 rule, and the reason the write is
+ * a unit.
+ */
+export function writeRun(db: Db, run: StoredRun): void {
+  db.transaction(() => {
+    insertRun(db, run)
+  })
+}
+
+/**
+ * Insert a run, without opening a transaction of its own.
+ *
+ * **The insert and the transaction are separate on purpose.** `writeRunRecords`
+ * writes the run, its steps and its evidence in **one** transaction, and it
+ * cannot do that by calling `writeRun` — a transaction inside a transaction
+ * is refused by SQLite, and the write would fail every time. So the insert
+ * is here, and each public entry point decides whether it is a unit of its
+ * own.
+ */
+function insertRun(db: Db, run: StoredRun): void {
+  db.run(
+    `INSERT INTO runs (id, project_root, planner_mode, status, started_at, completed_at, duration_ms, approved_by, summary)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      run.id,
+      run.projectRoot,
+      run.plannerMode,
+      run.status,
+      run.startedAt,
+      run.completedAt ?? null,
+      run.durationMs,
+      run.approvedBy ?? null,
+      run.summary,
+    ],
+  )
+}
+
+/**
+ * Write a run's steps and evidence, together.
+ *
+ * **One transaction around the whole thing**, so a reader never sees a run
+ * whose steps are half-written — and so an interrupted write leaves the
+ * earlier rows alone (the arena's proof, M5-T6).
+ */
+export function writeRunRecords(
+  db: Db,
+  input: {
+    readonly run: StoredRun
+    readonly steps: readonly StoredStep[]
+    readonly evidence: readonly StoredEvidence[]
+  },
+): void {
+  db.transaction(() => {
+    insertRun(db, input.run)
+    for (const step of input.steps) {
+      db.run(
+        `INSERT INTO steps (id, run_id, sequence, kind, expects, label, argv, cwd, risk, reason, status, exit_code, duration_ms, detail, binding_kind, binding_ref)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          step.id,
+          step.runId,
+          step.sequence,
+          step.kind,
+          step.expects,
+          step.label,
+          step.argv ?? null,
+          step.cwd ?? null,
+          step.risk ?? null,
+          step.reason,
+          step.status,
+          step.exitCode ?? null,
+          step.durationMs ?? null,
+          step.detail,
+          step.bindingKind ?? null,
+          step.bindingRef ?? null,
+        ],
+      )
+    }
+    for (const item of input.evidence) {
+      db.run(
+        `INSERT INTO evidence (id, run_id, step_id, kind, reference, source, bytes, digest, truncated)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          item.id,
+          item.runId,
+          item.stepId ?? null,
+          item.kind,
+          item.reference,
+          item.source ?? null,
+          item.bytes,
+          item.digest,
+          item.truncated ? 1 : 0,
+        ],
+      )
+    }
+  })
+}
+
+/** The run with this id. */
+export function readRun(db: Db, runId: string): StoredRun | undefined {
+  const row = db.get<Record<string, unknown>>('SELECT * FROM runs WHERE id = ?', [runId])
+  if (row === undefined) return undefined
+  return {
+    id: String(row.id),
+    projectRoot: String(row.project_root),
+    plannerMode: String(row.planner_mode),
+    status: String(row.status),
+    startedAt: Number(row.started_at),
+    ...(row.completed_at === null || row.completed_at === undefined
+      ? {}
+      : { completedAt: Number(row.completed_at) }),
+    durationMs: Number(row.duration_ms),
+    ...(row.approved_by === null || row.approved_by === undefined
+      ? {}
+      : { approvedBy: String(row.approved_by) }),
+    summary: String(row.summary),
+  }
+}
+
+/** A run's steps, in the order they were planned. */
+export function readSteps(db: Db, runId: string): StoredStep[] {
+  return db
+    .all<Record<string, unknown>>('SELECT * FROM steps WHERE run_id = ? ORDER BY sequence ASC', [runId])
+    .map((row) => ({
+      id: String(row.id),
+      runId: String(row.run_id),
+      sequence: Number(row.sequence),
+      kind: String(row.kind),
+      expects: String(row.expects),
+      label: String(row.label),
+      ...(row.argv === null || row.argv === undefined ? {} : { argv: String(row.argv) }),
+      ...(row.cwd === null || row.cwd === undefined ? {} : { cwd: String(row.cwd) }),
+      ...(row.risk === null || row.risk === undefined ? {} : { risk: String(row.risk) }),
+      reason: String(row.reason),
+      status: String(row.status),
+      ...(row.binding_kind === null || row.binding_kind === undefined
+        ? {}
+        : { bindingKind: String(row.binding_kind) }),
+      ...(row.binding_ref === null || row.binding_ref === undefined
+        ? {}
+        : { bindingRef: String(row.binding_ref) }),
+      ...(row.exit_code === null || row.exit_code === undefined
+        ? {}
+        : { exitCode: Number(row.exit_code) }),
+      ...(row.duration_ms === null || row.duration_ms === undefined
+        ? {}
+        : { durationMs: Number(row.duration_ms) }),
+      detail: String(row.detail),
+    }))
+}
+
+/** A run's evidence. */
+export function readEvidence(db: Db, runId: string): StoredEvidence[] {
+  return db
+    .all<Record<string, unknown>>('SELECT * FROM evidence WHERE run_id = ? ORDER BY id ASC', [runId])
+    .map((row) => ({
+      id: String(row.id),
+      runId: String(row.run_id),
+      ...(row.step_id === null || row.step_id === undefined ? {} : { stepId: String(row.step_id) }),
+      kind: String(row.kind),
+      reference: String(row.reference),
+      ...(row.source === null || row.source === undefined ? {} : { source: String(row.source) }),
+      bytes: Number(row.bytes),
+      digest: String(row.digest),
+      truncated: Number(row.truncated) === 1,
+    }))
+}
+
+/** Every run, newest first. */
+export function listRuns(db: Db): StoredRun[] {
+  return db
+    .all<Record<string, unknown>>('SELECT * FROM runs ORDER BY started_at DESC')
+    .map((row) => {
+      const run = readRun(db, String(row.id))
+      return run
+    })
+    .filter((run): run is StoredRun => run !== undefined)
+}

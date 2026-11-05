@@ -1,0 +1,275 @@
+import { bindingPhrase, type RunReport } from './build-report'
+
+/**
+ * The export (E2-T6).
+ *
+ * > The **export** — Markdown and JSON, carrying the same statuses. An export
+ * > must not launder an unverified check into an apparent fact.
+ *
+ * ## The rule this module exists to keep
+ *
+ * **The export says exactly what the report says.** The same statuses, the
+ * same counts, the same finding — and the same **"Not Verified"** on a check
+ * that never ran.
+ *
+ * The danger of an export is that it is the thing that **leaves**: it is what
+ * a developer pastes into a ticket, and a ticket is read by somebody who
+ * cannot run the extension. So a check that was never verified must not
+ * arrive as a check that passed, and a step that was skipped must not arrive
+ * as a step that was fine.
+ *
+ * **That is why the export is a function of the report and not of the rows.**
+ * There is one builder, and the export is another view of what it produced —
+ * so the two cannot drift.
+ *
+ * ## The JSON is the machine's copy
+ *
+ * **It is the report, as data.** A tool reading it gets the statuses as the
+ * words the statuses are (`passed`, `failed`, `inconclusive`, `skipped`,
+ * `infrastructure_failure`, `not_verified`) — the same six words the database
+ * holds, so a reader can join the two.
+ *
+ * **The Markdown is the person's copy.** It is the same report with the
+ * statuses spelled out, and the table of steps is the table of steps.
+ */
+
+/** The formats an export can take. */
+export const EXPORT_FORMATS = ['markdown', 'json'] as const
+
+/** The formats an export can take. */
+export type ExportFormat = (typeof EXPORT_FORMATS)[number]
+
+/** What one exported step looks like in JSON. */
+export type ExportedStep = {
+  readonly sequence: number
+  readonly kind: string
+  readonly label: string
+  readonly status: string
+  readonly statusLabel: string
+  readonly reason: string
+  readonly detail: string
+  readonly strength: string
+  readonly verificationStatus: string
+  /** How this command was bound — `script` or `argv` (E3-T8). */
+  readonly binding?: string
+  /** Which script, when there was one — `package.json#test`. */
+  readonly bindingRef?: string
+  readonly exitCode?: number
+  readonly durationMs?: number
+}
+
+/**
+ * The report, as JSON.
+ *
+ * **The statuses are the machine's words**, and the counts carry all six keys
+ * — so a tool reading this cannot tell the difference between "there were no
+ * failures" and "the field was missing".
+ */
+export function toJson(report: RunReport): string {
+  return `${JSON.stringify(toPlain(report), null, 2)}\n`
+}
+
+/**
+ * The report, as the object the JSON holds.
+ *
+ * **Exported as well as the text**, so a caller that wants to build a webview
+ * or a payload does not have to parse JSON back.
+ */
+export function toPlain(report: RunReport): {
+  runId: string
+  projectRoot: string
+  plannerMode: string
+  status: string
+  statusLabel: string
+  statusPhrase: string
+  summary: string
+  startedAt: number
+  completedAt?: number
+  durationMs: number
+  approvedBy?: string
+  steps: readonly ExportedStep[]
+  evidence: readonly {
+    id: string
+    kind: string
+    reference: string
+    source?: string
+    bytes: number
+    digest: string
+    truncated: boolean
+  }[]
+  counts: Record<string, number>
+  finding?: {
+    title: string
+    detail: string
+    classification: string
+    confidence: number
+    strength: string
+    verificationStatus: string
+    stepId: string
+    expectedBehavior: string
+    actualBehavior: string
+  }
+  nextStep: string
+} {
+  return {
+    runId: report.runId,
+    projectRoot: report.projectRoot,
+    plannerMode: report.plannerMode,
+    status: report.status,
+    statusLabel: report.statusLabel,
+    statusPhrase: report.statusPhrase,
+    summary: report.summary,
+    startedAt: report.startedAt,
+    ...(report.completedAt === undefined ? {} : { completedAt: report.completedAt }),
+    durationMs: report.durationMs,
+    ...(report.approvedBy === undefined ? {} : { approvedBy: report.approvedBy }),
+    steps: report.steps.map((step) => ({
+      sequence: step.sequence,
+      kind: step.kind,
+      label: step.label,
+      status: step.status,
+      statusLabel: step.statusLabel,
+      reason: step.reason,
+      detail: step.detail,
+      strength: step.strength,
+      verificationStatus: step.verificationStatus,
+      ...(step.binding === undefined ? {} : { binding: step.binding }),
+      ...(step.bindingRef === undefined ? {} : { bindingRef: step.bindingRef }),
+      ...(step.exitCode === undefined ? {} : { exitCode: step.exitCode }),
+      ...(step.durationMs === undefined ? {} : { durationMs: step.durationMs }),
+    })),
+    evidence: report.evidence.map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      reference: item.reference,
+      ...(item.source === undefined ? {} : { source: item.source }),
+      bytes: item.bytes,
+      digest: item.digest,
+      truncated: item.truncated,
+    })),
+    counts: { ...report.counts },
+    ...(report.finding === undefined
+      ? {}
+      : {
+          finding: {
+            title: report.finding.title,
+            detail: report.finding.detail,
+            classification: report.finding.classification,
+            confidence: report.finding.confidence,
+            strength: report.finding.strength,
+            verificationStatus: report.finding.verificationStatus,
+            stepId: report.finding.stepId,
+            expectedBehavior: report.finding.expectedBehavior,
+            actualBehavior: report.finding.actualBehavior,
+          },
+        }),
+    nextStep: report.nextStep,
+  }
+}
+
+/**
+ * The report, as Markdown.
+ *
+ * **Every section is generated from the report**, and every status in it is
+ * the status the report holds — a step that was never verified is written as
+ * *Not Verified*, and it is written in the table with the other five.
+ */
+export function toMarkdown(report: RunReport): string {
+  const lines: string[] = []
+
+  lines.push('# BOT BOSS ARENA — verification report')
+  lines.push('')
+  lines.push(`- **Run:** \`${report.runId}\``)
+  lines.push(`- **Project:** \`${report.projectRoot}\``)
+  lines.push(`- **Plan made by:** \`${report.plannerMode}\``)
+  lines.push(`- **Result:** **${report.statusLabel}** — ${report.statusPhrase}`)
+  lines.push(`- **Plan:** ${report.summary}`)
+  if (report.approvedBy !== undefined) {
+    lines.push(`- **Approved by:** ${report.approvedBy}`)
+  }
+  lines.push(`- **Took:** ${report.durationMs} ms`)
+  lines.push('')
+
+  lines.push('## The counts')
+  lines.push('')
+  lines.push('| Status | Steps |')
+  lines.push('| --- | --- |')
+  for (const status of Object.keys(report.counts)) {
+    lines.push(`| ${labelFor(status)} | ${report.counts[status as keyof typeof report.counts]} |`)
+  }
+  lines.push('')
+
+  if (report.finding !== undefined) {
+    lines.push('## What was found')
+    lines.push('')
+    lines.push(`**${report.finding.title}**`)
+    lines.push('')
+    lines.push(`- ${report.finding.detail}`)
+    lines.push(`- **Expected:** ${report.finding.expectedBehavior}`)
+    lines.push(`- **Actual:** ${report.finding.actualBehavior}`)
+    lines.push(`- **Classification:** \`${report.finding.classification}\``)
+    lines.push(`- **Strength:** \`${report.finding.strength}\``)
+    lines.push(`- **Confidence:** ${report.finding.confidence}`)
+    lines.push(`- **Verification status:** \`${report.finding.verificationStatus}\``)
+    lines.push('')
+  } else {
+    lines.push('## What was found')
+    lines.push('')
+    lines.push('**Nothing was established about the project.**')
+    lines.push('')
+  }
+
+  lines.push('## The steps')
+  lines.push('')
+  lines.push('| # | Step | Status | Why it was chosen | Bound by | What came of it |')
+  lines.push('| --- | --- | --- | --- | --- | --- |')
+  for (const step of report.steps) {
+    lines.push(
+      `| ${step.sequence} | \`${escapeCell(step.label)}\` | **${step.statusLabel}** | ${escapeCell(step.reason)} | ${escapeCell(bindingPhrase(step))} | ${escapeCell(step.detail)} |`,
+    )
+  }
+  lines.push('')
+
+  if (report.evidence.length > 0) {
+    lines.push('## The evidence')
+    lines.push('')
+    lines.push('| Kind | Where | Bytes | Digest | Cut |')
+    lines.push('| --- | --- | --- | --- | --- |')
+    for (const item of report.evidence) {
+      lines.push(
+        `| ${escapeCell(item.kind)} | \`${escapeCell(item.reference)}\` | ${item.bytes} | \`${item.digest}\` | ${item.truncated ? 'yes' : 'no'} |`,
+      )
+    }
+    lines.push('')
+  }
+
+  lines.push('## What to do next')
+  lines.push('')
+  lines.push(report.nextStep)
+  lines.push('')
+
+  return lines.join('\n')
+}
+
+/** The short name of a status, for the counts table. */
+function labelFor(status: string): string {
+  const labels: Record<string, string> = {
+    passed: 'Passed',
+    failed: 'Failed',
+    inconclusive: 'Inconclusive',
+    skipped: 'Skipped',
+    infrastructure_failure: 'Infrastructure Failure',
+    not_verified: 'Not Verified',
+  }
+  return labels[status] ?? status
+}
+
+/**
+ * A cell's text, with the characters that would break a table escaped.
+ *
+ * **A pipe in a command would otherwise make a new column**, and a report
+ * whose table was quietly wrong is worse than no report.
+ */
+function escapeCell(text: string): string {
+  return text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')
+}

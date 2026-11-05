@@ -88,6 +88,17 @@ export class AnalysisSession {
   /** Where the decisions are recorded. */
   readonly #log: RunLogWriter
 
+  /**
+   * **How the project's files are read.**
+   *
+   * **It is kept because the script has to be read again** (E3-T8): the
+   * executor checks, at the moment of the spawn, that the project's script
+   * is still the one that was approved. A session that never read the
+   * project has no reader, and a script-bound command is then refused —
+   * the extension does not run what it cannot confirm.
+   */
+  #readFile: FileReader | undefined
+
   /** How many proposals have been made — the ids are countable. */
   #counter = 0
 
@@ -123,6 +134,9 @@ export class AnalysisSession {
 
     const project = await detectProject({ root: input.cwd, readFile: input.readFile })
 
+    // **The reader is kept** (E3-T8): the script is read again at the spawn.
+    this.#readFile = input.readFile
+
     const proposals: Proposal[] = []
     const refused: { label: string; code: PolicyCode; reason: string }[] = []
 
@@ -152,6 +166,9 @@ export class AnalysisSession {
         risk: verdict.risk,
         reason: `the project declared it in ${declared.source}`,
         label,
+        // **What the command is bound to** (E3-T8): the project's own script,
+        // read where the declaration was read.
+        binding: declared.binding,
       }
       this.#proposals.set(proposal.id, proposal)
       proposals.push(proposal)
@@ -202,6 +219,12 @@ export class AnalysisSession {
       digest: digestOf(proposal.command),
       name: input.name,
       covers: input.covers,
+      // **The script's digest, when the command runs one** (E3-T8). This is
+      // the third thing the approval is bound to, and it is the digest of the
+      // script's text — never the text itself.
+      ...(proposal.binding.kind === 'script'
+        ? { scriptDigest: proposal.binding.digest }
+        : {}),
     }
 
     const verdict = judgeApproval(proposal, approval)
@@ -272,6 +295,9 @@ export class AnalysisSession {
       proposal,
       approval: input.approval,
       ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
+      // **The reader, so the script can be re-checked** (E3-T8). Without it a
+      // script-bound command is refused rather than run unchecked.
+      ...(this.#readFile === undefined ? {} : { readFile: this.#readFile }),
     })
 
     if (outcome.status === 'refused') {

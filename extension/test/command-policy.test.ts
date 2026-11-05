@@ -43,7 +43,13 @@ function declared(
     id: 'declared',
     command: { argv: [...argv], cwd: WORKSPACE },
     risk: 'write',
+    kind: 'test',
     source: 'package.json#scripts.test',
+    // **The binding is not this module's business.** The policy matches the
+    // argv and nothing else — **the binding is derived from the argv**, at
+    // the spawn, by the executor (`../execution/executor.ts`). So a fixture
+    // may say anything here; it changes nothing about what the policy does.
+    binding: { kind: 'argv' },
     ...overrides,
   }
 }

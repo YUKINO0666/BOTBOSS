@@ -1,0 +1,364 @@
+import type { CollectedArtefact, FileProbe } from '../evidence/collector'
+import { collectEvidence } from '../evidence/collector'
+import { executeApproved, type FileRead, type SpawnRunner } from '../execution/executor'
+import type { ProjectProfile } from '../project/detector'
+import { runStatusFor } from '../reports/build-report'
+import type { TestPlan } from '../planning/scripted-planner'
+import { type Approval } from '../planning/gate'
+import { bindingReference, type Binding } from '../planning/script-binding'
+import type { StoredEvidence, StoredRun, StoredStep } from '../../store/records'
+import { verifyStep, type ExecutionResult } from '../verification/verifier'
+
+/**
+ * The plan runner (E2's spine).
+ *
+ * ## The order is the design
+ *
+ * **The plan is judged before the executor opens anything** — the arena's
+ * order (D-035) and the extension's own (goal G1). So this module does four
+ * things, in this order and no other:
+ *
+ * 1. **Ask** — the step must have an approval, and the executor asks the
+ *    gate whether that approval covers this exact command.
+ * 2. **Run** — the executor spawns, and only what the gate allowed.
+ * 3. **Gather** — the collector takes what the command produced.
+ * 4. **Judge** — the verifier turns it into one of the six statuses.
+ *
+ * **And when the machine breaks, the plan stops.** The arena's rule: a browser
+ * that fell over and a target that never answered are the *infrastructure's*,
+ * and every later action would fail the same way and each would look like a
+ * defect of the product (D-037). So a step that ends in
+ * `infrastructure_failure` **stops the plan**, and the steps after it are
+ * `not_verified` — they were never run, and nothing was established about
+ * them.
+ *
+ * ## It produces rows; it does not write them
+ *
+ * **The runner hands back the rows, and the caller writes them.** That is the
+ * seam that makes the whole thing testable without a database and without a
+ * disk, and it is the same shape the arena's orchestrator has.
+ *
+ * **The output is written through a seam too** (`writeOutput`), because the
+ * output is a *file* and the file belongs to the store. A runner that wrote
+ * files itself would put I/O inside the core, and a runner that recorded a
+ * file it never wrote would be **inventing evidence** (rule 7). So: **no
+ * seam, no evidence row** — a run whose output was not written down records
+ * no output, and the report shows exactly that.
+ */
+
+/**
+ * How one piece of output is written down.
+ *
+ * **It returns where the file is, how big it is and what it hashes to** — so
+ * the row is a description of a file that exists, never a description of one
+ * that was meant to.
+ */
+export type OutputWriter = (input: {
+  /** The run the output belongs to. */
+  readonly runId: string
+  /** The file's name. */
+  readonly name: string
+  /** What is in it. */
+  readonly text: string
+}) => Promise<{ reference: string; bytes: number; digest: string }>
+
+/** What one run produced. */
+export type PlanRunResult = {
+  /** The run's own row. */
+  readonly run: StoredRun
+  /** The steps, in the order they were planned. */
+  readonly steps: readonly StoredStep[]
+  /** The evidence that was gathered. */
+  readonly evidence: readonly StoredEvidence[]
+}
+
+/**
+ * Run a plan.
+ *
+ * **Every step is judged, and every step is recorded** — including the ones
+ * that never ran. A step that is not in the records is a step a reader cannot
+ * ask about, and "the plan stopped" is exactly the thing a reader needs to
+ * know.
+ */
+export async function runPlan(input: {
+  /** The run's own id — the caller allocates it, so the caller owns it. */
+  readonly runId: string
+  /** The plan to run. */
+  readonly plan: TestPlan
+  /** The project the plan is for. */
+  readonly project: ProjectProfile
+  /** The approval for each step, by step id. A step with no approval is declined. */
+  readonly approvals: ReadonlyMap<string, Approval | undefined>
+  /** How a process is spawned. */
+  readonly spawn?: SpawnRunner
+  /**
+   * How the project's files are read — needed to re-check the script at the
+   * spawn (E3-T8). Without it, a script-bound command is refused.
+   */
+  readonly readFile?: FileRead
+  /** How a path is measured. */
+  readonly probe?: FileProbe
+  /** How the output is written down. Without it, no output is recorded. */
+  readonly writeOutput?: OutputWriter
+  /** The clock. */
+  readonly now?: () => number
+}): Promise<PlanRunResult> {
+  const { runId, plan, project, approvals } = input
+  const now = input.now ?? Date.now
+  const startedAt = now()
+
+  const steps: StoredStep[] = []
+  const evidence: StoredEvidence[] = []
+  const artefactsByCommand = new Map<string, readonly CollectedArtefact[]>()
+
+  /** **Has the machine broken?** Once it has, the plan stops. */
+  let stopped = false
+  let approvedBy: string | undefined
+
+  for (const [index, step] of plan.steps.entries()) {
+    const sequence = index + 1
+
+    // --- an artefact step -------------------------------------------------
+    if (step.kind === 'artefact') {
+      const owner = steps.find((row) => row.id === step.after)
+      const ownerStatus = owner?.status
+
+      let result: ExecutionResult
+      if (stopped || ownerStatus === undefined) {
+        result = { kind: 'never_ran', reason: 'the plan stopped before this step' }
+      } else if (
+        ownerStatus !== 'passed' &&
+        ownerStatus !== 'failed' &&
+        ownerStatus !== 'inconclusive'
+      ) {
+        result = {
+          kind: 'declined',
+          reason: 'the command this check belongs to did not run',
+        }
+      } else {
+        result = {
+          kind: 'ran',
+          exitCode: 0,
+          durationMs: 0,
+          stdout: '',
+          stderr: '',
+          truncated: false,
+        }
+      }
+
+      const verdict = verifyStep({
+        step,
+        result,
+        ...(result.kind === 'ran'
+          ? { artefacts: artefactsByCommand.get(step.after) ?? [] }
+          : {}),
+      })
+
+      steps.push({
+        id: step.id,
+        runId,
+        sequence,
+        kind: step.kind,
+        expects: step.expects.kind,
+        label: step.label,
+        reason: step.reason,
+        status: verdict.status,
+        detail: verdict.detail,
+      })
+      continue
+    }
+
+    // --- a command step ---------------------------------------------------
+    const approval = approvals.get(step.id)
+
+    if (stopped) {
+      const verdict = verifyStep({
+        step,
+        result: { kind: 'never_ran', reason: 'the plan stopped before this step' },
+      })
+      steps.push(commandRow(step, runId, sequence, verdict.status, verdict.detail))
+      continue
+    }
+
+    if (approval === undefined) {
+      const verdict = verifyStep({
+        step,
+        result: { kind: 'declined', reason: 'nobody approved this command' },
+      })
+      steps.push(commandRow(step, runId, sequence, verdict.status, verdict.detail))
+      continue
+    }
+
+    // **The gate is asked by the executor**, and that is the one place the
+    // question is asked — the runner goes through the executor for every
+    // command it runs, so the gate is asked before anything is spawned.
+    //
+    // **This module used to ask it a second time, and the second question
+    // was the same question.** The runner built the proposal and judged the
+    // approval against it, and then handed that very proposal and that very
+    // approval to the executor, which judged them again. Two identical
+    // checks, one line apart: **neither could be shown to fail**, because
+    // the other one caught whatever it let through — and a guard that no
+    // test can fail is not a guard (rule 9). So the runner asks **whether an
+    // approval was given for this step at all**, and the executor asks
+    // **whether that approval covers this command**. Two questions, two
+    // layers, and each one can fail on its own.
+    const proposal = {
+      id: step.id,
+      command: step.command,
+      risk: step.risk,
+      reason: step.reason,
+      label: step.label,
+      // **What the command is bound to** (E3-T8) — the script the project
+      // declared, or the fact that it runs none.
+      binding: step.binding,
+    }
+
+    const outcome = await executeApproved({
+      proposal,
+      approval,
+      ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
+      ...(input.readFile === undefined ? {} : { readFile: input.readFile }),
+    })
+
+    if (outcome.status === 'refused') {
+      const verdict = verifyStep({
+        step,
+        result: { kind: 'declined', reason: outcome.reason },
+      })
+      steps.push(commandRow(step, runId, sequence, verdict.status, verdict.detail))
+      continue
+    }
+
+    approvedBy = approval.name
+
+    const bundle = await collectEvidence({
+      result: outcome.result,
+      project,
+      ...(input.probe === undefined ? {} : { probe: input.probe }),
+    })
+    artefactsByCommand.set(step.id, bundle.artefacts)
+
+    const verdict = verifyStep({
+      step,
+      result: {
+        kind: 'ran',
+        exitCode: bundle.exitCode,
+        durationMs: bundle.durationMs,
+        stdout: bundle.stdout,
+        stderr: bundle.stderr,
+        truncated: bundle.truncated,
+      },
+      artefacts: bundle.artefacts,
+    })
+
+    // **The machine broke — the plan stops here.** Everything after this would
+    // fail the same way, and each would look like a defect of the project.
+    if (verdict.status === 'infrastructure_failure') stopped = true
+
+    steps.push({
+      ...commandRow(step, runId, sequence, verdict.status, verdict.detail),
+      ...(verdict.exitCode === undefined ? {} : { exitCode: verdict.exitCode }),
+      ...(verdict.durationMs === undefined ? {} : { durationMs: verdict.durationMs }),
+    })
+
+    // **The output is evidence**: one row for stdout and one for stderr — but
+    // **only when it was actually written down**. A row that pointed at a
+    // file nobody wrote would be evidence that does not exist (rule 7).
+    if (input.writeOutput !== undefined) {
+      for (const [kind, text] of [
+        ['stdout', bundle.stdout],
+        ['stderr', bundle.stderr],
+      ] as const) {
+        if (text === '') continue
+        const written = await input.writeOutput({
+          runId,
+          name: `${step.id}.${kind}.txt`,
+          text,
+        })
+        evidence.push({
+          id: `${runId}-${step.id}-${kind}`,
+          runId,
+          stepId: step.id,
+          kind,
+          reference: written.reference,
+          bytes: written.bytes,
+          digest: written.digest,
+          truncated: bundle.truncated,
+        })
+      }
+    }
+
+    // **And the artefacts the project produced**: referenced, never copied.
+    for (const artefact of bundle.artefacts) {
+      evidence.push({
+        id: `${runId}-${step.id}-artefact-${artefact.relativePath}`,
+        runId,
+        stepId: step.id,
+        kind: 'artefact',
+        reference: artefact.relativePath,
+        source: artefact.source,
+        bytes: artefact.bytes,
+        digest: artefact.digest,
+        truncated: false,
+      })
+    }
+  }
+
+  const completedAt = now()
+
+  const run: StoredRun = {
+    id: runId,
+    projectRoot: project.root,
+    plannerMode: plan.plannerMode,
+    // **One place decides the run's status** — the report's own rule, so the
+    // row and the report cannot disagree about it.
+    status: runStatusFor(steps),
+    startedAt,
+    completedAt,
+    durationMs: completedAt - startedAt,
+    ...(approvedBy === undefined ? {} : { approvedBy }),
+    summary: plan.summary,
+  }
+
+  return { run, steps, evidence }
+}
+
+/** The row of a command step. */
+function commandRow(
+  step: {
+    readonly id: string
+    readonly command: { readonly argv: readonly string[]; readonly cwd: string }
+    readonly risk: string
+    readonly reason: string
+    readonly label: string
+    readonly expects: { readonly kind: string }
+    readonly binding: Binding
+  },
+  runId: string,
+  sequence: number,
+  status: string,
+  detail: string,
+): StoredStep {
+  return {
+    id: step.id,
+    runId,
+    sequence,
+    kind: 'command',
+    expects: step.expects.kind,
+    label: step.label,
+    argv: JSON.stringify(step.command.argv),
+    cwd: step.command.cwd,
+    risk: step.risk,
+    reason: step.reason,
+    status,
+    detail,
+    // **How this command was bound** (E3-T8) — the kind, and which script
+    // when there was one. The row says it, so the report can say it without
+    // guessing.
+    bindingKind: step.binding.kind,
+    ...(step.binding.kind === 'script'
+      ? { bindingRef: bindingReference(step.binding) }
+      : {}),
+  }
+}

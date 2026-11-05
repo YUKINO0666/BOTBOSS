@@ -1,21 +1,52 @@
 # BOT BOSS ARENA — Product & Engineering Specification
 
-**Version:** 1.0 — MVP  
-**Timeline:** 30 days  
-**Product owner:** Human PM  
+**Version:** 1.1 — the extension is the platform · **Supersedes:** 1.0 (the MVP) in §1–§3, §10.E
+**Timeline:** 30 days (v1.0's plan, §11 — historical) · **Extension:** see `docs/EXTENSION_PLAN.md`
+**Product owner:** Human PM
 **Implementation team:** AI-assisted, primarily Claude Code in VS Code
+**Change of scope:** D-067 (2026-11-02) — the PM's direction. §1–§3, §8 and §10.E are rewritten;
+§4–§7 and §9 are the arena's and are unchanged.
+
+---
+
+## 0. What changed in v1.1, and why
+
+**v1.0 described one product: the arena web app.** Its MVP was a landing page, a mission list, a
+demo website, Playwright, evidence capture and a bug report.
+
+**v1.1 describes two products with one direction between them.** The **VS Code extension is the
+platform** — that is where a developer or a freelancer works, on a repository they already have,
+with the test tools they already have. The **arena is the demo world, the game and the reusable
+engine**: the world a player investigates, the arena the vision's gamified side needs, and the
+code the extension reuses for the six statuses, the rule-vs-value distinction, the plan-confirm
+gate and the report.
+
+**The reasoning is in D-067**, which also records the two things this change does **not** do: the
+extension **never drives a browser** (its evidence is what the user's own project produced), and
+the repo speaks **one vocabulary** — Planner, Verifier, Executor, and the new **Impact Analyzer**.
+
+**What did not change:** every security rule in §9, every one of the arena's nine non-negotiable
+rules, the arena's own milestones M0–M7 (all signed off), and the arena's role as the place where
+a defect can be **known** rather than argued about.
 
 ---
 
 ## 1. Product Vision
 
-BOT BOSS ARENA is an interactive, game-inspired AI software testing platform.
+BOT BOSS ARENA is an **AI software-testing assistant that works inside the developer's own
+repository** — a VS Code extension that reads the change, works out what it could break, proposes
+the tests the project already declares, runs them **only after the developer approves them by
+name**, and produces a report that says what was verified and what was not.
 
-Users become QA Commanders. They select missions, command AI testing agents, inspect evidence, make testing decisions, and produce actionable bug reports.
+The **arena** — the game-inspired web app — is the same product's **demo world and engine**. It is
+where a player becomes a QA Commander, picks a mission, commands AI testing agents, inspects
+evidence and files a defensible bug report. It is also the code the extension reuses.
 
-The product must not feel like a conventional analytics dashboard. It should feel like an interactive testing arena where the user actively participates in the investigation.
+The product must not feel like a conventional analytics dashboard. It should feel like an
+interactive testing arena where the user actively participates in the investigation.
 
-However, business utility is the primary objective. Every gameplay mechanic must support real software testing, evidence collection, issue investigation, or verification.
+However, business utility is the primary objective. Every gameplay mechanic must support real
+software testing, evidence collection, issue investigation, or verification.
 
 ### Product principles
 
@@ -25,6 +56,25 @@ However, business utility is the primary objective. Every gameplay mechanic must
 4. A small working product before broad platform support.
 5. Human approval for risky operations.
 6. No fabricated test results or success metrics.
+7. **The developer's own tools before ours** (v1.1) — the extension runs what the project declared,
+   and refuses what it did not.
+8. **One record of what happened, and it is a function of the rows** — a report is never written by
+   hand.
+
+### The developer's journey (the platform, v1.1)
+
+1. **Connect** — the extension reads the project: its language, its framework, its package
+   manager, and **the test commands it declared**.
+2. **Analyze the change** — the diff, over real git, with the changed files and their numbers.
+3. **Assess the impact** — what this change could break, and which tests could reach it.
+4. **Plan** — propose the project's own commands, each with its reason and its risk class.
+5. **Ask** — the developer approves the exact command, by name, for that exact argv and directory.
+6. **Execute and verify** — run it, collect what it produced, and judge the result in **six
+   statuses**: Passed, Failed, Inconclusive, Skipped, Infrastructure Failure, Not Verified.
+7. **Report** — Markdown and JSON, built from the stored rows, carrying the same six statuses.
+
+**Nothing in that list runs without a person saying yes** — that is the extension's first goal
+(G1) and the arena's rule 5 in a different place.
 
 ---
 
@@ -62,6 +112,22 @@ Requirements:
 
 B2B subscriptions, full white-label features, multi-tenant administration, and enterprise integrations are outside the initial MVP.
 
+### Persona C: Freelancers and small agencies (v1.1, the platform's primary user)
+
+Goals:
+- Show a client that the work was **verified**, not merely written.
+- Re-run the client's own test suite without setting up anything new.
+- Produce a report that names what passed, what failed, and what could not be judged.
+
+Requirements:
+- It works **in the editor they already use**, with **the tools the repository already has**.
+- **No account, no server, and no API key required for the scripted path.**
+- The evidence is theirs: their output, their artefacts, their repository.
+- The extension never touches a target the project did not point it at.
+
+**This is the persona the extension is built for**, and the reason the extension is the platform:
+the developer's repository, their test command and their report are all already there.
+
 ---
 
 ## 3. MVP Scope
@@ -83,20 +149,33 @@ B2B subscriptions, full white-label features, multi-tenant administration, and e
 13. Basic automated tests.
 14. Secure server-side handling of API credentials.
 15. Local development instructions.
+16. **An installable VS Code extension** — the platform (D-067): detect the project, read the
+    change, assess the impact, propose the project's own commands, ask a person to approve the
+    exact command by name, run it, verify the result in six statuses, and report it.
+17. **The extension never drives a browser** — its evidence is what the project produced.
+18. **One report builder**, shared by the panel, the export and the history: a function of the
+    stored rows, with no free text in it.
 
 ### P1 — Only if P0 is stable
 
 - User-configured test objectives.
 - More test mission templates.
-- Export report to JSON or Markdown.
+- Export report to JSON or Markdown *(shipped in the extension in E2)*.
 - Basic saved test history.
 - Limited white-label customization.
+- The extension's **model** planner (E3) and the **Impact Analyzer**'s explanation (E3-T3b).
 
 ### Explicitly out of scope
 
 - Desktop and mobile native applications.
 - Arbitrary shell commands generated by an LLM.
 - Unrestricted browser or network access.
+- **The extension driving a browser, or taking a screenshot of its own** (D-067, `EXTENSION_SPEC.md`
+  FR-06) — the extension's evidence is what the *project* produced.
+- **Writing, fixing or rewriting the code under test** — the extension reads and runs; it does not
+  repair.
+- Auto-deploy.
+- Large-scale team collaboration features.
 - Production payment processing.
 - Multiplayer gameplay.
 - Public leaderboards.
@@ -599,6 +678,19 @@ Before implementation, inspect the existing repository and preserve a working st
 - Stores runs, steps, evidence metadata, and reports.
 - Keeps file paths relative to a controlled storage directory.
 
+**Extension (v1.1)** — a second product, with its own manifest, its own `node_modules` and its own
+database (D-055, D-056).
+- `extension/src/core/**` — the workflow: git, project, impact, planning, execution, evidence.
+- `extension/src/store/**` — the extension's **own** SQLite file. The arena's database is never
+  opened here, and this database is never opened there.
+- `extension/src/ui/**` — the only code that may touch the VS Code host.
+- **The one boundary that is a lint rule, not a convention:** `extension/src/core/execution/executor.ts`
+  is the **only** module that may spawn a process, and `no-playwright-in-extension` keeps the
+  browser out of the extension entirely.
+- **The reuse is deliberate:** the six statuses, the rule-vs-value distinction and the
+  plan-confirm gate are **shared with the arena**, not copied. Two copies of a status machine is
+  one more place for a bug to live.
+
 Keep modules small and interfaces explicit. Avoid unnecessary microservices and premature abstractions.
 
 ---
@@ -668,6 +760,23 @@ Keep modules small and interfaces explicit. Avoid unnecessary microservices and 
 - No known critical security issues remain.
 - Setup and troubleshooting instructions are documented.
 - All known limitations are reported honestly.
+
+### F. The extension (v1.1)
+
+- It detects the project and the commands the project itself declared.
+- It reads a change over **real git**, and the numbers it reports are the numbers git reported.
+- It refuses a command the project did not declare, and says why.
+- **Nothing runs without a named person's approval** of the exact argv and working directory.
+- An approval for one command cannot be spent on another (the digest binds it).
+- A command that would leave the workspace is refused.
+- It collects the project's own artefacts, and **never** takes a screenshot itself.
+- Every one of the **six statuses** is reachable and provable; a check that never ran reads **Not
+  Verified**, never Passed.
+- The report is **a function of the stored rows**; the panel, the Markdown and the JSON export say
+  the same thing.
+- The migrations are versioned and **never destructive**; a destructive one is refused when it is
+  applied.
+- It ships as one `.vsix` with **no credential** in it.
 
 Do not claim a criterion passes without actual test evidence.
 
@@ -806,3 +915,32 @@ The MVP is done only when:
 10. The known limitations and setup instructions are documented.
 
 **Final product principle:** Make the testing process feel like a game, but make every reported bug defensible with evidence.
+
+---
+
+## 14. Definition of Done for the platform (v1.1)
+
+The **extension** — the platform — is done only when:
+
+1. It installs from one `.vsix` into a clean VS Code, and the archive is **proved by reading it
+   back** (D-065) — five entries, no sources, no tooling credential.
+2. It runs **the project's own declared test command**, and refuses a command the project did not
+   declare.
+3. **Nothing runs without a named person's approval** of that exact argv and working directory
+   (G1), and the refusal is recorded with its reason.
+4. It **never drives a browser** (FR-06), and the lint rule says so.
+5. The result is judged in the **six statuses**, and a check that never ran reads **Not Verified**,
+   never Passed.
+6. The evidence is **what the project produced** — exit code, stdout, stderr, duration, and the
+   artefacts the project's own configuration names.
+7. The records live in the extension's **own** database, with **versioned, never-destructive**
+   migrations.
+8. The report is **a function of the stored rows** — the panel, the Markdown export and the JSON
+   export are the same builder, and the builder contains **no free text**.
+9. Every guard is **proved to fail** when the thing it guards is broken, in a throwaway worktree
+   (rule 9, D-047's method).
+10. The known limitations are documented honestly.
+
+**And the arena, which is the demo world and the engine, stays true:** its own suite is green, its
+security rules are enforced, its five defects are still reproducible by hand, and it still works
+with no LLM key.

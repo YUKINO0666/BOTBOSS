@@ -1,0 +1,175 @@
+import type { FileProbe } from '../evidence/collector'
+import type { FileRead, SpawnRunner } from '../execution/executor'
+import type { ProjectProfile } from '../project/detector'
+import { fileReader } from '../project/file-reader'
+import type { RiskClass } from '../planning/command-policy'
+import { digestOf, type Approval } from '../planning/gate'
+import { buildScriptedPlan, type TestPlan } from '../planning/scripted-planner'
+import { buildRunReport, type RunReport } from '../reports/build-report'
+import type { StoredEvidence, StoredRun, StoredStep } from '../../store/records'
+
+import { runPlan, type OutputWriter } from './plan-runner'
+
+/**
+ * The verification run (E2's journey).
+ *
+ * > **Connect to the project** → **read its own commands** → **ask** →
+ * > **run** → **verify with evidence** → **report**.
+ *
+ * ## The order is the design
+ *
+ * The six steps of the product (D-067) are in this order, and the order is
+ * the consent boundary: the project is read, the plan is built, the person is
+ * asked, and **only then** does anything run. **Nothing in this module runs
+ * a command that a person did not approve by name.**
+ *
+ * ## What it does not do
+ *
+ * **It does not write anything to the database.** The journey produces rows
+ * and a report; the caller stores them. That is the same seam the arena's
+ * orchestrator has, and it is what makes the whole journey testable without
+ * a disk.
+ */
+export type VerificationRun = {
+  /** The plan that was built. */
+  readonly plan: TestPlan
+  /** The run's own row. */
+  readonly run: StoredRun
+  /** The steps, in order. */
+  readonly steps: readonly StoredStep[]
+  /** The evidence that was gathered. */
+  readonly evidence: readonly StoredEvidence[]
+  /** The report, built from the rows above. */
+  readonly report: RunReport
+  /** Whether anybody approved anything. */
+  readonly approved: boolean
+}
+
+/**
+ * The strongest risk in a plan.
+ *
+ * **The approval covers the plan, and the plan's own risk is the ceiling** —
+ * so a person who approves a plan of `write` commands is never taken to have
+ * approved a `destructive` one that was quietly added to it.
+ */
+export function strongestRiskIn(plan: TestPlan): RiskClass {
+  const order: readonly RiskClass[] = ['read', 'write', 'destructive']
+  let strongest: RiskClass = 'read'
+  for (const step of plan.steps) {
+    if (step.kind !== 'command') continue
+    if (order.indexOf(step.risk) > order.indexOf(strongest)) strongest = step.risk
+  }
+  return strongest
+}
+
+/**
+ * The approvals of a plan, one per command step.
+ *
+ * **Each approval is bound to its own command** — the exact argv and the
+ * exact working directory — so an approval can never be spent on a command
+ * the person did not see. And **the risk coverage is the ceiling**: an
+ * approval for `write` does not cover a `destructive` step, and the gate
+ * refuses that step on its own.
+ *
+ * **Without a name there are no approvals**, and every step is declined.
+ */
+export function approvalsForPlan(
+  plan: TestPlan,
+  name: string | undefined,
+  covers?: RiskClass,
+): Map<string, Approval> {
+  const approvals = new Map<string, Approval>()
+  if (name === undefined || name.trim() === '') return approvals
+
+  const ceiling = covers ?? strongestRiskIn(plan)
+  for (const step of plan.steps) {
+    if (step.kind !== 'command') continue
+    approvals.set(step.id, {
+      digest: digestOf(step.command),
+      name,
+      covers: ceiling,
+      // **The script's digest, when the command runs one** (E3-T8). This is
+      // the third thing the approval is bound to — the argv, the working
+      // directory, and the text of the project's own script.
+      ...(step.binding.kind === 'script' ? { scriptDigest: step.binding.digest } : {}),
+    })
+  }
+  return approvals
+}
+
+/**
+ * Verify a project.
+ *
+ * **The whole journey in one call**: the project's own commands become a
+ * plan, the person is asked (through the approvals they hand in), the plan
+ * runs, the evidence is gathered, every step is judged, and the report is
+ * built **from the rows**.
+ */
+export async function verifyProject(input: {
+  /** The run's own id. */
+  readonly runId: string
+  /** The project. */
+  readonly project: ProjectProfile
+  /** The root of the workspace — nothing outside it may be touched. */
+  readonly workspaceRoot: string
+  /** **The person's name.** Without it, nothing runs. */
+  readonly approve?: string
+  /** The strongest thing the approval covers. */
+  readonly covers?: RiskClass
+  /** A plan to run instead of the one that would be built. */
+  readonly plan?: TestPlan
+  /** How a process is spawned. */
+  readonly spawn?: SpawnRunner
+  /**
+   * How the project's files are read — needed to re-check the script at the
+   * spawn (E3-T8). **The project's own reader is the default**, rooted at the
+   * project, so the journey works without the caller wiring it.
+   */
+  readonly readFile?: FileRead
+  /** How a path is measured. */
+  readonly probe?: FileProbe
+  /** How the output is written down. */
+  readonly writeOutput?: OutputWriter
+  /** The clock. */
+  readonly now?: () => number
+}): Promise<VerificationRun> {
+  const plan =
+    input.plan ??
+    buildScriptedPlan({
+      project: input.project,
+      workspaceRoot: input.workspaceRoot,
+    })
+
+  const approvals = approvalsForPlan(
+    plan,
+    input.approve,
+    input.covers,
+  )
+
+  const result = await runPlan({
+    runId: input.runId,
+    plan,
+    project: input.project,
+    approvals,
+    ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
+    ...(input.readFile === undefined
+      ? { readFile: fileReader(input.project.root) }
+      : { readFile: input.readFile }),
+    ...(input.probe === undefined ? {} : { probe: input.probe }),
+    ...(input.writeOutput === undefined ? {} : { writeOutput: input.writeOutput }),
+    ...(input.now === undefined ? {} : { now: input.now }),
+  })
+
+  return {
+    plan,
+    run: result.run,
+    steps: result.steps,
+    evidence: result.evidence,
+    report: buildRunReport({
+      run: result.run,
+      steps: result.steps,
+      evidence: result.evidence,
+    }),
+    approved: input.approve !== undefined && input.approve.trim() !== '',
+  }
+}

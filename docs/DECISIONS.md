@@ -4250,3 +4250,571 @@ E119 RED a refused git becomes an empty diff instead of a failure
 **Related:** D-047 (the mutation method), the arena's rule 9 (*a check that cannot fail is not a
 check*), D-064 (a schema nobody applies is a decoration — the same disease in a different shape),
 and D-065 §3 (a list nobody re-reads stops being true).
+
+---
+
+## D-067 — The platform is the extension, the arena is the demo world and the engine, and the
+evidence is what the project itself produced
+
+**Status:** **APPROVED** · **Date:** 2026-11-02 · **Approved by:** PM, in session (the three choices on
+2026-11-02, and the four open questions answered on **2026-11-04** — §6)
+**Change of scope:** the direction (2026-11-02); the four answers that closed the open ends
+(2026-11-04)
+**Milestone:** the redefinition (between E1 and E2)
+**Question it answers:** *what is this product, and what is the extension for?*
+
+### 1. The conflict this decision raises, and does not hide
+
+`docs/PRODUCT_SPEC.md` is **authoritative** (CLAUDE.md, "Source of truth"). **v1.0 says the arena
+web app is the MVP**, and it says nothing about a VS Code extension anywhere: §3's P0 is a landing
+page, a mission list, a demo website, Playwright, a bounded action set, evidence capture and a bug
+report — every one of them the arena's, and the extension appears in no section.
+
+Meanwhile the PM's new direction says the opposite: **the platform is the VS Code extension**, the
+core technology is a multi-agent AI team, the change detection is a git diff, the testing is
+*"find and use the testing tools that already exist in the project"*, and the product is sold to
+developers and freelancers.
+
+**Both cannot be the specification at once.** The rule says the spec wins and the conflict is
+recorded here — so it is recorded here, and this decision **replaces** `PRODUCT_SPEC.md` §1–§3 with
+a **v1.1** that says the extension is the platform and the arena is its demo world, its game, and
+its reusable engine. The v1.0 spec is **not deleted**: §5 (the visual direction), §6 (the
+multi-agent workflow), §7 (the data model), §8 (the architecture boundaries), §9 (security) and
+§10 (acceptance) are the arena's, and the arena still has them. What changes is **which product
+the spec is about**, and that is a change of scope, so it is the PM's decision and the PM made it.
+
+**A note on the four questions that were put to the PM.** Each had two answers with a price, and
+the PM took **A** on all three, which means:
+
+- the arena is **not** thrown away — it stays, as the demo world and as the engine the extension
+  reuses;
+- the extension **does not drive a browser**, so its evidence is **the artefacts the user's own
+  project produced**, not screenshots the extension took;
+- the repo speaks **one vocabulary** — Planner, Verifier, Executor, and one new role, the **Impact
+  Analyzer** — instead of the arena's `explorer`/`chaos`, the extension's three, and the vision's
+  three, all at once.
+
+### 2. Decision one — **the extension is the platform; the arena is the world, the game and the engine**
+
+**The two products keep their own boundaries (D-055) and gain a third thing: a direction.**
+
+| | the extension | the arena |
+|---|---|---|
+| **what it is** | the platform a developer works in | the world a player investigates, and the engine under the extension |
+| **who it is for** | the developer or freelancer who has a repository in front of them | the player, and the classroom |
+| **what it drives** | the project's **own** test tools | the demo store's own weaknesses, in a browser |
+| **what it produces** | a verified report about *your* change | a mission, a hunt, a report about the demo store |
+| **where the records live** | `extension/src/store/` — its own SQLite file | `src/db/` — `storage/arena.db` |
+
+**The arena is kept for three reasons, and each of them is a reason the extension cannot replace
+it.**
+
+1. **It is the demo world.** The extension needs a target to be proved against, and a repository
+   with a seeded defect in it is a better target than a live site: the defect is *known*, so a
+   finding can be **proved** (D-052's re-verify) rather than argued about. The demo store already
+   has five missions and five PM-approved, hand-reproduced defects.
+2. **It is the game.** The vision keeps *"Gamified Testing Experience (Arena/Mission/Boss)"* as one
+   of four differentiators, and the arena *is* that: missions, a hunt, a campaign pool, a squad of
+   two agents, a score. The extension is not a game and is not trying to be one.
+3. **It is the reusable engine.** The extension needs what the arena already has and has had for
+   three milestones: the **six statuses** (`src/domain/verification/`), the **rule-vs-value
+   distinction** (D-041), the **plan-confirm gate** (D-035), the **report that is a function of the
+   stored rows** (M5), and the **evidence store's rules** (D-036). Re-implementing those in the
+   extension would be four months of work and one more place for a bug to live; **reusing them is
+   what D-056 already decided**, and this decision only says out loud that it is now a *load-bearing*
+   reuse rather than an accident.
+
+**The consequence that has to be said plainly: the arena's own roadmap stops.** M0–M7 are done and
+signed off; there is no M8 in `docs/IMPLEMENTATION_PLAN.md`, and the plan says the milestone list
+ends at the gate. From here the arena is **maintained, not extended**, and the extension's plan
+(`docs/EXTENSION_PLAN.md`, E2–E6) is the roadmap. **The arena's rules do not soften** — the
+browser runner still navigates only inside a validated allowlist (rule 5), the evidence store still
+redacts (D-036), and the arena's tests still have to be green. A maintained arena with a broken
+security rule is not a maintained arena.
+
+**What "the extension is the platform" does *not* mean.** It does not mean the arena is deleted,
+that the extension drives the arena's browser, or that the extension's records live in the arena's
+database. The two databases stay apart (D-056), the extension keeps its own manifest and its own
+`node_modules`, and the lint rule `no-playwright-in-extension` stays exactly as it is.
+
+### 3. Decision two — **the evidence is what the project produced; the extension never drives a browser**
+
+The vision asks for *"evidence: collect real test results and produce a report"* and mentions
+screenshots. The extension's own spec says the opposite: **FR-06** — *"the extension does not drive
+a browser; the artefacts are what the project produced"* — and the lint rule
+`no-playwright-in-extension` enforces it.
+
+**Option A (the PM's choice) keeps the rule and reinterprets the evidence.**
+
+- The extension **never** opens a browser. It runs the project's own test command, and the
+  evidence is **what that command produced**: the exit code, the stdout, the stderr, the duration,
+  and **the artefacts the project itself made** — the coverage report, the JUnit XML, the
+  Playwright HTML report, the screenshot directory, the log file — **at the four conventional places
+  the tools write to, and only when the project declares the tool that writes them** (the PM's
+  answer, 2026-11-04 — §6.1).
+- So a screenshot **can** exist in the extension's evidence — but it is the **project's** screenshot,
+  taken by the project's own tooling, and the extension only *finds and names* it. The extension
+  does not take it, and the extension does not claim it took it.
+- **The rule stays in the lint** and the spec's FR-06 stays as it is, because the rule is the
+  reason the extension can be installed into somebody's editor at all: an extension that drives a
+  browser is an extension that can navigate anywhere, and the arena's whole navigation allowlist
+  (rule 5) exists because of what a browser can reach.
+
+**The price of A, stated honestly:** the extension cannot show "the screen at the moment of the
+failure" unless the project's own tooling produced it. A project whose test suite writes no
+artefacts yields a report with **exit code, output and duration** and **no pictures** — and the
+report says so, in words, rather than showing an empty frame that looks like a broken screen. The
+arena's screenshot capability is not lost; it is **not the extension's**.
+
+### 4. Decision three — **one vocabulary: Planner, Verifier, Executor, and the Impact Analyzer**
+
+There are currently three role vocabularies in the repo, and a reader who meets two of them in one
+week is being asked to learn two words for one thing.
+
+| where | the words |
+|---|---|
+| the arena's team (D-061) | `explorer`, `chaos` |
+| the extension's spec §5.3 | `Planner`, `Verifier`, `Executor` |
+| the vision | change impact, test generation, execution, evidence, review |
+
+**The extension's set wins**, and the vision's "impact analysis" becomes the **fourth role**:
+
+- **Impact Analyzer** — reads the diff and the project, and says **what this change could break**.
+  This is the vision's first differentiator (*Change Impact Intelligence*), and **it does not exist
+  anywhere in the repo yet**: the arena never reads a diff, and the extension's diff reader reads
+  *what changed* but has never computed *who depends on it*.
+- **Planner** — says **what should be run**. E1's scripted planner already proposes the project's
+  own declared commands; this is the same role, and its reasoning is where the model's help goes.
+- **Verifier** — says **what came of it**, in the six statuses. The arena's `classifyOutcome` and
+  the extension's status machine are the same judgement in two places, and they are kept in step by
+  `src/domain/verification/`.
+- **Executor** — **runs only what the gate approved**. E1's executor, unchanged.
+
+**The mapping is written down so the old words do not linger:**
+
+| the old word | the new word |
+|---|---|
+| arena `explorer` | **Impact Analyzer** (its proposal step) → **Planner** (its plan step) |
+| arena `chaos` | **Planner** (a suggestion is a plan) → **Executor** (its run step) |
+| vision "change impact" | **Impact Analyzer** |
+| vision "test generation" | **Planner** |
+| vision "execution" | **Executor** |
+| vision "evidence" | **Verifier**'s input; the evidence store's output |
+| vision "review & improve" | **the report**, and the person's next approval |
+
+**The arena's `agent_role` column is not rewritten.** It is a column in a database that exists in
+the world (D-061), and a migration that rewrote old rows would be a migration that could lose them
+— the arena's own "never destructive" rule (D-042/D-063 and `src/db/migrations.ts`). The old words
+stay in the old rows; the new words are the ones the code and the docs use from here.
+
+**A role is not an agent.** A role is a **hat**: the same process wears one at a time, and the
+verdict of a hat is a record. The arena's squad of two agents (D-061) stays a squad of two agents —
+that is a *game* mechanic — and the extension's four roles are **steps in a workflow, not four
+processes**. Four processes would mean four LLM keys, four budgets and four places to keep the
+consent boundary, and the extension's G1 is *nothing runs without a person's yes*.
+
+### 5. The vision's six steps, and where each one is built
+
+This is the map the PM asked for, and it is written down so nobody has to hold it in their head.
+
+| the vision's step | where it is | state |
+|---|---|---|
+| 1. Connect to Project | `extension/src/core/project/detector.ts`, `core/project/file-reader.ts` | **built** (E1) |
+| 2. Analyze Changes | `extension/src/core/git/diff-reader.ts` — over **real git**, proved (D-066) | **built** (E1) |
+| 3. Generate Testing Strategy | `extension/src/core/planning/command-policy.ts` — the project's own declared commands | **half** — the policy is there; the *reasoning* (the model) is not |
+| 4. Execute Tests | `extension/src/core/planning/gate.ts` + `core/execution/executor.ts` | **built** (E1) |
+| 5. Verify with Evidence | `extension/src/core/evidence/collector.ts`, `core/verification/` | **built** (E2) |
+| 6. Review & Improve | `extension/src/core/reports/` (the report, the export) | **built** (E2); **the reasons** → **E3** |
+
+**And the differentiator that is nowhere yet — Change Impact Intelligence — is E3-T3b**, a
+**deterministic** module: the blast radius is computed by **pure code** (the changed files' own
+import edges), never by a model, so it is testable under rule 9 and it cannot be wrong by *being
+plausible*. The model's job in E3 is to *explain* the radius, not to invent it.
+
+**The radius covers two languages, and says so when it cannot.** The PM's answer (2026-11-04 —
+§6.2): **JavaScript/TypeScript and Python** — two import-edge extractors, each proved on its own
+under rule 9. **A project in any other language gets the changed files themselves and a sentence
+that says the radius was not computed for that language** — the extension does not guess, and it
+does not pretend the radius it could not compute is empty.
+
+### 6. The four questions that were still open, and the PM's answers (2026-11-04)
+
+D-067's three choices were the PM's on 2026-11-02, but four ends were still open — two of them
+because **the code and the decision did not yet agree**, which the rule about the spec does not
+allow. The PM was asked, with the price of each option, and answered.
+
+### 6.1 Where the extension looks for the artefacts — **the four conventional places**
+
+> *D-067 §3 says the artefacts are found "wherever the project's own configuration says they are".
+> E2 built a fixed table of four paths (`coverage/`, `playwright-report/`, `test-results/`,
+> `junit.xml`), each used only when the project declares the tool that writes it. Which is it?*
+
+**The PM's answer: the fixed table of four.** The wording in §3 is corrected above to say what
+the code does.
+
+**Why this and not the other two.** Reading the project's own config file would mean **running the
+project's own code** to find out where its reports go — and the consent boundary (D-068) is about
+exactly that: the extension does not run a thing a person did not approve. Reading the path out of
+the command's own output is not a contract (the wording differs per tool, and a silent runner
+yields nothing), so it is not a place a **check** can stand on. A conventional path **plus a
+declared tool** is honest, and when the answer is "no artefact", the report says so in words
+rather than showing an empty frame.
+
+**What it costs, said plainly:** a project that writes its coverage to `reports/` gets a report
+with **no artefact** — and the report says *no artefact was found*, which is a fact, not a failure.
+The four paths are the tools' defaults, so the common case is covered.
+
+### 6.2 How many languages the deterministic Impact Analyzer covers — **JavaScript/TypeScript and Python**
+
+> *D-067 §5 requires the blast radius to be computed by pure code from the changed files' own
+> imports, and the MVP excludes "all languages/frameworks". Which languages?*
+
+**The PM's answer: JS/TS and Python** — two import-edge extractors, each proved on its own under
+rule 9. **A project in any other language gets the changed files themselves, and a sentence that
+says the radius was not computed for that language.** The extension does not guess, and it does not
+present a radius it could not compute as an empty one.
+
+**Why this and not JS/TS alone:** Python is the second language a freelancer is most likely to be
+paid for, and a radius that only exists for one language would make the differentiator ("Change
+Impact Intelligence") **half a promise** on exactly the projects the product is sold to. The price
+is one more extractor, and each extractor is a place where a false edge could be drawn — so each is
+proved separately, and a language with no extractor never returns a radius it did not compute.
+
+### 6.3 What the approval binds — **argv + cwd + the script's own text**
+
+> *D-068 binds an approval to the argv and the cwd. A `package.json` script can change between the
+> approval and the spawn, and the approval still covers it. What should the approval bind?*
+
+**The PM's answer: argv + cwd + the text of the script it came from.** This is D-068's answer too,
+and it is written down there — see **D-068 §6**.
+
+### 6.4 How the risk ceiling is chosen — **the person chooses once, for the whole plan**
+
+> *One approval per command, but every one of them carries the same ceiling — the plan's strongest
+> risk — and there is a `--covers` flag that lets a person state a ceiling for the whole plan.
+> Where should the ceiling come from?*
+
+**The PM's answer: the person chooses once for the whole plan**, and the plan's own strongest risk
+stays the **default** when they do not choose. This is D-068's answer too — see **D-068 §7**.
+
+---
+
+### 7. What this decision does not do
+
+- It does not change any **security** rule. Every one of the arena's nine non-negotiable rules
+  stands, and the extension's own (G1–G6, `EXTENSION_SPEC.md` §2) stand beside them.
+- It does not add a **dependency**. The extension's manifest keeps **no runtime dependency** — it
+  bundles what it needs (`node:sqlite` is built in; `zod` and, from E3-T1, the Anthropic SDK are
+  **compiled into the bundle** — D-069). The three are all already in the repository (D-056).
+- It does not **weaken a test** to make a milestone close. The E2 exit criterion is *"a check that
+  never ran reads Not Verified, never Passed"*, and it is proved by breaking the status machine one
+  transition at a time, in a throwaway worktree (rule 9, D-047's method).
+- It does not commit anything. The E1 body of work and this decision are uncommitted until the PM
+  says otherwise.
+
+**Related:** D-055 (the extension is a separate product), D-056 (reuse, two stores), D-061 (the
+arena's team of two agents), D-064 (schemas applied, not written down), D-066 (a fixture written
+from a guess is not a fixture), the arena's rule 9, and `EXTENSION_SPEC.md` FR-06.
+
+---
+
+## D-068 — The consent boundary is **two questions**, not one — and each of them must be able to fail
+
+**Status:** **APPROVED** · **Date:** 2026-11-02 · **Approved by:** PM, in session (the two questions
+still open were answered on **2026-11-04** — §6 and §7)
+**Milestone:** E2 (the extension's evidence spine)
+**Question it answers:** *how many times is the gate asked, and what is each question?*
+
+### 1. What the mutation proof found
+
+E1 built the consent boundary: the **session** asks the gate before it shows anything, and the
+**executor** asks the gate again before it spawns (D-064 §2: *"the executor asks the gate again
+before it spawns, so a malformed approval cannot reach a process even if a caller skipped the
+session"*). That was right, and it stays.
+
+But E2's **plan runner** asked the gate a **third** time — and the question it asked was **the same
+question** the executor was about to ask. The runner built the proposal, judged the approval
+against it, and then handed that very proposal and that very approval to the executor, which
+judged them again. **Two identical checks, one line apart.**
+
+**And the rule-9 proof could not fail either of them.** The proof breaks one guard at a time and
+requires the guarding test to go red. Mutation **E221** broke the runner's copy of the check —
+and the test stayed **green**, because the executor's copy caught exactly what the runner's copy
+let through. A guard that no test can fail is not a guard (rule 9), and this one was not a guard at
+all: it was a **second copy** of a guard, whose only observable effect was the one the real guard
+already had.
+
+### 2. The decision — **two questions, two layers**
+
+**The duplicate is removed, and the two remaining layers are given different questions:**
+
+| layer | the question it asks | what it proves |
+| --- | --- | --- |
+| the **runner** (`core/run/plan-runner.ts`) | *was this step approved **at all**?* | no step runs without an approval in hand for it |
+| the **executor** (`core/execution/executor.ts`) | *does that approval **cover this command**?* | nothing spawns that was not approved, **even if a caller skips the runner** |
+
+**Why this is better than asking once.** Asking once — in the runner — would leave the executor
+reachable directly, and the executor is the thing that actually touches the machine: a caller that
+reaches it without the gate would run whatever it was handed. The executor's check is the one that
+cannot be skipped. The runner's check answers a different question and is therefore **not**
+redundant: it is the reason the runner can say *"nobody approved this command"* as its own reason,
+rather than borrowing the gate's.
+
+**Why this is better than the old arrangement.** The two layers now **fail independently**. A
+caller that skips the runner still meets the executor's gate; a step with no approval never
+reaches the executor at all. Before, the two checks were the same check twice, so a defect in one
+was invisible: the other stood in for it. **Two identical checks are one check with a shadow, and
+the shadow is what the proof kept proving green.**
+
+### 3. The same shape, found twice more
+
+The proof found the same pattern in two other places, and both were fixed rather than left alone:
+
+- **The seam that builds the approvals** (`core/run/verification-run.ts`) refused to build an
+  approval without a name, and **the gate** refuses an unnamed approval too — so mutation **E251**
+  stayed green. The two are **different questions** (*is there an approval to build?* and *is this
+  approval good enough?*) and both must hold, so the seam's own promise — *without a name there are
+  no approvals* — now has **a test of its own**: the map is **empty**, not merely unhelpful.
+- **`findingFor`** (the arena's M5 landmine, in the extension's own vocabulary) had **two** guards
+  in a row, and breaking one left the other standing. The guard is **the pair**, and the mutation
+  now breaks it as a pair.
+
+**The pattern is the rule:** *two layers that ask the same question are one layer, and the one
+that is left is the one that has to be proved.* Every guard in this project must be able to go
+red **on its own** — which is what D-047's method is for.
+
+### 4. What this does not change
+
+- It does **not** weaken the boundary. The executor still asks the gate before it spawns, and the
+  spawner is still never called for an unapproved command (mutation **E221**, proved red).
+- It does **not** change any approval's meaning: the digest is still bound to the exact argv and
+  cwd, and the risk ceiling is still the plan's own strongest risk **unless the person states
+  another one** (D-064, D-067, and §6–§7 below).
+- It does **not** add a dependency, a migration, or a rule to the lint. The extension's store was
+  already decided by D-056, and its migrations are already refused when they are destructive.
+- It does **not** weaken a test. The three fixes above **added** tests; none was removed or
+  loosened.
+
+### 5. How it is proved
+
+`tools/proofs/e2-mutation-proof.py` — **fifty-nine mutations, fifty-nine red**. The two that
+matter here:
+
+| What is broken | Mutation | Red because |
+| --- | --- | --- |
+| the executor spawns without asking the gate | **E221** | *"refuses an approval that is for another command"* · *"refuses an approval that does not cover the risk"* |
+| a name is not needed for the approvals to exist | **E251** | *"builds no approval at all when nobody is named"* |
+
+**The two answers below are proved the same way, in E3:** the approval that no longer matches the
+script it was given, and the ceiling the person states, each get a mutation that goes red.
+
+### 6. The PM's answer: **what the approval binds** (2026-11-04)
+
+> *E2 recorded the window as open: the approval binds the argv and the cwd, so a
+> `package.json#scripts.test` that changes between the approval and the spawn is still covered by
+> the approval the person gave. What should the approval bind?*
+
+**The PM's answer: the argv, the cwd, and the text of the script the command came from.**
+
+- A command the extension proposed **from the project's own declared script** carries that
+  script's **text** into the approval, digested. The gate re-checks it **at the moment of the
+  spawn**: if the script's text has changed since the person approved it, the approval **no longer
+  covers the command**, and the step is **refused with that reason** — not run, and not reported as
+  a failure of the project.
+- A command that is **not** from a declared script — `pytest`, `cargo test`, `vitest run` — has no
+  script text to bind, so it is bound by **its argv and cwd alone**, and the report **says which
+  commands were bound how**. An approval that binds less is not a quiet one; it is a labelled one.
+
+**Why this and not the two other answers.** Binding the whole project tree is unusable: in a
+repository a person is working in, a source file or a lockfile changes while they read the plan,
+and every approval would expire in seconds — the person would re-approve in a loop, and a consent
+that has to be given again every few seconds is not consent. Binding the argv and cwd alone leaves
+the window open: `npm test` means *whatever `scripts.test` says now*, and the person approved a
+different thing. The script's text is exactly the middle: **the thing the person actually saw.**
+
+**What it costs:** the `Approval` shape in the extension grows a third field, the gate's comparison
+grows a third term, and the refusal reason gains a new wording. **The arena's own gate is not
+touched** — this is the extension's own `core/planning/gate.ts`, and D-056's rule (one store, one
+vocabulary, no third copy of a rule) is kept: the extension's gate stays the extension's gate, and
+the arena's `src/domain/plans/plan-gate.ts` stays the arena's.
+
+#### §6.1 — **As built** (2026-11-05, E3-T8)
+
+**The binding is a small module of its own** (`extension/src/core/planning/script-binding.ts`), and
+it answers four questions in a fixed order:
+
+| question | the answer |
+| --- | --- |
+| **which script does this command run?** | **derived from the argv** — `pointerFor` reads `npm test` / `pnpm test` / `yarn test` as the `test` script, `npm run <name>` as that script, and `make <target>` as that target of the `Makefile`. **The argv is matched exactly**: `npm test --watch` is not `npm test`. |
+| **what is the script's own text?** | `scriptTextIn` — for a `package.json`, **the exact `scripts` entry and nothing else** (a new dependency is not a change to the script); for a `Makefile`, **the target line and its tab-indented recipe** (another target's recipe is not this one's). |
+| **what is its digest?** | `digestOfScript` — SHA-256 over **the file, the name and the text**, so the same text in two different scripts is two different digests, and a digest never says which script it was of. **The text is never stored.** |
+| **how is the command bound?** | `bindingFor` — **`{kind: 'argv'}`**, or the script binding, or **`null`** when the pointer is there and the script is not. **`null` is not "no script"**: it is a script that cannot be confirmed, and the caller refuses. |
+
+**What is *not* a script.** A **script** is a named body of text the project wrote for a command to
+run: an npm/pnpm/yarn `scripts` entry, or a Makefile target. A command the project declared
+another way — `vitest run` because the project depends on vitest, `pytest`, `cargo test`,
+`go test` — runs **no declared script**, so it is bound by the argv and the working directory
+alone. **And the report says which is which.**
+
+**The gate's four questions** (`judgeScriptBinding`, `extension/src/core/planning/gate.ts`), in the
+order that makes each answer the most useful one: **could the script be read?** → **does the
+command run a script?** → **does the approval cover that script?** → **has it changed?** The
+refusals are `SCRIPT_UNREADABLE`, `SCRIPT_CHANGED` and `NOT_BOUND`, each with **its own reason**.
+
+**The re-check happens at the spawn**, in the one module that spawns
+(`extension/src/core/execution/executor.ts`), because that is **the last moment it can be asked**.
+And **the binding there is derived from the argv, never taken from the caller** — a caller that
+said *"this command runs no script"* to get a script-bound command past the gate is caught,
+because the executor reads the argv itself and looks the script up.
+
+**Fail-closed, everywhere.** No reader at all · a file that cannot be read · a script that is not
+in the file · an approval with no script digest · an approval carrying a digest for a command that
+runs no script · a script whose text changed · a proposal that lies about what the command runs —
+**all refuse, and nothing is spawned.** Every one of those refusals is proved by a test that
+asserts the spawner **was never called**.
+
+**The PM's storage decision — a new column and migration v2.** The row **says how the command was
+bound** rather than the report **guessing it from the command's shape**: migration **v2** adds
+`binding_kind` and `binding_ref` to the `steps` table (`ALTER TABLE ... ADD COLUMN` only, so the
+arena's own never-destructive rule holds, and `assertNonDestructive` is reused from `src/db/`).
+The report reads the **row**, and a row that says nothing is **not** read as *"argv"* — because
+*"argv" is a fact about what was approved*, and a fact the row does not carry is not a fact.
+
+**The limitation, stated rather than hidden.** `make test` may run a **prerequisite target's
+recipe**, and that recipe is **not** bound — only the target's own recipe is. The report says
+*which* target, and the extension refuses to claim more than it has.
+
+**How it is proved.** `tools/proofs/e3-mutation-proof.py` — **50 mutations, 50 red**, in a
+throwaway worktree, **no test weakened**. The audit found **three things**, each fixed rather than
+left alone — see `docs/PROGRESS.md` for the table and the red output.
+
+### 7. The PM's answer: **how the risk ceiling is chosen** (2026-11-04)
+
+> *One approval per command, but every one of them carries the same ceiling — the plan's strongest
+> risk — and there is a `--covers` flag that lets a person state a ceiling for the whole plan.
+> Where should the ceiling come from?*
+
+**The PM's answer: the person chooses once, for the whole plan, and the plan's own strongest risk
+stays the default when they choose nothing.**
+
+- The plan is **shown before anything runs** (that is already E1's gate, and E2's journey), and the
+  person approves it **by name** — and now **states the ceiling** they are approving: `read`,
+  `write`, or `destructive`. The flag `--covers` already carries this in the headless entry; **E3's
+  panel makes it a choice a person can see and change**, not a command-line option.
+- **The default does not move.** A person who states nothing still gets the plan's own strongest
+> risk, which is what E2 does today — so the default behaviour is unchanged, and the ceiling the
+  person *states* can only be **stated**, never silently raised.
+- **A step above the ceiling is refused, with its reason**, and the refusal is recorded — the same
+  shape as any other refusal in this project.
+
+**Why once and not per command.** A plan's steps are shown together, so the person is already
+answering about the plan as a whole; asking the same person the same question once per step would
+be a tax on them and a source of mistakes, in exchange for a precision they did not ask for. And
+per-command ceilings would be the *stronger* form of consent only if the person chose them — which
+is exactly what the plan-wide choice lets them do.
+
+**What it costs:** the panel has one more control, and the headless entry's `--covers` becomes the
+**same** thing the panel does — one place where a ceiling is chosen, two doors into it.
+
+**Related:** D-035 and D-044 (the arena's plan-confirm gate, transplanted), D-046 (no fallback
+between two sources), D-047 (the mutation method), D-056 (the executor is the only path from a plan
+to a command), D-064 (the schemas are applied), D-067 (the extension is the platform), and the
+arena's rule 9.
+
+---
+
+## D-069 — The extension bundles the arena's model adapter — **one implementation, and a price that was measured**
+
+**Status:** **APPROVED** · **Date:** 2026-11-04 · **Approved by:** PM, in session (*"เลือก A"*)
+**Milestone:** E3 (the reasons)
+**Question it answers:** *where does the extension's model call live, and what does it cost?*
+
+### 1. The question, and why it was a question at all
+
+E3-T1 is the **AI planner adapter**. The extension's core may already import the arena's **seam** —
+`src/llm/provider.ts` holds the request type, the named failure codes (`TIMEOUT`, `RATE_LIMITED`,
+`AUTH`, `NETWORK`, `PROVIDER_ERROR`, `MALFORMED`, `REFUSED`) and the config reader, and it imports
+**only `zod`**. The **SDK** lives in exactly one file: `src/llm/anthropic.ts`.
+
+So the question was never "should the extension talk to a model" — it was **"where does that one
+file live in the extension"** — and it is a **dependency** question, which CLAUDE.md puts to the PM
+(*"Do not add a dependency without explaining the trade-off and getting approval"*).
+
+### 2. What was measured (2026-11-04)
+
+| | bytes |
+| --- | --- |
+| the extension's bundle today | **793,823** |
+| the `.vsix` today (D-065: five entries, no sources, **no dependencies**) | **256,064** |
+| `@anthropic-ai/sdk` unpacked in the arena's `node_modules` | **24 MB** |
+| the SDK bundled **and minified** into the extension | **+1,118,654** |
+| the same, zipped the way the `.vsix` is | **+229,884** (125,404 → 355,288) |
+
+### 3. The decision — **A: the extension bundles the arena's implementation**
+
+The extension's core imports `@/llm/anthropic`, and esbuild **bundles** the SDK into
+`dist/extension.js`, the way it already bundles **zod**. There is **one implementation** of the
+structured-output call in the repository — the arena's, already proved by M3's mutations — and the
+extension reuses it rather than writing a second one.
+
+**Why this and not the other two.**
+
+- **B — the SDK becomes a runtime dependency of the extension's own manifest.** This would make the
+  `.vsix` carry a pruned `node_modules`, and it would make D-065's *"five entries, no
+  dependencies"* false — a proof that would have to be rewritten, not just re-run.
+- **C — a thin HTTP client with no SDK.** This costs **zero** bytes, and it is tempting for that
+  reason. But it is a **second implementation** of the structured-output request and its failure
+  mapping — and a second implementation is exactly what D-056 keeps warning about. A price of
+  230 KB, measured, is cheaper than a second copy of a protocol.
+
+### 4. Why "bundled" is not "a new dependency"
+
+**The extension's manifest does not change.** It still has **no runtime dependency** — its
+`dependencies` stay empty, and its `node_modules` stays the extension's own (D-056). The SDK joins
+**zod** as a library that is **compiled into the bundle**: nothing is installed at run time and
+nothing is installed into the extension's tree.
+
+This is not a new arrangement — it is the arrangement the extension has had since E0. `zod` is
+imported by `core/planning/gate.ts`, `core/verification/status.ts` and
+`core/planning/command-policy.ts`, and it is **bundled**, not declared. `esbuild.mjs` says it
+plainly: *"The bundle has **no `node_modules` at run time** — which is what lets the extension keep
+its dependencies **dev-only**, the way the arena does."* D-069 changes **the size of the bundle**,
+not the shape of the extension.
+
+### 5. What it does not change
+
+- **The key still comes from the environment**, through the **one reader both products use**
+  (`readLlmConfig`, D-060) — not from a second place, and not from the webview (the lint rule
+  `extension/no-llm-in-ui` still stands).
+- **No lint rule is relaxed.** `src/llm/**` stays server-only for the arena, and the extension's UI
+  still may not import it.
+- **The arena is untouched.** Its bundle, its dependency list and its tests are the same after
+  E3-T1 as before it.
+- **Nothing is installed.** The SDK is already in the arena's `node_modules`; the extension's build
+  resolves it from there, as it already resolves `zod`.
+
+### 6. What it costs, precisely
+
+- **+229,884 bytes zipped** — the `.vsix` goes from **256,064** to roughly **480 KB**.
+- **D-065's proof is re-run, and its wording changes.** The package will still carry **no
+  `node_modules`**, no sources and no tooling credential — but "no dependencies" becomes "no
+  *installed* dependencies; the SDK is bundled". The 21 checks are **re-run, not weakened**, and the
+  new size is stated in the package's own record.
+- **The bundle grows.** The extension's `dist/extension.js` goes from 794 KB to about 1.9 MB. That
+  is the size of the code the extension host loads, and it is the price of not writing a second
+  copy of the Anthropic client.
+
+### 7. How it will be proved
+
+- The **arena's own suite** stays green — the arena does not change, but the extension now imports
+  from it, and a green arena is what says the seam is still importable.
+- The **extension's suite** gains the adapter's own tests: the schema travels with the request, the
+  failures are named, and the credential never travels back out (`redactAnswer` over the answer's
+  whole shape) — the arena's M3 guards, **proved again on the extension's side**.
+- The **model path is proved over a real socket** against a fake endpoint, exactly as the arena
+  proves it. **The live API call is not proved**, because there is no key in this environment.
+
+**Related:** D-056 (reuse; two stores, one vocabulary), D-058 (the extension's dependency list),
+D-060 (one environment reader for both products), D-065 (the package is proved by reading it back),
+D-067 (the extension is the platform), D-068 (the consent boundary), and `EXTENSION_SPEC.md` §7.3.
+

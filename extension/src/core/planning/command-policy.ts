@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import { z } from 'zod'
 
+import type { Binding } from './script-binding'
+
 /**
  * The command policy (E1-T4, EXTENSION_SPEC §6.1).
  *
@@ -230,8 +232,37 @@ export type PermittedCommand = {
   readonly command: Command
   /** The risk the project declared for it — the floor, never a discount. */
   readonly risk: RiskClass
+  /**
+   * What kind of command it is.
+   *
+   * **A test** runs the project's tests and says something about them; **a
+   * check** (a typecheck, a lint) looks at the code and says whether it is
+   * well-formed. The difference matters to the **expectation**: a test
+   * command's result is judged on its exit code **and** on what it reported,
+   * because a test runner that printed nothing has reported nothing, while a
+   * typecheck that printed nothing has said everything it had to say.
+   *
+   * **It is read from the project's own declaration** — the name of the
+   * script, or the tool the marker file names — and it is never guessed from
+   * the command's shape.
+   */
+  readonly kind: 'test' | 'check'
   /** Where the declaration was read from, in words. */
   readonly source: string
+  /**
+   * **What the command is bound to** (E3-T8).
+   *
+   * **A command that runs a script the project declared is bound to that
+   * script's own text** — an npm script, a Makefile target. A command the
+   * project declared another way (`vitest run`, `pytest`, `cargo test`) runs
+   * no declared script, and is bound by the argv and the working directory
+   * alone.
+   *
+   * **It is read where the declaration was read** — the digest is of the
+   * script's text, taken from the same file the declaration came from — so
+   * the binding cannot be stronger than the declaration.
+   */
+  readonly binding: Binding
 }
 
 /** Why a command was refused. */
@@ -261,6 +292,8 @@ export type PolicyVerdict =
       shape: CommandShape
       /** The project's own name for it. */
       id: string
+      /** What kind of command the project declared it to be. */
+      kind: 'test' | 'check'
     }
   | { ok: false; code: PolicyCode; reason: string }
 
@@ -399,5 +432,6 @@ export function judgeCommand(input: {
     risk: strongerRisk(shape.risk, declared.risk),
     shape,
     id: declared.id,
+    kind: declared.kind,
   }
 }

