@@ -1888,6 +1888,7 @@ from the environment, before anything runs.
 | `extension/test/e3-model-plan.test.ts` | **new** — **30 cases**: the prompt, the mapping, and the planner |
 | `extension/test/e3-planner-factory.test.ts` | rewritten — **15 cases**: the choice over a **real socket**, the journey, the run that refuses a plan nobody chose |
 | `tools/proofs/e3-mutation-proof.py` | **30 more mutations** (E449–E478) and the file list the proof carries |
+| `tools/proofs/e2-mutation-proof.py` | **E226 re-aimed** — the code it breaks moved into `judged-commands.ts` (see the committed tree below) |
 | `docs/EXTENSION_PLAN.md` §6.6 | what E3-T2 became |
 | `docs/DECISIONS.md` | **D-086** (the change's shape; the model chooses and explains) |
 | `CLAUDE.md` | E3-T2 in the extension's paragraph |
@@ -1899,9 +1900,16 @@ cd extension && npm run check                    # lint, typecheck, the extensio
 npm run build --prefix extension && npm run package --prefix extension   # the bundles and the .vsix
 node tools/package-extension.mjs                 # the package, read back
 python3 tools/proofs/e3-mutation-proof.py --preflight
-python3 tools/proofs/e3-mutation-proof.py <the 44 files the proof may write>
+python3 tools/proofs/e3-mutation-proof.py <the 49 files the proof may write>
 npm run check                                   # the arena, from the root
 git worktree add --detach /tmp/bba-e3t2-price2 HEAD   # one path, for the price
+git worktree add --detach /tmp/bba-e3t2-verify2 <the commit>   # the committed tree, on its own
+
+(cd /tmp/bba-e3t2-verify2 && npm run check)                     # the arena, on the committed tree
+(cd /tmp/bba-e3t2-verify2/extension && npm run check)           # the extension, on the committed tree
+(cd /tmp/bba-e3t2-verify2 && python3 tools/proofs/e3-mutation-proof.py <the 49 files>)
+(cd /tmp/bba-e3t2-verify2 && python3 tools/proofs/e2-mutation-proof.py <the 33 files>)
+npx vitest run tests/unit/proof-scripts.test.ts                 # the standing guard: every anchor is live
 ```
 
 **Actual results.**
@@ -2006,6 +2014,97 @@ same file passes on its own, and the third run, once the other session's writes 
    Duration  22.23s (tests 81%, import 17%, transform 2%)
 
 EXIT=0
+```
+
+**The committed tree, checked on its own — and it found a real defect in this task's own commit.**
+The commit is **HEAD plus this task's work and nothing else** — the other session's M8/M9 files are
+**not** in it — so it was checked in a **throwaway git worktree of the commit itself**
+(`/tmp/bba-e3t2-verify2`), with the installed `node_modules` linked in. The arena's own check
+**failed there**, and the failure was **mine**:
+
+```
+ Test Files  1 failed | 80 passed (81)
+      Tests  2 failed | 1241 passed (1243)
+
+ FAIL  tests/unit/proof-scripts.test.ts > the standing guard — a proof that is still live says so > e2-mutation-proof.py finds every anchor where it expects it
+AssertionError: e2-mutation-proof.py did not say the proof is live:
+=== THIS PROOF HAS GONE STALE ===
+mutations that can no longer be applied: 1
+  E226 — a command the policy refused is put into the plan anyway
+      file:   extension/src/core/planning/scripted-planner.ts
+```
+
+**The cause:** E3-T2 moved the scripted planner's judgement loop — the code E226 breaks on purpose
+— into the new shared `judged-commands.ts`, so the E2 proof's anchor no longer existed where it
+looked. **The working tree was green and the commit was red**, because the working tree carried the
+other session's **already-re-aimed** copy of the E2 proof while the commit carried HEAD's. A green
+working tree says nothing about what a person receives; **the committed tree is the one that counts**.
+
+**It was fixed rather than left alone** (`7d2612a`): E226 now breaks the same guard in the file the
+guard lives in, and that file is on the proof's list. **No test was weakened**, and the fix is
+**the other session's own re-aim**, made independently — the two copies are the same line, so the
+two commits do not fight.
+
+With the fix in, **the committed tree is green**, and **both** proofs are **100% red** on it:
+
+```
+ Test Files  81 passed (81)
+      Tests  1243 passed (1243)
+   Duration  22.79s (tests 77%, import 15%, transform 7%)
+
+EXIT=0
+```
+
+and the **extension's own check** is green there too — **32 files, 529 tests** — which is the
+number the working tree reported as well, because the extension's code is the same in both.
+
+```
+=== SUMMARY ===          (e3-mutation-proof.py, on the committed tree)
+mutations run:   128
+proved (red):    128
+NOT proved:      0
+broken / other:  0
+
+=== SUMMARY ===          (e2-mutation-proof.py, on the committed tree)
+mutations run:   59
+proved (red):    59
+NOT proved:      0
+broken / other:  0
+```
+
+**One honest note about the first run of the committed-tree proof, because the number above is the
+second one.** The first invocation of the E3 proof on the committed tree named a list that was
+**short by two files** — `src/llm/anthropic.ts` and `eslint.config.mjs` were not on it — and the
+proof **refused the two mutations it was not given** rather than writing them:
+
+```
+=== SUMMARY ===
+mutations run:   128
+proved (red):    126
+NOT proved:      0
+broken / other:  2
+  E431 REFUSED: the scrubber is no longer told the secret it was given
+  E448 REFUSED: the webview may reach the LLM adapter
+```
+
+**The refusal was the proof working, not the proof failing**: a proof may only write the files it
+was given, and a mutation it cannot apply has **proved nothing** — so it says so instead of
+reporting a number that reads like a result. Both were re-run with the full list, and both went
+**red**:
+
+```
+E431 RED the scrubber is no longer told the secret it was given
+E448 RED the webview may reach the LLM adapter
+```
+
+**The lesson is the same one this milestone keeps finding: a green working tree says nothing about
+what a person receives.** The standing guard that holds it is the arena's own
+`tests/unit/proof-scripts.test.ts` — *every anchor is live* — and it is green in the working tree
+too:
+
+```
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
 ```
 
 **Known limitations.**
