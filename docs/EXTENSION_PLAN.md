@@ -838,6 +838,51 @@ at `HEAD` (`cbaeee9`) and one with this task's nine source files copied in:
 planner landed: **it did not** — the editor path gets its plan with E3-T6. The package still reads
 back **21/21**.
 
+### 6.7 What the risk answer became — 2026-11-06
+
+**The prompt is scanned before it is sent.** E3-T2 put the change's **shape** on the wire, and the
+PM's standing question about it was the honest one: *the shape is made of the project's own words —
+a path, a declaration's name, a script's text — and a word can be a secret.* The PM's answer was to
+**scan the credentials before sending**: the extension's own, and the values in the project's `.env`
+— **if one is there, refuse, send nothing, and say why** (D-090).
+
+| piece | where | what it does |
+| --- | --- | --- |
+| the **scan** | `extension/src/core/planning/prompt-secret-scan.ts` | pure: finds the credentials in a text, says **which** and **where** — **never the value** |
+| the **project's secrets** | `extension/src/core/project/env-secrets.ts` | a **closed list** (`.env`, `.env.local`) and the **values** in them; the name is not watched, the value is |
+| the **reader** | `extension/src/core/project/file-reader.ts` | tells **"not there"** from **"could not be read"** — and a path outside the workspace is refused as *unreadable*, not as *absent* |
+| the **extension's own** | `extension/src/core/planning/llm-provider.ts` | the API key, the base URL, and **the tokens inside that URL's query string** — the arena's own `credentialParts`, so there is no second reader |
+| the **gate** | `extension/src/core/planning/model-planner.ts` | the scan is **one line above the request** — what is checked is exactly what is sent |
+| the **collection** | `extension/src/core/planning/planner-factory.ts` | **one place** decides what is watched for: the extension's own and the project's own |
+
+**Two refusals, and both send nothing.**
+
+| the code | when | what it says |
+| --- | --- | --- |
+| `SECRET_IN_PROMPT` | the prompt carries a credential | *the prompt would have carried a credential, so **nothing was sent** — the model provider's API key (line 4, once)* |
+| `PROMPT_UNCHECKED` | the prompt could **not** be checked | *the prompt could not be checked for credentials, so **nothing was sent** — …* |
+
+**The fail-closed half is D-050 on the other side of the wire.** A scan that could not be done must
+never tell a reader *"nothing was found"*. So **nothing to watch for**, **no way to read the
+project's secret files**, and **a secret file that is there and cannot be read** are all
+`PROMPT_UNCHECKED` — and none of them is retried.
+
+**A secret shorter than four characters is not watched for**, and it is **not reported as "not
+found"** — it is **unwatched**. The extension reuses the arena's `MIN_SECRET_LENGTH` rather than
+writing its own.
+
+**What it does not promise:** that the prompt is free of secrets. It watches for **the credentials
+it knows**. A secret the project wrote into a script and nowhere else is **not** watched for — the
+scan cannot know a string is a secret, and pretending otherwise would be a guarantee nobody can
+keep.
+
+**The proof:** `tools/proofs/e3-mutation-proof.py` — **19 more mutations, 19 red** (E479–E497).
+**147 mutations, 147 red** in all, in a throwaway worktree. **No test was weakened.**
+
+**The first run of the proof found four guards the planner's own test file did not guard** — the
+tests that held them sat in the **scan's** file rather than the **planner's**. **The tests were
+moved, not weakened**, and E482–E485 now go **red**.
+
 ---
 
 ## 7. E4 — The context

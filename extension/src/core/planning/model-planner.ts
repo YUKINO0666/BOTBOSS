@@ -1,3 +1,4 @@
+import type { WatchedSecret } from '@/domain/evidence/secret-scan'
 import type { LlmProvider } from '@/llm/provider'
 
 import type { DiffSummary } from '../git/diff-reader'
@@ -7,6 +8,7 @@ import type { ProjectProfile } from '../project/detector'
 import { judgeDeclaredCommands } from './judged-commands'
 import { buildModelPlanPrompt } from './model-prompt'
 import { modelPlanToPlan, ModelPlanWireSchema } from './model-plan-schema'
+import { describeFindings, scanPrompt } from './prompt-secret-scan'
 import type { TestPlan } from './scripted-planner'
 
 /**
@@ -47,6 +49,25 @@ import type { TestPlan } from './scripted-planner'
  * longer. A refusal is also not retried — the model declined, and a declined
  * answer is an answer.
  *
+ * ## The scan, immediately before the request
+ *
+ * **The prompt is looked for before it is sent** (D-090). The prompt is
+ * built out of the project's own words — a path, a declaration's name, a
+ * command's text — and a word can be a secret: a project that wrote its
+ * token into a script, or a file called `secret-token.txt`.
+ *
+ * So the **user prompt** is scanned against the credentials the caller
+ * named (the extension's own key and the project's `.env` values) **one line
+ * above the request**:
+ *
+ * - **A credential is in it** → `SECRET_IN_PROMPT`, and **nothing is sent**.
+ * - **Nothing was watched for** → `PROMPT_UNCHECKED`, and **nothing is
+ *   sent** — a scan that could not be done never says "nothing was found"
+ *   (D-050).
+ *
+ * The system prompt is this project's own fixed text and carries nothing
+ * from the workspace, so there is nothing in it to find.
+ *
  * ## No fallback, ever
  *
  * When the model path cannot produce a plan, this planner **refuses**. It
@@ -72,6 +93,18 @@ export type ModelPlannerOptions = {
   readonly workspaceRoot: string
   /** How the change is read. */
   readonly readChange: ChangeReader
+  /**
+   * The credentials the prompt must not carry.
+   *
+   * **Required, and not optional on purpose.** A planner that could be asked
+   * to send a prompt without saying what it watches for is a planner whose
+   * scan can be skipped by leaving a field out — and a guard that can be
+   * turned off by omission is not a guard (D-090).
+   *
+   * The caller collects them: the extension's own (from the environment) and
+   * the project's own (from its `.env` files).
+   */
+  readonly secrets: readonly WatchedSecret[]
   /** The most the answer may cost, in tokens. */
   readonly maxTokens?: number
   /** How much thinking the model should do. */
@@ -100,8 +133,18 @@ export type ModelPlanOutcome =
        * - `INVALID_PLAN` — the model answered, and the answer is not a plan.
        * - `CHANGE_UNREADABLE` — the change could not be read, so a plan
        *   would be a guess.
+       * - `SECRET_IN_PROMPT` — the prompt would have carried a credential, so
+       *   **nothing was sent** (D-090).
+       * - `PROMPT_UNCHECKED` — the prompt could not be checked, so **nothing
+       *   was sent**: there was nothing to watch for, or the project's own
+       *   secret files could not be read.
        */
-      code: 'NO_MODEL' | 'INVALID_PLAN' | 'CHANGE_UNREADABLE'
+      code:
+        | 'NO_MODEL'
+        | 'INVALID_PLAN'
+        | 'CHANGE_UNREADABLE'
+        | 'SECRET_IN_PROMPT'
+        | 'PROMPT_UNCHECKED'
       /** Why, in words a person can be shown. Never carries a credential. */
       reason: string
     }
@@ -162,6 +205,39 @@ export function modelPlanner(options: ModelPlannerOptions): {
           commands: judged.allowed,
           ...(complaint === undefined ? {} : { complaint }),
         })
+
+        // 3. **The scan, immediately before the prompt leaves** (D-090).
+        //
+        //    It is here — one line above the request — and not earlier, so
+        //    that what is checked is **exactly** what is sent. A prompt
+        //    checked before it was built would be a check of a different
+        //    text.
+        //
+        //    **Nothing watched for means the prompt cannot be checked**, and
+        //    a prompt that cannot be checked does not go. A scan that could
+        //    not be done must never tell a reader "nothing was found"
+        //    (D-050).
+        const scan = scanPrompt(prompt.user, options.secrets)
+
+        if (scan.watched === 0) {
+          return {
+            ok: false,
+            code: 'PROMPT_UNCHECKED',
+            reason:
+              'the prompt could not be checked for credentials, so nothing was sent — there was nothing to watch for',
+          }
+        }
+
+        if (scan.findings.length > 0) {
+          // **The reason names the secret and the line, never the value.**
+          // A report about a leak that quotes the leak is a second copy of
+          // it.
+          return {
+            ok: false,
+            code: 'SECRET_IN_PROMPT',
+            reason: `the prompt would have carried a credential, so nothing was sent — ${describeFindings(scan.findings)}`,
+          }
+        }
 
         const answer = await options.provider.complete({
           system: prompt.system,

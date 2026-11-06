@@ -1,6 +1,7 @@
+import { readEnvSecrets, type SecretFileReader } from '../project/env-secrets'
 import type { ProjectProfile } from '../project/detector'
 
-import { chooseModel } from './llm-provider'
+import { chooseModel, watchedSecretsFromEnvironment } from './llm-provider'
 import { modelPlanner, type ChangeReader } from './model-planner'
 import { buildScriptedPlan, type TestPlan } from './scripted-planner'
 
@@ -84,8 +85,17 @@ export type PlannerChoice =
        * - `INVALID_PLAN` — the model answered, and the answer is not a plan.
        * - `CHANGE_UNREADABLE` — the change could not be read, so a plan
        *   would be a guess.
+       * - `SECRET_IN_PROMPT` — the prompt would have carried a credential, so
+       *   **nothing was sent** (D-090).
+       * - `PROMPT_UNCHECKED` — the prompt could not be checked, so **nothing
+       *   was sent**.
        */
-      readonly code: 'NO_MODEL' | 'INVALID_PLAN' | 'CHANGE_UNREADABLE'
+      readonly code:
+        | 'NO_MODEL'
+        | 'INVALID_PLAN'
+        | 'CHANGE_UNREADABLE'
+        | 'SECRET_IN_PROMPT'
+        | 'PROMPT_UNCHECKED'
       /** Why, in words a person can be shown. Never carries a credential. */
       readonly reason: string
     }
@@ -124,6 +134,17 @@ export async function choosePlanner(input: {
    * for the target's pages (`src/llm/model-planner.ts`).
    */
   readonly readChange?: ChangeReader
+  /**
+   * How the project's own secret files are read.
+   *
+   * **The model path's only**, and the scripted path never needs it — a
+   * scripted plan is written here and sent nowhere.
+   *
+   * **Given, not read here**, for the same reason the change is: the reader
+   * goes to the disk, and a factory that read the disk would make the choice
+   * impossible to test without a workspace.
+   */
+  readonly readSecretFile?: SecretFileReader
 }): Promise<PlannerChoice> {
   const model = chooseModel(input.env ?? process.env)
 
@@ -158,11 +179,47 @@ export async function choosePlanner(input: {
     }
   }
 
+  // **What the prompt must not carry** (D-090).
+  //
+  // Two sources, and both are collected **here** so that there is one place
+  // that decides what is watched for:
+  //
+  // - **the extension's own** — the model's API key and the base URL it is
+  //   sent to, with the tokens inside that URL (a proxy's token can travel
+  //   without the URL, and the arena's scrubber learned that the hard way);
+  // - **the project's own** — the values in its `.env` files.
+  //
+  // **A project's secret file that cannot be read stops the prompt.** The
+  // extension cannot say what the project holds, so it cannot say the prompt
+  // is free of it — and a scan that could not be done must never tell a
+  // reader "nothing was found" (D-050).
+  const watched = watchedSecretsFromEnvironment(input.env ?? process.env)
+
+  if (input.readSecretFile === undefined) {
+    return {
+      ok: false,
+      code: 'PROMPT_UNCHECKED',
+      reason:
+        "the prompt could not be checked for credentials, so nothing was sent — there is no way to read the project's own secret files",
+    }
+  }
+
+  const envSecrets = await readEnvSecrets(input.workspaceRoot, input.readSecretFile)
+
+  if (!envSecrets.ok) {
+    return {
+      ok: false,
+      code: 'PROMPT_UNCHECKED',
+      reason: `the prompt could not be checked for credentials, so nothing was sent — ${envSecrets.reason}`,
+    }
+  }
+
   const planner = modelPlanner({
     provider: model.provider,
     project: input.project,
     workspaceRoot: input.workspaceRoot,
     readChange: input.readChange,
+    secrets: [...watched, ...envSecrets.secrets],
   })
 
   const outcome = await planner.plan()

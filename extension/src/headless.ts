@@ -9,7 +9,7 @@ import {
   type ReportFormat,
 } from './core/headless'
 import { gitRunner } from './core/git/git-runner'
-import { fileReader } from './core/project/file-reader'
+import { fileReader, secretFileReader } from './core/project/file-reader'
 import type { DiffScope } from './core/git/diff-reader'
 import type { RiskClass } from './core/planning/command-policy'
 import type { RunLogEntry, RunLogWriter } from './core/run-log'
@@ -264,6 +264,11 @@ export async function main(
   const outcome = await runHeadless({
     options: headlessOptions,
     readFile: fileReader(parsed.cwd),
+    // **The project's own secret files** — read so the prompt can be checked
+    // against them before it is sent (D-090). The reader is given even in
+    // the modes that never send a prompt: it costs nothing, and a mode that
+    // grows a prompt later will not grow a hole with it.
+    readSecretFile: secretFileReader(parsed.cwd),
     git: gitRunner(),
     ...(parsed.log === undefined ? {} : { log: fileWriter(parsed.log) }),
   })

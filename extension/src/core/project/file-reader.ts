@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import { isInside } from '../planning/command-policy'
 import type { FileReader } from './detector'
+import type { SecretFileReader } from './env-secrets'
 
 /**
  * The real file reader.
@@ -30,6 +31,44 @@ export function fileReader(root: string): FileReader {
       // A file that cannot be read is a file that is not there, as far as the
       // detector is concerned. The reason is not the detector's business.
       return null
+    }
+  }
+}
+
+/**
+ * The real **secret file** reader.
+ *
+ * > the project's own secret files — `.env`, `.env.local` — and the **values**
+ * > in them are the credentials the prompt must not carry
+ *
+ * **It tells "not there" from "could not be read",** and the detector's
+ * reader does not — the detector answers a missing file and an unreadable
+ * one the same way, because for the detector they are the same thing. Here
+ * they are **not** the same thing:
+ *
+ * - **not there** → there is nothing to watch for, and the prompt may go;
+ * - **could not be read** → the extension cannot say what the project holds,
+ *   so it cannot say the prompt is free of it, and **the prompt does not
+ *   go**.
+ *
+ * So this reader answers with the reason, and the caller refuses.
+ *
+ * **A path outside the workspace is refused** — and refused as *unreadable*,
+ * not as *absent*: a file the extension was not allowed to read is a file it
+ * cannot vouch for.
+ */
+export function secretFileReader(root: string): SecretFileReader {
+  const base = path.resolve(root)
+  return async (file) => {
+    if (!isInside(base, file)) {
+      return { ok: false, reason: 'the path is outside the workspace' }
+    }
+    try {
+      return { ok: true, text: await readFile(file, 'utf8') }
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException | undefined)?.code
+      if (code === 'ENOENT') return null
+      return { ok: false, reason: code === undefined ? 'the file could not be read' : code }
     }
   }
 }

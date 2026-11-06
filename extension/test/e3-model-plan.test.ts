@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { WatchedSecret } from '@/domain/evidence/secret-scan'
 import type { LlmFailureCode, LlmOutcome, LlmProvider, LlmRequest } from '@/llm/provider'
 
 import type { DiffSummary } from '../src/core/git/diff-reader'
@@ -191,6 +192,21 @@ const aGoodAnswer = {
     { kind: 'command', id: 'npm:test', why: 'the change touched parseOrder, and the tests cover it' },
   ],
 }
+
+/**
+ * The credentials the prompt must not carry (D-090).
+ *
+ * **A watcher that finds nothing.** The point of these tests is the
+ * planner's own rules, and the scan's own rules are in
+ * `e3-prompt-secret-scan.test.ts`; here the scan must simply let a good
+ * prompt through.
+ */
+const WATCHED: readonly WatchedSecret[] = [
+  { label: "the model provider's API key", value: 'a-key-that-is-not-in-the-prompt' },
+]
+
+/** A key that must never travel out. */
+const SECRET = 'sk-ant-extension-test-0123456789abcdef'
 
 describe('the commands, judged once', () => {
   it('keeps the project\'s own id beside the verdict', () => {
@@ -556,6 +572,7 @@ describe('the model planner', () => {
       project: aProject(),
       workspaceRoot: ROOT,
       readChange: async () => ({ diff: aDiff, impact: anImpact }),
+      secrets: WATCHED,
     })
 
     const outcome = await planner.plan()
@@ -578,6 +595,7 @@ describe('the model planner', () => {
       project: aProject(),
       workspaceRoot: ROOT,
       readChange: async () => ({ diff: aDiff, impact: anImpact }),
+      secrets: WATCHED,
     })
 
     const outcome = await planner.plan()
@@ -602,6 +620,7 @@ describe('the model planner', () => {
       project: aProject(),
       workspaceRoot: ROOT,
       readChange: async () => ({ diff: aDiff, impact: anImpact }),
+      secrets: WATCHED,
     })
 
     const outcome = await planner.plan()
@@ -625,6 +644,7 @@ describe('the model planner', () => {
       readChange: async () => {
         throw new Error('git said no')
       },
+      secrets: WATCHED,
     })
 
     const outcome = await planner.plan()
@@ -646,6 +666,7 @@ describe('the model planner', () => {
       project,
       workspaceRoot: ROOT,
       readChange: async () => ({ diff: aDiff, impact: anImpact }),
+      secrets: WATCHED,
     })
 
     const outcome = await planner.plan()
@@ -654,5 +675,84 @@ describe('the model planner', () => {
     if (outcome.ok) return
     expect(outcome.code).toBe('NO_MODEL')
     expect(outcome.reason).toContain('nothing for a model to choose from')
+  })
+})
+
+describe('the model planner, and the prompt it is about to send (D-090)', () => {
+  it('refuses, and sends nothing, when the prompt carries a credential', async () => {
+    const stub = aProvider([{ ok: true, value: aGoodAnswer }])
+    // **The credential is in the change's own shape** — a file named after
+    // it. This is the real shape of the risk: the prompt is built out of the
+    // project's own words.
+    const diff: DiffSummary = {
+      ...aDiff,
+      files: [
+        {
+          path: `src/config/${SECRET}.ts`,
+          previousPath: null,
+          kind: 'modified',
+          additions: 1,
+          deletions: 0,
+          symbols: [],
+        },
+      ],
+    }
+
+    const planner = modelPlanner({
+      provider: stub.provider,
+      project: aProject(),
+      workspaceRoot: ROOT,
+      readChange: async () => ({ diff, impact: anImpact }),
+      secrets: [{ label: "the model provider's API key", value: SECRET }],
+    })
+
+    const outcome = await planner.plan()
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('SECRET_IN_PROMPT')
+    expect(outcome.reason).toContain('nothing was sent')
+    // **The reason names the secret and never the value.**
+    expect(outcome.reason).toContain("the model provider's API key")
+    expect(outcome.reason).not.toContain(SECRET)
+    // **And nothing was sent.**
+    expect(stub.requests).toHaveLength(0)
+  })
+
+  it('refuses, and sends nothing, when there is nothing to watch for', async () => {
+    const stub = aProvider([{ ok: true, value: aGoodAnswer }])
+
+    const planner = modelPlanner({
+      provider: stub.provider,
+      project: aProject(),
+      workspaceRoot: ROOT,
+      readChange: async () => ({ diff: aDiff, impact: anImpact }),
+      secrets: [],
+    })
+
+    const outcome = await planner.plan()
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('PROMPT_UNCHECKED')
+    expect(outcome.reason).toContain('could not be checked')
+    expect(stub.requests).toHaveLength(0)
+  })
+
+  it('sends the prompt when the credential is not in it', async () => {
+    const stub = aProvider([{ ok: true, value: aGoodAnswer }])
+
+    const planner = modelPlanner({
+      provider: stub.provider,
+      project: aProject(),
+      workspaceRoot: ROOT,
+      readChange: async () => ({ diff: aDiff, impact: anImpact }),
+      secrets: [{ label: "the model provider's API key", value: SECRET }],
+    })
+
+    const outcome = await planner.plan()
+
+    expect(outcome.ok).toBe(true)
+    expect(stub.requests).toHaveLength(1)
   })
 })

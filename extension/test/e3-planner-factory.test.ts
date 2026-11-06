@@ -6,6 +6,7 @@ import { runHeadless, HEADLESS_EXIT } from '../src/core/headless'
 import type { GitRunner } from '../src/core/git/diff-reader'
 import type { DiffSummary } from '../src/core/git/diff-reader'
 import type { ImpactAnalysis } from '../src/core/impact/radius'
+import type { SecretFileReader } from '../src/core/project/env-secrets'
 import type { FileReader } from '../src/core/project/detector'
 import type { PermittedCommand } from '../src/core/planning/command-policy'
 import { choosePlanner } from '../src/core/planning/planner-factory'
@@ -143,6 +144,15 @@ const files: Record<string, string> = {
 /** A reader over those files. */
 const readFile: FileReader = async (file) => files[file] ?? null
 
+/**
+ * A reader over the project's own secret files — **there are none here.**
+ *
+ * The model path checks the prompt against the project's secrets before it
+ * is sent (D-090), and this is the seam that reads them. A project with no
+ * `.env` has nothing to watch for, and the prompt goes.
+ */
+const readSecretFile: SecretFileReader = async () => null
+
 /** The endpoints this file opened. */
 const open: Server[] = []
 
@@ -174,8 +184,13 @@ function messageResponse(text: string): string {
  * It answers **every** path, because the SDK appends `/v1/messages` to the
  * base URL and the extension has no business knowing that.
  */
-async function fakeEndpoint(reply: (attempt: number) => string): Promise<{ readonly baseUrl: string }> {
+async function fakeEndpoint(reply: (attempt: number) => string): Promise<{
+  readonly baseUrl: string
+  /** How many requests the endpoint was asked for — zero means nothing was sent. */
+  readonly calls: { count: number }
+}> {
   let attempt = 0
+  const calls = { count: 0 }
 
   const server = createServer((request, response) => {
     request.on('data', () => {
@@ -184,6 +199,7 @@ async function fakeEndpoint(reply: (attempt: number) => string): Promise<{ reado
     request.on('end', () => {
       const answer = reply(attempt)
       attempt += 1
+      calls.count += 1
       response.writeHead(200, { 'content-type': 'application/json' })
       response.end(messageResponse(answer))
     })
@@ -194,7 +210,7 @@ async function fakeEndpoint(reply: (attempt: number) => string): Promise<{ reado
 
   const address = server.address()
   const port = typeof address === 'object' && address !== null ? address.port : 0
-  return { baseUrl: `http://127.0.0.1:${port}` }
+  return { baseUrl: `http://127.0.0.1:${port}`, calls }
 }
 
 /** A plan the model wrote, as the API would answer with it. */
@@ -239,6 +255,7 @@ describe('choosing the planner', () => {
       workspaceRoot: ROOT,
       env: anEnvironmentWithAModel(endpoint.baseUrl),
       readChange,
+      readSecretFile,
     })
 
     expect(choice.ok).toBe(true)
@@ -266,6 +283,7 @@ describe('choosing the planner', () => {
       workspaceRoot: ROOT,
       env: anEnvironmentWithAModel(endpoint.baseUrl),
       readChange,
+      readSecretFile,
     })
 
     expect(choice.ok).toBe(false)
@@ -284,6 +302,7 @@ describe('choosing the planner', () => {
       workspaceRoot: ROOT,
       env: anEnvironmentWithAModel(endpoint.baseUrl),
       readChange,
+      readSecretFile,
     })
 
     expect(choice.ok).toBe(true)
@@ -334,6 +353,141 @@ describe('choosing the planner', () => {
   })
 })
 
+describe('the prompt is checked before it is sent (D-090)', () => {
+  it('refuses when there is no way to read the project\'s own secret files', async () => {
+    const endpoint = await fakeEndpoint(() => aModelAnswer)
+
+    const choice = await choosePlanner({
+      project: aProject(),
+      workspaceRoot: ROOT,
+      env: anEnvironmentWithAModel(endpoint.baseUrl),
+      readChange,
+      // **No way to read the project's secrets** — the extension cannot say
+      // what the project holds, so it cannot say the prompt is free of it.
+    })
+
+    expect(choice.ok).toBe(false)
+    if (choice.ok) return
+    expect(choice.code).toBe('PROMPT_UNCHECKED')
+    expect(choice.reason).toContain('nothing was sent')
+    // **And nothing was sent.**
+    expect(endpoint.calls.count).toBe(0)
+  })
+
+  it('refuses when a secret file is there and cannot be read', async () => {
+    const endpoint = await fakeEndpoint(() => aModelAnswer)
+
+    const choice = await choosePlanner({
+      project: aProject(),
+      workspaceRoot: ROOT,
+      env: anEnvironmentWithAModel(endpoint.baseUrl),
+      readChange,
+      readSecretFile: async (file) =>
+        file.endsWith('.env') ? { ok: false, reason: 'EACCES' } : null,
+    })
+
+    expect(choice.ok).toBe(false)
+    if (choice.ok) return
+    expect(choice.code).toBe('PROMPT_UNCHECKED')
+    expect(choice.reason).toContain('.env')
+    expect(choice.reason).toContain('EACCES')
+    expect(endpoint.calls.count).toBe(0)
+  })
+
+  it('refuses, and sends nothing, when the prompt carries the project\'s own secret', async () => {
+    const endpoint = await fakeEndpoint(() => aModelAnswer)
+    const projectSecret = 'project-token-value-1234'
+
+    const choice = await choosePlanner({
+      project: aProject(),
+      workspaceRoot: ROOT,
+      env: anEnvironmentWithAModel(endpoint.baseUrl),
+      readChange: async () => ({
+        diff: {
+          ...aDiff,
+          files: [
+            {
+              path: `src/config/${projectSecret}.ts`,
+              previousPath: null,
+              kind: 'modified',
+              additions: 1,
+              deletions: 0,
+              symbols: [],
+            },
+          ],
+        },
+        impact: anImpact,
+      }),
+      readSecretFile: async (file) =>
+        file.endsWith('.env') ? { ok: true, text: `TOKEN=${projectSecret}\n` } : null,
+    })
+
+    expect(choice.ok).toBe(false)
+    if (choice.ok) return
+    expect(choice.code).toBe('SECRET_IN_PROMPT')
+    expect(choice.reason).toContain('nothing was sent')
+    // **The reason names the secret and never the value.**
+    expect(choice.reason).toContain('TOKEN')
+    expect(choice.reason).not.toContain(projectSecret)
+    // **And nothing was sent.**
+    expect(endpoint.calls.count).toBe(0)
+  })
+
+  it('refuses the extension\'s own key when the project wrote it into a script', async () => {
+    const endpoint = await fakeEndpoint(() => aModelAnswer)
+
+    const choice = await choosePlanner({
+      project: aProject(),
+      workspaceRoot: ROOT,
+      env: anEnvironmentWithAModel(endpoint.baseUrl),
+      readChange: async () => ({
+        diff: {
+          ...aDiff,
+          files: [
+            {
+              path: `src/config/${SECRET}.ts`,
+              previousPath: null,
+              kind: 'modified',
+              additions: 1,
+              deletions: 0,
+              symbols: [],
+            },
+          ],
+        },
+        impact: anImpact,
+      }),
+      readSecretFile,
+    })
+
+    expect(choice.ok).toBe(false)
+    if (choice.ok) return
+    expect(choice.code).toBe('SECRET_IN_PROMPT')
+    expect(choice.reason).not.toContain(SECRET)
+    expect(endpoint.calls.count).toBe(0)
+  })
+
+  it('shows the refusal in the journey\'s own output', async () => {
+    const endpoint = await fakeEndpoint(() => aModelAnswer)
+
+    const outcome = await runHeadless({
+      options: {
+        mode: 'verify',
+        cwd: ROOT,
+        scope: 'working-tree',
+        env: anEnvironmentWithAModel(endpoint.baseUrl),
+      },
+      readFile,
+      git: quietGit,
+      // **No way to read the project's secrets.**
+    })
+
+    // **A refusal a person cannot read is a shrug** (E1's promise).
+    expect(outcome.exitCode).toBe(HEADLESS_EXIT.refused)
+    expect(outcome.lines.join('\n')).toContain('could not be checked')
+    expect(endpoint.calls.count).toBe(0)
+  })
+})
+
 describe('the journey, when a model is configured', () => {
   it('refuses, and shows why', async () => {
     const endpoint = await fakeEndpoint(() =>
@@ -349,6 +503,7 @@ describe('the journey, when a model is configured', () => {
       },
       readFile,
       git: quietGit,
+      readSecretFile,
     })
 
     expect(outcome.exitCode).toBe(HEADLESS_EXIT.refused)
@@ -374,6 +529,7 @@ describe('the journey, when a model is configured', () => {
       },
       readFile,
       git: quietGit,
+      readSecretFile,
       log: log.writer,
     })
 
@@ -395,6 +551,7 @@ describe('the journey, when a model is configured', () => {
       },
       readFile,
       git: quietGit,
+      readSecretFile,
     })
 
     const text = outcome.lines.join('\n')
@@ -425,6 +582,7 @@ describe('the journey, when a model is configured', () => {
       },
       readFile,
       git: quietGit,
+      readSecretFile,
     })
 
     const text = outcome.lines.join('\n')
@@ -437,6 +595,7 @@ describe('the journey, when a model is configured', () => {
       options: { mode: 'verify', cwd: ROOT, scope: 'working-tree', env: {} },
       readFile,
       git: quietGit,
+      readSecretFile,
     })
 
     // **The journey works exactly as it did in E2** — the same plan, the same

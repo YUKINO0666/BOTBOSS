@@ -3,6 +3,7 @@ import { readDiff, type DiffScope, type GitRunner } from './git/diff-reader'
 import { analyzeImpact } from './impact/radius'
 import type { SpawnRunner } from './execution/executor'
 import type { FileProbe } from './evidence/collector'
+import type { SecretFileReader } from './project/env-secrets'
 import type { FileReader } from './project/detector'
 import { detectProject } from './project/detector'
 import type { RiskClass } from './planning/command-policy'
@@ -137,6 +138,18 @@ export async function runHeadless(input: {
   readFile: FileReader
   /** How git is run. */
   git: GitRunner
+  /**
+   * How the project's own secret files are read.
+   *
+   * **The model path's only** — the prompt must be checked against the
+   * project's own secrets before it is sent (D-090), and this is the seam
+   * that reads them.
+   *
+   * **Without it the model path refuses** (`PROMPT_UNCHECKED`): the
+   * extension cannot say what the project holds, so it cannot say the
+   * prompt is free of it.
+   */
+  readSecretFile?: SecretFileReader
   /** How a process is spawned. */
   spawn?: SpawnRunner
   /** Where the decisions are recorded. */
@@ -154,6 +167,7 @@ export async function runHeadless(input: {
       options,
       readFile: input.readFile,
       git: input.git,
+      ...(input.readSecretFile === undefined ? {} : { readSecretFile: input.readSecretFile }),
       ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
       ...(input.log === undefined ? {} : { log: input.log }),
     })
@@ -283,6 +297,7 @@ async function runVerification(input: {
   readonly options: HeadlessOptions
   readonly readFile: FileReader
   readonly git: GitRunner
+  readonly readSecretFile?: SecretFileReader
   readonly spawn?: SpawnRunner
   readonly log?: RunLogWriter
 }): Promise<HeadlessOutcome> {
@@ -315,6 +330,9 @@ async function runVerification(input: {
     project,
     workspaceRoot: options.cwd,
     ...(options.env === undefined ? {} : { env: options.env }),
+    ...(input.readSecretFile === undefined
+      ? {}
+      : { readSecretFile: input.readSecretFile }),
     readChange: async () => {
       const diff = await readDiff({
         cwd: options.cwd,

@@ -5304,3 +5304,151 @@ throwaway worktree. **No test was weakened.**
 imported), D-078 (the radius), D-043 (omissions are repaired upwards), D-041 (the strength is a
 property of the kind), D-046 (no fallback), D-023 (the answer is not handed to the model), D-047
 (the method), and [`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md) §6.6.
+
+---
+
+## D-090 — The prompt is **scanned before it is sent**, and a credential in it means **nothing is sent**
+
+**Status:** **BUILT AND PROVED — the PM's signature has not been asked for** · **Date:** 2026-11-06
+**Milestone:** **E3** (`docs/EXTENSION_PLAN.md` §6, **E3-T2**) · **After:** D-086 (the prompt and the
+answer schema), D-069 (the arena's adapter is imported), D-050 (a scan that could not be done says
+so), D-046 (no fallback), D-047 (the method for proving a guard)
+**Question it answers:** *the prompt is built out of the project's own words — a file's path, a
+declaration's name, a command's text. A word can be a secret. What happens when it is?*
+
+### 1. The risk, and the PM's answer
+
+D-086 built the prompt and **the shape** that leaves the machine: the change's files, the
+declarations among the changed lines, the measured radius, and the project's own command ids. The
+PM's standing question about it was the honest one:
+
+> the shape of the change (a path, a symbol's name, a script's text) may carry a secret out with
+> it, and this prompt leaves the machine for an external API
+
+The PM's answer was to **scan the credentials before sending**: *before the prompt leaves the
+machine, look for the extension's own credential and the values in the project's `.env` — if one is
+there, **refuse, send nothing**, and say why.*
+
+**This is not a second scrubber and not a filter on the way out.** It is a **gate on the way out**:
+a prompt that would carry a credential is **never sent**, and the refusal is a named one.
+
+### 2. What is watched for
+
+**Two sources, and both are collected in one place** — the factory
+(`extension/src/core/planning/planner-factory.ts`), so there is one place that decides what is
+watched for:
+
+- **The extension's own** (`watchedSecretsFromEnvironment`, in
+  `extension/src/core/planning/llm-provider.ts`): the **API key**; the **base URL**; and **the
+  tokens inside that URL's query string**, watched **on their own**. The arena's scrubber learned
+  the third one the hard way (D-047): a proxy's token can travel without the URL, so the URL alone
+  is not enough to watch for. The reader of that rule is the arena's own `credentialParts`, so the
+  extension does not have a second.
+- **The project's own** (`extension/src/core/project/env-secrets.ts`): the **values** in its
+  **`.env`** and **`.env.local`**.
+
+**The key is not watched; the value is.** `DATABASE_URL` is a name the project chose and a name is
+safe to show. A finding says **which** secret (*"the value of DATABASE_URL in .env"*) and **where**
+it turned up (the line) — **never the value**, because a report that quotes a leak is a second
+copy of it.
+
+### 3. The scan, one line above the request
+
+The scan is **pure** (`extension/src/core/planning/prompt-secret-scan.ts`) and it is enforced in the
+**planner** (`extension/src/core/planning/model-planner.ts`), **immediately before**
+`provider.complete` — not earlier, so that **what is checked is exactly what is sent**. A prompt
+checked before it was built would be a check of a different text.
+
+**The system prompt is not scanned, and that is deliberate:** it is this project's own fixed text
+and carries nothing from the workspace, so there is nothing in it to find. The **user** prompt is
+the part built out of the project's own words, and that is the part scanned.
+
+### 4. The two refusals — and both of them send nothing
+
+| the code | when | what it says |
+| --- | --- | --- |
+| `SECRET_IN_PROMPT` | the prompt carries a credential | *the prompt would have carried a credential, so **nothing was sent** — the model provider's API key (line 4, once)* |
+| `PROMPT_UNCHECKED` | the prompt could **not** be checked | *the prompt could not be checked for credentials, so **nothing was sent** — …* |
+
+**`PROMPT_UNCHECKED` is the fail-closed half, and it is D-050 applied to the other side of the
+wire.** A scan that could not be done must never tell a reader *"nothing was found"*. So:
+
+- **nothing to watch for** (no key, or a key too short to be one) → `PROMPT_UNCHECKED`;
+- **no way to read the project's own secret files** → `PROMPT_UNCHECKED`;
+- **a secret file that is there and cannot be read** → `PROMPT_UNCHECKED`.
+
+**Neither is retried.** A prompt that would carry a credential is not a model's fault, and asking
+again with a complaint in the prompt would only make the prompt bigger and still carry it.
+
+### 5. The closed list, and the reader that tells three answers apart
+
+**The files are a closed list:** `.env` and `.env.local`, at the root of the workspace. A glob
+(`.env.*`) would read files the project never meant to be read, and a walk would read a hundred
+directories looking for a name.
+
+**The reader tells "not there" from "could not be read"** (`secretFileReader` in
+`extension/src/core/project/file-reader.ts`), and the detector's own reader does not — for the
+detector they are the same thing, and here they are **not**:
+
+- **not there** → there is nothing to watch for, and the prompt may go;
+- **could not be read** → the extension cannot say what the project holds, so it cannot say the
+  prompt is free of it, and **the prompt does not go**.
+
+**A path outside the workspace is refused — and refused as *unreadable*, not as *absent*.** A file
+the extension was not allowed to read is a file it cannot vouch for.
+
+### 6. The short secret
+
+**A secret shorter than four characters is not watched for**, and it is **not reported as "not
+found"** — it is reported as **unwatched**. Below four characters a "secret" is more likely to be a
+word in a sentence than a credential, and looking for every occurrence of `cat` would drown the
+signal in noise. **The same rule the arena's scrubber and its evidence scan use, for the same
+reason** — and the extension reuses the arena's `MIN_SECRET_LENGTH` rather than writing its own.
+
+### 7. What is proved, and what is not
+
+**Proved:** the scan finds a credential and does not find one that is not there; a short secret is
+not watched for; a finding carries the label and never the value; the planner sends **nothing**
+when the prompt carries a credential and **nothing** when the prompt could not be checked; the
+refusal says what was not sent; **the text that is checked is the text that is sent**; the
+project's own secrets and the extension's own key are both watched for; the list of files is
+closed; a quoted value ends at its closing quote; the label is never the value; a path outside the
+workspace is not read; a file that is not there is not an unreadable one; an unreadable one is not
+an absent one; the reader reaches the factory; and the base URL **and the token inside it** are
+watched for.
+
+**The proof:** `tools/proofs/e3-mutation-proof.py` — **19 more mutations, 19 red** (E479–E497), in
+a throwaway worktree. **147 mutations, 147 red** in all. **No test was weakened.**
+
+**The first run of the proof found four guards that the planner's own test file did not guard** —
+E482–E485 (the finding ignored, the unchecked prompt sent, the reason emptied, the wrong prompt
+scanned). The tests that held them sat in the **scan's** file rather than the **planner's**, and a
+mutation filed against the planner was proved against a file that did not hold its tests. **The
+tests were moved, not weakened** — the planner's refusals now live in the planner's test file — and
+all four mutations go **red** (E482–E485).
+
+**Not proved: the live API call.** There is **no key in this environment**, and the model path is
+proved over a **real socket** against a fake endpoint on the loopback, which proves the **path** —
+the part the extension owns.
+
+### 8. What this decision does not do
+
+- **It does not promise the prompt is free of secrets.** It watches for **the credentials it
+  knows** — the extension's own and the project's own `.env` values. **A secret the project wrote
+  into a script and nowhere else is not watched for**, because the scan cannot know a string is a
+  secret, and pretending otherwise would be a guarantee nobody can keep.
+- **It does not change what the model sees.** The prompt is exactly the prompt D-086 built.
+- **It does not change what a run may do.** The permitted commands, the gate, the approval and the
+  evidence are exactly what they were.
+- **It does not put the key anywhere new.** The credential's path is still
+  `environment → readLlmConfig → anthropicProvider → the request`, and no further. **What is new is
+  that the key is also watched for** — inside the prompt, before the prompt goes.
+- **It does not give the editor a plan.** The editor path (E3-T6) must hand the factory a secret
+  reader; the editor bundle is unchanged by this task.
+- **It does not add a fallback.** A prompt that cannot be sent is a **refusal**, not the scripted
+  plan (rule 8).
+
+**Related:** D-086 (the prompt and the answer schema), D-069 (the arena's adapter, imported), D-050
+(a scan that could not be done says so), D-046 (no fallback), D-047 (the method), D-024 (the
+reset hook's own rule — a path that is not published is not reached), and
+[`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md) §6.7.

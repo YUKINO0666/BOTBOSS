@@ -19,9 +19,12 @@ fail — and that is a finding, not a pass.
         extension/src/core/planning/model-planner.ts \\
         extension/src/core/planning/model-prompt.ts \\
         extension/src/core/planning/planner-factory.ts \\
+        extension/src/core/planning/prompt-secret-scan.ts \\
         extension/src/core/planning/script-binding.ts \\
         extension/src/core/planning/scripted-planner.ts \\
         extension/src/core/project/detector.ts \\
+        extension/src/core/project/env-secrets.ts \\
+        extension/src/core/project/file-reader.ts \\
         extension/src/core/reports/build-report.ts \\
         extension/src/core/reports/export.ts \\
         extension/src/core/run/plan-runner.ts \\
@@ -48,6 +51,7 @@ fail — and that is a finding, not a pass.
         extension/test/e3-llm-provider.test.ts \\
         extension/test/e3-model-plan.test.ts \\
         extension/test/e3-planner-factory.test.ts \\
+        extension/test/e3-prompt-secret-scan.test.ts \\
         extension/test/e3-script-binding.test.ts \\
         extension/test/e3-script-gate.test.ts \\
         extension/test/e3-script-report.test.ts \\
@@ -172,6 +176,31 @@ The task it covers (docs/EXTENSION_PLAN.md §6.1, **E3-T8** and **E3-T3b**):
   webview is the arena's own lint rule, and it is **proved able to go red**
   here — in the arena's own suite, because that is where the rule lives.
 
+**And the prompt's own secret scan (D-090), which the PM asked for by name:**
+
+> before the prompt leaves the machine, it is scanned for the credentials it
+> must not carry — the extension's own, and the project's own; a credential
+> in it means **nothing is sent**
+
+- **The scan** (E479–E481): it finds a credential; a secret too short to be
+  one is **not watched for**; and a finding carries the **label**, never the
+  value.
+- **The planner** (E482–E485): a credential in the prompt stops the request;
+  a prompt that could not be checked stops it too; the refusal says what was
+  **not sent**; and **the text that is checked is the text that is sent**.
+- **The factory** (E486–E487): the project's own secrets **and** the
+  extension's own key are both watched for.
+- **The project's own files** (E488–E491): a secret file that cannot be read
+  is **not** a file that is not there; the list of files is **closed**; a
+  quoted value ends at its closing quote; and the label is never the value.
+- **The reader** (E492–E494): a path outside the workspace is not read; a
+  file that is not there is not an unreadable one; and an unreadable one is
+  not an absent one.
+- **The journey** (E495): the reader reaches the factory.
+- **The extension's own** (E496–E497): the base URL is watched for, and so
+  is **the token inside its query string** — the arena's scrubber learned
+  that the hard way.
+
 **One of these mutations exists because the guard it breaks was proved to be
 unbreakable, and that is a finding, not a pass:**
 
@@ -248,6 +277,7 @@ IMPACT_RADIUS_TEST = "extension/test/impact-radius.test.ts"
 LLM_PROVIDER_TEST = "extension/test/e3-llm-provider.test.ts"
 MODEL_PLAN_TEST = "extension/test/e3-model-plan.test.ts"
 FACTORY_TEST = "extension/test/e3-planner-factory.test.ts"
+SCAN_TEST = "extension/test/e3-prompt-secret-scan.test.ts"
 LINT_TEST = "tests/unit/extension-lint-rules.test.ts"
 
 MUTATIONS = [
@@ -803,8 +833,14 @@ import {
 
     ("E436", "extension/src/core/planning/llm-provider.ts", LLM_PROVIDER_TEST,
      "the provider's switch is read by a second reader, and that reader cannot switch it off",
-     [("""  const config = readLlmConfig(env)""",
-       """  const config = readLlmConfig({ ...env, BOT_BOSS_LLM_PROVIDER: 'anthropic' })""")]),
+     # **The anchor names the function it breaks.** The line it used to name
+     # appears twice now — the same reader is called in two places — and a
+     # mutation that matches twice cannot be applied at all. The switch is
+     # read in `chooseModel`, so the anchor says so.
+     [(""": ModelChoice {
+  const config = readLlmConfig(env)""",
+       """: ModelChoice {
+  const config = readLlmConfig({ ...env, BOT_BOSS_LLM_PROVIDER: 'anthropic' })""")]),
 
     ("E437", "extension/src/core/planning/llm-provider.ts", LLM_PROVIDER_TEST,
      "the refusal's reason is written here instead of looked up",
@@ -1102,6 +1138,128 @@ import {
     plannerMode: 'scripted',""",
        """  return {
     plannerMode: 'llm',""")]),
+
+    # --- the prompt's own secret scan (D-090) ---------------------------------
+    ("E479", "extension/src/core/planning/prompt-secret-scan.ts", SCAN_TEST,
+     "the scan finds nothing",
+     [("""    const occurrences = countOccurrences(prompt, needle)""",
+       """    const occurrences = 0""")]),
+
+    ("E480", "extension/src/core/planning/prompt-secret-scan.ts", SCAN_TEST,
+     "a secret that is too short is watched for anyway",
+     [("""    if (needle.length < MIN_SECRET_LENGTH) {""",
+       """    if (needle.length < 0) {""")]),
+
+    ("E481", "extension/src/core/planning/prompt-secret-scan.ts", SCAN_TEST,
+     "the finding carries the value instead of the label",
+     [("""    findings.push({
+      secret: secret.label,""",
+       """    findings.push({
+      secret: secret.value,""")]),
+
+    ("E482", "extension/src/core/planning/model-planner.ts", MODEL_PLAN_TEST,
+     "a credential in the prompt is ignored",
+     [("""        if (scan.findings.length > 0) {""",
+       """        if (false) {""")]),
+
+    ("E483", "extension/src/core/planning/model-planner.ts", MODEL_PLAN_TEST,
+     "a prompt that could not be checked is sent anyway",
+     [("""        if (scan.watched === 0) {""",
+       """        if (false) {""")]),
+
+    ("E484", "extension/src/core/planning/model-planner.ts", MODEL_PLAN_TEST,
+     "the refusal says nothing about what was not sent",
+     [("""            reason: `the prompt would have carried a credential, so nothing was sent — ${describeFindings(scan.findings)}`,""",
+       """            reason: 'the prompt was refused',""")]),
+
+    ("E485", "extension/src/core/planning/model-planner.ts", MODEL_PLAN_TEST,
+     "the system prompt is scanned instead of the one that is sent",
+     [("""        const scan = scanPrompt(prompt.user, options.secrets)""",
+       """        const scan = scanPrompt(prompt.system, options.secrets)""")]),
+
+    ("E486", "extension/src/core/planning/planner-factory.ts", FACTORY_TEST,
+     "the project's own secrets are not watched for",
+     [("""    secrets: [...watched, ...envSecrets.secrets],""",
+       """    secrets: [...watched],""")]),
+
+    ("E487", "extension/src/core/planning/planner-factory.ts", FACTORY_TEST,
+     "the extension's own key is not watched for",
+     [("""  const watched = watchedSecretsFromEnvironment(input.env ?? process.env)""",
+       """  const watched = []""")]),
+
+    ("E488", "extension/src/core/project/env-secrets.ts", SCAN_TEST,
+     "a secret file that cannot be read is treated as one that is not there",
+     [("""    if (!result.ok) {
+      return { ok: false, reason: `${name} could not be read — ${result.reason}` }
+    }""",
+       """    if (!result.ok) {
+      continue
+    }""")]),
+
+    ("E489", "extension/src/core/project/env-secrets.ts", SCAN_TEST,
+     "the closed list of secret files is widened",
+     [("""export const ENV_FILES = ['.env', '.env.local'] as const""",
+       """export const ENV_FILES = ['.env', '.env.local', '.env.production'] as const""")]),
+
+    ("E490", "extension/src/core/project/env-secrets.ts", SCAN_TEST,
+     "a quoted value does not end at its closing quote",
+     [("""    if (end !== -1) return trimmed.slice(1, end)""",
+       """    if (end !== -1) return trimmed.slice(1)""")]),
+
+    ("E491", "extension/src/core/project/env-secrets.ts", SCAN_TEST,
+     "the finding's label is the value",
+     [("""    secrets.push({ label: `the value of ${key} in ${file}`, value })""",
+       """    secrets.push({ label: value, value })""")]),
+
+    ("E492", "extension/src/core/project/file-reader.ts", SCAN_TEST,
+     "a path outside the workspace is read",
+     [("""    if (!isInside(base, file)) {
+      return { ok: false, reason: 'the path is outside the workspace' }
+    }""",
+       """    if (false) {
+      return { ok: false, reason: 'the path is outside the workspace' }
+    }""")]),
+
+    ("E493", "extension/src/core/project/file-reader.ts", SCAN_TEST,
+     "a file that is not there is treated as one that cannot be read",
+     [("""      if (code === 'ENOENT') return null""",
+       """      if (false) return null""")]),
+
+    ("E494", "extension/src/core/project/file-reader.ts", SCAN_TEST,
+     "a file that cannot be read is treated as one that is not there",
+     [("""      if (code === 'ENOENT') return null""",
+       """      return null""")]),
+
+    ("E495", "extension/src/core/headless.ts", FACTORY_TEST,
+     "the reader of the project's secret files is not handed to the factory",
+     [("""    ...(input.readSecretFile === undefined
+      ? {}
+      : { readSecretFile: input.readSecretFile }),""",
+       """    ...(input.readSecretFile === undefined
+      ? {}
+      : { readSecretFile: undefined }),""")]),
+
+    ("E496", "extension/src/core/planning/llm-provider.ts", SCAN_TEST,
+     "the base URL is not watched for",
+     [("""    secrets.push({
+      label: "the model provider's base URL",
+      value: config.baseUrl,
+    })""",
+       """    secrets.push({
+      label: "the model provider's base URL",
+      value: 'not-the-base-url',
+    })""")]),
+
+    ("E497", "extension/src/core/planning/llm-provider.ts", SCAN_TEST,
+     "the token inside the base URL is not watched for",
+     [("""      secrets.push({
+        label: "a token in the model provider's base URL",
+        value: part,
+      })""",
+       """      secrets.push({
+        label: "a token in the model provider's base URL",
+        value: 'not-the-token',
+      })""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

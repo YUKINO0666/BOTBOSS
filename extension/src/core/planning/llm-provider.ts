@@ -1,7 +1,8 @@
+import type { WatchedSecret } from '@/domain/evidence/secret-scan'
 import { anthropicProvider } from '@/llm/anthropic'
 import { readLlmConfig } from '@/llm/config'
 import type { LlmProvider } from '@/llm/provider'
-import { redactSecrets } from '@/llm/redact'
+import { credentialParts, redactSecrets } from '@/llm/redact'
 
 /**
  * The extension's model path (E3-T1, D-069 option **A**).
@@ -114,4 +115,55 @@ export function chooseModel(
       ...(config.baseUrl === undefined ? {} : { baseUrl: config.baseUrl }),
     }),
   }
+}
+
+/**
+ * The credentials the extension holds, as things to **watch for**.
+ *
+ * > the extension's **own** credential — the key it hands the model provider
+ * > — must never travel back out inside the prompt
+ *
+ * ## What is watched, and why these three
+ *
+ * - **The API key.** The obvious one: a project that wrote the key into a
+ *   script would have the extension show it to a model.
+ * - **The base URL.** A proxy's address can carry a token in its **query
+ *   string** — the arena learned this the hard way (D-047): the scrubber
+ *   missed it, and a token in the query reached a message a person read.
+ * - **The tokens inside that URL.** Watched **by name**, separately, because
+ *   the URL may be cut, shortened or rewritten by whatever built the prompt,
+ *   while the token itself travels whole. The arena's `credentialParts` is
+ *   the one reader of that rule, so the extension does not have a second.
+ *
+ * ## When there is no model
+ *
+ * **Empty.** No provider means no credential, and the scripted path never
+ * sends a prompt anyway.
+ */
+export function watchedSecretsFromEnvironment(
+  env: Record<string, string | undefined> = process.env,
+): WatchedSecret[] {
+  const config = readLlmConfig(env)
+
+  if (!config.ok) return []
+
+  const secrets: WatchedSecret[] = [
+    { label: "the model provider's API key", value: config.apiKey },
+  ]
+
+  if (config.baseUrl !== undefined) {
+    secrets.push({
+      label: "the model provider's base URL",
+      value: config.baseUrl,
+    })
+
+    for (const part of credentialParts(config.baseUrl)) {
+      secrets.push({
+        label: "a token in the model provider's base URL",
+        value: part,
+      })
+    }
+  }
+
+  return secrets
 }
