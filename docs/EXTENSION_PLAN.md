@@ -711,10 +711,12 @@ file is there, and the radius is built from the walk's own read, so that line do
 **The mutation was re-aimed at the walk's read**, where the decision is, and **a second guard was
 added** for the existence check: **no test was weakened, one was added.**
 
-**The direction is still open, and it is the PM's.** The plan says *"computed from the changed
-files' own imports"* (forward) and D-067 §4 says the analyzer says *"what this change could
-break"* (the dependents). The two are not the same set. The build follows the plan's own words,
-and **the question is raised in `docs/DECISIONS.md`** (D-078) rather than settled in the code.
+**The direction — the PM's answer: C.** The plan says *"computed from the changed files' own
+imports"* (forward) and D-067 §4 says the analyzer says *"what this change could break"* (the
+dependents). The two are not the same set. The build follows the plan's own words, the question
+was raised in `docs/DECISIONS.md` (D-078) with **both readings' measured prices**, and the PM
+answered **C**: **the forward radius now**, and the **dependents as a workspace index in E4** (§7).
+So **this module does not change** — and the reverse set is **scheduled, not dropped**.
 
 ---
 

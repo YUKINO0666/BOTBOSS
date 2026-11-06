@@ -1471,8 +1471,8 @@ outside the project"* read the same. **The reason was added to the schema** (`re
 the tests now say which thing happened — because a guard nobody can see is a guard nobody can
 prove.
 
-**The direction of the radius is still open, and it is the PM's.** The plan says *"computed from
-the changed files' own imports"* and D-067 §4 says the analyzer says *"what this change could
+**The direction of the radius was asked, and it is answered.** The plan says *"computed from the
+changed files' own imports"* and D-067 §4 says the analyzer says *"what this change could
 break"* — **two different sets**, and the difference is large. Measured on this repository (259
 TypeScript files):
 
@@ -1485,9 +1485,12 @@ src/domain/verification/verifier.ts
   reverse:   7 files import it, 259 files read, 243 ms
 ```
 
-**The build follows the plan's words** (forward), and **the question is raised in
-`docs/DECISIONS.md` (D-078) rather than settled in the code**, with the three options and their
-prices. The extractors and the resolver — the expensive half — do not change either way.
+**The build follows the plan's words** (forward), the question was **raised in
+`docs/DECISIONS.md` (D-078) rather than settled in the code**, and the PM answered **C** (2026-11-06):
+***A ตอนนี้ + ดัชนีผู้เรียกใช้ใน E4***. So **this module does not change** — and the dependents are
+**scheduled, not dropped**: E4's workspace index builds the reverse set once per workspace, not
+once per analysis. The extractors and the resolver — the expensive half — do not change either
+way.
 
 **Tests passed / failed / skipped.**
 
@@ -1521,10 +1524,11 @@ prices. The extractors and the resolver — the expensive half — do not change
 
 **Risks.**
 
-- **The radius's direction may be wrong.** If the PM's answer is the *dependents* (B), the walk
-  changes — and the forward radius of 92 files on one API route suggests the *dependents* are the
-  more useful set for a person deciding what to test. **The extractors and the resolver do not
-  change**; the walk does.
+- **The radius is the bigger set, and it is not a risk.** The direction is answered (**C**), so the
+  radius stays **forward** — and the forward radius of one API route is **92 files**. A number that
+  large is easy to misread as *everything is at risk*: it is not. E3-T3's hypotheses are where the
+  reasoning goes, and the radius is only their evidence. **The dependents — the set that really
+  answers *"what could break"* — arrive in E4** as a workspace index.
 - **The extractors read shapes, not code.** A JavaScript file that imports through a
   re-export chain the extractor cannot follow will have a radius that is **too small**, and
   nothing in the answer says so — the edge is simply absent. The **Python** extractor has the same
@@ -1543,10 +1547,11 @@ prices. The extractors and the resolver — the expensive half — do not change
    was reached).
 2. **E3-T1 — the adapter inside the extension** (D-069's option A), then E3-T2 (the prompt and the
    strict answer schema).
-3. **The PM's answer on the direction** (D-078) — **A** (as built), **B** (the dependents), or
-   **C** (A now, the dependents as E4's workspace index).
-4. **The PM's per-item call on the worktrees** (D-013): `/tmp/bba-count-20261106` and the two
-   measurement files in `/tmp`.
+3. **E4 — the dependents' index** (D-078's answer **C**): the reverse set, built **once per
+   workspace** rather than once per analysis — which is where the product's promise *"what this
+   change could break"* gets its answer.
+4. **The PM's per-item call on the worktrees** (D-013): `/tmp/bba-count-20261106` and
+   `/tmp/bba-verify-accaa14`.
 
 ### E1 — the extension's consent boundary: nothing runs without a person's yes — 2026-11-02
 

@@ -4944,10 +4944,9 @@ the standing guard in `tests/unit/proof-scripts.test.ts`.
 
 ## D-078 — The Impact Analyzer computes the radius by **pure code**, and **which way it points is still the PM's**
 
-**Status:** **PROPOSED** — **the work is done and proved; this entry is not signed off** · **Date:** 2026-11-06
-**Approved by:** — D-067 §5 and §6.2 already decided **what** the analyzer is (pure code, two
-languages, a model may explain it and never invent it); **the *direction* was never asked, and this
-entry asks it**
+**Status:** **APPROVED** — the PM's answer is **C** (*"C — A ตอนนี้ + ดัชนีผู้เรียกใช้ใน E4"*) · **Date:** 2026-11-06
+**Approved by:** PM, in session (*"ทำต่อตามลำดับ"*) — the **direction** is settled below; the code
+was already built on **A**, so this entry records the answer rather than a change of the build.
 **Milestone:** **E3** (`docs/EXTENSION_PLAN.md` §6.1, **E3-T3b**) · **After:** D-067 (the platform,
 and the Impact Analyzer as its fourth role), D-064 (the schemas are applied), D-013 (the disk)
 **Question it answers:** *the analyzer says "what this change could break" (D-067 §4), and the plan
@@ -5030,6 +5029,15 @@ question is **not settled in the code** — it is put here, with the measurement
 PM's answer decides the direction of one module (`radius.ts`'s walk). **The extractors and the
 resolver — the expensive half — do not change either way**: both directions need the same import
 edges, and only the walk differs.
+
+**The PM's answer: C** (2026-11-06) — *"A ตอนนี้ + ดัชนีผู้เรียกใช้ใน E4"*. So **this module does
+not change**: the walk stays **forward**, the build as it stands. And **the dependents are not
+dropped, they are scheduled**: E4's job (`docs/EXTENSION_PLAN.md` §7 — the workspace index) is
+where the reverse set is built **once per workspace** rather than once per analysis, so the
+product's promise — *"what this change could break"* — gets its answer **without** the
+per-analysis cost and **without** the bound becoming an artefact of the walk's order. Until then,
+the analyzer says plainly which set it is holding: **the files the change reaches**, and the
+unanswered edges beside them.
 
 ### 6. The proof, and the finding
 

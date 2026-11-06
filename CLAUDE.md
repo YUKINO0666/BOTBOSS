@@ -487,8 +487,9 @@ every reached file and the **list of files read** are kept. **79 mutations, 79 r
 alone: a mutation that stayed **green** the first time (it broke a line that did not decide the
 radius — **re-aimed at the walk's own read**, with a **new test** added for the existence check),
 and an edge that said **what** it was and not **why** (the **reason** was added to the schema). **The
-direction of the radius is still the PM's** — **D-078**, raised rather than settled in the code,
-with the two readings' **measured prices** on this repository.
+direction of the radius is answered** — **D-078, APPROVED** (PM, 2026-11-06, option **C**): the
+**forward** radius now, and the **dependents as a workspace index in E4**, so this module does not
+change and the reverse set is scheduled, not dropped.
 
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once
