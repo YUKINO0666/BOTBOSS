@@ -5190,3 +5190,117 @@ lands in the **headless** bundle for now — see D-069 §8.
 D-065 (the package is proved by reading it back), D-069 (the bundle, and its measured price),
 D-078 (the radius's direction), D-047 (the method for proving a guard), and
 [`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md) §6.5.
+
+## D-086 — The model is shown the change's **shape**, and it **chooses and explains** — it never authors
+
+**Status:** **BUILT AND PROVED — the PM's signature has not been asked for** · **Date:** 2026-11-06
+**Milestone:** **E3** (`docs/EXTENSION_PLAN.md` §6, **E3-T2**) · **After:** D-082 (the planner is
+chosen once), D-069 (the arena's adapter is imported), D-078 (the radius is computed by pure
+code), D-043 and D-041 (only omissions are repaired, upwards; the strength is a property of the
+kind), D-046 (no fallback), D-023 (the answer must not be handed to the model), D-047 (the method
+for proving a guard)
+**Question it answers:** *E3-T2 gives the extension a model that plans. What does that model see,
+and what is it allowed to decide?*
+
+### 1. The model is shown the **change's shape**, not the change's text
+
+**The diff the extension reads *is* a structure.** `readDiff` returns the paths, the kinds, the
+counts and the declarations among the changed lines — and that is the very summary the Impact
+Analyzer is computed from and the very one a person's report quotes. So the prompt carries **that**:
+which files changed, which declarations moved, and what the change reaches.
+
+**No source text leaves the machine in this task.** What leaves is the change's *shape*; what comes
+back is a list of the project's own command ids and the model's reasons. The extension's spec §6.4
+lists **the diff** among the things that go out and the API key, credential values, typed secrets
+and `.claude/settings.json` among the things that do not — and this entry keeps to that line
+rather than moving it.
+
+**Why not the text?** Because the model **cannot author a command** (§2): it names a command by the
+project's own id, and everything else comes from the project's declarations. Source text would buy
+the model a better *reason* and nothing else — and it would move the boundary for no gain.
+
+### 2. The model **chooses and explains**; it does not author
+
+**Two things come from the model:** the **id** of a command the project declared, and the **why** —
+one sentence saying what the step is there for. Everything else — the command itself, the binding,
+the expectation, the strength, the artefact a command asked for — comes from the **project's own
+declarations** and the **policy's own verdict**.
+
+**So there is no path by which a model types a command line**, a file path or a piece of code
+(the spec's §6.2). The model is asked, in the system prompt, in words: *you never write a command
+line, a file path, a shell string or a piece of code.*
+
+### 3. One judgement, three callers — and the floor the model is shown is the floor the mapping enforces
+
+Three places answer the same question — *which of the project's commands may be run, and what does
+each one really carry?*: the **scripted plan** (which runs every command that is allowed), the
+**prompt** (which shows the model the commands it may choose, with the risk each one carries), and
+the **mapping** (which turns the model's answer into a plan). They now share **one** implementation
+(`extension/src/core/planning/judged-commands.ts`).
+
+**Why it matters:** a drift between them shows up as a model shown a floor the runner does not
+use — so **every answer is refused** and the extension looks broken. The arena's rule is the same
+one (*one implementation, so the two paths cannot drift apart*, `src/llm/plan-schema.ts`).
+
+### 4. The refusals, and the **one** repair
+
+**Refused, each with the reason in words a person can read:** a step with a field its kind does not
+have; a risk below the command's floor; `destructive` (only a person may authorise destroying
+something); a command the project never declared; the same command twice; a step with no reason; an
+answer with no steps; an artefact step that follows nothing, or that follows a command which asked
+for no artefact.
+
+**Repaired: exactly one thing** — a **missing risk**, repaired **upwards**, to the least the
+command can carry, and **said** (D-043). A repair a person cannot see is a change to the plan that
+nobody approved, so the journey prints every one of them.
+
+### 5. The one retry, and the one that does not happen
+
+An answer that arrives and is **not usable** is asked for **once more**, with the complaint in the
+prompt. A model told *"your step named a command the project did not declare"* fixes that step; a
+model told only *"no"* tries the same thing again.
+
+**A timeout, a rate limit or a refused key is not the model's fault** and is **not** retried — it
+would only make the person wait longer.
+
+### 6. No fallback — the refusal is replaced, and the label still cannot lie
+
+D-082 said the model branch refuses *"until E3-T2 replaces the refusal"*. This is that replacement:
+a model that is configured now meets the **model planner**, and the plan it produces says
+`plannerMode: 'llm'` because a model wrote it. **The scripted plan is still the scripted plan** and
+says `scripted` (E478 proves the label cannot be swapped).
+
+**And the model path still refuses when it cannot produce a plan** — `NO_MODEL`,
+`INVALID_PLAN` or `CHANGE_UNREADABLE` — and never falls back to the scripted plan.
+
+### 7. What is proved, and what is not
+
+**Proved:** the prompt's shape and its rules; every refusal; the one repair; the one retry and the
+one that does not happen; the shared judgement; the factory's choice, over a **real socket** against
+a fake endpoint on the loopback; and the journey's own output — the label, the repairs and the
+refusal's reason, with **the key on neither**.
+
+**Not proved: the live API call.** There is **no key in this environment**, and a fake endpoint is
+not the API. The extension's suite proves the **path**, which is the part the extension owns.
+
+**The proof:** `tools/proofs/e3-mutation-proof.py` — **30 more mutations, 30 red** (E449–E478),
+with E440 and E441 re-aimed at the factory's new shape. **128 mutations, 128 red** in all, in a
+throwaway worktree. **No test was weakened.**
+
+### 8. What this decision does not do
+
+- **It does not change what a run may do.** The permitted commands, the gate, the approval and the
+  evidence are exactly what they were; the model chooses among the project's own declarations and
+  nothing else.
+- **It does not put the key anywhere new.** The credential's path is still
+  `environment → readLlmConfig → anthropicProvider → the request`, and no further.
+- **It does not give the editor a plan.** The editor path gets one with E3-T6; the editor bundle
+  is **byte for byte unchanged** by this task.
+- **It does not add a second planner.** The choice is still made once, in the factory (D-082).
+- **It does not move the extension's boundary.** What may leave the machine is what the extension's
+  spec already said.
+
+**Related:** D-082 (the choice, and the refusal this replaces), D-069 (the arena's adapter,
+imported), D-078 (the radius), D-043 (omissions are repaired upwards), D-041 (the strength is a
+property of the kind), D-046 (no fallback), D-023 (the answer is not handed to the model), D-047
+(the method), and [`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md) §6.6.

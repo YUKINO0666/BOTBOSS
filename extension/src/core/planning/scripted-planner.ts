@@ -3,7 +3,8 @@ import type { ProjectProfile } from '../project/detector'
 import type { Strength } from '../verification/status'
 import type { Binding } from './script-binding'
 
-import { judgeCommand, type Command, type PermittedCommand, type RiskClass } from './command-policy'
+import { type Command, type RiskClass } from './command-policy'
+import { judgeDeclaredCommands } from './judged-commands'
 
 /**
  * The scripted planner (E2-T1).
@@ -130,10 +131,12 @@ export type TestPlan = {
   /**
    * How the plan was made.
    *
-   * **Always `scripted` in E2**, and the field exists so that a report can
-   * never leave it out (rule 8: a label that can lie is worse than no label).
+   * **`scripted` or `llm`, and never anything else.** The field exists so
+   * that a report can never leave it out (rule 8: a label that can lie is
+   * worse than no label) — and the model's own plan (E3-T2) says `llm`,
+   * because a model wrote it.
    */
-  readonly plannerMode: 'scripted'
+  readonly plannerMode: 'scripted' | 'llm'
   /** The steps, in the order they will be run. */
   readonly steps: readonly PlannedStep[]
   /** The commands the policy refused, each with the reason it gave. */
@@ -178,23 +181,17 @@ export function buildScriptedPlan(input: {
 }): TestPlan {
   const { project, workspaceRoot } = input
 
-  const allowed: { verdict: Extract<ReturnType<typeof judgeCommand>, { ok: true }>; declared: PermittedCommand }[] = []
-  const refused: { label: string; code: string; reason: string }[] = []
+  // **Every declared command is judged by the policy first** — and the
+  // judgement is the shared one (E3-T2), so the scripted plan, the prompt
+  // the model reads and the mapping that judges its answer cannot drift
+  // apart about what may be run.
+  const judged = judgeDeclaredCommands({
+    permitted: project.testCommands,
+    workspaceRoot,
+  })
 
-  for (const declared of project.testCommands) {
-    const verdict = judgeCommand({
-      command: declared.command,
-      workspaceRoot,
-      permitted: project.testCommands,
-    })
-    const label = declared.command.argv.join(' ')
-
-    if (!verdict.ok) {
-      refused.push({ label, code: verdict.code, reason: verdict.reason })
-      continue
-    }
-    allowed.push({ verdict, declared })
-  }
+  const allowed = judged.allowed
+  const refused = judged.refused
 
   // **A check before a test.**
   //

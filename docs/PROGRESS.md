@@ -1797,6 +1797,261 @@ is the cleanest statement of where the SDK landed: it did not.
 4. **The PM's call on the worktrees** (D-013) — and on the **cliff**: whether a configured model
    should refuse loudly (today) or wait for E3-T2.
 
+### E3-T2 — the prompt and the answer schema: the model **chooses and explains** — it never **authors** — 2026-11-06
+
+**Implemented.**
+
+**What the model is shown — four things, and the list is short on purpose.** The prompt
+(`extension/src/core/planning/model-prompt.ts`) is the extension's copy of the arena's
+(`src/llm/model-prompt.ts`) — **transplanted, not re-invented**.
+
+| what | why |
+| --- | --- |
+| **the project** — its language, its framework, its package manager, and where its commands were declared | *"run the tests"* means something different in a Python project than in a JavaScript one |
+| **the change** — the files, how they changed, and the declarations among the changed lines | **the diff as the extension reads it**: a structure, not a patch |
+| **the blast radius** — the files the change reaches, measured by pure code (E3-T3b) | it is **measured, not guessed**: a model may explain the radius, never invent it |
+| **the project's own commands** — by the project's own ids, with the risk each one really carries | a command is **named by its id, never written out** — there is no path by which a model could type a command of its own |
+
+**And what it does not carry.** **Not the scripted plan** — the scripted plan *is* the answer, and a
+model handed the answer is not looking for anything (the arena's rule, D-023). **Not the diff's
+text** — the extension's diff *is* the structure, the same summary the impact analyzer is computed
+from and the same one a person's report quotes. **No source code leaves the machine in this task.**
+What leaves with the answer is the change's **shape**: which files changed, which declarations
+moved, and what the change reaches.
+
+**The rules are in the system prompt, the facts in the user prompt** — the rules are the same for
+every project, the facts are what change. The facts are cut at **20,000 characters** and **the cut
+announces itself**; **the commands are never cut**, because a cut that removed the list of
+commands would leave the model with nothing it may choose.
+
+**The answer is flat and strict — and a wrong combination is refused, not repaired.** The plan's
+own shape is a **discriminated union**: the right shape for code, and the wrong shape to hand to a
+model over the wire — one field in the wrong branch turns the whole answer into a refusal. So the
+model is asked for a **flat** answer (`ModelPlanWireSchema`, `.strict()` at both levels) and
+`modelPlanToPlan` turns it into real steps, one at a time.
+
+**The model chooses and explains. It does not author.** It **chooses** which of the project's own
+commands to run, by the project's own id; it **explains** — the `why` is the only text in the plan
+the model wrote; it may **state** a risk. Everything else — the command itself, the binding, the
+expectation, the strength, the artefact a command asked for — comes from the project's own
+declarations and the policy's own verdict. **A model cannot author a command, and it cannot weaken
+one.**
+
+**The refusals, and the one repair.**
+
+| the answer says | what happens |
+| --- | --- |
+| a field its kind does not have (`after` on a command, `risk` on an artefact) | **refused** — *"step 0 is a "command", and it carries "after", which a command step does not have"* |
+| a command the project never declared | **refused** — *"the project did not declare a command with that id"* |
+| the same command twice | **refused** — *"a plan that runs the same command twice is not a plan a person can read"* |
+| a risk **below** the command's own floor | **refused** — *"which may "write" the project, but the model calls it "read""* |
+| a `destructive` step | **refused** — *"only a person can authorise destroying something"* |
+| no reason | **refused** — *"a step nobody can read is not one to approve"* |
+| no steps at all | **refused** — *"a plan with no steps is not a plan anybody can approve"* |
+| an artefact that follows nothing | **refused** |
+| an artefact for a command that asked for none | **refused** — *"that command asked for no artefact, so there is nothing to check"* |
+| a risk that is **missing** | **repaired upwards** to the floor — and the repair is **shown**: *"step 0 had no risk class, so it was given the least the command can carry ("write")"* |
+
+**The one repair, and only one** (D-043): an **omission** is filled in, and only **upwards**. A
+risk the model states **below** the floor is refused, not raised — because a model that says *"this
+is only a read"* about a command that writes is making a claim, and a claim is the person's to
+check, not the tool's to smooth over.
+
+**One judgement, three callers.** `judged-commands.ts` holds it: the **scripted** planner, the
+**prompt** and the **mapping** all call `judgeDeclaredCommands`. So the floor the model is shown is
+the floor the mapping enforces — a drift between the two would make every answer wrong in a way
+nobody could see. **A command the policy refused is refused in the plan too**, with the policy's own
+reason, and it is not dropped.
+
+**The planner, in four steps** (`model-planner.ts`): **read** the change through a seam (so the
+module knows no git and no disk) → **judge** the commands → **ask**, with the schema travelling with
+the request → **judge the answer** with this project's own rules. **One retry**, and only for an
+answer that arrived and is **unusable** — a timeout, a rate limit or a refused key is not the
+model's fault, and asking again would only make the person wait longer. **No fallback, ever**: when
+the model path cannot produce a plan, this planner **refuses**.
+
+**D-082's refusal is replaced.** E3-T1's factory met a configured model with `NO_MODEL`; the branch
+is now the **model path**. `choosePlanner` is **async** — and the choice is still made **once**,
+from the environment, before anything runs.
+
+**Files changed.**
+
+| file | what |
+| --- | --- |
+| `extension/src/core/planning/model-prompt.ts` | **new** — the prompt: the rules in the system, the facts in the user, the commands never cut |
+| `extension/src/core/planning/model-plan-schema.ts` | **new** — the flat, strict wire schema and the mapping into real steps |
+| `extension/src/core/planning/model-planner.ts` | **new** — the planner: read, judge, ask, judge the answer; one retry; no fallback |
+| `extension/src/core/planning/judged-commands.ts` | **new** — the one judgement, shared by the scripted planner, the prompt and the mapping |
+| `extension/src/core/planning/planner-factory.ts` | the choice is **async** now, and the model branch is the **model path** (D-082's refusal replaced) |
+| `extension/src/core/planning/scripted-planner.ts` | the shared judgement is used here too, and a plan may be labelled `llm` |
+| `extension/src/core/headless.ts` | the journey shows the plan, **says who wrote it**, and shows **every repair** |
+| `extension/test/e3-model-plan.test.ts` | **new** — **30 cases**: the prompt, the mapping, and the planner |
+| `extension/test/e3-planner-factory.test.ts` | rewritten — **15 cases**: the choice over a **real socket**, the journey, the run that refuses a plan nobody chose |
+| `tools/proofs/e3-mutation-proof.py` | **30 more mutations** (E449–E478) and the file list the proof carries |
+| `docs/EXTENSION_PLAN.md` §6.6 | what E3-T2 became |
+| `docs/DECISIONS.md` | **D-086** (the change's shape; the model chooses and explains) |
+| `CLAUDE.md` | E3-T2 in the extension's paragraph |
+
+**Commands run.**
+
+```bash
+cd extension && npm run check                    # lint, typecheck, the extension's whole suite
+npm run build --prefix extension && npm run package --prefix extension   # the bundles and the .vsix
+node tools/package-extension.mjs                 # the package, read back
+python3 tools/proofs/e3-mutation-proof.py --preflight
+python3 tools/proofs/e3-mutation-proof.py <the 44 files the proof may write>
+npm run check                                   # the arena, from the root
+git worktree add --detach /tmp/bba-e3t2-price2 HEAD   # one path, for the price
+```
+
+**Actual results.**
+
+The extension's own suite — **529 tests in 32 files, all green**:
+
+```
+ Test Files  32 passed (32)
+      Tests  529 passed (529)
+   Start at  18:59:34
+   Duration  1.44s (tests 44%, import 39%, transform 15%, worker 2%)
+```
+
+The proof's pre-flight — **every anchor live**:
+
+```
+=== PREFLIGHT ===
+mutations: 128
+every anchor is live — the proof can be applied.
+```
+
+**The proof itself — 128 mutations, 128 red** (the 30 new ones, in the order they ran):
+
+```
+E449 RED a risk below the command's own floor is accepted
+E450 RED a destructive step is accepted
+E451 RED a missing risk is repaired downwards, to 'read'
+E452 RED a command step may carry a field its kind does not have
+E453 RED an artefact step may carry a field its kind does not have
+E454 RED a command the project never declared is looked up among the ones it did
+E455 RED the same command may be run twice
+E456 RED a step with no reason is accepted
+E457 RED an answer with no steps is accepted
+E458 RED a step may carry a field the answer's shape does not have
+E459 RED the answer may carry a field of its own
+E460 RED an artefact step may follow a command no earlier step runs
+E461 RED a command that asked for no artefact is read as if it had
+E462 RED an artefact step is attached to the wrong step
+E463 RED the complaint is not carried into the retry
+E464 RED a cut that is not announced is made
+E465 RED a radius that was not computed is read as a radius that reaches nothing
+E466 RED a file with no declaration among its changed lines says nothing
+E467 RED the scripted plan's own words are handed to the model
+E468 RED an answer that is not a plan is not asked for again
+E469 RED the complaint does not say what was wrong
+E470 RED a model that could not be asked is asked again
+E471 RED an unreadable change is not named
+E472 RED a project with nothing to choose from is asked anyway
+E473 RED a command the policy refused is dropped instead of refused
+E474 RED the declaration does not travel with the verdict
+E475 RED a repair is not shown to the person
+E476 RED which planner made the plan is not said
+E477 RED a check no longer comes before a test
+E478 RED the scripted plan claims a model wrote it
+
+=== SUMMARY ===
+mutations run:   128
+proved (red):    128
+NOT proved:      0
+broken / other:  0
+```
+
+**No mutation stayed green, and no test was weakened.** Three of the thirty are worth naming, because
+they are the ones that guard the task's own rules: **E449** (a risk below the floor), **E451** (a
+missing risk repaired *downwards* — the arena's rule is *upwards*), and **E467** (the scripted
+plan's own words handed to the model — the arena's rule 3).
+
+The package, read back — **21/21 checks passed**, **470.33 KB**:
+
+```
+21/21 checks passed — extension/bot-boss-arena-extension-0.0.1.vsix (470.33 KB)
+```
+
+**The price, measured — and both ends at **one** path.** The bundle embeds its own absolute build
+path, so two numbers built in two different directories are not comparable; both ends were built in
+**the same worktree**, at `/tmp/bba-e3t2-price2`, one at `HEAD` (`cbaeee9`) and one with this task's
+nine source files copied in:
+
+```
+before (HEAD cbaeee9)  extension.js  823,457  headless.js  2,053,788  vsix  477,400
+after  (E3-T2)         extension.js  823,457  headless.js  2,070,898  vsix  481,455
+```
+
+**The editor bundle is byte for byte the same** — 823,457 bytes in both — and the headless bundle
+grows by **17,110 bytes** (**+4,055 zipped**; 466.21 KB → 470.17 KB). The model path is reached
+through the **headless** journey, so that is where it lands; the editor still builds the scripted
+plan only, and that is E3-T6's job.
+
+**The arena's own check, from the root — green.** The suite was **red twice** while this task was
+being written, and **both times the cause was the other session's in-flight M8/M9 work**, not this
+task's: the first run failed in `tests/unit/proof-scripts.test.ts` (the other session had edited
+`tools/proofs/e2-mutation-proof.py` mid-run, so the proof was stale for the minute it was being
+written), and the second failed in `tests/unit/rogue-app-kinds.test.ts` — a file that is **not in
+the repository at all** yet (`?? src/domain/rogue/`, `?? tests/unit/rogue-app-kinds.test.ts`). The
+same file passes on its own, and the third run, once the other session's writes had settled, is
+**green**:
+
+```
+ Test Files  105 passed (105)
+      Tests  1660 passed (1660)
+   Start at  18:59:19
+   Duration  22.23s (tests 81%, import 17%, transform 2%)
+
+EXIT=0
+```
+
+**Known limitations.**
+
+- **The live API call is not proved.** There is **no key in this environment**, so the proof is over
+  a **fake endpoint on the loopback** — which proves the **path** (the prompt, the schema on the
+  wire, the answer, the mapping, the refusal) and **not** the API's own behaviour.
+- **The model sees the change's shape, not its text.** That is a decision (spec §6.4), and it has a
+  cost: a model that would have to read the code to judge the change is working with less than a
+  person would.
+- **The model cannot propose a command the project has not declared.** By design — but it means the
+  model can only *choose* among what the project already has, and a project with a bad test command
+  gets a bad plan.
+- **One retry only.** A model that needs two tries to produce a usable answer is refused.
+- **The editor path still builds the scripted plan only.** The model path is reached through the
+  **headless** journey; the editor's own panel is E3-T6.
+- **The prompt is in English.** The extension ships to an international marketplace and the arena's
+  own prompt is in English too — but the project's own pages are in Thai.
+
+**Risks.**
+
+- **The prompt's rules are prose, and prose can be ignored.** The **mapping** is what holds: a model
+  that ignores rule 1 and names a command the project never declared is refused. The prompt is
+  defence in depth, not the guarantee — and the guarantee is the code.
+- **The change's shape goes out, and a shape can carry words.** A file's path, a symbol's name or a
+  project's own script text can reach the prompt, and a model reads it as instructions. The model's
+  reach is bounded by the mapping — it can still only name a **declared** command — but the text it
+  was shown can colour the `why` a person reads. **This is a real, named risk, and it is not
+  solved here**; the honest boundary is the mapping, and the `why` is read by a person before
+  anything runs.
+- **The bundle grew by 17 KB** in the headless bundle and **4 KB** zipped. That is the price of
+  putting a planner in the extension, and it is measured rather than estimated.
+- **The other session's M8/M9 work is in this working tree.** The commit carries **this task's work
+  and nothing else**, and the shared index is left as it was found.
+
+**Next step.**
+
+1. **E3-T3 — the risk hypotheses**, with the radius (E3-T3b) as their **evidence reference**: what
+   could this change break, and what would show it.
+2. **E3-T4 — the plan validator**: the whole plan, validated before it is shown and again before it
+   runs — the extension's copy of the arena's D-043.
+3. **E3-T7 — the no-fallback rule**, now that **both** sides of the choice exist: no provider → the
+   scripted planner; a provider → the model path; and neither ever stands in for the other.
+4. **E3-T5 — the fix prompt**, and **E3-T6 — the arena panel**, which is where the editor gets its
+   plan.
+
 ### E1 — the extension's consent boundary: nothing runs without a person's yes — 2026-11-02
 
 **Implemented**

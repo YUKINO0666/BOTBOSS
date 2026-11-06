@@ -1,5 +1,6 @@
 import { AnalysisSession } from './analyze'
-import type { DiffScope, GitRunner } from './git/diff-reader'
+import { readDiff, type DiffScope, type GitRunner } from './git/diff-reader'
+import { analyzeImpact } from './impact/radius'
 import type { SpawnRunner } from './execution/executor'
 import type { FileProbe } from './evidence/collector'
 import type { FileReader } from './project/detector'
@@ -152,6 +153,7 @@ export async function runHeadless(input: {
     return runVerification({
       options,
       readFile: input.readFile,
+      git: input.git,
       ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
       ...(input.log === undefined ? {} : { log: input.log }),
     })
@@ -280,6 +282,7 @@ export async function runHeadless(input: {
 async function runVerification(input: {
   readonly options: HeadlessOptions
   readonly readFile: FileReader
+  readonly git: GitRunner
   readonly spawn?: SpawnRunner
   readonly log?: RunLogWriter
 }): Promise<HeadlessOutcome> {
@@ -296,17 +299,36 @@ async function runVerification(input: {
     `project: ${project.language ?? 'unknown'}${project.framework === null ? '' : ` / ${project.framework}`}, test framework: ${project.testFramework ?? 'none declared'}`,
   )
 
-  // **The planner is chosen once, from the environment** (E3-T1).
+  // **The planner is chosen once, from the environment** (E3-T1, E3-T2).
   //
-  // A model that is configured meets a **refusal** — the model planner is
-  // E3-T2 — and the refusal is shown with its reason rather than answered
-  // with the scripted plan. A plan that says `scripted` while a model was
-  // configured is a label that can lie (rule 8), and the no-fallback rule is
-  // the reason the extension has no second planner to fall back to.
-  const choice = choosePlanner({
+  // A model that is configured meets the **model planner**: it is asked, and
+  // its answer is judged by this project's own rules. A model path that
+  // cannot produce a plan **refuses** — it never falls back to the scripted
+  // plan and calls itself `llm` (rule 8, D-046).
+  //
+  // **The change is read only for the model path.** The scripted journey
+  // does not need git — a developer may want to verify a project that is not
+  // a repository at all — and the seam is called by the model planner, not
+  // here. A change that cannot be read makes the model path refuse, with the
+  // reason, and leaves the scripted path exactly as it was.
+  const choice = await choosePlanner({
     project,
     workspaceRoot: options.cwd,
     ...(options.env === undefined ? {} : { env: options.env }),
+    readChange: async () => {
+      const diff = await readDiff({
+        cwd: options.cwd,
+        scope: options.scope,
+        ...(options.range === undefined ? {} : { range: options.range }),
+        runner: input.git,
+      })
+      const impact = await analyzeImpact({
+        root: options.cwd,
+        changed: diff.files.map((file) => file.path),
+        readFile: input.readFile,
+      })
+      return { diff, impact }
+    },
   })
 
   if (!choice.ok) {
@@ -328,10 +350,19 @@ async function runVerification(input: {
   const plan = choice.plan
 
   lines.push(`plan: ${plan.steps.length} step(s), made by the ${plan.plannerMode} planner`)
-  // **Why the model path is off, in the reader's own words** — so a typo in
-  // the operator's environment is visible in the output and not only in the
+  // **Which path this is, in the reader's own words** — so a typo in the
+  // operator's environment is visible in the output and not only in the
   // refusal nobody saw.
-  lines.push(`the model path is off — ${choice.reason}`)
+  lines.push(
+    choice.mode === 'scripted'
+      ? `the model path is off — ${choice.reason}`
+      : `the model path is on — ${choice.reason}`,
+  )
+  // **Every repair is shown.** A repair a person cannot see is a change to
+  // the plan that nobody approved.
+  for (const repair of choice.repaired) {
+    lines.push(`  repaired: ${repair}`)
+  }
 
   if (plan.steps.length === 0) {
     lines.push('the project declared no command the extension may run, so there is nothing to verify.')

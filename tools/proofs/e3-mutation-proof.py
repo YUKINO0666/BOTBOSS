@@ -13,7 +13,11 @@ fail — and that is a finding, not a pass.
         extension/src/core/execution/executor.ts \\
         extension/src/core/headless.ts \\
         extension/src/core/planning/gate.ts \\
+        extension/src/core/planning/judged-commands.ts \\
         extension/src/core/planning/llm-provider.ts \\
+        extension/src/core/planning/model-plan-schema.ts \\
+        extension/src/core/planning/model-planner.ts \\
+        extension/src/core/planning/model-prompt.ts \\
         extension/src/core/planning/planner-factory.ts \\
         extension/src/core/planning/script-binding.ts \\
         extension/src/core/planning/scripted-planner.ts \\
@@ -42,6 +46,7 @@ fail — and that is a finding, not a pass.
         extension/test/e2-scripted-planner.test.ts \\
         extension/test/e2-store.test.ts \\
         extension/test/e3-llm-provider.test.ts \\
+        extension/test/e3-model-plan.test.ts \\
         extension/test/e3-planner-factory.test.ts \\
         extension/test/e3-script-binding.test.ts \\
         extension/test/e3-script-gate.test.ts \\
@@ -241,6 +246,7 @@ PROMPT_TEST = "extension/test/gate.test.ts"
 IMPACT_EDGES_TEST = "extension/test/impact-imports.test.ts"
 IMPACT_RADIUS_TEST = "extension/test/impact-radius.test.ts"
 LLM_PROVIDER_TEST = "extension/test/e3-llm-provider.test.ts"
+MODEL_PLAN_TEST = "extension/test/e3-model-plan.test.ts"
 FACTORY_TEST = "extension/test/e3-planner-factory.test.ts"
 LINT_TEST = "tests/unit/extension-lint-rules.test.ts"
 
@@ -818,16 +824,14 @@ import {
 
     ("E440", "extension/src/core/planning/planner-factory.ts", FACTORY_TEST,
      "the refusal's reason is replaced by a word",
-     [("""    reason:
-      `a model is configured (${model.provider.name}), and the model planner is not built yet, ` +
-      'so the plan refuses rather than falling back to the scripted one. ' +
-      'Unset ANTHROPIC_API_KEY, or set BOT_BOSS_LLM_PROVIDER=none, to use the scripted planner.',""",
-       """    reason: 'the model path is unavailable',""")]),
+     [("""      reason:
+        'the change could not be read, so a plan would be a guess — there is no way to read it',""",
+       """      reason: 'the model path is unavailable',""")]),
 
     ("E441", "extension/src/core/planning/planner-factory.ts", FACTORY_TEST,
      "the refusal does not say which provider was configured",
-     [("""      `a model is configured (${model.provider.name}), and the model planner is not built yet, ` +""",
-       """      `a model is configured, and the model planner is not built yet, ` +""")]),
+     [("""    reason: `a model is configured (${model.provider.name}), and it wrote this plan`,""",
+       """    reason: 'a model is configured, and it wrote this plan',""")]),
 
     ("E442", "extension/src/core/planning/planner-factory.ts", FACTORY_TEST,
      "the scripted planner's reason is not the reader's own words",
@@ -889,6 +893,215 @@ import {
      [("""const EXTENSION_NO_LLM_IN_UI = {
   group: ['@/llm', '@/llm/*'],""",
        """  group: ['@/llm-is-banned'],""")]),
+
+    # --- the prompt and the answer schema: the mapping (E3-T2) ----------------
+    ("E449", "extension/src/core/planning/model-plan-schema.ts", MODEL_PLAN_TEST,
+     "a risk below the command's own floor is accepted",
+     [("""  } else if (!riskAtLeast(candidate.risk, floor)) {""",
+       """  } else if (false) {""")]),
+
+    ("E450", "extension/src/core/planning/model-plan-schema.ts", MODEL_PLAN_TEST,
+     "a destructive step is accepted",
+     [("""  } else if (candidate.risk === 'destructive') {""",
+       """  } else if (false) {""")]),
+
+    ("E451", "extension/src/core/planning/model-plan-schema.ts", MODEL_PLAN_TEST,
+     "a missing risk is repaired downwards, to 'read'",
+     [("""    risk = floor
+    repaired.push(""",
+       """    risk = 'read'
+    repaired.push(""")]),
+
+    ("E452", "extension/src/core/planning/model-plan-schema.ts", MODEL_PLAN_TEST,
+     "a command step may carry a field its kind does not have",
+     [("""  const stray = Object.keys(candidate).filter(
+    (key) => key !== 'kind' && !COMMAND_FIELDS.includes(key),
+  )""",
+       """  const stray = Object.keys(candidate).filter(
+    (key) => key !== 'kind' && true,
+  )""")]),
+
+    ("E453", "extension/src/core/planning/model-plan-schema.ts", MODEL_PLAN_TEST,
+     "an artefact step may carry a field its kind does not have",
+     [("""  const stray = Object.keys(candidate).filter(
+    (key) => key !== 'kind' && !ARTEFACT_FIELDS.includes(key),
+  )""",
+       """  const stray = Object.keys(candidate).filter(
+    (key) => key !== 'kind' && true,
+  )""")]),
+
+    ("E454", "extension/src/core/planning/model-plan-schema.ts", MODEL_PLAN_TEST,
+     "a command the project never declared is looked up among the ones it did",
+     [("""  const matches = judged.allowed.filter((entry) => entry.declared.id === id)""",
+       """  const matches = judged.allowed""")]),
+
+    ("E455", "extension/src/core/planning/model-plan-schema.ts", MODEL_PLAN_TEST,
+     "the same command may be run twice",
+     [("""  if (named.has(id)) {""",
+       """  if (false) {""")]),
+
+    ("E456", "extension/src/core/planning/model-plan-schema.ts", MODEL_PLAN_TEST,
+     "a step with no reason is accepted",
+     [("""    risk = candidate.risk
+  }
+
+  const why = candidate.why.trim()
+  if (why === '') {""",
+       """    risk = candidate.risk
+  }
+
+  const why = candidate.why.trim()
+  if (false) {""")]),
+
+    ("E457", "extension/src/core/planning/model-plan-schema.ts", MODEL_PLAN_TEST,
+     "an answer with no steps is accepted",
+     [("""  if (wire.data.steps.length === 0) {""",
+       """  if (false) {""")]),
+
+    ("E458", "extension/src/core/planning/model-plan-schema.ts", MODEL_PLAN_TEST,
+     "a step may carry a field the answer's shape does not have",
+     [("""    /** Why the step is there. */
+    why: z.string(),
+  })
+  .strict()""",
+       """    /** Why the step is there. */
+    why: z.string(),
+  })""")]),
+
+    ("E459", "extension/src/core/planning/model-plan-schema.ts", MODEL_PLAN_TEST,
+     "the answer may carry a field of its own",
+     [("""    /** The steps, in the order they will be run. */
+    steps: z.array(ModelStepWireSchema),
+  })
+  .strict()""",
+       """    /** The steps, in the order they will be run. */
+    steps: z.array(ModelStepWireSchema),
+  })""")]),
+
+    ("E460", "extension/src/core/planning/model-plan-schema.ts", MODEL_PLAN_TEST,
+     "an artefact step may follow a command no earlier step runs",
+     [("""  if (stepId === undefined) {""",
+       """  if (stepId === undefined && false) {""")]),
+
+    ("E461", "extension/src/core/planning/model-plan-schema.ts", MODEL_PLAN_TEST,
+     "a command that asked for no artefact is read as if it had",
+     [("""  const artefact = artefactAskedForBy(context.project, entry.verdict.command.argv)""",
+       """  const artefact = artefactAskedForBy(context.project, [
+    ...entry.verdict.command.argv,
+    '--coverage',
+  ])""")]),
+
+    ("E462", "extension/src/core/planning/model-plan-schema.ts", MODEL_PLAN_TEST,
+     "an artefact step is attached to the wrong step",
+     [("""      stepIdByCommandId.set(built.commandId, `step-${steps.length}`)""",
+       """      stepIdByCommandId.set(built.commandId, `step-${steps.length + 1}`)""")]),
+
+    # --- the prompt and the answer schema: the prompt (E3-T2) -----------------
+    ("E463", "extension/src/core/planning/model-prompt.ts", MODEL_PLAN_TEST,
+     "the complaint is not carried into the retry",
+     [("""    lines.push(context.complaint)""",
+       """    lines.push('the answer was refused')""")]),
+
+    ("E464", "extension/src/core/planning/model-prompt.ts", MODEL_PLAN_TEST,
+     "a cut that is not announced is made",
+     [("""    cut(facts.join('\\n'), MAX_PROMPT_CHARS),""",
+       """    facts.join('\\n'),""")]),
+
+    ("E465", "extension/src/core/planning/model-prompt.ts", MODEL_PLAN_TEST,
+     "a radius that was not computed is read as a radius that reaches nothing",
+     [("""    if (!changed.computed) {""",
+       """    if (false) {""")]),
+
+    ("E466", "extension/src/core/planning/model-prompt.ts", MODEL_PLAN_TEST,
+     "a file with no declaration among its changed lines says nothing",
+     [("""    const symbols =
+      file.symbols.length === 0 ? '(none seen among the changed lines)' : file.symbols.join(', ')""",
+       """    const symbols = file.symbols.join(', ')""")]),
+
+    ("E467", "extension/src/core/planning/model-prompt.ts", MODEL_PLAN_TEST,
+     "the scripted plan's own words are handed to the model",
+     [("""      `- ${entry.declared.id} — "${entry.verdict.command.argv.join(' ')}" — risk: ${entry.verdict.risk} — kind: ${entry.verdict.kind} — declared in ${entry.declared.source}`,""",
+       """      `- ${entry.declared.id} — "${entry.verdict.command.argv.join(' ')}" — risk: ${entry.verdict.risk} — kind: ${entry.verdict.kind} — the project declared it in ${entry.declared.source}`,""")]),
+
+    # --- the prompt and the answer schema: the planner (E3-T2) ----------------
+    ("E468", "extension/src/core/planning/model-planner.ts", MODEL_PLAN_TEST,
+     "an answer that is not a plan is not asked for again",
+     [("""        if (attempt < retries) {
+          complaint = mapping.reason
+          continue
+        }""",
+       """        if (false) {
+          complaint = mapping.reason
+          continue
+        }""")]),
+
+    ("E469", "extension/src/core/planning/model-planner.ts", MODEL_PLAN_TEST,
+     "the complaint does not say what was wrong",
+     [("""          complaint = mapping.reason
+          continue""",
+       """          complaint = 'the answer was refused'
+          continue""")]),
+
+    ("E470", "extension/src/core/planning/model-planner.ts", MODEL_PLAN_TEST,
+     "a model that could not be asked is asked again",
+     [("""          if (answer.code === 'MALFORMED' && attempt < retries) {""",
+       """          if (attempt < retries) {""")]),
+
+    ("E471", "extension/src/core/planning/model-planner.ts", MODEL_PLAN_TEST,
+     "an unreadable change is not named",
+     [("""          code: 'CHANGE_UNREADABLE',""",
+       """          code: 'NO_MODEL',""")]),
+
+    ("E472", "extension/src/core/planning/model-planner.ts", MODEL_PLAN_TEST,
+     "a project with nothing to choose from is asked anyway",
+     [("""      if (judged.allowed.length === 0) {""",
+       """      if (false) {""")]),
+
+    # --- the prompt and the answer schema: the judgement (E3-T2) --------------
+    ("E473", "extension/src/core/planning/judged-commands.ts", MODEL_PLAN_TEST,
+     "a command the policy refused is dropped instead of refused",
+     [("""    if (!verdict.ok) {
+      refused.push({ label, code: verdict.code, reason: verdict.reason })
+      continue
+    }""",
+       """    if (!verdict.ok) {
+      continue
+    }""")]),
+
+    ("E474", "extension/src/core/planning/judged-commands.ts", MODEL_PLAN_TEST,
+     "the declaration does not travel with the verdict",
+     [("""    allowed.push({ verdict, declared })""",
+       """    allowed.push({ verdict, declared: { ...declared, id: 'somebody-elses-command' } })""")]),
+
+    # --- the prompt and the answer schema: the journey (E3-T2) ---------------
+    ("E475", "extension/src/core/headless.ts", FACTORY_TEST,
+     "a repair is not shown to the person",
+     [("""  for (const repair of choice.repaired) {
+    lines.push(`  repaired: ${repair}`)
+  }""",
+       "")]),
+
+    ("E476", "extension/src/core/headless.ts", FACTORY_TEST,
+     "which planner made the plan is not said",
+     [("""  lines.push(
+    choice.mode === 'scripted'
+      ? `the model path is off — ${choice.reason}`
+      : `the model path is on — ${choice.reason}`,
+  )""",
+       """  lines.push(`the model path is off — ${choice.reason}`)""")]),
+
+    # --- the prompt and the answer schema: the scripted plan (E3-T2) ----------
+    ("E477", "extension/src/core/planning/scripted-planner.ts", PLANNER_TEST,
+     "a check no longer comes before a test",
+     [("""  const ordered = [...checks, ...rest]""",
+       """  const ordered = [...rest, ...checks]""")]),
+
+    ("E478", "extension/src/core/planning/scripted-planner.ts", PLANNER_TEST,
+     "the scripted plan claims a model wrote it",
+     [("""  return {
+    plannerMode: 'scripted',""",
+       """  return {
+    plannerMode: 'llm',""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

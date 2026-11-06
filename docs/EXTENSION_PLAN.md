@@ -768,6 +768,76 @@ secret it was given** was never the only thing that could catch one — the same
 own M3 audit recorded. **A test was added** (a key that wears no shape), and the mutation that
 removes the secret from the scrubber's list now goes red.
 
+### 6.6 What E3-T2 became — 2026-11-06
+
+**The prompt, the answer, and the rule that turns one into the other.** E3-T2 is the extension's
+**model planner**: the model is shown the change and the project's context, it answers in a **flat**
+and **strict** shape, and a **strict mapping** turns that answer into a plan — refusing what it
+cannot judge and repairing only what was left out.
+
+| piece | where | what it does |
+| --- | --- | --- |
+| the **prompt** | `extension/src/core/planning/model-prompt.ts` | the **rules** in the system prompt and the **facts** in the user prompt; the change's **structure**, the measured radius, and the project's own commands |
+| the **answer's shape** | `extension/src/core/planning/model-plan-schema.ts` | the flat, strict wire schema — and the **mapping**, which is where the refusals live |
+| the **planner** | `extension/src/core/planning/model-planner.ts` | read the change → judge the commands → ask → judge the answer; **one retry**, with the complaint; **never a fallback** |
+| the **judgement** | `extension/src/core/planning/judged-commands.ts` | **one implementation** of *"which commands may be run, and what does each really carry?"*, shared by the scripted plan, the prompt and the mapping |
+| the **factory** | `extension/src/core/planning/planner-factory.ts` | the model branch **no longer refuses** — it asks, and the answer becomes the plan (`plannerMode: 'llm'`) |
+
+**The model chooses and explains; it does not author.** The model names a command **by the
+project's own id** and writes **one sentence saying why**. The command, the binding, the
+expectation, the strength and the artefact come from the project's own declarations and the
+policy's own verdict — so **there is no path by which a model types a command line**, and a risk
+below the command's floor is refused rather than believed.
+
+**What leaves the machine: the change's *shape*.** The diff the extension reads **is** a structure
+— the paths, the kinds, the counts and the declarations among the changed lines — and that is what
+the prompt carries. **No source text leaves in this task**; what leaves is the change's shape, and
+what comes back is a list of ids and reasons. (The extension's spec §6.4 lists the diff as a thing
+that goes out; this is the shape of it.)
+
+**What does not go out: the scripted plan.** The scripted plan *is* the answer — it runs every
+command that is allowed — and a model handed the answer is not looking for anything (the arena's
+rule, D-023). The prompt is proved to stay clear of it.
+
+**The refusals, and the one repair.** A step with a field its kind does not have; a risk below the
+floor; `destructive`; a command the project never declared; the same command twice; a step with no
+reason; an answer with no steps; an artefact step that follows nothing, or that follows a command
+which asked for no artefact — **each refused, with the reason in words a person can read**. The
+**one** repair is a **missing risk**, and it is repaired **upwards**: to the least the command can
+carry, and the repair is **said** (D-043's rule, the arena's).
+
+**The one retry, and the one that does not happen.** An answer that arrives and is **not usable**
+is asked for **once more**, with the complaint in the prompt (*"your step named a command the
+project did not declare"*). A timeout, a rate limit or a refused key is **not** the model's fault
+and is **not** retried.
+
+**The floor the model is shown is the floor the mapping enforces.** The three callers of the
+judgement — the scripted plan, the prompt, the mapping — share **one** implementation, because a
+drift between them would show up as a model shown a floor the runner does not use, so **every
+answer is refused** and the extension looks broken.
+
+**The proof:** `tools/proofs/e3-mutation-proof.py` — **30 more mutations, 30 red** (E449–E478),
+and **E440 and E441 re-aimed** at the factory's new shape (the old refusal is gone; the guard it
+guarded did not). **128 mutations, 128 red** in all, in the same throwaway worktree, **no test
+weakened**.
+
+**The price, measured (2026-11-06, at both ends of the lineage in one worktree).**
+
+**The bundle embeds its own absolute build path**, so two numbers built in two different
+directories are not comparable — and the *absolute* size therefore depends on where the build
+happened. Both ends were therefore built in **the same worktree**, at `/tmp/bba-e3t2-price2`, one
+at `HEAD` (`cbaeee9`) and one with this task's nine source files copied in:
+
+| | before (E3-T1, `cbaeee9`) | after (E3-T2) |
+| --- | --- | --- |
+| `dist/extension.js` (the editor) | 823,457 | **823,457** — byte for byte the same |
+| `dist/headless.js` | 2,053,788 | **2,070,898** (+17,110) |
+| the `.vsix` | 477,400 (466.21 KB) | **481,455** (+4,055 zipped, 470.17 KB) |
+
+**The editor bundle does not move**, and that is the cleanest statement of where the model
+planner landed: **it did not** — the editor path gets its plan with E3-T6. The package still reads
+back **21/21**.
+
 ---
 
 ## 7. E4 — The context

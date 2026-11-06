@@ -1,12 +1,13 @@
 import type { ProjectProfile } from '../project/detector'
 
 import { chooseModel } from './llm-provider'
+import { modelPlanner, type ChangeReader } from './model-planner'
 import { buildScriptedPlan, type TestPlan } from './scripted-planner'
 
 /**
- * The planner factory (E3-T1).
+ * The planner factory (E3-T1, E3-T2).
  *
- * > The arena's planner is chosen **once**, from the environment — no
+ * > the arena's planner is chosen **once**, from the environment — no
  * > provider → the **scripted** planner; a provider → the **model** planner.
  * > A model path that cannot produce a plan **refuses**, and never quietly
  * > produces the scripted plan and calls itself `llm`.
@@ -15,29 +16,24 @@ import { buildScriptedPlan, type TestPlan } from './scripted-planner'
  * (D-046) transplanted — not re-invented. **The extension has no fallback
  * between its planners either.**
  *
- * ## What it does at E3-T1, and why the model branch refuses
+ * ## What it does at E3-T2, and what it did at E3-T1
  *
- * E3-T1 is the **adapter**: the door to a model, proved over a real socket.
- * The **model planner** — the prompt, the answer's shape, the mapping
- * (E3-T2) — is the next task, and it does not exist yet.
- *
- * So a configured model meets a **refusal**, and that is the honest outcome:
+ * E3-T1 was the **adapter**: the door to a model, proved over a real socket.
+ * **E3-T2 is the model planner** — the prompt, the answer's shape and the
+ * mapping — and the model branch below now asks a model.
  *
  * - **No model configured** → the **scripted** planner, exactly as E2 built
  *   it, with the reader's own words saying why.
- * - **A model configured** → **`NO_MODEL`**. Not the scripted plan, and not
- *   a plan labelled `scripted` while a model was configured — a **refusal**,
- *   with the reason.
+ * - **A model configured** → the **model planner**. It asks, and it judges
+ *   the answer by this project's own rules.
+ * - **The model path cannot produce a plan** → a **refusal**, with the
+ *   reason. Never the scripted plan in its place.
  *
  * **Why not fall back?** Because a plan's label must not lie (rule 8): an
  * operator who configured a model and got a scripted plan would read the
  * report and believe the model had planned it. The label is the whole
  * promise of this file, and a promise that can be broken by a missing
  * feature is not a promise.
- *
- * **E3-T2 replaces the refusal** with the model planner, and the branch
- * below is where that happens. Nothing else has to change: the choice is
- * made in one place, and one place is what makes it auditable.
  *
  * ## The credential
  *
@@ -53,21 +49,30 @@ export type PlannerChoice =
       /**
        * Which planner made it.
        *
-       * **Only `scripted` today.** The model planner is E3-T2, and a plan
-       * that says `llm` before the model planner exists would be a label
-       * that can lie.
+       * **`scripted` or `llm` — and never a label the plan does not have.**
+       * The mode is on the plan itself (`plan.plannerMode`), and this one
+       * says the same thing, so a caller that reads only one of them cannot
+       * be told a different story.
        */
-      readonly mode: 'scripted'
+      readonly mode: 'scripted' | 'llm'
       /** The plan. */
       readonly plan: TestPlan
       /**
        * Why this planner, in words.
        *
-       * **The reader's own words** — the environment reader's, not this
-       * file's opinion — so the two cannot drift into saying different
-       * things about the same environment.
+       * **The reader's own words** for the scripted path — the environment
+       * reader's, not this file's opinion — so the two cannot drift into
+       * saying different things about the same environment.
        */
       readonly reason: string
+      /**
+       * What had to be filled in to make the plan whole.
+       *
+       * **Empty for the scripted plan** — nothing was missing — and a
+       * sentence for each repair the model's answer needed, so a repair a
+       * person cannot see is not a repair that happened.
+       */
+      readonly repaired: readonly string[]
     }
   | {
       /** There is no plan, and there is a reason. */
@@ -75,10 +80,12 @@ export type PlannerChoice =
       /**
        * The named failure.
        *
-       * `NO_MODEL` is the arena's name for exactly this: a model path that
-       * cannot produce a plan (D-046, D-067 §7).
+       * - `NO_MODEL` — the model could not be asked, or could not answer.
+       * - `INVALID_PLAN` — the model answered, and the answer is not a plan.
+       * - `CHANGE_UNREADABLE` — the change could not be read, so a plan
+       *   would be a guess.
        */
-      readonly code: 'NO_MODEL'
+      readonly code: 'NO_MODEL' | 'INVALID_PLAN' | 'CHANGE_UNREADABLE'
       /** Why, in words a person can be shown. Never carries a credential. */
       readonly reason: string
     }
@@ -90,8 +97,12 @@ export type PlannerChoice =
  * asks this function; it does not read the environment itself, and it does
  * not decide which planner to use. That is what makes the rule checkable:
  * there is one place where the fallback could happen, and this is it.
+ *
+ * **It asks a model, so it is a promise and not a call.** The scripted path
+ * is answered at once; the model path is a question to a provider, and the
+ * answer may be a refusal.
  */
-export function choosePlanner(input: {
+export async function choosePlanner(input: {
   /** The project the plan is for. */
   readonly project: ProjectProfile
   /** The root of the workspace — nothing outside it may be touched. */
@@ -104,7 +115,16 @@ export function choosePlanner(input: {
    * for an environment that is not this process's.
    */
   readonly env?: Record<string, string | undefined>
-}): PlannerChoice {
+  /**
+   * How the change is read — **the model path's only**.
+   *
+   * **Given, not read here.** The scripted path never needs the change, and
+   * a factory that read it anyway would do work the operator's choice did
+   * not ask for. The seam is the same one the arena's model planner takes
+   * for the target's pages (`src/llm/model-planner.ts`).
+   */
+  readonly readChange?: ChangeReader
+}): Promise<PlannerChoice> {
   const model = chooseModel(input.env ?? process.env)
 
   if (!model.ok) {
@@ -120,22 +140,42 @@ export function choosePlanner(input: {
         workspaceRoot: input.workspaceRoot,
       }),
       reason: model.reason,
+      repaired: [],
     }
   }
 
-  // **A model is configured, and the model planner is not built yet.**
+  // **A model is configured: the model planner.**
   //
-  // The refusal says three things a person needs: that a model *is*
-  // configured, that the model planner is not here yet, and how to get the
-  // scripted planner if that is what they want. It does not name the key
-  // and it does not name the model — the provider's name is 'anthropic',
-  // and that is all the caller learns.
+  // **No change is read here** — the seam does it, and only the model path
+  // calls it. A caller that cannot read the change says so, and the plan
+  // refuses rather than being written from the project's declarations alone.
+  if (input.readChange === undefined) {
+    return {
+      ok: false,
+      code: 'CHANGE_UNREADABLE',
+      reason:
+        'the change could not be read, so a plan would be a guess — there is no way to read it',
+    }
+  }
+
+  const planner = modelPlanner({
+    provider: model.provider,
+    project: input.project,
+    workspaceRoot: input.workspaceRoot,
+    readChange: input.readChange,
+  })
+
+  const outcome = await planner.plan()
+
+  if (!outcome.ok) {
+    return { ok: false, code: outcome.code, reason: outcome.reason }
+  }
+
   return {
-    ok: false,
-    code: 'NO_MODEL',
-    reason:
-      `a model is configured (${model.provider.name}), and the model planner is not built yet, ` +
-      'so the plan refuses rather than falling back to the scripted one. ' +
-      'Unset ANTHROPIC_API_KEY, or set BOT_BOSS_LLM_PROVIDER=none, to use the scripted planner.',
+    ok: true,
+    mode: 'llm',
+    plan: outcome.plan,
+    reason: `a model is configured (${model.provider.name}), and it wrote this plan`,
+    repaired: outcome.repaired,
   }
 }

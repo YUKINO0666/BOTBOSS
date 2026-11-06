@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { createServer, type Server } from 'node:http'
+
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { runHeadless, HEADLESS_EXIT } from '../src/core/headless'
 import type { GitRunner } from '../src/core/git/diff-reader'
+import type { DiffSummary } from '../src/core/git/diff-reader'
+import type { ImpactAnalysis } from '../src/core/impact/radius'
 import type { FileReader } from '../src/core/project/detector'
 import type { PermittedCommand } from '../src/core/planning/command-policy'
 import { choosePlanner } from '../src/core/planning/planner-factory'
@@ -11,9 +15,9 @@ import { NoPlanError, verifyProject } from '../src/core/run/verification-run'
 import { aScriptBinding } from './fixtures/script-binding'
 
 /**
- * The planner factory (E3-T1).
+ * The planner factory (E3-T1, E3-T2).
  *
- * > The arena's planner is chosen **once**, from the environment — no
+ * > the arena's planner is chosen **once**, from the environment — no
  * > provider → the **scripted** planner; a provider → the **model** planner;
  * > a model path that cannot produce a plan **refuses**.
  *
@@ -21,14 +25,21 @@ import { aScriptBinding } from './fixtures/script-binding'
  *
  * 1. **No model configured → the scripted planner**, with the environment
  *    reader's own words as the reason.
- * 2. **A model configured → a refusal**, and **never** the scripted plan.
- *    The model planner is E3-T2; until it exists, the extension refuses
- *    rather than showing a plan that says `scripted` while a model was
- *    configured (rule 8, D-046).
+ * 2. **A model configured → the model planner**, and **never** the scripted
+ *    plan. A model path that cannot produce a plan **refuses** — it does not
+ *    fall back (rule 8, D-046).
  * 3. **The refusal is shown with its reason**, in the journey's own output
  *    and in the run log — a refusal a person cannot read is a shrug.
- * 4. **The credential never travels back out**: not in the reason, not in the
- *    choice, and not in anything the journey prints.
+ * 4. **The credential never travels back out**: not in the reason, not in
+ *    the choice, and not in anything the journey prints.
+ *
+ * ## Over a real socket
+ *
+ * **The model branch talks to a fake endpoint on the loopback** — the same
+ * harness E3-T1's own tests use — because the thing under test is the
+ * *whole path*: the environment, the adapter, the request, the answer and
+ * the plan. A stub provider would prove the factory's own three lines and
+ * nothing else.
  *
  * ## Rule 9
  *
@@ -71,12 +82,53 @@ function aProject(overrides: Partial<ProjectProfile> = {}): ProjectProfile {
 }
 
 /** An environment with a model in it. */
-function anEnvironmentWithAModel(): Record<string, string> {
-  return { ANTHROPIC_API_KEY: SECRET, BOT_BOSS_LLM_MODEL: 'claude-sonnet-5-5' }
+function anEnvironmentWithAModel(baseUrl: string): Record<string, string> {
+  return {
+    ANTHROPIC_API_KEY: SECRET,
+    ANTHROPIC_BASE_URL: baseUrl,
+    BOT_BOSS_LLM_MODEL: 'claude-sonnet-5-5',
+  }
 }
 
-/** A git that shows no changes. The verify mode does not need git at all. */
+/** A git that shows no changes. */
 const quietGit: GitRunner = async () => ({ code: 0, stdout: '', stderr: '' })
+
+/** The change, as the reader read it. */
+const aDiff: DiffSummary = {
+  scope: 'working-tree',
+  range: null,
+  files: [
+    {
+      path: 'src/orders/parse.ts',
+      previousPath: null,
+      kind: 'modified',
+      additions: 12,
+      deletions: 3,
+      symbols: ['parseOrder'],
+    },
+  ],
+  additions: 12,
+  deletions: 3,
+}
+
+/** The radius, as the analyzer measured it. */
+const anImpact: ImpactAnalysis = {
+  changed: [
+    {
+      path: 'src/orders/parse.ts',
+      language: 'javascript',
+      computed: true,
+      radius: [{ path: 'src/checkout/total.ts', via: ['src/orders/parse.ts'] }],
+      reason: null,
+    },
+  ],
+  edges: [],
+  read: ['src/orders/parse.ts'],
+  problems: [],
+}
+
+/** How the change is read, for the model path. */
+const readChange = async () => ({ diff: aDiff, impact: anImpact })
 
 /** A project with one test command. */
 const files: Record<string, string> = {
@@ -91,19 +143,81 @@ const files: Record<string, string> = {
 /** A reader over those files. */
 const readFile: FileReader = async (file) => files[file] ?? null
 
+/** The endpoints this file opened. */
+const open: Server[] = []
+
+afterEach(async () => {
+  while (open.length > 0) {
+    const server = open.pop()
+    if (server === undefined) continue
+    await new Promise<void>((resolve) => server.close(() => resolve()))
+  }
+})
+
+/** A message the API would answer with. */
+function messageResponse(text: string): string {
+  return JSON.stringify({
+    id: 'msg_test',
+    type: 'message',
+    role: 'assistant',
+    model: 'claude-sonnet-5-5',
+    content: [{ type: 'text', text }],
+    stop_reason: 'end_turn',
+    stop_sequence: null,
+    usage: { input_tokens: 11, output_tokens: 22 },
+  })
+}
+
+/**
+ * A fake endpoint on the loopback.
+ *
+ * It answers **every** path, because the SDK appends `/v1/messages` to the
+ * base URL and the extension has no business knowing that.
+ */
+async function fakeEndpoint(reply: (attempt: number) => string): Promise<{ readonly baseUrl: string }> {
+  let attempt = 0
+
+  const server = createServer((request, response) => {
+    request.on('data', () => {
+      /* the body is read so the request completes */
+    })
+    request.on('end', () => {
+      const answer = reply(attempt)
+      attempt += 1
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end(messageResponse(answer))
+    })
+  })
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  open.push(server)
+
+  const address = server.address()
+  const port = typeof address === 'object' && address !== null ? address.port : 0
+  return { baseUrl: `http://127.0.0.1:${port}` }
+}
+
+/** A plan the model wrote, as the API would answer with it. */
+const aModelAnswer = JSON.stringify({
+  steps: [
+    { kind: 'command', id: 'npm:test', why: 'the change touched parseOrder, and the tests cover it' },
+  ],
+})
+
 describe('choosing the planner', () => {
-  it('is the scripted planner when no model is configured', () => {
-    const choice = choosePlanner({ project: aProject(), workspaceRoot: ROOT, env: {} })
+  it('is the scripted planner when no model is configured', async () => {
+    const choice = await choosePlanner({ project: aProject(), workspaceRoot: ROOT, env: {} })
 
     expect(choice.ok).toBe(true)
     if (!choice.ok) return
     expect(choice.mode).toBe('scripted')
     expect(choice.plan.plannerMode).toBe('scripted')
     expect(choice.plan.steps).toHaveLength(1)
+    expect(choice.repaired).toEqual([])
   })
 
-  it('is the scripted planner when the operator switched the model off', () => {
-    const choice = choosePlanner({
+  it('is the scripted planner when the operator switched the model off', async () => {
+    const choice = await choosePlanner({
       project: aProject(),
       workspaceRoot: ROOT,
       env: { BOT_BOSS_LLM_PROVIDER: 'none', ANTHROPIC_API_KEY: SECRET },
@@ -115,64 +229,84 @@ describe('choosing the planner', () => {
     expect(choice.reason).toContain('switched off')
   })
 
-  it('is a refusal when a model is configured', () => {
-    // **The model planner is E3-T2.** Until it exists, the extension says so
-    // rather than producing a plan it did not make.
-    const choice = choosePlanner({
+  it('is the model planner when a model is configured', async () => {
+    // **The model path, over a real socket** — the environment, the adapter,
+    // the request and the answer, all of it.
+    const endpoint = await fakeEndpoint(() => aModelAnswer)
+
+    const choice = await choosePlanner({
       project: aProject(),
       workspaceRoot: ROOT,
-      env: anEnvironmentWithAModel(),
+      env: anEnvironmentWithAModel(endpoint.baseUrl),
+      readChange,
+    })
+
+    expect(choice.ok).toBe(true)
+    if (!choice.ok) return
+    expect(choice.mode).toBe('llm')
+    expect(choice.plan.plannerMode).toBe('llm')
+    expect(choice.plan.steps).toHaveLength(1)
+    const step = choice.plan.steps[0]
+    if (step?.kind === 'command') {
+      expect(step.command.argv).toEqual(['npm', 'test'])
+      expect(step.reason).toContain('the change touched parseOrder')
+    }
+  })
+
+  it('never falls back to the scripted plan when a model is configured', async () => {
+    // The whole of the no-fallback rule: a model was configured, and the
+    // scripted plan must not appear in its place. The endpoint answers with
+    // a plan the extension cannot use — and the answer is a **refusal**.
+    const endpoint = await fakeEndpoint(() =>
+      JSON.stringify({ steps: [{ kind: 'command', id: 'npm:publish', why: 'because' }] }),
+    )
+
+    const choice = await choosePlanner({
+      project: aProject(),
+      workspaceRoot: ROOT,
+      env: anEnvironmentWithAModel(endpoint.baseUrl),
+      readChange,
     })
 
     expect(choice.ok).toBe(false)
     if (choice.ok) return
-    expect(choice.code).toBe('NO_MODEL')
-    expect(choice.reason).toContain('not built yet')
-  })
-
-  it('never falls back to the scripted plan when a model is configured', () => {
-    // The whole of the no-fallback rule: a model was configured, and the
-    // scripted plan must not appear in its place.
-    const choice = choosePlanner({
-      project: aProject(),
-      workspaceRoot: ROOT,
-      env: anEnvironmentWithAModel(),
-    })
-
-    expect('plan' in choice).toBe(false)
     // **Nothing else is on it either** — a refusal carries a code and a
     // reason, and no steps.
     expect(Object.keys(choice).sort()).toEqual(['code', 'ok', 'reason'])
+    expect(choice.code).toBe('INVALID_PLAN')
   })
 
-  it('says which provider was configured, and never the key', () => {
-    const choice = choosePlanner({
+  it('says which provider was configured, and never the key', async () => {
+    const endpoint = await fakeEndpoint(() => aModelAnswer)
+
+    const choice = await choosePlanner({
       project: aProject(),
       workspaceRoot: ROOT,
-      env: anEnvironmentWithAModel(),
+      env: anEnvironmentWithAModel(endpoint.baseUrl),
+      readChange,
     })
 
-    expect(choice.ok).toBe(false)
-    if (choice.ok) return
+    expect(choice.ok).toBe(true)
+    if (!choice.ok) return
     expect(choice.reason).toContain('anthropic')
     expect(choice.reason).not.toContain(SECRET)
   })
 
-  it('keeps the environment reader\'s own words as the reason', () => {
+  it('keeps the environment reader\'s own words as the reason', async () => {
     // The reason is looked up, not written: the reader says what it found,
     // and the factory does not paraphrase it.
-    const choice = choosePlanner({ project: aProject(), workspaceRoot: ROOT, env: {} })
+    const choice = await choosePlanner({ project: aProject(), workspaceRoot: ROOT, env: {} })
 
     expect(choice.ok).toBe(true)
     if (!choice.ok) return
     expect(choice.reason).toContain('no API key')
   })
 
-  it('keeps a provider nobody wrote in the reason', () => {
+  it('keeps a provider nobody wrote in the reason', async () => {
     // A typo must not quietly pick a planner — and the operator must be
     // able to see the typo. The environment reader refuses the name, and
     // its refusal is the reason the plan carries.
-    const choice = choosePlanner({
+    const choice = await choosePlanner({
       project: aProject(),
       workspaceRoot: ROOT,
       env: { BOT_BOSS_LLM_PROVIDER: 'openai' },
@@ -182,16 +316,36 @@ describe('choosing the planner', () => {
     if (!choice.ok) return
     expect(choice.reason).toContain('openai')
   })
+
+  it('refuses when the change could not be read', async () => {
+    const endpoint = await fakeEndpoint(() => aModelAnswer)
+
+    const choice = await choosePlanner({
+      project: aProject(),
+      workspaceRoot: ROOT,
+      env: anEnvironmentWithAModel(endpoint.baseUrl),
+      // **No way to read the change** — a plan would be a guess.
+    })
+
+    expect(choice.ok).toBe(false)
+    if (choice.ok) return
+    expect(choice.code).toBe('CHANGE_UNREADABLE')
+    expect(choice.reason).toContain('would be a guess')
+  })
 })
 
 describe('the journey, when a model is configured', () => {
   it('refuses, and shows why', async () => {
+    const endpoint = await fakeEndpoint(() =>
+      JSON.stringify({ steps: [{ kind: 'command', id: 'npm:publish', why: 'because' }] }),
+    )
+
     const outcome = await runHeadless({
       options: {
         mode: 'verify',
         cwd: ROOT,
         scope: 'working-tree',
-        env: anEnvironmentWithAModel(),
+        env: anEnvironmentWithAModel(endpoint.baseUrl),
       },
       readFile,
       git: quietGit,
@@ -200,20 +354,23 @@ describe('the journey, when a model is configured', () => {
     expect(outcome.exitCode).toBe(HEADLESS_EXIT.refused)
     const text = outcome.lines.join('\n')
     expect(text).toContain('refused:')
-    expect(text).toContain('not built yet')
+    expect(text).toContain('the project did not declare a command with that id')
     // **And the key is not on the screen.**
     expect(text).not.toContain(SECRET)
   })
 
   it('records the refusal with its reason', async () => {
     const log = memoryRunLog()
+    const endpoint = await fakeEndpoint(() =>
+      JSON.stringify({ steps: [{ kind: 'command', id: 'npm:publish', why: 'because' }] }),
+    )
 
     await runHeadless({
       options: {
         mode: 'verify',
         cwd: ROOT,
         scope: 'working-tree',
-        env: anEnvironmentWithAModel(),
+        env: anEnvironmentWithAModel(endpoint.baseUrl),
       },
       readFile,
       git: quietGit,
@@ -222,8 +379,57 @@ describe('the journey, when a model is configured', () => {
 
     const refusal = log.entries.find((entry) => entry.kind === 'refused')
     expect(refusal).toBeDefined()
-    expect(refusal?.reason).toContain('not built yet')
+    expect(refusal?.reason).toContain('the project did not declare a command with that id')
     expect(refusal?.reason).not.toContain(SECRET)
+  })
+
+  it('shows the plan the model wrote, and says who wrote it', async () => {
+    const endpoint = await fakeEndpoint(() => aModelAnswer)
+
+    const outcome = await runHeadless({
+      options: {
+        mode: 'verify',
+        cwd: ROOT,
+        scope: 'working-tree',
+        env: anEnvironmentWithAModel(endpoint.baseUrl),
+      },
+      readFile,
+      git: quietGit,
+    })
+
+    const text = outcome.lines.join('\n')
+    expect(text).toContain('made by the llm planner')
+    expect(text).toContain('the model path is on')
+    expect(text).toContain('[step-1] npm test')
+    // **And nothing ran** — no name, no yes, and the journey says so.
+    expect(text).toContain('nothing ran: nobody approved the plan')
+    expect(outcome.exitCode).toBe(HEADLESS_EXIT.refused)
+    // **And the key is not on the screen.**
+    expect(text).not.toContain(SECRET)
+  })
+
+  it('shows every repair the model\'s answer needed', async () => {
+    // The model left the risk out; the mapping gave the step the least the
+    // command can carry. **A repair a person cannot see is a change to the
+    // plan that nobody approved** — so it is on the screen.
+    const endpoint = await fakeEndpoint(() =>
+      JSON.stringify({ steps: [{ kind: 'command', id: 'npm:test', why: 'because' }] }),
+    )
+
+    const outcome = await runHeadless({
+      options: {
+        mode: 'verify',
+        cwd: ROOT,
+        scope: 'working-tree',
+        env: anEnvironmentWithAModel(endpoint.baseUrl),
+      },
+      readFile,
+      git: quietGit,
+    })
+
+    const text = outcome.lines.join('\n')
+    expect(text).toContain('repaired:')
+    expect(text).toContain('had no risk class')
   })
 
   it('runs the scripted plan when no model is configured', async () => {
