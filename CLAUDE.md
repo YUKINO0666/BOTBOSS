@@ -14,7 +14,7 @@ Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PR
 
 **M0 is complete and M1 is signed off** (PM, 2026-10-24). The application is a framework-free
 domain layer (run lifecycle, result classification), a UI shell across five routes, a browser
-runner, a planner, a verifier, a SQLite record store and a report. The suite is **1226 unit +
+runner, a planner, a verifier, a SQLite record store and a report. The suite is **1243 unit +
 62 e2e** and `npm run verify` passes.
 
 **All five** missions have a deployed environment: `m1-price-check` (one seeded defect), `m1-guard-the-gate` (four auth defects),
@@ -177,7 +177,7 @@ would be a formality; the request body is **strict** and a `confirm` carrying a 
 browser** (D-036): a `fill` shows its field and says the text is not shown, and the run summary
 afterwards holds the same rule. The route asks who is calling with the **same guard**
 `POST /api/demo/reset` uses, **extracted** into `src/runner/http/same-origin.ts` rather than
-copied. The suite is **1226 unit + 62 e2e**
+copied. The suite is **1243 unit + 62 e2e**
 (`npm run verify` green); the model path is proved **over a real socket** against a fake
 endpoint, and the **live API call is not proved** — there is no key in this environment.
 
@@ -471,6 +471,24 @@ refusal's **reason was dropped** on the way to the row, the **headless journey n
 reader** to the verification, and **two guards could not be told apart** from their neighbours —
 and each was **strengthened or fixed**, never left alone. The **stated limitation**: `make test`
 may run a **prerequisite target's recipe**, which is **not** bound.
+
+**E3-T3b — the Impact Analyzer** (D-067 §4–§6.2, **2026-11-06**). The **blast radius** of a change
+is computed by **pure code** from the changed files' own import edges — **no key, no socket, and the
+same answer every time** — so a model may *explain* the radius and can never invent it. **Two
+extractors, one per language** (D-067 §6.2): JavaScript/TypeScript and Python, each proved on its
+own, each **blanking the strings and the comments first**, so a message that mentions an import has
+not imported anything. The **resolver** turns a name into a file the way the project does — the
+file beside it, the **index** file, TypeScript's own `./x.js`-for-`x.ts` convention, the project's
+**alias**, a **package** (outside), and Python's dots and names. The **shape of the answer refuses
+to guess**: a radius that was not computed says **why**, an edge that leads nowhere is **recorded
+with its reason**, the walk's **bound is reported** and never applied silently, and the **path** to
+every reached file and the **list of files read** are kept. **79 mutations, 79 red**
+(`tools/proofs/e3-mutation-proof.py`); the audit found **two things**, each fixed rather than left
+alone: a mutation that stayed **green** the first time (it broke a line that did not decide the
+radius — **re-aimed at the walk's own read**, with a **new test** added for the existence check),
+and an edge that said **what** it was and not **why** (the **reason** was added to the schema). **The
+direction of the radius is still the PM's** — **D-078**, raised rather than settled in the code,
+with the two readings' **measured prices** on this repository.
 
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The rule-9 mutation proof for E3-T8 — the script binding.
+"""The rule-9 mutation proof for E3 — the script binding, and the Impact
+Analyzer.
 
 Each mutation breaks one guard on purpose. The proof is that the test file
 named for it goes RED. A mutation that stays GREEN is a guard no test could
@@ -28,6 +29,9 @@ fail — and that is a finding, not a pass.
         extension/src/store/records.ts \\
         extension/src/store/report.ts \\
         extension/src/core/evidence/collector.ts \\
+        extension/src/core/impact/import-edges.ts \\
+        extension/src/core/impact/resolve.ts \\
+        extension/src/core/impact/radius.ts \\
         extension/test/analyze.test.ts \\
         extension/test/detector.test.ts \\
         extension/test/e2-headless-verify.test.ts \\
@@ -39,6 +43,8 @@ fail — and that is a finding, not a pass.
         extension/test/e3-script-gate.test.ts \\
         extension/test/e3-script-report.test.ts \\
         extension/test/executor.test.ts \\
+        extension/test/impact-imports.test.ts \\
+        extension/test/impact-radius.test.ts \\
         extension/test/fixtures/script-binding.ts
 
 The list is **every file the proof may write and every file it needs to
@@ -77,7 +83,7 @@ summary.
 `PROOF_KEEP=1` keeps the throwaway worktree and prints its path, so a person
 can look at what a mutation broke; the worktree is removed otherwise.
 
-The task it covers (docs/EXTENSION_PLAN.md §6.1, **E3-T8**):
+The task it covers (docs/EXTENSION_PLAN.md §6.1, **E3-T8** and **E3-T3b**):
 
 > **the argv, the cwd, and the text of the project script the command came
 > from**
@@ -106,6 +112,37 @@ The task it covers (docs/EXTENSION_PLAN.md §6.1, **E3-T8**):
   **refusal's reason survives to the row** (E337–E338).
 - The **report** says which commands were bound how (E342–E346), and the
   **store** keeps it (E347–E349).
+
+**And the Impact Analyzer (E3-T3b), which the plan asks for by name:**
+
+> **a radius computed from the wrong file, or from the model instead of from
+> the code, goes red too — and break each of the two import extractors on its
+> own.**
+
+- **The two extractors are proved apart** (E401–E408): each language's
+  extractor has its own file of cases, and breaking one does not make the
+  other's file go red. **Text that is not code is not an import** — a message,
+  a comment, a docstring — and a language with no extractor is not JavaScript.
+- **The resolver** (E409–E415) turns a name into a file the way the project
+  does: TypeScript's `.js`-for-`.ts` convention, the index file, the alias
+  the project declared, a package that is outside, an import that walks out
+  of the project, and Python's dots and names.
+- **The radius** (E416–E428): it is computed **from the changed file**, and
+  from no other; a radius that was not computed **says so**; an edge that
+  leads nowhere is **recorded**; the path to a file is kept; a cycle does not
+  put the changed file in its own radius; the bound is **reported**; the
+  schema is **strict**; and **no model is anywhere near it**.
+- **The analysis carries it** (E427) — the radius is part of the product's
+  answer, not a side experiment.
+
+**One of these mutations exists because the guard it breaks was proved to be
+unbreakable, and that is a finding, not a pass:**
+
+- **E416** — the first attempt broke the line that checks *whether the
+  changed file is there*, and **stayed green**: the radius is built from the
+  walk's own read, so that line does not decide it. **The mutation was
+  re-aimed at the walk's read** — where the decision is — and a second guard
+  was added (E429) for the existence check, so neither line is unguarded.
 
 **One of these mutations exists because a defect was found while writing the
 tests**, and it is marked in the list below:
@@ -169,6 +206,8 @@ STORE_TEST = "extension/test/e2-store.test.ts"
 PLANNER_TEST = "extension/test/e2-scripted-planner.test.ts"
 HEADLESS_TEST = "extension/test/e2-headless-verify.test.ts"
 PROMPT_TEST = "extension/test/gate.test.ts"
+IMPACT_EDGES_TEST = "extension/test/impact-imports.test.ts"
+IMPACT_RADIUS_TEST = "extension/test/impact-radius.test.ts"
 
 MUTATIONS = [
     # --- the script a command runs, derived from the argv --------------------
@@ -465,6 +504,225 @@ MUTATIONS = [
      "the step does not carry the binding the declaration came with",
      [("""      binding: declared.binding,""",
        """      binding: { kind: 'argv' },""")]),
+
+    # --- the Impact Analyzer: the extractors (E3-T3b) -------------------------
+    #
+    # **The two extractors are proved apart.** Every mutation in this block
+    # breaks one language's extractor, and the *other* language's file of
+    # cases stays green — which is what "break each of the two import
+    # extractors on its own" means.
+
+    ("E401", "extension/src/core/impact/import-edges.ts", IMPACT_EDGES_TEST,
+     "a language with no extractor is read as JavaScript",
+     [("""  if (PYTHON_EXTENSIONS.some((ending) => lower.endsWith(ending))) return 'python'
+  return 'unknown'""",
+       """  if (PYTHON_EXTENSIONS.some((ending) => lower.endsWith(ending))) return 'python'
+  return 'javascript'""")]),
+
+    ("E402", "extension/src/core/impact/import-edges.ts", IMPACT_EDGES_TEST,
+     "the JavaScript extractor does not read the `from` form",
+     [(r"""  pattern(String.raw`\b(?:import|export)\b[^;=~]*?\bfrom\s*~(\d+)~`),""",
+       r"""  pattern(String.raw`\b(?:import|export)\b[^;=~]*?\bfromX\s*~(\d+)~`),""")]),
+
+    ("E403", "extension/src/core/impact/import-edges.ts", IMPACT_EDGES_TEST,
+     "the JavaScript extractor does not read a dynamic import",
+     [(r"""  pattern(String.raw`\bimport\s*\(\s*~(\d+)~`),""",
+       r"""  pattern(String.raw`\bimportX\s*\(\s*~(\d+)~`),""")]),
+
+    ("E404", "extension/src/core/impact/import-edges.ts", IMPACT_EDGES_TEST,
+     "a string that mentions an import is read as an import",
+     [("""  const { code, literals } = blankText(text, { hashComments: false })""",
+       """  const { code, literals } = { code: text, literals: [] as readonly string[] }"""),
+      (r"""  pattern(String.raw`\b(?:import|export)\b[^;=~]*?\bfrom\s*~(\d+)~`),""",
+       r"""  pattern(String.raw`\b(?:import|export)\b[^;=]*?\bfrom\s*['"]([^'"]+)['"]`),"""),
+      ("""      const literal = literals[number] ?? ''""",
+       """      const literal = match[1] ?? ''""")]),
+
+    ("E405", "extension/src/core/impact/import-edges.ts", IMPACT_EDGES_TEST,
+     "the Python extractor does not keep the dot that says which package",
+     [("""      level: dots.length,""",
+       """      level: 0,""")]),
+
+    ("E406", "extension/src/core/impact/import-edges.ts", IMPACT_EDGES_TEST,
+     "the Python extractor does not keep the names it brought",
+     [("""      names: importedNames(code, tail, tailAt),""",
+       """      names: [],""")]),
+
+    ("E407", "extension/src/core/impact/import-edges.ts", IMPACT_EDGES_TEST,
+     "a Python docstring that shows an example is read as code",
+     [("""    if (triple === '\"\"\"' || triple === \"'''\") {""",
+       """    if (false) {""")]),
+
+    ("E408", "extension/src/core/impact/import-edges.ts", IMPACT_EDGES_TEST,
+     "a commented-out import is read as an import",
+     [("""    if (char === '/' && text[index + 1] === '/') {""",
+       """    if (false) {""")]),
+
+    # --- the Impact Analyzer: the resolver ------------------------------------
+    ("E409", "extension/src/core/impact/resolve.ts", IMPACT_RADIUS_TEST,
+     "the TypeScript convention of writing \".js\" for a \".ts\" file is lost",
+     [("""  const substitutions = TYPESCRIPT_SUBSTITUTIONS[extension]""",
+       """  const substitutions = undefined as readonly string[] | undefined""")]),
+
+    ("E410", "extension/src/core/impact/resolve.ts", IMPACT_RADIUS_TEST,
+     "the index file beside an import is not looked for",
+     [("""      ...JAVASCRIPT_EXTENSIONS.map((ending) => `${base}/index${ending}`),""",
+       """      ...([] as string[]),""")]),
+
+    ("E411", "extension/src/core/impact/resolve.ts", IMPACT_RADIUS_TEST,
+     "the alias the project declared is not followed",
+     [("""  const aliased = matchAlias(specifier, input.config.paths)""",
+       """  const aliased = null as string | null""")]),
+
+    ("E412", "extension/src/core/impact/resolve.ts", IMPACT_RADIUS_TEST,
+     "an import of a package is read as an internal one",
+     [("""  return { kind: 'external' }""",
+       """  return { kind: 'unresolved', reason: 'not a project file' }""")]),
+
+    ("E413", "extension/src/core/impact/resolve.ts", IMPACT_RADIUS_TEST,
+     "an import that points outside the project is followed",
+     [("""    const base = path.posix.join(path.posix.dirname(input.from), specifier)
+    if (base.startsWith('..')) {
+      return { kind: 'unresolved', reason: 'the import points outside the project' }
+    }""",
+       """    const base = path.posix.join(path.posix.dirname(input.from), specifier)""")]),
+
+    ("E414", "extension/src/core/impact/resolve.ts", IMPACT_RADIUS_TEST,
+     "two dots in a Python import do not mean one directory above",
+     [("""  for (let step = 1; step < statement.level; step += 1) {""",
+       """  for (let step = 1; step < statement.level - 1; step += 1) {""")]),
+
+    ("E415", "extension/src/core/impact/resolve.ts", IMPACT_RADIUS_TEST,
+     "the names a Python import brought are not tried as modules",
+     [("""    candidates.push(`${base}/${name}.py`, `${base}/${name}/__init__.py`)""",
+       """    candidates.push(...([] as string[]))""")]),
+
+    # --- the Impact Analyzer: the radius --------------------------------------
+    ("E416", "extension/src/core/impact/radius.ts", IMPACT_RADIUS_TEST,
+     "the radius of every changed file is computed from the first one",
+     [("""      const text = await readOne(path.join(input.root, current.path))""",
+       """      const text = await readOne(path.join(input.root, input.changed[0] ?? current.path))""")]),
+
+    ("E417", "extension/src/core/impact/radius.ts", IMPACT_RADIUS_TEST,
+     "a language with no extractor is given a radius anyway",
+     [("""        path: changedPath,
+        language,
+        computed: false,
+        radius: [],
+        reason:
+          'the radius was not computed for this language — the analyzer has no extractor for it',""",
+       """        path: changedPath,
+        language,
+        computed: true,
+        radius: [],
+        reason:
+          'the radius was not computed for this language — the analyzer has no extractor for it',""")]),
+
+    ("E418", "extension/src/core/impact/radius.ts", IMPACT_RADIUS_TEST,
+     "a file that is not in the working tree is given a radius anyway",
+     [("""        computed: false,
+        radius: [],
+        reason:
+          'the file is not in the working tree, so its imports could not be read',""",
+       """        computed: true,
+        radius: [],
+        reason:
+          'the file is not in the working tree, so its imports could not be read',""")]),
+
+    ("E419", "extension/src/core/impact/radius.ts", IMPACT_RADIUS_TEST,
+     "an edge that leads nowhere is dropped instead of recorded",
+     [("""          edges.push({
+            from: current.path,
+            specifier: statement.specifier,
+            to: null,
+            kind: resolution.kind,
+            reason: resolution.kind === 'unresolved' ? resolution.reason : null,
+          })
+          continue""",
+       """          continue""")]),
+
+    ("E420", "extension/src/core/impact/radius.ts", IMPACT_RADIUS_TEST,
+     "the path to a reached file is not kept",
+     [("""          const via = [...current.via, target]""",
+       """          const via = [target]""")]),
+
+    ("E421", "extension/src/core/impact/radius.ts", IMPACT_RADIUS_TEST,
+     "a cycle puts the changed file in its own radius",
+     [("""          if (visited.has(target)) continue""",
+       """          if (visited.has(target) && target !== changedPath) continue""")]),
+
+    ("E422", "extension/src/core/impact/radius.ts", IMPACT_RADIUS_TEST,
+     "the bound on the walk is applied without saying so",
+     [("""            reason = `the radius stops after ${maxFiles} files — the change may reach further`""",
+       """            reason = null""")]),
+
+    ("E423", "extension/src/core/impact/radius.ts", IMPACT_RADIUS_TEST,
+     "the configuration that could not be read is not reported",
+     [("""    problems: [...configuration.problems],""",
+       """    problems: [],""")]),
+
+    ("E424", "extension/src/core/impact/radius.ts", IMPACT_RADIUS_TEST,
+     "the schema stops refusing a field of its own",
+     [("""    /** The things that could not be done, each with its reason. */
+    problems: z.array(z.string()),
+  })
+  .strict()""",
+       """    /** The things that could not be done, each with its reason. */
+    problems: z.array(z.string()),
+  })""")]),
+
+    ("E425", "extension/src/core/impact/radius.ts", IMPACT_RADIUS_TEST,
+     "the radius is not built from the file's own imports",
+     [("""      const statements: ExtractedImport[] =
+        language === 'python' ? pythonImports(text) : javascriptImports(text)""",
+       """      const statements: ExtractedImport[] =
+        language === 'python' ? pythonImports(text) : []""")]),
+
+    ("E426", "extension/src/core/impact/radius.ts", IMPACT_RADIUS_TEST,
+     "a model is imported into the analyzer",
+     [("""import {
+  javascriptImports,
+  languageOf,
+  pythonImports,
+  type ExtractedImport,
+  type ImpactLanguage,
+} from './import-edges'""",
+       """import { readLlmConfig } from '@/llm/provider'
+import {
+  javascriptImports,
+  languageOf,
+  pythonImports,
+  type ExtractedImport,
+  type ImpactLanguage,
+} from './import-edges'""")]),
+
+    ("E427", "extension/src/core/analyze.ts", IMPACT_RADIUS_TEST,
+     "the analysis does not carry the radius of the change",
+     [("""    const impact = await analyzeImpact({
+      root: input.cwd,
+      changed: diff.files.map((file) => file.path),
+      readFile: input.readFile,
+    })""",
+       """    const impact = await analyzeImpact({
+      root: input.cwd,
+      changed: [],
+      readFile: input.readFile,
+    })""")]),
+
+    ("E428", "extension/src/core/impact/radius.ts", IMPACT_RADIUS_TEST,
+     "the files that were read are not recorded",
+     [("""    if (text !== null && !readSet.has(absolute)) {
+      readSet.add(absolute)
+      read.push(path.relative(input.root, absolute).split(path.sep).join('/'))
+    }""",
+       """    if (text !== null && !readSet.has(absolute)) {
+      readSet.add(absolute)
+    }""")]),
+
+    ("E429", "extension/src/core/impact/radius.ts", IMPACT_RADIUS_TEST,
+     "a deleted file is read as if another file were there",
+     [("""    const source = await readOne(path.join(input.root, changedPath))""",
+       """    const source = await readOne(path.join(input.root, input.changed[0] ?? changedPath))""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-11-06
 **Current milestone:** M7 — the squad becomes a team ✅ **signed off by the PM on 2026-11-02** (all five tasks are built: the agent a run belongs to, the team's two runs in order, the squad panel reading the team, the team as a function of the stored rows, and the rule-9 proof — **38 mutations, 38 red**). **M6 — Stabilization** 🟡 **in progress — all five tasks are built** (the full suite green, the clean-checkout setup test, the fourteen-item security review, the limitations file, and the rehearsed demo), and **the PM's sign-off is not recorded**; **the commit that makes `HEAD` green is made** (`aabc296`, PM-approved 2026-10-29) — the working tree and `HEAD` are the same tree (`git status --porcelain` is empty). **M4** — 🟡 in progress (all eleven tasks are built: the campaign and its **150-action pool**, the **lead market** (30 leads and 5 quick looks, each proved against a broken shop), the **re-verify** (a failed check becomes a card, and proving it resets the shop and runs the plan's prefix again), the **detective's board** (the player's own notes, in the browser and never in the database), the **command area** (six commands, each with a reason when it is dark), the **squad and the evidence panel**, the **hunt's screens** and the **hunt's report** — and **the PM's sign-off is not recorded**). **M5 is built** (six tasks): the schema and its versioned, never-destructive migrations, the repositories, the report built from the structured records, the report's fields on a page, the rerun that makes a new run and leaves the old one intact, and the proof that an interrupted run leaves the records alone. **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool).
-**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **1226 unit + 62 e2e**. ✅ **Disk is no longer a blocker, and the headroom was recovered on 2026-10-29** — **5.06 GB free**,
+**Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **1243 unit + 62 e2e** (measured 2026-11-06 at the committed tree `0b936de`). ✅ **Disk is no longer a blocker, and the headroom was recovered on 2026-10-29** — **5.06 GB free**,
 measured with `npm run doctor` green end to end (**7/7 PASS**). The **47.91 GB free** recorded here
 before was **stale** and has been corrected; the figure was **3.87 GB** when the cleanup started.
 **Two rounds of cleanup, both on the PM's per-item approval (D-013, D-058):** the two unused VS Code
@@ -1306,6 +1306,227 @@ P112 RED the E3 proof's own exit code is not the verdict
    taken at the next commit rather than from a tree that carries another session's work.
 
 ---
+
+### E3-T3b — the Impact Analyzer: the blast radius, computed by **pure code** — 2026-11-06
+
+**Implemented.**
+
+**The differentiator, and it is deterministic.** The blast radius of a change — **the files the
+change reaches** — computed by **pure code** from the changed files' own import edges and the
+project's own configuration. **No key, no socket, no network, and the same answer every time.** A
+model may *explain* the radius (E3-T3); it may never invent it — and there is nothing in the
+analyzer it could invent it with: it reads files and follows import edges, and it has **no other
+input**.
+
+| piece | where | what it does |
+| --- | --- | --- |
+| the **extractors** | `extension/src/core/impact/import-edges.ts` | **two, one per language** (D-067 §6.2): JavaScript/TypeScript and Python. Each reads a file's **own** statements by shape, and **blanks the strings and the comments first** — a message that says `"import x from './y'"` has not imported anything, and a commented-out import has not either |
+| the **resolver** | `extension/src/core/impact/resolve.ts` | turns a name into a file the way the project does: the file beside it, the **index** file, TypeScript's own convention of writing `./x.js` for `x.ts`, the **alias** the project's `tsconfig.json` declared, a **package** (outside the project), and Python's dots and names |
+| the **analyzer** | `extension/src/core/impact/radius.ts` | the walk, the bounds, and the **shape of the answer** — a **strict Zod schema**, applied before it is handed back (D-064) |
+| the **wiring** | `extension/src/core/analyze.ts` | the analysis **carries** the radius — `analysis.impact`, computed from **the diff that was just read**, and from no other source |
+
+**What it refuses to guess, in the shape of the answer itself.**
+
+- **A radius that was not computed says so** — `computed: false` **and a reason**: a language with
+  no extractor, and a file that is not in the working tree. **An empty radius is not the same
+  answer**: an empty radius says *the change reaches nothing*, and that is a claim.
+- **An edge that leads nowhere is recorded, not dropped** — a package is `external`, an import that
+  names nothing is `unresolved`, **and the unresolved edge carries its reason**: *"no file answers
+  the import"* is not *"the import points outside the project"*.
+- **The walk is bounded** (200 files, 25 levels) **and the bound is reported** — never applied
+  silently: *"the change may reach further"*.
+- **The path** to every reached file is kept (FR-03's *evidence reference*), **and so is the list
+  of files that were read** — a reader may ask what the radius was computed from.
+
+**Files changed.**
+
+| file | what |
+| --- | --- |
+| `extension/src/core/impact/import-edges.ts` | **new** — the two extractors, the language test, and the blanking of strings and comments |
+| `extension/src/core/impact/resolve.ts` | **new** — the configuration reader, the alias matcher, the candidate lists, and the three answers (`internal` · `external` · `unresolved`) |
+| `extension/src/core/impact/radius.ts` | **new** — the walk, the bounds, the four schemas, and the analyzer |
+| `extension/src/core/analyze.ts` | the analysis carries `impact` |
+| `extension/test/impact-imports.test.ts` | **new** — **28 cases**, JavaScript in one file and Python in another |
+| `extension/test/impact-radius.test.ts` | **new** — **26 cases** — the radius, the bounds, the edges, and the wiring |
+| `tools/proofs/e3-mutation-proof.py` | **29 more mutations** (E401–E429), and the file list the proof carries |
+| `docs/EXTENSION_PLAN.md` §6.4 | what E3-T3b became |
+| `docs/DECISIONS.md` | **D-075 signed off**, and **D-078** (the direction, still the PM's) |
+| `CLAUDE.md` | the suite's numbers, and E3-T3b in the extension's paragraph |
+
+**Commands run.**
+
+```bash
+cd extension && node ../node_modules/vitest/vitest.mjs run --config vitest.config.mts
+cd extension && npm run typecheck
+cd extension && npm run lint
+npm run check                                   # the arena, from the root
+python3 tools/proofs/e3-mutation-proof.py --preflight
+python3 tools/proofs/e3-mutation-proof.py <the 39 files the proof may write>
+```
+
+**Actual results.**
+
+The extension's own suite — **466 tests in 29 files, all green**:
+
+```
+ Test Files  29 passed (29)
+      Tests  466 passed (466)
+   Start at  11:47:02
+   Duration  935ms (import 36%, tests 38%, transform 22%, worker 2%)
+```
+
+`npm run typecheck` and `npm run lint` — **no output, no error** (the lint found one real thing
+during the work: a variable named `module`, which Next's own rule forbids — it was renamed).
+
+The arena's own check, from the root — **1450 tests in 94 files, all green** (the working tree
+carries the other session's uncommitted M8/M9 work; the committed tree is **1243**):
+
+```
+ Test Files  94 passed (94)
+      Tests  1450 passed (1450)
+   Start at  11:47:22
+   Duration  21.31s (tests 79%, import 18%, transform 2%)
+```
+
+The proof's pre-flight — **every anchor live**:
+
+```
+=== PREFLIGHT ===
+mutations: 79
+every anchor is live — the proof can be applied.
+```
+
+**The proof itself — 79 mutations, 79 red**, and the 29 new ones (the whole run, the last lines):
+
+```
+E401 RED a language with no extractor is read as JavaScript
+E402 RED the JavaScript extractor does not read the `from` form
+E403 RED the JavaScript extractor does not read a dynamic import
+E404 RED a string that mentions an import is read as an import
+E405 RED the Python extractor does not keep the dot that says which package
+E406 RED the Python extractor does not keep the names it brought
+E407 RED a Python docstring that shows an example is read as code
+E408 RED a commented-out import is read as an import
+E409 RED the TypeScript convention of writing ".js" for a ".ts" file is lost
+E410 RED the index file beside an import is not looked for
+E411 RED the alias the project declared is not followed
+E412 RED an import of a package is read as an internal one
+E413 RED an import that points outside the project is followed
+E414 RED two dots in a Python import do not mean one directory above
+E415 RED the names a Python import brought are not tried as modules
+E416 RED the radius of every changed file is computed from the first one
+E417 RED a language with no extractor is given a radius anyway
+E418 RED a file that is not in the working tree is given a radius anyway
+E419 RED an edge that leads nowhere is dropped instead of recorded
+E420 RED the path to a reached file is not kept
+E421 RED a cycle puts the changed file in its own radius
+E422 RED the bound on the walk is applied without saying so
+E423 RED the configuration that could not be read is not reported
+E424 RED the schema stops refusing a field of its own
+E425 RED the radius is not built from the file's own imports
+E426 RED a model is imported into the analyzer
+E427 RED the analysis does not carry the radius of the change
+E428 RED the files that were read are not recorded
+E429 RED a deleted file is read as if another file were there
+
+=== SUMMARY ===
+mutations run:   79
+proved (red):    79
+NOT proved:      0
+broken / other:  0
+```
+
+**The finding, and the fix — this is the part that matters.**
+
+**One mutation stayed green the first time.** It broke the line that checks *whether the changed
+file is there* — and **the radius is built from the walk's own read**, so that line does not decide
+it. The guard was real and the test could not fail. **The mutation was re-aimed at the walk's
+read**, where the decision is (E416), and **a second guard was added** for the existence check
+(E429) — *"a deleted file is not read as if another file were there"* — with a **new test** for it.
+**No test was weakened; one was added.** Both are red above.
+
+**A second finding, of a different kind.** The edge record had **no reason**: an unresolved edge
+said *what* it was and not *why*, so *"no file answers the import"* and *"the import points
+outside the project"* read the same. **The reason was added to the schema** (`reason`, nullable) and
+the tests now say which thing happened — because a guard nobody can see is a guard nobody can
+prove.
+
+**The direction of the radius is still open, and it is the PM's.** The plan says *"computed from
+the changed files' own imports"* and D-067 §4 says the analyzer says *"what this change could
+break"* — **two different sets**, and the difference is large. Measured on this repository (259
+TypeScript files):
+
+```
+src/app/api/runs/route.ts
+  forward: radius 92 files,  93 files read,  64 ms
+  reverse:   3 files import it, 259 files read, 255 ms
+src/domain/verification/verifier.ts
+  forward: radius  9 files,  10 files read,   5 ms
+  reverse:   7 files import it, 259 files read, 243 ms
+```
+
+**The build follows the plan's words** (forward), and **the question is raised in
+`docs/DECISIONS.md` (D-078) rather than settled in the code**, with the three options and their
+prices. The extractors and the resolver — the expensive half — do not change either way.
+
+**Tests passed / failed / skipped.**
+
+- The extension: **466 passed, 0 failed, 0 skipped** (29 files).
+- The arena, working tree: **1450 passed, 0 failed, 0 skipped** (94 files).
+- The arena, **committed tree** (`HEAD` = `0b936de`, measured in a throwaway worktree):
+  **1243 passed, 0 failed, 0 skipped** (81 files), and **62 e2e specs in 11 files**
+  (`playwright test --list`).
+- The mutation proof: **79 run, 79 red, 0 not proved, 0 broken.**
+
+**Known limitations.**
+
+- **The radius does not follow a runtime dependency** — only an **import** edge. A file reached
+  through a plugin, a barrel file's re-export that the extractor did not see, or a dynamic import
+  with a hole in it is not in the radius. The **unresolved** edges are recorded, so the hole is
+  visible rather than silent.
+- **The analyzer reads the file's text, not its meaning.** It finds statements **by shape**; a
+  project that builds an import string at run time (`import('./' + name)`) has no edge the
+  analyzer can see. It is a **radius**, not a proof.
+- **The bound is 200 files and 25 levels** — chosen for an editor, not measured from a survey. A
+  change that reaches further says so, and the number is **one constant** in the code.
+- **A package is outside.** An import of `react` is `external` and is not followed — which is right
+  for *this project's* files and says nothing about the package's own behaviour.
+- **The e2e suite was not run at the committed tree in this task.** The **count** was measured
+  (`62`), the arena's unit suite was run there (**1243**), and **the extension's work touches no
+  arena file** — but the e2e run in the throwaway worktree **failed to build**, because Turbopack
+  will not build through a **symlinked** `node_modules` (the known D-066 lesson). **No e2e claim
+  is made from that run.**
+- **The measurement worktrees are still on disk** — `/tmp/bba-count-20261106` (the count) — and
+  their removal is the PM's per-item call (D-013). Nothing was deleted.
+
+**Risks.**
+
+- **The radius's direction may be wrong.** If the PM's answer is the *dependents* (B), the walk
+  changes — and the forward radius of 92 files on one API route suggests the *dependents* are the
+  more useful set for a person deciding what to test. **The extractors and the resolver do not
+  change**; the walk does.
+- **The extractors read shapes, not code.** A JavaScript file that imports through a
+  re-export chain the extractor cannot follow will have a radius that is **too small**, and
+  nothing in the answer says so — the edge is simply absent. The **Python** extractor has the same
+  limit, and its `import a, b as c` form is read by shape too.
+- **The analyzer runs in somebody's editor.** The walk is bounded, but the bound is a **constant
+  chosen here**, and a very large monorepo will pay for the whole forward closure on every
+  analysis.
+- **A forward radius is not a risk.** 92 files is a **number**, not a finding; E3-T3's hypotheses
+  are where the reasoning goes, and the radius is only their evidence.
+
+**Next step.**
+
+1. **E3-T3 — the risk hypotheses**, with the radius as their **evidence reference** (FR-03): a
+   reason, a reference into the diff, and an explicit list of **unknowns** — and the unknowns are
+   what the radius could not say (an unresolved edge, a language with no extractor, a bound that
+   was reached).
+2. **E3-T1 — the adapter inside the extension** (D-069's option A), then E3-T2 (the prompt and the
+   strict answer schema).
+3. **The PM's answer on the direction** (D-078) — **A** (as built), **B** (the dependents), or
+   **C** (A now, the dependents as E4's workspace index).
+4. **The PM's per-item call on the worktrees** (D-013): `/tmp/bba-count-20261106` and the two
+   measurement files in `/tmp`.
 
 ### E1 — the extension's consent boundary: nothing runs without a person's yes — 2026-11-02
 

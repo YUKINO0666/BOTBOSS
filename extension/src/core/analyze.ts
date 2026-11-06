@@ -1,6 +1,7 @@
 import { detectProject, type FileReader } from './project/detector'
 import { readDiff, type DiffScope, type DiffSummary, type GitRunner } from './git/diff-reader'
 import { executeApproved, type SpawnRunner } from './execution/executor'
+import { analyzeImpact, type ImpactAnalysis } from './impact/radius'
 import {
   digestOf,
   judgeApproval,
@@ -43,6 +44,15 @@ export type Analysis = {
   readonly diff: DiffSummary
   /** The project the changes belong to. */
   readonly project: Awaited<ReturnType<typeof detectProject>>
+  /**
+   * **What the change could break** (E3-T3b).
+   *
+   * **It is computed here, by pure code**, from the changed files' own
+   * imports — so the person is shown a radius that was *measured*, and a
+   * file in a language the analyzer has no extractor for is shown as *not
+   * computed* rather than as an empty radius.
+   */
+  readonly impact: ImpactAnalysis
   /** The commands that may be proposed — each one the policy allowed. */
   readonly proposals: readonly Proposal[]
   /** The commands the policy refused, each with the reason it gave. */
@@ -134,6 +144,15 @@ export class AnalysisSession {
 
     const project = await detectProject({ root: input.cwd, readFile: input.readFile })
 
+    // **The radius is computed from the diff that was just read** — the same
+    // changed files, and no other source. It is deterministic: pure code,
+    // no model, and the same answer every time.
+    const impact = await analyzeImpact({
+      root: input.cwd,
+      changed: diff.files.map((file) => file.path),
+      readFile: input.readFile,
+    })
+
     // **The reader is kept** (E3-T8): the script is read again at the spawn.
     this.#readFile = input.readFile
 
@@ -183,7 +202,7 @@ export class AnalysisSession {
       })
     }
 
-    return { diff, project, proposals, refused }
+    return { diff, project, impact, proposals, refused }
   }
 
   /** The proposal with this id, if the session made one. */

@@ -673,6 +673,49 @@ handed its reader to the verification**, so every script-bound command was refus
 guards could not be told apart** from their neighbours — the tests were **strengthened**, not
 weakened. The table and the red output are in `docs/PROGRESS.md`.
 
+### 6.4 What E3-T3b became — 2026-11-06
+
+**The differentiator, and it is deterministic.** The blast radius is the **files the change
+reaches**, computed by **pure code** from the changed files' own imports and the project's own
+configuration. **A model may explain the radius (E3-T3); it may never invent it** — and there is
+nothing here it could invent it with: the analyzer reads files and follows import edges, and it has
+**no other input**. No key, no socket, no network, and the same answer every time.
+
+| piece | where | what it does |
+| --- | --- | --- |
+| the **extractors** | `extension/src/core/impact/import-edges.ts` | two of them, **one per language** (D-067 §6.2): JavaScript/TypeScript and Python. Each reads a file's **own** statements by shape — and **blanks the strings and the comments first**, because a message that says `"import x from './y'"` has not imported anything |
+| the **resolver** | `extension/src/core/impact/resolve.ts` | turns a name into a file the way the project does: the file beside it, the **index** file, TypeScript's own convention of writing `./x.js` for `x.ts`, the **alias** the project's `tsconfig.json` declared, a **package** (outside the project), and Python's dots and names |
+| the **analyzer** | `extension/src/core/impact/radius.ts` | the walk, the bounds, and the **shape of the answer** — with a **strict Zod schema** applied before it is handed back (D-064) |
+| the **wiring** | `extension/src/core/analyze.ts` | the analysis **carries** the radius: `analysis.impact` — computed from **the diff that was just read**, and from no other source |
+
+**What it refuses to guess.**
+
+- **A radius that was not computed says so.** `computed: false` and a **reason** — for a language
+  with no extractor, and for a file that is not in the working tree. **An empty radius is not the
+  same answer**: an empty radius says *the change reaches nothing*, and that is a claim.
+- **An edge that leads nowhere is recorded, not dropped** — an import of a package is `external`,
+  an import that names nothing is `unresolved`, **and the unresolved edge carries its reason**
+  (*"no file answers the import"* is not *"the import points outside the project"*).
+- **The walk is bounded** (200 files, 25 levels) and **the bound is reported**, never applied
+  silently: the radius says *"the change may reach further"*.
+
+**What it keeps.** The **path** to every file it reaches — because a path is what a risk hypothesis
+points at (FR-03's *evidence reference*) — and the **list of files it read**, because a reader may
+ask what the radius was computed from.
+
+**The proof:** `tools/proofs/e3-mutation-proof.py` — **29 more mutations, 29 red** (E401–E429), in
+the same throwaway worktree, **no test weakened**. **The two extractors are proved apart**: each
+language's cases are in their own file, so breaking one does not make the other's file go red.
+**One mutation stayed green the first time** — it broke the line that checks *whether* the changed
+file is there, and the radius is built from the walk's own read, so that line does not decide it.
+**The mutation was re-aimed at the walk's read**, where the decision is, and **a second guard was
+added** for the existence check: **no test was weakened, one was added.**
+
+**The direction is still open, and it is the PM's.** The plan says *"computed from the changed
+files' own imports"* (forward) and D-067 §4 says the analyzer says *"what this change could
+break"* (the dependents). The two are not the same set. The build follows the plan's own words,
+and **the question is raised in `docs/DECISIONS.md`** (D-078) rather than settled in the code.
+
 ---
 
 ## 7. E4 — The context

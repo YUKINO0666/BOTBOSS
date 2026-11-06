@@ -4818,3 +4818,246 @@ not the shape of the extension.
 D-060 (one environment reader for both products), D-065 (the package is proved by reading it back),
 D-067 (the extension is the platform), D-068 (the consent boundary), and `EXTENSION_SPEC.md` §7.3.
 
+## D-075 — The proof's **exit code is the verdict**, and a proof that has gone stale **refuses to run**
+
+**Status:** **APPROVED** · **Date:** 2026-11-06
+**Approved by:** PM, in session (the risks were ordered fixed on 2026-11-06 — *"ทำแก้ความเสี่ยงออกทั้งหมด"* — and
+this entry's sign-off was given with *"ทำต่อตามลำดับ"*)
+**Milestone:** **E3** (the extension's evidence spine) · **Amends:** **D-047** (the mutation-proof method)
+**Question it answers:** *a proof that proved nothing, and a proof whose code has moved — how does either say so, so that no reader can mistake one for a passing proof?*
+
+### 1. What changed
+
+The rule-9 proof scripts **printed** their summary and **exited 0**. They now **exit with the
+verdict**, and they **refuse to run at all** when their own code has moved.
+
+| the question | the rule | where |
+| --- | --- | --- |
+| May this mutation be applied at all? | **An anchor must match exactly once** — matched twice and it would break a file it was not written for; matched zero times and it is stale | `tools/proofs/proof_rules.py` — `edit_source` |
+| Is this proof still live? | **Every anchor is checked before anything runs**; a stale one refuses the run and names the mutation and the file | `stale_anchors`, `report_stale` |
+| What did the run earn? | **The exit code is the verdict** — decided in one function, so the three proofs cannot disagree about it | `report` |
+| Can a verdict be read back without another run? | **`--verdict <file>`** — the same function, fed a results file | `verdict_of` |
+
+**Two codes, and the difference is the point.** `EXIT_NOT_PROVED` (1) means *it ran, and something
+did not go red*. `EXIT_STALE` (2) means *it did not run, because it is out of date*. A caller that
+wants only "did everything get proved" treats both as failure — which is what a non-zero exit
+does — and a person reading the output can tell them apart.
+
+**Two modes that answer a question without running anything.** `--preflight` asks *is this proof
+still live?* — 0 when every anchor is where it expects, **2** when one is not, and **it runs
+nothing**. `--verdict <file>` re-reads the results a run produced and exits with the code that run
+earned.
+
+### 2. Why — the instrument was the thing that lied
+
+The E2 proof **ran and printed `NOT proved: 1`** — and **exited 0**. So a proof that had proved
+nothing looked like a proof that had passed: to a chain of commands, to `&& echo OK`, and to
+anyone who read the log. **The log in `docs/PROGRESS.md` said `59/59` while the run said `57/59`,
+and the log was the one that was wrong.**
+
+And a proof whose anchors had gone stale **carried on and reported a number that read like a
+result**, because a mutation that cannot be applied was reported as *a failure of the product*
+rather than as *a proof that is out of date*. **A proof that cannot be applied must not report a
+number that reads like a result.**
+
+### 3. The standing guard
+
+`tests/unit/proof-scripts.test.ts` is an **arena unit test**, so **every `npm run check` asks the
+question**: is each proof still live? A mutation that names code which has moved fails the suite
+the same day it moves — not the day somebody remembers to re-run the proof.
+
+**It now guards three scripts, not two.** The third is `tools/proofs/m8-mutation-proof.py` — the
+room's proof (M8-T1). It was written from the other two and it **joined the guard on the day it
+was built**, because a proof that nobody asks about is a proof nobody runs.
+
+**The instrument was itself audited** — `tools/proofs/proof-scripts-mutation-proof.py`, **twelve
+mutations, twelve red**. The audit found **two real defects in the harness**: it decided whether a
+mutation had gone red by searching the test output for the words `SyntaxError`,
+`Transform failed`, `Failed to load`, `Cannot find module` and `Failed to resolve import` — and
+**the harness prints the file it broke**, so a file that *mentions* those words made a test that
+had gone red for the right reason be reported as **a broken file**. Both detections are now
+**anchored to the start of a line**, which is where vitest's own report and a traceback put them.
+**No test was weakened.**
+
+### 4. The alternative that was not taken
+
+The other way round would have been to **keep the exit code at 0 and ask people to read the
+summary**. It was not taken, and the reason is this project's own rule: **a check that cannot fail
+is not a check** — and a proof whose exit code cannot fail is not a proof. A number a person has
+to remember to look at is a number that will be carried forward after it has gone stale; **the
+number has to be in the exit code**, because the exit code is what a chain of commands reads.
+
+### 5. What it costs
+
+- **The three proof scripts now share a module** (`tools/proofs/proof_rules.py`). A change to the
+  rules is a change to all three, and that is the point — **one rule, three proofs**.
+- **The pre-flight asks about the checkout the proof would run against** — `HEAD` plus the working
+  tree's diff. It does not ask whether the proof is *still the right proof* for the code: **a
+  mutation that is live but no longer means what it says is still a finding**, and only a person
+  can see that.
+- **`docs/PROGRESS.md` is edited by two sessions at once.** The rule that keeps them apart is
+  written down in the log: **a commit never carries another session's in-flight sections**, and a
+  session **never stages a whole shared file blindly** — the blob is built by hand and read back
+  before the commit is made.
+
+### 6. The disk
+
+**The ten throwaway worktrees the earlier runs left behind were removed on the PM's per-item
+approval** (D-013) — `git worktree list` named every one of them, each was put to the PM as a
+named candidate, and each was removed with `git worktree remove --force`; the empty parent
+directories were removed with `rmdir`, which refuses to remove a directory that still holds
+anything. **82 MB returned to a disk that is shared with other users.** The same call approved the
+proof scripts' own cleanup path, so a run no longer leaves a worktree behind for the next one to
+inherit.
+
+### 7. The third script, and the carry that is not the list of files to write
+
+The room's proof (M8-T1) is the third script under this method, and building it turned up **two
+things about the method itself**.
+
+**A file that could not be loaded is not a guard that went red.** The M8 proof carried **only the
+files the proof named** into its worktree, and a test file imports what it imports — the route
+under `src/app/api/session/` is imported by a test, and no mutation names it. So the worktree had
+no such module, the test file **failed to collect**, and the proof printed **RED** for a run that
+had proved nothing. This is not a new idea — §3 already says that a broken file is not a red one —
+but the M8 proof is the first to carry the rule **in the proof itself**, and it carries it as a
+**state**: `GREEN`, `SYNTAX`, `BROKE`, `RED`. Only `RED` counts as proved.
+
+**The list of files a proof may WRITE is not the list of files it must SEE.** The command line
+names what the proof may break; the **whole tree** is what the proof must be able to read. The
+two were one list, and that was the bug. The rule now: **the whole working tree travels into the
+worktree**, and the command line governs only the writes.
+
+**The finding the audit made.** One mutation stayed green — *"a cookie that names an account that
+is gone is still a person"* — and the guard was **real and untested**. Two refusals in
+`src/runner/http/person.ts` had no test that could fail: a session that **verifies** but names an
+account that is **not in the database**, and one that verifies and names the **local operator**.
+The fix was **a test, not a change to the code** — and one mutation was **repointed** at the
+refusal it names, with a **second** mutation added for the other. **No test was weakened; one was
+added.** The Proxy had **no test at all** for the same reason, and got **ten**.
+
+**Related:** D-047 (the mutation-proof method this amends), D-013 (the per-item call on deletion),
+D-024 (the demo's reset hook is not in the runner's reach), D-071 (the room this proof covers), and
+the standing guard in `tests/unit/proof-scripts.test.ts`.
+
+---
+
+## D-078 — The Impact Analyzer computes the radius by **pure code**, and **which way it points is still the PM's**
+
+**Status:** **PROPOSED** — **the work is done and proved; this entry is not signed off** · **Date:** 2026-11-06
+**Approved by:** — D-067 §5 and §6.2 already decided **what** the analyzer is (pure code, two
+languages, a model may explain it and never invent it); **the *direction* was never asked, and this
+entry asks it**
+**Milestone:** **E3** (`docs/EXTENSION_PLAN.md` §6.1, **E3-T3b**) · **After:** D-067 (the platform,
+and the Impact Analyzer as its fourth role), D-064 (the schemas are applied), D-013 (the disk)
+**Question it answers:** *the analyzer says "what this change could break" (D-067 §4), and the plan
+says the radius is "computed from the changed files' own imports" — and those are **two different
+sets**. Which one is the radius?*
+
+### 1. What was built
+
+**The differentiator, deterministic.** The blast radius is computed by **pure code** from the
+changed files' own import edges and the project's own configuration — **no key, no socket, no
+network, and the same answer every time**. A model may *explain* the radius (E3-T3); it may never
+invent it, and there is nothing in the analyzer it could invent it with.
+
+| piece | where | what it does |
+| --- | --- | --- |
+| the **extractors** | `extension/src/core/impact/import-edges.ts` | two, one per language (D-067 §6.2): JavaScript/TypeScript and Python. Each reads a file's **own** statements by shape, and **blanks the strings and the comments first** — a message that says `"import x from './y'"` has not imported anything |
+| the **resolver** | `extension/src/core/impact/resolve.ts` | turns a name into a file the way the project does: the file beside it, the **index** file, TypeScript's own convention of writing `./x.js` for `x.ts`, the **alias** the project's `tsconfig.json` declared, a **package** (outside), and Python's dots and names |
+| the **analyzer** | `extension/src/core/impact/radius.ts` | the walk, the bounds, and the **shape of the answer** — a **strict Zod schema**, applied before it is handed back (D-064) |
+| the **wiring** | `extension/src/core/analyze.ts` | the analysis **carries** the radius — `analysis.impact`, computed from the diff that was just read and from no other source |
+
+### 2. The rules that are **decided**, and are not open
+
+- **A radius that was not computed says so.** `computed: false` **and a reason** — for a language
+  with no extractor, and for a file that is not in the working tree. **An empty radius is not the
+  same answer**: an empty radius says *the change reaches nothing*, and that is a claim.
+- **An edge that leads nowhere is recorded, not dropped** — a package is `external`, an import that
+  names nothing is `unresolved`, **and the unresolved edge carries its reason**: *"no file answers
+  the import"* is not *"the import points outside the project"*.
+- **The walk is bounded and the bound is reported** — never applied silently: *"the change may reach
+  further"*.
+- **The path to every reached file is kept** — a path is what a risk hypothesis points at (FR-03's
+  *evidence reference*) — and so is **the list of files that were read**.
+- **The two extractors are proved apart.** Each language's cases are in their own file, so breaking
+  one does not make the other's file go red: that is what "each proved on its own" means.
+- **No model is anywhere near it** — and the guard is **structural**: the analyzer's own source has
+  no import of a model, and the test that says so **can be made to fail** (a mutation adds the
+  import, and the test goes red).
+
+### 3. The conflict — **two readings, two sets**
+
+| | what it names | what it answers |
+| --- | --- | --- |
+| **the plan's words** | *"computed by pure code from the changed files' **own imports**"* (EXTENSION_PLAN §0 and §6.1) | **the files the change reaches** — the changed file's own dependencies, followed outward |
+| **D-067 §4's words** | the analyzer *"says **what this change could break**"* | **the files that depend on the change** — the changed file's dependents |
+
+**These are not the same set, and the difference is large.** Measured on this repository — the
+arena itself, **259 TypeScript files** in `src/`, `extension/src/` and `tests/`:
+
+```
+src/app/api/runs/route.ts
+  forward: radius 92 files,  93 files read,  64 ms
+  reverse:   3 files import it, 259 files read, 255 ms
+src/domain/verification/verifier.ts
+  forward: radius  9 files,  10 files read,   5 ms
+  reverse:   7 files import it, 259 files read, 243 ms
+```
+
+**The forward radius is the bigger one, and it is the one that grows with the module.** An API
+route reaches **92** files; **3** files import it. The forward walk reads **only what the change
+reaches** (93 files); the reverse walk has to read **the project** (259 files), because *who
+imports this file* is not written anywhere in this file.
+
+### 4. The three options, and what each costs
+
+| | the radius is | the price | the catch |
+| --- | --- | --- | --- |
+| **A** | the files the change **reaches** (forward) | **cheap and local** — the walk reads what the change reaches (93 files, 64 ms here) | it answers *"what does this change sit on top of"*, not *"what could break"* — and it is the **bigger** set |
+| **B** | the files that **depend on** the change (reverse) | **the whole project is read** (259 files, 255 ms here) — and on a large repository, seconds | **the bound becomes arbitrary**: a repository-wide walk that stops at 200 files answers with whichever files it happened to read first, and the answer changes with the walk order |
+| **C** | **A now, B later** — the forward radius today, and the dependents as a **workspace index** | the index is built once per workspace, not per analysis — which is E4's work (multi-root and monorepo), not E3-T3b's | the dependents are not available until E4, and the product's promise waits for it |
+
+### 5. The recommendation — **A now, C later, and the question put to the PM**
+
+**The build follows A**, because the plan's own words name it twice and because the two properties
+that matter for a guard — **the walk is local** and **the bound is meaningful** — hold there. The
+bound is the tell: on the forward walk, "the change may reach further" is a true statement about
+the change; on a truncated reverse walk it would be an artefact of the walk's order.
+
+**But the product's promise is B's answer**, and the code and the promise do not yet agree. So the
+question is **not settled in the code** — it is put here, with the measurements above, and the
+PM's answer decides the direction of one module (`radius.ts`'s walk). **The extractors and the
+resolver — the expensive half — do not change either way**: both directions need the same import
+edges, and only the walk differs.
+
+### 6. The proof, and the finding
+
+**29 more mutations, 29 red** (E401–E429) in `tools/proofs/e3-mutation-proof.py`, in the same
+throwaway worktree, **no test weakened**. The two extractors are proved apart (E401–E408), the
+resolver's rules each have their own (E409–E415), and the radius's own claims each have theirs
+(E416–E428) — including the one the plan names: *"a radius computed from the wrong file, or from
+the model instead of from the code"* (E416, E425, E426).
+
+**One mutation stayed green the first time, and that is a finding.** It broke the line that checks
+*whether the changed file is there* — and the radius is built from the walk's own read, so that
+line does not decide it. **The mutation was re-aimed at the walk's read**, where the decision is,
+and **a second guard was added** (E429) for the existence check: **no test was weakened, one was
+added.**
+
+### 7. What this decision does not do
+
+- **It does not make the radius a risk hypothesis.** That is E3-T3's job — a reason, an evidence
+  reference into the diff, and an explicit list of unknowns. The radius is the **evidence**, and
+  the model may only *explain* it.
+- **It does not read the project's whole tree.** The analyzer reads the changed files, what they
+  reach, and the project's configuration — **and nothing else**. The reverse direction (§4, option
+  B) would, and that is the price of it.
+- **It does not give a radius to a language it has no extractor for.** It gives the changed files
+  and **a sentence saying the radius was not computed**, which is what D-067 §6.2 asked for.
+- **It does not run anything.** The analyzer reads files; it never writes, never spawns, and never
+  touches the repository.
+
+**Related:** D-067 (the platform, the fourth role, and §6.2's two languages), D-064 (the schemas
+are applied), D-047 (the method this proof follows), D-013 (the disk — the measurement worktrees
+are named in the progress log), and [`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md) §6.1 and §6.4.
