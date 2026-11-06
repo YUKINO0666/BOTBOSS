@@ -5,7 +5,7 @@ import type { FileProbe } from './evidence/collector'
 import type { FileReader } from './project/detector'
 import { detectProject } from './project/detector'
 import type { RiskClass } from './planning/command-policy'
-import { buildScriptedPlan } from './planning/scripted-planner'
+import { choosePlanner } from './planning/planner-factory'
 import { toJson, toMarkdown } from './reports/export'
 import type { RunReport } from './reports/build-report'
 import { verifyProject } from './run/verification-run'
@@ -70,6 +70,14 @@ export type HeadlessOptions = {
     readonly steps: readonly StoredStep[]
     readonly evidence: readonly StoredEvidence[]
   }) => Promise<void>
+  /**
+   * The environment to read, when it is not this process's.
+   *
+   * **Given rather than read**, so a test can hand the journey an
+   * environment with a model in it — or without one — without a key
+   * existing on this machine (E3-T1).
+   */
+  readonly env?: Record<string, string | undefined>
   /** How a path is measured. */
   readonly probe?: FileProbe
   /** How the output is written down. */
@@ -283,12 +291,47 @@ async function runVerification(input: {
   ]
 
   const project = await detectProject({ root: options.cwd, readFile: input.readFile })
-  const plan = buildScriptedPlan({ project, workspaceRoot: options.cwd })
 
   lines.push(
     `project: ${project.language ?? 'unknown'}${project.framework === null ? '' : ` / ${project.framework}`}, test framework: ${project.testFramework ?? 'none declared'}`,
   )
+
+  // **The planner is chosen once, from the environment** (E3-T1).
+  //
+  // A model that is configured meets a **refusal** — the model planner is
+  // E3-T2 — and the refusal is shown with its reason rather than answered
+  // with the scripted plan. A plan that says `scripted` while a model was
+  // configured is a label that can lie (rule 8), and the no-fallback rule is
+  // the reason the extension has no second planner to fall back to.
+  const choice = choosePlanner({
+    project,
+    workspaceRoot: options.cwd,
+    ...(options.env === undefined ? {} : { env: options.env }),
+  })
+
+  if (!choice.ok) {
+    lines.push(`refused: ${choice.reason}`)
+    // **The refusal is recorded with its reason** (E1's promise), so it is
+    // not only on the screen: a refusal that was written nowhere is a
+    // refusal nobody can read.
+    if (input.log !== undefined) {
+      await input.log({
+        at: new Date().toISOString(),
+        kind: 'refused',
+        label: 'the plan',
+        reason: choice.reason,
+      })
+    }
+    return { exitCode: HEADLESS_EXIT.refused, lines }
+  }
+
+  const plan = choice.plan
+
   lines.push(`plan: ${plan.steps.length} step(s), made by the ${plan.plannerMode} planner`)
+  // **Why the model path is off, in the reader's own words** — so a typo in
+  // the operator's environment is visible in the output and not only in the
+  // refusal nobody saw.
+  lines.push(`the model path is off — ${choice.reason}`)
 
   if (plan.steps.length === 0) {
     lines.push('the project declared no command the extension may run, so there is nothing to verify.')

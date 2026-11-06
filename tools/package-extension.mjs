@@ -60,8 +60,10 @@ const REQUIRED_ENTRIES = [
  *
  * - `*.ts` — the sources are in the repository; a copy inside the installed
  *   extension is a second copy that can go stale without anyone noticing.
- * - `node_modules/` — the bundle carries everything it needs; shipping
- *   dependencies would make the package enormous and unpatched.
+ * - `node_modules/` — **an installed** dependency. The bundle carries
+ *   everything it needs, and a library that is *compiled into* the bundle is
+ *   not an installed one (D-069): the Anthropic SDK is bundled, so the
+ *   package still installs nothing and still patches nothing on its own.
  * - `*.map` — a source map points at a path on the machine that built it.
  * - `*.tsbuildinfo` — the typechecker's cache, a build artifact.
  * - `.claude/` — the lab's tooling credential. **This is the project's own
@@ -74,7 +76,7 @@ const FORBIDDEN_PATTERNS = [
   { label: 'a source file', test: (entry) => /\.tsx?$/.test(entry) },
   { label: 'a source map', test: (entry) => entry.endsWith('.map') },
   { label: 'the typecheck cache', test: (entry) => entry.endsWith('.tsbuildinfo') },
-  { label: 'a dependency', test: (entry) => entry.includes('node_modules/') },
+  { label: 'an installed dependency', test: (entry) => entry.includes('node_modules/') },
   { label: 'the extension sources', test: (entry) => /(^|\/)extension\/(src|test)\//.test(entry) },
   { label: 'the tooling credential', test: (entry) => entry.includes('.claude/') },
   { label: 'an environment file', test: (entry) => /(^|\/)\.env(\.|$)/.test(entry) },

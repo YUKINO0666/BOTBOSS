@@ -1553,6 +1553,250 @@ way.
 4. **The PM's per-item call on the worktrees** (D-013): `/tmp/bba-count-20261106` and
    `/tmp/bba-verify-accaa14`.
 
+### E3-T1 — the AI Planner Adapter: the arena's model path, imported, and the planner chosen **once** — 2026-11-06
+
+**Implemented.**
+
+**The door, and the one rule it obeys.** E3-T1 gives the extension a way to reach a model: the
+arena's `LlmProvider` seam, **imported** — one implementation of the Anthropic call (D-056,
+D-069), **one** reader of the environment (D-060), and **no second list of names**.
+
+| piece | where | what it does |
+| --- | --- | --- |
+| the **adapter** | `extension/src/core/planning/llm-provider.ts` | reads the environment through the arena's `readLlmConfig` and hands back **either a provider or a sentence** — the shape has nowhere to put a key |
+| the **factory** | `extension/src/core/planning/planner-factory.ts` | **chooses the planner once**: no model → the **scripted** planner; a model → a **refusal** (`NO_MODEL`) |
+| the **journey** | `extension/src/core/headless.ts` | asks the factory, shows the refusal **with its reason**, writes it into the **run log**, and leaves with the **refusal's exit code** |
+| the **run** | `extension/src/core/run/verification-run.ts` | **builds no plan of its own** — the plan is the caller's, and a call that arrives without one is **refused** (`NoPlanError`) |
+
+**The no-fallback rule, and why the model branch refuses.** The arena's rule (D-046) is
+**transplanted, not re-invented**: *a model path that cannot produce a plan refuses, and never
+quietly produces the scripted plan and calls itself `llm`.* But the **model planner is E3-T2**, and
+it does not exist yet — so a configured model meets **`NO_MODEL`**, and the reason says three things
+a person needs: a model *is* configured, the model planner is not here yet, and how to get the
+scripted planner (`Unset ANTHROPIC_API_KEY`, or set `BOT_BOSS_LLM_PROVIDER=none`). **A label that
+can lie is worse than no label** (rule 8) — and the scripted plan's label would have lied. This is
+**D-082**.
+
+**The credential's path, in one line.** `environment → readLlmConfig → anthropicProvider → the
+request`, and **no further**. The key is **not** on the shape that comes back; the provider scrubs
+**both** ways out (the **answer** and every **message**), and the **refusal's reason** is scrubbed
+before it reaches a person — the environment is the one place a credential can still hide in plain
+sight.
+
+**Proved over a real socket.** The extension's own suite talks to a **fake endpoint on the
+loopback** through the SDK's own client, so what crosses the wire is what the SDK would send. The
+**schema travels with the request** (`output_config.format.type === 'json_schema'`), the failures
+are **named** (`AUTH`, `RATE_LIMITED`, `REFUSED`, `MALFORMED`, `NETWORK`), and the model and the
+base URL come **from the environment**. **The live API call is not proved** — there is no key in
+this environment.
+
+**Files changed.**
+
+| file | what |
+| --- | --- |
+| `extension/src/core/planning/llm-provider.ts` | **new** — the adapter: the environment through the arena's reader, and the provider or the sentence |
+| `extension/src/core/planning/planner-factory.ts` | **new** — the factory: the choice, made once, with the refusal that has no fallback |
+| `extension/src/core/headless.ts` | the journey asks the factory, shows the refusal, records it, and exits with the refusal's code |
+| `extension/src/core/run/verification-run.ts` | the plan is **required**; a call without one is refused (`NoPlanError`) |
+| `extension/test/e3-llm-provider.test.ts` | **new** — **18 cases** over a real socket: the schema on the wire, the named failures, and the credential's four ways out |
+| `extension/test/e3-planner-factory.test.ts` | **new** — **12 cases**: the choice, the refusal, the journey, and the run that refuses a plan nobody chose |
+| `tools/proofs/e3-mutation-proof.py` | **19 more mutations** (E430–E448), the file list the proof carries, and the harness's ability to run a test of the **arena's** |
+| `tools/package-extension.mjs` | the **wording** only: *no **installed** dependency; the SDK is bundled* (D-069) — **the check itself is unchanged** |
+| `docs/EXTENSION_PLAN.md` §6.5 | what E3-T1 became |
+| `docs/DECISIONS.md` | **D-069 §8** (the price, measured) and **D-082** (the choice, and the refusal) |
+| `CLAUDE.md` | E3-T1 in the extension's paragraph |
+
+**Commands run.**
+
+```bash
+cd extension && npm run check                    # lint, typecheck, the extension's whole suite
+cd extension && npm run build && npm run package # the bundles and the .vsix
+node tools/package-extension.mjs                 # the package, read back
+python3 tools/proofs/e3-mutation-proof.py --preflight
+python3 tools/proofs/e3-mutation-proof.py <the 44 files the proof may write>
+npm run check                                   # the arena, from the root
+git worktree add --detach /tmp/bba-e3t1-verify <the commit>   # the committed tree, on its own
+(cd /tmp/bba-e3t1-verify && npm run check)       # the arena, on the committed tree
+(cd /tmp/bba-e3t1-verify/extension && npm run check)  # the extension, on the committed tree
+```
+
+**Actual results.**
+
+The extension's own suite — **496 tests in 31 files, all green**:
+
+```
+ Test Files  31 passed (31)
+      Tests  496 passed (496)
+   Start at  14:39:10
+   Duration  1.48s (tests 41%, import 40%, transform 6%, worker 2%)
+```
+
+The proof's pre-flight — **every anchor live**:
+
+```
+=== PREFLIGHT ===
+mutations: 98
+every anchor is live — the proof can be applied.
+```
+
+**The proof itself — 98 mutations, 98 red** (the 19 new ones, in the order they ran):
+
+```
+E430 RED the refusal's reason is not scrubbed
+E431 RED the scrubber is no longer told the secret it was given
+E432 RED the model does not come from the environment
+E433 RED the base URL does not come from the environment
+E434 RED the refusal's code is renamed
+E435 RED the key is put on the shape the chooser hands back
+E436 RED the provider's switch is read by a second reader, and that reader cannot switch it off
+E437 RED the refusal's reason is written here instead of looked up
+E438 RED a configured model is answered with the scripted plan
+E439 RED the model's presence is not checked
+E440 RED the refusal's reason is replaced by a word
+E441 RED the refusal does not say which provider was configured
+E442 RED the scripted planner's reason is not the reader's own words
+E443 RED the refusal leaves with the wrong exit code
+E444 RED the refusal is not written into the log
+E445 RED the refusal's reason is dropped on the way to the log
+E446 RED a plan that was never chosen is replaced by an empty one
+E447 RED the refusal's reason is dropped
+E448 RED the webview may reach the LLM adapter
+
+=== SUMMARY ===
+mutations run:   98
+proved (red):    98
+NOT proved:      0
+broken / other:  0
+```
+
+**One finding, and it was fixed rather than left alone.** Every secret the extension's adapter test
+used wore a credential's **shape**, so the scrubber's *patterns* could have caught them on their
+own — and the scrubber's **knowledge of the secret it was given** was never the only thing that
+could catch one. That is the same finding the arena's own M3 audit recorded (*every test secret also
+matched the shape rules*). **A test was added** — a key that wears **no** shape — and the mutation
+that takes the secret out of the scrubber's list (E431) now goes red. **No test was weakened; one
+was added.**
+
+The package, read back — **21/21 checks passed**, **467.17 KB**:
+
+```
+ The package extension/bot-boss-arena-extension-0.0.1.vsix carries 5 entries:
+  extension.vsixmanifest [1802 bytes]
+  [Content_Types].xml [305 bytes]
+  extension/package.json [1256 bytes]
+  extension/dist/extension.js [827732 bytes]
+  extension/dist/headless.js [2079708 bytes]
+...
+21/21 checks passed — extension/bot-boss-arena-extension-0.0.1.vsix (467.17 KB)
+```
+
+**The price, measured** — and both ends of it measured **in one worktree**, on the committed
+tree and on its parent, so the two numbers are comparable. The `.vsix` goes **281,802 → 478,387
+bytes** (**+196,585 zipped**) — under D-069's estimate of ~480 KB, because **the bundle is not
+minified**. **The SDK lands in the headless bundle** (`dist/headless.js`: **879,054 → 2,079,708
+bytes**) and **not** in the editor bundle (`dist/extension.js`: **827,732 bytes before and
+after** — byte for byte the same): the editor path builds no plan yet. That was **measured, not
+assumed** — `x-api-key` appears **5 times** in the headless bundle and **0 times** in the editor's.
+
+**The arena's own check, from the root — and an honest note about it.** Lint and typecheck are
+green; the unit suite is **1577 passed, 7 failed**, and **every failure is the other session's
+in-flight M8/M9 work**, not this task's:
+
+```
+ ❯ tests/unit/web-world.test.ts (9 tests | 1 failed) 11ms
+ ❯ tests/unit/m8-shop-window.test.ts (24 tests | 4 failed) 85ms
+ ❯ tests/unit/proof-scripts.test.ts (13 tests | 2 failed) 535ms
+      - m8-mutation-proof.py finds every anchor where it expects it
+      - m8-mutation-proof.py refuses, and names the file whose code moved
+ Test Files  3 failed | 98 passed (101)
+      Tests  7 failed | 1577 passed (1584)
+```
+
+The two failures in `proof-scripts.test.ts` are about **`m8-mutation-proof.py`** — the other
+session's proof, stale because that session is mid-change. **This task's proof is not among them**:
+`e3-mutation-proof.py` is checked by the same file and is **live** (the pre-flight above says so).
+**Nothing of the other session's was changed here**, and the **committed** tree — HEAD plus this
+task's work, and nothing else — is checked on its own below.
+
+**The committed tree, checked on its own.** The commit is **HEAD plus this task's work and
+nothing else** — the other session's 153 files in flight are **not** in it — so it was checked in
+a **throwaway git worktree** of the commit itself (`git worktree add --detach /tmp/… <this commit>`),
+with the installed `node_modules` linked in. **The arena's own check is green there**, because the
+other session's M8/M9 work is not in the tree:
+
+```
+> vitest run
+ Test Files  81 passed (81)
+      Tests  1243 passed (1243)
+   Duration  22.47s
+```
+
+and the extension's own check is green there too:
+
+```
+> tsc -p tsconfig.json --noEmit
+> vitest run
+ Test Files  31 passed (31)
+      Tests  496 passed (496)
+   Duration  1.60s
+```
+
+The package was built **from that tree** and read back — **21/21 checks passed**, and the price
+was measured at **both ends of the lineage in the same worktree** (the commit and its parent,
+`8370c53`):
+
+```
+ DONE  Packaged: extension/bot-boss-arena-extension-0.0.1.vsix (5 files, 467.17 KB)
+21/21 checks passed — extension/bot-boss-arena-extension-0.0.1.vsix (467.17 KB)
+
+before (the parent, 8370c53)  vsix  281,802  headless.js    879,054  extension.js  827,732
+after  (this commit)          vsix  478,387  headless.js  2,079,708  extension.js  827,732
+```
+
+**The editor bundle is byte for byte the same before and after** — 827,732 bytes in both — which
+is the cleanest statement of where the SDK landed: it did not.
+
+
+**Known limitations.**
+
+- **The live API call is not proved.** There is **no key in this environment**, so the proof is
+  over a **fake endpoint on the loopback** — which proves the **path** (the schema on the wire,
+  the failures named, the credential's four ways out) and **not** the API's own behaviour.
+- **A configured model currently refuses.** The model planner is **E3-T2**; until it lands, an
+  operator with a key gets `NO_MODEL` and the scripted path needs `BOT_BOSS_LLM_PROVIDER=none`. The
+  refusal is the rule, not a bug — but it **is** a cliff for an operator, and it goes away with
+  E3-T2.
+- **The editor path has no model plan.** The adapter is reached through the **headless journey**;
+  the editor entry still builds the scripted plan only. The SDK reaches `dist/extension.js` when
+  E3-T2 and E3-T6 give it one.
+- **The arena's unit suite is red in this working tree** — 7 failures, all the other session's (see
+  above). The committed tree's own run is the one that counts, and it is below.
+
+**Risks.**
+
+- **The bundle grew by ~196 KB zipped.** That is the price D-069 approved and measured, and it is
+  the price of **one** implementation of the Anthropic call rather than two.
+- **The refusal is a cliff, and a cliff can be misread.** An operator who configured a key and got
+  a refusal may read it as a broken extension; the reason says what is missing and what to do, and
+  the exit code is the **refusal's** code — but the wording is the only thing standing between
+  them and a bad afternoon.
+- **A second environment reader is one edit away.** E436 proves that the guard is there: a second
+  reader that cannot switch the provider off goes red. The reader is the arena's, and the extension
+  imports it — **one** list of names (D-060).
+- **The webview rule is load-bearing now.** The adapter exists, so `extension/no-llm-in-ui` matters
+  — and **E448 proves it can go red**, in the arena's own suite, where the rule lives.
+
+**Next step.**
+
+1. **E3-T2 — the prompt and the strict answer schema** (the model planner): the model is shown the
+   diff and the project's context; the answer is **flat** and **strict**; and the factory's
+   **`NO_MODEL` branch becomes the model path** — nothing else has to change, because the choice is
+   made in one place.
+2. **E3-T3 — the risk hypotheses**, with the radius (E3-T3b) as their **evidence reference**.
+3. **E3-T7 — the no-fallback rule**, now proved on both sides of the choice.
+4. **The PM's call on the worktrees** (D-013) — and on the **cliff**: whether a configured model
+   should refuse loudly (today) or wait for E3-T2.
+
 ### E1 — the extension's consent boundary: nothing runs without a person's yes — 2026-11-02
 
 **Implemented**

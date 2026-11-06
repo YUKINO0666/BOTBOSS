@@ -4814,6 +4814,32 @@ not the shape of the extension.
 - The **model path is proved over a real socket** against a fake endpoint, exactly as the arena
   proves it. **The live API call is not proved**, because there is no key in this environment.
 
+### 8. What it actually cost — **measured 2026-11-06 (E3-T1)**
+
+**The decision stands; two numbers in it were estimates, and here they are measured.**
+
+| | D-069's estimate | **measured (2026-11-06)** |
+| --- | --- | --- |
+| the `.vsix` | 256,064 → roughly **480 KB** | 281,802 → **478,387 bytes** (**467.17 KB**) — **+196,585 zipped** |
+| the bundle that carries the SDK | `dist/extension.js` goes 794 KB → about 1.9 MB | **`dist/headless.js`: 879,054 → 2,079,708 bytes.** **`dist/extension.js` is 827,732 bytes before and after — byte for byte the same — and does not carry the SDK** |
+
+**Two corrections, stated plainly.**
+
+- **The estimate was high because the bundle is not minified.** The project decided not to minify:
+  the price lands without it, and minifying would change the whole product's bundle for no gain in
+  the `.vsix`. **+196,585 bytes zipped** against the estimated **+229,884**.
+- **The SDK lands in the *headless* bundle first.** §3 said *"esbuild bundles the SDK into
+  `dist/extension.js`"* — true of the rule, but at E3-T1 **the editor entry does not build a plan**:
+  the adapter is reached through the **headless journey**, which is where the scripted planner used
+  to be called. So the SDK is in `dist/headless.js` today, and it reaches `dist/extension.js` when
+  **E3-T2** (the model planner) and **E3-T6** (the panel) give the editor path a plan. **The
+  editor bundle is measured, not assumed**: `x-api-key` appears 5 times in `dist/headless.js` and
+  **0 times** in `dist/extension.js`.
+
+**D-065's proof was re-run, not weakened — 21/21 checks passed**, and only its *wording* changed:
+**no *installed* dependencies; the SDK is bundled.** The package still carries **five entries**, no
+sources, no source map, no tooling credential and no `node_modules`.
+
 **Related:** D-056 (reuse; two stores, one vocabulary), D-058 (the extension's dependency list),
 D-060 (one environment reader for both products), D-065 (the package is proved by reading it back),
 D-067 (the extension is the platform), D-068 (the consent boundary), and `EXTENSION_SPEC.md` §7.3.
@@ -5069,3 +5095,98 @@ added.**
 **Related:** D-067 (the platform, the fourth role, and §6.2's two languages), D-064 (the schemas
 are applied), D-047 (the method this proof follows), D-013 (the disk — the measurement worktrees
 are named in the progress log), and [`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md) §6.1 and §6.4.
+
+---
+
+## D-082 — The extension chooses its planner **once**, and a configured model meets a **refusal** — not a fallback
+
+**Status:** **BUILT AND PROVED — the PM's signature has not been asked for** · **Date:** 2026-11-06
+**Milestone:** **E3** (`docs/EXTENSION_PLAN.md` §6, **E3-T1**) · **After:** D-046 (the arena's
+no-fallback rule), D-056 (reuse), D-060 (one environment reader), D-065 (the package is read back),
+D-069 (the extension bundles the arena's model adapter), D-078 (the radius's direction)
+**Question it answers:** *E3-T1 gives the extension a model path, and E3-T2 — the model planner —
+does not exist yet. What does the extension do when an operator has a key and the model planner is
+not here?*
+
+### 1. The choice is made in **one place**, and it is the **arena's** rule
+
+`extension/src/core/planning/planner-factory.ts` chooses the planner, and it chooses it **once**,
+out of the environment, through the **one reader both products use** (`readLlmConfig`, D-060):
+
+- **No model configured** → the **scripted** planner, exactly as E2 built it, and the reason is the
+  reader's **own words** — so the report and the refusal say the same thing about the same
+  environment.
+- **A model configured** → **`NO_MODEL`**. A **refusal**, with a reason.
+
+This is the arena's rule (D-046) **transplanted, not re-invented**: *a model path that cannot
+produce a plan refuses, and never quietly produces the scripted plan and calls itself `llm`.*
+
+### 2. Why the model branch refuses **today**
+
+**The model planner is E3-T2.** Until it exists, a configured model has no way to produce a plan —
+and the **only** honest answer is a refusal.
+
+**Why not fall back to the scripted plan?** Because a plan's label must not lie (rule 8): an
+operator who configured a model and received a scripted plan would read the report and believe the
+model had written it. The label is the whole promise of the factory, and a promise broken by a
+missing feature is not a promise. **The refusal says three things a person needs**: a model *is*
+configured, the model planner is not here yet, and how to get the scripted planner
+(`Unset ANTHROPIC_API_KEY`, or set `BOT_BOSS_LLM_PROVIDER=none`).
+
+**E3-T2 replaces the refusal** and nothing else has to change: the choice is made in one place,
+and one place is what makes it auditable.
+
+### 3. The run builds **no plan of its own**
+
+`extension/src/core/run/verification-run.ts` used to fall back to the scripted planner when the
+caller gave it no plan — **the fallback the rule above forbids**, one layer down and therefore
+invisible. It is closed, and closed **twice**:
+
+- **The type** — the plan is a **required argument**, so a TypeScript caller that forgets does not
+  compile.
+- **The runtime** — `NoPlanError`, with a reason. The extension **ships JavaScript**, so the type
+  alone is not a guard: a caller that is not a TypeScript caller can leave it out, and what happens
+  then must be a **refusal**, not a plan nobody chose.
+
+### 4. The credential's path, in one line
+
+`environment → readLlmConfig → anthropicProvider → the request`, and **no further**. The key is
+**not** on the shape the adapter hands back — that shape has nowhere to put a key — and the
+provider scrubs **both** ways out: the **answer** and every **message** (`redactAnswer` over the
+answer's whole shape). The **refusal's reason** is scrubbed before it reaches a person, because the
+environment is the one place a credential can still be hiding in plain sight.
+
+**One finding, found by the proof and fixed rather than left alone:** every secret the extension's
+adapter test used wore a credential's **shape**, so the scrubber's *patterns* could have caught
+them on their own and the scrubber's **knowledge of the secret it was given** was never the only
+thing that could catch one. **A test was added** — a key that wears no shape — and the mutation
+that removes the secret from the scrubber's list now goes red. **No test was weakened.**
+
+### 5. What is proved, and what is not
+
+**Proved over a real socket**, against a fake endpoint on the loopback: the **schema travels with
+the request** (`output_config.format.type === 'json_schema'`), the failures are **named**
+(`AUTH`, `RATE_LIMITED`, `REFUSED`, `MALFORMED`, `NETWORK`), the model and the base URL come **from
+the environment**, and the credential does not travel back out.
+
+**Not proved: the live API call.** There is **no key in this environment**, and a fake endpoint is
+not the API. The extension's suite proves the **path**, which is the part the extension owns.
+
+**The price** is D-069's, measured: **+196,585 bytes zipped** (`.vsix` 478,387 bytes), and the SDK
+lands in the **headless** bundle for now — see D-069 §8.
+
+### 6. What this decision does not do
+
+- **It does not build the model planner.** That is E3-T2, and until it lands the extension's model
+  path is a **refusal**, which is the honest state of a feature that is not there.
+- **It does not change the arena.** The arena's `LlmProvider` seam, its reader and its provider are
+  imported **as they are**; the extension adds a door, not a second implementation.
+- **It does not put the key in the webview.** The adapter is server-side, and the lint rule
+  `extension/no-llm-in-ui` keeps it there — **and that rule is proved able to go red** (E448).
+- **It does not change the editor path.** The editor entry still builds no plan; the model planner
+  reaches it with E3-T2 and the panel with E3-T6.
+
+**Related:** D-046 (the arena's no-fallback rule), D-056 (reuse), D-060 (one environment reader),
+D-065 (the package is proved by reading it back), D-069 (the bundle, and its measured price),
+D-078 (the radius's direction), D-047 (the method for proving a guard), and
+[`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md) §6.5.

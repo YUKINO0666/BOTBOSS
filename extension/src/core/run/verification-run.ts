@@ -4,7 +4,7 @@ import type { ProjectProfile } from '../project/detector'
 import { fileReader } from '../project/file-reader'
 import type { RiskClass } from '../planning/command-policy'
 import { digestOf, type Approval } from '../planning/gate'
-import { buildScriptedPlan, type TestPlan } from '../planning/scripted-planner'
+import type { TestPlan } from '../planning/scripted-planner'
 import { buildRunReport, type RunReport } from '../reports/build-report'
 import type { StoredEvidence, StoredRun, StoredStep } from '../../store/records'
 
@@ -29,6 +29,11 @@ import { runPlan, type OutputWriter } from './plan-runner'
  * and a report; the caller stores them. That is the same seam the arena's
  * orchestrator has, and it is what makes the whole journey testable without
  * a disk.
+ *
+ * **And it does not build a plan** (E3-T1). The plan is the caller's, and the
+ * caller chose it with the planner factory — so there is exactly one place
+ * where a planner is chosen and exactly one place where a fallback could
+ * hide.
  */
 export type VerificationRun = {
   /** The plan that was built. */
@@ -98,12 +103,27 @@ export function approvalsForPlan(
 }
 
 /**
+ * The plan that was not there (E3-T1).
+ *
+ * **A named refusal, not a shrug.** The extension ships **JavaScript**, so
+ * the type that says the plan is required is not the only guard — a caller
+ * that is not a TypeScript caller can leave it out, and what happens then
+ * must be a refusal with a reason and not a plan nobody chose.
+ */
+export class NoPlanError extends Error {
+  constructor(reason: string) {
+    super(reason)
+    this.name = 'NoPlanError'
+  }
+}
+
+/**
  * Verify a project.
  *
- * **The whole journey in one call**: the project's own commands become a
- * plan, the person is asked (through the approvals they hand in), the plan
- * runs, the evidence is gathered, every step is judged, and the report is
- * built **from the rows**.
+ * **The whole journey in one call**: the plan the caller chose is run, the
+ * person is asked (through the approvals they hand in), the plan runs, the
+ * evidence is gathered, every step is judged, and the report is built **from
+ * the rows**.
  */
 export async function verifyProject(input: {
   /** The run's own id. */
@@ -116,8 +136,17 @@ export async function verifyProject(input: {
   readonly approve?: string
   /** The strongest thing the approval covers. */
   readonly covers?: RiskClass
-  /** A plan to run instead of the one that would be built. */
-  readonly plan?: TestPlan
+  /**
+   * The plan to run.
+   *
+   * **Required, and the caller's.** The caller asked the planner factory
+   * which planner to use (E3-T1) — a plan that arrived without asking would
+   * be a plan nobody chose, and choosing is the rule the no-fallback rule
+   * protects. This module therefore **builds no plan of its own**: the one
+   * place a plan is made is the factory, and the one place it is chosen is
+   * the caller's environment.
+   */
+  readonly plan: TestPlan
   /** How a process is spawned. */
   readonly spawn?: SpawnRunner
   /**
@@ -133,12 +162,20 @@ export async function verifyProject(input: {
   /** The clock. */
   readonly now?: () => number
 }): Promise<VerificationRun> {
-  const plan =
-    input.plan ??
-    buildScriptedPlan({
-      project: input.project,
-      workspaceRoot: input.workspaceRoot,
-    })
+  const plan = input.plan
+
+  // **The check survives JavaScript.**
+  //
+  // The type says the plan is required — a caller that forgets does not
+  // compile — and the extension ships JavaScript, so the check is here as
+  // well. **A plan that arrived without asking is refused**, rather than
+  // built here: building one would be the fallback the no-fallback rule
+  // forbids, and it would be silent.
+  if (!plan) {
+    throw new NoPlanError(
+      'no plan was given, and this module does not build one: the caller chooses the planner (E3-T1)',
+    )
+  }
 
   const approvals = approvalsForPlan(
     plan,

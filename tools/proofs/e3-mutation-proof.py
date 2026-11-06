@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The rule-9 mutation proof for E3 — the script binding, and the Impact
-Analyzer.
+"""The rule-9 mutation proof for E3 — the script binding, the Impact
+Analyzer, and the AI Planner Adapter.
 
 Each mutation breaks one guard on purpose. The proof is that the test file
 named for it goes RED. A mutation that stays GREEN is a guard no test could
@@ -13,6 +13,8 @@ fail — and that is a finding, not a pass.
         extension/src/core/execution/executor.ts \\
         extension/src/core/headless.ts \\
         extension/src/core/planning/gate.ts \\
+        extension/src/core/planning/llm-provider.ts \\
+        extension/src/core/planning/planner-factory.ts \\
         extension/src/core/planning/script-binding.ts \\
         extension/src/core/planning/scripted-planner.ts \\
         extension/src/core/project/detector.ts \\
@@ -39,13 +41,18 @@ fail — and that is a finding, not a pass.
         extension/test/e2-exit-criterion.test.ts \\
         extension/test/e2-scripted-planner.test.ts \\
         extension/test/e2-store.test.ts \\
+        extension/test/e3-llm-provider.test.ts \\
+        extension/test/e3-planner-factory.test.ts \\
         extension/test/e3-script-binding.test.ts \\
         extension/test/e3-script-gate.test.ts \\
         extension/test/e3-script-report.test.ts \\
         extension/test/executor.test.ts \\
         extension/test/impact-imports.test.ts \\
         extension/test/impact-radius.test.ts \\
-        extension/test/fixtures/script-binding.ts
+        extension/test/fixtures/script-binding.ts \\
+        src/llm/anthropic.ts \\
+        eslint.config.mjs \\
+        tests/unit/extension-lint-rules.test.ts
 
 The list is **every file the proof may write and every file it needs to
 carry into the worktree** — and the second half matters as much as the first.
@@ -135,6 +142,31 @@ The task it covers (docs/EXTENSION_PLAN.md §6.1, **E3-T8** and **E3-T3b**):
 - **The analysis carries it** (E427) — the radius is part of the product's
   answer, not a side experiment.
 
+**And the AI Planner Adapter (E3-T1), which the plan asks for by name:**
+
+> the arena's `LlmProvider` seam, imported: the Zod schema travels with the
+> request, the failures are **named**, the credential never travels back out
+
+- **The adapter** (E430–E437): the refusal's reason is **scrubbed**; the
+  scrubber is **told the secret it was given** (E431 — and this one needed a
+  *new* test, because every secret the file used wore a credential's shape,
+  so the shape rules could have caught it on their own); the model and the
+  base URL come **from the environment**; the refusal's code is **named**; the
+  key is **not on the shape that comes back**; the provider's switch is read
+  by the **one** reader (E436); and the refusal's reason is **looked up**,
+  not written.
+- **The factory** (E438–E442): a configured model is **not** answered with
+  the scripted plan (E438, E439); the refusal's reason survives (E440); it
+  says **which** provider was configured (E441); and the scripted planner's
+  reason is the **reader's own words** (E442).
+- **The journey** (E443–E445): the refusal **exits with the refusal's code**,
+  it is **written into the log**, and its **reason survives to the row**.
+- **The run** (E446–E447): a plan that was never chosen is **refused**, and
+  the refusal's **reason survives**.
+- **The webview** (E448): the rule that keeps the LLM adapter out of the
+  webview is the arena's own lint rule, and it is **proved able to go red**
+  here — in the arena's own suite, because that is where the rule lives.
+
 **One of these mutations exists because the guard it breaks was proved to be
 unbreakable, and that is a finding, not a pass:**
 
@@ -208,6 +240,9 @@ HEADLESS_TEST = "extension/test/e2-headless-verify.test.ts"
 PROMPT_TEST = "extension/test/gate.test.ts"
 IMPACT_EDGES_TEST = "extension/test/impact-imports.test.ts"
 IMPACT_RADIUS_TEST = "extension/test/impact-radius.test.ts"
+LLM_PROVIDER_TEST = "extension/test/e3-llm-provider.test.ts"
+FACTORY_TEST = "extension/test/e3-planner-factory.test.ts"
+LINT_TEST = "tests/unit/extension-lint-rules.test.ts"
 
 MUTATIONS = [
     # --- the script a command runs, derived from the argv --------------------
@@ -723,6 +758,137 @@ import {
      "a deleted file is read as if another file were there",
      [("""    const source = await readOne(path.join(input.root, changedPath))""",
        """    const source = await readOne(path.join(input.root, input.changed[0] ?? changedPath))""")]),
+
+    # --- the AI Planner Adapter: the adapter (E3-T1) --------------------------
+    ("E430", "extension/src/core/planning/llm-provider.ts", LLM_PROVIDER_TEST,
+     "the refusal's reason is not scrubbed",
+     [("""      reason: redactSecrets(config.reason, [env['ANTHROPIC_API_KEY']]),""",
+       """      reason: config.reason,""")]),
+
+    ("E431", "src/llm/anthropic.ts", LLM_PROVIDER_TEST,
+     "the scrubber is no longer told the secret it was given",
+     [("""  const secrets = [options.apiKey, options.baseUrl]""",
+       """  const secrets = [options.baseUrl]""")]),
+
+    ("E432", "extension/src/core/planning/llm-provider.ts", LLM_PROVIDER_TEST,
+     "the model does not come from the environment",
+     [("""      model: config.model,""",
+       """      model: 'claude-opus-5-5',""")]),
+
+    ("E433", "extension/src/core/planning/llm-provider.ts", LLM_PROVIDER_TEST,
+     "the base URL does not come from the environment",
+     [("""      ...(config.baseUrl === undefined ? {} : { baseUrl: config.baseUrl }),""",
+       """      ...(config.baseUrl === undefined ? {} : { baseUrl: 'http://127.0.0.1:1' }),""")]),
+
+    ("E434", "extension/src/core/planning/llm-provider.ts", LLM_PROVIDER_TEST,
+     "the refusal's code is renamed",
+     [("""      code: 'NO_PROVIDER',""",
+       """      code: 'NO_MODEL',""")]),
+
+    ("E435", "extension/src/core/planning/llm-provider.ts", LLM_PROVIDER_TEST,
+     "the key is put on the shape the chooser hands back",
+     [("""  return {
+    ok: true,
+    provider: anthropicProvider({""",
+       """  return {
+    ok: true,
+    apiKey: config.apiKey,
+    provider: anthropicProvider({""")]),
+
+    ("E436", "extension/src/core/planning/llm-provider.ts", LLM_PROVIDER_TEST,
+     "the provider's switch is read by a second reader, and that reader cannot switch it off",
+     [("""  const config = readLlmConfig(env)""",
+       """  const config = readLlmConfig({ ...env, BOT_BOSS_LLM_PROVIDER: 'anthropic' })""")]),
+
+    ("E437", "extension/src/core/planning/llm-provider.ts", LLM_PROVIDER_TEST,
+     "the refusal's reason is written here instead of looked up",
+     [("""      reason: redactSecrets(config.reason, [env['ANTHROPIC_API_KEY']]),""",
+       """      reason: redactSecrets('there is no model in this environment', [env['ANTHROPIC_API_KEY']]),""")]),
+
+    # --- the AI Planner Adapter: the factory (E3-T1) -------------------------
+    ("E438", "extension/src/core/planning/planner-factory.ts", FACTORY_TEST,
+     "a configured model is answered with the scripted plan",
+     [("""  if (!model.ok) {""",
+       """  if (model.ok || !model.ok) {""")]),
+
+    ("E439", "extension/src/core/planning/planner-factory.ts", FACTORY_TEST,
+     "the model's presence is not checked",
+     [("""  if (!model.ok) {""",
+       """  if (model.ok) {""")]),
+
+    ("E440", "extension/src/core/planning/planner-factory.ts", FACTORY_TEST,
+     "the refusal's reason is replaced by a word",
+     [("""    reason:
+      `a model is configured (${model.provider.name}), and the model planner is not built yet, ` +
+      'so the plan refuses rather than falling back to the scripted one. ' +
+      'Unset ANTHROPIC_API_KEY, or set BOT_BOSS_LLM_PROVIDER=none, to use the scripted planner.',""",
+       """    reason: 'the model path is unavailable',""")]),
+
+    ("E441", "extension/src/core/planning/planner-factory.ts", FACTORY_TEST,
+     "the refusal does not say which provider was configured",
+     [("""      `a model is configured (${model.provider.name}), and the model planner is not built yet, ` +""",
+       """      `a model is configured, and the model planner is not built yet, ` +""")]),
+
+    ("E442", "extension/src/core/planning/planner-factory.ts", FACTORY_TEST,
+     "the scripted planner's reason is not the reader's own words",
+     [("""      reason: model.reason,""",
+       """      reason: 'the scripted planner was chosen',""")]),
+
+    # --- the AI Planner Adapter: the journey (E3-T1) -------------------------
+    ("E443", "extension/src/core/headless.ts", FACTORY_TEST,
+     "the refusal leaves with the wrong exit code",
+     [("""    return { exitCode: HEADLESS_EXIT.refused, lines }
+  }
+
+  const plan = choice.plan""",
+       """    return { exitCode: HEADLESS_EXIT.analysisFailed, lines }
+  }
+
+  const plan = choice.plan""")]),
+
+    ("E444", "extension/src/core/headless.ts", FACTORY_TEST,
+     "the refusal is not written into the log",
+     [("""    if (input.log !== undefined) {
+      await input.log({
+        at: new Date().toISOString(),
+        kind: 'refused',
+        label: 'the plan',
+        reason: choice.reason,
+      })
+    }
+""",
+       "")]),
+
+    ("E445", "extension/src/core/headless.ts", FACTORY_TEST,
+     "the refusal's reason is dropped on the way to the log",
+     [("""        reason: choice.reason,""",
+       """        reason: 'refused',""")]),
+
+    # --- the AI Planner Adapter: the run (E3-T1) -----------------------------
+    ("E446", "extension/src/core/run/verification-run.ts", FACTORY_TEST,
+     "a plan that was never chosen is replaced by an empty one",
+     [("""  const plan = input.plan""",
+       """  let plan = input.plan"""),
+      ("""  if (!plan) {
+    throw new NoPlanError(
+      'no plan was given, and this module does not build one: the caller chooses the planner (E3-T1)',
+    )
+  }""",
+       """  if (!plan) {
+    plan = { plannerMode: 'scripted', steps: [], refused: [], summary: '' }
+  }""")]),
+
+    ("E447", "extension/src/core/run/verification-run.ts", FACTORY_TEST,
+     "the refusal's reason is dropped",
+     [("""      'no plan was given, and this module does not build one: the caller chooses the planner (E3-T1)',""",
+       """      'no plan',""")]),
+
+    # --- the AI Planner Adapter: the webview (E3-T1) -------------------------
+    ("E448", "eslint.config.mjs", LINT_TEST,
+     "the webview may reach the LLM adapter",
+     [("""const EXTENSION_NO_LLM_IN_UI = {
+  group: ['@/llm', '@/llm/*'],""",
+       """  group: ['@/llm-is-banned'],""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.
@@ -889,17 +1055,28 @@ def run(test_file):
 
     The extension's own test runs under the extension's own vitest config,
     with the arena's `src` reached the same way the extension reaches it.
+
+    **A test that belongs to the arena runs under the arena's config.** The
+    lint rules are the arena's — the extension's boundaries live in the
+    arena's `eslint.config.mjs` — so a rule that guards the extension is
+    still proved in the arena's own suite, with the arena's own runner.
     """
-    relative = test_file[len("extension/"):]
+    if test_file.startswith("extension/"):
+        relative = test_file[len("extension/"):]
+        config = os.path.join(WORKTREE, "extension", "vitest.config.mts")
+        cwd = os.path.join(WORKTREE, "extension")
+    else:
+        relative = test_file
+        config = os.path.join(WORKTREE, "vitest.config.mts")
+        cwd = WORKTREE
     command = [
         "node",
         os.path.join(WORKTREE, "node_modules", "vitest", "vitest.mjs"),
         "run",
         "--config",
-        os.path.join(WORKTREE, "extension", "vitest.config.mts"),
+        config,
         relative,
     ]
-    cwd = os.path.join(WORKTREE, "extension")
     result = subprocess.run(
         command,
         cwd=cwd,

@@ -718,6 +718,56 @@ was raised in `docs/DECISIONS.md` (D-078) with **both readings' measured prices*
 answered **C**: **the forward radius now**, and the **dependents as a workspace index in E4** (§7).
 So **this module does not change** — and the reverse set is **scheduled, not dropped**.
 
+### 6.5 What E3-T1 became — 2026-11-06
+
+**The door, and the one rule it obeys.** E3-T1 is the extension's **AI Planner Adapter**: the
+arena's `LlmProvider` seam, **imported** — one implementation of the Anthropic call (D-056,
+D-069), **one** reader of the environment (D-060), and **no second list of names**.
+
+| piece | where | what it does |
+| --- | --- | --- |
+| the **adapter** | `extension/src/core/planning/llm-provider.ts` | reads the environment through the arena's `readLlmConfig`, and hands back **either a provider or a sentence** — the shape has nowhere to put a key |
+| the **factory** | `extension/src/core/planning/planner-factory.ts` | **chooses the planner once**: no model → the **scripted** planner; a model → a **refusal** (`NO_MODEL`) |
+| the **journey** | `extension/src/core/headless.ts` | asks the factory, shows the refusal **with its reason**, writes it into the **run log**, and leaves with the **refusal's exit code** |
+| the **run** | `extension/src/core/run/verification-run.ts` | **builds no plan of its own** — the plan is the caller's, and a call that arrives without one is **refused** (`NoPlanError`) |
+
+**The no-fallback rule, and why the model branch refuses.** The arena's rule (D-046) is
+transplanted, not re-invented: **a model path that cannot produce a plan refuses and never
+quietly produces the scripted plan and calls itself `llm`.** But the **model planner is E3-T2**, and
+it does not exist yet — so a configured model meets **`NO_MODEL`** and the reason says three
+things a person needs: a model *is* configured, the model planner is not here yet, and how to get
+the scripted planner (`Unset ANTHROPIC_API_KEY`, or set `BOT_BOSS_LLM_PROVIDER=none`). **A label
+that can lie is worse than no label** (rule 8), and the scripted plan's label would have lied.
+
+**The credential's path, in one line.** `environment → readLlmConfig → anthropicProvider → the
+request`, and **no further**. The key is **not** on the shape that comes back; the provider
+scrubs **both** ways out (the answer and every message), and the refusal's **reason** is scrubbed
+before it reaches a person — the environment is the one place a credential can still hide in plain
+sight.
+
+**Proved over a real socket.** The extension's own suite talks to a **fake endpoint on the
+loopback** through the SDK's own client — so what crosses the wire is what the SDK would send, and
+what comes back is what it would parse. The **schema travels with the request**
+(`output_config.format.type === 'json_schema'`), the failures are **named** (`AUTH`,
+`RATE_LIMITED`, `REFUSED`, `MALFORMED`, `NETWORK`, `TIMEOUT`), and the model comes from the
+environment. **The live API call is not proved** — there is no key in this environment.
+
+**The price, measured (2026-11-06).** The `.vsix` goes **281,802 → 477,461 bytes** (+195,659
+zipped, 466.37 KB) — the D-069 estimate was ~480 KB, and the price is **under** it because the
+bundle is **not minified**. **The SDK lands in the headless bundle** (`dist/headless.js`,
+2,054,529 bytes) and **not** in the editor bundle (`dist/extension.js`, 823,457 bytes): the
+editor path does not build a plan yet, and it gains the SDK when E3-T2/E3-T6 give it one. D-065's
+proof is re-run **unchanged** — **21/21 checks passed** — with only its *wording* changed: **no
+*installed* dependencies; the SDK is bundled.**
+
+**The proof:** `tools/proofs/e3-mutation-proof.py` — **19 more mutations, 19 red** (E430–E448), in
+the same throwaway worktree, **no test weakened**. **One finding, and it was fixed rather than
+left alone**: every secret the extension's adapter test used wore a credential's **shape**, so the
+scrubber's *patterns* could have caught them on their own and the scrubber's **knowledge of the
+secret it was given** was never the only thing that could catch one — the same finding the arena's
+own M3 audit recorded. **A test was added** (a key that wears no shape), and the mutation that
+removes the secret from the scrubber's list now goes red.
+
 ---
 
 ## 7. E4 — The context

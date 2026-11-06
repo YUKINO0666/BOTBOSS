@@ -491,6 +491,28 @@ direction of the radius is answered** — **D-078, APPROVED** (PM, 2026-11-06, o
 **forward** radius now, and the **dependents as a workspace index in E4**, so this module does not
 change and the reverse set is scheduled, not dropped.
 
+**E3-T1 — the AI Planner Adapter** (D-069 option **A**, D-082, **2026-11-06**). The extension's
+model path is the **arena's**, imported: one implementation of the Anthropic call, **one** reader of
+the environment (`readLlmConfig`), and no second list of names. The **planner is chosen once**
+(`extension/src/core/planning/planner-factory.ts`): no model → the **scripted** planner, with the
+reader's own words as the reason; a model → a **refusal** (`NO_MODEL`), because the **model planner
+is E3-T2** and a configured model must never be answered with a scripted plan wearing a label that
+lies (rule 8, D-046). The **run builds no plan of its own** — the plan is the caller's, required by
+the type and refused at run time (`NoPlanError`), because the extension ships JavaScript. The
+**credential's path is one line**: `environment → readLlmConfig → anthropicProvider → the request`,
+and no further — the key is not on the shape that comes back, and the provider scrubs **both** ways
+out. Proved **over a real socket** against a fake endpoint; the **live API call is not proved** —
+there is no key here. **19 more mutations, 19 red** (E430–E448, `tools/proofs/e3-mutation-proof.py`,
+**98 mutations, 98 red** in all); the audit found **one thing** and fixed it rather than leaving it
+alone: every secret the extension's adapter test used wore a credential's **shape**, so the
+scrubber's **knowledge of the secret it was given** was never the only thing that could catch one —
+**a test was added** (a key that wears no shape), and no test was weakened. The **price, measured**:
+the `.vsix` goes **281,802 → 478,387 bytes** (+196,585 zipped, 467.17 KB — under D-069's ~480 KB,
+because the bundle is **not minified**), and the **SDK lands in the headless bundle**
+(`dist/headless.js`) and **not** in the editor bundle (`dist/extension.js`) until E3-T2/E3-T6 give
+the editor a plan. D-065's proof was re-run **unchanged** — **21/21** — with only its *wording*
+changed: no ***installed*** dependencies; the SDK is bundled.
+
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once
 produced three unrelated-looking failures from one stale build (D-030), and
