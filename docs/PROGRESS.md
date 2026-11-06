@@ -1361,7 +1361,9 @@ cd extension && npm run typecheck
 cd extension && npm run lint
 npm run check                                   # the arena, from the root
 python3 tools/proofs/e3-mutation-proof.py --preflight
-python3 tools/proofs/e3-mutation-proof.py <the 39 files the proof may write>
+python3 tools/proofs/e3-mutation-proof.py <the 18 files the proof may write>
+git worktree add --detach /tmp/bba-verify-accaa14 accaa14   # the committed tree, checked on its own
+cd /tmp/bba-verify-accaa14 && npm run check
 ```
 
 **Actual results.**
@@ -1388,6 +1390,22 @@ carries the other session's uncommitted M8/M9 work; the committed tree is **1243
    Duration  21.31s (tests 79%, import 18%, transform 2%)
 ```
 
+**The committed tree** (`accaa14`), checked **on its own** in a throwaway worktree — **lint,
+typecheck and 1243 unit tests, all green**:
+
+```
+ Test Files  81 passed (81)
+      Tests  1243 passed (1243)
+   Start at  12:02:34
+   Duration  21.84s (tests 79%, import 15%, transform 6%)
+```
+
+**One honest note about the working tree.** When the check was run **again** at the end of this
+task, `npm run check` **stopped at the lint** on a **parse error** in `demo/server.mjs:497` — and
+that file is **the other session's in-flight edit, not this task's** (two statements on one line).
+The committed tree's own copy **parses cleanly** (`node --check`), and the run above is the one
+that was made against the committed tree. **Nothing of the other session's was changed here.**
+
 The proof's pre-flight — **every anchor live**:
 
 ```
@@ -1396,7 +1414,9 @@ mutations: 79
 every anchor is live — the proof can be applied.
 ```
 
-**The proof itself — 79 mutations, 79 red**, and the 29 new ones (the whole run, the last lines):
+**The proof itself — 79 mutations, 79 red** — run again the same way **at the committed tree**
+(`accaa14`, in its own worktree) with the same numbers, and the 29 new ones (the whole run, the
+last lines):
 
 ```
 E401 RED a language with no extractor is read as JavaScript
