@@ -752,10 +752,10 @@ what comes back is what it would parse. The **schema travels with the request**
 `RATE_LIMITED`, `REFUSED`, `MALFORMED`, `NETWORK`, `TIMEOUT`), and the model comes from the
 environment. **The live API call is not proved** — there is no key in this environment.
 
-**The price, measured (2026-11-06).** The `.vsix` goes **281,802 → 477,461 bytes** (+195,659
-zipped, 466.37 KB) — the D-069 estimate was ~480 KB, and the price is **under** it because the
+**The price, measured (2026-11-06).** The `.vsix` goes **281,802 → 478,387 bytes** (+196,585
+zipped, 467.17 KB) — the D-069 estimate was ~480 KB, and the price is **under** it because the
 bundle is **not minified**. **The SDK lands in the headless bundle** (`dist/headless.js`,
-2,054,529 bytes) and **not** in the editor bundle (`dist/extension.js`, 823,457 bytes): the
+2,079,708 bytes) and **not** in the editor bundle (`dist/extension.js`, 827,732 bytes): the
 editor path does not build a plan yet, and it gains the SDK when E3-T2/E3-T6 give it one. D-065's
 proof is re-run **unchanged** — **21/21 checks passed** — with only its *wording* changed: **no
 *installed* dependencies; the SDK is bundled.**
