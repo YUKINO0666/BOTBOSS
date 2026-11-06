@@ -542,6 +542,38 @@ the bundle embeds its own absolute build path: the **editor bundle is byte for b
 (466.21 KB → 470.17 KB), because the model path is reached through the **headless** journey until
 E3-T6 gives the editor one.
 
+**E3-T2 — the prompt and the answer schema** (D-086, **2026-11-06**). The model is shown the
+project, the change's **shape** (the files, the declarations among the changed lines), the **blast
+radius** measured by pure code, and **the project's own commands by their own ids** — and **not** the
+scripted plan (the arena's rule 3) and **not** the diff's text: **no source code leaves the machine
+in this task**. The rules are in the **system** prompt and the facts in the **user** prompt; the
+facts are cut at 20,000 characters and **the cut announces itself**, and **the commands are never
+cut**. The answer is **flat** and **strict** (`.strict()` at both levels), because the plan's own
+discriminated union would turn one field in the wrong branch into a refusal of the whole answer.
+**The model chooses and explains; it never authors** — it names a command by the project's own id
+and writes the step's `why`, and the command, the binding, the expectation, the strength and the
+artefact all come from the project's own declarations and the policy's verdict, so **a model cannot
+author a command and cannot weaken one**. A step with a field its kind does not have, a command the
+project never declared, the same command twice, a risk **below** the command's own floor, a
+`destructive` step, a step with no reason and an answer with no steps are all **refused**; the
+**one repair** is a **missing** risk, filled in **upwards** to the floor and **shown** to the person
+(D-043). **One judgement, three callers** (`judged-commands.ts`) — the scripted planner, the prompt
+and the mapping all call it, so the floor the model is shown is the floor the mapping enforces.
+**One retry**, and only for an answer that arrived and is unusable; a timeout or a rate limit is
+not retried. **No fallback, ever** (rule 8): a model path that cannot produce a plan **refuses**,
+and the **scripted** plan is never labelled `llm`. **D-082's refusal is replaced** — the factory's
+model branch is now the model path, and `choosePlanner` is **async**. Proved **over a real socket**
+against a fake endpoint; the **live API call is not proved** — there is no key here. **30 more
+mutations, 30 red** (E449–E478, `tools/proofs/e3-mutation-proof.py`, **128 mutations, 128 red** in
+all); **no test was weakened**. The **price, measured** — both ends built at **one** path, because
+the bundle embeds its own absolute build path: the **editor bundle is byte for byte the same**
+(823,457 bytes), the headless bundle grows **+17,110** bytes and the `.vsix` **+4,055** zipped
+(466.21 KB → 470.17 KB), because the model path is reached through the **headless** journey until
+E3-T6 gives the editor one. **One thing this task broke and then fixed**: moving the scripted
+planner's judgement loop into the shared file left the **E2** proof's E226 pointing at code that
+had moved, so the working tree was green and the **commit** was red — the **committed tree** is
+the one that counts, and it is checked in a throwaway worktree every time.
+
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once
 produced three unrelated-looking failures from one stale build (D-030), and
