@@ -1350,7 +1350,7 @@ input**.
 | `extension/test/impact-radius.test.ts` | **new** — **26 cases** — the radius, the bounds, the edges, and the wiring |
 | `tools/proofs/e3-mutation-proof.py` | **29 more mutations** (E401–E429), and the file list the proof carries |
 | `docs/EXTENSION_PLAN.md` §6.4 | what E3-T3b became |
-| `docs/DECISIONS.md` | **D-075 signed off**, and **D-078** (the direction, still the PM's) |
+| `docs/DECISIONS.md` | **D-075 signed off**, and **D-078** (the direction, asked and answered) |
 | `CLAUDE.md` | the suite's numbers, and E3-T3b in the extension's paragraph |
 
 **Commands run.**

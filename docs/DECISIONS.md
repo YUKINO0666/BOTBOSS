@@ -4942,7 +4942,7 @@ the standing guard in `tests/unit/proof-scripts.test.ts`.
 
 ---
 
-## D-078 — The Impact Analyzer computes the radius by **pure code**, and **which way it points is still the PM's**
+## D-078 — The Impact Analyzer computes the radius by **pure code**, and **the PM decided which way it points**
 
 **Status:** **APPROVED** — the PM's answer is **C** (*"C — A ตอนนี้ + ดัชนีผู้เรียกใช้ใน E4"*) · **Date:** 2026-11-06
 **Approved by:** PM, in session (*"ทำต่อตามลำดับ"*) — the **direction** is settled below; the code
