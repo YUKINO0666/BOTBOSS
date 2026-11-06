@@ -12,6 +12,7 @@ fail — and that is a finding, not a pass.
         extension/src/core/execution/executor.ts \\
         extension/src/core/headless.ts \\
         extension/src/core/planning/command-policy.ts \\
+        extension/src/core/planning/judged-commands.ts \\
         extension/src/core/planning/scripted-planner.ts \\
         extension/src/core/project/detector.ts \\
         extension/src/core/reports/build-report.ts \\
@@ -413,7 +414,7 @@ MUTATIONS = [
       artefactAskedForBy(project, verdict.command.argv) ??
       ({ kind: 'coverage' as const, relativePath: 'coverage' })""")]),
 
-    ("E226", "extension/src/core/planning/scripted-planner.ts", PLANNER_TEST,
+    ("E226", "extension/src/core/planning/judged-commands.ts", PLANNER_TEST,
      "a command the policy refused is put into the plan anyway",
      [("""    if (!verdict.ok) {
       refused.push({ label, code: verdict.code, reason: verdict.reason })
