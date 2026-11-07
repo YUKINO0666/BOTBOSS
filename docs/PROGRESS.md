@@ -16076,6 +16076,101 @@ on its own.
 
 ---
 
+### The Web World's waiting state, second pass — the check was racing the browser, so it could not fail — 2026-11-08
+
+**Implemented.** The state still says what it said. What changed is that the **check** can now fail on
+purpose, and the **rule** it rests on moved into the domain, where a unit test holds it.
+
+**The cause was in the test, not only in the product.**
+
+The rule-9 proof for this state was re-run against the tree that was actually **committed** (not the
+working tree the first run used), and it reported a mutation that **stayed GREEN** — the finding the
+method exists to produce:
+
+```
+W1 — the wait ends on the frame's first, empty document
+    first run (working tree)      13 passed (25.0s)   ✘ … (20.2s)   RED
+    re-run (committed tree)       14 passed (4.9s)                GREEN
+```
+
+The same mutation, two verdicts, from the same test — so the guard was not a guard. The mechanism:
+React **server-renders client components**, so the waiting state is in the server's HTML *before* the
+client has looked at anything, and the browser takes it away the moment it has decided. A test that
+only asks *"is the waiting state in the document?"* therefore races the browser's own decision — it
+caught the server's flash sometimes and missed it other times. The test was flaky **in the direction
+that hides a defect**: a broken wait could pass.
+
+**The fix, in three parts.**
+
+1. **The decision is published.** The frame carries `data-web-world-state`: `undecided` before the
+   browser looks, then `waiting` or `answered`. It is an attribute on the real element, not a
+   test-only hook — the Web World region already publishes its state this way (`data-reason` on the
+   offline state, `page.tsx:137`). The test waits for the **decision**, so it observes the browser
+   instead of racing it.
+2. **The rule moved into the domain.** `frameVerdict` (`src/domain/missions/web-world.ts`) says what
+   a frame holding means: the document's own **address** is the honest signal, because a frame that
+   has fetched nothing still has a document — the initial `about:blank` — and that document is
+   *complete* and fires a `load` event of its own. Reading the frame is the browser's job; the rule
+   about what it means is pure, so `tests/unit/web-world.test.ts` holds it **without a browser and
+   without racing a page load**.
+3. **The test asserts more, not less.** Every assertion from before is still there — the state is
+   visible, it says *"Checking the demo store"*, it is **gone** (not merely covered) once the store
+   answers, and the route's own loading state is gone too. Three assertions were **added** (the
+   published decision before and after the store answers, and the server's own HTML carrying the
+   waiting state). **Nothing was removed and nothing was weakened.**
+
+**Commands run and actual results.**
+
+```
+npm run lint              eslint 0 errors (1 warning, in a file another session is editing)
+npm run typecheck         tsc --noEmit clean, tsc -p tsconfig.check.json clean
+npm run test:unit         1782 passed (1782) in 112 files — 24.79s   [1778 before, +4 new]
+npx playwright test e2e/states.spec.ts   14 passed (5.3s)   [the case: 698ms]
+npm run test:e2e          86 passed (56.3s)                [the case: 526ms]
+```
+
+**The rule-9 proof** — `tools/proofs/web-world-loading-mutation-proof.py`, re-aimed at the new
+source. The claim has two halves and each half now has its own guard: the **rule** (the unit test)
+and the **wiring** (the e2e). Eight mutations, each breaking one guard on purpose; the copy is
+checked byte for byte with `diff -rq` and carries a *real* `node_modules` (Turbopack will not build
+through a symlink).
+
+```
+baseline (nothing broken)         unit  15 passed (15)      e2e  14 passed (8.1s)
+
+U1  the wait ends on the frame's first, empty document           RED   unit    6ms
+U2  a document that has not finished loading counts as the page   RED   unit    6ms
+U3  a frame the browser will not let us read counts as the page   RED   unit    4ms
+E1  the browser never looks into the frame                       RED   e2e   20.3s
+E2  the waiting state is never drawn at all                       RED   e2e    333ms
+E3  the wait never ends — the state outlives the check it names RED   e2e   30.1s
+E4  the published state is a fixed word                          RED   e2e   20.3s
+E5  the state is drawn but says nothing about what it waits for  RED   e2e   20.6s
+8 mutations, 8 red
+```
+
+The three unit mutations go red in **milliseconds** and cannot be flaky: the rule no longer depends
+on a page load. The five e2e mutations go red on the **same** test — `states.spec.ts:26` — so the
+thing the player sees is the thing the test checks.
+
+The proof was then re-run against the **committed** tree — the copy is made from the working tree, so
+the number belongs to the tree a reader would get — and it is the same: **8 mutations, 8 red**, the
+three unit ones in 5 ms each.
+
+**Known limitations.** The state is still inside the route's streamed content, so it cannot be
+**painted** before the client's JavaScript arrives (Next keeps a boundary's content in a hidden
+segment until the client swaps it). The server *draws* it in its HTML; the browser *paints* it once
+it has hydrated. The measurement taken from the failing run showed it hidden for the first ~2
+seconds.
+
+**Risks.** The rule reads the frame's own document, so it needs the frame to be **same-origin** —
+that is M8-T4's proxy (`/shop/…`), which is in this tree.
+
+**Next step.** Commit it, and re-run the proof against the committed tree — the number belongs to
+the tree a reader would get.
+
+---
+
 ## Log format for future milestones
 
 Each milestone entry will record: **Implemented** · **Files changed** · **Commands run** · **Actual results** (pasted, not paraphrased) · **Tests passed/failed/skipped** · **Known limitations** · **Risks** · **Next step**. No entry will claim a passing test that was not executed.

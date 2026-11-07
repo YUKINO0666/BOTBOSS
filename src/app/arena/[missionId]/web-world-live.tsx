@@ -2,30 +2,37 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
+import { frameVerdict, type FrameObservation } from '@/domain/missions/web-world'
+
 /**
- * Has the frame really got the store's page?
+ * What the browser could read about the frame's document.
  *
- * A frame that has fetched nothing yet still has a document: the initial
- * `about:blank`. That document is *complete*, and it fires a `load` event of
- * its own. Both signals therefore say "ready" while nothing has been asked of
- * the store — and a wait that ends on them ends before the thing it waits for
- * has happened.
- *
- * The document's own address is the honest signal: it is either the store's
- * page or it is nothing at all. A frame the browser will not let us read
- * (another origin) cannot be claimed either way, so it counts as "not yet".
+ * Reading the frame is the browser's job and only the browser's: the server
+ * cannot see into the frame, so it cannot know what the frame holds. The rule
+ * about what that means lives in the domain — `frameVerdict` — so it can be
+ * held by a unit test without racing a page load.
  */
-function showsTheStorePage(frame: HTMLIFrameElement | null): boolean {
+function observe(frame: HTMLIFrameElement | null): FrameObservation | null {
   try {
     const doc = frame?.contentDocument
-    if (!doc) return false
-    if (doc.readyState !== 'complete') return false
-    const href = doc.location?.href
-    return typeof href === 'string' && href !== 'about:blank'
+    if (!doc) return null
+    return { readyState: doc.readyState, href: doc.location.href }
   } catch {
-    return false
+    // A frame on another origin: the browser will not let the page read it, so
+    // there is nothing to claim either way.
+    return null
   }
 }
+
+/**
+ * What the browser knows about the frame's document.
+ *
+ * - `undecided` — the browser has not looked yet. The server drew the waiting
+ *   state, but the server cannot see into the frame: only the browser can.
+ * - `waiting` — the browser looked, and the store's page has not arrived.
+ * - `answered` — the frame has the store's page on screen.
+ */
+type FrameDecision = 'undecided' | 'waiting' | 'answered'
 
 /**
  * The Web World's frame, and the wait that goes with it.
@@ -57,9 +64,27 @@ function showsTheStorePage(frame: HTMLIFrameElement | null): boolean {
  * until the store has answered. The cover takes no pointer events: the store
  * may be mid-load, and a click meant for it should reach it rather than a
  * label lying on top of it.
+ *
+ * ## Why the decision is published
+ *
+ * The waiting state is drawn by the **server** as well as by the browser — the
+ * server renders it because it does not yet know what the frame holds — so
+ * "the waiting state is in the document" is true before the browser has
+ * looked at anything, and a check that only looks for that markup is racing
+ * the browser's decision rather than observing it.
+ *
+ * So the decision itself is published, on the frame, as
+ * `data-web-world-state`: `undecided` before the browser looks, then
+ * `waiting` or `answered`. It says what the browser knows, which is the only
+ * thing that can end the wait. It is an attribute on the real element, not a
+ * test-only hook: the Web World region already publishes its state this way
+ * (`data-reason` on the offline state), and the state a reader can inspect is
+ * a state a reader can trust.
  */
 export function WebWorldLive({ src, waiting }: { src: string; waiting: ReactNode }) {
-  const [answered, setAnswered] = useState(false)
+  // The first render must match the server's, so the decision starts
+  // undecided on both sides; the browser's own look is what decides it.
+  const [decision, setDecision] = useState<FrameDecision>('undecided')
   const frame = useRef<HTMLIFrameElement>(null)
 
   useEffect(() => {
@@ -67,7 +92,7 @@ export function WebWorldLive({ src, waiting }: { src: string; waiting: ReactNode
     // which case the `load` event has already been and nobody was listening
     // for it. The document's own state is then the honest answer to "has the
     // store answered?", and it is the same condition `load` reports.
-    if (showsTheStorePage(frame.current)) setAnswered(true)
+    setDecision(frameVerdict(observe(frame.current)))
   }, [])
 
   return (
@@ -78,13 +103,16 @@ export function WebWorldLive({ src, waiting }: { src: string; waiting: ReactNode
         src={src}
         className="h-[28rem] w-full bg-white"
         data-testid="web-world-frame"
+        data-web-world-state={decision}
         onLoad={() => {
           // `load` fires for the frame's first, empty document as well; only the
           // store's own page ends the wait.
-          if (showsTheStorePage(frame.current)) setAnswered(true)
+          if (frameVerdict(observe(frame.current)) === 'answered') setDecision('answered')
         }}
       />
-      {answered ? null : <div className="pointer-events-none absolute inset-0">{waiting}</div>}
+      {decision === 'answered' ? null : (
+        <div className="pointer-events-none absolute inset-0">{waiting}</div>
+      )}
     </div>
   )
 }

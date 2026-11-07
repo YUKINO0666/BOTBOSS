@@ -1,11 +1,20 @@
 #!/usr/bin/env python3
 """The rule-9 mutation proof for the Web World's waiting state.
 
-The guard under test is `e2e/states.spec.ts` — *"shows the Web World as
-still-being-checked while the arena streams in"*. The state it guards is the
-one a player sees while the arena is waiting for the demo store: the arena
-says it is checking, and it stops saying it when the store's page is really on
-screen.
+The state under test is the one a player sees while the arena is waiting for
+the demo store: the arena says it is checking, and it stops saying it when the
+store's page is really on screen.
+
+The claim has two halves, and each half has its own guard, so each half has its
+own mutations:
+
+- **The rule** — what a frame holding means, and when the wait may end — is
+  pure logic (`frameVerdict`, `src/domain/missions/web-world.ts`). Its guard is
+  the unit test `tests/unit/web-world.test.ts`.
+- **The wiring** — the browser looks into the frame, publishes what it found,
+  draws the waiting state while it waits, and takes it away when the store
+  answers. Its guard is the e2e test `e2e/states.spec.ts` → *"shows the Web
+  World as still-being-checked while the arena streams in"*.
 
 Each mutation breaks one guard on purpose. The proof is that the test file
 named for it goes RED. A mutation that stays GREEN is a guard no test could
@@ -16,10 +25,10 @@ fail — and that is a finding, not a pass.
     python3 tools/proofs/web-world-loading-mutation-proof.py
 
 **How it works.** The proof makes its own **copy** of the working tree in a
-temporary directory — a copy, not the checkout — and builds and runs the e2e
-there. The copy is made *after* the last edit to any file the proof may
-mutate, and it is checked against the working tree before the run, so the
-number belongs to the tree a reader would get.
+temporary directory — a copy, not the checkout — and runs the guard there. The
+copy is made *after* the last edit to any file the proof may mutate, and it is
+checked against the working tree before the run, so the number belongs to the
+tree a reader would get.
 
 Three guards the script keeps on itself:
 
@@ -47,7 +56,6 @@ import os
 import shutil
 import subprocess
 import sys
-import time
 
 MAIN = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 COPY = "/tmp/bba-webworld-proof"
@@ -55,40 +63,84 @@ COPY = "/tmp/bba-webworld-proof"
 # The files this proof may write. A mutation that names another file is
 # refused before anything runs.
 ALLOWED = {
+    "src/domain/missions/web-world.ts",
     "src/app/arena/[missionId]/web-world-live.tsx",
     "src/app/arena/[missionId]/page.tsx",
 }
 
+# The unit guard: the rule about what a frame holding means.
+UNIT_CHECK = ["tests/unit/web-world.test.ts"]
+# The e2e guard: the browser's half — the look, the publication, the drawing
+# and the taking away.
+E2E_CHECK = ["e2e/states.spec.ts"]
+
 # The waiting state is drawn by the browser, over the frame, until the store's
-# page is really on screen. Each mutation breaks one half of that contract.
+# page is really on screen. Each mutation breaks one guard on purpose, and
+# names the test file that must go red because of it.
 MUTATIONS = [
     (
-        "W1",
-        "src/app/arena/[missionId]/web-world-live.tsx",
-        "    return typeof href === 'string' && href !== 'about:blank'",
-        "    return typeof href === 'string'",
+        "U1",
+        "src/domain/missions/web-world.ts",
+        "  if (observed.href === 'about:blank') return 'waiting'",
+        "  if (observed.href === 'about:blank') return 'answered'",
         "the wait ends on the frame's first, empty document — the state that was there before the fix",
+        UNIT_CHECK,
     ),
     (
-        "W2",
+        "U2",
+        "src/domain/missions/web-world.ts",
+        "  if (observed.readyState !== 'complete') return 'waiting'",
+        "  if (observed.readyState !== 'complete') return 'answered'",
+        "a document that has not finished loading counts as the store's page",
+        UNIT_CHECK,
+    ),
+    (
+        "U3",
+        "src/domain/missions/web-world.ts",
+        "  if (!observed) return 'waiting'",
+        "  if (!observed) return 'answered'",
+        "a frame the browser will not let us read counts as the store's page",
+        UNIT_CHECK,
+    ),
+    (
+        "E1",
         "src/app/arena/[missionId]/web-world-live.tsx",
-        "      {answered ? null : <div className=\"pointer-events-none absolute inset-0\">{waiting}</div>}",
+        "    setDecision(frameVerdict(observe(frame.current)))",
+        "    setDecision('undecided')",
+        "the browser never looks into the frame — the decision is never published",
+        E2E_CHECK,
+    ),
+    (
+        "E2",
+        "src/app/arena/[missionId]/web-world-live.tsx",
+        "      {decision === 'answered' ? null : (\n        <div className=\"pointer-events-none absolute inset-0\">{waiting}</div>\n      )}",
         "      {null}",
         "the waiting state is never drawn at all",
+        E2E_CHECK,
     ),
     (
-        "W3",
+        "E3",
         "src/app/arena/[missionId]/web-world-live.tsx",
-        "setAnswered(true)",
-        "setAnswered(false)",
+        "          if (frameVerdict(observe(frame.current)) === 'answered') setDecision('answered')",
+        "          if (frameVerdict(observe(frame.current)) === 'answered') setDecision('waiting')",
         "the wait never ends — the state outlives the check it names",
+        E2E_CHECK,
     ),
     (
-        "W4",
+        "E4",
+        "src/app/arena/[missionId]/web-world-live.tsx",
+        "        data-web-world-state={decision}",
+        "        data-web-world-state=\"answered\"",
+        "the published state is a fixed word, so it says the store answered before it did",
+        E2E_CHECK,
+    ),
+    (
+        "E5",
         "src/app/arena/[missionId]/page.tsx",
         "<p className=\"text-sm font-semibold text-slate-300\">Checking the demo store…</p>",
         "<p className=\"text-sm font-semibold text-slate-300\">…</p>",
         "the state is drawn but says nothing about what it is waiting for",
+        E2E_CHECK,
     ),
 ]
 
@@ -165,25 +217,42 @@ def build():
     result = run(["npm", "run", "build"], COPY)
     if result.returncode != 0:
         sys.exit(f"the build failed:\n{result.stdout[-4000:]}\n{result.stderr[-4000:]}")
-    return result
 
 
-def run_the_test():
-    """The e2e file that guards the waiting state."""
+def run_unit():
+    """The unit guard for the rule."""
     return run(
-        [os.path.join(COPY, "node_modules", ".bin", "playwright"), "test", "e2e/states.spec.ts"],
+        [os.path.join(COPY, "node_modules", ".bin", "vitest"), "run", *UNIT_CHECK],
+        COPY,
+    )
+
+
+def run_e2e():
+    """The e2e guard for the browser's half."""
+    return run(
+        [os.path.join(COPY, "node_modules", ".bin", "playwright"), "test", *E2E_CHECK],
         COPY,
     )
 
 
 def failed_tests(output):
-    """The names of the tests that failed, as Playwright prints them."""
+    """The names of the tests that failed, as the runner prints them."""
     names = []
     for line in output.splitlines():
         line = line.strip()
-        if line.startswith("✘") or line.startswith("✗"):
+        if line.startswith("✘") or line.startswith("✗") or line.startswith("×"):
             names.append(line)
     return names
+
+
+def summary(result):
+    """The runner's own count, on one line."""
+    tail = [
+        line.strip()
+        for line in (result.stdout + result.stderr).splitlines()
+        if " passed" in line or " failed" in line or "Tests " in line
+    ]
+    return tail[-1] if tail else "(no summary)"
 
 
 def main():
@@ -192,7 +261,7 @@ def main():
     check_the_copy()
 
     pristine = {}
-    for _, path, _, _, _ in MUTATIONS:
+    for _, path, _, _, _, _ in MUTATIONS:
         full = os.path.join(COPY, path)
         if path not in ALLOWED:
             sys.exit(f"the proof may not write {path}")
@@ -202,16 +271,21 @@ def main():
     say("")
     say("baseline — the copy, unmutated")
     build()
-    baseline = run_the_test()
-    tail = [line for line in baseline.stdout.splitlines() if "passed" in line or "failed" in line]
-    say("  " + (tail[-1] if tail else "(no summary)"))
-    if baseline.returncode != 0:
+    baseline_unit = run_unit()
+    say("  unit  " + summary(baseline_unit))
+    if baseline_unit.returncode != 0:
         say("  THE BASELINE IS NOT GREEN — the copy itself is broken, so a red run later would prove nothing")
-        say(baseline.stdout[-4000:])
+        say(baseline_unit.stdout[-4000:])
+        sys.exit(1)
+    baseline_e2e = run_e2e()
+    say("  e2e   " + summary(baseline_e2e))
+    if baseline_e2e.returncode != 0:
+        say("  THE BASELINE IS NOT GREEN — the copy itself is broken, so a red run later would prove nothing")
+        say(baseline_e2e.stdout[-4000:])
         sys.exit(1)
 
     rows = []
-    for mutation_id, path, old, new, description in MUTATIONS:
+    for mutation_id, path, old, new, description, check in MUTATIONS:
         say("")
         say(f"{mutation_id} — {description}")
         full = os.path.join(COPY, path)
@@ -222,12 +296,14 @@ def main():
         with open(full, "w", encoding="utf-8") as handle:
             handle.write(content.replace(old, new))
         try:
-            build()
-            result = run_the_test()
+            if check == UNIT_CHECK:
+                result = run_unit()
+            else:
+                build()
+                result = run_e2e()
             failures = failed_tests(result.stdout)
             red = result.returncode != 0
-            tail = [line for line in result.stdout.splitlines() if "passed" in line or "failed" in line]
-            say("  " + (tail[-1] if tail else "(no summary)"))
+            say("  " + summary(result))
             for name in failures:
                 say(f"    {name}")
             rows.append((mutation_id, description, "RED" if red else "GREEN — a finding", failures))

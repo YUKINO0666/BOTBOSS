@@ -49,16 +49,31 @@ test.describe('loading state', () => {
     // `commit`, not `load`: the store's page is being held on purpose, so the
     // load event would wait for the thing this test is holding.
     await page.goto('/arena/m1-price-check', { waitUntil: 'commit' })
-    await expect(page.getByTestId('web-world-pending')).toBeVisible({ timeout: 20_000 })
 
-    // It must say what it is waiting for, and must not claim an outcome.
-    //
-    // The wait is generous on purpose. The Web World's own pending state
-    // arrives with the page's stream, and on a slow connection that
-    // takes seconds — the route skeleton ("Loading the arena…") arrives
-    // first and has its own test id (`arena-loading-frame`), so this locator
-    // means one thing: the Web World saying what it waits for.
+    const frame = page.getByTestId('web-world-frame')
     const pending = page.getByTestId('web-world-pending')
+
+    // The **server** draws the waiting state too — it cannot see into the
+    // frame, so it cannot know what the frame holds — so the served HTML
+    // carries it. Checked in the HTML rather than in the live page, because in
+    // the live page the browser takes the state away as soon as it has looked
+    // at the frame, and a check there would be racing it.
+    const served = await page.request.get('/arena/m1-price-check')
+    expect(await served.text()).toContain('data-testid="web-world-pending"')
+
+    // Wait for the **browser's decision**, not for the markup.
+    //
+    // The server draws this state too, so "the waiting state is in the
+    // document" is true before the browser has looked at anything. Checking
+    // that alone races the client: the state is in the server's HTML first,
+    // and the browser takes it away once it has decided. The frame publishes
+    // that decision (`data-web-world-state`), and this test waits for it, so
+    // what is asserted below is what the arena says *after* the browser has
+    // looked — which is the claim being made.
+    await expect(frame).toHaveAttribute('data-web-world-state', 'waiting', { timeout: 20_000 })
+
+    // It must be on screen, and it must say what it is waiting for.
+    await expect(pending).toBeVisible({ timeout: 20_000 })
     await expect(pending).toContainText('Checking the demo store', { timeout: 20_000 })
 
     // …and it resolves into the real arena rather than staying stuck. The
@@ -66,6 +81,7 @@ test.describe('loading state', () => {
     // merely covered.
     releaseStore()
     await expect(page.getByTestId('arena')).toBeVisible({ timeout: 30_000 })
+    await expect(frame).toHaveAttribute('data-web-world-state', 'answered', { timeout: 30_000 })
     await expect(pending).toHaveCount(0)
     await expect(page.getByTestId('arena-loading')).toHaveCount(0)
   })

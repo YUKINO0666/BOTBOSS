@@ -66,6 +66,48 @@ export function classifyProbeFailure(error: unknown): UnreachableReason {
 }
 
 /**
+ * What the browser was able to read about a frame's document.
+ *
+ * `null` when the browser would not say: a frame on another origin has a
+ * document the page may not read, and a frame that has not been created yet
+ * has none. Either way there is nothing to claim.
+ */
+export type FrameObservation = {
+  /** The document's own readiness. */
+  readyState: string
+  /** The document's own address. */
+  href: string
+}
+
+/** What a frame's document means for the arena's wait. */
+export type FrameVerdict = 'waiting' | 'answered'
+
+/**
+ * Has the frame really got the store's page?
+ *
+ * A frame that has fetched nothing yet still has a document: the initial
+ * `about:blank`. That document is *complete*, and it fires a `load` event of
+ * its own. Both signals therefore say "ready" while nothing has been asked of
+ * the store — and a wait that ends on them ends before the thing it waits for
+ * has happened.
+ *
+ * The document's own address is the honest signal: it is either the store's
+ * page or it is nothing at all. A frame the browser will not let us read
+ * cannot be claimed either way, so it counts as "not yet".
+ *
+ * This is pure logic on purpose. The browser is the only thing that can see
+ * into the frame, but the *rule* about what the frame holding means does not
+ * need a browser — so it lives here, where a unit test can hold it without
+ * racing a page load.
+ */
+export function frameVerdict(observed: FrameObservation | null): FrameVerdict {
+  if (!observed) return 'waiting'
+  if (observed.readyState !== 'complete') return 'waiting'
+  if (observed.href === 'about:blank') return 'waiting'
+  return 'answered'
+}
+
+/**
  * Derive the region to render.
  *
  * A non-2xx response counts as unreachable on purpose: a server that answers

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   PROBE_TIMEOUT_MS,
   classifyProbeFailure,
+  frameVerdict,
   webWorldState,
   type DemoProbe,
 } from '@/domain/missions/web-world'
@@ -37,6 +38,38 @@ describe('classifyProbeFailure', () => {
   it('falls back to unknown rather than guessing', () => {
     expect(classifyProbeFailure(new Error('something else'))).toBe('unknown')
     expect(classifyProbeFailure('not even an error')).toBe('unknown')
+  })
+})
+
+describe('frameVerdict', () => {
+  it('does not end the wait on the frame\'s first, empty document', () => {
+    // The trap: a frame that has fetched nothing still has a document — the
+    // initial `about:blank` — and that document is *complete*. It also fires a
+    // `load` event of its own. So both signals say "ready" while nothing has
+    // been asked of the store, and a wait that ends on them ends before the
+    // thing it waits for has happened.
+    expect(frameVerdict({ readyState: 'complete', href: 'about:blank' })).toBe('waiting')
+  })
+
+  it('ends the wait only on a document that is really the store\'s page', () => {
+    expect(frameVerdict({ readyState: 'complete', href: 'http://127.0.0.1:3066/shop/cart' })).toBe(
+      'answered',
+    )
+  })
+
+  it('waits for a document that has not finished loading', () => {
+    expect(frameVerdict({ readyState: 'loading', href: 'http://127.0.0.1:3066/shop/cart' })).toBe(
+      'waiting',
+    )
+    expect(frameVerdict({ readyState: 'interactive', href: 'http://127.0.0.1:3066/shop/cart' })).toBe(
+      'waiting',
+    )
+  })
+
+  it('waits when the browser will not say what the frame holds', () => {
+    // A frame on another origin has a document the page may not read. There is
+    // nothing to claim, so the wait goes on.
+    expect(frameVerdict(null)).toBe('waiting')
   })
 })
 
