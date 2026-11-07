@@ -691,11 +691,13 @@ MUTATIONS = [
       run: result.run,
       steps: result.steps,
       evidence: result.evidence,
+      hypotheses,
     }),""",
        """    report: buildRunReport({
       run: result.run,
       steps: [],
       evidence: result.evidence,
+      hypotheses,
     }),""")]),
 
     ("E259", "extension/src/store/report.ts", CRITERION_TEST,
