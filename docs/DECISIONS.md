@@ -5581,6 +5581,15 @@ the export **never** says *"no risk was found"*.
 **The proof:** `tools/proofs/e3-mutation-proof.py` — **34 more mutations, 34 red** (E501–E534), in a
 throwaway worktree. **No test was weakened.**
 
+**And the committed tree found a defect of its own.** E3-T3 gave `verification-run.ts` a
+`hypotheses` row, and the **e2 proof's E258** names the `buildRunReport` call **by its text** — so
+its anchor no longer matched. The arena's standing guard **refused to let the proof run** and named
+the file whose code moved, instead of reporting a number that read like a result. The anchor was
+**re-aimed at the new call and the mutation was left alone** (`88deef0`): the report is still built
+from something other than the rows the run produced, and the same test still goes red. **The guard
+was re-aimed, not weakened**, and the whole e2 proof ran again on the fixed tree — **59 mutations,
+59 red**.
+
 **Not proved: the live API call.** There is **no key in this environment**, and the model path is
 proved over a **real socket** against a fake endpoint on the loopback, which proves the **path** —
 the part the extension owns.
@@ -5604,3 +5613,5 @@ the part the extension owns.
 prompt is scanned before it is sent), D-041 (the strength is a property of the kind), D-050 (a scan
 that could not be done says so), D-046 (no fallback), D-043 (only omissions are repaired), D-047 (the
 method), and [`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md) §6.8.
+
+---

@@ -2443,6 +2443,7 @@ travels into the second prompt.
 | `extension/test/e3-risk-hypotheses.test.ts` | **new** — **39 tests** — the answer's shape, the prompt, the ask, the two asks, the rows, the report and the export |
 | `extension/test/e2-store.test.ts` | the expectations follow the new schema (version **3**, four tables) — **not weakened**: it still asserts *"and no others"* and *"the database is still at the version before"* |
 | `tools/proofs/e3-mutation-proof.py` | **34 more mutations** (E501–E534), the new test constant, and the file list the proof carries |
+| `tools/proofs/e2-mutation-proof.py` | **E258's anchor re-aimed** at the new `buildRunReport` call — the mutation is unchanged and still goes red |
 | `docs/DECISIONS.md` | **D-092** — the three answers, and the design decision that a refused ask does not fail the plan |
 | `docs/EXTENSION_PLAN.md` §6.8 | what the risk hypotheses became |
 
@@ -2539,9 +2540,84 @@ NOT proved:      0
 broken / other:  0
 ```
 
-**The price, measured — and both ends at **one** path.** The bundle embeds its own absolute build
-path, so two numbers built in two different directories are not comparable. Both ends are built in
-**the same worktree**, at one path, and the numbers are in the committed-tree section below.
+**The price, measured at **one path** — and the committed tree's own numbers are below.** The
+bundle embeds its own absolute build path, so two numbers built in two different directories are
+**not** comparable, and a price measured across two paths is not a price.
+
+#### The committed tree's own proof — `baf91d1` and `88deef0`
+
+**The committed tree is the one that counts** — the working tree holds the other session's M8/M9
+work, so every number below was measured in a **throwaway worktree at the commit itself**.
+
+**The arena's `npm run check` on the committed tree** — lint, typecheck and the whole unit suite,
+**green**:
+
+```
+ Test Files  81 passed (81)
+      Tests  1243 passed (1243)
+   Start at  13:04:51
+   Duration  21.18s (tests 80%, import 17%, transform 2%)
+
+exit=0
+```
+
+**The extension's own `npm run check` on the committed tree** — lint, typecheck and its suite,
+**green**: **600 tests in 34 files**, exit 0.
+
+**Both mutation proofs on the committed tree** — and they were run **over a real socket** against a
+fake endpoint, in a throwaway worktree of their own:
+
+```
+=== the E3 proof, on the committed tree ===
+mutations run:   181
+proved (red):    181
+NOT proved:      0
+broken / other:  0
+exit=0
+
+=== the E2 proof, on the committed tree ===
+mutations run:   59
+proved (red):    59
+NOT proved:      0
+broken / other:  0
+exit=0
+```
+
+**A real defect the committed tree found — and it is mine.** The **first** committed tree was
+**red**: the arena's standing guard refused to let the e2 proof run, because **E3-T3 gave
+`verification-run.ts` a `hypotheses` row** and the e2 proof's **E258** names the
+`buildRunReport` call **by its text**. The anchor no longer matched, and the proof said so
+instead of reporting a number that read like a result:
+
+```
+=== THIS PROOF HAS GONE STALE ===
+mutations that can no longer be applied: 1
+  E258 — the report is built from something other than the rows the run produced
+      file:   extension/src/core/run/verification-run.ts
+      reason: the anchor matched 0 times, not once:
+```
+
+**The anchor was re-aimed, not the guard weakened** (`88deef0`): the mutation still builds the
+report from `steps: []` instead of the rows the run produced, and the same test still goes red —
+**`ONLY=E258`: 1 mutation run, 1 proved red.** The whole e2 proof then ran again on the fixed
+tree: **59 mutations, 59 red**. **This is what the standing guard is for**, and it did its job on
+the commit rather than after it.
+
+**The other session's in-flight copy of that same proof still carries the old anchor** — the same
+one-line fix, on their file. **It is named in the handover**, and it is theirs to make.
+
+**The price, both ends built at one path** (`/tmp/bba-e3t3/extension`, the same directory for
+both — the bundle embeds its own absolute build path, so a price measured across two paths is not
+a price):
+
+| | before (`cf94325`) | after (`88deef0`) | the difference |
+| --- | --- | --- | --- |
+| `dist/extension.js` | 827,732 | 827,732 | **0 — byte for byte the same** |
+| `dist/headless.js` | 2,102,526 | 2,125,132 | **+22,606** |
+| the `.vsix` | 483,836 (472.5 KB) | 487,818 (476.38 KB) | **+3,982 bytes (+3.89 KB)** |
+
+The **editor bundle does not move** — the editor path does not reach the model path until E3-T6 —
+and the `.vsix` stays under **D-069's ~480 KB**.
 
 **The `.vsix`, read back** — `node tools/package-extension.mjs` — **21/21 checks passed**:
 
@@ -2550,18 +2626,22 @@ path, so two numbers built in two different directories are not comparable. Both
   ok   carries no a source file
   ok   carries no an installed dependency
   ok   carries no the tooling credential
-  ok   the packaged bundle is not a stale one — 823457 bytes
+  ok   the packaged bundle is not a stale one — 827732 bytes
   ...
-21/21 checks passed — extension/bot-boss-arena-extension-0.0.1.vsix (475.57 KB)
+21/21 checks passed — extension/bot-boss-arena-extension-0.0.1.vsix (476.38 KB)
 ```
 
 **Tests passed / failed / skipped.**
 
-- The extension: **600 passed, 0 failed, 0 skipped** (34 files).
-- The arena, working tree: **lint 0 errors** (9 warnings, all in the other session's
+- **The extension, committed tree:** **600 passed, 0 failed, 0 skipped** (34 files); lint and
+  typecheck clean.
+- **The arena, committed tree** (`88deef0`): **1243 passed, 0 failed, 0 skipped** (81 files); lint
+  and typecheck clean; **exit 0**.
+- **The arena, working tree:** **lint 0 errors** (9 warnings, all in the other session's
   `demo/server.mjs`); **typecheck red** on the other session's untracked
   `tests/unit/demo-scenario.test.ts`.
-- The mutation proof: **181 run, 181 red, 0 not proved, 0 broken.**
+- **The mutation proofs, committed tree:** the e3 proof **181 run, 181 red**; the e2 proof **59
+  run, 59 red**; **0 not proved, 0 broken** in both.
 
 **Known limitations.**
 
@@ -2578,10 +2658,23 @@ path, so two numbers built in two different directories are not comparable. Both
   a useful unknown from a useless one.
 - **The evidence reference is checked against the diff, not against the code.** A hypothesis may
   point at a declaration that really is among the changed lines and still be about the wrong thing.
-- **The e2e suite was not run.** This task changes the **extension** only, the arena's behaviour
-  is unchanged, and the e2e suite does not touch the extension — and the arena's **build** would
-  fail on the other session's typecheck error, so a run would have measured their work and not this
-  one. The same precedent was set by E3-T1's and E3-T2's own entries.
+- **The e2e suite was run on the committed tree, and it is 61 passed and 1 failed** — and the one
+  failure is **not this task's**. The failing test is
+  `e2e/run-from-arena.spec.ts:135` — *"the shop really changed, and the run really read the
+  summary"* — and its own comment says why it cannot pass on this tree: **the shop is one world per
+  visitor now** (D-079), so the test reads the basket **as the world the run stood in**, from
+  `src/domain/shop/world.ts` — and **M8-T3 is not in the committed tree**. It exists only in the
+  working tree, as the other session's untracked file. The committed tree's arena has a **global**
+  basket, so the shop it reads is empty and the test fails on an empty cart.
+  **This task cannot have caused it**: `git diff --stat cf94325 88deef0 -- src/ demo/ e2e/` is
+  **empty** — the arena is **byte-identical** between the two commits — and this task changes the
+  **extension** only.
+  **And the suite cannot be pointed at a store of this tree**: the demo port is **hard-coded** at
+  3101 (`src/domain/targets/allowlist.ts`), the playwright config **reuses an existing store** on
+  that port (`reuseExistingServer: true`), and the store there is a **process the other session
+  started** on Nov 06 from the main checkout — running their M8/M9 code. Stopping it is theirs to
+  decide. **So the e2e suite for the arena is a fact about the other session's milestone**, and
+  the number to read is: **61 passed, 1 failed, and the failure is D-079 not being committed yet.**
 - **The measurement worktrees are still on disk** — `/tmp/bot-boss-e3-mutation-proof-0yo28uvn` and
   `/tmp/bot-boss-e3-mutation-proof-6rlon5iv` (the two proof runs) — and their removal is the PM's
   per-item call (D-013). **Nothing was deleted.**
@@ -2600,8 +2693,10 @@ path, so two numbers built in two different directories are not comparable. Both
 - **A second ask costs a second round trip.** Every model run now makes **two** requests. The
   hypotheses' ask refuses on its own — the plan still runs — but a run that never wanted the
   hypotheses pays for them.
-- **The bundle grew.** Measured below, at **one path**, because the bundle embeds its own absolute
-  build path.
+- **The bundle grew.** Measured at **one path**: the `.vsix` **+3,982 bytes** (472.5 KB →
+  **476.38 KB**), the headless bundle **+22,606 bytes**, and the **editor bundle byte for byte
+  the same**. It stays under **D-069's ~480 KB**, with about **3.6 KB to spare** — and **E3-T6**,
+  which gives the editor its plan, is the task that will spend some of it.
 - **The other session's M8/M9 work is in this working tree.** The commit carries **this task's work
   and nothing else**, and the shared index is left as it was found.
 
@@ -2613,6 +2708,18 @@ path, so two numbers built in two different directories are not comparable. Both
    scripted planner; a provider → the model path; and neither ever stands in for the other.
 3. **E3-T5 — the fix prompt** (FR-08), and **E3-T6 — the arena panel**, which is where the editor
    gets its plan and the hypotheses.
+
+**Two things for the handover, both named and both one line.**
+
+1. **The other session's in-flight copy of `tools/proofs/e2-mutation-proof.py` still carries
+   E258's old anchor**, so their copy refuses to run against a tree that has E3-T3's
+   `hypotheses` row — the same refusal this task's committed tree produced, and the same
+   one-line fix: the anchor now ends with `hypotheses,`. Their proof is their file and their
+   call; it was **not** edited here.
+2. **The demo store on 3101 is a process the other session started** on Nov 06 from the main
+   checkout, and it runs their M8/M9 code. The playwright config **reuses** an existing store on
+   that port and the port is **hard-coded**, so the arena's e2e suite cannot be pointed at a store
+   of an older tree without stopping that process. **It is theirs to keep**, so it was left alone.
 
 ### E1 — the extension's consent boundary: nothing runs without a person's yes — 2026-11-02
 

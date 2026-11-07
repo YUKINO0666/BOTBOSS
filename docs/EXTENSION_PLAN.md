@@ -922,6 +922,11 @@ says **why there are no hypotheses**, and the export **never** says *"no risk wa
 **The proof:** `tools/proofs/e3-mutation-proof.py` — **34 more mutations, 34 red** (E501–E534), in
 a throwaway worktree. **No test was weakened.**
 
+**And the committed tree found a defect of its own:** E3-T3 gave `verification-run.ts` a
+`hypotheses` row, so the **e2 proof's E258** anchor no longer matched and the standing guard
+refused to let that proof run. The anchor was **re-aimed** (`88deef0`) — the mutation is unchanged
+and still goes red — and the whole e2 proof ran again on the fixed tree: **59 mutations, 59 red**.
+
 ---
 
 ## 7. E4 — The context
