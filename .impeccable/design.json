@@ -1,0 +1,445 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-05T16:45:00Z",
+  "title": "Design System: BOT BOSS ARENA",
+  "extensions": {
+    "colorMeta": {
+      "signal-cyan": {
+        "role": "primary",
+        "displayName": "Signal Cyan",
+        "canonical": "#22d3ee",
+        "tonalRamp": [
+          "oklch(15% 0.08 211.53)",
+          "oklch(25% 0.134 211.53)",
+          "oklch(35% 0.134 211.53)",
+          "oklch(45% 0.134 211.53)",
+          "oklch(55% 0.134 211.53)",
+          "oklch(65% 0.134 211.53)",
+          "oklch(75% 0.134 211.53)",
+          "oklch(95% 0.047 211.53)"
+        ]
+      },
+      "signal-cyan-dim": {
+        "role": "primary-deep",
+        "displayName": "Signal Cyan Dim",
+        "canonical": "#0e7490",
+        "tonalRamp": [
+          "oklch(15% 0.056 223.13)",
+          "oklch(25% 0.094 223.13)",
+          "oklch(35% 0.094 223.13)",
+          "oklch(45% 0.094 223.13)",
+          "oklch(55% 0.094 223.13)",
+          "oklch(65% 0.094 223.13)",
+          "oklch(75% 0.094 223.13)",
+          "oklch(95% 0.033 223.13)"
+        ]
+      },
+      "phosphor-green": {
+        "role": "status-pass",
+        "displayName": "Phosphor Green",
+        "canonical": "#34d399",
+        "tonalRamp": [
+          "oklch(15% 0.092 163.22)",
+          "oklch(25% 0.153 163.22)",
+          "oklch(35% 0.153 163.22)",
+          "oklch(45% 0.153 163.22)",
+          "oklch(55% 0.153 163.22)",
+          "oklch(65% 0.153 163.22)",
+          "oklch(75% 0.153 163.22)",
+          "oklch(95% 0.054 163.22)"
+        ]
+      },
+      "ember-red": {
+        "role": "status-fail",
+        "displayName": "Ember Red",
+        "canonical": "#f87171",
+        "tonalRamp": [
+          "oklch(15% 0.1 22.22)",
+          "oklch(25% 0.166 22.22)",
+          "oklch(35% 0.166 22.22)",
+          "oklch(45% 0.166 22.22)",
+          "oklch(55% 0.166 22.22)",
+          "oklch(65% 0.166 22.22)",
+          "oklch(75% 0.166 22.22)",
+          "oklch(95% 0.058 22.22)"
+        ]
+      },
+      "marigold": {
+        "role": "status-warn",
+        "displayName": "Marigold",
+        "canonical": "#fbbf24",
+        "tonalRamp": [
+          "oklch(15% 0.099 84.43)",
+          "oklch(25% 0.164 84.43)",
+          "oklch(35% 0.164 84.43)",
+          "oklch(45% 0.164 84.43)",
+          "oklch(55% 0.164 84.43)",
+          "oklch(65% 0.164 84.43)",
+          "oklch(75% 0.164 84.43)",
+          "oklch(95% 0.058 84.43)"
+        ]
+      },
+      "void": {
+        "role": "neutral",
+        "displayName": "Void",
+        "canonical": "#07090f",
+        "tonalRamp": [
+          "oklch(15% 0.008 268.45)",
+          "oklch(25% 0.014 268.45)",
+          "oklch(35% 0.014 268.45)",
+          "oklch(45% 0.014 268.45)",
+          "oklch(55% 0.014 268.45)",
+          "oklch(65% 0.014 268.45)",
+          "oklch(75% 0.014 268.45)",
+          "oklch(95% 0.005 268.45)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#0d1220",
+        "tonalRamp": [
+          "oklch(15% 0.018 268.42)",
+          "oklch(25% 0.03 268.42)",
+          "oklch(35% 0.03 268.42)",
+          "oklch(45% 0.03 268.42)",
+          "oklch(55% 0.03 268.42)",
+          "oklch(65% 0.03 268.42)",
+          "oklch(75% 0.03 268.42)",
+          "oklch(95% 0.01 268.42)"
+        ]
+      },
+      "inset": {
+        "role": "neutral",
+        "displayName": "Inset",
+        "canonical": "#0f172a",
+        "tonalRamp": [
+          "oklch(15% 0.024 265.75)",
+          "oklch(25% 0.04 265.75)",
+          "oklch(35% 0.04 265.75)",
+          "oklch(45% 0.04 265.75)",
+          "oklch(55% 0.04 265.75)",
+          "oklch(65% 0.04 265.75)",
+          "oklch(75% 0.04 265.75)",
+          "oklch(95% 0.014 265.75)"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "#1e293b",
+        "tonalRamp": [
+          "oklch(15% 0.022 260.03)",
+          "oklch(25% 0.037 260.03)",
+          "oklch(35% 0.037 260.03)",
+          "oklch(45% 0.037 260.03)",
+          "oklch(55% 0.037 260.03)",
+          "oklch(65% 0.037 260.03)",
+          "oklch(75% 0.037 260.03)",
+          "oklch(95% 0.013 260.03)"
+        ]
+      },
+      "text-primary": {
+        "role": "text",
+        "displayName": "Text Primary",
+        "canonical": "#e2e8f0",
+        "tonalRamp": [
+          "oklch(15% 0.008 255.51)",
+          "oklch(25% 0.013 255.51)",
+          "oklch(35% 0.013 255.51)",
+          "oklch(45% 0.013 255.51)",
+          "oklch(55% 0.013 255.51)",
+          "oklch(65% 0.013 255.51)",
+          "oklch(75% 0.013 255.51)",
+          "oklch(95% 0.004 255.51)"
+        ]
+      },
+      "text-strong": {
+        "role": "text",
+        "displayName": "Text Strong",
+        "canonical": "#cbd5e1",
+        "tonalRamp": [
+          "oklch(15% 0.012 252.89)",
+          "oklch(25% 0.02 252.89)",
+          "oklch(35% 0.02 252.89)",
+          "oklch(45% 0.02 252.89)",
+          "oklch(55% 0.02 252.89)",
+          "oklch(65% 0.02 252.89)",
+          "oklch(75% 0.02 252.89)",
+          "oklch(95% 0.007 252.89)"
+        ]
+      },
+      "text-muted": {
+        "role": "text",
+        "displayName": "Text Muted",
+        "canonical": "#94a3b8",
+        "tonalRamp": [
+          "oklch(15% 0.021 256.79)",
+          "oklch(25% 0.035 256.79)",
+          "oklch(35% 0.035 256.79)",
+          "oklch(45% 0.035 256.79)",
+          "oklch(55% 0.035 256.79)",
+          "oklch(65% 0.035 256.79)",
+          "oklch(75% 0.035 256.79)",
+          "oklch(95% 0.012 256.79)"
+        ]
+      },
+      "text-faint": {
+        "role": "text-decorative",
+        "displayName": "Text Faint (decoration only)",
+        "canonical": "#64748b",
+        "tonalRamp": [
+          "oklch(15% 0.024 257.42)",
+          "oklch(25% 0.041 257.42)",
+          "oklch(35% 0.041 257.42)",
+          "oklch(45% 0.041 257.42)",
+          "oklch(55% 0.041 257.42)",
+          "oklch(65% 0.041 257.42)",
+          "oklch(75% 0.041 257.42)",
+          "oklch(95% 0.014 257.42)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The wordmark on the landing page, and nothing else."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The title of a screen — a mission's name, a hunt's name, a report's title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "A title inside a landing card or a major block."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose, regular weight, held to the measure: max-w-md (about 70 characters) at 14px, max-w-sm at 12px, max-w-lg at 16px."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "The workhorse — panel headings, column heads, buttons, field names, chips."
+      },
+      "telemetry": {
+        "displayName": "Telemetry",
+        "purpose": "Numbers the system computed and strings compared character by character. Mono, tabular."
+      }
+    },
+    "shadows": [
+      {
+        "name": "glow-signal-rest",
+        "value": "0 0 0 1px rgb(34 211 238 / 0.3), 0 0 10px -6px rgb(34 211 238 / 0.55)",
+        "purpose": "The halo on an interactive control at rest, over its 1px border. A state signal, never depth — and the only box-shadow in the product's CSS."
+      },
+      {
+        "name": "glow-signal-active",
+        "value": "0 0 0 1px rgb(34 211 238 / 0.75), 0 0 18px -4px rgb(34 211 238 / 0.75)",
+        "purpose": "The same control under the pointer. The intensity changes, not the hue. A disabled control has no shadow at all."
+      },
+      {
+        "name": "focus-outline",
+        "value": "outline: 2px solid #22d3ee; outline-offset: 2px",
+        "purpose": "The keyboard focus indicator on every focusable element. It is an outline, never a glow, and it is never removed."
+      }
+    ],
+    "motion": [
+      {
+        "name": "duration-fast",
+        "value": "120ms",
+        "purpose": "The system's only transition: border, ground and glow on an interactive control."
+      },
+      {
+        "name": "duration-standard",
+        "value": "200ms",
+        "purpose": "For a value that changes in place, such as the fuel gauge's width."
+      },
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Default easing for state transitions."
+      },
+      {
+        "name": "ease-out-emphasis",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Exponential ease-out for the one authored moment — the gauge draining."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Under this query every transition drops to 1ms and the gauge changes width without easing. Motion is never the only channel for information."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The act-here button: confirm a plan, run a mission, buy a probe. Cyan border, no fill, a glow because it is live. A disabled one does not glow.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Confirm the plan</button>",
+      "css": ".ds-btn-primary { background: transparent; color: var(--color-arena-accent, #22d3ee); border: 1px solid var(--color-arena-accent, #22d3ee); border-radius: 0.5rem; padding: 6px 12px; font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 12px; font-weight: 600; line-height: 1.4; cursor: pointer; box-shadow: var(--arena-glow-rest, 0 0 0 1px rgba(34,211,238,0.30), 0 0 10px -6px rgba(34,211,238,0.55)); transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease; } .ds-btn-primary:hover { background: color-mix(in srgb, #22d3ee 14%, transparent); box-shadow: var(--arena-glow-active, 0 0 0 1px rgba(34,211,238,0.75), 0 0 18px -4px rgba(34,211,238,0.75)); } .ds-btn-primary:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; } .ds-btn-primary:disabled { color: #64748b; border-color: #1e293b; box-shadow: none; opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Call-to-Action Block",
+      "kind": "button",
+      "refersTo": "button-cta",
+      "description": "The landing page's doors and the mission cards: a block-level panel with one short heading and one line of prose. It glows because it is a link a person can take.",
+      "html": "<a class=\"ds-btn-cta\" href=\"#\"><span class=\"ds-btn-cta-title\">Play Demo</span><span class=\"ds-btn-cta-copy\">Five missions against a shop with the defects switched on.</span></a>",
+      "css": ".ds-btn-cta { display: block; background: color-mix(in srgb, #22d3ee 8%, transparent); border: 1px solid var(--color-arena-accent-dim, #0e7490); border-radius: 0.5rem; padding: 20px; color: #e2e8f0; text-decoration: none; box-shadow: var(--arena-glow-rest, 0 0 0 1px rgba(34,211,238,0.30), 0 0 10px -6px rgba(34,211,238,0.55)); transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease; } .ds-btn-cta:hover { background: color-mix(in srgb, #22d3ee 14%, transparent); border-color: var(--color-arena-accent, #22d3ee); box-shadow: var(--arena-glow-active, 0 0 0 1px rgba(34,211,238,0.75), 0 0 18px -4px rgba(34,211,238,0.75)); } .ds-btn-cta:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; } .ds-btn-cta-title { display: block; font-size: 18px; font-weight: 600; line-height: 1.3; } .ds-btn-cta-copy { display: block; margin-top: 8px; max-width: 28rem; color: #94a3b8; font-size: 14px; font-weight: 400; line-height: 1.55; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "A control that is available but is not the main act. No border, no glow.",
+      "html": "<button class=\"ds-btn-ghost\" type=\"button\">Back to missions</button>",
+      "css": ".ds-btn-ghost { background: transparent; color: #94a3b8; border: 0; border-radius: 0.5rem; padding: 6px 12px; font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 12px; font-weight: 600; line-height: 1.4; cursor: pointer; transition: color 120ms ease; } .ds-btn-ghost:hover { color: #e2e8f0; text-decoration: underline; text-underline-offset: 2px; } .ds-btn-ghost:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A named input. The label sits above it; the field recedes into the inset surface and glows, because it can be typed into.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Who confirms the plan</span><input class=\"ds-input\" type=\"text\" placeholder=\"Your name\"></label>",
+      "css": ".ds-field { display: block; font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-field-label { display: block; color: #94a3b8; font-size: 12px; font-weight: 600; line-height: 1.4; } .ds-input { display: block; width: 100%; margin-top: 4px; background: #0f172a; color: #e2e8f0; border: 1px solid #1e293b; border-radius: 0.5rem; padding: 6px 8px; font-family: inherit; font-size: 14px; line-height: 1.55; box-shadow: var(--arena-glow-rest, 0 0 0 1px rgba(34,211,238,0.30), 0 0 10px -6px rgba(34,211,238,0.55)); transition: border-color 120ms ease, box-shadow 120ms ease; } .ds-input::placeholder { color: #94a3b8; } .ds-input:hover { border-color: var(--color-arena-accent-dim, #0e7490); } .ds-input:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; border-color: var(--color-arena-accent, #22d3ee); } .ds-input:disabled { color: #64748b; opacity: 0.6; box-shadow: none; }"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "chip-fail",
+      "description": "A state named in words. The color is the fast path; the word is the fact. Three states: failed, passed, needs a person.",
+      "html": "<span class=\"ds-chip ds-chip-fail\">Failed</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; border: 1px solid transparent; border-radius: 9999px; padding: 2px 8px; font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 12px; font-weight: 600; line-height: 1.4; } .ds-chip-fail { color: #f87171; border-color: rgba(248,113,113,0.35); background: transparent; } .ds-chip-pass { color: #34d399; border-color: rgba(52,211,153,0.35); background: transparent; } .ds-chip-warn { color: #fbbf24; border-color: rgba(251,191,36,0.35); background: transparent; }"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A named region of the console. Flat, hairline-separated, no shadow — and the label inside is the header.",
+      "html": "<section class=\"ds-panel\"><h3 class=\"ds-panel-title\">The pool</h3><p class=\"ds-panel-body\">118 of 150 actions left for the whole hunt.</p></section>",
+      "css": ".ds-panel { background: var(--color-arena-panel, #0d1220); border: 1px solid var(--color-arena-border, #1e293b); border-radius: 0.5rem; padding: 16px; color: #e2e8f0; font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-panel-title { margin: 0; font-size: 12px; font-weight: 600; line-height: 1.4; } .ds-panel-body { margin: 8px 0 0; max-width: 28rem; color: #94a3b8; font-size: 14px; font-weight: 400; line-height: 1.55; }"
+    },
+    {
+      "name": "Fuel Gauge",
+      "kind": "custom",
+      "refersTo": "bar-fuel",
+      "description": "The pool of actions left. It only ever drains — the opposite of a progress bar. Cyan, then marigold below a third, then ember red below a sixth; the number beside it always says the same in words.",
+      "html": "<div class=\"ds-fuel\"><div class=\"ds-fuel-track\"><div class=\"ds-fuel-fill\" style=\"width:78%\"></div></div><span class=\"ds-fuel-label\">118 of 150 actions left</span></div>",
+      "css": ".ds-fuel { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-fuel-track { height: 8px; width: 100%; overflow: hidden; border-radius: 9999px; background: var(--color-arena-inset, #0f172a); } .ds-fuel-fill { height: 100%; border-radius: 9999px; background: var(--color-arena-accent, #22d3ee); transition: width 200ms cubic-bezier(0.16, 1, 0.3, 1), background-color 200ms ease; } .ds-fuel.is-low .ds-fuel-fill { background: var(--color-arena-warn, #fbbf24); } .ds-fuel.is-critical .ds-fuel-fill { background: var(--color-arena-fail, #f87171); } .ds-fuel-label { display: block; margin-top: 8px; color: #94a3b8; font-size: 12px; line-height: 1.4; } @media (prefers-reduced-motion: reduce) { .ds-fuel-fill { transition: none; } }"
+    },
+    {
+      "name": "Telemetry Row",
+      "kind": "custom",
+      "refersTo": "card-inset",
+      "description": "A label and a measured value on one line. The value is mono and tabular.",
+      "html": "<div class=\"ds-telemetry\"><span class=\"ds-telemetry-label\">Action budget</span><span class=\"ds-telemetry-value\">18 / 30</span></div>",
+      "css": ".ds-telemetry { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid #1e293b; font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-telemetry-label { color: #94a3b8; font-size: 12px; font-weight: 600; line-height: 1.4; } .ds-telemetry-value { color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; font-weight: 500; line-height: 1.4; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Evidence Row",
+      "kind": "custom",
+      "refersTo": "card-inset",
+      "description": "One line of the record: index, action, verdict. A dense column, not a table of cards.",
+      "html": "<div class=\"ds-evidence\"><span class=\"ds-evidence-index\">07</span><span class=\"ds-evidence-action\">read_text · price-summary</span><span class=\"ds-evidence-verdict\">ok</span></div>",
+      "css": ".ds-evidence { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #1e293b; font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-evidence-index { color: #64748b; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; font-variant-numeric: tabular-nums; } .ds-evidence-action { flex: 1; color: #cbd5e1; font-size: 12px; font-weight: 400; line-height: 1.4; } .ds-evidence-verdict { color: #34d399; font-size: 12px; font-weight: 600; line-height: 1.4; }"
+    },
+    {
+      "name": "Skip Link",
+      "kind": "nav",
+      "refersTo": "link-skip",
+      "description": "The first thing in the document, invisible until a keyboard reaches it. It goes to the command area where the screen has one and to the main content where it does not — the choice is made from the document, not from a list of routes.",
+      "html": "<a class=\"ds-skip-link\" href=\"#main\">Skip to your command</a>",
+      "css": ".ds-skip-link { position: fixed; top: 12px; left: 12px; z-index: 60; transform: translateY(-250%); background: var(--color-arena-panel, #0d1220); border: 1px solid var(--color-arena-accent, #22d3ee); border-radius: 0.5rem; padding: 8px 14px; color: var(--color-arena-accent, #22d3ee); font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.4; text-decoration: none; box-shadow: var(--arena-glow-active, 0 0 0 1px rgba(34,211,238,0.75), 0 0 18px -4px rgba(34,211,238,0.75)); transition: transform 120ms ease; } .ds-skip-link:hover { text-decoration: underline; } .ds-skip-link:focus-visible { transform: translateY(0); outline: 2px solid #22d3ee; outline-offset: 2px; }"
+    },
+    {
+      "name": "Mission Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A panel with exactly one link in it: the mission title. The title's ::after covers the panel, so one click anywhere opens the mission, and the link's name is the title alone — not the objective, the criteria and the deployment note.",
+      "html": "<div class=\"ds-mission-card\"><h3 class=\"ds-mission-card-title\"><a class=\"ds-mission-card-link\" href=\"#\">The Price is Right</a></h3><p class=\"ds-mission-card-copy\">Add two products to the cart and check whether the total you are shown is the total you would actually pay.</p><span class=\"ds-mission-card-chip\">Environment ready</span></div>",
+      "css": ".ds-mission-card { position: relative; background: color-mix(in srgb, #22d3ee 8%, transparent); border: 1px solid var(--color-arena-accent-dim, #0e7490); border-radius: 0.5rem; padding: 20px; box-shadow: var(--arena-glow-rest, 0 0 0 1px rgba(34,211,238,0.30), 0 0 10px -6px rgba(34,211,238,0.55)); transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease; } .ds-mission-card:hover { background: color-mix(in srgb, #22d3ee 14%, transparent); border-color: var(--color-arena-accent, #22d3ee); box-shadow: var(--arena-glow-active, 0 0 0 1px rgba(34,211,238,0.75), 0 0 18px -4px rgba(34,211,238,0.75)); } .ds-mission-card:focus-within { background: color-mix(in srgb, #22d3ee 14%, transparent); border-color: var(--color-arena-accent, #22d3ee); box-shadow: var(--arena-glow-active, 0 0 0 1px rgba(34,211,238,0.75), 0 0 18px -4px rgba(34,211,238,0.75)); } .ds-mission-card-title { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3; } .ds-mission-card-link { color: #e2e8f0; text-decoration: none; } .ds-mission-card-link::after { content: ''; position: absolute; inset: 0; } .ds-mission-card-link:hover { color: var(--color-arena-accent, #22d3ee); } .ds-mission-card-link:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; } .ds-mission-card-copy { margin: 8px 0 0; max-width: 28rem; color: #94a3b8; font-size: 14px; font-weight: 400; line-height: 1.55; } .ds-mission-card-chip { display: inline-flex; align-items: center; margin-top: 12px; border: 1px solid rgba(52,211,153,0.35); border-radius: 9999px; padding: 2px 8px; color: #34d399; font-size: 12px; font-weight: 600; line-height: 1.4; }"
+    },
+    {
+      "name": "Two-Up Card Grid",
+      "kind": "layout",
+      "refersTo": "card",
+      "description": "The answer to a panel that is wider than its prose: the panel gains a column instead of leaving a void. The mission list and the market are two to a row; the arena's header puts the objective beside the success criteria.",
+      "html": "<div class=\"ds-two-up\"><article class=\"ds-two-up-cell\"><h3 class=\"ds-two-up-title\">Price Check</h3><p class=\"ds-two-up-copy\">The total does not match the lines above it.</p></article><article class=\"ds-two-up-cell\"><h3 class=\"ds-two-up-title\">Double Charge</h3><p class=\"ds-two-up-copy\">One basket, two orders.</p></article></div>",
+      "css": ".ds-two-up { display: grid; gap: 12px; } @media (min-width: 1024px) { .ds-two-up { grid-template-columns: repeat(2, minmax(0, 1fr)); } } .ds-two-up-cell { background: var(--color-arena-panel, #0d1220); border: 1px solid var(--color-arena-border, #1e293b); border-radius: 0.5rem; padding: 16px; } .ds-two-up-title { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3; } .ds-two-up-copy { margin: 8px 0 0; max-width: 28rem; color: #94a3b8; font-size: 14px; font-weight: 400; line-height: 1.55; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Operations Room",
+    "overview": "This is a console, not a poster. A person comes here to direct two AI testers at a suspect website and to find out what actually happened — so the room's job is to make state legible at a glance and keep one thing in focus: the next decision. The register is a darkened operations room with instrument panels: near-black grounds, hairline separations, one lit accent, and numbers set in a mono face because they are measurements rather than prose.\n\nDensity is a feature here. The evidence in this product is dense by nature — action budgets, digests, verdicts, counts of actions left — and a person defending a bug report needs to see those numbers together, not one card at a time. So the interface speaks in 12- and 14-pixel type, in tight groups with generous separation between groups, and it never pads a row to fill space.\n\nThe mood is instrumented, not theatrical. That is a hard line, and it is the one that decides most arguments about this system: an element may glow because it is live and clickable, never because a glow looks impressive; a bar may drain because the pool of actions is genuinely being spent, never as a progress flourish; an accent color appears only where a person can act or where the system has measured something. Nothing pulses for attention, nothing celebrates, and there are no gamified scoreboards in the product chrome. The game is in the target, not in the frame around it.",
+    "keyCharacteristics": [
+      "One lit accent. Cyan means act here or this was measured — nothing else.",
+      "Flat, tonal depth. Three near-black surfaces and a 1px hairline; no drop shadow anywhere. The one blur in the product is the glow on an interactive element, and it says \"this is live\".",
+      "Instrument type. Labels at 12px semibold, prose at 14px regular, measurements in mono.",
+      "One focus per screen. Every screen has exactly one thing that is the next action.",
+      "One order, three ways. The document order, the reading order and the focus order are the same order, and the command comes first.",
+      "Evidence before assertion. Empty states and inconclusive results look quiet, not loud.",
+      "Bilingual by pairing. English leads; Thai sits with it, never after it in a footnote.",
+      "Prose on the measure. Text is held to about 70 characters, and a panel wider than its prose gains a column rather than a void."
+    ],
+    "rules": [
+      { "name": "The One Meaning Rule", "body": "Signal Cyan means exactly one thing: act here, or this was measured. It is never a background, never a heading, never a bar that grows. If a second meaning is needed, the answer is a different token, not a second use of cyan.", "section": "colors" },
+      { "name": "The 4.5 Rule", "body": "Any text a person must read clears 4.5:1 against the surface it actually sits on. #64748b is decoration; it is never the last word on a screen, and a label that needs it must carry the meaning somewhere else.", "section": "colors" },
+      { "name": "The Readability Rule", "body": "The four state colors are chosen to be read as text (6.45:1 or better on every surface), not as swatches. If a state color is ever used as a small dot or a 3px bar, the name of the state must also be written in words next to it.", "section": "colors" },
+      { "name": "The Fuel Rule", "body": "A bar that shrinks means a resource being spent. The pool gauge is the only bar in the arena, and it only ever drains.", "section": "colors" },
+      { "name": "The Two-Size Rule", "body": "The interface reads at 12 and 14 pixels. A third size is a deliberate exception, not a habit: the landing's 48px wordmark and a screen's 24px title are the only ones above 18px, and nothing sits between 14 and 24.", "section": "typography" },
+      { "name": "The Telemetry Rule", "body": "A number the system computed is set in mono; a number a person typed is not. The same discipline the product applies to evidence — typed text never reaches the browser — applies here to type.", "section": "typography" },
+      { "name": "The Weight Rule", "body": "Prose is regular (400). Labels and headings are semibold (600). Only the wordmark and screen titles are bold (700). There is no screen where every word is bold.", "section": "typography" },
+      { "name": "The One Focus Rule", "body": "On any screen, exactly one thing is the next action. Everything else is reference. A screen that cannot name its next action has a layout problem, not a missing button.", "section": "layout" },
+      { "name": "The Order-of-Need Rule", "body": "On a narrow screen, panels stack in the order the player needs them now — never in the order the database happens to hold them.", "section": "layout" },
+      { "name": "The Command-First Rule", "body": "On a working screen, the command area comes before the thing the command acts on and before the thing it reports. The thing a person came to do is never below the thing they came to look at.", "section": "layout" },
+      { "name": "The One Order Rule", "body": "Document order, reading order and focus order are one order. A panel moved by CSS alone has broken the screen for a keyboard or a screen reader.", "section": "layout" },
+      { "name": "The Named-Link Rule", "body": "A link is named after where it goes. A card that opens something carries exactly one link, and that link's name is the title — never the objective, the criteria and the deployment note as one four-hundred-character string.", "section": "layout" },
+      { "name": "The Measure Rule", "body": "Prose is capped at about 70 characters: max-w-md at the body size, max-w-sm for small text, max-w-lg for 16px prose. A panel wider than its prose gets a second column rather than a void.", "section": "layout" },
+      { "name": "The Target Size Rule", "body": "A control that stands alone is given a hit area of at least 24×24 CSS pixels — a footer's back link, a page's own \"← All missions\". A link inside a sentence is text, not a target, and keeps its line box.", "section": "layout" },
+      { "name": "The Flat Surface Rule", "body": "Surfaces are flat at rest. Nothing is lifted, and nothing casts a shadow onto the surface below it. The one exception is the glow, which is a state signal and not depth.", "section": "elevation" },
+      { "name": "The Glow Rule", "body": "A glow appears on exactly one thing: an element that is interactive right now. If it cannot be clicked, it does not glow. It is the only box-shadow in the product's CSS.", "section": "elevation" },
+      { "name": "The Focus Rule", "body": "The focus ring is a solid 2px cyan outline at 2px offset, on every focusable element, on every surface. It is never replaced by a change of color, a border shift, or a glow.", "section": "elevation" },
+      { "name": "The One Radius Rule", "body": "8 pixels everywhere, except bars and counters, which are fully round. A second radius is a defect, not a variant.", "section": "shapes" },
+      { "name": "The Hairline Rule", "body": "Borders are 1px. If a boundary needs more than a hairline to read, the surfaces need more tonal separation — not a thicker border.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do use Signal Cyan only where a person can act or where the system measured something.",
+      "Do set computed numbers in the mono stack with tabular numerals, and typed numbers in the sans stack.",
+      "Do keep every surface flat, and separate layers with a tonal step and a 1px hairline.",
+      "Do name the next action on every screen, and give that action the cyan treatment.",
+      "Do put the command area first on a working screen, and keep the document order, the reading order and the focus order the same.",
+      "Do give a card that opens something one link, and name that link after where it goes.",
+      "Do check that any text a person must read clears 4.5:1 against the surface it sits on.",
+      "Do pair every state color with the state written in words.",
+      "Do keep one corner radius (8px) and one default transition duration (120ms) across the product.",
+      "Do pair English with Thai side by side, and let the Thai carry the same weight.",
+      "Do hold prose to the measure, and give a panel that is wider than its prose a second column rather than a void beside it.",
+      "Do give an interactive element the glow, and give nothing else one."
+    ],
+    "donts": [
+      "Don't let Signal Cyan mean two things — the pool gauge and a button may not share it.",
+      "Don't use #64748b (text-faint) for text a person has to read; it is a decoration token, and the 160 low-contrast uses that carried it have been replaced with text-slate-400.",
+      "Don't put a decorative kicker or eyebrow above a heading. A label that carries information is not a kicker and stays: the step you are on (\"Step 2 of 3\"), the kind of document this is (\"Run report\"), a status word (\"Awaiting a plan\").",
+      "Don't use tactical or military vocabulary — no deploy, strike, target, attack. This is an operations room, not a battlefield.",
+      "Don't build a screen out of equal-weight cards of an icon, a heading, and a paragraph. The panels are named regions of a console.",
+      "Don't let a link carry a whole card as its name. The name says where it goes.",
+      "Don't move a panel with CSS alone: a panel that leaves the document order leaves the keyboard behind.",
+      "Don't add a drop shadow, a blur, or a gradient to make something feel finished.",
+      "Don't glow anything that is not interactive, and don't remove the focus outline.",
+      "Don't draw a growing progress bar. The only bar drains.",
+      "Don't use monospace as a costume for \"technical\".",
+      "Don't use emoji or Unicode glyphs as icons; there are no icons in the product today, and anything added later is drawn, in one stroke weight.",
+      "Known deviation (to fix, not to copy): the wider working screens — the arena, the hunt, the reports — are still desktop-density; their collapse to one column on a phone is outstanding work.",
+      "Known deviation (to fix, not to copy): no 400 weight in the code — 122 semibold labels and 10 bold, zero regular, so prose is bold-ish today.",
+      "Known deviation (to fix, not to copy): the run's action budget still has no gauge at all; the fuel gauge exists only in the hunt's pool.",
+      "Known deviation (to fix, not to copy): the Thai text is always the second line of a pair rather than a line beside the English it translates."
+    ]
+  }
+}

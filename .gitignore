@@ -48,3 +48,11 @@ yarn-error.log*
 # Python (the rule-9 proof scripts under tools/proofs/)
 __pycache__/
 *.pyc
+
+# The design tool's local state — its cache, its consent flag and the
+# live-mode config. The design itself (`.impeccable/design.json`) IS committed;
+# this is not, and one of these files carries absolute paths from the machine
+# it was written on.
+.impeccable/hook.cache.json
+.impeccable/config.local.json
+.impeccable/live/
