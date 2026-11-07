@@ -16314,8 +16314,27 @@ seconds.
 **Risks.** The rule reads the frame's own document, so it needs the frame to be **same-origin** —
 that is M8-T4's proxy (`/shop/…`), which is in this tree.
 
-**Next step.** Commit it, and re-run the proof against the committed tree — the number belongs to
-the tree a reader would get.
+**Next step — done, 2026-11-08.** The commit is **`3fb097b`**, and the proof was re-run against the
+**committed** tree (the working tree was clean, so the copy the proof made and checked byte for
+byte with `diff -rq` *was* the tree a reader would get):
+
+```
+U1  RED   the wait ends on the frame's first, empty document      unit   4ms
+U2  RED   a document that has not finished loading counts as the page  unit   4ms
+U3  RED   a frame the browser will not let us read counts as the page  unit   5ms
+E1  RED   the browser never looks into the frame                    e2e   20.3s
+E2  RED   the waiting state is never drawn at all                    e2e    338ms
+E3  RED   the wait never ends — the state outlives the check it names  e2e   30.1s
+E4  RED   the published state is a fixed word                        e2e   20.3s
+E5  RED   the state is drawn but says nothing about what it waits for  e2e   20.6s
+8 mutations, 8 red
+```
+
+**The number belongs to the committed tree**, and the three unit mutations still go red in **4–5 ms**
+— the rule does not depend on a page load, so it cannot be flaky.
+
+**Next step, now.** **M9-T10 — the level's door** (D-035): create a level, arm the shop for that
+person's session, prepare the plan, show it, and confirm it.
 
 ---
 
