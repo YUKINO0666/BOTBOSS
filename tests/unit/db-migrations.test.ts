@@ -53,7 +53,7 @@ describe('the migrations', () => {
     async () => {
       const { db } = await aDatabase()
 
-      expect(currentVersion(db)).toBe(5)
+      expect(currentVersion(db)).toBe(6)
       const tables = db
         .all<{ name: string }>(
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
@@ -64,8 +64,11 @@ describe('the migrations', () => {
         'bug_reports',
         'campaigns',
         'evidence',
+        'level_bosses',
+        'levels',
         'missions',
         'people',
+        'person_items',
         'schema_migrations',
         'test_runs',
         'test_steps',
@@ -78,7 +81,7 @@ describe('the migrations', () => {
   )
 
   it(
-    'keeps the data when v1 becomes v2, then v3, then v4, then v5',
+    'keeps the data when v1 becomes v2, then v3, then v4, then v5, then v6',
     async () => {
       root = await mkdtemp(path.join(tmpdir(), 'bot-boss-db-'))
       // A database with **no** migrations applied yet — not `openDatabase`,
@@ -123,9 +126,9 @@ describe('the migrations', () => {
       applyMigrations(db, [migration(1), migration(2)])
       expect(currentVersion(db)).toBe(2)
 
-      // And then v3, the campaign, v4, the team, and v5, the room.
+      // And then v3, the campaign, v4, the team, v5, the room, and v6, the game.
       applyMigrations(db)
-      expect(currentVersion(db)).toBe(5)
+      expect(currentVersion(db)).toBe(6)
 
       // The rows are still there, byte for byte.
       const run = db.get<{ id: string; result_summary: string; action_count: number }>(
@@ -157,6 +160,26 @@ describe('the migrations', () => {
       )
       expect(team).toEqual({ agent_role: null, team_id: null })
 
+      // And it says nothing about a level, an item or an effect — because it
+      // was run before the game existed (M9-T6). The migration is additive: it
+      // adds the columns, and it does not rewrite the rows that were already
+      // there.
+      const game = db.get<{
+        level_id: string | null
+        item_id: string | null
+        item_effect: string | null
+        item_effect_count: number | null
+      }>(
+        'SELECT level_id, item_id, item_effect, item_effect_count FROM test_runs WHERE id = ?',
+        ['run-1'],
+      )
+      expect(game).toEqual({
+        level_id: null,
+        item_id: null,
+        item_effect: null,
+        item_effect_count: null,
+      })
+
       db.close()
     },
     30_000,
@@ -183,14 +206,14 @@ describe('the migrations', () => {
       const after = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM schema_migrations')
 
       expect(after?.count).toBe(before?.count)
-      expect(currentVersion(db)).toBe(5)
+      expect(currentVersion(db)).toBe(6)
       expect(db.all('SELECT id FROM missions')).toHaveLength(1)
 
       // And opening the same file again is the same story: the migrations are
       // already applied, so nothing runs.
       db.close()
       const reopened = openDatabase(file)
-      expect(currentVersion(reopened)).toBe(5)
+      expect(currentVersion(reopened)).toBe(6)
       expect(reopened.all('SELECT id FROM missions')).toHaveLength(1)
       reopened.close()
     },
@@ -216,7 +239,7 @@ describe('the migrations', () => {
       expect(() => applyMigrations(db, [...MIGRATIONS, destructive])).toThrow(
         /would destroy data/,
       )
-      expect(currentVersion(db)).toBe(5)
+      expect(currentVersion(db)).toBe(6)
       expect(
         db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE name = 'bug_reports'"),
       ).toHaveLength(1)
@@ -268,7 +291,7 @@ describe('the migrations', () => {
       // The failed migration's first statement is not there either: the whole
       // migration is one transaction.
       expect(db.all("SELECT name FROM sqlite_master WHERE name = 'ok_table'")).toHaveLength(0)
-      expect(currentVersion(db)).toBe(5)
+      expect(currentVersion(db)).toBe(6)
 
       db.close()
     },
@@ -531,6 +554,245 @@ describe('the migrations', () => {
           'run-1',
         ]),
       ).toEqual({ person_id: 'person-1' })
+
+      db.close()
+    },
+    30_000,
+  )
+
+  it(
+    'gives the game its levels, and keeps the boss in a table of its own (M9-T6)',
+    async () => {
+      const { db } = await aDatabase()
+
+      // The public level's columns. **No column could hold the boss**: the
+      // boss is private (D-072 §5), so it lives in a table of its own and a
+      // read of the public level cannot take the answer with it — there is
+      // nothing there to take. The list is exact, so a column that could hold
+      // the family id could not be added without this going red.
+      const columns = db
+        .all<{ name: string }>('PRAGMA table_info(levels)')
+        .map((row) => row.name)
+      expect(columns).toEqual([
+        'id',
+        'person_id',
+        'seed',
+        'app',
+        'archetypes',
+        'content',
+        'objective',
+        'route',
+        'brief',
+        'author',
+        'created_at',
+      ])
+
+      // A level that belongs to nobody belongs to nobody: the owner is
+      // nullable, and a row is not rewritten into somebody's.
+      db.run(
+        'INSERT INTO levels (id, person_id, seed, app, archetypes, content, objective, route, brief, author, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+        [
+          'level-1',
+          null,
+          'seed-one',
+          'shop',
+          '["home"]',
+          '[{"id":"p-1","name":"Coffee"}]',
+          'the amount a customer is asked to pay is the amount the summary describes',
+          '["home"]',
+          '{"code":"cart-total-omits-shipping","area":"pricing","difficulty":"easy","titleEn":"a total that is not the total","titleTh":"ยอดรวมที่ไม่ใช่ยอดรวม","guaranteeEn":"the total is the sum of the lines above it","guaranteeTh":"ยอดรวมเท่ากับผลบวกของรายการด้านบน"}',
+          'procedural',
+          1_700_000_000_000,
+        ],
+      )
+      expect(
+        db.get<{ person_id: string | null }>('SELECT person_id FROM levels WHERE id = ?', [
+          'level-1',
+        ]),
+      ).toEqual({ person_id: null })
+
+      // And the owner is real: a level may not point at a person who was
+      // never stored.
+      expect(() =>
+        db.run('UPDATE levels SET person_id = ? WHERE id = ?', ['nobody', 'level-1']),
+      ).toThrow(/FOREIGN KEY/)
+
+      // And a level has a **seed**: the same seed must draw the same level
+      // (D-072 §3), so a level without one is not a level.
+      expect(() =>
+        db.run(
+          'INSERT INTO levels (id, person_id, seed, app, archetypes, content, objective, route, brief, author, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+          [
+            'level-no-seed',
+            null,
+            null,
+            'shop',
+            '["home"]',
+            '[{"id":"p-1","name":"Coffee"}]',
+            'the amount a customer is asked to pay is the amount the summary describes',
+            '["home"]',
+            '{"code":"cart-total-omits-shipping","area":"pricing","difficulty":"easy","titleEn":"a total that is not the total","titleTh":"ยอดรวมที่ไม่ใช่ยอดรวม","guaranteeEn":"the total is the sum of the lines above it","guaranteeTh":"ยอดรวมเท่ากับผลบวกของรายการด้านบน"}',
+            'procedural',
+            1_700_000_000_000,
+          ],
+        ),
+      ).toThrow(/NOT NULL/i)
+
+      // The boss is a row of its own, keyed by the level.
+      expect(
+        db.all<{ name: string }>('PRAGMA table_info(level_bosses)').map((row) => row.name),
+      ).toEqual(['level_id', 'family_id', 'variant'])
+
+      db.run('INSERT INTO level_bosses (level_id, family_id, variant) VALUES (?,?,?)', [
+        'level-1',
+        'cart-total-omits-shipping',
+        'the shipping line is shown and the total ignores it',
+      ])
+
+      // A level has **one** boss.
+      expect(() =>
+        db.run('INSERT INTO level_bosses (level_id, family_id, variant) VALUES (?,?,?)', [
+          'level-1',
+          'another-family',
+          'another-variant',
+        ]),
+      ).toThrow(/UNIQUE/i)
+
+      // And a boss belongs to a level that exists.
+      expect(() =>
+        db.run('INSERT INTO level_bosses (level_id, family_id, variant) VALUES (?,?,?)', [
+          'level-nope',
+          'another-family',
+          'another-variant',
+        ]),
+      ).toThrow(/FOREIGN KEY/)
+
+      db.close()
+    },
+    30_000,
+  )
+
+  it(
+    'gives the person their inventory, and the run the item it carried (M9-T6)',
+    async () => {
+      const { db } = await aDatabase()
+
+      db.run(
+        'INSERT INTO people (id, name, password_hash, password_salt, is_local, created_at) VALUES (?,?,?,?,0,?)',
+        ['person-1', 'Ada', 'a-hash', 'a-salt', 1],
+      )
+      db.run(
+        'INSERT INTO test_runs (id, mission_id, target_url, status, started_at, completed_at, action_count, result_summary, planner_mode, stop_reason, stop_detail, max_actions, elapsed_ms, confirmed_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        [
+          'run-1',
+          null,
+          'http://127.0.0.1:3101/',
+          'verifying',
+          1,
+          2,
+          1,
+          'a summary',
+          'scripted',
+          'plan_complete',
+          'the plan ran',
+          30,
+          10,
+          'the project',
+        ],
+      )
+
+      // The inventory: a person's own row, and the run that earned it.
+      db.run(
+        'INSERT INTO person_items (person_id, item_id, unlocked_by_run_id, unlocked_at) VALUES (?,?,?,?)',
+        ['person-1', 'accountants-eye', 'run-1', 1_700_000_000_000],
+      )
+      expect(
+        db.all<{ person_id: string; item_id: string; unlocked_by_run_id: string | null }>(
+          'SELECT person_id, item_id, unlocked_by_run_id FROM person_items',
+        ),
+      ).toEqual([
+        { person_id: 'person-1', item_id: 'accountants-eye', unlocked_by_run_id: 'run-1' },
+      ])
+
+      // **One** item per family (D-073 §1), so one of each: the same item
+      // twice would be the same fact twice.
+      expect(() =>
+        db.run(
+          'INSERT INTO person_items (person_id, item_id, unlocked_by_run_id, unlocked_at) VALUES (?,?,?,?)',
+          ['person-1', 'accountants-eye', 'run-1', 1_700_000_001_000],
+        ),
+      ).toThrow(/UNIQUE/i)
+
+      // The owner is real, and so is the run that earned the item.
+      expect(() =>
+        db.run(
+          'INSERT INTO person_items (person_id, item_id, unlocked_by_run_id, unlocked_at) VALUES (?,?,?,?)',
+          ['nobody', 'source-lens', 'run-1', 1_700_000_001_000],
+        ),
+      ).toThrow(/FOREIGN KEY/)
+      expect(() =>
+        db.run(
+          'INSERT INTO person_items (person_id, item_id, unlocked_by_run_id, unlocked_at) VALUES (?,?,?,?)',
+          ['person-1', 'source-lens', 'run-nope', 1_700_000_001_000],
+        ),
+      ).toThrow(/FOREIGN KEY/)
+
+      // And an inventory row **names an item**: a row that names none says
+      // nothing about what the person holds.
+      expect(() =>
+        db.run(
+          'INSERT INTO person_items (person_id, item_id, unlocked_by_run_id, unlocked_at) VALUES (?,?,?,?)',
+          ['person-1', null, 'run-1', 1_700_000_002_000],
+        ),
+      ).toThrow(/NOT NULL/i)
+
+      // **The catalogue of items is code**, so the item's id is plain text and
+      // not a foreign key — the same shape as `test_runs.lead_id`. A
+      // catalogue in the database would be a second answer to "which items
+      // are there".
+      const inventoryKeys = db
+        .all<{ from: string }>('PRAGMA foreign_key_list(person_items)')
+        .map((row) => row.from)
+        .sort()
+      expect(inventoryKeys).toEqual(['person_id', 'unlocked_by_run_id'])
+
+      // The run's own item: which item it carried, and **what it did**. The
+      // effect is recorded when it fires (D-073 §5) — a report that inferred
+      // it from the rows afterwards would be a report that guesses.
+      db.run(
+        'UPDATE test_runs SET item_id = ?, item_effect = ?, item_effect_count = ? WHERE id = ?',
+        ['accountants-eye', 'extraLeads', 1, 'run-1'],
+      )
+      expect(
+        db.get<{ item_id: string | null; item_effect: string | null; item_effect_count: number | null }>(
+          'SELECT item_id, item_effect, item_effect_count FROM test_runs WHERE id = ?',
+          ['run-1'],
+        ),
+      ).toEqual({ item_id: 'accountants-eye', item_effect: 'extraLeads', item_effect_count: 1 })
+
+      // **A null effect means the item did not fire** — the row says so
+      // rather than leaving it to be guessed (D-073 rule 1).
+      db.run(
+        'UPDATE test_runs SET item_id = ?, item_effect = NULL, item_effect_count = NULL WHERE id = ?',
+        ['source-lens', 'run-1'],
+      )
+      expect(
+        db.get<{ item_id: string | null; item_effect: string | null; item_effect_count: number | null }>(
+          'SELECT item_id, item_effect, item_effect_count FROM test_runs WHERE id = ?',
+          ['run-1'],
+        ),
+      ).toEqual({ item_id: 'source-lens', item_effect: null, item_effect_count: null })
+
+      // And the run says which level it played — and the level must exist.
+      expect(() =>
+        db.run('UPDATE test_runs SET level_id = ? WHERE id = ?', ['level-nope', 'run-1']),
+      ).toThrow(/FOREIGN KEY/)
+
+      const runKeys = db
+        .all<{ from: string }>('PRAGMA foreign_key_list(test_runs)')
+        .map((row) => row.from)
+      expect(runKeys).toContain('level_id')
+      expect(runKeys).not.toContain('item_id')
 
       db.close()
     },

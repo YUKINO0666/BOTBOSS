@@ -44,6 +44,8 @@ fail — and that is a finding, not a pass.
         demo/helpdesk.mjs \\
         demo/helpdesk-defects.mjs \\
         demo/helpdesk-pages.mjs \\
+        src/db/migrations.ts \\
+        tests/unit/db-migrations.test.ts \\
         tests/unit/helpers/demo-probes.ts \\
         tests/unit/helpers/board-faults.ts \\
         tests/unit/helpers/booking-faults.ts \\
@@ -106,7 +108,8 @@ of. When the change is committed both steps are no-ops.
 summary. `PROOF_KEEP=1` keeps the worktree and prints its path.
 
 The tasks it covers (docs/IMPLEMENTATION_PLAN.md §5, **M9-T1**, **M9-T2**,
-**M9-T3**, **M9-T4**, **M9-T5**, **M9-T17**, **M9-T18** and **M9-T19**):
+**M9-T3**, **M9-T4**, **M9-T5**, **M9-T6**, **M9-T17**, **M9-T18** and
+**M9-T19**):
 
 > **M9-T1 — the fault grammar:** the catalogue of fault families: the public
 > face (the guarantee), the private face (the symptom), the judging check kind
@@ -130,6 +133,11 @@ The tasks it covers (docs/IMPLEMENTATION_PLAN.md §5, **M9-T1**, **M9-T2**,
 >
 > **M9-T5 — the level's own allowlist:** the run's target policy is built from
 > the level's closed list of paths and product ids.
+>
+> **M9-T6 — the records:** an additive migration (v6) for the levels, their
+> runs, the items and the person's own inventory; v1→…→v6 preserves every row,
+> re-running is idempotent, and a migration that would destroy data is refused
+> when it is applied.
 >
 > **M9-T17 — the app catalogue:** the app kind is a parameter of the level: the
 > closed catalogue of projects under test, each with its own kinds of page,
@@ -314,6 +322,40 @@ The tasks it covers (docs/IMPLEMENTATION_PLAN.md §5, **M9-T1**, **M9-T2**,
 - **The helpdesk's words and numbers are the ones it first shipped** (M1243,
   M1244), and **the helpdesk's own reach table** names the queue (M1245).
 - **The catalogue holds the desk and the helpdesk** (M1246, M1247).
+
+*The three that stayed green, and what they found (M9-T6).*
+
+- **M1217, M1231 and M1242 stayed GREEN** when the whole file was run over
+  the tree. They were aimed at `applyScenario` — the path a **named** world
+  takes — and **no test walked that path**, so breaking it changed nothing a
+  test could see. A guard no test could fail is a finding, not a pass.
+- They are **re-aimed** at `freshWorld`, which decides what a world holds
+  when a visitor arrives — the code the board's, the desk's and the helpdesk's
+  own tests walk.
+- The path they used to name now has a **test of its own**
+  (`tests/unit/demo-scenario.test.ts`: *"arms the world it is given, and that
+  world takes the scenario"*) and a **mutation of its own** (M1258): the world
+  the arena names — the one a run walks in — takes the scenario it is given.
+  **No test was weakened**: one was added.
+
+*The records (M9-T6).*
+
+- **The level and its boss are two rows** (M1250): the boss is private, so it
+  is kept in a table of its own and a read of the public level cannot take the
+  family id with it — there is nothing there to take.
+- **The owner is real** (M1248, M1249): a level may belong to nobody — a row
+  that belongs to nobody belongs to nobody — and it may not point at a person
+  who was never stored.
+- **A level has one boss** (M1251), and **a person holds one of each item**
+  (M1252): there is one item per family, so the same item twice would be the
+  same fact twice.
+- **The inventory says what it says** (M1253, M1254): the run that earned an
+  item must exist, and a row must name an item.
+- **The level is a level** (M1255): it has a seed, so the same seed can draw
+  the same level.
+- **The run says what it played and what it did** (M1256, M1257): the level it
+  played, and the effect the item had — recorded when it fired, not inferred
+  afterwards (D-073 §5).
 """
 
 import json
@@ -469,6 +511,15 @@ DEMO_HELPDESK = "demo/helpdesk.mjs"
 DEMO_HELPDESK_PAGES = "demo/helpdesk-pages.mjs"
 DEMO_HELPDESK_DEFECTS = "demo/helpdesk-defects.mjs"
 HELPDESK_APP_KIND = "src/domain/rogue/apps/helpdesk.ts"
+
+# **The records** (M9-T6): the migration that gives the game its levels, the
+# runs that play them and the inventory — and the test that guards them.
+#
+# The migration is **pure data** (a list of SQL statements), so a mutation of
+# it is a change to a statement rather than to a function: the owner stops
+# being checked, the key stops being a key, a column stops being there.
+MIGRATIONS_FILE = "src/db/migrations.ts"
+DB_MIGRATIONS_TEST = "tests/unit/db-migrations.test.ts"
 
 # The two desks' own test files, and the files they need beside them.
 BOOKING_TEST = "tests/unit/demo-booking.test.ts"
@@ -1249,10 +1300,13 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
      [("""  return pages.validate(input)""",
        """  return validatePageContent(input)""")]),
 
-    ("M1217", DEMO_SCENARIO, BOARD_TEST,
+    ("M1217", DEMO_SERVER, BOARD_TEST,
      "the board’s scenario brings no tasks",
-     [("""    world.tasks = scenario.tasks.map((task) => ({ ...task }))""",
-       """    world.tasks = []""")]),
+     [("""    tasks:
+      'app' in scenario && scenario.app === BOARD_APP
+        ? scenario.tasks.map((task) => ({ ...task }))
+        : [],""",
+       """    tasks: [],""")]),
 
     ("M1218", DEMO_BOARD, BOARD_TEST,
      "the sprint total counts the finished work even with the fault off",
@@ -1328,13 +1382,16 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
      [("""    validate: validateBookingPageContent,""",
        """    validate: validatePageContent,""")]),
 
-    ("M1231", DEMO_SCENARIO, BOOKING_TEST,
+    ("M1231", DEMO_SERVER, BOOKING_TEST,
      "the desk’s world brings no services",
-     [("""      world.services = scenario.services.map((service) => ({
-        ...service,
-        slots: service.slots.map((slot) => ({ ...slot })),
-      }))""",
-       """      world.services = []""")]),
+     [("""    services:
+      'app' in scenario && scenario.app === BOOKING_APP
+        ? scenario.services.map((service) => ({
+            ...service,
+            slots: service.slots.map((slot) => ({ ...slot })),
+          }))
+        : [],""",
+       """    services: [],""")]),
 
     ("M1232", DEMO_BOOKING_PAGES, BOOKING_TEST,
      "the desk’s default words are not the words it first shipped",
@@ -1386,10 +1443,13 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
      [("""    validate: validateHelpdeskPageContent,""",
        """    validate: validatePageContent,""")]),
 
-    ("M1242", DEMO_SCENARIO, HELPDESK_TEST,
+    ("M1242", DEMO_SERVER, HELPDESK_TEST,
      "the helpdesk’s world brings no tickets",
-     [("""      world.tickets = scenario.tickets.map((ticket) => ({ ...ticket }))""",
-       """      world.tickets = []""")]),
+     [("""    tickets:
+      'app' in scenario && scenario.app === HELPDESK_APP
+        ? scenario.tickets.map((ticket) => ({ ...ticket }))
+        : [],""",
+       """    tickets: [],""")]),
 
     ("M1243", DEMO_HELPDESK_PAGES, HELPDESK_TEST,
      "the helpdesk’s default words are not the words it first shipped",
@@ -1415,6 +1475,81 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
      "the catalogue does not hold the helpdesk",
      [("""export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID, HELPDESK_ID] as const""",
        """export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID] as const""")]),
+
+    # **M1248–M1257.** The **records** (M9-T6): migration v6, the levels, the
+    # runs that play them, and the inventory.
+    #
+    # The migration is **pure data** — a list of SQL statements — so every one
+    # of these mutations is a change to a statement, and the guard is the
+    # migration's own test. A schema that can be quietly loosened — an owner
+    # that stops being checked, a key that stops being a key, a column that
+    # stops being there — is a schema that says something it does not mean.
+    ("M1248", MIGRATIONS_FILE, DB_MIGRATIONS_TEST,
+     "a level must have an owner, so a level that belongs to nobody cannot be written",
+     [("""         person_id   TEXT REFERENCES people(id),""",
+       """         person_id   TEXT NOT NULL REFERENCES people(id),""")]),
+
+    ("M1249", MIGRATIONS_FILE, DB_MIGRATIONS_TEST,
+     "a level may point at a person who was never stored",
+     [("""         person_id   TEXT REFERENCES people(id),""",
+       """         person_id   TEXT,""")]),
+
+    ("M1250", MIGRATIONS_FILE, DB_MIGRATIONS_TEST,
+     "the boss's family id is in the public table, so a read of the public level can take the answer with it",
+     [("""         id          TEXT PRIMARY KEY,
+         person_id   TEXT REFERENCES people(id),""",
+       """         id          TEXT PRIMARY KEY,
+         person_id   TEXT REFERENCES people(id),
+         family_id   TEXT NOT NULL,""")]),
+
+    ("M1251", MIGRATIONS_FILE, DB_MIGRATIONS_TEST,
+     "a level may have two bosses",
+     [("""         level_id   TEXT PRIMARY KEY REFERENCES levels(id),""",
+       """         level_id   TEXT REFERENCES levels(id),""")]),
+
+    ("M1252", MIGRATIONS_FILE, DB_MIGRATIONS_TEST,
+     "a person may hold the same item twice",
+     [("""         unlocked_at        INTEGER NOT NULL,
+         PRIMARY KEY (person_id, item_id)""",
+       """         unlocked_at        INTEGER NOT NULL""")]),
+
+    ("M1253", MIGRATIONS_FILE, DB_MIGRATIONS_TEST,
+     "an item may say it was unlocked by a run that never existed",
+     [("""         unlocked_by_run_id TEXT REFERENCES test_runs(id),""",
+       """         unlocked_by_run_id TEXT,""")]),
+
+    ("M1254", MIGRATIONS_FILE, DB_MIGRATIONS_TEST,
+     "an inventory row may name no item at all",
+     [("""         item_id            TEXT NOT NULL,""",
+       """         item_id            TEXT,""")]),
+
+    ("M1255", MIGRATIONS_FILE, DB_MIGRATIONS_TEST,
+     "a level may have no seed, so the same seed cannot draw the same level",
+     [("""         seed        TEXT NOT NULL,""",
+       """         seed        TEXT,""")]),
+
+    ("M1256", MIGRATIONS_FILE, DB_MIGRATIONS_TEST,
+     "a run says nothing about the level it played",
+     [("""      `ALTER TABLE test_runs ADD COLUMN level_id TEXT REFERENCES levels(id)`,\n""",
+       "")]),
+
+    ("M1257", MIGRATIONS_FILE, DB_MIGRATIONS_TEST,
+     "the item's effect is not recorded, so the report would have to infer it",
+     [("""      `ALTER TABLE test_runs ADD COLUMN item_effect TEXT`,\n""",
+       "")]),
+
+    # **M1258.** The **world the arena names** (D-079). This one is here
+    # because of a finding: **M1217, M1231 and M1242 stayed GREEN** when this
+    # file was run over the whole tree, and the reason was that they were
+    # aimed at `applyScenario` — the path a **named** world takes — and **no
+    # test walked that path**. They have been re-aimed at the code that
+    # decides what a world holds when a visitor arrives (`freshWorld`), and
+    # the path they used to name now has a test of its own and a mutation of
+    # its own.
+    ("M1258", DEMO_SCENARIO, DEMO_SCENARIO_TEST,
+     "a world the arena names keeps the catalogue it had",
+     [("""  world.stock = Object.fromEntries(scenario.products.map((product) => [product.id, product.stock]))""",
+       """  world.stock = {}""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

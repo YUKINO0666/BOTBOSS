@@ -579,10 +579,19 @@ other three are values and say `suspected_defect`. The board's default words and
 **two checked-in fixtures**, and the shop's behaviour does not move: the 34 seeded-defect probes pass
 unchanged. The **narrowing is written once per app** (`shopScenario`, `boardRules`) and each refuses
 rather than guesses; the casts that were there before are gone. **112 mutations, 112 red**
-(`tools/proofs/m9-mutation-proof.py`, M1212–M1224). **Not built, and said plainly:**
-booking and helpdesk are M9-T19, the program is M9-T20, the level's door/plan/report are M9-T10–T12,
-and **the demo store on 3101 is stale** — it predates the board, so it answers `/board` with a 404,
-and restarting it is the PM's call.
+(`tools/proofs/m9-mutation-proof.py`, M1212–M1224). **M9-T19 is built too** (D-097): the **desk**
+and the **helpdesk** are apps like the board — one rule (`appOfScenario`) read by the store's
+dispatcher, its scenario and its arming door alike, so each app's paths 404 in the other's world,
+and each brings its own words, its own pages and its own faults. **M9-T6 is built** (D-098):
+migration **v6** gives the game its **levels**, the runs that play them and the person's own
+inventory — the level and its boss are **two rows** (the public table has no column that could hold
+the family id), the item's catalogue stays **code** (the ids in the rows are plain text, like
+`lead_id`), and the item's **effect is recorded when it fires**. The whole M9 proof is **146
+mutations, 146 red** — and three of them had to be **re-aimed** and one **added**, because they
+named a path no test walked. **Not built, and said plainly:** the program is M9-T20, the level's
+door/plan/report are M9-T10–T12, the item itself and its catalogue are M9-T13–M9-T16, and **the
+demo store on 3101 is stale** — it predates the board, so it answers `/board` with a 404, and
+restarting it is the PM's call.
 
 **A second product — the VS Code extension** (approved as a separate product on 2026-10-29,
 D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`). **E0 is

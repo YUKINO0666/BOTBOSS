@@ -567,11 +567,11 @@ describe('the migration that brought the room', () => {
       ],
     )
 
-    // v2, v3, v4 and then v5 — the room.
+    // v2, v3, v4 and then v5 — the room — and then v6, the game.
     applyMigrations(old, [migration(1), migration(2)])
     applyMigrations(old, [migration(1), migration(2), migration(3)])
     applyMigrations(old)
-    expect(currentVersion(old)).toBe(5)
+    expect(currentVersion(old)).toBe(6)
 
     // The row is still there, with every value it had.
     const run = old.get<{ result_summary: string; action_count: number; person_id: string | null }>(
@@ -631,7 +631,7 @@ describe('the migration that brought the room', () => {
     const after = second.get<{ count: number }>('SELECT COUNT(*) AS count FROM schema_migrations')
 
     expect(after?.count).toBe(before?.count)
-    expect(currentVersion(second)).toBe(5)
+    expect(currentVersion(second)).toBe(6)
     expect(second.all('SELECT id FROM test_runs')).toHaveLength(1)
     expect(
       second.get<{ person_id: string | null }>('SELECT person_id FROM test_runs WHERE id = ?', [

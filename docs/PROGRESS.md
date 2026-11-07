@@ -15959,6 +15959,154 @@ touched**.
 
 ---
 
+### M9-T6 — the **records**: migration **v6**, the levels, the runs that play them, and the person's own inventory — 2026-11-08
+
+**Implemented.** The roguelike's **records**: an **additive** migration (**v6**) that gives the game
+its levels, the runs that play them, and the person's own inventory. Three tables and four columns,
+and **every one of them is additive** — a run written before the game existed says nothing about a
+level, an item or an effect, and it is **not** rewritten into saying something.
+
+| the table | what it holds | what it does **not** hold |
+| --- | --- | --- |
+| `levels` | the public face: the seed, the app, the archetypes, the content, the objective, the route, the brief, the author | **no column that could hold the boss** — the boss is private (D-072 §5), so there is nothing there to take |
+| `level_bosses` | the private face: the family and the variant, keyed by the level | — a level has **one** boss, and a boss belongs to **one** level |
+| `person_items` | the inventory: the person, the item, the run that earned it, the moment | the item's **words** — the catalogue is code, not a table |
+
+The four columns on `test_runs`: `level_id` (the level the run played), `item_id` (which item it
+carried), `item_effect` (the effect's name, **when it fired**) and `item_effect_count` (how much).
+**A null effect means the item did not fire** — D-073 §5 asks for the effect to be *"recorded when
+it fires, not inferred afterwards from the rows"*, so a report that reconstructs the effect is a
+report that guesses.
+
+**The three questions this task had to answer, and how.**
+
+1. **Does the database hold the catalogue of items? No.** The six items live in the **source**,
+   exactly as the leads do (`test_runs.lead_id`, D-052) and exactly as the missions' catalogue does.
+   A table of the catalogue would be a **second answer** to "what items are there", and two answers
+   drift. So `person_items.item_id` and `test_runs.item_id` are **plain text with no foreign key** —
+   the column records **which** one was used, and the words live where the item is defined. The
+   catalogue itself is **M9-T13**'s; this task fixes **where** it will live.
+2. **Is the boss in the level's row? No — two tables.** The public face and the private face are
+   kept apart in the database as well as in the code (`public-level.ts` and `level.ts`).
+3. **Whose is the inventory? A person's own.** `person_items`' key is `(person_id, item_id)` — there
+   is **one item per family** (D-073 §1), so holding the same item twice would be saying the same
+   fact twice. The owner is **not** nullable: a level may belong to nobody, but an inventory row
+   that belongs to nobody belongs to nobody either, and nobody has an inventory.
+
+**Files changed.**
+
+| the file | what changed |
+| --- | --- |
+| `src/db/migrations.ts` | migration **v6**, with the rule that wrote it in the file's own header |
+| `tests/unit/db-migrations.test.ts` | the v1→…→v6 chain, the table list, and **two new tests** — the level's own columns, and the inventory and the run's item |
+| `tests/unit/m8-scope.test.ts` | two version assertions (`5` → `6`) |
+| `tests/unit/demo-scenario.test.ts` | **one new test** — the finding below |
+| `tools/proofs/m9-mutation-proof.py` | **ten** new mutations, **three re-aimed**, **one** added |
+
+**Commands run and actual results.**
+
+```
+npm run lint       eslint 0 errors, 1 warning  (the warning is 'running' is assigned a value but
+                   never used, in src/app/arena/[missionId]/arena-regions.tsx:194 — a file this task
+                   never touched)
+npm run typecheck  tsc --noEmit clean, tsc -p tsconfig.check.json --noEmit clean
+npm run test:unit  Test Files 112 passed (112) · Tests 1785 passed (1785) · 23.38s
+                   [1784 before, +1 new]
+npm run test:e2e   86 passed (57.2s)
+                   [the case that had failed: e2e/states.spec.ts:26 — "shows the Web World as
+                   still-being-checked while the arena streams in" — 286ms, green since the last
+                   commit; the store the suite started itself is fresh, not the stale one on 3101]
+```
+
+**The rule-9 proof — the whole file, in a throwaway copy: 146 mutations, 146 red.**
+
+```
+python3 tools/proofs/m9-mutation-proof.py <60 files>
+…
+=== SUMMARY ===
+mutations run:   146
+proved (red):    146
+NOT proved:      0
+broken / other:  0
+```
+
+**Ten of them are this task's** (M1248–M1257), one for each guard the new shape claims:
+
+| the mutation | what it breaks |
+| --- | --- |
+| **M1248** | a level's owner becomes required — so a level that belongs to nobody cannot be written |
+| **M1249** | a level's owner loses its foreign key — so it may point at a person who was never stored |
+| **M1250** | the family id is added to the **public** table — so a read of the public level can take the answer with it |
+| **M1251** | a level may have two bosses |
+| **M1252** | a person may hold the same item twice |
+| **M1253** | an item may say it was unlocked by a run that never existed |
+| **M1254** | an inventory row may name no item at all |
+| **M1255** | a level may have no seed — so the same seed cannot draw the same level |
+| **M1256** | a run says nothing about the level it played |
+| **M1257** | the item's effect is not recorded — so the report would have to infer it |
+
+**Two of the ten were green the first time round, and both were the project finding something real.**
+**M1254** and **M1255** stayed green: the test asserted neither that an inventory row must name an
+item nor that a level must have a seed. **No test was weakened** — the two missing guards were
+**added** (`/NOT NULL/i` on both columns), and both mutations are red now.
+
+**What the whole-file run found — three guards that no test could fail.** The first run of the
+whole file over the committed tree came back **142 red, 3 green**: **M1217**, **M1231** and
+**M1242** — *the board's scenario brings no tasks*, *the desk's world brings no services* and *the
+helpdesk's world brings no tickets* — all three **stayed green**.
+
+**Why is the finding.** All three were aimed at `applyScenario` — the path a **named** world takes,
+which is the path the arena uses when it arms the world a run will walk in (D-079). **No test
+walked that path**: a visitor who arrives fresh walks into a world built by the store's own
+`freshWorld`, and every test of the three apps arrived fresh. So breaking `applyScenario` changed
+nothing a test could see — a guard no test could fail, which is a finding and not a pass.
+
+**Both halves are closed now, and no test was weakened.**
+
+1. The three mutations are **re-aimed** at `freshWorld` — the code that decides what a world holds
+   when a visitor arrives — and each is **red**.
+2. The path they used to name now has a **test of its own** (*"arms the world it is given, and that
+   world takes the scenario"* — the arena arms the world it owns, and that world takes the scenario
+   it is given) and a **mutation of its own** (**M1258**) — **red**.
+
+The four were then proved **on their own**, from the same copy:
+
+```
+M1217 RED the board’s scenario brings no tasks
+M1231 RED the desk’s world brings no services
+M1242 RED the helpdesk’s world brings no tickets
+M1258 RED a world the arena names keeps the catalogue it had
+=== SUMMARY ===
+mutations run:   4
+proved (red):    4
+NOT proved:      0
+broken / other:  0
+```
+
+**Known limitations.**
+
+- **The records are not written yet.** This task fixes the **shape**: the level's door (M9-T10), the
+  level's plan (M9-T11), the report (M9-T12) and the item (M9-T13 … T15) are what put rows in these
+  tables. The migration is in place and the columns are empty.
+- **The item catalogue is code that is not written yet** (M9-T13). This task fixes **where** it
+  lives and that the ids in the rows are plain text; the six items arrive with their task.
+- **`person_items` is not yet scoped in `src/db/**`.** M8-T2 made the scope a **required argument**
+  in every read; the inventory's reads come with the inventory's own task (M9-T14), and they will
+  take a scope like every other read.
+- **The M9-T19 entry's number was wrong on this tree.** It says *"135 mutations, 135 red"*, and on
+  the committed tree three of them stayed green — the proof had not been run since the code those
+  three named moved. The number belongs to the tree it ran on, and the tree is now honest.
+
+**Risks.** The four new columns on `test_runs` are read by **nothing** yet, so nothing can break
+because of them; the risk is the other way round — a writer that arrives before the reader
+(M9-T10) could put a row in a shape the report cannot read. The columns are nullable and the
+report's builder reads the rows it is given (D-051), so a row that says nothing reads as nothing.
+
+**Next step.** **M9-T10 — the level's door**: create a level, arm the shop for that person's
+session, prepare the plan, show it, and confirm it (D-035).
+
+---
+
 ### E3-T4's proof — the extension's whole file is **229 mutations, 229 red** — 2026-11-07
 
 **Implemented.** E3-T4 had written **48 mutations** (E535–E582) and every anchor was live, but the

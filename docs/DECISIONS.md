@@ -8331,3 +8331,148 @@ catalogue is **closed** and a level cannot be written against an app that does n
 **Related:** D-094 (a world is one app), D-085 (the app is a parameter), D-079 (the world is per
 session), D-041 and D-045 (the strength is a property of the kind), D-047 (the method for proving a
 guard), and the M9-T19 entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-098 — The **records** are **three tables and four columns**, and the item's catalogue stays **code**
+
+**Status:** **BUILT AND PROVED — the PM's signature has not been asked for** · **Date:** 2026-11-08
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5, **M9-T6**) · **After:** D-072 (the level has
+two faces), D-073 (one item, one condition; the effect is recorded when it fires), D-076 (the scope
+is a value), D-079 (the shop is per session), D-052 (the lead lives in the source, not in the
+database)
+**Question it answers:** *the roguelike needs **records** — the levels, the runs that play them, the
+items and the person's own inventory. **What does the database hold, and what stays in the code?***
+
+### 1. The rule: **additive**, and four columns that say nothing
+
+Migration **v6** adds three tables and four columns, and every one of them is **additive**. A run
+written before the game existed says **nothing** about a level, an item or an effect, and it is
+**not** rewritten into saying something — the same rule v3, v4 and v5 were added under, and the
+same one the milestone's own acceptance names: *"v1→…→v6 preserves every row, and re-running is
+idempotent"*.
+
+The four columns on `test_runs`:
+
+| the column | what it says | what it does **not** say |
+| --- | --- | --- |
+| `level_id` | the level the run played | who the boss was — that is another table |
+| `item_id` | which item the run carried | what the item is — that is the catalogue's |
+| `item_effect` | the effect's name, **when it fired** | that the item helped — it may not have |
+| `item_effect_count` | how much of it | anything at all about an effect that has no amount |
+
+**A null effect means the item did not fire.** D-073 §5 asks for the effect to be *"recorded when it
+fires, not inferred afterwards from the rows"*, so the effect is a **column** and not something a
+report reconstructs: a report that reconstructs the effect is a report that guesses.
+
+### 2. The level and its boss are **two rows**
+
+A level is private in **one** respect only — the boss it hides (D-072 §5). So the public face gets
+a table of its own and the boss gets another one, and **the public table has no column that could
+hold the family id**: a read of the public level cannot take the answer with it, because there is
+nothing there to take. It is the split the code already has (`public-level.ts` and `level.ts`), kept
+in the database as well.
+
+The boss's row is keyed by the level, so a level has **one** boss and a boss belongs to **one**
+level. The level itself may belong to **nobody** — a row that belongs to nobody belongs to nobody —
+and the boss's row names the level it hides, so a boss cannot float free.
+
+### 3. The catalogue of items is **code**, and the table records **what happened**
+
+The six items are the catalogue's, and the catalogue is **pure** — it lives in the source, exactly as
+the leads do (`test_runs.lead_id`, D-052) and exactly as the missions' catalogue does. So:
+
+- there is **no `items` table** — a table of the catalogue would be a second answer to "what items
+  are there", and two answers drift;
+- `person_items.item_id` is **plain text**, with **no foreign key** — exactly like `lead_id`. The
+  column records **which** one was used; the words for an item live where the item is defined;
+- `test_runs.item_id` is plain text for the same reason.
+
+So a client cannot name an item of its own making by pointing at a row: D-073 §3's rule — *"the
+item is the server's. The browser names the item by id; the server looks it up"* — is kept by the
+catalogue being code, and the **id** in the row is the handle, not the thing.
+
+**The catalogue itself is M9-T13's.** This decision fixes **where** it lives; the six items, their
+conditions and their effects arrive with the task that implements them.
+
+### 4. The inventory is **a person's own**
+
+`person_items` is the inventory: which person holds which item, and which run earned it. Its key is
+`(person_id, item_id)`, because there is **one item per family** (D-073 §1) — holding the same item
+twice would be saying the same thing twice.
+
+The inventory row's owner is **not** nullable: a level may belong to nobody, but an inventory row
+that belongs to nobody belongs to nobody **either**, and nobody has an inventory. The run that
+earned the item is a real foreign key, so an item cannot say it was earned by a run that never
+happened.
+
+### 5. Rule 9 — **ten mutations, ten red** (M1248–M1257)
+
+Every guard of the new shape is broken on purpose, in a throwaway copy, and shown to go **red**:
+
+| the mutation | what it breaks | the test that catches it |
+| --- | --- | --- |
+| **M1248** | a level's owner becomes required | the level's owner may be nobody |
+| **M1249** | a level's owner loses its foreign key | the owner must be a person who exists |
+| **M1250** | the family id is added to the **public** table | the public table's exact column list |
+| **M1251** | a level may have two bosses | one boss per level |
+| **M1252** | a person may hold the same item twice | one of each item |
+| **M1253** | an item may say it was unlocked by a run that never existed | the unlocking run must exist |
+| **M1254** | an inventory row may name no item | an inventory row must name an item |
+| **M1255** | a level may have no seed | a level has a seed, so the same seed draws the same level |
+| **M1256** | a run says nothing about the level it played | the run's `level_id` |
+| **M1257** | the item's effect is not recorded | the effect is recorded **when it fires** |
+
+**Two of the ten were green the first time round, and both were the project finding something real.**
+M1254 and M1255 stayed green: the test asserted neither that an inventory row must name an item nor
+that a level must have a seed. **No test was weakened** — the two missing guards were **added**, and
+both mutations are red now.
+
+### 6. What the whole-file run found: **three guards that no test could fail**
+
+The milestone's proof is the **whole file**, and running it over the committed tree turned up
+**M1217, M1231 and M1242 staying green** — the board's scenario bringing no tasks, the desk's world
+bringing no services, the helpdesk's world bringing no tickets.
+
+**Why they stayed green is the finding.** All three were aimed at `applyScenario` — the path a
+**named** world takes, which is the path the arena uses when it arms the world a run will walk in
+(D-079). **No test walked that path**: a visitor who arrives fresh walks into a world built by the
+store's own `freshWorld`, and every test of the three apps arrived fresh. So breaking
+`applyScenario` changed nothing a test could see.
+
+Both halves are now closed, and **no test was weakened**:
+
+1. the three mutations are **re-aimed** at `freshWorld` — the code that decides what a world holds
+   when a visitor arrives — and each is red;
+2. the path they used to name has a **test of its own** (*"arms the world it is given, and that
+   world takes the scenario"*) and a **mutation of its own** (**M1258**): the world the arena names
+   takes the scenario it is given, and the shop's own catalogue is replaced when it is armed.
+
+### 7. Known limitations
+
+- **The records are not written yet.** This decision fixes the **shape**; the level's door (M9-T10),
+  the level's plan (M9-T11), the report (M9-T12) and the item (M9-T13 … T15) are what put rows in
+  these tables. The migration is in place and the columns are empty.
+- **The item catalogue is code that is not written yet** (M9-T13). The decision fixes **where** it
+  lives and that the ids in the rows are plain text; the six items arrive with their task.
+- **The levels table holds one row per level**, and the level's **content, route, archetypes and
+  brief** are stored as the JSON the level descriptor already produces — the descriptor's seven
+  public fields are the table's seven. The database does not parse them: the descriptor's own
+  schema is the judge, and a row that holds a shape the schema refuses is a row the **writer**
+  never wrote.
+- **`person_items` is not yet scoped in `src/db/**`.** M8-T2 made the scope a **required argument**
+  in every read; the inventory's reads come with the inventory's own task (M9-T14), and they will
+  take a scope like every other read.
+
+### 8. What was deliberately not touched
+
+- **No existing row was rewritten**, and no migration was edited: v6 is **added** (D-095's rule — a
+  migration that has already run is never edited).
+- **The shop's own behaviour did not move**: the demo store's pages, words and faults are as they
+  were, and the 34 seeded-defect probes pass unchanged.
+- **No test was weakened** and no guard was disabled to obtain a green result.
+
+**Related:** D-072 (the level has two faces), D-073 (the item, its condition and its recorded
+effect), D-095 (a decision number names one subject), D-076 (the scope is a value), D-079 (the shop
+is per session), D-052 (the lead lives in the source), D-047 (the method for proving a guard), and
+the M9-T6 entry in [`docs/PROGRESS.md`](PROGRESS.md).

@@ -112,6 +112,49 @@ export type Migration = {
  * able to say so rather than guess. The rows are not rewritten - a migration
  * that changed old rows would be a migration that could lose them.
  *
+ * **v6** adds the **roguelike** (D-072, D-073): the levels, the runs that
+ * play them, and the person's own inventory. Three tables and four columns,
+ * and every one of them is **additive** - a run written before the game
+ * existed says nothing about a level, an item or an effect, and is not
+ * rewritten into saying something.
+ *
+ * ### The level and its boss are two rows
+ *
+ * A level is **private in one respect only** - the boss it hides (D-072 §5).
+ * So the public face gets a table of its own and the boss gets another one,
+ * and the public table has **no column** that could hold the family id: a read
+ * of the public level cannot take the answer with it, because there is
+ * nothing there to take. It is the same split the code has
+ * (`public-level.ts` and `level.ts`), kept in the database as well.
+ *
+ * The boss's row is keyed by the level, so a level has **one** boss and a boss
+ * belongs to **one** level.
+ *
+ * ### The catalogue of items is code, and the table records what happened
+ *
+ * The six items are the catalogue's, and the catalogue is **pure** - it lives
+ * in the source, exactly as the leads do (`test_runs.lead_id`) and exactly as
+ * the missions' catalogue does. So the table records **which** item a run
+ * carried and **what it did**, and the words for an item live where the item
+ * is defined.
+ *
+ * That is D-073 §5's rule: *"the item's effect has to be **recorded when it
+ * fires**, not inferred afterwards from the rows"*. So a run's row says
+ * `item_effect` - the effect's name - and `item_effect_count` - how much of
+ * it. **A null effect means the item did not fire**, and the report says so
+ * (D-073 rule 1). An effect with no count is an effect that has no amount
+ * (`forgiveOneInconclusive`).
+ *
+ * ### The inventory is a person's own
+ *
+ * `person_items` is the **inventory**: which person holds which item, and
+ * which run earned it. Its key is `(person_id, item_id)`, because there is
+ * **one item per family** (D-073 §1) - holding the same item twice would be
+ * saying the same thing twice. A level may belong to nobody (a row that
+ * belongs to nobody belongs to nobody); an inventory row may not, because an
+ * inventory row that belongs to nobody belongs to nobody either - and nobody
+ * has an inventory.
+ *
  * A later migration is **added**, never edited. Editing a migration that has
  * already run means a database in the world has a shape that the file does
  * not describe.
@@ -244,6 +287,41 @@ export const MIGRATIONS: readonly Migration[] = [
          VALUES ('local', 'local', '', '', 1, 0)`,
       `ALTER TABLE test_runs ADD COLUMN person_id TEXT REFERENCES people(id)`,
       `ALTER TABLE campaigns ADD COLUMN person_id TEXT REFERENCES people(id)`,
+    ],
+  },
+  {
+    version: 6,
+    name: 'the roguelike: the levels, the runs that play them, and the inventory',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS levels (
+         id          TEXT PRIMARY KEY,
+         person_id   TEXT REFERENCES people(id),
+         seed        TEXT NOT NULL,
+         app         TEXT NOT NULL,
+         archetypes  TEXT NOT NULL,
+         content     TEXT NOT NULL,
+         objective   TEXT NOT NULL,
+         route       TEXT NOT NULL,
+         brief       TEXT NOT NULL,
+         author      TEXT NOT NULL,
+         created_at  INTEGER NOT NULL
+       )`,
+      `CREATE TABLE IF NOT EXISTS level_bosses (
+         level_id   TEXT PRIMARY KEY REFERENCES levels(id),
+         family_id  TEXT NOT NULL,
+         variant    TEXT NOT NULL
+       )`,
+      `CREATE TABLE IF NOT EXISTS person_items (
+         person_id          TEXT NOT NULL REFERENCES people(id),
+         item_id            TEXT NOT NULL,
+         unlocked_by_run_id TEXT REFERENCES test_runs(id),
+         unlocked_at        INTEGER NOT NULL,
+         PRIMARY KEY (person_id, item_id)
+       )`,
+      `ALTER TABLE test_runs ADD COLUMN level_id TEXT REFERENCES levels(id)`,
+      `ALTER TABLE test_runs ADD COLUMN item_id TEXT`,
+      `ALTER TABLE test_runs ADD COLUMN item_effect TEXT`,
+      `ALTER TABLE test_runs ADD COLUMN item_effect_count INTEGER`,
     ],
   },
 ]

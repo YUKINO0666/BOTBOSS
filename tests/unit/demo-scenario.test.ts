@@ -188,6 +188,40 @@ describe('the arming door', () => {
     expect(answer.status).toBe(404)
   })
 
+  it('arms the world it is given, and that world takes the scenario', async () => {
+    // The arena arms **the world the run will walk in** (D-079): the world's
+    // name is a capability, and the run follows the world's own session. So
+    // the door must be able to change a world that **already exists** — and
+    // the world must take the scenario it is given, not keep what it had.
+    //
+    // This is the **one** path that goes through `applyScenario`. A visitor
+    // who arrives fresh walks into a world built from the scenario (the
+    // store's own `freshWorld`); a world the arena **names** is changed where
+    // it stands. Without this test that second path has no guard at all, and
+    // a world could keep its old catalogue after it was armed a new one.
+    const visitor = createDemoSession(() => base)
+    await visitor.text('/')
+    const worldId = visitor.cookie('world')
+    expect(worldId, 'the visitor did not get a world of its own').toBeTruthy()
+
+    const levelProduct = {
+      ...PRODUCTS[0]!,
+      id: 'level-blend',
+      name: 'Level Blend',
+      nameTh: 'เบลนด์ด่านนี้',
+      prices: { 250: 999 },
+      stock: 3,
+    }
+    const armed = await arm({ ...defaultScenario(), products: [levelProduct] }, { worldId: worldId! })
+    expect(armed.status, 'the world was refused').toBe(200)
+
+    // **The same visitor** — the same cookie, so the same world. The world
+    // took the scenario it was armed with, and the shop of today is gone.
+    const home = await visitor.text('/')
+    expect(home).toContain('Level Blend')
+    expect(home).not.toContain('Doi Tang Kolo')
+  })
+
   it('is not in the runner’s allowlist', () => {
     // D-024: a run may never re-arm the shop it is testing. A plan that could
     // arm the shop could turn it into whatever it liked and then report on it.
