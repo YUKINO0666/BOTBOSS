@@ -2,11 +2,13 @@ import { readEnvSecrets, type SecretFileReader } from '../project/env-secrets'
 import type { ProjectProfile } from '../project/detector'
 
 import { chooseModel, watchedSecretsFromEnvironment } from './llm-provider'
+import { modelHypothesisPlanner } from './model-hypothesis-planner'
+import type { RiskHypothesis } from './model-hypothesis-schema'
 import { modelPlanner, type ChangeReader } from './model-planner'
 import { buildScriptedPlan, type TestPlan } from './scripted-planner'
 
 /**
- * The planner factory (E3-T1, E3-T2).
+ * The planner factory (E3-T1, E3-T2, E3-T3).
  *
  * > the arena's planner is chosen **once**, from the environment — no
  * > provider → the **scripted** planner; a provider → the **model** planner.
@@ -17,7 +19,7 @@ import { buildScriptedPlan, type TestPlan } from './scripted-planner'
  * (D-046) transplanted — not re-invented. **The extension has no fallback
  * between its planners either.**
  *
- * ## What it does at E3-T2, and what it did at E3-T1
+ * ## What it does at E3-T3, and what it did before
  *
  * E3-T1 was the **adapter**: the door to a model, proved over a real socket.
  * **E3-T2 is the model planner** — the prompt, the answer's shape and the
@@ -36,6 +38,34 @@ import { buildScriptedPlan, type TestPlan } from './scripted-planner'
  * promise of this file, and a promise that can be broken by a missing
  * feature is not a promise.
  *
+ * ## The second ask (E3-T3)
+ *
+ * **The risk hypotheses are their own question to the model** — the PM's
+ * answer (D-092). So this factory makes **two** asks on the model path, in
+ * this order:
+ *
+ * 1. **the plan** — what will be run;
+ * 2. **the hypotheses** — what could break, and what the model does not
+ *    know.
+ *
+ * **The plan comes first**, because a hypothesis may name the step that would
+ * show it — and a hypothesis that points at a step nobody will run points at
+ * nothing.
+ *
+ * **The change is read once.** Both asks need the diff and the radius, and
+ * git is not free: the reading is memoised here, so the second ask does not
+ * run git a second time and cannot see a **different** change than the first
+ * ask saw. Two readings of a moving working tree would give two answers to
+ * one question.
+ *
+ * ## A failed hypothesis ask does not fail the run
+ *
+ * **The plan is the thing that runs**, and the hypotheses are a guess about
+ * it. So when the second ask refuses, the plan still runs and the report
+ * says **why there are no hypotheses** — it does not say "no risk was
+ * found", and it does not fall back to a hypothesis the model did not
+ * write (rule 8).
+ *
  * ## The credential
  *
  * **It never comes near this file.** The adapter holds it inside the
@@ -43,6 +73,41 @@ import { buildScriptedPlan, type TestPlan } from './scripted-planner'
  * answers are a plan and a sentence, and a plan is the project's own
  * commands.
  */
+/** What the hypotheses came to be. */
+export type HypothesesChoice =
+  | {
+      /** There are hypotheses. */
+      readonly ok: true
+      /** Which path made them. */
+      readonly mode: 'llm'
+      /** The hypotheses, ranked, most dangerous first. */
+      readonly hypotheses: readonly RiskHypothesis[]
+    }
+  | {
+      /** There are none, and there is a reason. */
+      readonly ok: false
+      /**
+       * The named failure.
+       *
+       * - `NO_MODEL` — there is no model to ask, so nobody wrote any.
+       * - `INVALID_HYPOTHESES` — the model answered, and the answer was not
+       *   a set of hypotheses.
+       * - `CHANGE_UNREADABLE` — the change could not be read.
+       * - `SECRET_IN_PROMPT` — the prompt would have carried a credential, so
+       *   **nothing was sent** (D-090).
+       * - `PROMPT_UNCHECKED` — the prompt could not be checked, so **nothing
+       *   was sent**.
+       */
+      readonly code:
+        | 'NO_MODEL'
+        | 'INVALID_HYPOTHESES'
+        | 'CHANGE_UNREADABLE'
+        | 'SECRET_IN_PROMPT'
+        | 'PROMPT_UNCHECKED'
+      /** Why, in words a person can be shown. Never carries a credential. */
+      readonly reason: string
+    }
+
 export type PlannerChoice =
   | {
       /** There is a plan. */
@@ -74,6 +139,13 @@ export type PlannerChoice =
        * person cannot see is not a repair that happened.
        */
       readonly repaired: readonly string[]
+      /**
+       * The risk hypotheses (E3-T3).
+       *
+       * **They never travel with the plan's failure.** A plan that could not
+       * be made has no hypotheses to speak of, so the refusal carries none.
+       */
+      readonly hypotheses: HypothesesChoice
     }
   | {
       /** There is no plan, and there is a reason. */
@@ -162,6 +234,14 @@ export async function choosePlanner(input: {
       }),
       reason: model.reason,
       repaired: [],
+      // **No hypotheses, and why** — and the why is the same reader's words
+      // plus the one fact that matters: a hypothesis is the *model's* own
+      // words, so a run with no model has nobody to ask.
+      hypotheses: {
+        ok: false,
+        code: 'NO_MODEL',
+        reason: `${model.reason} — and the risk hypotheses are the model's own words, so there is nobody to ask`,
+      },
     }
   }
 
@@ -214,11 +294,16 @@ export async function choosePlanner(input: {
     }
   }
 
+  // **One reading of the change, for both asks** — the plan's and the
+  // hypotheses'. A working tree can move between two reads, and two answers
+  // to one question would be two answers about two changes.
+  const readChange = readChangeOnce(input.readChange)
+
   const planner = modelPlanner({
     provider: model.provider,
     project: input.project,
     workspaceRoot: input.workspaceRoot,
-    readChange: input.readChange,
+    readChange,
     secrets: [...watched, ...envSecrets.secrets],
   })
 
@@ -228,11 +313,56 @@ export async function choosePlanner(input: {
     return { ok: false, code: outcome.code, reason: outcome.reason }
   }
 
+  // **The second ask (E3-T3).**
+  //
+  // **The plan first, the hypotheses second** — a hypothesis may name the
+  // step that would show it, so the plan has to exist before the hypotheses
+  // are asked. And the same reading of the change, so the two answers are
+  // about one change.
+  //
+  // **A refusal here does not refuse the plan.** The hypotheses are a guess
+  // about what could break; the plan is the thing that runs. So the plan
+  // runs, and the report says why there are no hypotheses — it does not say
+  // "no risk was found", and it does not invent one.
+  const hypothesisOutcome = await modelHypothesisPlanner({
+    provider: model.provider,
+    project: input.project,
+    readChange,
+    plan: outcome.plan,
+    secrets: [...watched, ...envSecrets.secrets],
+  }).hypotheses()
+
+  const hypotheses: HypothesesChoice = hypothesisOutcome.ok
+    ? { ok: true, mode: 'llm', hypotheses: hypothesisOutcome.hypotheses }
+    : { ok: false, code: hypothesisOutcome.code, reason: hypothesisOutcome.reason }
+
   return {
     ok: true,
     mode: 'llm',
     plan: outcome.plan,
     reason: `a model is configured (${model.provider.name}), and it wrote this plan`,
     repaired: outcome.repaired,
+    hypotheses,
+  }
+}
+
+/**
+ * Read the change **once**.
+ *
+ * The plan's ask and the hypotheses' ask both need the diff and the radius,
+ * and a working tree can move between two reads — so two answers to one
+ * question would be two answers about two changes. The reading is therefore
+ * **memoised**: the second ask gets the first ask's reading.
+ *
+ * **A failed reading is memoised too**, and that is on purpose: a change that
+ * could not be read once will not read the second time either, and asking
+ * again would only make the person wait longer for the same answer.
+ */
+function readChangeOnce(read: ChangeReader): ChangeReader {
+  let reading: ReturnType<ChangeReader> | undefined
+
+  return () => {
+    if (reading === undefined) reading = read()
+    return reading
   }
 }

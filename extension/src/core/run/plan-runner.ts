@@ -102,6 +102,14 @@ export async function runPlan(input: {
   readonly writeOutput?: OutputWriter
   /** The clock. */
   readonly now?: () => number
+  /**
+   * **Why there are no risk hypotheses, when there are none** (E3-T3).
+   *
+   * **The reason rides on the run's own row**, so the report — which is a
+   * function of the rows — can say why there is nothing, instead of the
+   * reader being left to wonder whether nobody was asked.
+   */
+  readonly hypothesesReason?: string
 }): Promise<PlanRunResult> {
   const { runId, plan, project, approvals } = input
   const now = input.now ?? Date.now
@@ -319,6 +327,10 @@ export async function runPlan(input: {
     durationMs: completedAt - startedAt,
     ...(approvedBy === undefined ? {} : { approvedBy }),
     summary: plan.summary,
+    // **The reason there are no hypotheses** (E3-T3) — and only when there
+    // are none. A run with hypotheses has the hypotheses themselves, and a
+    // reason beside them would be a second thing to read.
+    ...(input.hypothesesReason === undefined ? {} : { hypothesesReason: input.hypothesesReason }),
   }
 
   return { run, steps, evidence }

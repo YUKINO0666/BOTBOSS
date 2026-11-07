@@ -3,7 +3,12 @@ import type {
   VerificationStatus,
 } from '@/domain/verification/result-classification'
 
-import type { StoredEvidence, StoredRun, StoredStep } from '../../store/records'
+import type {
+  StoredEvidence,
+  StoredHypothesis,
+  StoredRun,
+  StoredStep,
+} from '../../store/records'
 
 import {
   NEXT_STEPS,
@@ -141,6 +146,44 @@ export type ReportFinding = {
   readonly actualBehavior: string
 }
 
+/**
+ * One risk hypothesis, in the report (E3-T3).
+ *
+ * > **A hypothesis is a guess about what could break. It is never a finding.**
+ *
+ * **It has no status, no severity and no classification** — and that is not
+ * an omission: there is nothing here that could be filed as a defect, because
+ * a defect is something the tool *established* and a hypothesis is something
+ * the model *proposed*. **The report's finding still comes only from the
+ * steps.**
+ *
+ * **The basis is a sentence, not a status.** It says whether the tool
+ * measured the blast radius for the file this points at — so a reader knows
+ * whether the reason stands on a measurement or is the model's guess (G3).
+ */
+export type ReportHypothesis = {
+  /** Its place in the list, counting from one — the model's own order. */
+  readonly rank: number
+  /** Why this could break — the model's own words. */
+  readonly reason: string
+  /** The file that really changed and that this points at. */
+  readonly evidencePath: string
+  /** The declaration among that file's changed lines, when one was named. */
+  readonly evidenceSymbol?: string
+  /** What the model does not know — the model's own words. */
+  readonly unknowns: readonly string[]
+  /** The step that would show it, when the model named one. */
+  readonly addressesStep?: string
+  /**
+   * **What the reason stands on** — in words.
+   *
+   * **Looked up in code from the row's own fact**, exactly like the status
+   * phrases: a sentence a report writes for itself is a sentence nobody can
+   * check.
+   */
+  readonly basis: string
+}
+
 /** The whole report. */
 export type RunReport = {
   /** The run's own id. */
@@ -173,6 +216,21 @@ export type RunReport = {
   readonly counts: Readonly<Record<Status, number>>
   /** The finding, when there is one. */
   readonly finding?: ReportFinding
+  /**
+   * **The risk hypotheses** (E3-T3) — the model's guesses, ranked.
+   *
+   * **They are not findings.** They are a separate list, and the report's
+   * finding still comes only from the steps.
+   */
+  readonly hypotheses: readonly ReportHypothesis[]
+  /**
+   * **Why there are no hypotheses, when there are none.**
+   *
+   * **The reason, never the absence of it.** A report that said "no risk was
+   * found" when nobody was asked would be a claim about a question that was
+   * never put.
+   */
+  readonly hypothesesReason?: string
   /** What to do next, in words. */
   readonly nextStep: string
 }
@@ -274,6 +332,64 @@ export function strongestFailure(
 }
 
 /**
+ * What a hypothesis's reason stands on, in words (E3-T3).
+ *
+ * **Looked up, never written** — the same rule as the status phrases. The
+ * sentence is chosen by the **row's own fact** — whether the blast radius
+ * was measured for the file this points at — so a report cannot claim a
+ * hypothesis is anchored in a measurement when the tool never measured it.
+ *
+ * **And the second sentence says *guess*** (G3): *"where the reason is a
+ * guess, the report says that it is a guess"*. A reason whose ground was
+ * never measured is the model's word alone, and the report says so.
+ */
+export const BASIS_PHRASES: Record<'measured' | 'unmeasured', string> = {
+  measured:
+    'the blast radius was measured for this file, so the reason stands on the tool\'s own measurement',
+  unmeasured:
+    'the blast radius was not measured for this file, so this reason is a guess and not a measurement',
+}
+
+/**
+ * What the hypotheses section says above the list (E3-T3).
+ *
+ * **Looked up, never written** — and the sentence is the tool's own, so a
+ * report cannot leave out the one line that keeps a guess from reading as a
+ * finding.
+ */
+export const HYPOTHESIS_PREAMBLE =
+  'these are the model\'s guesses about what could break — nobody has checked them, and they are not findings'
+
+/**
+ * What the hypotheses section says when there are none and **nothing says
+ * why**.
+ *
+ * **Never "no risk was found".** A run that asked nobody cannot say that
+ * nothing was found — and this sentence says the honest thing instead.
+ */
+export const HYPOTHESES_NOT_ASKED =
+  'there are no risk hypotheses here, and this run did not ask for any'
+
+/**
+ * What the hypotheses section says when the model named **no step** that
+ * would show the risk.
+ *
+ * **Looked up, never written** — and it is not an empty cell, because an
+ * empty cell reads as *"nothing to say"* and what it means is *"the model did
+ * not point at a step"*.
+ */
+export const NO_STEP_SHOWS_IT = 'no step in the plan shows it'
+
+/**
+ * The basis of a hypothesis, in words.
+ *
+ * **The fact comes from the row** and the sentence from the table above.
+ */
+export function basisPhrase(measured: boolean): string {
+  return BASIS_PHRASES[measured ? 'measured' : 'unmeasured']
+}
+
+/**
  * Build the report.
  *
  * **The rows come in, the report comes out, and nothing else is consulted.**
@@ -285,8 +401,17 @@ export function buildRunReport(input: {
   readonly steps: readonly StoredStep[]
   /** The run's evidence. */
   readonly evidence: readonly StoredEvidence[]
+  /**
+   * The risk hypotheses (E3-T3).
+   *
+   * **They are rows too** — the report is a function of the stored records,
+   * and a hypothesis the report read from anywhere else would be a
+   * hypothesis the database does not hold.
+   */
+  readonly hypotheses?: readonly StoredHypothesis[]
 }): RunReport {
   const { run, steps, evidence } = input
+  const hypotheses = input.hypotheses ?? []
 
   const status = runStatusFor(steps)
   const failed = steps.filter((step) => step.status === 'failed')
@@ -308,6 +433,10 @@ export function buildRunReport(input: {
     evidence: evidence.map(describeStoredEvidence),
     counts: countStatuses(steps),
     ...(strongest === undefined ? {} : { finding: buildFinding(strongest) }),
+    // **The hypotheses are a list of their own** — never the finding, and
+    // never mixed into the steps.
+    hypotheses: hypotheses.map(describeStoredHypothesis),
+    ...(run.hypothesesReason === undefined ? {} : { hypothesesReason: run.hypothesesReason }),
     nextStep: NEXT_STEPS[status],
   }
 }
@@ -367,6 +496,30 @@ function describeStoredEvidence(evidence: StoredEvidence): ReportEvidence {
     bytes: evidence.bytes,
     digest: evidence.digest,
     truncated: evidence.truncated,
+  }
+}
+
+/**
+ * One hypothesis, in the report (E3-T3).
+ *
+ * **The model's own words come through as they are** — the reason and the
+ * unknowns are the model's, and the tool does not rewrite them. The **basis**
+ * is the tool's: it is looked up from the row's own fact about whether the
+ * radius was measured.
+ */
+function describeStoredHypothesis(hypothesis: StoredHypothesis): ReportHypothesis {
+  return {
+    rank: hypothesis.rank,
+    reason: hypothesis.reason,
+    evidencePath: hypothesis.evidencePath,
+    ...(hypothesis.evidenceSymbol === undefined
+      ? {}
+      : { evidenceSymbol: hypothesis.evidenceSymbol }),
+    unknowns: hypothesis.unknowns,
+    ...(hypothesis.addressesStep === undefined
+      ? {}
+      : { addressesStep: hypothesis.addressesStep }),
+    basis: basisPhrase(hypothesis.radiusMeasured),
   }
 }
 

@@ -5452,3 +5452,155 @@ the part the extension owns.
 (a scan that could not be done says so), D-046 (no fallback), D-047 (the method), D-024 (the
 reset hook's own rule — a path that is not published is not reached), and
 [`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md) §6.7.
+
+## D-092 — The **risk hypotheses** are the model's own words, in **their own ask**, and **a hypothesis is never a finding**
+
+**Status:** **BUILT AND PROVED — the PM's signature has not been asked for** · **Date:** 2026-11-07
+**Milestone:** **E3** (`docs/EXTENSION_PLAN.md` §6, **E3-T3**) · **After:** D-086 (the prompt and the
+answer schema), D-078 (the radius is computed by pure code), D-090 (the prompt is scanned before it
+is sent), D-041 (the strength is a property of the kind), D-050 (a scan that could not be done says
+so), D-046 (no fallback), D-047 (the method for proving a guard)
+**Question it answers:** *the plan says **what will be run**. Who says **what could break** — and how
+does a reader tell a guess from a finding?*
+
+### 1. The risk, and the PM's three answers
+
+E3-T2 built the plan's ask: the model chooses a command from the project's own declarations and
+explains why. That answer cannot answer the other question. **A plan is a set of commands; a risk
+hypothesis is a reason, an evidence reference and a list of unknowns** — and a model asked both at
+once answers both badly.
+
+So the PM was asked three questions, with options and measurements:
+
+| the question | the PM's answer |
+| --- | --- |
+| one ask or two? | **two** — the plan's ask is left exactly as E3-T2 built it, and the hypotheses are **their own question**, with **their own schema, their own refusal and their own retry** |
+| where do they live? | **a table of their own** — **migration v3**, additive, never destructive |
+| whose words are the unknowns? | **the model's own** — and **an empty list is refused** where the radius could not say something about the file the hypothesis points at |
+
+**And a fourth thing the PM did not have to rule on, decided here and written down: a refused
+hypothesis ask does not fail the plan.** The plan is the thing that runs; the hypotheses are a
+guess about it. So the plan runs, and the report says **why there are no hypotheses** — it never
+says *"no risk was found"*, and it never invents a hypothesis the model did not write (rule 8).
+
+### 2. **A hypothesis is never a finding**
+
+**The shape has no status, no severity and no classification.** A defect is something the tool
+*established*; a hypothesis is something the model *proposed*. There is nothing here that could be
+filed as a defect, and the shape says so by what it does not carry.
+
+**The report's finding still comes only from the steps.** The hypotheses are a **separate list**,
+beside the finding and never inside it — in the report, in the JSON and in the Markdown.
+
+**And the basis is a sentence, not a status.** The row carries the **fact** of whether the blast
+radius was measured for the file a hypothesis points at, and the report **looks the sentence up** in
+code (`basisPhrase`) from that fact. Where the radius was not measured, the report says the reason
+**is a guess** — G3's *"where the reason is a guess, the report says that it is a guess"*.
+
+### 3. The three rules the answer is judged by
+
+The mapping (`extension/src/core/planning/model-hypothesis-schema.ts`) is **pure**, and it refuses
+rather than repairs (D-043):
+
+1. **The evidence reference points into the diff.** The `path` must be **exactly** among the changed
+   files, and the `symbol` — when one is named — must be among **that file's changed-line
+   declarations**. A hypothesis that points at nothing is not a hypothesis.
+2. **The unknowns may not hide what the radius could not say.** Where the radius was **not measured**
+   for the file, the hypothesis **must** name what it does not know. That is the PM's empty-list
+   rule, and it is **the model's own words** — the tool does not write them and does not paraphrase
+   them.
+3. **A wrong combination is refused.** A blank reason, a blank unknown, a step the plan does not
+   have, and **two hypotheses about the same place** are all refused.
+
+**And an empty list of hypotheses is refused** — the tool does not report that nothing is wrong.
+
+**The rank is the model's own order**, counted from one: the model ranks them by writing them in
+order, so a rank is never a number the model invented.
+
+### 4. **Two asks, in one order**
+
+The order is fixed, and it is not a preference:
+
+1. **the plan** — what will be run;
+2. **the hypotheses** — what could break.
+
+**The plan comes first**, because a hypothesis may name the step that would show it (`addresses`) —
+and a hypothesis that points at a step nobody will run points at nothing.
+
+**The change is read once** for both asks (`readChangeOnce`). Git is not free, and a working tree
+can move between two reads: two readings would be two answers to one question.
+
+**The second ask carries the same guards as the first** — the prompt is **scanned immediately above
+the request** (D-090), so **nothing is sent** when it would carry a credential or when there is
+nothing to watch for; and **one retry, and only for an answer that arrived and was unusable**. A
+timeout, a rate limit or a refused key is **not** asked again — and the complaint from a refused
+answer travels into the second prompt.
+
+### 5. Where they live — **a table of their own**
+
+**Migration v3** (`extension/src/store/migrations.ts`) — **additive, never destructive**, and the
+extension's own `refuseDestructive` guards it exactly as the arena's does:
+
+```sql
+CREATE TABLE IF NOT EXISTS hypotheses (
+  id               TEXT PRIMARY KEY,
+  run_id           TEXT NOT NULL REFERENCES runs(id),
+  rank             INTEGER NOT NULL,
+  reason           TEXT NOT NULL,
+  evidence_path    TEXT NOT NULL,
+  evidence_symbol  TEXT,
+  unknowns         TEXT NOT NULL,
+  addresses_step   TEXT,
+  radius_measured INTEGER NOT NULL DEFAULT 0
+)
+ALTER TABLE runs ADD COLUMN hypotheses_reason TEXT
+```
+
+**Why a table and not a column on the step:** a hypothesis is **not** a step — it has no status, no
+duration and no evidence of its own. One row per hypothesis, and **the reason for having none**
+rides on the run row, because a run that asked nobody must be able to say *why*.
+
+**The report is a function of the stored rows** — the same rule the whole extension follows. There
+is exactly **one place** where a hypothesis becomes a row (`extension/src/core/run/hypothesis-rows.ts`),
+and the report reads them back.
+
+### 6. What is proved, and what is not
+
+**Proved:** a stray field is refused; an **empty list is refused**; a blank reason, a blank unknown, a
+path outside the diff, a declaration that was not among the changed lines, a step the plan does not
+have and a second hypothesis about the same place are all refused; the rank is the model's own
+order; the files a hypothesis may point at are shown and are **never cut**; the plan's steps are
+shown; a cut **announces itself**; the complaint travels into the second ask; the prompt is scanned
+**immediately above the request** and **nothing is sent** when it would carry a credential or when
+there is nothing to watch for; a rate limit is **not** asked again; the change is read **once**; the
+plan is asked **first**; the scripted path says **why there is nobody to ask**; the hypotheses are
+written and read back, the unknowns come back whole and the reason rides on the run row; the report
+carries the hypotheses as a list of their own, says **guess** where the radius was not measured, and
+the export **never** says *"no risk was found"*.
+
+**The proof:** `tools/proofs/e3-mutation-proof.py` — **34 more mutations, 34 red** (E501–E534), in a
+throwaway worktree. **No test was weakened.**
+
+**Not proved: the live API call.** There is **no key in this environment**, and the model path is
+proved over a **real socket** against a fake endpoint on the loopback, which proves the **path** —
+the part the extension owns.
+
+### 7. What this decision does **not** do
+
+- **It does not make a hypothesis a defect.** There is no status, no severity and no classification,
+  and nothing here can be filed.
+- **It does not fail the run when the ask refuses.** The plan still runs, and the report says why
+  there are no hypotheses.
+- **It does not say "no risk was found".** A run that asked nobody cannot say that, and the export
+  refuses to.
+- **It does not invent the radius.** The radius is D-078's — pure code, measured by the extension —
+  and the model may only **explain** it.
+- **It does not add a fallback** (rule 8). A model path that cannot produce hypotheses **refuses**,
+  and it never falls back to a hypothesis nobody wrote.
+- **It does not give the editor a panel.** The hypotheses are shown in the **headless report**; the
+  editor's arena panel is E3-T6.
+
+**Related:** D-086 (the prompt and the answer schema), D-078 (the radius is pure code), D-090 (the
+prompt is scanned before it is sent), D-041 (the strength is a property of the kind), D-050 (a scan
+that could not be done says so), D-046 (no fallback), D-043 (only omissions are repaired), D-047 (the
+method), and [`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md) §6.8.

@@ -15,6 +15,9 @@ fail — and that is a finding, not a pass.
         extension/src/core/planning/gate.ts \\
         extension/src/core/planning/judged-commands.ts \\
         extension/src/core/planning/llm-provider.ts \\
+        extension/src/core/planning/model-hypothesis-planner.ts \\
+        extension/src/core/planning/model-hypothesis-prompt.ts \\
+        extension/src/core/planning/model-hypothesis-schema.ts \\
         extension/src/core/planning/model-plan-schema.ts \\
         extension/src/core/planning/model-planner.ts \\
         extension/src/core/planning/model-prompt.ts \\
@@ -27,6 +30,7 @@ fail — and that is a finding, not a pass.
         extension/src/core/project/file-reader.ts \\
         extension/src/core/reports/build-report.ts \\
         extension/src/core/reports/export.ts \\
+        extension/src/core/run/hypothesis-rows.ts \\
         extension/src/core/run/plan-runner.ts \\
         extension/src/core/run/verification-run.ts \\
         extension/src/core/verification/status.ts \\
@@ -52,6 +56,7 @@ fail — and that is a finding, not a pass.
         extension/test/e3-model-plan.test.ts \\
         extension/test/e3-planner-factory.test.ts \\
         extension/test/e3-prompt-secret-scan.test.ts \\
+        extension/test/e3-risk-hypotheses.test.ts \\
         extension/test/e3-script-binding.test.ts \\
         extension/test/e3-script-gate.test.ts \\
         extension/test/e3-script-report.test.ts \\
@@ -201,6 +206,37 @@ The task it covers (docs/EXTENSION_PLAN.md §6.1, **E3-T8** and **E3-T3b**):
   is **the token inside its query string** — the arena's scrubber learned
   that the hard way.
 
+**And the risk hypotheses (E3-T3), which the PM asked for by name:**
+
+> a reason, an evidence reference into the diff, and an explicit list of
+> unknowns — **and a hypothesis is never a finding**
+
+- **The answer's shape** (E501–E510): a stray field is refused; an **empty
+  list is refused** (the PM's rule — the tool does not report that nothing is
+  wrong); a blank reason, a blank unknown, a path outside the diff, a
+  declaration that was not among the changed lines, a step the plan does not
+  have and a second hypothesis about the same place are all refused; and the
+  **rank is the model's own order**, counted from one.
+- **The prompt** (E511–E514): the files a hypothesis may point at are shown
+  and are **never cut**; the plan's steps are shown; a cut **announces
+  itself**; and the complaint from a refused answer **travels** into the
+  second ask.
+- **The ask** (E515–E520): the prompt is **scanned immediately above the
+  request** and **nothing is sent** when it would carry a credential or when
+  there is nothing to watch for; the complaint is carried into the retry; a
+  rate limit is **not** asked again; and a change that cannot be read is
+  named as such.
+- **The two asks** (E521–E523): the change is read **once** for both; the
+  plan is asked **first**; and the scripted path says **why there is nobody
+  to ask**.
+- **The rows** (E524–E527): the hypotheses are written and read back, the
+  unknowns come back whole, the reason rides on the run row, and a row
+  carries the model's own sentences.
+- **The report and the export** (E528–E533): the hypotheses are a list of
+  their own and never the finding; the basis says **guess** where the radius
+  was not measured; the reason is carried; and the export **never** says
+  "no risk was found".
+
 **One of these mutations exists because the guard it breaks was proved to be
 unbreakable, and that is a finding, not a pass:**
 
@@ -278,6 +314,7 @@ LLM_PROVIDER_TEST = "extension/test/e3-llm-provider.test.ts"
 MODEL_PLAN_TEST = "extension/test/e3-model-plan.test.ts"
 FACTORY_TEST = "extension/test/e3-planner-factory.test.ts"
 SCAN_TEST = "extension/test/e3-prompt-secret-scan.test.ts"
+HYPOTHESIS_TEST = "extension/test/e3-risk-hypotheses.test.ts"
 LINT_TEST = "tests/unit/extension-lint-rules.test.ts"
 
 MUTATIONS = [
@@ -1179,8 +1216,20 @@ import {
 
     ("E486", "extension/src/core/planning/planner-factory.ts", FACTORY_TEST,
      "the project's own secrets are not watched for",
-     [("""    secrets: [...watched, ...envSecrets.secrets],""",
-       """    secrets: [...watched],""")]),
+     [("""  const planner = modelPlanner({
+    provider: model.provider,
+    project: input.project,
+    workspaceRoot: input.workspaceRoot,
+    readChange,
+    secrets: [...watched, ...envSecrets.secrets],
+  })""",
+       """  const planner = modelPlanner({
+    provider: model.provider,
+    project: input.project,
+    workspaceRoot: input.workspaceRoot,
+    readChange,
+    secrets: [...watched],
+  })""")]),
 
     ("E487", "extension/src/core/planning/planner-factory.ts", FACTORY_TEST,
      "the extension's own key is not watched for",
@@ -1260,6 +1309,238 @@ import {
         label: "a token in the model provider's base URL",
         value: 'not-the-token',
       })""")]),
+
+    # --- the risk hypotheses (E3-T3) -----------------------------------------
+    #
+    # **The answer's shape** — a hypothesis is a guess about what could break,
+    # it is never a finding, and it may only point into the diff.
+    ("E501", "extension/src/core/planning/model-hypothesis-schema.ts", HYPOTHESIS_TEST,
+     "a hypothesis with a field the shape does not have is accepted",
+     [("""    /** The step that would show it, when the plan has one. */
+    addresses: z.string().optional(),
+  })
+  .strict()""",
+       """    /** The step that would show it, when the plan has one. */
+    addresses: z.string().optional(),
+  })
+  .passthrough()""")]),
+
+    ("E502", "extension/src/core/planning/model-hypothesis-schema.ts", HYPOTHESIS_TEST,
+     "an empty list of hypotheses is accepted",
+     [("""  if (wire.data.hypotheses.length === 0) {""",
+       """  if (wire.data.hypotheses.length === -1) {""")]),
+
+    ("E503", "extension/src/core/planning/model-hypothesis-schema.ts", HYPOTHESIS_TEST,
+     "a hypothesis with no reason is accepted",
+     [("""    const reason = candidate.reason.trim()
+    if (reason === '') {""",
+       """    const reason = candidate.reason.trim()
+    if (reason === 'never') {""")]),
+
+    ("E504", "extension/src/core/planning/model-hypothesis-schema.ts", HYPOTHESIS_TEST,
+     "a hypothesis that points at a file that did not change is accepted",
+     [("""    if (!changedPaths.has(path)) {""",
+       """    if (!changedPaths.has(path) && path === '') {""")]),
+
+    ("E505", "extension/src/core/planning/model-hypothesis-schema.ts", HYPOTHESIS_TEST,
+     "a hypothesis that points at a declaration that did not change is accepted",
+     [("""      if (!symbols.includes(symbol)) {""",
+       """      if (!symbols.includes(symbol) && symbol === 'never') {""")]),
+
+    ("E506", "extension/src/core/planning/model-hypothesis-schema.ts", HYPOTHESIS_TEST,
+     "an unknown with nothing in it is accepted",
+     [("""      if (text === '') {""",
+       """      if (text === 'never') {""")]),
+
+    ("E507", "extension/src/core/planning/model-hypothesis-schema.ts", HYPOTHESIS_TEST,
+     "a hypothesis that hides what the radius could not say is accepted",
+     [("""    if (!radiusWasMeasured(context.impact, path) && unknowns.length === 0) {""",
+       """    if (!radiusWasMeasured(context.impact, path) && unknowns.length === -1) {""")]),
+
+    ("E508", "extension/src/core/planning/model-hypothesis-schema.ts", HYPOTHESIS_TEST,
+     "a hypothesis that points at a step the plan does not have is accepted",
+     [("""    if (addresses !== undefined && addresses !== '' && !stepIds.has(addresses)) {""",
+       """    if (addresses !== undefined && addresses !== '' && !stepIds.has(addresses) && addresses === 'never') {""")]),
+
+    ("E509", "extension/src/core/planning/model-hypothesis-schema.ts", HYPOTHESIS_TEST,
+     "two hypotheses about the same place are accepted",
+     [("""    if (seenEvidence.has(reference)) {""",
+       """    if (seenEvidence.has(reference) && reference === 'never') {""")]),
+
+    ("E510", "extension/src/core/planning/model-hypothesis-schema.ts", HYPOTHESIS_TEST,
+     "the rank is not the model's own order",
+     [("""      rank: hypotheses.length + 1,""",
+       """      rank: 1,""")]),
+
+    # --- the prompt ----------------------------------------------------------
+    ("E511", "extension/src/core/planning/model-hypothesis-prompt.ts", HYPOTHESIS_TEST,
+     "the files a hypothesis may point at are not shown",
+     [("""  const lines: string[] = [
+    cut(facts.join('\\n'), MAX_HYPOTHESIS_PROMPT_CHARS),
+    '',
+    'THE FILES A HYPOTHESIS MAY POINT AT',
+  ]""",
+       """  const lines: string[] = [
+    cut(facts.join('\\n'), MAX_HYPOTHESIS_PROMPT_CHARS),
+    '',
+  ]""")]),
+
+    ("E512", "extension/src/core/planning/model-hypothesis-prompt.ts", HYPOTHESIS_TEST,
+     "the plan's steps are not shown, so a hypothesis may name no step",
+     [("""    ...planLines(context.plan),""",
+       """    'THE PLAN THAT WILL RUN (a hypothesis may point at one of these steps)',""")]),
+
+    ("E513", "extension/src/core/planning/model-hypothesis-prompt.ts", HYPOTHESIS_TEST,
+     "a cut does not announce itself",
+     [(r"""  return `${text.slice(0, limit)}\n\n[... cut here: what the model was given is longer than ${limit} characters ...]`""",
+       r"""  return text.slice(0, limit)""")]),
+
+    ("E514", "extension/src/core/planning/model-hypothesis-prompt.ts", HYPOTHESIS_TEST,
+     "the complaint from a refused answer does not travel into the second ask",
+     [("""  if (context.complaint !== undefined) {
+    lines.push('')
+    lines.push('YOUR PREVIOUS ANSWER WAS REFUSED')
+    lines.push(context.complaint)
+    lines.push('Answer again, fixing that.')
+  }""",
+       """  if (context.complaint !== undefined) {
+    lines.push('')
+  }""")]),
+
+    # --- the ask -------------------------------------------------------------
+    ("E515", "extension/src/core/planning/model-hypothesis-planner.ts", HYPOTHESIS_TEST,
+     "the scan looks at the system prompt, and not at the text that is sent",
+     [("""        const scan = scanPrompt(prompt.user, options.secrets)""",
+       """        const scan = scanPrompt(prompt.system, options.secrets)""")]),
+
+    ("E516", "extension/src/core/planning/model-hypothesis-planner.ts", HYPOTHESIS_TEST,
+     "the prompt is not scanned at all",
+     [("""        const scan = scanPrompt(prompt.user, options.secrets)""",
+       """        const scan = { watched: 1, unwatched: [], findings: [] }""")]),
+
+    ("E517", "extension/src/core/planning/model-hypothesis-planner.ts", HYPOTHESIS_TEST,
+     "a prompt that could not be checked is sent anyway",
+     [("""        if (scan.watched === 0) {""",
+       """        if (scan.watched === -1) {""")]),
+
+    ("E518", "extension/src/core/planning/model-hypothesis-planner.ts", HYPOTHESIS_TEST,
+     "the complaint is not carried into the retry",
+     [("""        if (attempt < retries) {
+          complaint = mapping.reason
+          continue
+        }""",
+       """        if (attempt < retries) {
+          continue
+        }""")]),
+
+    ("E519", "extension/src/core/planning/model-hypothesis-planner.ts", HYPOTHESIS_TEST,
+     "a rate limit is asked again",
+     [("""          if (answer.code === 'MALFORMED' && attempt < retries) {""",
+       """          if (attempt < retries) {""")]),
+
+    ("E520", "extension/src/core/planning/model-hypothesis-planner.ts", HYPOTHESIS_TEST,
+     "a change that could not be read is not named as such",
+     [("""          code: 'CHANGE_UNREADABLE',
+          reason: `the change could not be read, so a hypothesis would be a guess about a change nobody saw — ${message(error)}`,""",
+       """          code: 'NO_MODEL',
+          reason: `the change could not be read, so a hypothesis would be a guess about a change nobody saw — ${message(error)}`,""")]),
+
+    # --- the two asks --------------------------------------------------------
+    ("E521", "extension/src/core/planning/planner-factory.ts", HYPOTHESIS_TEST,
+     "the change is read twice, once for each ask",
+     [("""  const readChange = readChangeOnce(input.readChange)""",
+       """  const readChange = input.readChange""")]),
+
+    ("E522", "extension/src/core/planning/planner-factory.ts", HYPOTHESIS_TEST,
+     "the model is never asked about the risk",
+     [("""  const hypotheses: HypothesesChoice = hypothesisOutcome.ok
+    ? { ok: true, mode: 'llm', hypotheses: hypothesisOutcome.hypotheses }
+    : { ok: false, code: hypothesisOutcome.code, reason: hypothesisOutcome.reason }""",
+       """  const hypotheses: HypothesesChoice = {
+    ok: false,
+    code: 'NO_MODEL',
+    reason: 'never asked',
+  }""")]),
+
+    ("E523", "extension/src/core/planning/planner-factory.ts", HYPOTHESIS_TEST,
+     "the scripted path does not say why there is nobody to ask",
+     [("""        reason: `${model.reason} — and the risk hypotheses are the model's own words, so there is nobody to ask`,""",
+       """        reason: 'there is nobody to ask',""")]),
+
+    # --- the rows ------------------------------------------------------------
+    ("E524", "extension/src/store/records.ts", HYPOTHESIS_TEST,
+     "the hypotheses are not written",
+     [("""    for (const hypothesis of input.hypotheses ?? []) {""",
+       """    for (const hypothesis of [] as readonly StoredHypothesis[]) {""")]),
+
+    ("E525", "extension/src/store/records.ts", HYPOTHESIS_TEST,
+     "the unknowns are not stored",
+     [("""          JSON.stringify(hypothesis.unknowns),""",
+       """          JSON.stringify([]),""")]),
+
+    ("E526", "extension/src/store/records.ts", HYPOTHESIS_TEST,
+     "the reason for having no hypotheses is not written on the run row",
+     [("""      run.hypothesesReason ?? null,""",
+       """      null,""")]),
+
+    ("E527", "extension/src/core/run/hypothesis-rows.ts", HYPOTHESIS_TEST,
+     "the row drops the unknowns",
+     [("""    unknowns: hypothesis.unknowns,""",
+       """    unknowns: [],""")]),
+
+    # --- the report and the export -------------------------------------------
+    ("E528", "extension/src/core/reports/build-report.ts", HYPOTHESIS_TEST,
+     "the basis does not say that an unmeasured reason is a guess",
+     [("""  unmeasured:
+    'the blast radius was not measured for this file, so this reason is a guess and not a measurement',""",
+       """  unmeasured:
+    'the blast radius was not measured for this file',""")]),
+
+    ("E529", "extension/src/core/reports/build-report.ts", HYPOTHESIS_TEST,
+     "the report drops the hypotheses",
+     [("""    hypotheses: hypotheses.map(describeStoredHypothesis),""",
+       """    hypotheses: [],""")]),
+
+    ("E530", "extension/src/core/reports/build-report.ts", HYPOTHESIS_TEST,
+     "the report drops the reason for having no hypotheses",
+     [("""    ...(run.hypothesesReason === undefined ? {} : { hypothesesReason: run.hypothesesReason }),""",
+       """    ...(run.hypothesesReason === undefined ? {} : {}),""")]),
+
+    ("E531", "extension/src/core/reports/export.ts", HYPOTHESIS_TEST,
+     "the hypotheses are not printed in the markdown",
+     [("""  if (report.hypotheses.length === 0) {""",
+       """  if (report.hypotheses.length >= 0) {""")]),
+
+    ("E532", "extension/src/core/reports/export.ts", HYPOTHESIS_TEST,
+     "the export says \"no risk was found\" when nobody was asked",
+     [("""    lines.push(
+      report.hypothesesReason === undefined
+        ? HYPOTHESES_NOT_ASKED
+        : `there are none — ${report.hypothesesReason}`,
+    )""",
+       """    lines.push('no risk was found')""")]),
+
+    ("E533", "extension/src/core/reports/export.ts", HYPOTHESIS_TEST,
+     "the json drops the hypotheses",
+     [("""    hypotheses: report.hypotheses.map((hypothesis) => ({""",
+       """    hypotheses: report.hypotheses.slice(0, 0).map((hypothesis) => ({""")]),
+
+    ("E534", "extension/src/core/planning/planner-factory.ts", HYPOTHESIS_TEST,
+     "the hypotheses' ask is checked against nothing",
+     [("""  const hypothesisOutcome = await modelHypothesisPlanner({
+    provider: model.provider,
+    project: input.project,
+    readChange,
+    plan: outcome.plan,
+    secrets: [...watched, ...envSecrets.secrets],
+  }).hypotheses()""",
+       """  const hypothesisOutcome = await modelHypothesisPlanner({
+    provider: model.provider,
+    project: input.project,
+    readChange,
+    plan: outcome.plan,
+    secrets: [],
+  }).hypotheses()""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

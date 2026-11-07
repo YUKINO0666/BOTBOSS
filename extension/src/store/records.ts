@@ -49,6 +49,18 @@ export type StoredRun = {
   readonly approvedBy?: string
   /** What the plan was, in words — the project's own declarations. */
   readonly summary: string
+  /**
+   * **Why there are no risk hypotheses, when there are none** (E3-T3).
+   *
+   * **The reason is stored, not the absence of it.** A run with no hypotheses
+   * and no reason would read as *"no risk was found"* — and that is a claim
+   * about a question that was never put. So the reason the ask failed (or
+   * the fact that there was no model to ask) is written down with the run.
+   *
+   * **Empty when there are hypotheses** — then the hypotheses themselves are
+   * the answer, and a reason would be a second thing to read.
+   */
+  readonly hypothesesReason?: string
 }
 
 /** A step, as it is stored. */
@@ -132,6 +144,46 @@ export type StoredEvidence = {
   readonly truncated: boolean
 }
 
+/**
+ * A risk hypothesis, as it is stored (E3-T3).
+ *
+ * > **A hypothesis is a guess about what could break. It is never a finding.**
+ *
+ * **It is not a step and it is not a finding**, and the row says why: it
+ * carries a **reason** (the model's own words), an **evidence reference**
+ * into the diff, the **unknowns** the model named, and the step it says
+ * would show it.
+ *
+ * **The unknowns are kept whole.** They are the model's own sentences, in
+ * their own order — and a row that kept only a count would throw away the
+ * one thing a reader needs: *what* it did not know.
+ */
+export type StoredHypothesis = {
+  /** The hypothesis's own id. */
+  readonly id: string
+  /** The run it belongs to. */
+  readonly runId: string
+  /** Its place in the list, counting from one — the model's own order. */
+  readonly rank: number
+  /** Why this could break — the model's own words. */
+  readonly reason: string
+  /** The file that really changed and that this points at. */
+  readonly evidencePath: string
+  /** The declaration among that file's changed lines, when one was named. */
+  readonly evidenceSymbol?: string
+  /** What the model does not know — the model's own words. */
+  readonly unknowns: readonly string[]
+  /** The step that would show it, when the model named one. */
+  readonly addressesStep?: string
+  /**
+   * **Was the blast radius measured for the file this points at?**
+   *
+   * **The fact, not the model's opinion of it** — and it is what tells a
+   * reader whether the reason stands on a measurement or is a guess.
+   */
+  readonly radiusMeasured: boolean
+}
+
 /** A fresh id. */
 export function newId(): string {
   return randomUUID()
@@ -162,8 +214,8 @@ export function writeRun(db: Db, run: StoredRun): void {
  */
 function insertRun(db: Db, run: StoredRun): void {
   db.run(
-    `INSERT INTO runs (id, project_root, planner_mode, status, started_at, completed_at, duration_ms, approved_by, summary)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO runs (id, project_root, planner_mode, status, started_at, completed_at, duration_ms, approved_by, summary, hypotheses_reason)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       run.id,
       run.projectRoot,
@@ -174,6 +226,7 @@ function insertRun(db: Db, run: StoredRun): void {
       run.durationMs,
       run.approvedBy ?? null,
       run.summary,
+      run.hypothesesReason ?? null,
     ],
   )
 }
@@ -191,6 +244,8 @@ export function writeRunRecords(
     readonly run: StoredRun
     readonly steps: readonly StoredStep[]
     readonly evidence: readonly StoredEvidence[]
+    /** The risk hypotheses (E3-T3) — none on a run that asked nobody. */
+    readonly hypotheses?: readonly StoredHypothesis[]
   },
 ): void {
   db.transaction(() => {
@@ -236,6 +291,26 @@ export function writeRunRecords(
         ],
       )
     }
+    // **The hypotheses, in the same transaction** (E3-T3) — so a reader never
+    // sees a run whose hypotheses are half-written, and an interrupted write
+    // leaves the earlier rows alone.
+    for (const hypothesis of input.hypotheses ?? []) {
+      db.run(
+        `INSERT INTO hypotheses (id, run_id, rank, reason, evidence_path, evidence_symbol, unknowns, addresses_step, radius_measured)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          hypothesis.id,
+          hypothesis.runId,
+          hypothesis.rank,
+          hypothesis.reason,
+          hypothesis.evidencePath,
+          hypothesis.evidenceSymbol ?? null,
+          JSON.stringify(hypothesis.unknowns),
+          hypothesis.addressesStep ?? null,
+          hypothesis.radiusMeasured ? 1 : 0,
+        ],
+      )
+    }
   })
 }
 
@@ -257,6 +332,9 @@ export function readRun(db: Db, runId: string): StoredRun | undefined {
       ? {}
       : { approvedBy: String(row.approved_by) }),
     summary: String(row.summary),
+    ...(row.hypotheses_reason === null || row.hypotheses_reason === undefined
+      ? {}
+      : { hypothesesReason: String(row.hypotheses_reason) }),
   }
 }
 
@@ -309,9 +387,58 @@ export function readEvidence(db: Db, runId: string): StoredEvidence[] {
     }))
 }
 
-/** Every run, newest first. */
-export function listRuns(db: Db): StoredRun[] {
+/**
+ * A run's risk hypotheses (E3-T3), in the model's own order.
+ *
+ * **The unknowns come back as they were written.** They are stored as JSON,
+ * so the list is read back whole and in order — and a row whose JSON could
+ * not be read is **not** silently turned into an empty list, because an empty
+ * list says *"the model knew everything"* and that is a claim.
+ */
+export function readHypotheses(db: Db, runId: string): StoredHypothesis[] {
   return db
+    .all<Record<string, unknown>>(
+      'SELECT * FROM hypotheses WHERE run_id = ? ORDER BY rank ASC',
+      [runId],
+    )
+    .map((row) => ({
+      id: String(row.id),
+      runId: String(row.run_id),
+      rank: Number(row.rank),
+      reason: String(row.reason),
+      evidencePath: String(row.evidence_path),
+      ...(row.evidence_symbol === null || row.evidence_symbol === undefined
+        ? {}
+        : { evidenceSymbol: String(row.evidence_symbol) }),
+      unknowns: readUnknowns(row.unknowns),
+      ...(row.addresses_step === null || row.addresses_step === undefined
+        ? {}
+        : { addressesStep: String(row.addresses_step) }),
+      radiusMeasured: Number(row.radius_measured) === 1,
+    }))
+}
+
+/**
+ * The unknowns, read back.
+ *
+ * **A list that cannot be read is not an empty list.** An empty list would
+ * say *"the model knew everything"* — which is a claim, and a false one. So a
+ * row whose JSON is broken keeps the **fact** that it is broken, in the one
+ * place a reader will look.
+ */
+function readUnknowns(raw: unknown): string[] {
+  if (typeof raw !== 'string') return ['the list of unknowns could not be read back']
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return ['the list of unknowns could not be read back']
+    return parsed.map((entry) => String(entry))
+  } catch {
+    return ['the list of unknowns could not be read back']
+  }
+}
+
+/** Every run, newest first. */
+export function listRuns(db: Db): StoredRun[] {  return db
     .all<Record<string, unknown>>('SELECT * FROM runs ORDER BY started_at DESC')
     .map((row) => {
       const run = readRun(db, String(row.id))

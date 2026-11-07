@@ -2364,6 +2364,256 @@ reader and the extension's own credentials. Re-run: **4/4 red**, and the full pr
    plan.
 
 
+### E3-T3 — the risk hypotheses: the model's **own words**, and a hypothesis is **never a finding** — 2026-11-07
+
+**Implemented.**
+
+**The question the plan could not answer.** E3-T2 built the plan's ask: the model chooses a command
+from the project's own declarations and explains why. That answer cannot answer the other
+question. **A plan is a set of commands; a risk hypothesis is a reason, an evidence reference and
+a list of unknowns** — and a model asked both at once answers both badly. So the PM was asked three
+questions, with options and measurements (D-092):
+
+| the question | the PM's answer |
+| --- | --- |
+| one ask or two? | **two** — the plan's ask is left exactly as E3-T2 built it, and the hypotheses are **their own question**, with **their own schema, their own refusal and their own retry** |
+| where do they live? | **a table of their own** — **migration v3**, additive, never destructive |
+| whose words are the unknowns? | **the model's own** — and **an empty list is refused** where the radius could not say something about the file the hypothesis points at |
+
+**And a fourth thing the PM did not have to rule on, decided here and written down: a refused
+hypothesis ask does not fail the plan.** The plan is the thing that runs; the hypotheses are a
+guess about it. So the plan runs, and the report says **why there are no hypotheses** — it never
+says *"no risk was found"*, and it never invents a hypothesis the model did not write (rule 8).
+
+| piece | where | what it does |
+| --- | --- | --- |
+| the **prompt** | `extension/src/core/planning/model-hypothesis-prompt.ts` | the rules in the **system** prompt and the facts in the **user** prompt; **no source code leaves the machine** — the change's shape, the measured radius, the plan, and the files a hypothesis may point at (never cut) |
+| the **answer** | `extension/src/core/planning/model-hypothesis-schema.ts` | pure: **strict**, and **nine refusals** in a fixed order |
+| the **ask** | `extension/src/core/planning/model-hypothesis-planner.ts` | the scan is **one line above the request** (D-090); **one retry**, and only for an answer that arrived and was unusable |
+| the **factory** | `extension/src/core/planning/planner-factory.ts` | **two asks**, in this order, over **one** reading of the change |
+| the **rows** | `extension/src/core/run/hypothesis-rows.ts` | the **one** place a hypothesis becomes a row |
+| the **store** | `extension/src/store/migrations.ts`, `extension/src/store/records.ts` | **migration v3** — a table of their own, additive and never destructive |
+| the **report** | `extension/src/core/reports/build-report.ts`, `extension/src/core/reports/export.ts` | a **list of their own**, beside the finding and never inside it |
+| the **journey** | `extension/src/core/headless.ts`, `extension/src/core/run/verification-run.ts`, `extension/src/core/run/plan-runner.ts` | the hypotheses are printed as **guesses**, the reason rides on the run row, and the report is built from the rows |
+
+**A hypothesis is never a finding.** The shape has **no status, no severity and no
+classification** — a defect is something the tool *established* and a hypothesis is something the
+model *proposed*. The report's finding still comes only from the steps.
+
+**The three rules the answer is judged by** (the mapping is **pure**, and it refuses rather than
+repairs — D-043):
+
+1. **The evidence reference points into the diff** — the `path` must be **exactly** among the
+   changed files, and the `symbol` among **that file's changed-line declarations**.
+2. **The unknowns may not hide what the radius could not say** — where the radius was **not
+   measured** for the file, the hypothesis **must** name what it does not know. **The PM's
+   empty-list rule**, in the model's own words.
+3. **A wrong combination is refused** — a blank reason, a blank unknown, a step the plan does not
+   have, and **two hypotheses about the same place**.
+
+**And an empty list of hypotheses is refused** — the tool does not report that nothing is wrong.
+
+**The rank is the model's own order**, counted from one: the model ranks them by writing them in
+order, so a rank is never a number the model invented.
+
+**Two asks, in one order.** The plan first — a hypothesis may name the step that would show it
+(`addresses`), so the plan has to exist before the hypotheses are asked. **The change is read once**
+for both asks (`readChangeOnce`): git is not free, and a working tree can move between two reads.
+
+**The second ask carries the same guards as the first** — the prompt is **scanned immediately above
+the request**, so **nothing is sent** when it would carry a credential or when there is nothing to
+watch for; and **one retry**, and only for an answer that arrived and was unusable. A timeout, a
+rate limit or a refused key is **not** asked again — and the complaint from a refused answer
+travels into the second prompt.
+
+**Files changed.**
+
+| file | what |
+| --- | --- |
+| `extension/src/core/planning/model-hypothesis-prompt.ts` | **new** — the system prompt's seven rules, the user prompt's facts, and the cut that announces itself |
+| `extension/src/core/planning/model-hypothesis-schema.ts` | **new** — the strict wire schemas and the **nine refusals** |
+| `extension/src/core/planning/model-hypothesis-planner.ts` | **new** — the second ask, the scan, and the one retry |
+| `extension/src/core/planning/planner-factory.ts` | **two asks**, in order, over **one** reading of the change; the scripted path's reason |
+| `extension/src/core/run/hypothesis-rows.ts` | **new** — the **one** place a hypothesis becomes a row |
+| `extension/src/store/migrations.ts` | **migration v3** — the `hypotheses` table and the run's `hypotheses_reason` |
+| `extension/src/store/records.ts` | the rows are written **in the same transaction** and read back; a broken JSON reads back as *"the list of unknowns could not be read back"*, not as an empty list |
+| `extension/src/core/reports/build-report.ts` | the hypotheses as a **list of their own**, and the **basis** looked up from the row's own fact |
+| `extension/src/core/reports/export.ts` | the JSON carries them **beside** the finding; the Markdown gives them **their own section** |
+| `extension/src/core/run/plan-runner.ts`, `verification-run.ts`, `extension/src/core/headless.ts` | the reason rides on the run row, and the journey prints the hypotheses as **guesses** |
+| `extension/test/e3-risk-hypotheses.test.ts` | **new** — **39 tests** — the answer's shape, the prompt, the ask, the two asks, the rows, the report and the export |
+| `extension/test/e2-store.test.ts` | the expectations follow the new schema (version **3**, four tables) — **not weakened**: it still asserts *"and no others"* and *"the database is still at the version before"* |
+| `tools/proofs/e3-mutation-proof.py` | **34 more mutations** (E501–E534), the new test constant, and the file list the proof carries |
+| `docs/DECISIONS.md` | **D-092** — the three answers, and the design decision that a refused ask does not fail the plan |
+| `docs/EXTENSION_PLAN.md` §6.8 | what the risk hypotheses became |
+
+**Commands run.**
+
+```bash
+cd extension && node ../node_modules/vitest/vitest.mjs run --config vitest.config.mts
+cd extension && npm run typecheck
+cd extension && npm run lint
+npm run check                                   # the arena, from the root
+cd extension && npm run build && npm run package
+node tools/package-extension.mjs                # the archive, read back
+python3 tools/proofs/e3-mutation-proof.py --preflight
+python3 tools/proofs/e3-mutation-proof.py <the 63 files the proof may write>
+```
+
+**Actual results.**
+
+The extension's own suite — **600 tests in 34 files, all green**:
+
+```
+ Test Files  34 passed (34)
+      Tests  600 passed (600)
+   Start at  00:09:25
+   Duration  1.46s (import 40%, tests 39%, transform 19%, worker 2%)
+```
+
+`npm run typecheck` and `npm run lint` in `extension/` — **no output, no error**, both exit 0.
+
+**The arena's `npm run check` is red in this working tree, and it is not this task's file.** The
+**lint** passed with **0 errors** and 9 warnings, every one of them in `demo/server.mjs` — the
+other session's in-flight M9 work. The **typecheck** then stopped:
+
+```
+tests/unit/demo-scenario.test.ts(98,21): error TS2339: Property 'products' does not exist on type 'Scenario'.
+  Property 'products' does not exist on type 'BoardScenario'.
+```
+
+`tests/unit/demo-scenario.test.ts` and `src/domain/rogue/` are the **other session's untracked
+M9 files** — this task never touched them, and **nothing of the other session's was changed here**.
+The committed tree is checked **on its own** below.
+
+The proof's pre-flight — **every anchor live**:
+
+```
+=== PREFLIGHT ===
+mutations: 181
+every anchor is live — the proof can be applied.
+```
+
+**The proof itself — 181 mutations, 181 red**, in a throwaway worktree. The 34 new ones (the whole
+run, the last lines):
+
+```
+E501 RED a hypothesis with a field the shape does not have is accepted
+E502 RED an empty list of hypotheses is accepted
+E503 RED a hypothesis with no reason is accepted
+E504 RED a hypothesis that points at a file that did not change is accepted
+E505 RED a hypothesis that points at a declaration that did not change is accepted
+E506 RED an unknown with nothing in it is accepted
+E507 RED a hypothesis that hides what the radius could not say is accepted
+E508 RED a hypothesis that points at a step the plan does not have is accepted
+E509 RED two hypotheses about the same place are accepted
+E510 RED the rank is not the model's own order
+E511 RED the files a hypothesis may point at are not shown
+E512 RED the plan's steps are not shown, so a hypothesis may name no step
+E513 RED a cut does not announce itself
+E514 RED the complaint from a refused answer does not travel into the second ask
+E515 RED the scan looks at the system prompt, and not at the text that is sent
+E516 RED the prompt is not scanned at all
+E517 RED a prompt that could not be checked is sent anyway
+E518 RED the complaint is not carried into the retry
+E519 RED a rate limit is asked again
+E520 RED a change that could not be read is not named as such
+E521 RED the change is read twice, once for each ask
+E522 RED the model is never asked about the risk
+E523 RED the scripted path does not say why there is nobody to ask
+E524 RED the hypotheses are not written
+E525 RED the unknowns are not stored
+E526 RED the reason for having no hypotheses is not written on the run row
+E527 RED the row drops the unknowns
+E528 RED the basis does not say that an unmeasured reason is a guess
+E529 RED the report drops the hypotheses
+E530 RED the report drops the reason for having no hypotheses
+E531 RED the hypotheses are not printed in the markdown
+E532 RED the export says "no risk was found" when nobody was asked
+E533 RED the json drops the hypotheses
+E534 RED the hypotheses' ask is checked against nothing
+
+=== SUMMARY ===
+mutations run:   181
+proved (red):    181
+NOT proved:      0
+broken / other:  0
+```
+
+**The price, measured — and both ends at **one** path.** The bundle embeds its own absolute build
+path, so two numbers built in two different directories are not comparable. Both ends are built in
+**the same worktree**, at one path, and the numbers are in the committed-tree section below.
+
+**The `.vsix`, read back** — `node tools/package-extension.mjs` — **21/21 checks passed**:
+
+```
+  ok   carries extension/dist/extension.js
+  ok   carries no a source file
+  ok   carries no an installed dependency
+  ok   carries no the tooling credential
+  ok   the packaged bundle is not a stale one — 823457 bytes
+  ...
+21/21 checks passed — extension/bot-boss-arena-extension-0.0.1.vsix (475.57 KB)
+```
+
+**Tests passed / failed / skipped.**
+
+- The extension: **600 passed, 0 failed, 0 skipped** (34 files).
+- The arena, working tree: **lint 0 errors** (9 warnings, all in the other session's
+  `demo/server.mjs`); **typecheck red** on the other session's untracked
+  `tests/unit/demo-scenario.test.ts`.
+- The mutation proof: **181 run, 181 red, 0 not proved, 0 broken.**
+
+**Known limitations.**
+
+- **The live API call is not proved.** There is **no key in this environment**, so the two asks are
+  proved over a **real socket** against a fake endpoint on the loopback — which proves the **path**
+  (the scan, the refusal, the nothing-sent, the two asks in order) and **not** the API's own
+  behaviour.
+- **A hypothesis is a guess with no way to be checked by the tool.** The extension can say *what*
+  the model guessed and *where* it points, and it can say *whether the ground under the guess was
+  measured* — and that is all. Nobody has checked that the guess is right, and the report says so.
+- **The unknowns are the model's own words, so they can be empty words.** The rule refuses a
+  **blank** unknown and refuses an **empty list** where the radius could not say something — but a
+  model that writes *"unknown"* passes the rule and tells the reader nothing. The rule cannot tell
+  a useful unknown from a useless one.
+- **The evidence reference is checked against the diff, not against the code.** A hypothesis may
+  point at a declaration that really is among the changed lines and still be about the wrong thing.
+- **The e2e suite was not run.** This task changes the **extension** only, the arena's behaviour
+  is unchanged, and the e2e suite does not touch the extension — and the arena's **build** would
+  fail on the other session's typecheck error, so a run would have measured their work and not this
+  one. The same precedent was set by E3-T1's and E3-T2's own entries.
+- **The measurement worktrees are still on disk** — `/tmp/bot-boss-e3-mutation-proof-0yo28uvn` and
+  `/tmp/bot-boss-e3-mutation-proof-6rlon5iv` (the two proof runs) — and their removal is the PM's
+  per-item call (D-013). **Nothing was deleted.**
+
+**Risks.**
+
+- **A hypothesis is a model's word, and a reader may forget that.** The shape has no status and no
+  severity, the report keeps them in a **separate list**, the export gives them **their own
+  section**, and the basis says **guess** where the radius was not measured — but a screenshot of
+  one row is a row that reads like any other. The preamble is the guard, and it is a sentence.
+- **The unknowns list is the model's own words in the report.** A model that writes a **secret** into
+  an unknown would put it in the report — and the report is the thing that leaves. The prompt's
+  scan (D-090) watches for the extension's own and the project's **known** credentials; it does not
+  know that a string is a secret, so a value the project never put in `.env` is not watched for.
+  **This is the same limit D-090 states**, and it is not closed by this task.
+- **A second ask costs a second round trip.** Every model run now makes **two** requests. The
+  hypotheses' ask refuses on its own — the plan still runs — but a run that never wanted the
+  hypotheses pays for them.
+- **The bundle grew.** Measured below, at **one path**, because the bundle embeds its own absolute
+  build path.
+- **The other session's M8/M9 work is in this working tree.** The commit carries **this task's work
+  and nothing else**, and the shared index is left as it was found.
+
+**Next step.**
+
+1. **E3-T4 — the plan validator**: the whole plan, validated before it is shown and again before it
+   runs — the extension's copy of the arena's D-043.
+2. **E3-T7 — the no-fallback rule**, now that **both** sides of the choice exist: no provider → the
+   scripted planner; a provider → the model path; and neither ever stands in for the other.
+3. **E3-T5 — the fix prompt** (FR-08), and **E3-T6 — the arena panel**, which is where the editor
+   gets its plan and the hypotheses.
+
 ### E1 — the extension's consent boundary: nothing runs without a person's yes — 2026-11-02
 
 **Implemented**

@@ -6,7 +6,12 @@ import type { RiskClass } from '../planning/command-policy'
 import { digestOf, type Approval } from '../planning/gate'
 import type { TestPlan } from '../planning/scripted-planner'
 import { buildRunReport, type RunReport } from '../reports/build-report'
-import type { StoredEvidence, StoredRun, StoredStep } from '../../store/records'
+import type {
+  StoredEvidence,
+  StoredHypothesis,
+  StoredRun,
+  StoredStep,
+} from '../../store/records'
 
 import { runPlan, type OutputWriter } from './plan-runner'
 
@@ -44,6 +49,13 @@ export type VerificationRun = {
   readonly steps: readonly StoredStep[]
   /** The evidence that was gathered. */
   readonly evidence: readonly StoredEvidence[]
+  /**
+   * The risk hypotheses (E3-T3).
+   *
+   * **They are rows, like everything else** — and they are guesses, never
+   * findings. The report's finding still comes only from the steps.
+   */
+  readonly hypotheses: readonly StoredHypothesis[]
   /** The report, built from the rows above. */
   readonly report: RunReport
   /** Whether anybody approved anything. */
@@ -161,6 +173,20 @@ export async function verifyProject(input: {
   readonly writeOutput?: OutputWriter
   /** The clock. */
   readonly now?: () => number
+  /**
+   * The risk hypotheses (E3-T3).
+   *
+   * **The caller's** — they come from the planner factory's second ask, and
+   * this module does not ask a model anything: it runs what it was given.
+   *
+   * **Empty on a run that asked nobody**, and then the reason rides on the
+   * run's own row — because a run with no hypotheses and no reason would
+   * read as *"no risk was found"*, which is a claim about a question that
+   * was never put.
+   */
+  readonly hypotheses?: readonly StoredHypothesis[]
+  /** Why there are no hypotheses, when there are none. */
+  readonly hypothesesReason?: string
 }): Promise<VerificationRun> {
   const plan = input.plan
 
@@ -183,6 +209,8 @@ export async function verifyProject(input: {
     input.covers,
   )
 
+  const hypotheses = input.hypotheses ?? []
+
   const result = await runPlan({
     runId: input.runId,
     plan,
@@ -195,6 +223,11 @@ export async function verifyProject(input: {
     ...(input.probe === undefined ? {} : { probe: input.probe }),
     ...(input.writeOutput === undefined ? {} : { writeOutput: input.writeOutput }),
     ...(input.now === undefined ? {} : { now: input.now }),
+    // **The reason rides on the run's row**, and only when there are no
+    // hypotheses: a run with hypotheses has the hypotheses themselves.
+    ...(input.hypothesesReason === undefined
+      ? {}
+      : { hypothesesReason: input.hypothesesReason }),
   })
 
   return {
@@ -202,10 +235,12 @@ export async function verifyProject(input: {
     run: result.run,
     steps: result.steps,
     evidence: result.evidence,
+    hypotheses,
     report: buildRunReport({
       run: result.run,
       steps: result.steps,
       evidence: result.evidence,
+      hypotheses,
     }),
     approved: input.approve !== undefined && input.approve.trim() !== '',
   }

@@ -1,4 +1,10 @@
-import { bindingPhrase, type RunReport } from './build-report'
+import {
+  bindingPhrase,
+  HYPOTHESIS_PREAMBLE,
+  HYPOTHESES_NOT_ASKED,
+  NO_STEP_SHOWS_IT,
+  type RunReport,
+} from './build-report'
 
 /**
  * The export (E2-T6).
@@ -59,6 +65,23 @@ export type ExportedStep = {
 }
 
 /**
+ * What one exported hypothesis looks like in JSON (E3-T3).
+ *
+ * **It has no status, no severity and no classification** — a hypothesis is a
+ * guess, and a machine reading this export cannot mistake it for a defect.
+ */
+export type ExportedHypothesis = {
+  readonly rank: number
+  readonly reason: string
+  readonly evidencePath: string
+  readonly evidenceSymbol?: string
+  readonly unknowns: readonly string[]
+  readonly addressesStep?: string
+  /** What the reason stands on — the tool's own words. */
+  readonly basis: string
+}
+
+/**
  * The report, as JSON.
  *
  * **The statuses are the machine's words**, and the counts carry all six keys
@@ -109,6 +132,10 @@ export function toPlain(report: RunReport): {
     expectedBehavior: string
     actualBehavior: string
   }
+  /** The risk hypotheses (E3-T3) — guesses, never findings. */
+  hypotheses: readonly ExportedHypothesis[]
+  /** Why there are no hypotheses, when there are none. */
+  hypothesesReason?: string
   nextStep: string
 } {
   return {
@@ -163,6 +190,25 @@ export function toPlain(report: RunReport): {
             actualBehavior: report.finding.actualBehavior,
           },
         }),
+    // **The hypotheses travel beside the finding, never inside it** — a
+    // machine reading this export sees a list of guesses and a finding about
+    // something that was established, and the two cannot be confused.
+    hypotheses: report.hypotheses.map((hypothesis) => ({
+      rank: hypothesis.rank,
+      reason: hypothesis.reason,
+      evidencePath: hypothesis.evidencePath,
+      ...(hypothesis.evidenceSymbol === undefined
+        ? {}
+        : { evidenceSymbol: hypothesis.evidenceSymbol }),
+      unknowns: hypothesis.unknowns,
+      ...(hypothesis.addressesStep === undefined
+        ? {}
+        : { addressesStep: hypothesis.addressesStep }),
+      basis: hypothesis.basis,
+    })),
+    ...(report.hypothesesReason === undefined
+      ? {}
+      : { hypothesesReason: report.hypothesesReason }),
     nextStep: report.nextStep,
   }
 }
@@ -238,6 +284,44 @@ export function toMarkdown(report: RunReport): string {
     for (const item of report.evidence) {
       lines.push(
         `| ${escapeCell(item.kind)} | \`${escapeCell(item.reference)}\` | ${item.bytes} | \`${item.digest}\` | ${item.truncated ? 'yes' : 'no'} |`,
+      )
+    }
+    lines.push('')
+  }
+
+  // --- the risk hypotheses (E3-T3) -------------------------------------------
+  //
+  // **Their own section, with their own heading** — a hypothesis is a guess
+  // about what could break, and a reader who saw it in the table of the
+  // steps would read it as a step that failed.
+  lines.push('## The risk hypotheses')
+  lines.push('')
+
+  if (report.hypotheses.length === 0) {
+    // **The reason, or the honest fact that there is none.** Never "no risk
+    // was found": a run that asked nobody cannot say that.
+    lines.push(
+      report.hypothesesReason === undefined
+        ? HYPOTHESES_NOT_ASKED
+        : `there are none — ${report.hypothesesReason}`,
+    )
+    lines.push('')
+  } else {
+    lines.push(HYPOTHESIS_PREAMBLE)
+    lines.push('')
+    lines.push('| # | Why this could break | Where in the diff | What it does not know | Shown by | What it stands on |')
+    lines.push('| --- | --- | --- | --- | --- | --- |')
+    for (const hypothesis of report.hypotheses) {
+      const where =
+        hypothesis.evidenceSymbol === undefined
+          ? hypothesis.evidencePath
+          : `${hypothesis.evidencePath} — ${hypothesis.evidenceSymbol}`
+      const unknowns =
+        hypothesis.unknowns.length === 0 ? 'nothing it says' : hypothesis.unknowns.join('; ')
+      const shownBy =
+        hypothesis.addressesStep === undefined ? NO_STEP_SHOWS_IT : hypothesis.addressesStep
+      lines.push(
+        `| ${hypothesis.rank} | ${escapeCell(hypothesis.reason)} | \`${escapeCell(where)}\` | ${escapeCell(unknowns)} | ${escapeCell(shownBy)} | ${escapeCell(hypothesis.basis)} |`,
       )
     }
     lines.push('')

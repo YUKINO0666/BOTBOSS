@@ -33,6 +33,19 @@ import { assertNonDestructive, type Migration } from '@/db/migrations'
  * added and never taken away**, so the report can say how far each approval
  * reached without guessing it from the command's shape.
  *
+ * **v3** adds **the risk hypotheses** (E3-T3): a **table of its own** for the
+ * guesses the model made about what could break, and **one column on the
+ * run** saying why there are none when there are none. **Additive, and never
+ * destructive** — a table is created and a column is added, and nothing that
+ * was written down is thrown away.
+ *
+ * **Why the hypotheses are a table of their own, and not a column on the
+ * step.** A hypothesis is **not a step**: it is a guess about what could
+ * break, it is never a finding, and it is ranked among other hypotheses
+ * rather than among the steps of a plan. Putting it on the step would make
+ * the two the same kind of thing — and a report that filed a guess beside a
+ * step that failed would be filing two different kinds of claim as one.
+ *
  * **The six statuses are stored as words**, and the words are the extension's
  * own (`passed`, `failed`, `inconclusive`, `skipped`, `infrastructure_failure`,
  * `not_verified`). They are stored rather than derived, because the report is
@@ -110,6 +123,43 @@ export const EXTENSION_MIGRATIONS: readonly Migration[] = [
       // ever adds, and the refusal below would catch anything else.
       `ALTER TABLE steps ADD COLUMN binding_kind TEXT`,
       `ALTER TABLE steps ADD COLUMN binding_ref TEXT`,
+    ],
+  },
+  {
+    version: 3,
+    name: 'the extension: the risk hypotheses',
+    statements: [
+      // **A table of its own for the guesses** (E3-T3). A hypothesis is not a
+      // step and never a finding: it carries a **reason** (the model's own
+      // words), an **evidence reference** into the diff, the **unknowns** the
+      // model named, and the step it says would show it.
+      //
+      // **The unknowns are stored as JSON** — a list of the model's own
+      // sentences, kept whole and in order, so a reader sees what it said it
+      // did not know.
+      //
+      // **`radius_measured` is a fact, not an opinion**: it says whether the
+      // tool measured the blast radius for the file this points at — and it is
+      // what tells a reader whether the reason stands on a measurement or is a
+      // guess (G3).
+      `CREATE TABLE IF NOT EXISTS hypotheses (
+         id               TEXT PRIMARY KEY,
+         run_id           TEXT NOT NULL REFERENCES runs(id),
+         rank             INTEGER NOT NULL,
+         reason           TEXT NOT NULL,
+         evidence_path    TEXT NOT NULL,
+         evidence_symbol  TEXT,
+         unknowns         TEXT NOT NULL,
+         addresses_step   TEXT,
+         radius_measured INTEGER NOT NULL DEFAULT 0
+       )`,
+      // **And one column on the run**: why there are no hypotheses when there
+      // are none. A report that said "no risk was found" when nobody was
+      // asked would be a claim about a question that was never put.
+      //
+      // **Additive, and never destructive**: `ALTER TABLE ... ADD COLUMN` only
+      // ever adds, and the refusal below would catch anything else.
+      `ALTER TABLE runs ADD COLUMN hypotheses_reason TEXT`,
     ],
   },
 ]

@@ -11,8 +11,14 @@ import { choosePlanner } from './planning/planner-factory'
 import { toJson, toMarkdown } from './reports/export'
 import type { RunReport } from './reports/build-report'
 import { verifyProject } from './run/verification-run'
+import { hypothesisRows } from './run/hypothesis-rows'
 import type { OutputWriter } from './run/plan-runner'
-import type { StoredEvidence, StoredRun, StoredStep } from '../store/records'
+import type {
+  StoredEvidence,
+  StoredHypothesis,
+  StoredRun,
+  StoredStep,
+} from '../store/records'
 import type { RunLogWriter } from './run-log'
 
 /**
@@ -71,6 +77,8 @@ export type HeadlessOptions = {
     readonly run: StoredRun
     readonly steps: readonly StoredStep[]
     readonly evidence: readonly StoredEvidence[]
+    /** The risk hypotheses (E3-T3) — none on a run that asked nobody. */
+    readonly hypotheses: readonly StoredHypothesis[]
   }) => Promise<void>
   /**
    * The environment to read, when it is not this process's.
@@ -97,6 +105,8 @@ export type HeadlessOutcome = {
     readonly run: StoredRun
     readonly steps: readonly StoredStep[]
     readonly evidence: readonly StoredEvidence[]
+    /** The risk hypotheses (E3-T3). */
+    readonly hypotheses: readonly StoredHypothesis[]
     readonly report: RunReport
   }
 }
@@ -402,6 +412,45 @@ async function runVerification(input: {
     lines.push(`  refused: ${refused.label} — ${refused.reason}`)
   }
 
+  // --- the risk hypotheses (E3-T3) --------------------------------------------
+  //
+  // **They are the model's guesses, and they are not findings.** So they are
+  // printed as a separate thing, with their own line, and the words *guess*
+  // are on the page — a reader who saw them in the table of the steps would
+  // read them as steps that failed.
+  //
+  // **And when there are none, the reason is printed.** A run that asked
+  // nobody must never look like a run that asked and was told "nothing is
+  // wrong".
+  const runId = `run-${Date.now()}`
+
+  const hypotheses: readonly StoredHypothesis[] = choice.hypotheses.ok
+    ? hypothesisRows(runId, choice.hypotheses.hypotheses)
+    : []
+  const hypothesesReason = choice.hypotheses.ok ? undefined : choice.hypotheses.reason
+
+  if (choice.hypotheses.ok) {
+    lines.push(
+      `risk hypotheses: ${choice.hypotheses.hypotheses.length}, ranked — they are guesses about what could break, and they are not findings`,
+    )
+    for (const hypothesis of choice.hypotheses.hypotheses) {
+      const where =
+        hypothesis.evidenceSymbol === undefined
+          ? hypothesis.evidencePath
+          : `${hypothesis.evidencePath} — ${hypothesis.evidenceSymbol}`
+      lines.push(`  [${hypothesis.rank}] ${hypothesis.reason}`)
+      lines.push(`      in ${where}`)
+      if (hypothesis.addressesStepId !== undefined) {
+        lines.push(`      shown by ${hypothesis.addressesStepId}`)
+      }
+      for (const unknown of hypothesis.unknowns) {
+        lines.push(`      does not know: ${unknown}`)
+      }
+    }
+  } else {
+    lines.push(`risk hypotheses: none — ${choice.hypotheses.reason}`)
+  }
+
   if (options.approve === undefined || options.approve.trim() === '') {
     lines.push('nothing ran: nobody approved the plan, and nothing runs without a yes.')
     return { exitCode: HEADLESS_EXIT.refused, lines }
@@ -410,7 +459,7 @@ async function runVerification(input: {
   lines.push(`approved by ${options.approve}`)
 
   const verification = await verifyProject({
-    runId: `run-${Date.now()}`,
+    runId,
     project,
     workspaceRoot: options.cwd,
     approve: options.approve,
@@ -423,6 +472,8 @@ async function runVerification(input: {
     readFile: input.readFile,
     ...(options.probe === undefined ? {} : { probe: options.probe }),
     ...(options.writeOutput === undefined ? {} : { writeOutput: options.writeOutput }),
+    ...(hypothesesReason === undefined ? {} : { hypothesesReason }),
+    hypotheses,
   })
 
   if (options.records !== undefined) {
@@ -430,6 +481,7 @@ async function runVerification(input: {
       run: verification.run,
       steps: verification.steps,
       evidence: verification.evidence,
+      hypotheses: verification.hypotheses,
     })
   }
 
@@ -447,6 +499,7 @@ async function runVerification(input: {
       run: verification.run,
       steps: verification.steps,
       evidence: verification.evidence,
+      hypotheses: verification.hypotheses,
       report,
     },
   }

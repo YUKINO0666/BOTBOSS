@@ -885,6 +885,45 @@ moved, not weakened**, and E482–E485 now go **red**.
 
 ---
 
+### 6.8 What the risk hypotheses became — 2026-11-07
+
+**Two asks, and the plan's ask is untouched.** The plan says **what will be run**; a hypothesis says
+**what could break**. They are different questions, and the PM's answer (D-092) was to ask them
+**separately** — the plan's ask stays exactly as E3-T2 built it, and the hypotheses are **their own
+question**, with **their own schema, their own refusal and their own retry**.
+
+**The order is fixed: the plan first.** A hypothesis may name the step that would show it
+(`addresses`), so the plan has to exist before the hypotheses are asked. **The change is read once**
+for both asks — git is not free, and a working tree can move between two reads.
+
+| piece | where | what it does |
+| --- | --- | --- |
+| the **prompt** | `extension/src/core/planning/model-hypothesis-prompt.ts` | the rules in the **system** prompt, the facts in the **user** prompt; **no source code leaves the machine** — the change's shape, the measured radius, the plan and the files a hypothesis may point at |
+| the **answer** | `extension/src/core/planning/model-hypothesis-schema.ts` | pure: strict, and **nine refusals** in a fixed order |
+| the **ask** | `extension/src/core/planning/model-hypothesis-planner.ts` | the scan is **one line above the request**; **one retry**, and only for an answer that arrived and was unusable |
+| the **factory** | `extension/src/core/planning/planner-factory.ts` | **two asks**, in this order, over **one** reading of the change |
+| the **rows** | `extension/src/core/run/hypothesis-rows.ts` | the **one** place a hypothesis becomes a row |
+| the **store** | `extension/src/store/migrations.ts`, `extension/src/store/records.ts` | **migration v3** — a table of their own, additive and never destructive |
+| the **report** | `extension/src/core/reports/build-report.ts`, `extension/src/core/reports/export.ts` | a **list of their own**, beside the finding and never inside it |
+
+**A hypothesis is never a finding.** The shape has **no status, no severity and no
+classification** — a defect is something the tool *established* and a hypothesis is something the
+model *proposed*. The report's finding still comes only from the steps.
+
+**The unknowns are the model's own words**, and **an empty list is refused** where the blast radius
+could not say something about the file the hypothesis points at. The tool does not write them and
+does not paraphrase them.
+
+**An empty list of hypotheses is refused too** — the tool does not report that nothing is wrong.
+
+**And a refused hypothesis ask does not fail the plan.** The plan is the thing that runs; the report
+says **why there are no hypotheses**, and the export **never** says *"no risk was found"*.
+
+**The proof:** `tools/proofs/e3-mutation-proof.py` — **34 more mutations, 34 red** (E501–E534), in
+a throwaway worktree. **No test was weakened.**
+
+---
+
 ## 7. E4 — The context
 
 **Delivers:** **G4** in full.
