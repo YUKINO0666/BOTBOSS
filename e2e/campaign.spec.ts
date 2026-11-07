@@ -303,6 +303,31 @@ test.describe('the hunt', () => {
     await expect(page).toHaveURL(/\/campaigns\/campaign-/)
   })
 
+  test('a hunt that ran no wave does not claim every wave found something', async ({ page }) => {
+    await openTheHunt(page)
+
+    // The hunt's own report, before any wave has run.
+    const id = await huntId(page)
+    expect(id, 'the hunt has no report of its own').not.toBe('')
+    await page.goto(`/campaigns/${id}`)
+
+    // The waves section says the hunt never ran a wave.
+    await expect(page.getByTestId('report-wave-list')).toContainText('The hunt never ran a wave.')
+
+    // **And the section below it must not say the opposite.** This defect was
+    // found by hand, in the room's own rehearsal (`tools/room-rehearsal.mjs`):
+    // the report said "The hunt never ran a wave" and "Every wave found
+    // something" on the same screen — the first true, the second not, and a
+    // reader would have been told the hunt was thorough when the truth was
+    // that it never started.
+    await expect(page.getByTestId('report-empty-wave-note')).toContainText(
+      'No wave ran, so there was nothing to find.',
+    )
+    await expect(page.getByTestId('report-empty-wave-note')).not.toContainText(
+      'Every wave found something',
+    )
+  })
+
   test('the squad and the evidence panel follow the wave (M4-T1, M4-T3)', async ({ page }) => {
     await openTheHunt(page)
 

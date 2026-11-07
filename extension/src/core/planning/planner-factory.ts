@@ -5,6 +5,7 @@ import { chooseModel, watchedSecretsFromEnvironment } from './llm-provider'
 import { modelHypothesisPlanner } from './model-hypothesis-planner'
 import type { RiskHypothesis } from './model-hypothesis-schema'
 import { modelPlanner, type ChangeReader } from './model-planner'
+import { planForApproval } from './plan-for-approval'
 import { buildScriptedPlan, type TestPlan } from './scripted-planner'
 
 /**
@@ -225,15 +226,32 @@ export async function choosePlanner(input: {
     //
     // The reason is the environment reader's own words, so the report and
     // the refusal say the same thing about the same environment.
-    return {
-      ok: true,
-      mode: 'scripted',
+    //
+    // **And the plan is validated before it is shown** (E3-T4): a plan that
+    // is not whole is made whole here — the omissions are filled in
+    // **upwards** and said — and a plan that cannot be made whole is
+    // refused.
+    const prepared = planForApproval({
       plan: buildScriptedPlan({
         project: input.project,
         workspaceRoot: input.workspaceRoot,
       }),
-      reason: model.reason,
+      mode: 'scripted',
+      project: input.project,
+      workspaceRoot: input.workspaceRoot,
       repaired: [],
+    })
+
+    if (!prepared.ok) {
+      return { ok: false, code: 'INVALID_PLAN', reason: prepared.reason }
+    }
+
+    return {
+      ok: true,
+      mode: 'scripted',
+      plan: prepared.plan,
+      reason: model.reason,
+      repaired: prepared.repaired,
       // **No hypotheses, and why** — and the why is the same reader's words
       // plus the one fact that matters: a hypothesis is the *model's* own
       // words, so a run with no model has nobody to ask.
@@ -313,6 +331,22 @@ export async function choosePlanner(input: {
     return { ok: false, code: outcome.code, reason: outcome.reason }
   }
 
+  // **The plan is validated before it is shown** (E3-T4) — the same
+  // validation the scripted path gets, and the same one the runner will
+  // give later. A plan that is not whole is made whole here; a plan that
+  // cannot be made whole is refused, and the reason says why.
+  const prepared = planForApproval({
+    plan: outcome.plan,
+    mode: 'llm',
+    project: input.project,
+    workspaceRoot: input.workspaceRoot,
+    repaired: outcome.repaired,
+  })
+
+  if (!prepared.ok) {
+    return { ok: false, code: 'INVALID_PLAN', reason: prepared.reason }
+  }
+
   // **The second ask (E3-T3).**
   //
   // **The plan first, the hypotheses second** — a hypothesis may name the
@@ -339,9 +373,9 @@ export async function choosePlanner(input: {
   return {
     ok: true,
     mode: 'llm',
-    plan: outcome.plan,
+    plan: prepared.plan,
     reason: `a model is configured (${model.provider.name}), and it wrote this plan`,
-    repaired: outcome.repaired,
+    repaired: prepared.repaired,
     hypotheses,
   }
 }

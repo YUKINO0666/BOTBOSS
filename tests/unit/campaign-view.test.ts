@@ -449,3 +449,56 @@ describe('the campaign report', () => {
     expect(JSON.stringify(report)).not.toContain('bot-boss-arena:board')
   })
 })
+
+describe('the note under the waves that found nothing', () => {
+  it('does not claim every wave found something when no wave ran', () => {
+    // Mutation: the note being one sentence for both cases makes this red.
+    //
+    // **This defect was found by hand**, in the room's own rehearsal
+    // (`tools/room-rehearsal.mjs`): a hunt that had never run a wave was
+    // photographed saying *both* "The hunt never ran a wave" *and* "Every
+    // wave found something" — on one screen, in the same report. The first
+    // is true and the second is not; a reader would be told the hunt was
+    // thorough when the truth was that it never started.
+    const report = buildCampaignReport({
+      campaign: CAMPAIGN,
+      runs: [],
+      checks: [],
+      reports: [],
+    })
+
+    expect(report.waves).toHaveLength(0)
+    expect(report.emptyWaves).toHaveLength(0)
+    expect(report.emptyWavesSentence).toBe('No wave ran, so there was nothing to find.')
+  })
+
+  it('says every wave found something when waves ran and all of them found something', () => {
+    // The other half of the same judgement: a hunt that ran a wave and found
+    // something in it has not run nothing, and the note must say so.
+    const report = buildCampaignReport({
+      campaign: CAMPAIGN,
+      runs: [aRun({ id: 'run-1', campaignId: 'campaign-1', missionId: 'm1-price-check' })],
+      checks: [aCheck({ id: 'check-1', runId: 'run-1', strength: 'rule', verdict: 'fail' })],
+      reports: [],
+    })
+
+    expect(report.waves).toHaveLength(1)
+    expect(report.emptyWaves).toHaveLength(0)
+    expect(report.emptyWavesSentence).toBe('Every wave found something.')
+  })
+
+  it('does not contradict the waves section', () => {
+    // The whole defect in one assertion: the two sentences the page shows
+    // beside each other must not both be about the same hunt.
+    const report = buildCampaignReport({
+      campaign: CAMPAIGN,
+      runs: [],
+      checks: [],
+      reports: [],
+    })
+
+    // The waves section says "The hunt never ran a wave." — so the note must
+    // not say every wave found something.
+    expect(report.emptyWavesSentence).not.toBe('Every wave found something.')
+  })
+})

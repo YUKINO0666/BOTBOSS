@@ -48,6 +48,18 @@ function makeFakeContext(overrides: Partial<FakeContext> = {}) {
     }),
     serviceWorkers: () => Array.from({ length: fake.serviceWorkers }, (_, index) => ({ url: `sw-${index}` })),
     pages: () => Array.from({ length: fake.pages }, () => ({})),
+    // The world's cookie is put into the context after it is created
+    // (D-079). The fake behaves the way the browser does: the cookie lands
+    // on the host of the url it was given.
+    addCookies: async (cookies: { name: string; value: string; url?: string }[]) => {
+      for (const cookie of cookies) {
+        fake.cookies.push({
+          name: cookie.name,
+          value: cookie.value,
+          domain: new URL(cookie.url ?? 'http://127.0.0.1/').hostname,
+        })
+      }
+    },
     close: async () => {
       fake.closed = true
     },
@@ -156,6 +168,101 @@ describe('a run\'s browser context', () => {
 
     expect(states.every((state) => state.closed)).toBe(true)
     expect(runBrowser.liveRunIds).toEqual([])
+  })
+})
+
+describe('the world\'s cookie (D-079)', () => {
+  /** A world's name: a uuid, because a name a client can choose is a name a client can collide on. */
+  const WORLD = '11111111-2222-4333-8444-555555555555'
+
+  it('is put into the context, and it is the only thing in it', async () => {
+    const { browser, states } = makeFakeBrowser()
+    const runBrowser = new RunBrowser(browser)
+
+    await runBrowser.openContext('run-1', {
+      name: 'world',
+      value: WORLD,
+      origin: 'http://127.0.0.1:3101',
+    })
+
+    expect(states[0]?.cookies).toHaveLength(1)
+    expect(states[0]?.cookies[0]?.name).toBe('world')
+    expect(states[0]?.cookies[0]?.value).toBe(WORLD)
+    expect(states[0]?.cookies[0]?.domain).toBe('127.0.0.1')
+  })
+
+  it('is put in after the emptiness check, and not before', () => {
+    // The order is the whole design: the context is created **empty** and
+    // checked to be empty, and only then is the world's cookie put into it.
+    // Were the order the other way round, every seeded run would be refused
+    // for holding a cookie — so a run that opens at all is the proof.
+    const { browser } = makeFakeBrowser()
+    const runBrowser = new RunBrowser(browser)
+
+    return runBrowser
+      .openContext('run-1', { name: 'world', value: WORLD, origin: 'http://127.0.0.1:3101' })
+      .then(() => {
+        expect(runBrowser.liveRunIds).toEqual(['run-1'])
+      })
+  })
+
+  it('is refused when it did not land', async () => {
+    // A browser that quietly refused the cookie would leave the run standing
+    // in a shop nobody chose — the store would name a new one for it, and the
+    // run would find nothing and report the nothing as a finding.
+    const states: FakeContext[] = []
+    const runBrowser = new RunBrowser({
+      newContext: async () => {
+        const { context, state } = makeFakeContext()
+        states.push(state)
+        // A context that takes the cookie and does not keep it.
+        const silent = { ...context, addCookies: async () => {} }
+        return silent as unknown as BrowserContext
+      },
+    } as unknown as Browser)
+
+    await expect(
+      runBrowser.openContext('run-1', {
+        name: 'world',
+        value: WORLD,
+        origin: 'http://127.0.0.1:3101',
+      }),
+    ).rejects.toBeInstanceOf(IsolationError)
+    expect(states[0]?.closed).toBe(true)
+    expect(runBrowser.liveRunIds).toEqual([])
+  })
+
+  it('is refused when the context holds a cookie as well', async () => {
+    const { browser } = makeFakeBrowser(() =>
+      makeFakeContext({
+        cookies: [{ name: 'session', value: 'inherited', domain: '127.0.0.1' }],
+      }),
+    )
+    const runBrowser = new RunBrowser(browser)
+
+    // The context already held something, so it is refused before the seed is
+    // even applied — and the seed never turns a dirty context into a clean
+    // one.
+    await expect(
+      runBrowser.openContext('run-1', {
+        name: 'world',
+        value: WORLD,
+        origin: 'http://127.0.0.1:3101',
+      }),
+    ).rejects.toBeInstanceOf(IsolationError)
+  })
+
+  it('is scoped to the target, so no other host can read it', async () => {
+    const { browser, states } = makeFakeBrowser()
+    const runBrowser = new RunBrowser(browser)
+
+    await runBrowser.openContext('run-1', {
+      name: 'world',
+      value: WORLD,
+      origin: 'http://127.0.0.1:3101',
+    })
+
+    expect(states[0]?.cookies[0]?.domain).toBe('127.0.0.1')
   })
 })
 

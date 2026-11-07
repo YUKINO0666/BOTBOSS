@@ -5,6 +5,7 @@ import { scriptedSuggestions } from '@/domain/exploration/scripted-suggestions'
 import type { SuggestionSource } from '@/domain/exploration/suggestion-source'
 import { planDigest } from '@/domain/plans/plan'
 import { DEFAULT_RUN_BUDGET } from '@/domain/runs/budget'
+import type { PersonScope } from '@/domain/people/scope'
 import type { VerificationReport } from '@/domain/verification/verifier'
 import { fingerprint } from '@/runner/evidence/digest'
 import {
@@ -13,6 +14,7 @@ import {
   type ExecutePlan,
 } from '@/runner/orchestrator/arena-suggestions'
 import { clearRunRecords, findRunRecord, recordRun } from '@/runner/orchestrator/run-records'
+import { clearWorlds, rememberWorld } from '@/runner/orchestrator/shop-worlds'
 import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
 import { DEMO_TARGET } from '@/runner/target/target-url'
 
@@ -120,6 +122,7 @@ function suggestionWith(overrides: Partial<ExplorationSuggestion> = {}): Explora
 beforeEach(() => {
   clearPendingSuggestions()
   clearRunRecords()
+  clearWorlds()
 })
 
 describe('asking for suggestions', () => {
@@ -250,6 +253,43 @@ describe('asking for suggestions', () => {
 })
 
 describe('approving a suggestion', () => {
+  it('refuses an approval from somebody who did not get the suggestion', async () => {
+    // The suggestion store is one of the three **process-wide** stores, so it
+    // holds a value rather than a row — and it asks who owns the thing it is
+    // holding (M8-T2, D-076). The suggestion is Ada's: she asked for it, from
+    // her own run, and it was built from her run's evidence. Grace naming its
+    // id must not be enough — and Grace's attempt must not take it away from
+    // Ada either.
+    //
+    // Mutation: `#find` dropping the ownership check makes this red.
+    const { execute, calls } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: sourceFor([suggestionWith()]),
+    })
+    const ada: PersonScope = { personId: 'ada', includesUnowned: false }
+    const grace: PersonScope = { personId: 'grace', includesUnowned: false }
+
+    recordRun(fakeRun(), Date.now(), 'ada')
+    const asked = await arena.suggest('run-1', undefined, ada)
+    if (!asked.ok) throw new Error('the suggestion was not prepared')
+    const id = asked.suggestions[0]?.id ?? ''
+
+    const outcome = await arena.confirm(id, 'Grace', undefined, grace)
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('UNKNOWN_SUGGESTION')
+    expect(calls).toHaveLength(0)
+
+    // And the stranger's attempt did not take it away: the owner may still
+    // approve it.
+    const owned = await arena.confirm(id, 'Ada', undefined, ada)
+    expect(owned.ok).toBe(true)
+    expect(calls).toHaveLength(1)
+  })
+
   it('refuses a suggestion it does not know', async () => {
     const { execute } = executorFor()
     const arena = new ArenaSuggestions({ target: DEMO_TARGET, execute, source: sourceFor([]) })
@@ -357,6 +397,52 @@ describe('approving a suggestion', () => {
     const runId = calls[0]?.runId
     if (runId === undefined) throw new Error('no run was made')
     expect(findRunRecord(runId, Date.now())).toBeDefined()
+  })
+
+  it('stands the follow-up run in the world the run it follows stood in', async () => {
+    // A follow-up run carries on from the run it follows (M3-T4, M7), so it
+    // has to carry on into the **same shop**. A suggestion that says "the
+    // customer has a record of their own order" is a suggestion about *that*
+    // customer's shop; a follow-up in a fresh world would find nothing — and
+    // would report the nothing as a finding.
+    //
+    // Mutation: `confirm` dropping the parent's world makes this red.
+    const world = '11111111-2222-4333-8444-555555555555'
+    const { execute, calls } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: sourceFor([suggestionWith()]),
+    })
+    recordRun(fakeRun(), Date.now())
+    rememberWorld('run-1', world, Date.now())
+    const asked = await arena.suggest('run-1')
+    if (!asked.ok) throw new Error('the suggestion was not prepared')
+    const id = asked.suggestions[0]?.id ?? ''
+
+    await arena.confirm(id, 'the tester')
+
+    expect(calls[0]?.shop?.worldId).toBe(world)
+  })
+
+  it('stands a follow-up in no world at all when the run it follows stood in none', async () => {
+    // A run that never opened a browser — a refused plan, say — has no world.
+    // The follow-up must not be handed a world of its own making: a world it
+    // was not given is a shop nobody chose.
+    const { execute, calls } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: sourceFor([suggestionWith()]),
+    })
+    recordRun(fakeRun(), Date.now())
+    const asked = await arena.suggest('run-1')
+    if (!asked.ok) throw new Error('the suggestion was not prepared')
+    const id = asked.suggestions[0]?.id ?? ''
+
+    await arena.confirm(id, 'the tester')
+
+    expect(calls[0]?.shop).toBeUndefined()
   })
 
   it('bounds the follow-up run by the actions the run had left', async () => {

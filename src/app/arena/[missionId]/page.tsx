@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Suspense, type ReactElement } from 'react'
+import { type ReactElement } from 'react'
 
+import { Bilingual } from '@/app/_components/bilingual'
 import { findMission, MISSIONS, isLiveMission } from '@/domain/missions/catalog'
 import { deploymentNotice, type NoticeParagraph } from '@/domain/missions/deployment-notice'
 import type { Mission } from '@/domain/missions/mission'
@@ -17,6 +18,7 @@ import { ResetDemoButton } from './ResetDemoButton'
 import { CommandRegion, EvidenceRegion, SquadRegion } from './arena-regions'
 import { RunProvider } from './run-context'
 import { RunControls, RunStatusStrip } from './run-panel'
+import { WebWorldLive } from './web-world-live'
 
 /**
  * The arena shell (spec §5 main layout).
@@ -26,9 +28,24 @@ import { RunControls, RunStatusStrip } from './run-panel'
  * fake activity — an arena that animates a progress bar it cannot honour is
  * worse than one that admits what it cannot do yet.
  *
- * The Web World is the one region that does I/O, so it is a separate async
- * component behind a Suspense boundary: the header, squad, evidence and command
- * regions render immediately, and only the frame waits on the probe.
+ * The Web World is the one region that does I/O, so the probe that decides
+ * whether the store is there at all happens behind the **route's** own
+ * boundary: the route skeleton ("Loading the arena…") holds the screen while
+ * the probe runs, and the Web World itself then says what it is waiting for.
+ *
+ * ## Why the Web World has no boundary of its own
+ *
+ * It used to have one, and its Suspense fallback was this same waiting state.
+ * A streamed boundary puts *both* the fallback and the resolved content in the
+ * document — the fallback in a hidden segment, the content in another — so the
+ * waiting state was in the page twice, and a locator for it matched two
+ * elements. Worse, React swaps a boundary's content in an animation frame,
+ * and the browser fires none while the render-blocking stylesheet is still
+ * coming: the fallback was inserted and removed inside a single task, so the
+ * state was never painted and never seen.
+ *
+ * The state now belongs to the browser (see `WebWorldLive`), and it is
+ * rendered once.
  */
 
 /**
@@ -77,21 +94,27 @@ async function probeDemo(): Promise<DemoProbe> {
   }
 }
 
-/** Suspense fallback: the frame is being checked, and nothing is known yet. */
+/**
+ * The Web World's waiting state: the store has not answered yet, and nothing
+ * is known about it.
+ *
+ * It is drawn by the browser, over the frame, until the store's page is really
+ * on screen — see `WebWorldLive`. It is rendered **once**: a streamed boundary
+ * would put a fallback and a resolved copy in the document at the same time,
+ * and the state would then answer to its own id twice.
+ */
 function WebWorldPending() {
   return (
     <div
-      className="flex h-[28rem] flex-col items-center justify-center gap-3 bg-slate-900/40 p-8 text-center"
+      className="flex h-[28rem] flex-col items-center justify-center gap-3 bg-arena-inset/40 p-8 text-center"
       data-testid="web-world-pending"
     >
       <p className="text-sm font-semibold text-slate-300">Checking the demo store…</p>
-      <p className="max-w-sm text-xs text-slate-500">
-        Waiting for {DEMO_ORIGIN} to answer. No frame is drawn until it does — an empty box here
-        would be indistinguishable from a store that rendered nothing.
-      </p>
-      <p className="text-xs text-slate-600" lang="th">
-        กำลังตรวจว่าเว็บตัวอย่างตอบสนองหรือไม่ — ยังไม่ทราบผล จึงไม่แสดงอะไรที่ยังไม่เกิดขึ้นจริง
-      </p>
+      <Bilingual
+        en={`Waiting for ${DEMO_ORIGIN} to answer. No frame is drawn until it does — an empty box here would be indistinguishable from a store that rendered nothing.`}
+        th="กำลังตรวจว่าเว็บตัวอย่างตอบสนองหรือไม่ — ยังไม่ทราบผล จึงไม่แสดงอะไรที่ยังไม่เกิดขึ้นจริง"
+        className="max-w-sm text-xs text-slate-400"
+      />
     </div>
   )
 }
@@ -100,24 +123,31 @@ async function WebWorld({ mission }: { mission: Mission }): Promise<ReactElement
   const state = webWorldState(await probeDemo(), DEMO_ORIGIN, mission.targetPath)
 
   if (state.kind === 'frame') {
-    return <iframe title="Demo store under test" src={state.src} className="h-[28rem] w-full bg-white" data-testid="web-world-frame" />
+    // The frame is drawn by the browser, and the browser is the only party
+    // that knows when the store's page has really arrived. The pending state
+    // is therefore the browser's to hold: it covers the frame until the store
+    // answers, and it is gone the moment the store does.
+    return <WebWorldLive src={state.src} waiting={<WebWorldPending />} />
   }
 
   return (
     <div
-      className="flex h-[28rem] flex-col items-center justify-center gap-3 bg-slate-900/60 p-8 text-center"
+      className="flex h-[28rem] flex-col items-center justify-center gap-3 bg-arena-inset/60 p-8 text-center"
       data-testid="web-world-offline"
       data-reason={state.reason}
     >
       <p className="text-sm font-semibold text-arena-warn">{state.headlineEn}</p>
-      <p className="max-w-sm text-xs text-slate-400">
-        {state.detailEn} The Web World cannot load because nothing usable is listening at{' '}
-        <code className="text-arena-accent">{DEMO_ORIGIN}</code>. This is a missing dependency, not
-        a defect in the site under test — nothing here is simulated.
-      </p>
-      <p className="text-xs text-slate-500" lang="th">
-        {state.hintTh}
-      </p>
+      <Bilingual
+        en={
+          <>
+            {state.detailEn} The Web World cannot load because nothing usable is listening at{' '}
+            <code className="text-arena-accent">{DEMO_ORIGIN}</code>. This is a missing dependency,
+            not a defect in the site under test — nothing here is simulated.
+          </>
+        }
+        th={state.hintTh}
+        className="max-w-sm text-xs text-slate-400"
+      />
       <RefreshButton />
     </div>
   )
@@ -134,33 +164,57 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
 
   return (
     <RunProvider missionId={mission.id}>
-      <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 p-6" data-testid="arena">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 p-6"
+        data-density="console"
+        data-testid="arena"
+      >
         {/* A. Mission header ------------------------------------------------- */}
         <header className="arena-panel p-5" data-testid="arena-header">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
               <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">Step 2 of 3</p>
-              <h1 className="text-2xl font-bold">{mission.titleEn}</h1>
-              <p className="text-sm text-slate-500" lang="th">
-                {mission.titleTh}
-              </p>
+              {/* The pair is written out rather than handed to `Bilingual`: the
+                  English side is a heading, and a heading is not phrasing
+                  content, so it cannot live inside the pair's span. The rule
+                  is the same one — two columns of the same measure, the Thai
+                  carrying the same weight as the title it translates. */}
+              <div className="arena-pair">
+                <h1 className="text-2xl font-bold">{mission.titleEn}</h1>
+                <p className="text-2xl font-bold" lang="th">
+                  {mission.titleTh}
+                </p>
+              </div>
             </div>
 
             <RunStatusStrip />
           </div>
 
-          <p className="mt-4 text-sm text-slate-300">{mission.objectiveEn}</p>
-          <p className="mt-2 text-sm text-slate-400" lang="th">
-            {mission.objectiveTh}
-          </p>
+          {/* The objective and the criteria sit side by side: what the mission
+              is, and what will count as having done it. Each column is held
+              to the body measure, so neither runs the width of the panel. */}
+          <div className="mt-4 grid gap-6 lg:grid-cols-2">
+            <div>
+              <Bilingual
+                en={mission.objectiveEn}
+                th={mission.objectiveTh}
+                className="max-w-md text-sm text-slate-300"
+              />
+            </div>
 
-          <div className="mt-4">
-            <h2 className="text-sm font-semibold text-slate-200">Success criteria</h2>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-400" data-testid="success-criteria">
-              {mission.successCriteria.map((criterion) => (
-                <li key={criterion}>{criterion}</li>
-              ))}
-            </ul>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-200">Success criteria</h2>
+              <ul
+                className="mt-2 list-disc max-w-md space-y-1 pl-5 text-sm text-slate-400"
+                data-testid="success-criteria"
+              >
+                {mission.successCriteria.map((criterion) => (
+                  <li key={criterion}>{criterion}</li>
+                ))}
+              </ul>
+            </div>
           </div>
         </header>
 
@@ -176,8 +230,8 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
                 key={paragraph.text}
                 className={
                   paragraph.lang === 'th'
-                    ? 'mt-2 text-sm text-slate-500'
-                    : 'mt-2 text-sm text-slate-300'
+                    ? 'mt-2 max-w-md text-sm text-slate-400'
+                    : 'mt-2 max-w-md text-sm text-slate-300'
                 }
                 lang={paragraph.lang}
               >
@@ -187,54 +241,64 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
           </section>
         ) : null}
 
-        <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+        {/* The regions are in the order a person needs them: the command
+            first, then the world it acts on. On a phone that is the whole
+            point — "Prepare the run" used to sit two thousand pixels down,
+            behind the preview and the team. On a wide screen the grid places
+            them in that same order, so the document order, the reading order
+            and the focus order are one thing at every size. */}
+        <div className="grid gap-6 lg:grid-cols-[1fr_2fr] lg:items-start">
+          {/* E. Player command area ----------------------------------------- */}
+          <section
+            id="command"
+            tabIndex={-1}
+            className="arena-panel p-4"
+            data-testid="command-area"
+          >
+            <h2 className="text-sm font-semibold">Your command</h2>
+            <Bilingual
+              en="Your command — every option either does a real thing or says why it cannot."
+              th="คำสั่งของคุณ — ทุกตัวเลือกใช้งานได้จริง หรือบอกว่าทำไมถึงใช้ไม่ได้"
+              className="max-w-sm text-xs text-slate-400"
+              wrapClassName="mt-2"
+            />
+
+            <RunControls />
+
+            <CommandRegion />
+          </section>
+
           {/* B. Web World ---------------------------------------------------- */}
           <section className="arena-panel overflow-hidden" data-testid="web-world">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-arena-border px-4 py-2">
               <h2 className="text-sm font-semibold">Web World</h2>
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs text-slate-500">
+                <span className="max-w-sm text-xs text-slate-400">
                   demo store · <code>{mission.targetPath}</code>
                 </span>
                 <ResetDemoButton />
               </div>
             </div>
-            <Suspense fallback={<WebWorldPending />}>
-              <WebWorld mission={mission} />
-            </Suspense>
-            <p className="border-t border-arena-border px-4 py-2 text-xs text-slate-500">
-              Start it with <code>npm run demo</code>. The frame is a preview only; the runner drives
-              its own browser context. &ldquo;Reset demo store&rdquo; clears the basket, accounts and
-              orders so a mission starts from the state it promises.
+            <WebWorld mission={mission} />
+            <p className="border-t border-arena-border px-4 py-2 max-w-sm text-xs text-slate-400">
+              Start it with <code>npm run demo</code>. The frame is <strong>your own copy of the
+              shop</strong>, served through this arena &mdash; the store itself stays on this
+              machine and is never exposed. The runner drives a copy of its own, so a run&rsquo;s
+              numbers are its own. &ldquo;Reset demo store&rdquo; clears every shop on the
+              machine, so a mission starts from the state it promises.
             </p>
           </section>
 
-          <div className="flex flex-col gap-6">
-            {/* C. AI Squad ---------------------------------------------------- */}
-            <section className="arena-panel p-4" data-testid="squad">
-              <h2 className="text-sm font-semibold">AI Squad</h2>
-              <SquadRegion />
-            </section>
-          </div>
-        </div>
+          {/* C. AI Squad ---------------------------------------------------- */}
+          <section className="arena-panel p-4" data-testid="squad">
+            <h2 className="text-sm font-semibold">AI Squad</h2>
+            <SquadRegion />
+          </section>
 
-        <div className="grid gap-6 lg:grid-cols-2">
           {/* D. Evidence panel ---------------------------------------------- */}
           <section className="arena-panel p-4" data-testid="evidence-panel">
             <h2 className="text-sm font-semibold">Evidence</h2>
-            <EvidenceRegion missionId={mission.id} />
-          </section>
-
-          {/* E. Player command area ----------------------------------------- */}
-          <section className="arena-panel p-4" data-testid="command-area">
-            <h2 className="text-sm font-semibold">Your command</h2>
-            <p className="mt-2 text-xs text-slate-500" lang="th">
-              คำสั่งของคุณ — ทุกตัวเลือกใช้งานได้จริง หรือบอกว่าทำไมถึงใช้ไม่ได้
-            </p>
-
-            <RunControls />
-
-            <CommandRegion />
+            <EvidenceRegion />
           </section>
         </div>
 
@@ -242,7 +306,7 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
           <Link href="/missions" className="text-arena-accent hover:underline">
             ← All missions ({MISSIONS.length})
           </Link>
-          <p className="text-xs text-slate-600">
+          <p className="max-w-sm text-xs text-slate-400">
             {deployed
               ? 'Manual reproduction is the Milestone 1 gate. Use the frame above — anything you see here is the real store, defects included.'
               : 'This environment is not ready. Use the missions list to find one that is.'}

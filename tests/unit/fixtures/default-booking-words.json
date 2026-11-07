@@ -1,0 +1,7 @@
+{
+  "booking": { "name": "Booking Desk" },
+  "services": { "heading": "Services", "subtitle": "บริการ" },
+  "service": { "heading": "Service", "subtitle": "บริการ", "slotsHeading": "Available slots" },
+  "schedule": { "heading": "Schedule", "subtitle": "ตารางจอง" },
+  "slots": { "heading": "Slots", "emptyTh": "ไม่มีช่วงเวลาว่าง" }
+}

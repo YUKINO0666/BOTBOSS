@@ -116,6 +116,20 @@ export type CampaignReport = {
   unreached: CampaignUnreached[]
   /** The waves that found nothing. */
   emptyWaves: CampaignEmptyWave[]
+  /**
+   * What to say when no wave found nothing, in words.
+   *
+   * **Two reasons, two sentences.** A hunt that ran **no wave at all** has
+   * not found something in every wave — it has run nothing — and a report that
+   * says both *"the hunt never ran a wave"* and *"every wave found
+   * something"* contradicts itself in the space of one screen. So the sentence
+   * says which of the two it is, and the page never has to guess.
+   *
+   * **The field is not called a note.** The report has no field that could
+   * hold a player's note — that is a guard, and this field would have broken
+   * it.
+   */
+  emptyWavesSentence: string
   /** The pool's remainder, in words. */
   poolLeft: string
   /** Is the hunt won? */
@@ -210,6 +224,19 @@ export function buildCampaignReport(input: CampaignReportInput): CampaignReport 
       }
     })
 
+  // The note under "The waves that found nothing".
+  //
+  // **A hunt that ran no wave at all is not a hunt whose every wave found
+  // something.** Those are different facts, and the report says both at once
+  // when the waves list is empty: the waves section says "the hunt never ran
+  // a wave" and this section would say "every wave found something" — a
+  // reader would be told the hunt was thorough when the truth was that it
+  // never started. So the note is a function of the rows.
+  const emptyWavesSentence =
+    state.waves.length === 0
+      ? 'No wave ran, so there was nothing to find.'
+      : 'Every wave found something.'
+
   const left = state.budget.remaining
 
   return {
@@ -226,6 +253,7 @@ export function buildCampaignReport(input: CampaignReportInput): CampaignReport 
     clues: state.clues,
     unreached,
     emptyWaves,
+    emptyWavesSentence,
     poolLeft:
       left === 0
         ? 'the whole pool was spent'

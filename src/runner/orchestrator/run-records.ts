@@ -1,6 +1,7 @@
 import type { PlannerMode } from '@/domain/plans/plan'
 import type { RunStatus } from '@/domain/runs/run-status'
 import type { SuggestionCheckEvidence } from '@/domain/exploration/suggestion-source'
+import { scopeOwns, unownedScope, type PersonScope } from '@/domain/people/scope'
 import { describeCheck } from '@/domain/verification/checks'
 import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
 
@@ -31,6 +32,14 @@ import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
 export type RunRecord = {
   /** The run's own name. */
   runId: string
+  /**
+   * Whose run this is.
+   *
+   * Absent means the record belongs to **nobody** — which is what a record
+   * made before the room existed is, and what a record made by a caller that
+   * named nobody is.
+   */
+  ownerId?: string
   /** Which mission the run was for. */
   missionId?: string
   /** Where the run's plan came from (rule 8). */
@@ -92,10 +101,16 @@ export function clearRunRecords(): void {
  *
  * The record is made from the run the orchestrator returned, so it cannot
  * disagree with what actually happened.
+ *
+ * **The owner is remembered with it.** A record that names nobody belongs to
+ * nobody, and a record that names a person belongs to that person — so a
+ * second person in the room cannot ask what could be tried next about a run
+ * that is not theirs.
  */
-export function recordRun(run: OrchestratedRun, recordedAt: number): RunRecord {
+export function recordRun(run: OrchestratedRun, recordedAt: number, ownerId?: string): RunRecord {
   const record: RunRecord = {
     runId: run.runId,
+    ...(ownerId === undefined ? {} : { ownerId }),
     ...(run.missionId === undefined ? {} : { missionId: run.missionId }),
     plannerMode: run.plannerMode,
     status: run.status,
@@ -143,10 +158,16 @@ function visitedPages(run: OrchestratedRun): string[] {
  * An expired record is **refused**, not returned: the person is asking about a
  * run from an hour ago, and the numbers in it may no longer describe the
  * store.
+ *
+ * **The scope says whose record it is** (M8-T2, D-071). A record that belongs
+ * to somebody else is not found — the run's id is not the question, the owner
+ * is. A caller that names no scope gets the narrowest reading: only the
+ * records that belong to nobody.
  */
 export function findRunRecord(
   runId: string,
   now: number,
+  scope: PersonScope = unownedScope(),
   ttlMs: number = RUN_RECORD_TTL_MS,
 ): RunRecord | undefined {
   const store = recordStore()
@@ -157,6 +178,8 @@ export function findRunRecord(
     store.delete(runId)
     return undefined
   }
+
+  if (!scopeOwns(scope, record.ownerId)) return undefined
 
   return record
 }

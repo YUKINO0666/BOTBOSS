@@ -4,6 +4,7 @@ import { listTeamRuns } from '@/db/repositories/runs'
 import { readRunReport } from '@/db/read-report'
 import { buildTeamReport } from '@/domain/reports/team-report'
 import type { TeamReport } from '@/domain/reports/team-report'
+import type { PersonScope } from '@/domain/people/scope'
 import type { StoredCheck } from '@/domain/reports/records'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 
@@ -33,20 +34,26 @@ import type { TargetDeclaration } from '@/domain/targets/target-guard'
  * A **lone run is a team of one**: the reader does not distinguish, because
  * the run's own page is already the truth about it, and a page that said
  * "the team" over one run would be naming something that is not there.
+ *
+ * **The scope is required** (M8-T2, D-071). A team is one person's team: the
+ * root run and the members that name it are all read through the same scope,
+ * so a member that belongs to somebody else is not in the team — the team
+ * panel cannot show a stranger's run by listing it as a member.
  */
 export function readTeamReport(
   db: Db,
   runId: string,
+  scope: PersonScope,
   target?: TargetDeclaration,
 ): TeamReport | undefined {
-  const runs = listTeamRuns(db, runId)
+  const runs = listTeamRuns(db, runId, scope)
   if (runs.length === 0) return undefined
 
   const reports = []
   const checks: StoredCheck[] = []
 
   for (const run of runs) {
-    const report = readRunReport(db, run.id, target)
+    const report = readRunReport(db, run.id, scope, target)
     if (report === undefined) continue
     reports.push(report)
     checks.push(...listChecks(db, run.id))

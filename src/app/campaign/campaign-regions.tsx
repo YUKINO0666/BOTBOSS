@@ -72,14 +72,14 @@ export function CampaignEvidence({
           data-testid="inspected-action"
         >
           <p className="text-xs font-semibold text-arena-accent">The last action</p>
-          <p className="mt-1 text-xs text-slate-300">
-            <span className="text-slate-500">#{inspected.index}</span>{' '}
+          <p className="mt-1 max-w-sm text-xs text-slate-300">
+            <span className="text-slate-400">#{inspected.index}</span>{' '}
             <code>{inspected.action}</code>
             {inspected.target ? <span className="text-slate-400"> {inspected.target}</span> : null}{' '}
-            <span className="text-slate-500">({inspected.status})</span>
+            <span className="text-slate-400">({inspected.status})</span>
           </p>
           {inspected.reason ? (
-            <p className="mt-1 text-xs text-slate-400">— {inspected.reason}</p>
+            <p className="mt-1 max-w-sm text-xs text-slate-400">— {inspected.reason}</p>
           ) : null}
         </div>
       )}

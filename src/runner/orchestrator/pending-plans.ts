@@ -1,4 +1,5 @@
 import type { PlannerMode, TestPlan } from '@/domain/plans/plan'
+import { scopeOwns, unownedScope, type PersonScope } from '@/domain/people/scope'
 
 /**
  * The plans the arena has issued and is waiting for an approval for.
@@ -37,6 +38,14 @@ import type { PlannerMode, TestPlan } from '@/domain/plans/plan'
 export type PendingPlan = {
   /** The handle the approval comes back with. */
   id: string
+  /**
+   * Whose plan this is.
+   *
+   * Absent means the plan belongs to **nobody**. The room has more than one
+   * person in it (D-071), and a plan prepared for one of them must not be
+   * approvable by the other — so the plan remembers who it was prepared for.
+   */
+  ownerId?: string
   /** The mission the plan is for. */
   missionId: string
   /** The plan itself — the server's copy, never the browser's. */
@@ -109,10 +118,16 @@ export function storePendingPlan(pending: PendingPlan): void {
  *
  * An expired plan is **removed** and refused. It is not run: the person
  * approved a plan they saw a while ago, and the shop may have changed since.
+ *
+ * **The scope says whose plan it is** (M8-T2, D-071). A plan prepared for
+ * somebody else is not found — the plan's id is not the question, the owner is.
+ * A caller that names no scope gets the narrowest reading: only the plans
+ * that belong to nobody.
  */
 export function findPendingPlan(
   id: string,
   now: number,
+  scope: PersonScope = unownedScope(),
   ttlMs: number = PENDING_PLAN_TTL_MS,
 ): PendingPlan | undefined {
   const store = pendingStore()
@@ -124,14 +139,26 @@ export function findPendingPlan(
     return undefined
   }
 
+  if (!scopeOwns(scope, pending.ownerId)) return undefined
+
   return pending
 }
 
-/** Take a plan out of the store, so it cannot be approved twice. */
-export function takePendingPlan(id: string): PendingPlan | undefined {
+/**
+ * Take a plan out of the store, so it cannot be approved twice.
+ *
+ * **The scope is checked before the plan is taken.** A plan that is not the
+ * caller's is left where it is — the caller has no business consuming it, and
+ * taking it would take it away from the person who may.
+ */
+export function takePendingPlan(
+  id: string,
+  scope: PersonScope = unownedScope(),
+): PendingPlan | undefined {
   const store = pendingStore()
   const pending = store.get(id)
   if (pending === undefined) return undefined
+  if (!scopeOwns(scope, pending.ownerId)) return undefined
   store.delete(id)
   return pending
 }

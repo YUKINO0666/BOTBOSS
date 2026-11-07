@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest'
 import {
   findFreshnessBreaches,
   findPolicyBreaches,
+  findSeedBreaches,
   findSharedState,
   RUN_CONTEXT_POLICY,
   RUN_ISOLATION_REQUIREMENTS,
   type ContextCreationPolicy,
   type IsolationSnapshot,
+  type SeededCookie,
 } from '@/domain/runs/isolation'
 
 /**
@@ -149,6 +151,120 @@ describe('a fresh context', () => {
 
     expect(breaches.length).toBe(1)
     expect(breaches[0]?.kind).toBe('page')
+  })
+})
+
+describe('a seeded context', () => {
+  /**
+   * The world's cookie, described the way the check compares it: by a digest
+   * of its value, never by the value (D-079).
+   */
+  const SEED: SeededCookie = {
+    name: 'world',
+    domain: '127.0.0.1',
+    path: '/',
+    fingerprint: 'digest-of-the-world',
+  }
+
+  /** A context that holds the world's cookie and nothing else. */
+  const SEEDED: IsolationSnapshot = {
+    ...CLEAN,
+    cookies: [
+      { name: 'world', domain: '127.0.0.1', fingerprint: 'digest-of-the-world' },
+    ],
+  }
+
+  it('has no breaches when it holds the seed and nothing else', () => {
+    expect(findSeedBreaches(SEEDED, SEED)).toEqual([])
+  })
+
+  it('is not seeded when it never got the cookie', () => {
+    // A run that did not get the world's cookie is standing in a shop nobody
+    // chose: the store will name a new one for it, and the run will find
+    // nothing — and report the nothing as a finding.
+    const breaches = findSeedBreaches(CLEAN, SEED)
+
+    expect(breaches.length).toBe(1)
+    expect(breaches[0]?.kind).toBe('cookie')
+    expect(breaches[0]?.detail).toContain('world')
+  })
+
+  it('is not seeded when the cookie is another one', () => {
+    const breaches = findSeedBreaches(
+      { ...CLEAN, cookies: [cookie('world', '127.0.0.1', 'another-world')] },
+      SEED,
+    )
+
+    expect(breaches.length).toBeGreaterThan(0)
+  })
+
+  it('is not seeded when the cookie is on another domain', () => {
+    // The cookie has to be scoped to the target, or the shop never sees it.
+    const breaches = findSeedBreaches(
+      { ...CLEAN, cookies: [{ name: 'world', domain: 'example.com', fingerprint: SEED.fingerprint }] },
+      SEED,
+    )
+
+    expect(breaches.length).toBeGreaterThan(0)
+  })
+
+  it('is not seeded when it holds a cookie as well', () => {
+    // The seed is the **only** thing a run's context may carry. A cookie that
+    // came in from somewhere else is a context carrying somebody else's
+    // state, which is the whole thing this module exists to prevent.
+    const breaches = findSeedBreaches(
+      {
+        ...CLEAN,
+        cookies: [
+          ...SEEDED.cookies,
+          cookie('session', '127.0.0.1', 'somebody-elses-session'),
+        ],
+      },
+      SEED,
+    )
+
+    expect(breaches.length).toBe(1)
+    expect(breaches[0]?.kind).toBe('cookie')
+    expect(breaches[0]?.detail).toContain('session')
+  })
+
+  it('is not seeded when it holds localStorage', () => {
+    const breaches = findSeedBreaches(
+      {
+        ...SEEDED,
+        localStorage: [{ origin: 'http://127.0.0.1:3101', entries: [{ name: 'cart', fingerprint: 'x' }] }],
+      },
+      SEED,
+    )
+
+    expect(breaches.length).toBe(1)
+    expect(breaches[0]?.kind).toBe('local_storage')
+  })
+
+  it('is not seeded when it holds a service worker', () => {
+    const breaches = findSeedBreaches({ ...SEEDED, serviceWorkers: 1 }, SEED)
+
+    expect(breaches.length).toBe(1)
+    expect(breaches[0]?.kind).toBe('service_worker')
+  })
+
+  it('is not seeded when a page is already open', () => {
+    const breaches = findSeedBreaches({ ...SEEDED, pages: 1 }, SEED)
+
+    expect(breaches.length).toBe(1)
+    expect(breaches[0]?.kind).toBe('page')
+  })
+
+  it('never quotes the world\'s name back', () => {
+    // The world's name is a capability: whoever holds it can read that shop's
+    // basket, its accounts and its orders. A breach message ends up in a run
+    // report, so it must not carry the name.
+    const breaches = findSeedBreaches(CLEAN, {
+      ...SEED,
+      fingerprint: 'digest-of-a-very-secret-world-name',
+    })
+
+    expect(JSON.stringify(breaches)).not.toContain('a-very-secret-world-name')
   })
 })
 

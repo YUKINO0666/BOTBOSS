@@ -45,7 +45,14 @@ export type ProgressPayload = {
   phase: 'running'
   steps: PreparedStep[]
   checks: PreparedCheck[]
-  maxActions: number
+  /**
+   * How many actions the run is allowed.
+   *
+   * Optional because the arena must not draw a gauge from a number it has
+   * not been given: a payload without it leaves the fuel gauge blank, which
+   * is true, rather than a full bar over a run nobody measured.
+   */
+  maxActions?: number
   actions: EvidenceAction[]
   console: EvidenceConsoleLine[]
   screenshot?: string
@@ -98,6 +105,7 @@ export function useLiveProgress(
           actions: body.actions ?? [],
           console: body.console ?? [],
           ...(body.screenshot === undefined ? {} : { screenshot: body.screenshot }),
+          ...(body.maxActions === undefined ? {} : { maxActions: body.maxActions }),
         })
       } catch {
         if (!stopped) setLive(undefined)

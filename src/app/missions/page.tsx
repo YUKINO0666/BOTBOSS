@@ -1,5 +1,6 @@
 import Link from 'next/link'
 
+import { Bilingual } from '@/app/_components/bilingual'
 import { MISSIONS, isLiveMission } from '@/domain/missions/catalog'
 import { filterMissions, parseMissionFilter } from '@/domain/missions/filter'
 import { DIFFICULTIES, type Difficulty } from '@/domain/missions/mission'
@@ -34,17 +35,20 @@ export default async function MissionsPage({
   const filtered = filter.query.trim() !== '' || filter.difficulty !== 'all'
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-8 p-8" data-testid="missions">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="mx-auto flex min-h-screen max-w-4xl flex-col gap-8 p-8"
+      data-testid="missions"
+    >
       <header className="space-y-3">
         <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">Step 1 of 3</p>
         <h1 className="text-3xl font-bold">Mission Selection</h1>
-        <p className="max-w-2xl text-slate-400">
-          Choose an investigation. Each mission runs against the controlled demo store and names the
-          evidence you need to collect.
-        </p>
-        <p className="max-w-2xl text-sm text-slate-500" lang="th">
-          เลือกภารกิจที่ต้องการสืบสวน แต่ละภารกิจจะทำงานกับเว็บตัวอย่างที่เราควบคุม และระบุว่าคุณต้องเก็บหลักฐานอะไรบ้าง
-        </p>
+        <Bilingual
+          en="Choose an investigation. Each mission runs against the controlled demo store and names the evidence you need to collect."
+          th="เลือกภารกิจที่ต้องการสืบสวน แต่ละภารกิจจะทำงานกับเว็บตัวอย่างที่เราควบคุม และระบุว่าคุณต้องเก็บหลักฐานอะไรบ้าง"
+          className="max-w-md text-sm text-slate-400"
+        />
         <Link
           href="/campaign"
           className="text-sm text-arena-accent hover:underline"
@@ -56,7 +60,7 @@ export default async function MissionsPage({
 
       <MissionFilters query={filter.query} difficulty={filter.difficulty} />
 
-      <p className="text-sm text-slate-500" data-testid="mission-count" aria-live="polite">
+      <p className="max-w-md text-sm text-slate-400" data-testid="mission-count" aria-live="polite">
         {filtered
           ? `${visible.length} of ${MISSIONS.length} missions match`
           : `${MISSIONS.length} missions available`}
@@ -69,20 +73,23 @@ export default async function MissionsPage({
           role="status"
         >
           <p className="text-sm font-semibold">No mission matches that filter</p>
-          <p className="mt-2 text-xs text-slate-400">
-            Nothing in the catalogue matches
-            {filter.query.trim() !== '' ? (
+          <Bilingual
+            en={
               <>
-                {' '}
-                “<span className="text-arena-accent">{filter.query.trim()}</span>”
+                Nothing in the catalogue matches
+                {filter.query.trim() !== '' ? (
+                  <>
+                    {' '}
+                    “<span className="text-arena-accent">{filter.query.trim()}</span>”
+                  </>
+                ) : null}
+                {filter.difficulty !== 'all' ? ` at ${filter.difficulty} difficulty` : null}. All{' '}
+                {MISSIONS.length} missions are still available.
               </>
-            ) : null}
-            {filter.difficulty !== 'all' ? ` at ${filter.difficulty} difficulty` : null}. All{' '}
-            {MISSIONS.length} missions are still available.
-          </p>
-          <p className="mt-2 text-xs text-slate-500" lang="th">
-            ไม่พบภารกิจที่ตรงกับเงื่อนไข — ลองล้างตัวกรอง หรือเลือกความยากอื่น
-          </p>
+            }
+            th="ไม่พบภารกิจที่ตรงกับเงื่อนไข — ลองล้างตัวกรอง หรือเลือกความยากอื่น"
+            className="mt-2 max-w-sm text-xs text-slate-400"
+          />
           <Link
             href="/missions"
             className="arena-button mt-6 inline-block px-4 py-2"
@@ -92,20 +99,41 @@ export default async function MissionsPage({
           </Link>
         </section>
       ) : (
-        <section className="grid gap-4" data-testid="mission-list">
+        <section className="grid gap-4 md:grid-cols-2" data-testid="mission-list">
           {visible.map((mission) => (
-            <Link
+            /* The card is a panel, not a link. The link is the mission's
+               title, and the title's ::after covers the panel — so one click
+               anywhere on the card opens the mission, while the link itself
+               carries only the title as its name. A link whose name was the
+               whole card (four hundred characters of objective, criteria and
+               deployment notes) told a screen reader nothing about where it
+               went. */
+            <div
               key={mission.id}
-              href={`/arena/${mission.id}`}
-              className="arena-button"
+              className="arena-button relative"
               data-testid={`mission-card-${mission.id}`}
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-lg font-semibold">{mission.titleEn}</h2>
-                  <p className="text-sm text-slate-500" lang="th">
-                    {mission.titleTh}
-                  </p>
+                  {/* The pair is written out rather than handed to `Bilingual`:
+                      the English side is a heading, and a heading is not
+                      phrasing content, so it cannot live inside the pair's
+                      span. The rule is the same one — two columns of the same
+                      measure, the Thai carrying the weight the title carries. */}
+                  <div className="arena-pair">
+                    <h2 className="text-lg font-semibold">
+                      <Link
+                        href={`/arena/${mission.id}`}
+                        className="after:absolute after:inset-0 after:content-[''] hover:text-arena-accent"
+                        data-testid={`mission-link-${mission.id}`}
+                      >
+                        {mission.titleEn}
+                      </Link>
+                    </h2>
+                    <p className="text-lg font-semibold" lang="th">
+                      {mission.titleTh}
+                    </p>
+                  </div>
                 </div>
                 <span
                   className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold uppercase ${DIFFICULTY_STYLE[mission.difficulty]}`}
@@ -115,12 +143,14 @@ export default async function MissionsPage({
                 </span>
               </div>
 
-              <p className="mt-3 text-sm text-slate-300">{mission.objectiveEn}</p>
-              <p className="mt-2 text-sm text-slate-400" lang="th">
-                {mission.objectiveTh}
-              </p>
+              <Bilingual
+                en={mission.objectiveEn}
+                th={mission.objectiveTh}
+                className="max-w-md text-sm text-slate-300"
+                wrapClassName="mt-3"
+              />
 
-              <p className="mt-3 text-xs text-slate-500">
+              <p className="mt-3 max-w-sm text-xs text-slate-400">
                 {mission.successCriteria.length} success criteria · target{' '}
                 <code className="text-arena-accent">{mission.targetPath}</code>
               </p>
@@ -142,21 +172,24 @@ export default async function MissionsPage({
                   </span>
                 )}
               </p>
-            </Link>
+            </div>
           ))}
         </section>
       )}
 
-      <footer className="border-t border-arena-border pt-6 text-sm text-slate-500">
+      <footer className="border-t border-arena-border pt-6 max-w-md text-sm text-slate-400">
         <p>
           {MISSIONS.length} missions across {DIFFICULTIES.join(', ')} difficulty.{' '}
           {MISSIONS.filter((m) => isLiveMission(m.id)).length} of them have a deployed environment.
-          The browser runner and the AI squad arrive in Milestone&nbsp;2 — for now you reproduce
-          each defect yourself.
+          Every mission runs against a real browser: prepare the plan, approve it, and the squad
+          takes the evidence and writes the report. You still reproduce each defect yourself —
+          that is how a finding is proved.
         </p>
-        <p className="mt-2 text-slate-600" lang="th">
-          ภารกิจที่ยังไม่ได้ติดตั้งสภาพแวดล้อมจะไม่พบบั๊กเสมอ ซึ่งไม่ใช่ผลการทดสอบ — ระบบจะระบุกำกับไว้ให้ชัดเจน
-        </p>
+        <Bilingual
+          en="A mission whose environment is not deployed will never find a bug — that is not a test result, and the arena says so plainly."
+          th="ภารกิจที่ยังไม่ได้ติดตั้งสภาพแวดล้อมจะไม่พบบั๊กเสมอ ซึ่งไม่ใช่ผลการทดสอบ — ระบบจะระบุกำกับไว้ให้ชัดเจน"
+          className="mt-2 text-slate-400"
+        />
       </footer>
 
       <Link href="/" className="text-sm text-arena-accent hover:underline">

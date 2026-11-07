@@ -1,4 +1,6 @@
 import type { Db } from '@/db/database'
+import { personPredicate } from '@/db/scope'
+import type { PersonScope } from '@/domain/people/scope'
 import type { StoredRun } from '@/domain/reports/records'
 
 /**
@@ -13,17 +15,30 @@ import type { StoredRun } from '@/domain/reports/records'
  * The one exception is a run that was **refused** before it started: the
  * refusal is an outcome, so it is a row like any other, with the reason in
  * `result_summary`. A refused run leaves a trace (D-036).
+ *
+ * ## Every read names its person (M8-T2, D-071)
+ *
+ * **The scope is a required argument.** Not an optional one, not a default:
+ * a call that does not say whose rows it wants does not compile, so a
+ * repository read that forgets the scope is a **type error** rather than a
+ * leak. And the scope is not a plain id — it carries the answer to *"are the
+ * rows from before the room mine too?"*, which is true on loopback and false
+ * in the room.
+ *
+ * So a person in the room cannot read another person's run **even by naming
+ * its id**: the id is not the question, the owner is.
  */
 
 /** Write a run. */
 export function saveRun(db: Db, run: StoredRun): void {
   db.run(
     `INSERT INTO test_runs (
-       id, mission_id, campaign_id, parent_run_id, lead_id, agent_role, team_id,
+       id, person_id, mission_id, campaign_id, parent_run_id, lead_id, agent_role, team_id,
        target_url, status, started_at, completed_at, action_count, result_summary,
        planner_mode, stop_reason, stop_detail, max_actions, elapsed_ms, confirmed_by
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
+       person_id = excluded.person_id,
        mission_id = excluded.mission_id,
        campaign_id = excluded.campaign_id,
        parent_run_id = excluded.parent_run_id,
@@ -44,6 +59,7 @@ export function saveRun(db: Db, run: StoredRun): void {
        confirmed_by = excluded.confirmed_by`,
     [
       run.id,
+      run.personId ?? null,
       run.missionId ?? null,
       run.campaignId ?? null,
       run.parentRunId ?? null,
@@ -66,9 +82,13 @@ export function saveRun(db: Db, run: StoredRun): void {
   )
 }
 
-/** A run, by its id. */
-export function findRun(db: Db, id: string): StoredRun | undefined {
-  const row = db.get<RunRow>('SELECT * FROM test_runs WHERE id = ?', [id])
+/** A run, by its id — when it is the scope's own. */
+export function findRun(db: Db, id: string, scope: PersonScope): StoredRun | undefined {
+  const where = personPredicate(scope)
+  const row = db.get<RunRow>(
+    `SELECT * FROM test_runs WHERE id = ? AND ${where.sql}`,
+    [id, ...where.params],
+  )
   return row === undefined ? undefined : toRun(row)
 }
 
@@ -79,18 +99,23 @@ export function findRun(db: Db, id: string): StoredRun | undefined {
  * of a run are the waves that came after it and the proofs that were made
  * from it. The proof search reads them (`src/domain/campaign/proof.ts`).
  */
-export function listChildRuns(db: Db, parentRunId: string): StoredRun[] {
+export function listChildRuns(db: Db, parentRunId: string, scope: PersonScope): StoredRun[] {
+  const where = personPredicate(scope)
   const rows = db.all<RunRow>(
-    'SELECT * FROM test_runs WHERE parent_run_id = ? ORDER BY started_at, id',
-    [parentRunId],
+    `SELECT * FROM test_runs WHERE parent_run_id = ? AND ${where.sql} ORDER BY started_at, id`,
+    [parentRunId, ...where.params],
   )
   return rows.map(toRun)
 }
 
 /** The runs, newest first. */
-export function listRuns(db: Db, limit = 50): StoredRun[] {
+export function listRuns(db: Db, scope: PersonScope, limit = 50): StoredRun[] {
+  const where = personPredicate(scope)
   return db
-    .all<RunRow>('SELECT * FROM test_runs ORDER BY started_at DESC, id DESC LIMIT ?', [limit])
+    .all<RunRow>(
+      `SELECT * FROM test_runs WHERE ${where.sql} ORDER BY started_at DESC, id DESC LIMIT ?`,
+      [...where.params, limit],
+    )
     .map(toRun)
 }
 
@@ -103,29 +128,38 @@ export function listRuns(db: Db, limit = 50): StoredRun[] {
  *
  * A run that is in no team is its own team of one — the reader shows one
  * agent's work and does not pretend there was a team.
+ *
+ * **The scope applies to the whole query**, not only to the root: a team is
+ * one person's team, and a member that belongs to somebody else is not in it.
  */
-export function listTeamRuns(db: Db, runId: string): StoredRun[] {
+export function listTeamRuns(db: Db, runId: string, scope: PersonScope): StoredRun[] {
   const row = db.get<{ team_id: string | null }>(
     'SELECT team_id FROM test_runs WHERE id = ?',
     [runId],
   )
   const root = row?.team_id ?? runId
 
+  const where = personPredicate(scope)
   const rows = db.all<RunRow>(
-    'SELECT * FROM test_runs WHERE id = ? OR team_id = ? ORDER BY started_at, id',
-    [root, root],
+    `SELECT * FROM test_runs WHERE (id = ? OR team_id = ?) AND ${where.sql} ORDER BY started_at, id`,
+    [root, root, ...where.params],
   )
   return rows.map(toRun)
 }
 
-/** How many runs are stored. */
-export function countRuns(db: Db): number {
-  const row = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM test_runs')
+/** How many runs are stored — the scope's own. */
+export function countRuns(db: Db, scope: PersonScope): number {
+  const where = personPredicate(scope)
+  const row = db.get<{ count: number }>(
+    `SELECT COUNT(*) AS count FROM test_runs WHERE ${where.sql}`,
+    [...where.params],
+  )
   return row?.count ?? 0
 }
 
 type RunRow = {
   id: string
+  person_id: string | null
   mission_id: string | null
   campaign_id: string | null
   parent_run_id: string | null
@@ -149,6 +183,7 @@ type RunRow = {
 function toRun(row: RunRow): StoredRun {
   return {
     id: row.id,
+    ...(row.person_id === null ? {} : { personId: row.person_id }),
     ...(row.mission_id === null ? {} : { missionId: row.mission_id }),
     ...(row.campaign_id === null ? {} : { campaignId: row.campaign_id }),
     ...(row.parent_run_id === null ? {} : { parentRunId: row.parent_run_id }),

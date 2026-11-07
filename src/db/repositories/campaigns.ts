@@ -1,4 +1,6 @@
 import type { Db } from '@/db/database'
+import { personPredicate } from '@/db/scope'
+import type { PersonScope } from '@/domain/people/scope'
 import type { StoredCampaign } from '@/domain/reports/records'
 
 /**
@@ -22,6 +24,15 @@ import type { StoredCampaign } from '@/domain/reports/records'
  * runs cannot be checked against the pool *before* the next run is allowed to
  * start. The bound is the runner's, not a promise on a panel (D-034).
  *
+ * ## Every statement names its person (M8-T2, D-071)
+ *
+ * The scope is a **required argument** of every read and every update here,
+ * and the updates carry it in their `WHERE` clause. That last part is the
+ * point: a claim that only checked the campaign's id would let a second
+ * person spend a pool they do not own, by naming it. So the claim asks
+ * *"this campaign, and it is mine"* in the same statement that claims the
+ * actions — the pool's bound and the pool's owner are checked together.
+ *
  * ## Two counters, not one
  *
  * - `actions_used` — what **finished** runs spent.
@@ -39,9 +50,10 @@ import type { StoredCampaign } from '@/domain/reports/records'
 export function saveCampaign(db: Db, campaign: StoredCampaign): void {
   db.run(
     `INSERT INTO campaigns (
-       id, name, started_at, completed_at, action_budget, actions_used, actions_reserved, status
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       id, person_id, name, started_at, completed_at, action_budget, actions_used, actions_reserved, status
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
+       person_id = excluded.person_id,
        name = excluded.name,
        started_at = excluded.started_at,
        completed_at = excluded.completed_at,
@@ -51,6 +63,7 @@ export function saveCampaign(db: Db, campaign: StoredCampaign): void {
        status = excluded.status`,
     [
       campaign.id,
+      campaign.personId ?? null,
       campaign.name,
       campaign.startedAt,
       campaign.completedAt ?? null,
@@ -62,16 +75,24 @@ export function saveCampaign(db: Db, campaign: StoredCampaign): void {
   )
 }
 
-/** A campaign, by its id. */
-export function findCampaign(db: Db, id: string): StoredCampaign | undefined {
-  const row = db.get<CampaignRow>('SELECT * FROM campaigns WHERE id = ?', [id])
+/** A campaign, by its id — when it is the scope's own. */
+export function findCampaign(db: Db, id: string, scope: PersonScope): StoredCampaign | undefined {
+  const where = personPredicate(scope)
+  const row = db.get<CampaignRow>(
+    `SELECT * FROM campaigns WHERE id = ? AND ${where.sql}`,
+    [id, ...where.params],
+  )
   return row === undefined ? undefined : toCampaign(row)
 }
 
 /** The campaigns, newest first. */
-export function listCampaigns(db: Db, limit = 20): StoredCampaign[] {
+export function listCampaigns(db: Db, scope: PersonScope, limit = 20): StoredCampaign[] {
+  const where = personPredicate(scope)
   return db
-    .all<CampaignRow>('SELECT * FROM campaigns ORDER BY started_at DESC, id DESC LIMIT ?', [limit])
+    .all<CampaignRow>(
+      `SELECT * FROM campaigns WHERE ${where.sql} ORDER BY started_at DESC, id DESC LIMIT ?`,
+      [...where.params, limit],
+    )
     .map(toCampaign)
 }
 
@@ -82,10 +103,15 @@ export function listCampaigns(db: Db, limit = 20): StoredCampaign[] {
  * row says `active`. It is found in the database rather than in a variable, so
  * the hunt survives a restart of the arena — a player who comes back to the
  * page finds the campaign they left, not a new empty one.
+ *
+ * **One campaign per person.** In the room, two people may each have a hunt,
+ * and neither sees the other's.
  */
-export function findActiveCampaign(db: Db): StoredCampaign | undefined {
+export function findActiveCampaign(db: Db, scope: PersonScope): StoredCampaign | undefined {
+  const where = personPredicate(scope)
   const row = db.get<CampaignRow>(
-    "SELECT * FROM campaigns WHERE status = 'active' ORDER BY started_at DESC, id DESC LIMIT 1",
+    `SELECT * FROM campaigns WHERE status = 'active' AND ${where.sql} ORDER BY started_at DESC, id DESC LIMIT 1`,
+    [...where.params],
   )
   return row === undefined ? undefined : toCampaign(row)
 }
@@ -98,16 +124,27 @@ export function findActiveCampaign(db: Db): StoredCampaign | undefined {
  * approvals that arrive at the same moment cannot both be granted, and
  * neither can be granted by a caller that read the pool a moment earlier.
  *
+ * **The owner is in the same statement.** A person who names somebody else's
+ * campaign claims nothing: the `WHERE` clause asks for the campaign *and* for
+ * its owner, so a claim on another person's pool is refused by SQLite rather
+ * than by the caller's good manners.
+ *
  * Returns whether the claim was granted.
  */
-export function reserveCampaignActions(db: Db, id: string, actions: number): boolean {
+export function reserveCampaignActions(
+  db: Db,
+  id: string,
+  actions: number,
+  scope: PersonScope,
+): boolean {
   if (actions <= 0) return true
 
+  const where = personPredicate(scope)
   const result = db.run(
     `UPDATE campaigns
         SET actions_reserved = actions_reserved + ?
-      WHERE id = ? AND actions_used + actions_reserved + ? <= action_budget`,
-    [actions, id, actions],
+      WHERE id = ? AND ${where.sql} AND actions_used + actions_reserved + ? <= action_budget`,
+    [actions, id, ...where.params, actions],
   )
   return result.changes > 0
 }
@@ -119,13 +156,20 @@ export function reserveCampaignActions(db: Db, id: string, actions: number): boo
  * A run that stopped early did not use the whole claim, and the difference
  * goes back into the pool — a claim is a hold, not a charge.
  */
-export function settleCampaignActions(db: Db, id: string, reserved: number, spent: number): void {
+export function settleCampaignActions(
+  db: Db,
+  id: string,
+  reserved: number,
+  spent: number,
+  scope: PersonScope,
+): void {
+  const where = personPredicate(scope)
   db.run(
     `UPDATE campaigns
         SET actions_used = actions_used + ?,
             actions_reserved = actions_reserved - ?
-      WHERE id = ?`,
-    [spent, reserved, id],
+      WHERE id = ? AND ${where.sql}`,
+    [spent, reserved, id, ...where.params],
   )
 }
 
@@ -135,23 +179,31 @@ export function settleCampaignActions(db: Db, id: string, reserved: number, spen
  * Used when a run never started: the actions were claimed, and the run did
  * not happen, so the claim is released.
  */
-export function releaseCampaignActions(db: Db, id: string, reserved: number): void {
+export function releaseCampaignActions(
+  db: Db,
+  id: string,
+  reserved: number,
+  scope: PersonScope,
+): void {
+  const where = personPredicate(scope)
   db.run(
-    'UPDATE campaigns SET actions_reserved = actions_reserved - ? WHERE id = ?',
-    [reserved, id],
+    'UPDATE campaigns SET actions_reserved = actions_reserved - ? WHERE id = ? AND ' + where.sql,
+    [reserved, id, ...where.params],
   )
 }
 
 /** Mark a campaign finished. */
-export function completeCampaign(db: Db, id: string, at: number): void {
+export function completeCampaign(db: Db, id: string, at: number, scope: PersonScope): void {
+  const where = personPredicate(scope)
   db.run(
-    `UPDATE campaigns SET status = 'complete', completed_at = ? WHERE id = ?`,
-    [at, id],
+    'UPDATE campaigns SET status = \'complete\', completed_at = ? WHERE id = ? AND ' + where.sql,
+    [at, id, ...where.params],
   )
 }
 
 type CampaignRow = {
   id: string
+  person_id: string | null
   name: string
   started_at: number
   completed_at: number | null
@@ -164,6 +216,7 @@ type CampaignRow = {
 function toCampaign(row: CampaignRow): StoredCampaign {
   return {
     id: row.id,
+    ...(row.person_id === null ? {} : { personId: row.person_id }),
     name: row.name,
     startedAt: row.started_at,
     ...(row.completed_at === null ? {} : { completedAt: row.completed_at }),

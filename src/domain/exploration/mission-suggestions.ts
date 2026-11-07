@@ -565,12 +565,27 @@ function buttonsSuggestions(
   // a name it does not have is the shape of the mistake an agent (or a person
   // using a screen reader) makes: it must do **nothing**, and certainly must
   // not remove some other product.
+  //
+  // **Two** products go in, not one. The check reads the basket, and a basket
+  // with one product that the control wrongly takes away is an *empty* basket:
+  // there is no table to read, so the check could not be judged at all and the
+  // answer would have been "inconclusive" — which is not a verdict about the
+  // shop. With a second product the basket is never empty, so the check can
+  // be judged whatever the control does (D-041). The second product is one
+  // the mission's own plan never touches, so this suggestion does not depend
+  // on what the run before it left in the basket.
   const mistargetedSteps: PlanStep[] = [
     { action: { type: 'navigate', url: `${origin}/` }, risk: 'read' },
     {
       action: { type: 'click', selector: addToCart('doi-tang-kolo') },
       risk: 'write',
       why: 'put a product in the basket, so there is something a mistargeted control could take away',
+    },
+    { action: { type: 'navigate', url: `${origin}/` }, risk: 'read' },
+    {
+      action: { type: 'click', selector: addToCart('akha-washing-station') },
+      risk: 'write',
+      why: 'put a second product in the basket, so the basket is never empty and the check can be judged even when the control takes the first one away',
     },
     { action: { type: 'navigate', url: `${origin}/cart` }, risk: 'read' },
     {

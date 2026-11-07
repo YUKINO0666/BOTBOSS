@@ -504,7 +504,7 @@ API: `/api/runs` · `/api/campaigns` · `/api/runs/progress` · `/api/evidence/s
 |---|---|---|
 | `arena/[missionId]/loading.tsx` | `arena-loading` · `arena-loading-frame` | "Loading the arena…" — **หน้าจอโหลดเดียวในโปรเจกต์** |
 | `arena/[missionId]/error.tsx` | `arena-error` | "Raid interrupted" / "The arena could not be set up" / "Nothing was tested and no evidence was collected." + ปุ่ม `arena-retry` "Try again" |
-| `not-found.tsx` | `not-found` · `not-found-missions` | "That page or mission does not exist" — `src/middleware.ts` เขียน 404 **จริง** ให้ mission id ที่ไม่รู้จัก |
+| `not-found.tsx` | `not-found` · `not-found-missions` | "That page or mission does not exist" — `src/proxy.ts` เขียน 404 **จริง** ให้ mission id ที่ไม่รู้จัก |
 | — | — | **ไม่มี `loading.tsx` / `error.tsx` สำหรับ `/campaign`, `/missions`, `/runs/[runId]`, `/campaigns/[campaignId]`, `/target`** — หน้าหลักของเกมไม่มีสถานะ "กำลังโหลด" เลย |
 
 ### 6.5 แผงหลักฐาน (ใช้ร่วมกันทั้งสองประตู)

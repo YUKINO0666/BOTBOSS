@@ -15,7 +15,21 @@
  * been made yet, and claiming otherwise would be the dishonest option.
  */
 
+import { SHOP_PREFIX } from '@/domain/shop/store-paths'
+
 export const PROBE_TIMEOUT_MS = 1500
+
+/**
+ * The shop's window: the path the arena serves the demo store's pages under.
+ *
+ * The store is on loopback and the browser cannot reach it from another
+ * machine, so the frame is pointed at the **arena's own origin** and the
+ * arena proxies the shop (D-071 §4, M8-T4). The probe below still asks the
+ * store itself — server-side, where loopback means what it says — because the
+ * question the probe answers is *"is the shop up?"*, and the shop's own answer
+ * is the only honest one.
+ */
+export { SHOP_PREFIX }
 
 /** Why the demo store could not be reached, in terms the player can act on. */
 export type UnreachableReason = 'refused' | 'timeout' | 'bad-status' | 'unknown'
@@ -57,9 +71,15 @@ export function classifyProbeFailure(error: unknown): UnreachableReason {
  * A non-2xx response counts as unreachable on purpose: a server that answers
  * with 500 is not showing us the shop, and putting that in an iframe would hide
  * the failure behind a blank white box.
+ *
+ * The frame points at the **arena's own origin** — the shop's window — and not
+ * at the store: the store is on loopback, and a browser on another machine
+ * cannot reach `127.0.0.1` (D-071 §4). The origin is still named in the
+ * wording below, because when the shop is down the person needs to know
+ * *which* shop.
  */
 export function webWorldState(probe: DemoProbe, origin: string, path: string): WebWorldState {
-  if (probe.up) return { kind: 'frame', src: `${origin}${path}` }
+  if (probe.up) return { kind: 'frame', src: `${SHOP_PREFIX}${path === '/' ? '' : path}` }
 
   const { reason, status } = probe
 

@@ -11,6 +11,7 @@ import { findMission, listMissions, saveMission } from '@/db/repositories/missio
 import { countBugReports, findBugReport, saveBugReport } from '@/db/repositories/reports'
 import { countRuns, findRun, listRuns, saveRun } from '@/db/repositories/runs'
 import { countSteps, listSteps, saveSteps } from '@/db/repositories/steps'
+import { localScope } from '@/domain/people/scope'
 
 /**
  * The repositories (M5-T2).
@@ -26,6 +27,15 @@ import { countSteps, listSteps, saveSteps } from '@/db/repositories/steps'
 
 let root = ''
 let db: Db
+
+/**
+ * The scope these fixtures are read through (M8-T2).
+ *
+ * **The local operator's.** The rows below are written without a person, so
+ * they belong to nobody — and on loopback the rows that belong to nobody are
+ * the operator's (D-025).
+ */
+const scope = localScope('local')
 
 afterEach(async () => {
   db?.close()
@@ -88,9 +98,9 @@ describe('the repositories', () => {
       saveMission(db, mission)
       saveRun(db, run)
 
-      expect(findRun(db, 'run-1')).toEqual(run)
-      expect(countRuns(db)).toBe(1)
-      expect(listRuns(db)[0]?.id).toBe('run-1')
+      expect(findRun(db, 'run-1', scope)).toEqual(run)
+      expect(countRuns(db, scope)).toBe(1)
+      expect(listRuns(db, scope)[0]?.id).toBe('run-1')
     },
     30_000,
   )
@@ -102,7 +112,7 @@ describe('the repositories', () => {
       // A plan that was refused before it said what it was for.
       saveRun(db, { ...run, missionId: undefined, confirmedBy: undefined })
 
-      const stored = findRun(db, 'run-1')
+      const stored = findRun(db, 'run-1', scope)
       expect(stored?.missionId).toBeUndefined()
       expect(stored?.confirmedBy).toBeUndefined()
       // Absent, not an empty string — an empty string would look like a name.
@@ -306,7 +316,7 @@ describe('the repositories', () => {
       // row says what happened.
       expect(findBugReport(db, 'run-1')).toBeUndefined()
       expect(countBugReports(db)).toBe(0)
-      expect(findRun(db, 'run-1')?.resultSummary).toBe('nothing was found')
+      expect(findRun(db, 'run-1', scope)?.resultSummary).toBe('nothing was found')
     },
     30_000,
   )
@@ -320,12 +330,12 @@ describe('the repositories', () => {
       // be there: the report reads the mission as it was when the run
       // happened, so a run cannot point at a mission that was never written.
       expect(() => saveRun(db, run)).toThrow(/FOREIGN KEY/)
-      expect(countRuns(db)).toBe(0)
+      expect(countRuns(db, scope)).toBe(0)
 
       // With the mission stored, the same run is accepted.
       saveMission(db, mission)
       saveRun(db, run)
-      expect(countRuns(db)).toBe(1)
+      expect(countRuns(db, scope)).toBe(1)
     },
     30_000,
   )
@@ -338,9 +348,9 @@ describe('the repositories', () => {
       saveRun(db, run)
       saveRun(db, { ...run, status: 'inconclusive', resultSummary: 'a different summary' })
 
-      expect(countRuns(db)).toBe(1)
-      expect(findRun(db, 'run-1')?.status).toBe('inconclusive')
-      expect(findRun(db, 'run-1')?.resultSummary).toBe('a different summary')
+      expect(countRuns(db, scope)).toBe(1)
+      expect(findRun(db, 'run-1', scope)?.status).toBe('inconclusive')
+      expect(findRun(db, 'run-1', scope)?.resultSummary).toBe('a different summary')
     },
     30_000,
   )

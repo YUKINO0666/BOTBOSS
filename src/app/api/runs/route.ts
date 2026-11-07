@@ -1,5 +1,7 @@
 import { DEMO_TARGET } from '@/runner/target/target-url'
 import { checkLocalRequest } from '@/runner/http/same-origin'
+import { scopeOf } from '@/domain/people/scope'
+import { defaultCaller, type CallerIdentifier } from '@/app/_lib/caller'
 import { ArenaRuns, type ConfirmOutcome, type PrepareOutcome } from '@/runner/orchestrator/arena-runs'
 import {
   ArenaSuggestions,
@@ -118,16 +120,34 @@ function json(body: Record<string, unknown>, status: number): Response {
  * route's own decisions (who may call it, what it accepts, what it refuses)
  * are then testable on their own, without a browser in the room. The default
  * instances below are the ones the application uses.
+ *
+ * The **caller** is injected the same way (D-071): on loopback the caller is
+ * the machine's own operator, and in the room it is whoever signed in. A test
+ * can hand in a caller that is nobody, and watch the route refuse.
  */
 export function createRunsHandler(
   runs: ArenaRuns,
   suggestions: ArenaSuggestions,
+  identify: CallerIdentifier = defaultCaller,
 ): (request: Request) => Promise<Response> {
   return async function handle(request: Request): Promise<Response> {
     const guard = checkLocalRequest(request)
     if (!guard.ok) {
       return json({ ok: false, reason: guard.reason }, guard.status)
     }
+
+    // The room's door (D-071): in the room, a request with no session belongs
+    // to nobody, and nobody drives a browser.
+    const caller = identify(request)
+    if (caller === null) {
+      return json({ ok: false, reason: 'sign in first' }, 401)
+    }
+
+    // **Whose rows this request touches** (M8-T2). The scope is carried from
+    // here down into the repositories, so a plan, a run and a suggestion are
+    // all the caller's own — and a run that is somebody else's is not there to
+    // be suggested about.
+    const scope = scopeOf(caller)
 
     let body: unknown
     try {
@@ -142,7 +162,7 @@ export function createRunsHandler(
     }
 
     if (parsed.body.action === 'prepare') {
-      const outcome: PrepareOutcome = await runs.prepare(parsed.body.missionId)
+      const outcome: PrepareOutcome = await runs.prepare(parsed.body.missionId, scope)
       if (!outcome.ok) {
         return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
       }
@@ -153,6 +173,7 @@ export function createRunsHandler(
       const outcome: SuggestOutcome = await suggestions.suggest(
         parsed.body.runId,
         parsed.body.origin,
+        scope,
       )
       if (!outcome.ok) {
         return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
@@ -174,6 +195,7 @@ export function createRunsHandler(
         parsed.body.suggestionId,
         parsed.body.by,
         parsed.body.reason,
+        scope,
       )
       if (!outcome.ok) {
         return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
@@ -181,7 +203,7 @@ export function createRunsHandler(
       return json({ ok: true, run: outcome.run }, 200)
     }
 
-    const outcome: ConfirmOutcome = await runs.confirm(parsed.body.planId, parsed.body.by)
+    const outcome: ConfirmOutcome = await runs.confirm(parsed.body.planId, parsed.body.by, scope)
     if (!outcome.ok) {
       return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
     }

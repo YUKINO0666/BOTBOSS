@@ -110,6 +110,15 @@ function linesDisagree(q: {
   return q.total !== roundMoney(q.subtotal - q.discount + q.shipping + q.vat)
 }
 
+/**
+ * A cookie jar so each scenario is a real session.
+ *
+ * Two cookies, two meanings (D-079): `world` names the visitor's **world** —
+ * the shop whose basket, stock, accounts and orders they can see — and
+ * `session` is the **account credential**. A second client that carries only
+ * the world's cookie is another visitor of the same shop, which is what the
+ * auth probes need when they say "somebody else".
+ */
 function createSession() {
   const jar = new Map<string, string>()
   return {
@@ -118,6 +127,20 @@ function createSession() {
     },
     rawCookies(): string {
       return this.cookieHeader()
+    },
+    cookie(name: string): string | undefined {
+      return jar.get(name)
+    },
+    /** Another client in the SAME world: the world's cookie, but not the account's. */
+    anotherVisitorOfSameShop() {
+      const other = createSession()
+      const world = jar.get('world')
+      if (world) other.adopt(world)
+      return other
+    },
+    /** Put the world's cookie into this jar by hand. */
+    adopt(world: string) {
+      jar.set('world', world)
     },
     async fetch(path: string, init: RequestInit = {}): Promise<Response> {
       const headers = new Headers(init.headers)
@@ -309,7 +332,11 @@ const SYMPTOMS: Record<string, () => boolean | Promise<boolean>> = {
       email: 'taken@example.com',
       password: 'password123',
     })
-    const stranger = createSession()
+    // "Somebody else" here means another visitor of the SAME shop. The store's
+    // accounts belong to the world (D-079), so the address Ada took is taken
+    // for everybody in that shop — which is exactly the oracle the defect
+    // opens, and exactly the oracle a scraper would use.
+    const stranger = holder.anotherVisitorOfSameShop()
     const response = await stranger.post('/signup', {
       name: 'Second',
       email: 'taken@example.com',
@@ -333,7 +360,9 @@ const SYMPTOMS: Record<string, () => boolean | Promise<boolean>> = {
     await owner.post('/cart/add', BAG)
     await owner.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
 
-    const attacker = createSession()
+    // Another visitor of the same shop — the account lives in the world, so
+    // this is the owner's account being walked into, not somebody else's.
+    const attacker = owner.anotherVisitorOfSameShop()
     const response = await attacker.post('/login', {
       email: 'owner@example.com',
       password: 'wrong-password',
@@ -352,7 +381,10 @@ const SYMPTOMS: Record<string, () => boolean | Promise<boolean>> = {
       email: 'same@example.com',
       password: 'first-password',
     })
-    const attacker = createSession()
+    // Another visitor of the same shop signs up with the address the first one
+    // took. The account belongs to the world, so this is a takeover of that
+    // account — not a stranger creating their own.
+    const attacker = original.anotherVisitorOfSameShop()
     const response = await attacker.post('/signup', {
       name: 'Second',
       email: 'same@example.com',
@@ -367,7 +399,7 @@ const SYMPTOMS: Record<string, () => boolean | Promise<boolean>> = {
       password: 'first-password',
     })
     if (!redirectTo(old).includes('err=')) return false
-    const fresh = createSession()
+    const fresh = original.anotherVisitorOfSameShop()
     const newer = await fresh.post('/login', {
       email: 'same@example.com',
       password: 'second-password',
@@ -1053,9 +1085,10 @@ describe('auth and session defects', () => {
 
   it('login-accepts-wrong-password: any password signs you in', async () => {
     withDefect('login-accepts-wrong-password')
-    await signedInSession()
+    const owner = await signedInSession()
 
-    const session = createSession()
+    // Another visitor of the same shop — the account belongs to the world.
+    const session = owner.anotherVisitorOfSameShop()
     const response = await session.post('/login', {
       email: 'tester@example.com',
       password: 'completely-wrong',
@@ -1069,14 +1102,16 @@ describe('auth and session defects', () => {
     withDefect('duplicate-email-overwrites-account')
     const first = await signedInSession()
 
-    await first.post('/signup', {
+    // Another visitor of the same shop signs up with the address that was
+    // already taken there.
+    await first.anotherVisitorOfSameShop().post('/signup', {
       name: 'Attacker',
       email: 'tester@example.com',
       password: 'attacker-password',
     })
 
     // The original password no longer works...
-    const original = createSession()
+    const original = first.anotherVisitorOfSameShop()
     const oldLogin = await original.post('/login', {
       email: 'tester@example.com',
       password: 'password123',
@@ -1084,7 +1119,7 @@ describe('auth and session defects', () => {
     expect(redirectTo(oldLogin)).toContain('err')
 
     // ...and the new one does.
-    const fresh = createSession()
+    const fresh = first.anotherVisitorOfSameShop()
     const newLogin = await fresh.post('/login', {
       email: 'tester@example.com',
       password: 'attacker-password',
@@ -1094,9 +1129,9 @@ describe('auth and session defects', () => {
 
   it('signup-enumerates-existing-email: the refusal names the problem', async () => {
     withDefect('signup-enumerates-existing-email')
-    await signedInSession()
+    const owner = await signedInSession()
 
-    const session = createSession()
+    const session = owner.anotherVisitorOfSameShop()
     const response = await session.post('/signup', {
       name: 'Tester',
       email: 'tester@example.com',

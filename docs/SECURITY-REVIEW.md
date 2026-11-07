@@ -1,9 +1,11 @@
 # BOT BOSS ARENA — Security self-review (spec §9)
 
-**M6-T3** — a per-item review of **all fourteen** requirements in
-[`docs/PRODUCT_SPEC.md`](PRODUCT_SPEC.md) §9, with the evidence for each.
+**M6-T3**, and **re-read after M8** — a per-item review of **all fourteen** requirements in
+[`docs/PRODUCT_SPEC.md`](PRODUCT_SPEC.md) §9, with the evidence for each — plus **the room's own
+surface** (§15), because M8 opened the arena to the internet and that created a surface §9 does
+not itemise.
 
-**Date:** 2026-10-29 · **Reviewer:** the agent that built it, against the PM's approved plan
+**Date:** 2026-10-29 · **Re-read:** 2026-11-06 (M8) · **Reviewer:** the agent that built it, against the PM's approved plan
 **Rule observed:** every claim below is a **file and a line**, or a **test that was run**. Nothing
 here is asserted from memory. Where a requirement is only *partly* covered, it says so.
 
@@ -182,8 +184,10 @@ plan.
 `tests/unit/plan-schema.test.ts` · `tests/unit/demo-reset-route.test.ts`.
 
 **Verdict: ✅ Proved** — with the honest note that the demo store's basket and promo code are
-**global**, so a run that fills the basket changes what the player sees until the store is reset
-(the arena's "Reset demo store" button).
+**one per visitor** (D-079, M8-T3): a run that fills the basket changes **that person's** basket,
+not anybody else's. The **reset hook is still global** — it clears every visitor's shop — and the
+button says so, in English and Thai, because a button that quietly clears other people's shops is
+a button that lies.
 
 ---
 
@@ -335,7 +339,80 @@ covers the suggestion path's twin of this rule.
 
 ---
 
-## The summary
+## 15 · The room's own surface (M8) — added because §9 does not itemise it
+
+**Why this section is here at all.** The fourteen above are **spec §9**, and §9 is unchanged. But
+M8 opened the arena to the internet (D-071, **approved** by the PM on 2026-11-06), and that created
+a surface §9 does not describe: a **password**, a **session**, a **sign-in door**, **rows belonging
+to people**, and a **shop with mutable state**. A review that stopped at the fourteen would be a
+review of the old arena — the one-operator, loopback-only tool. So this is a **fifteenth item,
+added by this review and not by the spec**, and it is written to the same standard: every claim is a
+file and a line, or a test that was run.
+
+**The surface, and what guards it.**
+
+| Where | Guard |
+| --- | --- |
+| the password | `src/domain/people/account.ts:89` — `hashPassword()` is `scrypt` (`node:crypto`, **no new dependency**), with a per-account salt (`newSalt()`, line 78) and `timingSafeEqual` for the comparison (`verifyPassword()`, line 102). The password is **never stored**, only its hash — so it cannot be recovered, and the sign-in page says so. |
+| the session | `src/runner/http/session.ts:43` — `signSession()` produces `bba1.<personId>.<expiresAt>.<HMAC>`; `verifySession()` (line 55) checks the **signature before the expiry**, so a tampered cookie is reported as tampered and not as "signed out". The cookie (`sessionCookieHeader()`, line 85) is `HttpOnly`, `SameSite=Strict`, `Path=/`, and **`Secure` whenever the request arrived over https** (or the configured public origin is https — `isSecureRequest()`, `src/runner/http/deployment.ts:192`). A cookie that appears **twice** is refused, not resolved (`readSessionCookie()`, line 115) — two answers to one question is no answer. |
+| who is calling | `src/runner/http/person.ts:72` — `personForCookie()` asks the cookie **once**; `src/app/_lib/caller.ts:35` is the one reader the pages use, and `src/app/_lib/scope.ts:33` is the one that turns it into a scope. A second copy of "who is calling" is a second answer, so there is one. |
+| the door | `src/app/api/session/route.ts` — rate-limited (`src/runner/http/rate-limit.ts:73` — `checkRateLimit()`), and a wrong password says **the same thing** as a name that is not there, so the route is not a list of who is in the room. The request body is **strict**: a sign-in carrying `isAdmin` is refused. |
+| the gate in front of the pages | `src/proxy.ts:66` — `proxy()`. It is a `proxy.ts` and not a `middleware.ts` because the door needs `node:crypto`, and `middleware.ts` runs on the Edge runtime (D-074). |
+| the deployment's own refusals | `src/runner/http/deployment.ts:79` — `readDeployment()`. A room with **no session secret cannot be read at all** (line 96: *"a room whose sessions are signed with a guessable key is not a room"*) — and a deployment that cannot be read is treated as **a room with no key**, so `src/proxy.ts:137` (`readConfig()`) refuses to let anybody in: every request is sent to the sign-in page, which says the key is missing and what to set. The **wildcard bind address is refused** (line 87 — D-025 **amended**, not dropped), an empty bind host is refused, and a public origin that is not an `http`/`https` URL is refused. |
+| the rows | `src/domain/people/scope.ts:38` — the scope is a **value** (`{ personId, includesUnowned }`), not an id: *"mine"* has two answers (D-076). `src/db/scope.ts:40` — `personPredicate()` is the **one** place that builds the SQL predicate, and the scope is a **required argument** in `src/db/**`, so a read that forgets whose rows it wants **does not compile**. `scopeOwns()` (line 116) asks the same question of a **value** rather than of a row, so the two layers cannot disagree — and all three spellings of *nobody* (`undefined`, `NULL`, `''`) mean the same thing. |
+| the world | `src/domain/shop/world.ts:44` — the world's name is a **uuid v4** and only that (`isWorldName()`, line 63). It is a **capability**: whoever holds it can read that shop's basket, its accounts and its orders, so it is held in the arena's **process memory** (`src/runner/orchestrator/shop-worlds.ts`, `WORLD_TTL_MS` = one hour) and **never** reaches the plan, the evidence, the report, the URL, the database or the client. A client's own `world` cookie is **replaced** by the one the arena holds (D-079) — a client cannot choose which shop it walks into. |
+| the shop's window | `src/domain/shop/store-paths.ts:159` — `judgeStorePath()` publishes a **closed list**; the store's back door (`SHOP_PRIVATE_NAMESPACE`, line 80) has **two locks** — the list and the namespace — and they are **told apart**, because two layers that cannot be told apart are one layer that cannot be proved. The back door's own reason (`BACK_DOOR_REASON`, line 93) stays on the server, and the visitor gets the same *not found* any unpublished path gets. |
+| what the window carries | `src/runner/shop/shop-proxy.ts:92` — `proxyShopRequest()` **strips** `X-Demo-Reset` (D-024), **does not carry** the arena's session cookie to the shop (a credential), and rewrites the links and the `Location` header to `/shop/…`. The arena serves the shop's pages **from its own origin**; the browser never learns the store's address. The **runner still drives the store directly**, and the navigation guard is unchanged. |
+| the screens | `src/runner/orchestrator/run-ownership.ts:47` — `scopeOwnsRun()`: the **live registry** while a run is in flight, the **rows** once it is over, handed over with **no gap** (the row is written before the live entry is released). A request that names somebody else's screen finds **nothing there** — a 404, not an empty panel dressed up as *"nothing happened"*. |
+| the picture | `src/app/api/evidence/screenshot/route.ts:94` — `createScreenshotHandler()` asks **whose run** it is and refuses a stranger at the door (**403**) **before the store is opened**; the owner gets the store's own *"not in the store"* (**404**). The difference between the two answers is the proof. |
+| the board | `src/domain/campaign/board-store.ts` — the board is the **player's own notes in the browser**, never a row (D-052). Its key is `bot-boss-arena:board:<personId>:<campaignId>` (D-088) — **both parts URI-encoded**, so a `:` inside a part cannot make two pairs name one key — and **nobody** (the empty id) is given no board at all, or two people signed out on one machine would share one. The board that existed before the key changed is **adopted**, never deleted, and never written to again. |
+| the 404 | `src/domain/arena/not-found.ts` — the room's "nothing here" page answers for a **path**, a **mission**, a **hunt** and a **run**, and it **cannot tell them apart** (`notFound()` and the proxy's rewrite both land on it). That is the design: a *different* answer for a hunt would tell a stranger that the hunt **exists**, so there is **one** answer, and it says **nothing about existence and nothing about ownership** (D-091). `NOT_FOUND_RULES` names the eight phrases the copy may not carry — four that name a kind the id might not be, four that say whose the thing was — and `NOT_FOUND_REQUIREMENTS` the two it must (the *"not a temporary outage"* reassurance, in both languages). `src/app/not-found.tsx` renders the domain's words and **adds none of its own**. |
+
+**The proofs.** `tests/unit/m8-deployment.test.ts` · `tests/unit/m8-account.test.ts` ·
+`tests/unit/m8-session.test.ts` · `tests/unit/m8-rate-limit.test.ts` ·
+`tests/unit/m8-person.test.ts` · `tests/unit/m8-scope.test.ts` · `tests/unit/m8-world.test.ts` ·
+`tests/unit/m8-store-paths.test.ts` · `tests/unit/m8-shop-proxy.test.ts` ·
+`tests/unit/m8-run-ownership.test.ts` · `tests/unit/arena-read-routes.test.ts` ·
+`tests/unit/m8-forgotten-password.test.ts` · `tests/unit/m8-board-store.test.ts` ·
+`tests/unit/m8-not-found.test.ts` · `e2e/session.spec.ts` · `e2e/two-people.spec.ts` ·
+`e2e/board.spec.ts` · `e2e/not-found.spec.ts`.
+
+**The mutation proof.** `tools/proofs/m8-mutation-proof.py` — **102 mutations, 102 red**, and **no
+test weakened**: **32** for T1 (the identity), **22** for T2 (the rows are scoped), **12** for T3
+(the shop is per session), **15** for T4 (the room is open), **11** for T5 (the pages are per
+person), **7** for the board (D-088) and the hunt report's own sentence (D-089), and **3** for
+the 404 (D-091). The whole
+milestone's proof is in one script, it runs in a **throwaway git worktree**, it
+breaks **one guard at a time**, and it restores each file **from the bytes it read at the start** —
+so the checkout is never modified. The table and the red output are in `docs/PROGRESS.md`.
+
+**Verdict: ✅ Proved** — with the honest notes below, which are the limit of what this section
+claims.
+
+### What this section does **not** claim
+
+- **The deployment is outside the repository.** The arena's own reverse proxy, TLS, the hostname and
+  the room's operator are **not** in this repo and were **not** reviewed. What is reviewed is the
+  application behind them. A room on the open internet is only as private as the proxy in front of
+  it, and that proxy is somebody else's artefact.
+- **There is no password reset path, by design.** No reset link, no administrator's page, and no
+  copy of the password — it is only ever a `scrypt` hash. The sign-in page says so plainly, in
+  English and in Thai (`src/domain/people/forgotten-password.ts`), because a page that promised a
+  recovery it cannot deliver would be a dead end. **A forgotten password is recovered by asking
+  whoever runs the room**, and nothing else.
+- **The live registry is process-wide.** A room served by two processes would have two registries,
+  and a run in flight in one would be invisible to the other. The arena is **single-process** by
+  design, and this is the same limit the run records already had.
+- **The world's names live in memory.** A restart forgets them. A run's world is re-named when the
+  arena restarts, which is correct (the shop's state is gone too) but means a world's name is
+  **not** a durable identifier.
+- **The store itself is still the system under test** — a deliberately imperfect server with its
+  documented seeded defects. What the arena guarantees is that the store is **not published**: the
+  arena's proxy is the only thing in front of it, and the runner's allowlist is a second, separate
+  lock.
+
+---
+
 
 | # | Requirement | Verdict |
 | --- | --- | --- |
@@ -353,16 +430,24 @@ covers the suggestion path's twin of this rule.
 | 12 | Do not invent test results | ✅ Proved |
 | 13 | Clearly label simulated results | ✅ Proved |
 | 14 | Human approval for risky or irreversible operations | ✅ Proved |
+| **15** | **The room's own surface (M8) — added by this review, not by the spec** | ✅ Proved |
 
-**Fourteen of fourteen.** No requirement is open, and no requirement is proved by a comment.
+**Fourteen of fourteen** — spec §9, unchanged — **and one more**, because opening the arena to the
+internet created a surface §9 does not itemise: a password, a session, a door, rows belonging to
+people, and a shop with mutable state. **No requirement is open, and no requirement is proved by a
+comment.**
 
 ### What this review does **not** claim
 
 - It does not claim the code is **free of defects** — a requirement is proved to be *enforced*,
   not that the enforcement is bug-free.
 - It does not claim the **demo store** is secure: it is a deliberately imperfect system under
-  test, with its documented seeded defects.
+  test, with its documented seeded defects. What the arena guarantees is that the store is **not
+  published** — the arena's own proxy is the only thing in front of it.
 - It does not cover the **VS Code extension** (`docs/EXTENSION_SPEC.md`) — that product has its
-  own rules, and it is not built.
+  own rules, its own manifest and its own boundaries. It **is** built (E0–E3), and this document
+  does **not** review it; a claim about it would be a claim about a document that was not read.
+- It does not review the **deployment** — the reverse proxy, TLS, the hostname and the room's
+  operator are outside this repository. Section 15 reviews the application behind them.
 - It does not re-run the mutation proofs. The counts quoted here are the ones recorded in
   `docs/PROGRESS.md` from the runs that produced them; a **fresh** run is M6's own task.

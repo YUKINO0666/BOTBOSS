@@ -1,0 +1,52 @@
+{
+  "shop": {
+    "name": "R grounds"
+  },
+  "home": {
+    "heading": "Shop",
+    "subtitle": "หน้าร้าน",
+    "tagline": "กาแฟคั่วสด จัดส่งทั่วประเทศไทย · ราคารวม VAT แล้ว"
+  },
+  "search": {
+    "label": "Search products",
+    "placeholder": "Doi, chocolate, filter",
+    "categoryLabel": "Category",
+    "allCategories": "All categories"
+  },
+  "list": {
+    "countOne": "product",
+    "countMany": "products"
+  },
+  "product": {
+    "originLabel": "Origin",
+    "roastedLabel": "Roasted on"
+  },
+  "basket": {
+    "heading": "Cart",
+    "subtitle": "ตะกร้าของคุณ",
+    "emptyTh": "ตะกร้ายังว่างอยู่",
+    "summaryHeading": "Order summary"
+  },
+  "promo": {
+    "label": "Promo code — รหัสส่วนลด",
+    "appliedLabel": "Applied:"
+  },
+  "checkout": {
+    "heading": "Checkout",
+    "subtitle": "ชำระเงิน",
+    "notice": "SANDBOX CHECKOUT — no real payment is taken and no order is fulfilled. This is a test store."
+  },
+  "orders": {
+    "heading": "Orders",
+    "subtitle": "ประวัติคำสั่งซื้อ",
+    "emptyTh": "ยังไม่มีคำสั่งซื้อ"
+  },
+  "account": {
+    "signUpHeading": "Create an account",
+    "signUpSubtitle": "สมัครสมาชิก",
+    "signInHeading": "Sign in",
+    "signInSubtitle": "เข้าสู่ระบบ",
+    "titleSignUp": "Sign up",
+    "titleSignIn": "Sign in"
+  }
+}

@@ -1,5 +1,6 @@
 'use client'
 
+import { Bilingual } from '@/app/_components/bilingual'
 import {
   buildEvidenceView,
   type EvidencePhase,
@@ -59,13 +60,11 @@ export function EvidencePanel({ phase, plan, live, run, runId }: EvidencePanelPr
     return (
       <div className="mt-3 rounded-lg border border-dashed border-arena-border p-6 text-center">
         <p className="text-sm font-semibold">No evidence collected yet</p>
-        <p className="mt-2 text-xs text-slate-400">
-          The screenshot, the action history and the console errors are recorded by the browser
-          runner while the run happens. Nothing is displayed here that was not actually captured.
-        </p>
-        <p className="mt-2 text-xs text-slate-500" lang="th">
-          หลักฐานทั้งหมดจะถูกเก็บจากการรันจริงเท่านั้น ไม่มีการแสดงผลลัพธ์ที่ไม่ได้เกิดขึ้นจริง
-        </p>
+        <Bilingual
+          en="The screenshot, the action history and the console errors are recorded by the browser runner while the run happens. Nothing is displayed here that was not actually captured."
+          th="หลักฐานทั้งหมดจะถูกเก็บจากการรันจริงเท่านั้น ไม่มีการแสดงผลลัพธ์ที่ไม่ได้เกิดขึ้นจริง"
+          className="mt-2 max-w-sm text-xs text-slate-400"
+        />
       </div>
     )
   }
@@ -88,12 +87,12 @@ function CurrentAction({ view }: { view: EvidenceView }) {
     <div data-testid="evidence-current">
       <p className="text-xs font-semibold text-slate-300">Current browser action</p>
       {view.current === undefined ? (
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 max-w-sm text-xs text-slate-400">
           Nothing is running, so the browser is not on an action.
         </p>
       ) : (
-        <p className="mt-1 text-xs text-slate-200">
-          <span className="text-slate-500">#{view.current.index}</span>{' '}
+        <p className="mt-1 max-w-sm text-xs text-slate-200">
+          <span className="font-mono tabular-nums text-slate-400">#{view.current.index}</span>{' '}
           <code data-testid="evidence-current-action">{view.current.type}</code>
           {view.current.target ? (
             <span className="text-slate-400"> {view.current.target}</span>
@@ -104,7 +103,7 @@ function CurrentAction({ view }: { view: EvidenceView }) {
                 ? 'text-arena-fail'
                 : view.current.status === 'running'
                   ? 'text-arena-accent'
-                  : 'text-slate-500'
+                  : 'text-slate-400'
             }
             data-testid="evidence-current-status"
           >
@@ -131,7 +130,7 @@ function Screenshot({ view, runId }: { view: EvidenceView; runId?: string }) {
     <div data-testid="evidence-screenshot">
       <p className="text-xs font-semibold text-slate-300">Screenshot</p>
       {view.screenshot === undefined || runId === undefined ? (
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 max-w-sm text-xs text-slate-400">
           There is no picture yet — the store has not written one for this run.
         </p>
       ) : (
@@ -142,7 +141,7 @@ function Screenshot({ view, runId }: { view: EvidenceView; runId?: string }) {
         <img
           src={`/api/evidence/screenshot?run=${encodeURIComponent(runId)}&path=${encodeURIComponent(view.screenshot)}`}
           alt="What the browser saw"
-          className="mt-1 max-h-64 w-full rounded-lg border border-arena-border bg-slate-900"
+          className="mt-1 max-h-64 w-full rounded-lg border border-arena-border bg-arena-inset"
           data-testid="evidence-screenshot-image"
         />
       )}
@@ -156,16 +155,16 @@ function History({ view }: { view: EvidenceView }) {
     <div>
       <p className="text-xs font-semibold text-slate-300">Action history</p>
       {view.history.length === 0 ? (
-        <p className="mt-1 text-xs text-slate-500" data-testid="evidence-history-empty">
+        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="evidence-history-empty">
           No action has been performed yet.
         </p>
       ) : (
         <ol className="mt-1 space-y-0.5" data-testid="evidence-history">
           {view.history.map((action) => (
-            <li key={action.index} className="text-xs text-slate-300">
-              <span className="text-slate-500">{action.index}.</span> <code>{action.type}</code>
+            <li key={action.index} className="max-w-sm text-xs text-slate-300">
+              <span className="font-mono tabular-nums text-slate-400">{action.index}.</span> <code>{action.type}</code>
               {action.target ? <span className="text-slate-400"> {action.target}</span> : null}{' '}
-              <span className={action.status === 'failed' ? 'text-arena-fail' : 'text-slate-500'}>
+              <span className={action.status === 'failed' ? 'text-arena-fail' : 'text-slate-400'}>
                 ({action.status})
               </span>
             </li>
@@ -182,7 +181,7 @@ function Errors({ view }: { view: EvidenceView }) {
     <div>
       <p className="text-xs font-semibold text-slate-300">Errors and console</p>
       {view.errors.length === 0 && view.console.length === 0 ? (
-        <p className="mt-1 text-xs text-slate-500" data-testid="evidence-errors-empty">
+        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="evidence-errors-empty">
           Nothing failed, and the page printed nothing.
         </p>
       ) : null}
@@ -191,7 +190,7 @@ function Errors({ view }: { view: EvidenceView }) {
         <ul className="mt-1 space-y-0.5" data-testid="evidence-errors">
           {view.errors.map((error) => (
             <li key={error.index} className="text-xs text-arena-fail">
-              step {error.index}: {error.reason}
+              step <span className="font-mono tabular-nums">{error.index}</span>: {error.reason}
             </li>
           ))}
         </ul>
@@ -200,8 +199,8 @@ function Errors({ view }: { view: EvidenceView }) {
       {view.console.length > 0 ? (
         <ul className="mt-1 space-y-0.5" data-testid="evidence-console">
           {view.console.map((line, index) => (
-            <li key={index} className="text-xs text-slate-400">
-              <span className="text-slate-500">[{line.type}]</span> {line.text}
+            <li key={index} className="max-w-sm text-xs text-slate-400">
+              <span className="text-slate-400">[{line.type}]</span> {line.text}
             </li>
           ))}
         </ul>
@@ -216,7 +215,7 @@ function ExpectedAgainstActual({ view }: { view: EvidenceView }) {
     <div>
       <p className="text-xs font-semibold text-slate-300">Expected against actual</p>
       {view.expected.length === 0 && view.actual.length === 0 ? (
-        <p className="mt-1 text-xs text-slate-500" data-testid="evidence-expectations-empty">
+        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="evidence-expectations-empty">
           The plan declared no checks, so there is nothing to compare.
         </p>
       ) : null}
@@ -225,14 +224,14 @@ function ExpectedAgainstActual({ view }: { view: EvidenceView }) {
         const actual = view.actual.find((entry) => entry.index === expected.index)
         return (
           <div key={expected.index} className="mt-1" data-testid="evidence-expectation">
-            <p className="text-xs text-slate-300">
-              <span className="text-slate-500">expected:</span> {expected.says}{' '}
-              <span className="text-slate-500">({expected.strength})</span>
+            <p className="max-w-sm text-xs text-slate-300">
+              <span className="text-slate-400">expected:</span> {expected.says}{' '}
+              <span className="text-slate-400">({expected.strength})</span>
             </p>
-            <p className="text-xs text-slate-400">
-              <span className="text-slate-500">actual:</span>{' '}
+            <p className="max-w-sm text-xs text-slate-400">
+              <span className="text-slate-400">actual:</span>{' '}
               {actual === undefined ? (
-                <span className="text-slate-500">the run has not judged it yet</span>
+                <span className="text-slate-400">the run has not judged it yet</span>
               ) : (
                 <>
                   <strong
@@ -263,14 +262,14 @@ function Artefacts({ view }: { view: EvidenceView }) {
     <div>
       <p className="text-xs font-semibold text-slate-300">Evidence supporting the conclusion</p>
       {view.artefacts.length === 0 ? (
-        <p className="mt-1 text-xs text-slate-500" data-testid="evidence-artefacts-empty">
+        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="evidence-artefacts-empty">
           The store holds no artefact for this run yet.
         </p>
       ) : (
         <ul className="mt-1 space-y-0.5" data-testid="evidence-artefacts">
           {view.artefacts.map((artefact) => (
-            <li key={artefact.path} className="text-xs text-slate-400">
-              <span className="text-slate-500">{artefact.kind}</span> — {artefact.path}
+            <li key={artefact.path} className="max-w-sm text-xs text-slate-400">
+              <span className="text-slate-400">{artefact.kind}</span> — {artefact.path}
             </li>
           ))}
         </ul>

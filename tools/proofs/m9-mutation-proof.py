@@ -1,0 +1,1809 @@
+#!/usr/bin/env python3
+"""The rule-9 mutation proof for M9 — the fault grammar, the level, and the
+shop's active scenario.
+
+Each mutation breaks one guard on purpose. The proof is that the test file
+named for it goes RED. A mutation that stays GREEN is a guard no test could
+fail — and that is a finding, not a pass.
+
+**How to run it**
+
+    python3 tools/proofs/m9-mutation-proof.py \\
+        eslint.config.mjs \\
+        src/domain/rogue/app-kind.ts \\
+        src/domain/rogue/app-kinds.ts \\
+        src/domain/rogue/apps/shop.ts \\
+        src/domain/rogue/apps/task-board.ts \\
+        src/domain/rogue/apps/booking.ts \\
+        src/domain/rogue/apps/helpdesk.ts \\
+        src/domain/rogue/level-app.ts \\
+        src/domain/rogue/fault-grammar.ts \\
+        src/domain/rogue/level-brief.ts \\
+        src/domain/rogue/page-archetypes.ts \\
+        src/domain/rogue/private-face.ts \\
+        src/domain/rogue/wording.ts \\
+        src/domain/rogue/public-level.ts \\
+        src/domain/rogue/level.ts \\
+        src/domain/rogue/scenario.ts \\
+        src/domain/rogue/page-content.ts \\
+        src/domain/rogue/level-allowlist.ts \\
+        src/domain/shop/store-paths.ts \\
+        src/runner/shop/arm-scenario.ts \\
+        src/domain/targets/allowlist.ts \\
+        demo/apps.mjs \\
+        demo/registry.mjs \\
+        demo/scenario.mjs \\
+        demo/pages.mjs \\
+        demo/server.mjs \\
+        demo/board.mjs \\
+        demo/board-defects.mjs \\
+        demo/board-pages.mjs \\
+        demo/booking.mjs \\
+        demo/booking-defects.mjs \\
+        demo/booking-pages.mjs \\
+        demo/helpdesk.mjs \\
+        demo/helpdesk-defects.mjs \\
+        demo/helpdesk-pages.mjs \\
+        tests/unit/helpers/demo-probes.ts \\
+        tests/unit/helpers/board-faults.ts \\
+        tests/unit/helpers/booking-faults.ts \\
+        tests/unit/helpers/helpdesk-faults.ts \\
+        tests/unit/rogue-fault-grammar.test.ts \\
+        tests/unit/rogue-level.test.ts \\
+        tests/unit/rogue-scenario.test.ts \\
+        tests/unit/demo-scenario.test.ts \\
+        tests/unit/demo-board.test.ts \\
+        tests/unit/demo-booking.test.ts \\
+        tests/unit/demo-helpdesk.test.ts \\
+        tests/unit/arm-scenario.test.ts \\
+        tests/unit/demo-pages.test.ts \\
+        tests/unit/rogue-page-content.test.ts \\
+        tests/unit/rogue-level-allowlist.test.ts \\
+        tests/unit/rogue-app-kinds.test.ts \\
+        tests/unit/fixtures/default-page-words.json \\
+        tests/unit/fixtures/default-board-words.json \\
+        tests/unit/fixtures/default-board-pages.json \\
+        tests/unit/fixtures/default-booking-words.json \\
+        tests/unit/fixtures/default-booking-content.json \\
+        tests/unit/fixtures/default-helpdesk-words.json \\
+        tests/unit/fixtures/default-helpdesk-content.json
+
+The list is **every file the proof may write and every file it needs to
+carry**: the app catalogue and the app kinds' own data (M9-T17, M9-T18,
+M9-T19), the grammar, the public brief, the archetype list, the private-face
+scanner, the wording rule, the public level, the level descriptor, the lint
+rule, the scenario's two checkers, the shop's seams, the door, the adapter,
+the probe, the page catalogue's two checkers, the level's own allowlist, the
+one place that names the shop's back door, the **second app** — its dispatch
+table, its behaviour, its own copy catalogue and its own answer key — the
+**third and fourth apps** — a booking desk and a helpdesk, each with its own
+behaviour, its own copy catalogue and its own answer key — and the test files
+that guard them.
+
+The script makes its own **throwaway git worktree** in a temporary directory,
+symlinks `node_modules` into it, carries the main checkout's uncommitted work
+across, breaks one guard at a time, runs the test file that guards it, and
+puts the file back after every mutation. The worktree is removed at the end,
+so the checkout is never modified.
+
+Three guards the script keeps on itself:
+
+- **It writes only inside its own worktree**, and only to the files named on
+  the command line. A mutation whose file is not on that list is refused.
+- **It restores each file from the bytes it read at the start**, so no two
+  mutations can land on each other, and the file goes back exactly as it was.
+- **It never writes to the checkout it was run from**, at all.
+
+**Why it carries the working tree, and how.** The roguelike's first tasks have
+not been committed, so a worktree of `HEAD` alone would not contain the thing
+being proved — and a proof of a state that does not exist would prove
+nothing. Tracked files are carried with `git apply`; untracked files are
+copied, because `git diff` cannot carry a file the repository has never heard
+of. When the change is committed both steps are no-ops.
+
+`ONLY=M901` runs a single mutation, for re-proving one case on its own.
+`PROOF_OUT=results.json` writes the machine-readable result next to the
+summary. `PROOF_KEEP=1` keeps the worktree and prints its path.
+
+The tasks it covers (docs/IMPLEMENTATION_PLAN.md §5, **M9-T1**, **M9-T2**,
+**M9-T3**, **M9-T4**, **M9-T5**, **M9-T17**, **M9-T18** and **M9-T19**):
+
+> **M9-T1 — the fault grammar:** the catalogue of fault families: the public
+> face (the guarantee), the private face (the symptom), the judging check kind
+> and the step it needs, the area, the difficulty, the closed list of variants;
+> the instance type and the enumeration; and the public brief — the only thing
+> a player or a model's prompt may hold.
+>
+> **M9-T2 — the level descriptor:** the strict Zod shape of a level: its seed,
+> its page archetypes, its products, its boss instance, its objective, its
+> route; the public and private faces kept apart.
+>
+> **M9-T3 — the shop's active scenario:** the shop reads its products, its
+> rules and its armed fault from the active scenario, with the default scenario
+> byte-identical to today's; the arming endpoint is server-only, guarded like
+> the reset hook, and not in the runner's allowlist.
+>
+> **M9-T4 — the generated pages:** a catalogue of page archetypes the shop
+> already knows how to render, filled with the level's own content; every piece
+> of model-written text bounded by a schema and escaped by the shop's own
+> `esc()`.
+>
+> **M9-T5 — the level's own allowlist:** the run's target policy is built from
+> the level's closed list of paths and product ids.
+>
+> **M9-T17 — the app catalogue:** the app kind is a parameter of the level: the
+> closed catalogue of projects under test, each with its own kinds of page,
+> paths, content, scenario, copy slots and areas; the shop is the first kind
+> and its behaviour does not move.
+>
+> **M9-T18 — the second app:** the task board: a to-do board with its own
+> surfaces, content, copy slots and faults; the demo hosts it as an app of a
+> world; each of its families is proved on → the check fails, off → it passes;
+> and its default pages are proved byte-for-byte against the app of today.
+>
+> **M9-T19 — the third and fourth apps:** the booking desk and the helpdesk:
+> two more projects under test, each with its own surfaces, content, copy
+> slots, rules and faults; the demo hosts them as apps of a world; each of
+> their families is proved on → the check fails, off → it passes; and their
+> default pages are proved against the apps of today.
+
+**What is proved, in one line each.**
+
+*The grammar (M9-T1).*
+
+- The **judge is expressible** (M901): a sense no check kind can say is
+  refused, so a fault no check can judge cannot be written down.
+- The **family's needs are real** (M902, M903): a page no variant's route
+  reaches is refused, and an offered family has to need something.
+- The **offer flag is honest** (M904, M905, M907): a family that is not
+  offered says why, a family that is offered does not, and a family that is
+  not offered carries no variants.
+- A **route walks each page once** (M906).
+- The **judgeability is a refusal** (M908, M909): a route that misses a
+  needed page is refused with a reason, and so is a judge no kind can
+  express.
+- The **instance is refused** (M910, M911, M912, M913): an unknown family, a
+  family that is not offered, an unknown variant, and an extra field.
+- The **enumeration is complete** (M914): every offered family times its
+  variants — a number, not a hope.
+- The **public brief is the public face** (M915, M916, M920): it hands out
+  the guarantee and not the symptom, it hands out no family id, and a whole
+  family is **refused** rather than trimmed into one.
+- The **catalogue and the registry agree** (M917, M918, M919), in both
+  directions, and a family that is not offered keeps its reason.
+- The **page list is closed** (M921).
+- The **private face stays private** (M922, M923): the scanner finds the
+  vocabulary, and the lint rule refuses the import.
+
+*The level descriptor (M9-T2).*
+
+- The **level's pages are a set** (M931, M932): a page listed twice, and a
+  route that walks a page twice, are both refused.
+- The **route stays inside the level** (M933) and **walks the scenario**
+  (M936): a page the level does not have, and a page the scenario walks that
+  the route does not, are both refused.
+- The **products are distinct** (M934) and their **numbers are bounded**
+  (M940, M941): two products may not share an id, a seed is a seed, and a
+  price is a whole number of baht.
+- The **boss is a boss** (M935): a level may not hide a family the catalogue
+  does not have, does not offer, or does not have a variant of.
+- The **objective is a guarantee** (M937, M938): the English side is a
+  word-level difference and the Thai side is a containment rule, and both
+  refuse an objective that gives the diagnosis away.
+- The **two faces stay apart** (M939, M942, M943): a public level carrying a
+  private field is refused, a level carrying a field it does not name is
+  refused, and the public view hands out the brief and not the boss.
+- The **descriptor stays server-side** (M944, M945): the lint rule refuses a
+  client that imports it, and the scanner finds its vocabulary.
+
+*The shop's active scenario (M9-T3).*
+
+- The **arena's shape is a shape** (M946, M947, M948, M949, M950, M951): a
+  field the scenario does not name is refused, a price is a whole number of
+  baht, a product has a price, the tax rate is a rate, an armed fault is a
+  fault's name, and the same fault is not armed twice.
+- The **two checkers agree** (M952, M953): the shop refuses a fault it has
+  never heard of, and it refuses a scenario that carries a field it does not
+  name — the same refusals the arena makes.
+- The **default scenario is the shop of today** (M954): the shipped faults
+  are in it.
+- The **door is the arena's** (M955, M956, M957): it asks for the header, it
+  refuses a body carrying a field it does not name, and it refuses a world it
+  has never heard of.
+- The **shop really reads the scenario** (M958, M959, M960): a new world
+  inherits the scenario that was armed, the shop quotes with the scenario's
+  rules, and the shop reads the scenario's armed faults.
+- The **door is out of a run's reach** (M961): the allowlist does not carry
+  it.
+- The **probe can fail** (M962): a probe that always says "the fault is
+  there" is refused by the test that asks it of a shop with the fault off.
+- The **adapter is careful** (M963, M964, M965, M966): it sends the header,
+  it checks the scenario before the socket, it never puts the world's name in
+  a reason, and it never throws.
+
+*The shop's page catalogue (M9-T4).*
+
+- The **catalogue is closed** (M967, M968): a page the shop has never heard of,
+  and a word it has no slot for, are both refused.
+- The **words are words** (M969, M970): a word that is not text, and a word
+  that is longer than its slot allows, are both refused.
+- The **shop's own words stand** (M971): a word the level did not write is the
+  shop's own, so a shop nobody armed says what it has always said.
+- The **shop really reads the words** (M972, M973, M982): the level's words
+  reach the page, they are escaped, and the page prints the catalogue's word
+  rather than its own.
+- The **door applies the words** (M974, M975, M976, M983): it applies them to
+  the world it is armed on and to the world the next visitor walks into, it
+  refuses words that do not check out, and it does not arm half a shop.
+- The **arena's copy is the same shape** (M977, M978, M979, M980): the same
+  refusals, and the same bounds.
+- The **shop of today is the shop of today** (M981): the catalogue's default
+  words are the words the shop printed before the catalogue existed.
+
+*The level's own allowlist (M9-T5).*
+
+- The **level's paths are the level's** (M988, M992): a path outside the level
+  is refused even when the demo allows it, and the table names no path the
+  demo does not allow.
+- The **products are the level's** (M986, M987): the level's own product ids
+  are the ones a run may reach, and there is no product collection when the
+  level walks no product page.
+- The **back door is out of a run's reach** (M984, M985, M991, M993): the
+  builder refuses a table that names it, the back door is recognised as one
+  whatever is written on it, and the table itself names none.
+- The **target is the level's** (M990, M994, M989): the run's target carries
+  the level's own paths, a level it cannot build a policy for is refused, and
+  a kind of page the shop does not know is refused.
+- The **basket's operations belong to the basket** (M995): the add, the change
+  and the removal are the basket's, not the page the click came from — so a
+  level with no basket may not change one, and a route that walks the basket
+  may change it wherever the click came from.
+
+*The app catalogue (M9-T17, D-085).*
+
+- The **catalogue is closed** (M1201): an app nobody knows is refused, and the
+  refusal names the apps that **are** known.
+- The **level fits its app** (M1202, M1203, M1204, M1205): the brief's area is
+  the app's area, the content is the app's content, the route walks only the
+  app's kinds of page, and the level has only the app's kinds of page.
+- The **policy is the app's** (M1206): a level of an app nobody knows is
+  refused rather than quietly measured against the shop.
+- The **family belongs to the app** (M1207, M1208, M1209): a fault is filed
+  under an area the app has, needs only the app's pages, and walks only the
+  app's pages.
+- The **shop knows what it is** (M1210): a scenario naming an app the store
+  does not host is refused at the door.
+- The **two faces stay two faces** (M1211): the public level names its app,
+  so the app kind's own modules are in the client's reach — and none of them
+  speaks the private vocabulary.
+
+*The second app — the task board (M9-T18, D-094).*
+
+- **One world is one app** (M1212, M1213, M1214): the app a scenario names is
+  the app the world is, and the store's dispatch hands a board world to the
+  board.
+- **The board is not the shop with another name** (M1215, M1216, M1217): the
+  board's scenario is checked against the board's shape, its words against the
+  board's catalogue, and it brings its own tasks.
+- **The rule 9 of the board** (M1218, M1219, M1220, M1221): the sprint's total,
+  the Done filter, the name a move control announces and the over-capacity
+  notice each stop misbehaving when their fault is switched off — so the check
+  that sees the fault **can** fail.
+- **The board's words and pages are the ones it first shipped** (M1222).
+- **The catalogue holds the board** (M1223), and **the board's own reach
+  table** names the sprint (M1224).
+
+*The third and fourth apps — the booking desk and the helpdesk (M9-T19).*
+
+- **The desk is not the shop with another name** (M1229, M1230, M1231): the
+  desk's scenario is checked against the desk's shape, its words against the
+  desk's catalogue, and it brings its own services.
+- **The rule 9 of the desk** (M1225, M1226, M1227, M1228): the day's total,
+  the slot that was taken, the name a book control announces and the
+  over-limit notice each stop misbehaving when their fault is switched off —
+  so the check that sees the fault **can** fail.
+- **The desk's words and numbers are the ones it first shipped** (M1232,
+  M1233), and **the desk's own reach table** names the schedule (M1234).
+- **The helpdesk is not the shop with another name** (M1240, M1241, M1242):
+  the helpdesk's scenario is checked against the helpdesk's shape, its words
+  against the helpdesk's catalogue, and it brings its own tickets.
+- **The rule 9 of the helpdesk** (M1235, M1236, M1237, M1238, M1239): the
+  queue's total, the state of a closed ticket, the name of the agent handling
+  it, the report's waiting line and the over-limit notice each stop
+  misbehaving when their fault is switched off.
+- **The helpdesk's words and numbers are the ones it first shipped** (M1243,
+  M1244), and **the helpdesk's own reach table** names the queue (M1245).
+- **The catalogue holds the desk and the helpdesk** (M1246, M1247).
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+# **The rules both proofs share** — what an anchor is, and what a run earned.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from proof_rules import (  # noqa: E402
+    EXIT_ALL_RED,
+    EXIT_NOT_PROVED,
+    EXIT_STALE,
+    check_source,
+    clear_results,
+    edit_source,
+    report,
+    report_stale,
+    stale_anchors,
+    write_results,
+)
+
+# The checkout this script was run from: `tools/proofs/<this file>`.
+MAIN = os.environ.get("BOT_BOSS_PROOF_MAIN") or os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
+
+# The throwaway worktree, created by `main()` and removed when it is done.
+WORKTREE = None
+
+# The bytes of each allowed file, as they were when the proof started.
+PRISTINE = {}
+
+# The test file that guards every mutation below.
+GRAMMAR_TEST = "tests/unit/rogue-fault-grammar.test.ts"
+
+# **The level descriptor's own test file** (M9-T2).
+LEVEL_TEST = "tests/unit/rogue-level.test.ts"
+
+# The files the mutations break.
+GRAMMAR = "src/domain/rogue/fault-grammar.ts"
+BRIEF = "src/domain/rogue/level-brief.ts"
+ARCHETYPES = "src/domain/rogue/page-archetypes.ts"
+PRIVATE_FACE = "src/domain/rogue/private-face.ts"
+ESLINT = "eslint.config.mjs"
+
+# **The level half** (M9-T2): the descriptor, its public face, and the wording
+# rule the objective is checked against.
+LEVEL = "src/domain/rogue/level.ts"
+PUBLIC_LEVEL = "src/domain/rogue/public-level.ts"
+WORDING = "src/domain/rogue/wording.ts"
+
+# **The shop's active scenario** (M9-T3): the arena's copy of the shape, the
+# shop's own copy, the shop's seams, the door, and the adapter that walks
+# through it.
+SCENARIO = "src/domain/rogue/scenario.ts"
+ARM_SCENARIO = "src/runner/shop/arm-scenario.ts"
+DEMO_SCENARIO = "demo/scenario.mjs"
+DEMO_SERVER = "demo/server.mjs"
+ALLOWLIST = "src/domain/targets/allowlist.ts"
+
+# The probes the scenario suite asks — one copy of a probe, two ways of arming
+# the fault (M9-T3).
+PROBES = "tests/unit/helpers/demo-probes.ts"
+
+# **The shop's page catalogue** (M9-T4): the shop's own copy of the words a
+# level may write, and the arena's copy of the same shape.
+DEMO_PAGES = "demo/pages.mjs"
+PAGE_CONTENT = "src/domain/rogue/page-content.ts"
+
+# The test files that guard them.
+SCENARIO_TEST = "tests/unit/rogue-scenario.test.ts"
+DEMO_SCENARIO_TEST = "tests/unit/demo-scenario.test.ts"
+ARM_SCENARIO_TEST = "tests/unit/arm-scenario.test.ts"
+PAGES_TEST = "tests/unit/demo-pages.test.ts"
+PAGE_CONTENT_TEST = "tests/unit/rogue-page-content.test.ts"
+
+# **The level's own allowlist** (M9-T5): the policy a level's run is held to,
+# and the shop's back door — the one place that names it.
+LEVEL_ALLOWLIST = "src/domain/rogue/level-allowlist.ts"
+STORE_PATHS = "src/domain/shop/store-paths.ts"
+LEVEL_ALLOWLIST_TEST = "tests/unit/rogue-level-allowlist.test.ts"
+
+# **The app catalogue** (M9-T17, D-085): the app kind is a **parameter** of a
+# level, so the shop's own data moved into the app kind's own module and the
+# catalogue became a place where several kinds could live.
+#
+# - `APP_KIND` holds the **shape** every kind answers to — no data, so the
+#   catalogue and the kind cannot make a circle;
+# - `APP_KINDS` is the **catalogue** itself, and the place a level's app name
+#   is looked up;
+# - `SHOP_APP` is the **shop's** own data: its kinds of page, what each may
+#   reach, the shape of its content and of its scenario, its copy slots and
+#   its areas;
+# - `LEVEL_APP` is the **judgement** a level and its app are held to, in one
+#   place, so the private level and the public one cannot disagree.
+APP_KIND = "src/domain/rogue/app-kind.ts"
+APP_KINDS = "src/domain/rogue/app-kinds.ts"
+SHOP_APP = "src/domain/rogue/apps/shop.ts"
+LEVEL_APP = "src/domain/rogue/level-app.ts"
+APP_KINDS_TEST = "tests/unit/rogue-app-kinds.test.ts"
+
+# **The task board** (M9-T18, D-094): the demo's **second** app. The store
+# hosts two apps now, and a world is **one** app — so the board has its own
+# words, its own scenario, its own pages and its own faults, and the store's
+# router hands a board world to the board and a shop world to the shop.
+#
+# - `DEMO_APPS` is the **dispatch table** the store asks "whose words are
+#   these?", and the one place the rule "the app a scenario names" lives;
+# - `DEMO_BOARD` is the board's **behaviour**, with every fault injected at a
+#   named seam — the rule-9 cases break exactly those seams;
+# - `DEMO_BOARD_PAGES` is the board's **copy catalogue**, and the checked-in
+#   fixture holds it to the words the board printed when it first shipped;
+# - `BOARD_APP_KIND` is the board's own **app kind** — its kinds of page, what
+#   each may reach, its content, its scenario, its copy slots and its areas.
+DEMO_APPS = "demo/apps.mjs"
+DEMO_BOARD = "demo/board.mjs"
+DEMO_BOARD_PAGES = "demo/board-pages.mjs"
+DEMO_BOARD_DEFECTS = "demo/board-defects.mjs"
+DEMO_REGISTRY = "demo/registry.mjs"
+BOARD_APP_KIND = "src/domain/rogue/apps/task-board.ts"
+
+# The board's own test file, and the two files it needs beside it.
+BOARD_TEST = "tests/unit/demo-board.test.ts"
+BOARD_FAULTS = "tests/unit/helpers/board-faults.ts"
+BOARD_WORDS_FIXTURE = "tests/unit/fixtures/default-board-words.json"
+BOARD_PAGES_FIXTURE = "tests/unit/fixtures/default-board-pages.json"
+
+# **The third and fourth apps** (M9-T19): the demo's **booking desk** and its
+# **helpdesk**. Two more projects under test, and each answers the same three
+# questions the board answered: is the app the app it says it is, can each of
+# its faults be **seen** by a check, and is the app nobody armed the app of
+# today?
+#
+# - `DEMO_BOOKING` and `DEMO_HELPDESK` are the two desks' **behaviour**, with
+#   every fault injected at a named seam — the rule-9 cases break exactly
+#   those seams;
+# - `DEMO_BOOKING_PAGES` and `DEMO_HELPDESK_PAGES` are the two copy
+#   catalogues, and the checked-in fixtures hold them to the words the desks
+#   printed when they first shipped;
+# - `BOOKING_APP_KIND` and `HELPDESK_APP_KIND` are the two apps' own **app
+#   kinds** — their kinds of page, what each may reach, their content, their
+#   scenario, their copy slots and their areas.
+DEMO_BOOKING = "demo/booking.mjs"
+DEMO_BOOKING_PAGES = "demo/booking-pages.mjs"
+DEMO_BOOKING_DEFECTS = "demo/booking-defects.mjs"
+BOOKING_APP_KIND = "src/domain/rogue/apps/booking.ts"
+DEMO_HELPDESK = "demo/helpdesk.mjs"
+DEMO_HELPDESK_PAGES = "demo/helpdesk-pages.mjs"
+DEMO_HELPDESK_DEFECTS = "demo/helpdesk-defects.mjs"
+HELPDESK_APP_KIND = "src/domain/rogue/apps/helpdesk.ts"
+
+# The two desks' own test files, and the files they need beside them.
+BOOKING_TEST = "tests/unit/demo-booking.test.ts"
+BOOKING_FAULTS = "tests/unit/helpers/booking-faults.ts"
+BOOKING_WORDS_FIXTURE = "tests/unit/fixtures/default-booking-words.json"
+BOOKING_CONTENT_FIXTURE = "tests/unit/fixtures/default-booking-content.json"
+HELPDESK_TEST = "tests/unit/demo-helpdesk.test.ts"
+HELPDESK_FAULTS = "tests/unit/helpers/helpdesk-faults.ts"
+HELPDESK_WORDS_FIXTURE = "tests/unit/fixtures/default-helpdesk-words.json"
+HELPDESK_CONTENT_FIXTURE = "tests/unit/fixtures/default-helpdesk-content.json"
+
+MUTATIONS = [
+    # --- the judge has to be expressible --------------------------------------
+    ("M901", GRAMMAR, GRAMMAR_TEST,
+     "the schema no longer refuses a judge no check kind can express",
+     [("""    const supported = JUDGE_SENSE_KINDS[family.judge.sense]
+    if (!supported.includes(family.judge.kind)) {""",
+       """    const supported = JUDGE_SENSE_KINDS[family.judge.sense]
+    if (false) {""")]),
+
+    # --- the family's needs are real ------------------------------------------
+    ("M902", GRAMMAR, GRAMMAR_TEST,
+     "the schema no longer refuses a family needing a page no variant reaches",
+     [("""      if (family.variants.length > 0 && !family.variants.every((variant) => variant.route.includes(page))) {""",
+       """      if (false) {""")]),
+
+    ("M903", GRAMMAR, GRAMMAR_TEST,
+     "the schema no longer refuses an offered family that needs nothing",
+     [("""    if (family.offered && family.needs.length === 0) {""",
+       """    if (false) {""")]),
+
+    # --- the offer flag is honest ---------------------------------------------
+    ("M904", GRAMMAR, GRAMMAR_TEST,
+     "the schema no longer refuses a family that is not offered without a reason",
+     [("""    if (!family.offered && family.notOfferedBecause === undefined) {""",
+       """    if (false) {""")]),
+
+    ("M905", GRAMMAR, GRAMMAR_TEST,
+     "the schema no longer refuses an offered family carrying a reason",
+     [("""    if (family.offered && family.notOfferedBecause !== undefined) {""",
+       """    if (false) {""")]),
+
+    ("M906", GRAMMAR, GRAMMAR_TEST,
+     "the schema no longer refuses a route that walks a page twice",
+     [("""        if (seen.has(page)) {""",
+       """        if (false) {""")]),
+
+    ("M907", GRAMMAR, GRAMMAR_TEST,
+     "the schema no longer refuses a family that is not offered with variants",
+     [("""    if (!family.offered && family.variants.length > 0) {""",
+       """    if (false) {""")]),
+
+    # --- judgeability is a refusal ---------------------------------------------
+    ("M908", GRAMMAR, GRAMMAR_TEST,
+     "a route that misses a needed page is no longer refused",
+     [("""  const missing = family.needs.filter((need) => !route.includes(need))
+  if (missing.length > 0) {""",
+       """  const missing = family.needs.filter((need) => !route.includes(need))
+  if (false) {""")]),
+
+    ("M909", GRAMMAR, GRAMMAR_TEST,
+     "a judge no check kind can express is no longer refused",
+     [("""  const supported = JUDGE_SENSE_KINDS[family.judge.sense]
+  if (!supported.includes(family.judge.kind)) {
+    return {""",
+       """  const supported = JUDGE_SENSE_KINDS[family.judge.sense]
+  if (false) {
+    return {""")]),
+
+    # --- the instance is refused -----------------------------------------------
+    ("M910", GRAMMAR, GRAMMAR_TEST,
+     "an unknown family is no longer refused",
+     [("""  const family = faultFamily(parsed.data.familyId)""",
+       """  const family =
+    faultFamily(parsed.data.familyId) ?? faultFamily('cart-total-omits-shipping')""")]),
+
+    ("M911", GRAMMAR, GRAMMAR_TEST,
+     "a family that is not offered is no longer refused",
+     [("""  if (!family.offered) {
+    return {""",
+       """  if (false) {
+    return {""")]),
+
+    ("M912", GRAMMAR, GRAMMAR_TEST,
+     "an unknown variant is no longer refused",
+     [("""  const variant = family.variants.find((candidate) => candidate.id === parsed.data.variant)
+  if (variant === undefined) {""",
+       """  const variant = family.variants.find((candidate) => candidate.id === parsed.data.variant)
+  if (false) {""")]),
+
+    ("M913", GRAMMAR, GRAMMAR_TEST,
+     "the instance schema stops refusing a field it does not know",
+     [("""    familyId: z.string().min(1).max(80),
+    variant: z.string().min(1).max(60),
+  })
+  .strict()""",
+       """    familyId: z.string().min(1).max(80),
+    variant: z.string().min(1).max(60),
+  })""")]),
+
+    # --- the enumeration is complete -------------------------------------------
+    ("M914", GRAMMAR, GRAMMAR_TEST,
+     "the enumeration skips a family’s later variants",
+     [("""    for (const variant of family.variants) {
+      instances.push({ familyId: family.id, variant: variant.id })
+    }""",
+       """    for (const variant of family.variants.slice(0, 1)) {
+      instances.push({ familyId: family.id, variant: variant.id })
+    }""")]),
+
+    # --- the public brief is the public face ----------------------------------
+    ("M915", GRAMMAR, GRAMMAR_TEST,
+     "the brief hands out the symptom as the guarantee",
+     [("""    guaranteeEn: family.guaranteeEn,""",
+       """    guaranteeEn: family.symptomEn,""")]),
+
+    ("M916", GRAMMAR, GRAMMAR_TEST,
+     "the brief hands out the family’s id",
+     [("""  return {
+    code: family.code,
+    area: family.area,""",
+       """  return {
+    code: family.code,
+    familyId: family.id,
+    area: family.area,""")]),
+
+    ("M920", BRIEF, GRAMMAR_TEST,
+     "the brief’s schema stops refusing a family — it trims it instead",
+     [("""  })
+  .strict()
+
+export type FaultBrief""",
+       """  })
+
+export type FaultBrief""")]),
+
+    # --- the catalogue and the registry agree ----------------------------------
+    ("M917", GRAMMAR, GRAMMAR_TEST,
+     "the catalogue’s guarantee drifts from the registry’s",
+     [("""    guaranteeEn: 'The total equals subtotal, minus discount, plus shipping, plus VAT.',""",
+       """    guaranteeEn:
+      'The total equals subtotal, minus discount, plus shipping, plus VAT, plus a small fee.',""")]),
+
+    ("M918", GRAMMAR, GRAMMAR_TEST,
+     "a family’s id drifts from the registry’s",
+     [("""    id: 'quantity-zero-keeps-line',""",
+       """    id: 'quantity-zero-keeps-entry',""")]),
+
+    ("M919", GRAMMAR, GRAMMAR_TEST,
+     "a family that is not offered loses its reason",
+     [('''    notOfferedBecause:
+      'The quantity input carries min="1", so the browser refuses to submit a zero and a run cannot reach the fault through the shop’s own pages (D-023 rule 3). It is reachable over HTTP, but a player following the objective cannot get there.',''',
+       """    notOfferedBecause: 'n/a',""")]),
+
+    # --- the page list is closed -----------------------------------------------
+    ("M921", ARCHETYPES, GRAMMAR_TEST,
+     "a page outside the closed list is accepted",
+     [("""export const PageArchetypeSchema = z.enum(PAGE_ARCHETYPES)""",
+       """export const PageArchetypeSchema = z.string()""")]),
+
+    # --- the private face stays private ----------------------------------------
+    ("M922", PRIVATE_FACE, GRAMMAR_TEST,
+     "the scanner no longer finds the import of the catalogue",
+     [("""  if (/from\\s+['"][^'"]*rogue\\/fault-grammar['"]/.test(code)) {
+    found.push('imports the catalogue')
+  }""",
+       """  if (/from\\s+['"][^'"]*rogue\\/fault-grammar['"]/.test(code)) {
+  }""")]),
+
+    ("M923", ESLINT, GRAMMAR_TEST,
+     "the lint rule no longer refuses the import of the catalogue",
+     [("""            NO_LLM,
+            NO_SQLITE_OUTSIDE_STORES,
+            NO_ROGUE_PRIVATE_IN_UI,""",
+       """            NO_LLM,
+            NO_SQLITE_OUTSIDE_STORES,""")]),
+
+    # --- the level descriptor: the pages are a set (M9-T2) ----------------------
+    ("M931", LEVEL, LEVEL_TEST,
+     "the level no longer refuses a page it lists twice",
+     [("""    if (new Set(level.archetypes).size !== level.archetypes.length) {""",
+       """    if (false) {""")]),
+
+    ("M932", LEVEL, LEVEL_TEST,
+     "the route may now walk the same page twice",
+     [("""    if (new Set(level.route).size !== level.route.length) {""",
+       """    if (false) {""")]),
+
+    ("M933", LEVEL, LEVEL_TEST,
+     "the route may now walk a page the level does not have",
+     [("""    const unknownPage = level.route.find((page) => !level.archetypes.includes(page))""",
+       """    const unknownPage = undefined""")]),
+
+    ("M936", LEVEL, LEVEL_TEST,
+     "the route may now skip the pages the scenario walks",
+     [("""    const unwalked = variant.route.filter((page) => !level.route.includes(page))""",
+       """    const unwalked = [] as typeof variant.route""")]),
+
+    # --- the level descriptor: the products and the numbers --------------------
+    ("M934", LEVEL_APP, LEVEL_TEST,
+     "two items may now share an id",
+     [("""  if (new Set(ids).size !== ids.length) {""",
+       """  if (false) {""")]),
+
+    ("M940", PUBLIC_LEVEL, LEVEL_TEST,
+     "a seed may now be any string",
+     [("""  .max(40)
+  .regex(/^[a-z0-9-]+$/, 'a seed is lowercase letters, digits and dashes')""",
+       """  .max(40)""")]),
+
+    ("M941", SHOP_APP, LEVEL_TEST,
+     "a price may now be a fraction of a baht",
+     [("""    price: z.number().int().min(0).max(1_000_000),""",
+       """    price: z.number().min(0).max(1_000_000),""")]),
+
+    # --- the level descriptor: the boss is a boss ------------------------------
+    ("M935", LEVEL, LEVEL_TEST,
+     "the level no longer refuses a boss that is not a boss",
+     [("""    const boss = parseFaultInstance(level.boss)
+    if (!boss.ok) {""",
+       """    const boss = parseFaultInstance(level.boss)
+    if (false) {""")]),
+
+    # --- the level descriptor: the objective is a guarantee ---------------------
+    ("M937", WORDING, LEVEL_TEST,
+     "the objective may now spend the symptom’s words",
+     [("""  const words = [...latinTokens(symptom)].filter(
+    (token) => !STOP_WORDS.has(token) && !allowed.has(token),
+  )""",
+       """  const words: string[] = []""")]),
+
+    ("M938", WORDING, LEVEL_TEST,
+     "a Thai objective may now contain the symptom",
+     [("""  return normalise(text).includes(wanted)""",
+       """  return false""")]),
+
+    # --- the level descriptor: the two faces stay apart ------------------------
+    ("M939", PUBLIC_LEVEL, LEVEL_TEST,
+     "the public level no longer refuses a private field",
+     [("""    /** The boss's public face. */
+    brief: FaultBriefSchema,
+  })
+  .strict()""",
+       """    /** The boss's public face. */
+    brief: FaultBriefSchema,
+  })""")]),
+
+    ("M942", LEVEL, LEVEL_TEST,
+     "the level no longer refuses a field it does not name",
+     [("""  })
+  .strict()
+  .superRefine((level, ctx) => {""",
+       """  })
+  .superRefine((level, ctx) => {""")]),
+
+    ("M943", LEVEL, LEVEL_TEST,
+     "the public view now carries the family’s id",
+     [("""    route: level.route,
+    brief: publicBrief(family),
+  }""",
+       """    route: level.route,
+    brief: publicBrief(family),
+    familyId: family.id,
+  }""")]),
+
+    # --- the level descriptor stays server-side --------------------------------
+    ("M944", ESLINT, LEVEL_TEST,
+     "the lint rule no longer refuses the import of the level descriptor",
+     [("""    '@/domain/rogue/fault-grammar',
+    '@/domain/rogue/fault-grammar/*',
+    '@/domain/rogue/level',
+    '@/domain/rogue/level/*',
+  ],""",
+       """    '@/domain/rogue/fault-grammar',
+    '@/domain/rogue/fault-grammar/*',
+  ],""")]),
+
+    ("M945", PRIVATE_FACE, LEVEL_TEST,
+     "the scanner no longer finds the level descriptor’s vocabulary",
+     [("""  'LevelSchema',
+  'parseLevel',""",
+       """  'LevelSchema',""")]),
+
+    # --- the shop's active scenario: the arena's copy of the shape -------------
+    ("M946", SHOP_APP, SCENARIO_TEST,
+     "the scenario schema stops refusing a field it does not name",
+     [("""      .refine((faults) => new Set(faults).size === faults.length, 'a fault is armed twice'),
+  })
+  .strict()""",
+       """      .refine((faults) => new Set(faults).size === faults.length, 'a fault is armed twice'),
+  })""")]),
+
+    ("M947", SHOP_APP, SCENARIO_TEST,
+     "a price may now be a fraction of a baht",
+     [("""      .record(z.string().regex(/^\\d+$/, 'a weight is a number of grams'), z.number().int().min(0).max(SCENARIO_PRICE_MAX))""",
+       """      .record(z.string().regex(/^\\d+$/, 'a weight is a number of grams'), z.number().min(0).max(SCENARIO_PRICE_MAX))""")]),
+
+    ("M948", SHOP_APP, SCENARIO_TEST,
+     "a product may now have no price at all",
+     [("""      .refine((prices) => Object.keys(prices).length > 0, 'a product has at least one price'),""",
+       """      .refine(() => true, 'a product has at least one price'),""")]),
+
+    ("M949", SHOP_APP, SCENARIO_TEST,
+     "the tax rate may now be one",
+     [("""    vatRate: z.number().finite().min(0).lt(1, 'the tax rate is a rate'),""",
+       """    vatRate: z.number().finite().min(0),""")]),
+
+    ("M950", SHOP_APP, SCENARIO_TEST,
+     "an armed fault may now be any string at all",
+     [("""      .array(z.string().min(1).max(80).regex(/^[a-z0-9-]+$/, 'a fault name is lowercase and dashed'))""",
+       """      .array(z.string().min(1).max(80))""")]),
+
+    ("M951", SHOP_APP, SCENARIO_TEST,
+     "the same fault may now be armed twice",
+     [("""      .refine((faults) => new Set(faults).size === faults.length, 'a fault is armed twice'),""",
+       """      .refine(() => true, 'a fault is armed twice'),""")]),
+
+    # --- the shop's own copy of the shape --------------------------------------
+    ("M952", DEMO_SCENARIO, SCENARIO_TEST,
+     "the shop stops refusing a fault it has never heard of",
+     [("""    if (typeof id !== 'string' || DEFECTS[id] === undefined) {
+      return { ok: false, reason: `"${String(id)}" is not a fault this shop knows` }
+    }""",
+       """    if (typeof id !== 'string') {
+      return { ok: false, reason: `"${String(id)}" is not a fault this shop knows` }
+    }""")]),
+
+    ("M953", DEMO_SCENARIO, SCENARIO_TEST,
+     "the shop stops refusing a scenario that carries a field it does not name",
+     [("""function hasExactKeys(value, keys) {
+  const names = Object.keys(value)
+  if (names.length !== keys.length) return false
+  return keys.every((key) => names.includes(key))
+}""",
+       """function hasExactKeys(value, keys) {
+  const names = Object.keys(value)
+  return keys.every((key) => names.includes(key))
+}""")]),
+
+    ("M954", DEMO_SCENARIO, DEMO_SCENARIO_TEST,
+     "the default scenario stops carrying the registry’s shipped faults",
+     [("""    armedFaults: Object.keys(DEFECTS).filter((id) => DEFECTS[id]?.enabled === true),""",
+       """    armedFaults: [],""")]),
+
+    # --- the door --------------------------------------------------------------
+    ("M955", DEMO_SERVER, DEMO_SCENARIO_TEST,
+     "the arming door no longer asks for the arena’s header",
+     [("""async function handleScenario(req, res) {
+  if (req.headers['x-demo-reset'] !== '1') {""",
+       """async function handleScenario(req, res) {
+  if (false) {""")]),
+
+    ("M956", DEMO_SERVER, DEMO_SCENARIO_TEST,
+     "the arming door no longer refuses a body carrying a field it does not name",
+     [("""  if (names.length === 0 || names.some((name) => !allowed.includes(name))) {""",
+       """  if (names.length === 0) {""")]),
+
+    ("M957", DEMO_SERVER, DEMO_SCENARIO_TEST,
+     "the arming door no longer refuses a world it has never heard of",
+     [("""    namedWorld = worlds.get(worldId)
+    if (!namedWorld) {""",
+       """    namedWorld = worlds.get(worldId)
+    if (false) {""")]),
+
+    # --- the shop really reads the scenario -------------------------------------
+    ("M958", DEMO_SERVER, DEMO_SCENARIO_TEST,
+     "a new world no longer inherits the scenario that was armed",
+     [("""function freshWorld(id) {
+  const scenario = pendingScenario""",
+       """function freshWorld(id) {
+  const scenario = defaultScenario()""")]),
+
+    ("M959", DEMO_SERVER, DEMO_SCENARIO_TEST,
+     "the shop quotes with the rules of today, not with the scenario’s rules",
+     [("""  const base = quote(
+    world.cart,
+    (id) => productById(id, scenario.products),
+    world.promoCode,
+    scenario.rules,
+  )""",
+       """  const base = quote(
+    world.cart,
+    (id) => productById(id, scenario.products),
+    world.promoCode,
+  )""")]),
+
+    ("M960", DEMO_SERVER, DEMO_SCENARIO_TEST,
+     "the shop no longer reads the scenario’s armed faults",
+     [("""  return applyDefects(base, { page: 'cart' }, scenario.rules, scenario.armedFaults)""",
+       """  return applyDefects(base, { page: 'cart' }, scenario.rules, [])""")]),
+
+    # --- the door is out of a run's reach ---------------------------------------
+    ("M961", ALLOWLIST, DEMO_SCENARIO_TEST,
+     "the arming door is put back into the runner’s allowlist",
+     [("""export const DEMO_ALLOWED_PATHS = [
+  '/',
+  '/cart',""",
+       """export const DEMO_ALLOWED_PATHS = [
+  '/',
+  '/__test__/scenario',
+  '/cart',""")]),
+
+    # --- the probe has to be able to fail ----------------------------------------
+    ("M962", PROBES, DEMO_SCENARIO_TEST,
+     "the probe can no longer fail — it always says the fault is there",
+     [("""      const q = cartTotals(html)
+      return q.total !== roundMoney(q.subtotal - q.discount + q.shipping + q.vat)""",
+       """      const q = cartTotals(html)
+      return q.total === q.total""")]),
+
+    # --- the arena's way through the door ----------------------------------------
+    ("M963", ARM_SCENARIO, ARM_SCENARIO_TEST,
+     "the adapter stops sending the header the door asks for",
+     [("""      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'X-Demo-Reset': '1',
+      },""",
+       """      headers: {
+        'content-type': 'application/json; charset=utf-8',
+      },""")]),
+
+    ("M964", ARM_SCENARIO, ARM_SCENARIO_TEST,
+     "the adapter no longer checks the scenario before it reaches the socket",
+     [("""  const parsed = parseScenario(scenario)
+  if (!parsed.ok) {
+    return { ok: false, reason: parsed.reason }
+  }""",
+       """  const parsed = parseScenario(scenario)
+  if (false) {
+    return { ok: false, reason: parsed.reason }
+  }""")]),
+
+    ("M965", ARM_SCENARIO, ARM_SCENARIO_TEST,
+     "the adapter carries the world’s name in a reason",
+     [("""      if (options.worldId !== undefined && reason.includes(options.worldId)) {
+        reason = `the demo store answered ${response.status}`
+      }""",
+       """      if (false) {
+        reason = `the demo store answered ${response.status}`
+      }""")]),
+
+    ("M966", ARM_SCENARIO, ARM_SCENARIO_TEST,
+     "the adapter throws instead of answering with a reason",
+     [("""  } catch {
+    return { ok: false, reason: 'the demo store did not answer' }
+  }""",
+       """  } catch (error) {
+    throw error
+  }""")]),
+
+    # --- the shop's page catalogue (M9-T4) -------------------------------------
+    ("M967", DEMO_PAGES, PAGES_TEST,
+     "the shop stops refusing a page it has never heard of",
+     [("""    if (groupCatalogue === undefined) {
+      return { ok: false, reason: `the ${owner} has no part called "${group}"` }
+    }""",
+       """    if (false) {
+      return { ok: false, reason: `the ${owner} has no part called "${group}"` }
+    }""")]),
+
+    ("M968", DEMO_PAGES, PAGES_TEST,
+     "the shop stops refusing a word it has no slot for",
+     [("""      if (word === undefined) {
+        return { ok: false, reason: `the "${group}" part has no word called "${slot}"` }
+      }""",
+       """      if (false) {
+        return { ok: false, reason: `the "${group}" part has no word called "${slot}"` }
+      }""")]),
+
+    ("M969", DEMO_PAGES, PAGES_TEST,
+     "the shop stops refusing a word that is not text",
+     [("""      if (typeof value !== 'string' || value.length === 0) {
+        return { ok: false, reason: `the word "${slot}" of "${group}" is not text` }
+      }""",
+       """      if (false) {
+        return { ok: false, reason: `the word "${slot}" of "${group}" is not text` }
+      }""")]),
+
+    ("M970", DEMO_PAGES, PAGES_TEST,
+     "the shop stops refusing a word that is longer than its slot allows",
+     [("""      if (value.length > word.max) {""",
+       """      if (false) {""")]),
+
+    ("M971", DEMO_PAGES, PAGES_TEST,
+     "the shop stops falling back to its own words",
+     [("""    copy[slot] = written[slot] ?? word.value""",
+       """    copy[slot] = written[slot] ?? ''""")]),
+
+    # --- the shop really reads the words ---------------------------------------
+    ("M972", DEMO_SERVER, PAGES_TEST,
+     "the shop stops reading the world’s words",
+     [("""function copy(world, group) {
+  return copyFor(world.content, group)
+}""",
+       """function copy(world, group) {
+  return copyFor({}, group)
+}""")]),
+
+    ("M973", DEMO_SERVER, PAGES_TEST,
+     "the shop stops escaping a word it prints",
+     [("""<h1>${esc(w(home, 'heading'))}</h1>""",
+       """<h1>${w(home, 'heading')}</h1>""")]),
+
+    ("M982", DEMO_SERVER, PAGES_TEST,
+     "the shop prints its own heading instead of the catalogue’s word",
+     [("""<h1>${esc(w(basket, 'heading'))}</h1>""",
+       """<h1>${esc('Cart')}</h1>""")]),
+
+    # --- the door applies the words ---------------------------------------------
+    ("M974", DEMO_SERVER, PAGES_TEST,
+     "the door no longer applies the words to the world it is armed on",
+     [("""    if (content !== undefined) namedWorld.content = content""",
+       """    if (false) namedWorld.content = content""")]),
+
+    ("M975", DEMO_SERVER, PAGES_TEST,
+     "the door no longer refuses words that do not check out",
+     [("""    if (!validated.ok) {
+      res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, reason: validated.reason }))
+      return
+    }
+    content = validated.content""",
+       """    if (!validated.ok) {
+      content = {}
+    } else {
+      content = validated.content
+    }""")]),
+
+    ("M976", DEMO_SERVER, PAGES_TEST,
+     "the door does not stop at the first refusal — it arms the words anyway",
+     [("""    if (!validated.ok) {
+      res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, reason: validated.reason }))
+      return
+    }
+    scenario = validated.scenario""",
+       """    if (!validated.ok) {
+      scenario = undefined
+    } else {
+      scenario = validated.scenario
+    }""")]),
+
+    ("M983", DEMO_SERVER, PAGES_TEST,
+     "the door no longer arms the words for the world the next visitor walks into",
+     [("""  if (content !== undefined) pendingContent = content""",
+       """  if (false) pendingContent = content""")]),
+
+    # --- the arena's own copy of the shape --------------------------------------
+    ("M977", PAGE_CONTENT, PAGE_CONTENT_TEST,
+     "the arena stops refusing a page it has never heard of",
+     [("""  return z.object(shape).strict() as unknown as z.ZodType<Record<string, unknown>>""",
+       """  return z.object(shape) as unknown as z.ZodType<Record<string, unknown>>""")]),
+
+    ("M978", PAGE_CONTENT, PAGE_CONTENT_TEST,
+     "the arena stops refusing a word it has no slot for",
+     [("""  )
+  return z.object(shape).strict()""",
+       """  )
+  return z.object(shape)""")]),
+
+    ("M979", PAGE_CONTENT, PAGE_CONTENT_TEST,
+     "the arena’s bound is not a bound any more",
+     [("""    Object.entries(bounds).map(([slot, max]) => [slot, z.string().min(1).max(max).optional()]),""",
+       """    Object.entries(bounds).map(([slot, max]) => [slot, z.string().min(1).optional()]),""")]),
+
+    ("M980", PAGE_CONTENT, PAGE_CONTENT_TEST,
+     "the arena accepts a word that is not text",
+     [("""    Object.entries(bounds).map(([slot, max]) => [slot, z.string().min(1).max(max).optional()]),""",
+       """    Object.entries(bounds).map(([slot, max]) => [slot, z.unknown()]),""")]),
+
+    # --- the shop of today is the shop of today ----------------------------------
+    ("M981", DEMO_PAGES, PAGES_TEST,
+     "the catalogue’s own default word changes",
+     [("""    name: { value: SHOP.name, max: 60 },""",
+       """    name: { value: 'R Grounds', max: 60 },""")]),
+
+    # --- the level's own allowlist (M9-T5) ---------------------------------------
+    ("M984", LEVEL_ALLOWLIST, LEVEL_ALLOWLIST_TEST,
+     "the builder no longer refuses a table that names the back door",
+     [("""    for (const path of page.paths) {
+      if (isBackDoorPath(path)) {""",
+       """    for (const path of page.paths) {
+      if (false) {""")]),
+
+    ("M985", LEVEL_ALLOWLIST, LEVEL_ALLOWLIST_TEST,
+     "the back door is not recognised as one",
+     [("""  return (
+    pathname === SHOP_PRIVATE_NAMESPACE || pathname.startsWith(`${SHOP_PRIVATE_NAMESPACE}/`)
+  )""",
+       """  return false""")]),
+
+    ("M986", LEVEL_ALLOWLIST, LEVEL_ALLOWLIST_TEST,
+     "the level’s own product ids are not in the policy",
+     [("""    collections.push({ prefix, ids })""",
+       """    collections.push({ prefix, ids: [] })""")]),
+
+    ("M987", LEVEL_ALLOWLIST, LEVEL_ALLOWLIST_TEST,
+     "the product collection is there whether or not the level walks a product page",
+     [("""  const allowed = new Set<string>()
+  const collections: { prefix: string; ids: readonly string[] }[] = []""",
+       """  const allowed = new Set<string>()
+  const collections: { prefix: string; ids: readonly string[] }[] = [
+    { prefix: '/product/', ids: level.items.map((item) => item.id) },
+  ]""")]),
+
+    ("M988", LEVEL_ALLOWLIST, LEVEL_ALLOWLIST_TEST,
+     "the level’s own paths are replaced by the whole shop’s",
+     [("""    for (const path of page.paths) {
+      if (isBackDoorPath(path)) {""",
+       """    for (const path of [...page.paths, '/checkout', '/orders', '/login']) {
+      if (isBackDoorPath(path)) {""")]),
+
+    ("M989", LEVEL_ALLOWLIST, LEVEL_ALLOWLIST_TEST,
+     "a kind of page the app does not know is accepted",
+     [("""    if (page === undefined) {
+      return { ok: false, reason: `"${archetype}" is not a kind of page the app knows` }
+    }""",
+       """    if (page === undefined) continue""")]),
+
+    ("M990", LEVEL_ALLOWLIST, LEVEL_ALLOWLIST_TEST,
+     "the run’s target keeps the shop’s own paths",
+     [("""  return { ok: true, target: { ...base, paths: policy.policy } }""",
+       """  return { ok: true, target: { ...base } }""")]),
+
+    ("M991", LEVEL_ALLOWLIST, LEVEL_ALLOWLIST_TEST,
+     "the back door is asked about with the query string still on it",
+     [("""  const pathname = path.split('?')[0] ?? '/'""",
+       """  const pathname = path""")]),
+
+    ("M992", SHOP_APP, LEVEL_ALLOWLIST_TEST,
+     "the table names a path the demo does not allow",
+     [("""  home: { paths: ['/'] },""",
+       """  home: { paths: ['/', '/admin'] },""")]),
+
+    ("M993", SHOP_APP, LEVEL_ALLOWLIST_TEST,
+     "the table names the shop’s back door",
+     [("""  home: { paths: ['/'] },""",
+       """  home: { paths: ['/', '/__test__/scenario'] },""")]),
+
+    ("M994", LEVEL_ALLOWLIST, LEVEL_ALLOWLIST_TEST,
+     "the run’s target is built even when the policy cannot be",
+     [("""  const policy = buildLevelPolicy(level)
+  if (!policy.ok) return { ok: false, reason: policy.reason }""",
+       """  const policy = buildLevelPolicy(level)
+  if (!policy.ok) return { ok: true, target: { ...base } }""")]),
+
+    ("M995", SHOP_APP, LEVEL_ALLOWLIST_TEST,
+     "the basket’s operations belong to the page the click came from",
+     [("""  home: { paths: ['/'] },""",
+       """  home: { paths: ['/', '/cart/add', '/cart/update', '/cart/remove'] },"""),
+      ("""  basket: { paths: ['/cart', '/cart/add', '/cart/update', '/cart/remove'] },""",
+       """  basket: { paths: ['/cart'] },""")]),
+
+    # --- the app catalogue (M9-T17, D-085) --------------------------------------
+    # **M1201–M1211, and not M1007–M1017.** M8 owns M1000–M1006 and M1101–M1162
+    # in its own script, but its **written** range reaches M1016 — so an id that
+    # two tasks' documents both name is an id that says nothing about which
+    # proof it came from. These ids therefore sit above every id any other
+    # proof has taken, and M9's own next task continues from here.
+    ("M1201", APP_KINDS, APP_KINDS_TEST,
+     "the catalogue accepts an app nobody knows",
+     [("""  const app = APP_KINDS[id as AppKindId]""",
+       """  const app = APP_KINDS[id as AppKindId] ?? APP_KINDS.shop""")]),
+
+    ("M1202", PUBLIC_LEVEL, APP_KINDS_TEST,
+     "the brief’s area is not the app’s area",
+     [("""  if (!app.areas.includes(level.brief.area)) {""",
+       """  if (false) {""")]),
+
+    ("M1203", LEVEL_APP, APP_KINDS_TEST,
+     "the level’s content is not checked against the app’s",
+     [("""  const parsed = app.contentSchema.safeParse(content)
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
+      .join('; ')
+    problems.push(`the content is not the ${app.id}'s: ${issues}`)
+    return problems
+  }""",
+       """  const parsed = app.contentSchema.safeParse(content)
+  if (!parsed.success) {
+    return problems
+  }""")]),
+
+    ("M1204", LEVEL_APP, APP_KINDS_TEST,
+     "the route may walk a page the app does not have",
+     [("""  for (const page of route) {
+    if (!hasSurface(app, page)) {""",
+       """  for (const page of route) {
+    if (false) {""")]),
+
+    ("M1205", LEVEL_APP, APP_KINDS_TEST,
+     "the level may have a page the app does not have",
+     [("""  for (const page of archetypes) {
+    if (!hasSurface(app, page)) {""",
+       """  for (const page of archetypes) {
+    if (false) {""")]),
+
+    ("M1206", LEVEL_ALLOWLIST, APP_KINDS_TEST,
+     "the policy falls back to the shop for an app nobody knows",
+     [("""  const app = APP_KINDS[level.app]
+  if (app === undefined) {""",
+       """  const app = APP_KINDS[level.app] ?? APP_KINDS.shop
+  if (app === undefined) {""")]),
+
+    ("M1207", GRAMMAR, GRAMMAR_TEST,
+     "a family is filed under an area the app does not have",
+     [("""    if (!kind.areas.includes(family.area)) {""",
+       """    if (false) {""")]),
+
+    ("M1208", GRAMMAR, GRAMMAR_TEST,
+     "a family may need a page the app does not have",
+     [("""    for (const page of family.needs) {
+      if (!hasSurface(kind, page)) {""",
+       """    for (const page of family.needs) {
+      if (false) {""")]),
+
+    ("M1209", GRAMMAR, GRAMMAR_TEST,
+     "a variant may walk a page the app does not have",
+     [("""      for (const page of variant.route) {
+        if (!hasSurface(kind, page)) {""",
+       """      for (const page of variant.route) {
+        if (false) {""")]),
+
+    ("M1210", DEMO_SCENARIO, BOARD_TEST,
+     "a scenario naming an app the store does not host is not refused",
+     [("""  if (app !== SHOP_APP_ID) {
+    return { ok: false, reason: `"${String(app)}" is not an app this store hosts` }
+  }""",
+       """  if (false) {
+    return { ok: false, reason: `"${String(app)}" is not an app this store hosts` }
+  }""")]),
+
+    ("M1211", SHOP_APP, APP_KINDS_TEST,
+     "the app’s own module holds the private face",
+     [("""export const SHOP_ID = 'shop' as const""",
+       """export const SHOP_ID = 'shop' as const
+
+export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
+
+    # --- the second app: the task board (M9-T18, D-094) ------------------------
+    # **M1212–M1224.** The board is the proof that the app catalogue is a
+    # catalogue and not a name: a level of a task board is a level of a
+    # **different project**, and every guard below is a guard about **that**
+    # difference.
+    #
+    # The four seams (M1218–M1221) are the rule-9 cases of the board: each one
+    # breaks the board's own injection, so the check that sees the fault stops
+    # seeing it — and a rule-9 test that cannot go red is a test that proves
+    # nothing.
+    ("M1212", DEMO_APPS, BOARD_TEST,
+     "the app a scenario names is always the shop",
+     [("""  const named = scenario.app
+  if (typeof named !== 'string') return SHOP_APP
+  return demoAppOf(named) ?? SHOP_APP""",
+       """  const named = scenario.app
+  if (typeof named !== 'string') return SHOP_APP
+  return SHOP_APP""")]),
+
+    ("M1213", DEMO_SERVER, BOARD_TEST,
+     "a fresh world is the shop whatever the scenario says",
+     [("""  const app = appOfScenario(scenario)""",
+       """  const app = 'shop'""")]),
+
+    ("M1214", DEMO_SERVER, BOARD_TEST,
+     "the store’s dispatch sends a board world to the shop",
+     [("""const APP_HANDLERS = {
+  [BOARD_APP]: handleBoard,""",
+       """const APP_HANDLERS = {""")]),
+
+    ("M1215", DEMO_SCENARIO, BOARD_TEST,
+     "the board’s scenario is checked as the shop’s",
+     [("""  if (app === BOARD_APP) return validateBoardScenario(input)""",
+       """  if (false) return validateBoardScenario(input)""")]),
+
+    ("M1216", DEMO_APPS, BOARD_TEST,
+     "the words are checked against the shop’s catalogue",
+     [("""  return pages.validate(input)""",
+       """  return validatePageContent(input)""")]),
+
+    ("M1217", DEMO_SCENARIO, BOARD_TEST,
+     "the board’s scenario brings no tasks",
+     [("""    world.tasks = scenario.tasks.map((task) => ({ ...task }))""",
+       """    world.tasks = []""")]),
+
+    ("M1218", DEMO_BOARD, BOARD_TEST,
+     "the sprint total counts the finished work even with the fault off",
+     [("""  if (isBoardDefectEnabled('sprint-total-counts-finished-work', armed)) {""",
+       """  if (false) {""")]),
+
+    ("M1219", DEMO_BOARD, BOARD_TEST,
+     "the Done filter keeps the open tasks even with the fault off",
+     [("""  if (status === 'done' && isBoardDefectEnabled('done-filter-shows-open-tasks', armed)) {""",
+       """  if (false) {""")]),
+
+    ("M1220", DEMO_BOARD, BOARD_TEST,
+     "every move control announces the same name even with the fault off",
+     [("""  if (isBoardDefectEnabled('move-controls-share-accessible-name', world.scenario.armedFaults)) {""",
+       """  if (false) {""")]),
+
+    ("M1221", DEMO_BOARD, BOARD_TEST,
+     "the over-capacity notice is printed even with the fault on",
+     [("""  return !isBoardDefectEnabled('sprint-over-capacity-is-not-reported', world.scenario.armedFaults)""",
+       """  return true""")]),
+
+    ("M1222", DEMO_BOARD_PAGES, BOARD_TEST,
+     "the board’s default words are not the words it first shipped",
+     [("""    heading: { value: 'Board', max: 60 },""",
+       """    heading: { value: 'Boards', max: 60 },""")]),
+
+    ("M1223", APP_KINDS, APP_KINDS_TEST,
+     "the catalogue does not hold the board",
+     [("""export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID, HELPDESK_ID] as const""",
+       """export const APP_KIND_IDS = [SHOP_ID, BOOKING_ID, HELPDESK_ID] as const""")]),
+
+    ("M1224", BOARD_APP_KIND, BOARD_TEST,
+     "the board’s own reach table loses the sprint",
+     [("""  sprint: { paths: ['/sprint'] },""",
+       """  sprint: { paths: [] },""")]),
+
+    # --- the third and fourth apps: the booking desk and the helpdesk (M9-T19) --
+    # **M1225–M1247.** The desk and the helpdesk are the proof that the
+    # catalogue is a catalogue and not a name: a level of a booking desk is a
+    # level of a **different project**, and so is a level of a helpdesk.
+    #
+    # The nine seams (M1225–M1228, M1235–M1239) are the rule-9 cases of the
+    # two desks: each one breaks the desk's own injection, so the check that
+    # sees the fault stops seeing it — and a rule-9 test that cannot go red is
+    # a test that proves nothing.
+    ("M1225", DEMO_BOOKING, BOOKING_TEST,
+     "the day's total counts every booking even with the fault off",
+     [("""  if (isBookingDefectEnabled('schedule-total-skips-the-last-booking', armed)) {""",
+       """  if (false) {""")]),
+
+    ("M1226", DEMO_BOOKING, BOOKING_TEST,
+     "a taken slot is still offered even with the fault off",
+     [("""  if (isBookingDefectEnabled('taken-slot-is-still-offered', armed)) {""",
+       """  if (false) {""")]),
+
+    ("M1227", DEMO_BOOKING, BOOKING_TEST,
+     "every book control announces the same name even with the fault off",
+     [("""  if (isBookingDefectEnabled('book-controls-share-accessible-name', world.scenario.armedFaults)) {""",
+       """  if (false) {""")]),
+
+    ("M1228", DEMO_BOOKING, BOOKING_TEST,
+     "the over-limit notice is printed even with the fault on",
+     [("""  return !isBookingDefectEnabled('over-the-limit-day-is-not-reported', world.scenario.armedFaults)""",
+       """  return true""")]),
+
+    ("M1229", DEMO_SCENARIO, BOOKING_TEST,
+     "the desk’s scenario is checked as the shop’s",
+     [("""  if (app === BOOKING_APP) return validateBookingScenario(input)""",
+       """  if (false) return validateBookingScenario(input)""")]),
+
+    ("M1230", DEMO_APPS, BOOKING_TEST,
+     "the desk’s words are checked against the shop’s catalogue",
+     [("""    validate: validateBookingPageContent,""",
+       """    validate: validatePageContent,""")]),
+
+    ("M1231", DEMO_SCENARIO, BOOKING_TEST,
+     "the desk’s world brings no services",
+     [("""      world.services = scenario.services.map((service) => ({
+        ...service,
+        slots: service.slots.map((slot) => ({ ...slot })),
+      }))""",
+       """      world.services = []""")]),
+
+    ("M1232", DEMO_BOOKING_PAGES, BOOKING_TEST,
+     "the desk’s default words are not the words it first shipped",
+     [("""    name: { value: 'Booking Desk', max: 60 },""",
+       """    name: { value: 'Booking Counter', max: 60 },""")]),
+
+    ("M1233", DEMO_BOOKING, BOOKING_TEST,
+     "the desk’s numbers are not the numbers it first shipped",
+     [("""    price: 900,""",
+       """    price: 950,""")]),
+
+    ("M1234", BOOKING_APP_KIND, BOOKING_TEST,
+     "the desk’s own reach table loses the schedule",
+     [("""  schedule: { paths: ['/schedule'] },""",
+       """  schedule: { paths: [] },""")]),
+
+    ("M1235", DEMO_HELPDESK, HELPDESK_TEST,
+     "the queue’s total counts every group even with the fault off",
+     [("""  if (isHelpdeskDefectEnabled('queue-count-misses-the-last-group', world.scenario.armedFaults)) {""",
+       """  if (false) {""")]),
+
+    ("M1236", DEMO_HELPDESK, HELPDESK_TEST,
+     "a closed ticket is shown as closed even with the fault on",
+     [("""  if (isHelpdeskDefectEnabled('a-closed-ticket-is-still-open', world.scenario.armedFaults)) {""",
+       """  if (false) {""")]),
+
+    ("M1237", DEMO_HELPDESK, HELPDESK_TEST,
+     "the ticket page names its handler even with the fault on",
+     [("""    'the-ticket-page-does-not-say-who-handles-it',""",
+       """    'the-ticket-page-does-not-say-who-handles-it-never',""")]),
+
+    ("M1238", DEMO_HELPDESK, HELPDESK_TEST,
+     "the report’s waiting line is printed even with the fault on",
+     [("""    'the-report-does-not-say-what-is-waiting',""",
+       """    'the-report-does-not-say-what-is-waiting-never',""")]),
+
+    ("M1239", DEMO_HELPDESK, HELPDESK_TEST,
+     "the queue’s over-limit notice is printed even with the fault on",
+     [("""    'the-queue-does-not-say-when-an-agent-is-over-the-limit',""",
+       """    'the-queue-does-not-say-when-an-agent-is-over-the-limit-never',""")]),
+
+    ("M1240", DEMO_SCENARIO, HELPDESK_TEST,
+     "the helpdesk’s scenario is checked as the shop’s",
+     [("""  if (app === HELPDESK_APP) return validateHelpdeskScenario(input)""",
+       """  if (false) return validateHelpdeskScenario(input)""")]),
+
+    ("M1241", DEMO_APPS, HELPDESK_TEST,
+     "the helpdesk’s words are checked against the shop’s catalogue",
+     [("""    validate: validateHelpdeskPageContent,""",
+       """    validate: validatePageContent,""")]),
+
+    ("M1242", DEMO_SCENARIO, HELPDESK_TEST,
+     "the helpdesk’s world brings no tickets",
+     [("""      world.tickets = scenario.tickets.map((ticket) => ({ ...ticket }))""",
+       """      world.tickets = []""")]),
+
+    ("M1243", DEMO_HELPDESK_PAGES, HELPDESK_TEST,
+     "the helpdesk’s default words are not the words it first shipped",
+     [("""    name: { value: 'Support Desk', max: 60 },""",
+       """    name: { value: 'Help Desk', max: 60 },""")]),
+
+    ("M1244", DEMO_HELPDESK, HELPDESK_TEST,
+     "the helpdesk’s numbers are not the numbers it first shipped",
+     [("""    title: 'Where is my parcel',""",
+       """    title: 'Where is my order',""")]),
+
+    ("M1245", HELPDESK_APP_KIND, HELPDESK_TEST,
+     "the helpdesk’s own reach table loses the queue",
+     [("""  queue: { paths: ['/queue'] },""",
+       """  queue: { paths: [] },""")]),
+
+    ("M1246", APP_KINDS, APP_KINDS_TEST,
+     "the catalogue does not hold the booking desk",
+     [("""export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID, HELPDESK_ID] as const""",
+       """export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, HELPDESK_ID] as const""")]),
+
+    ("M1247", APP_KINDS, APP_KINDS_TEST,
+     "the catalogue does not hold the helpdesk",
+     [("""export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID, HELPDESK_ID] as const""",
+       """export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID] as const""")]),
+]
+
+# The name of a test that failed, as vitest prints it.
+FAILED_NAME = re.compile(r"^\s*(?:×|✕|FAIL)\s+(.*)$")
+
+# **A syntax error, and only a syntax error.** The bare word "SyntaxError"
+# can appear inside a quoted line of source in a failure message — this
+# harness prints the file it broke, and that file may well mention the word
+# — so the marker has to be at the start of a line, which is where a
+# traceback and vitest's own report put it.
+SYNTAX_MARKER = re.compile(
+    r"^\s*(?:SyntaxError|\[SyntaxError\]|(?:Error:\s*)?Transform failed)",
+    re.MULTILINE,
+)
+
+# **A file that could not be loaded, and only that.** A missing module makes
+# the test file fail to collect, and that is a broken proof, not a proved
+# one — so it gets its own state and it never counts as RED.
+BROKEN_MARKER = re.compile(
+    r"^\s*(?:Failed to load|Cannot find module|Failed to resolve import)",
+    re.MULTILINE,
+)
+
+
+def target_of(path):
+    """Where a file lives inside the worktree."""
+    return os.path.join(WORKTREE, path)
+
+
+def make_worktree():
+    """A throwaway worktree of the current commit, in a temporary directory.
+
+    A real `git worktree`, so the checkout is never touched. The temporary
+    directory lives outside the repository, so nothing this script does shows
+    up in `git status`.
+    """
+    root = tempfile.mkdtemp(prefix="bot-boss-m9-mutation-proof-")
+    path = os.path.join(root, "worktree")
+    subprocess.run(
+        ["git", "worktree", "add", "--detach", path, "HEAD"],
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    # The worktree has no `node_modules` of its own and the tests need one. A
+    # symlink is enough, and it costs nothing.
+    os.symlink(os.path.join(MAIN, "node_modules"), os.path.join(path, "node_modules"))
+    return root, path
+
+
+def copy_untracked(paths):
+    """Copy the files the repository has never heard of into the worktree.
+
+    `git diff` cannot carry an untracked file, and the whole of the rogue
+    domain is untracked — so without this the worktree would not contain the
+    thing being proved.
+    """
+    listed = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", "--"] + paths,
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split("\n")
+    copied = []
+    for relative in [line.strip() for line in listed if line.strip()]:
+        source = os.path.join(MAIN, relative)
+        if os.path.isdir(source):
+            continue
+        destination = target_of(relative)
+        os.makedirs(os.path.dirname(destination), exist_ok=True)
+        shutil.copy2(source, destination)
+        copied.append(relative)
+    return copied
+
+
+def carry_the_working_tree(paths):
+    """Put the main checkout's uncommitted work into the worktree.
+
+    Tracked changes arrive as a patch and are applied; untracked files are
+    copied. When the change is committed both steps are no-ops.
+    """
+    patch = subprocess.run(
+        ["git", "diff", "--"] + paths,
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    carried = False
+    if patch.strip() != "":
+        result = subprocess.run(
+            ["git", "apply", "-"],
+            cwd=WORKTREE,
+            input=patch,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"the working tree's diff did not apply to the worktree:\n{result.stderr}"
+            )
+        carried = True
+    copied = copy_untracked(paths)
+    return carried, copied
+
+
+def drop_worktree(root, path):
+    """Remove the worktree this script made, and the directory holding it.
+
+    **The directory is removed only if it is empty.** `os.rmdir` refuses to
+    remove a directory that still holds anything, so this step cannot delete
+    a file it did not create.
+    """
+    subprocess.run(
+        ["git", "worktree", "remove", "--force", path],
+        cwd=MAIN,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    try:
+        os.rmdir(root)
+    except OSError:
+        # Something is still in it — leave it alone rather than delete it.
+        pass
+
+
+def apply(mutation):
+    """Break one guard, in the worktree.
+
+    **The rule that decides whether a mutation can be applied lives in
+    `proof_rules`** — the same one the pre-flight asks — so the proof can
+    never report a mutation as applied when it was not.
+    """
+    _, path, _, _, edits = mutation
+    source = PRISTINE[path].decode("utf-8")
+    try:
+        broken = edit_source(source, edits)
+    except ValueError as error:
+        raise RuntimeError(str(error)) from error
+    with open(target_of(path), "w", encoding="utf-8") as handle:
+        handle.write(broken)
+
+
+def restore(path):
+    """Put a file back exactly as it was."""
+    with open(target_of(path), "wb") as handle:
+        handle.write(PRISTINE[path])
+
+
+def run(test_file):
+    """Run one test file inside the worktree."""
+    command = [
+        "node",
+        os.path.join(WORKTREE, "node_modules", "vitest", "vitest.mjs"),
+        "run",
+        test_file,
+    ]
+    result = subprocess.run(
+        command,
+        cwd=WORKTREE,
+        capture_output=True,
+        text=True,
+        timeout=900,
+    )
+    return result.returncode, result.stdout + result.stderr
+
+
+def preflight():
+    """Is this proof still live? 0 when it is, and the stale code when it is not.
+
+    **Nothing is run.** The question is whether every mutation could still be
+    applied to the checkout the proof would run against.
+    """
+    stale = stale_anchors(MUTATIONS, MAIN)
+    if stale:
+        return report_stale(stale)
+    print("=== PREFLIGHT ===")
+    print(f"mutations: {len(MUTATIONS)}")
+    print("every anchor is live — the proof can be applied.")
+    return EXIT_ALL_RED
+
+
+def verdict_of(path):
+    """The exit code the results in this file earned.
+
+    **The same function a run uses** — `report` — fed a results file instead
+    of a fresh run.
+    """
+    with open(path, encoding="utf-8") as handle:
+        results = json.load(handle)
+    return report(results)
+
+
+def normalise(paths):
+    """The files this proof may write, as paths **inside the checkout**.
+
+    A person may name a file by its absolute path or by its path inside the
+    repository — and the proof compares the names it was given with the names
+    its mutations carry, so the two have to be in the same shape.
+    """
+    normalised = []
+    for path in paths:
+        if os.path.isabs(path):
+            try:
+                inside = os.path.relpath(path, MAIN)
+            except ValueError:
+                inside = path
+            if not inside.startswith(".."):
+                path = inside
+        normalised.append(path.replace(os.sep, "/"))
+    return normalised
+
+
+def main():
+    global PRISTINE, WORKTREE
+
+    # **The two modes that answer a question without running anything.**
+    arguments = sys.argv[1:]
+    if arguments and arguments[0] == "--verdict":
+        if len(arguments) < 2:
+            raise SystemExit("--verdict needs the file the results were written to")
+        raise SystemExit(verdict_of(arguments[1]))
+    if arguments and arguments[0] == "--preflight":
+        raise SystemExit(preflight())
+
+    # The files this proof may write are named on the command line.
+    allowed = normalise([part for part in arguments if not part.startswith("--")])
+    if not allowed:
+        raise SystemExit("name the files this proof may write")
+
+    # **The proof must be live before it runs.** A mutation that names code
+    # that has moved would report a number that reads like a result while
+    # proving nothing — so the proof refuses, and says which mutation went
+    # stale and in which file.
+    stale = stale_anchors(MUTATIONS, MAIN)
+    if stale:
+        raise SystemExit(report_stale(stale))
+
+    root, worktree = make_worktree()
+    WORKTREE = worktree
+
+    code = EXIT_ALL_RED
+    cut_short = False
+    try:
+        code = run_proof(allowed)
+    except BrokenPipeError:
+        # **The output pipe closed — the run was cut short.** This was found
+        # for real on 2026-11-06: the proof was run with its output piped
+        # into `head`, the pipe closed after a few lines, and the run died
+        # half way through. The results file was then read by the next
+        # person — and it was the **previous** run's file, a full set of
+        # numbers describing a run that had not happened.
+        #
+        # So the pipe is caught here, the run ends with a message on stderr
+        # (which is usually still open), and the exit code says the proof
+        # was not satisfied.
+        sys.stderr.write("\n=== THE RUN WAS CUT SHORT ===\n")
+        sys.stderr.write(
+            "The output pipe closed while the proof was running, so the run "
+            "did not finish.\n"
+        )
+        sys.stderr.write(
+            "**Nothing is proved.** Re-run the proof without piping its "
+            "output into something that closes early.\n"
+        )
+        # **The interpreter's own final flush would fail on the same broken
+        # pipe**, and Python turns that into exit code 120 — a number that
+        # says "something went wrong" but not what. The code the run earned
+        # is the one that matters, so stdout is put out of the way first.
+        try:
+            devnull = os.open(os.devnull, os.O_WRONLY)
+            os.dup2(devnull, sys.stdout.fileno())
+        except OSError:
+            pass
+        code = EXIT_NOT_PROVED
+        cut_short = True
+    finally:
+        if os.environ.get("PROOF_KEEP") == "1":
+            # **The worktree is kept, and its path is printed.** A person can
+            # then look at what the mutation broke, and the removal is a
+            # decision rather than a side effect.
+            try:
+                print(f"the worktree was kept: {worktree}", flush=True)
+            except BrokenPipeError:
+                sys.stderr.write(f"the worktree was kept: {worktree}\n")
+        else:
+            drop_worktree(root, worktree)
+
+    if cut_short:
+        # **The exit code is the code the run earned, and nothing else.**
+        # Python turns a failed final flush of a broken stdout into exit code
+        # **120** — a number that says "something went wrong" but not what, and
+        # a number no caller was told to expect. So the run leaves through
+        # `os._exit`, which flushes nothing: the message is already on stderr,
+        # and the code the caller reads is `EXIT_NOT_PROVED` (1).
+        sys.stderr.flush()
+        os._exit(code)
+
+    raise SystemExit(code)
+
+
+def run_proof(allowed):
+    carried, copied = carry_the_working_tree(allowed)
+    print(
+        "the worktree is HEAD"
+        + (" plus the main checkout's uncommitted diff" if carried else " (the change is committed)"),
+        flush=True,
+    )
+    if copied:
+        print(f"untracked files carried over: {len(copied)}", flush=True)
+
+    for path in allowed:
+        if os.path.isdir(target_of(path)):
+            continue
+        with open(target_of(path), "rb") as handle:
+            PRISTINE[path] = handle.read()
+
+    results = []
+
+    # **The results file is cleared before the run starts.** A file left over
+    # from an earlier run must never be read as this run's result — that is
+    # how a run that was cut short came to look like a run that had passed.
+    out = os.environ.get("PROOF_OUT")
+    if out:
+        clear_results(out)
+
+    # An optional filter, so a single mutation can be re-proved on its own:
+    # ONLY=M901 python3 tools/proofs/m9-mutation-proof.py <files>
+    only = [part for part in os.environ.get("ONLY", "").split(",") if part.strip()]
+
+    for mutation in MUTATIONS:
+        mid, path, test_file, what, _ = mutation
+        if only and mid not in only:
+            continue
+        if path not in allowed:
+            print(f"{mid} REFUSED: {path} is not on the list of files this proof may write")
+            results.append({"id": mid, "state": "REFUSED", "what": what, "failed": []})
+            continue
+        try:
+            apply(mutation)
+        except RuntimeError as error:
+            print(f"{mid} ANCHOR: {error}", flush=True)
+            results.append({"id": mid, "state": "ANCHOR", "what": what, "failed": []})
+            restore(path)
+            continue
+
+        code, output = run(test_file)
+        restore(path)
+
+        if os.environ.get("PROOF_VERBOSE") == "1":
+            print("--- the output of the test run ---", flush=True)
+            print(output, flush=True)
+            print("--- end of the output ---", flush=True)
+
+        syntax = bool(SYNTAX_MARKER.search(output))
+        broken = bool(BROKEN_MARKER.search(output))
+        names = []
+        for line in output.splitlines():
+            match = FAILED_NAME.match(line)
+            if match:
+                name = match.group(1).strip()
+                if name not in names:
+                    names.append(name)
+
+        if code == 0:
+            state = "GREEN"
+        elif syntax:
+            state = "SYNTAX"
+        elif broken:
+            state = "BROKE"
+        else:
+            state = "RED"
+        results.append({"id": mid, "state": state, "what": what, "failed": names[:4]})
+
+        # **Written before the line is printed**, so an interrupted run leaves
+        # a file that says how far it got — even when the pipe closed on the
+        # very line that would have told the reader.
+        if out:
+            write_results(out, results)
+
+        print(f"{mid} {state} {what}", flush=True)
+        for name in names[:3]:
+            print(f"      - {name}", flush=True)
+
+    return report(results)
+
+
+if __name__ == "__main__":
+    main()

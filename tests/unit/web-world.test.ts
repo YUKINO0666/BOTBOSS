@@ -44,7 +44,27 @@ describe('webWorldState', () => {
   it('renders the frame when the store answers 2xx', () => {
     const state = webWorldState({ up: true, status: 200 }, ORIGIN, '/cart')
 
-    expect(state).toEqual({ kind: 'frame', src: 'http://127.0.0.1:3101/cart' })
+    expect(state).toEqual({ kind: 'frame', src: '/shop/cart' })
+  })
+
+  it('points the frame at the arena\'s own origin, never at the store', () => {
+    // The store is on loopback. A browser on another machine cannot reach
+    // `127.0.0.1:3101` — that address is the *visitor's* loopback — so a frame
+    // pointed at the store loads nothing outside this machine (D-071 §4).
+    const state = webWorldState({ up: true, status: 200 }, ORIGIN, '/cart')
+
+    if (state.kind !== 'frame') throw new Error('frame')
+    expect(state.src.startsWith('/')).toBe(true)
+    expect(state.src).not.toContain('127.0.0.1')
+    expect(state.src).not.toContain(ORIGIN)
+  })
+
+  it('points the frame at the window\'s home without a trailing slash', () => {
+    // The arena answers `/shop/` with a redirect, so the window's home is the
+    // prefix itself.
+    const state = webWorldState({ up: true, status: 200 }, ORIGIN, '/')
+
+    expect(state).toEqual({ kind: 'frame', src: '/shop' })
   })
 
   it('treats a 5xx as unusable rather than framing it', () => {

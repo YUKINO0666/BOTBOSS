@@ -13,6 +13,7 @@ import {
   VALUE_CONFIDENCE_NOTE,
 } from '@/domain/reports/vocabulary'
 import { DEMO_TARGET } from '@/runner/target/target-url'
+import { pageScope } from '../../_lib/scope'
 
 /**
  * The run's report (M5-T4).
@@ -49,39 +50,55 @@ export default async function RunReportPage({
   params: Promise<{ runId: string }>
 }) {
   const { runId } = await params
-  const report = readRunReport(arenaDatabase(), runId, DEMO_TARGET)
+
+  // Whose rows this page may show (M8-T2, D-071). A run that belongs to
+  // somebody else is **not there**: the reader sees no run at all, rather than
+  // a run with somebody else's words on it.
+  const scope = await pageScope()
+  if (scope === null) notFound()
+
+  const report = readRunReport(arenaDatabase(), runId, scope, DEMO_TARGET)
 
   if (report === undefined) notFound()
 
   // The team this run belongs to (M7-T4). A lone run is a team of one, and
   // the team panel is only shown when there is more than one run in it — the
   // run's own report is already the truth about a run that stands alone.
-  const team = readTeamReport(arenaDatabase(), runId, DEMO_TARGET)
+  const team = readTeamReport(arenaDatabase(), runId, scope, DEMO_TARGET)
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-6 p-6" data-testid="report">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="mx-auto flex min-h-screen max-w-4xl flex-col gap-6 p-6"
+      data-testid="report"
+    >
       <header className="arena-panel p-5" data-testid="report-header">
         <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">Run report</p>
         <h1 className="mt-1 text-2xl font-bold" data-testid="report-title">
           {report.finding?.title ?? report.statusPhrase}
         </h1>
-        <p className="mt-1 text-xs text-slate-500" data-testid="report-run-id">
-          Run {report.runId} · {report.plannerMode} · {report.actionCount} of {report.maxActions}{' '}
-          actions · {report.elapsedMs} ms
+        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-run-id">
+          Run <span className="font-mono">{report.runId}</span> ·{' '}
+          <span className="font-mono">{report.plannerMode}</span> ·{' '}
+          <span className="font-mono tabular-nums">
+            {report.actionCount} of {report.maxActions}
+          </span>{' '}
+          actions · <span className="font-mono tabular-nums">{report.elapsedMs}</span> ms
           {report.confirmedBy === undefined ? '' : ` · confirmed by ${report.confirmedBy}`}
         </p>
 
-        <p className="mt-4 text-sm text-slate-300" data-testid="report-objective">
+        <p className="mt-4 max-w-md text-sm text-slate-300" data-testid="report-objective">
           {report.objective}
         </p>
 
         <p className="mt-3 text-sm font-semibold" data-testid="report-status">
           {report.status}
         </p>
-        <p className="text-xs text-slate-400" data-testid="report-status-phrase">
+        <p className="max-w-sm text-xs text-slate-400" data-testid="report-status-phrase">
           {report.statusPhrase}
         </p>
-        <p className="mt-1 text-xs text-slate-500" data-testid="report-summary">
+        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-summary">
           {report.resultSummary}
         </p>
       </header>
@@ -91,7 +108,7 @@ export default async function RunReportPage({
       {report.finding === undefined ? (
         <section className="arena-panel p-5" data-testid="report-no-finding">
           <p className="text-sm font-semibold">This run found nothing to report.</p>
-          <p className="mt-2 text-xs text-slate-400">
+          <p className="mt-2 max-w-sm text-xs text-slate-400">
             The vocabulary of a failure does not apply to a clean run, so there is no finding, no
             severity and no confidence here. The run itself is on the record, and the next step
             says what to do with it.
@@ -105,16 +122,16 @@ export default async function RunReportPage({
         <h2 className="text-sm font-semibold">The steps, in the order they happened</h2>
         <ol className="mt-2 space-y-1" data-testid="report-steps">
           {report.steps.map((step) => (
-            <li key={step.sequence} className="text-xs text-slate-300">
-              <span className="text-slate-500">{step.sequence}.</span> {step.action}{' '}
-              <span className="text-slate-500">({step.status})</span>
+            <li key={step.sequence} className="max-w-sm text-xs text-slate-300">
+              <span className="font-mono tabular-nums text-slate-400">{step.sequence}.</span> {step.action}{' '}
+              <span className="text-slate-400">({step.status})</span>
               {step.outcome === undefined ? null : (
                 <span className="block text-slate-400">— {step.outcome}</span>
               )}
             </li>
           ))}
           {report.steps.length === 0 ? (
-            <li className="text-xs text-slate-500">The run performed no steps.</li>
+            <li className="max-w-sm text-xs text-slate-400">The run performed no steps.</li>
           ) : null}
         </ol>
       </section>
@@ -123,13 +140,13 @@ export default async function RunReportPage({
         <h2 className="text-sm font-semibold">How to reproduce it</h2>
         <ol className="mt-2 space-y-1" data-testid="report-repro-steps">
           {report.steps.map((step) => (
-            <li key={step.sequence} className="text-xs text-slate-300">
+            <li key={step.sequence} className="max-w-sm text-xs text-slate-300">
               {step.sequence}. {step.action}
               {step.outcome === undefined ? '' : ` — ${step.outcome}`}
             </li>
           ))}
           {report.steps.length === 0 ? (
-            <li className="text-xs text-slate-500">There is nothing to reproduce: the run did nothing.</li>
+            <li className="max-w-sm text-xs text-slate-400">There is nothing to reproduce: the run did nothing.</li>
           ) : null}
         </ol>
       </section>
@@ -138,9 +155,9 @@ export default async function RunReportPage({
         <h2 className="text-sm font-semibold">The checks, and what came of them</h2>
         <ul className="mt-2 space-y-1" data-testid="report-checks">
           {report.checks.map((check) => (
-            <li key={check.index} className="text-xs text-slate-300">
-              <span className="text-slate-500">{check.index}.</span> {check.kind}{' '}
-              <span className="text-slate-500">({check.strength})</span> —{' '}
+            <li key={check.index} className="max-w-sm text-xs text-slate-300">
+              <span className="font-mono tabular-nums text-slate-400">{check.index}.</span> {check.kind}{' '}
+              <span className="text-slate-400">({check.strength})</span> —{' '}
               <strong
                 className={
                   check.verdict === 'pass'
@@ -156,7 +173,7 @@ export default async function RunReportPage({
             </li>
           ))}
           {report.checks.length === 0 ? (
-            <li className="text-xs text-slate-500">The plan declared no checks.</li>
+            <li className="max-w-sm text-xs text-slate-400">The plan declared no checks.</li>
           ) : null}
         </ul>
       </section>
@@ -165,16 +182,16 @@ export default async function RunReportPage({
         <h2 className="text-sm font-semibold">The evidence this leans on</h2>
         <ul className="mt-2 space-y-1" data-testid="report-evidence">
           {report.evidence.map((item) => (
-            <li key={item.id} className="text-xs text-slate-300">
+            <li key={item.id} className="max-w-sm text-xs text-slate-300">
               <code>{item.relativePath}</code>{' '}
-              <span className="text-slate-500">({item.description})</span>
+              <span className="text-slate-400">({item.description})</span>
             </li>
           ))}
           {report.evidence.length === 0 ? (
-            <li className="text-xs text-slate-500">This run kept no evidence files.</li>
+            <li className="max-w-sm text-xs text-slate-400">This run kept no evidence files.</li>
           ) : null}
         </ul>
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 max-w-sm text-xs text-slate-400">
           The files are in the evidence store, under its quota. The paths are relative to that
           store&rsquo;s root — they never name a machine.
         </p>
@@ -182,10 +199,10 @@ export default async function RunReportPage({
 
       <section className="arena-panel p-5" data-testid="report-next-panel">
         <h2 className="text-sm font-semibold">What to do next</h2>
-        <p className="mt-2 text-sm text-slate-300" data-testid="report-next-step">
+        <p className="mt-2 max-w-md text-sm text-slate-300" data-testid="report-next-step">
           {report.nextStep}
         </p>
-        <p className="mt-2 text-xs text-slate-500" data-testid="report-stop">
+        <p className="mt-2 max-w-sm text-xs text-slate-400" data-testid="report-stop">
           The run stopped because {report.stopReason}: {report.stopDetail}
         </p>
       </section>
@@ -215,10 +232,10 @@ function TeamView({ team }: { team: TeamReport }) {
   return (
     <section className="arena-panel p-5" data-testid="report-team">
       <h2 className="text-sm font-semibold">The team</h2>
-      <p className="mt-2 text-xs text-slate-400" data-testid="report-team-summary">
+      <p className="mt-2 max-w-sm text-xs text-slate-400" data-testid="report-team-summary">
         {team.summary}
       </p>
-      <p className="mt-1 text-xs text-slate-500" data-testid="report-team-counts">
+      <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-team-counts">
         {team.runs} run{team.runs === 1 ? '' : 's'} · {team.checks} check
         {team.checks === 1 ? '' : 's'} · {team.failed} failed · {team.findings} finding
         {team.findings === 1 ? '' : 's'}
@@ -229,12 +246,12 @@ function TeamView({ team }: { team: TeamReport }) {
 
       <ul className="mt-3 space-y-2" data-testid="report-team-members">
         {team.members.map((member) => (
-          <li key={member.runId} className="text-xs text-slate-300" data-testid="report-team-member">
+          <li key={member.runId} className="max-w-sm text-xs text-slate-300" data-testid="report-team-member">
             <span className="font-semibold text-slate-200">{member.agentName}</span>{' '}
             <Link href={`/runs/${member.runId}`} className="text-arena-accent hover:underline">
               {member.runId}
             </Link>{' '}
-            <span className="text-slate-500">
+            <span className="text-slate-400">
               — {member.report.actionCount} of {member.report.maxActions} actions ·{' '}
               {member.report.checks.length} check{member.report.checks.length === 1 ? '' : 's'} ·{' '}
               {member.report.status}
@@ -244,13 +261,13 @@ function TeamView({ team }: { team: TeamReport }) {
       </ul>
 
       {team.finding === undefined ? null : (
-        <p className="mt-3 text-xs text-slate-400" data-testid="report-team-finding">
+        <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-team-finding">
           The team&rsquo;s finding was found by the {team.finding.agentName}, in run{' '}
           {team.finding.runId}: {team.finding.finding.title}
         </p>
       )}
 
-      <p className="mt-3 text-xs text-slate-300" data-testid="report-team-next-step">
+      <p className="mt-3 max-w-sm text-xs text-slate-300" data-testid="report-team-next-step">
         {team.nextStep}
       </p>
     </section>
@@ -273,49 +290,49 @@ function FindingView({ report }: { report: RunReport }) {
   return (
     <section className="arena-panel p-5" data-testid="report-finding">
       <h2 className="text-sm font-semibold">The finding</h2>
-      <p className="mt-2 text-sm text-slate-300" data-testid="report-finding-description">
+      <p className="mt-2 max-w-md text-sm text-slate-300" data-testid="report-finding-description">
         {finding.description}
       </p>
 
       <dl className="mt-4 grid gap-3 sm:grid-cols-2" data-testid="report-finding-facts">
         <div>
-          <dt className="text-xs text-slate-500">Severity</dt>
+          <dt className="max-w-sm text-xs text-slate-400">Severity</dt>
           <dd className="mt-1 text-sm font-semibold" data-testid="report-severity">
             {finding.severity}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">Confidence</dt>
+          <dt className="max-w-sm text-xs text-slate-400">Confidence</dt>
           <dd className="mt-1 text-sm font-semibold" data-testid="report-confidence">
             {finding.confidence}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">Verification status</dt>
+          <dt className="max-w-sm text-xs text-slate-400">Verification status</dt>
           <dd className="mt-1 text-sm font-semibold" data-testid="report-verification-status">
             {finding.verificationStatus}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">Classification</dt>
+          <dt className="max-w-sm text-xs text-slate-400">Classification</dt>
           <dd className="mt-1 text-sm font-semibold" data-testid="report-classification">
             {finding.classification}
           </dd>
         </div>
       </dl>
 
-      <p className="mt-3 text-xs text-slate-500" data-testid="report-confidence-note">
+      <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-confidence-note">
         {confidenceNoteFor(finding)}
       </p>
-      <p className="mt-1 text-xs text-slate-500" data-testid="report-severity-note">
+      <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-severity-note">
         {SEVERITY_NOTE}
       </p>
 
       {finding.reviewNote === undefined ? null : (
         <div className="mt-3 rounded-lg border border-arena-border p-3" data-testid="report-review">
-          <p className="text-xs text-slate-300">{finding.reviewNote}</p>
+          <p className="max-w-sm text-xs text-slate-300">{finding.reviewNote}</p>
           {finding.reviewedBy === undefined ? null : (
-            <p className="mt-1 text-xs text-slate-500" data-testid="report-reviewed-by">
+            <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-reviewed-by">
               Decided by {finding.reviewedBy}
             </p>
           )}
@@ -325,19 +342,19 @@ function FindingView({ report }: { report: RunReport }) {
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
           <p className="text-xs font-semibold text-slate-300">What was expected</p>
-          <p className="mt-1 text-xs text-slate-400" data-testid="report-expected">
+          <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-expected">
             {finding.expectedBehavior}
           </p>
         </div>
         <div>
           <p className="text-xs font-semibold text-slate-300">What actually happened</p>
-          <p className="mt-1 text-xs text-slate-400" data-testid="report-actual">
+          <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-actual">
             {finding.actualBehavior}
           </p>
         </div>
       </div>
 
-      <p className="mt-4 text-xs text-slate-500" data-testid="report-check">
+      <p className="mt-4 max-w-sm text-xs text-slate-400" data-testid="report-check">
         The check that failed: {finding.checkKind} ({finding.strength}) — {finding.checkId}
       </p>
     </section>

@@ -19,10 +19,12 @@ import {
 import { confirmPlan, planDigest, type Fingerprint, type PlannerMode, type TestPlan } from '@/domain/plans/plan'
 import { describePlanForApproval, type RunSummary } from '@/domain/plans/plan-view'
 import { DEFAULT_RUN_BUDGET, type RunBudget } from '@/domain/runs/budget'
+import { scopeOwns, unownedScope, type PersonScope } from '@/domain/people/scope'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import { summariseRun, type ExecutePlan, type PersistRun } from '@/runner/orchestrator/arena-runs'
 import { fingerprint } from '@/runner/evidence/digest'
 import { findRunRecord, recordRun } from '@/runner/orchestrator/run-records'
+import { findWorld } from '@/runner/orchestrator/shop-worlds'
 import {
   beginRun,
   endRun,
@@ -127,7 +129,7 @@ export type ConfirmSuggestionRefusalCode =
    * The team's order would be broken (M7-T2, D-061).
    *
    * The second agent runs after the first, and never at the same time as
-   * anything else — the shop is one world.
+   * anything else — the team works one world at a time (D-079).
    */
   | TeamOrderRefusalCode
 
@@ -147,6 +149,14 @@ export type ConfirmSuggestionOutcome =
 type PendingSuggestion = {
   /** The handle the approval comes back with. */
   id: string
+  /**
+   * Whose suggestion this is.
+   *
+   * Absent means it belongs to **nobody**. The room has more than one person
+   * in it (D-071), and a suggestion built from one person's run must not be
+   * approvable by another.
+   */
+  ownerId?: string
   /** The mission it follows. */
   missionId: string
   /**
@@ -272,8 +282,17 @@ export class ArenaSuggestions {
    * The run is named by its id: the browser never says how many actions the
    * run used, because that number is the bound, and a bound the browser may
    * state is not a bound.
+   *
+   * **The scope says whose run it is** (D-071, M8-T2). A run that belongs to
+   * somebody else is not found — the run's id is not the question, the owner
+   * is — so one person in the room cannot ask what could be tried next about
+   * another person's run, and the evidence behind the answer stays theirs.
    */
-  async suggest(runId: string, origin?: SuggestionOrigin): Promise<SuggestOutcome> {
+  async suggest(
+    runId: string,
+    origin?: SuggestionOrigin,
+    scope?: PersonScope,
+  ): Promise<SuggestOutcome> {
     if (this.#source === undefined) {
       return {
         ok: false,
@@ -282,7 +301,7 @@ export class ArenaSuggestions {
       }
     }
 
-    const record = findRunRecord(runId, this.#now())
+    const record = findRunRecord(runId, this.#now(), scope ?? unownedScope())
     if (record === undefined) {
       return {
         ok: false,
@@ -362,6 +381,7 @@ export class ArenaSuggestions {
 
       pendingStore().set(id, {
         id,
+        ...(scope === undefined ? {} : { ownerId: scope.personId }),
         missionId: record.missionId,
         parentRunId: runId,
         origin: originOf(verdict.suggestion),
@@ -401,11 +421,15 @@ export class ArenaSuggestions {
    * approval is bound to that plan's digest — the same binding the plans
    * have (D-035). The run is given the budget the run it follows had left,
    * so the bound is enforced and not merely announced.
+   *
+   * **The scope says whose suggestion it is** (D-071, M8-T2). A suggestion
+   * prepared for somebody else is not found by its id.
    */
   async confirm(
     suggestionId: string,
     by: string,
     reason?: string,
+    scope?: PersonScope,
   ): Promise<ConfirmSuggestionOutcome> {
     const name = by.trim()
     if (name === '') {
@@ -416,7 +440,7 @@ export class ArenaSuggestions {
       }
     }
 
-    const pending = this.#find(suggestionId)
+    const pending = this.#find(suggestionId, scope)
     if (pending === undefined) {
       return {
         ok: false,
@@ -456,16 +480,27 @@ export class ArenaSuggestions {
     // The judgement is pure and lives in `src/domain/arena/team-order.ts`; the
     // facts come from the server — the run's own record, and the live-run
     // registry that knows what is in the shop right now.
-    const scope = missionScope(pending.missionId)
+    //
+    // Two scopes live here, and they are not the same thing: `shopScope` is
+    // the **screen** the run is on — the mission's door, and the person
+    // standing at it (M8-T5, D-071) — and `scope` is the **person** the run
+    // belongs to.
+    const shopScope = missionScope(scope?.personId ?? '', pending.missionId)
     const order = judgeTeamOrder({
       parentRunId: pending.parentRunId,
-      parentKnown: findRunRecord(pending.parentRunId, this.#now()) !== undefined,
+      parentKnown:
+        findRunRecord(pending.parentRunId, this.#now(), scope ?? unownedScope()) !== undefined,
       parentRunning: isRunInFlight(pending.parentRunId),
-      anotherInFlight: runInFlight(scope) !== undefined,
+      anotherInFlight: runInFlight(shopScope) !== undefined,
     })
     if (!order.ok) {
       return { ok: false, code: order.code, reason: order.reason }
     }
+
+    // **The world the run it follows stood in** (D-079). The suggestion is
+    // prepared from that run and confirmed by the person it belongs to, so
+    // this is the caller's own world and nobody else's.
+    const parentWorld = findWorld(pending.parentRunId, this.#now())
 
     const confirmation = confirmPlan(
       pending.plan,
@@ -480,7 +515,7 @@ export class ArenaSuggestions {
     }
 
     // The panel is told about the run while it is happening (M4-T3). The
-    // scope is claimed **before** the browser opens — there is no await
+    // shop scope is claimed **before** the browser opens — there is no await
     // between the check above and the claim here, so no other request can slip
     // in between them.
     const runId = this.#runId()
@@ -490,7 +525,7 @@ export class ArenaSuggestions {
       preparedAt: pending.preparedAt,
       plannerMode: pending.mode,
     })
-    beginRun(scope, {
+    beginRun(shopScope, {
       runId,
       missionId: pending.missionId,
       startedAt: this.#now(),
@@ -502,6 +537,7 @@ export class ArenaSuggestions {
     })
 
     let run: OrchestratedRun
+    let persisted: { saved: boolean; reason?: string } | undefined
     try {
       run = await this.#execute({
         runId,
@@ -509,31 +545,50 @@ export class ArenaSuggestions {
         confirmation,
         plannerMode: pending.mode,
         budget,
+        // **The world the run it follows stood in** (D-079). The suggestion
+        // follows that run, so it has to follow it into the same shop: a
+        // suggestion that says "the customer has a record of their own order"
+        // is a suggestion about *that* customer's shop, and a follow-up run in
+        // a fresh world would find nothing — and report the nothing as a
+        // finding.
+        //
+        // When the parent is gone — its record expired, or it was never in a
+        // world — the follow-up gets a world of its own, and says so by
+        // finding nothing.
+        ...(parentWorld === undefined ? {} : { shop: { worldId: parentWorld } }),
         onAction: (entry) => publishAction(runId, entry),
         onConsole: (message) => publishConsole(runId, message),
+      })
+
+      // The follow-up run's records are written down (M5), like any other
+      // run's — and it says **which agent it was** and **which team it is in**
+      // (D-061). The team is the run it follows: the root names no team, and
+      // the members name the root.
+      //
+      // And the row says **whose** run it is (D-071, M8-T2).
+      //
+      // **The row is written before the live entry is released** (M8-T5), for
+      // the same reason the mission door does it: the picture route asks the
+      // live registry while a run is happening and the rows once it is over,
+      // and the two must hand over rather than both say "I do not know".
+      persisted = this.#persist?.(run, pending.plan, name, {
+        agentRole: pending.origin,
+        teamId: pending.parentRunId,
+        ...(scope === undefined ? {} : { personId: scope.personId }),
       })
     } finally {
       endRun(runId)
     }
 
-    // The follow-up run's records are written down (M5), like any other
-    // run's — and it says **which agent it was** and **which team it is in**
-    // (D-061). The team is the run it follows: the root names no team, and
-    // the members name the root.
-    const persisted = this.#persist?.(run, pending.plan, name, {
-      agentRole: pending.origin,
-      teamId: pending.parentRunId,
-    })
-
     // The follow-up run is recorded like any other, so a suggestion may follow
     // a suggestion.
-    recordRun(run, this.#now())
+    recordRun(run, this.#now(), scope?.personId)
 
     return { ok: true, run: summariseRun(run, persisted, pending.origin) }
   }
 
   /** The prepared suggestion with that id, when it is still there. */
-  #find(suggestionId: string): PendingSuggestion | undefined {
+  #find(suggestionId: string, scope?: PersonScope): PendingSuggestion | undefined {
     const store = pendingStore()
     const pending = store.get(suggestionId)
     if (pending === undefined) return undefined
@@ -542,6 +597,8 @@ export class ArenaSuggestions {
       store.delete(suggestionId)
       return undefined
     }
+
+    if (!scopeOwns(scope ?? unownedScope(), pending.ownerId)) return undefined
 
     return pending
   }

@@ -47,6 +47,19 @@ export type StoredMission = {
  */
 export type StoredCampaign = {
   id: string
+  /**
+   * The person the campaign belongs to (M8-T2, D-071).
+   *
+   * **The hunt is one person's.** A campaign holds a pool of actions and a
+   * chain of runs, and in the room two people may not share one: the pool
+   * would be one pool for two hunters, and the second would spend what the
+   * first had earned.
+   *
+   * Absent on a row written before the room existed. Such a row belongs to
+   * **nobody**, and a reader says so rather than guess — except on loopback,
+   * where the machine is the perimeter and the row was the operator's.
+   */
+  personId?: string
   /** The campaign's name, as the player saw it. */
   name: string
   startedAt: number
@@ -71,6 +84,18 @@ export type StoredCampaign = {
 /** A run, as it is stored. */
 export type StoredRun = {
   id: string
+  /**
+   * The person the run belongs to (M8-T2, D-071).
+   *
+   * **A run is one person's work.** In the room, the report of one person's
+   * run is not another person's to read, and the evidence the run gathered is
+   * the run's own — the report points at it, and the point must not be a door
+   * into somebody else's work.
+   *
+   * Absent on a row written before the room existed: such a row belongs to
+   * **nobody**, and a reader says so rather than guess.
+   */
+  personId?: string
   /** Absent when the plan was refused before it named a mission. */
   missionId?: string
   /** The campaign the run belongs to, when it belongs to one. */

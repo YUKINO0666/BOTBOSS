@@ -83,7 +83,7 @@ export function MissionFilters({
             if (debounce.current) clearTimeout(debounce.current)
             navigate(text, difficulty)
           }}
-          className="w-full rounded-lg border border-arena-border bg-slate-900 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:border-arena-accent focus:outline-none"
+          className="w-full rounded-lg border border-arena-border bg-arena-inset px-3 py-2 text-sm text-slate-200 placeholder:text-slate-400 focus:border-arena-accent"
         />
       </label>
 

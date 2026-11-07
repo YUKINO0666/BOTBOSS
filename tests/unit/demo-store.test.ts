@@ -8,6 +8,7 @@ import {
   resetDefectOverrides,
   setDefectEnabled,
 } from '../../demo/defects.mjs'
+import { isWorldName } from '@/domain/shop/world'
 
 /**
  * The demo store's CORRECT behaviour, asserted over real HTTP.
@@ -58,13 +59,60 @@ afterEach(() => {
   reset()
 })
 
-/** A cookie jar so each scenario is a real session, not shared global state. */
-function createSession() {
+/**
+ * A cookie jar so each scenario is a real session, not shared global state.
+ *
+ * Two cookies matter, and they mean different things (D-079):
+ *
+ *  - `world` names the visitor's **world** — the shop whose basket, stock,
+ *    accounts and orders they can see. The store issues one to everybody.
+ *  - `session` is the **account credential** — who you are signed in as. It is
+ *    only issued by a sign-up or a sign-in, and it means nothing outside the
+ *    world that issued it.
+ *
+ * So a session here is a pair of jars, and the tests below can hold one while
+ * dropping the other.
+ */
+interface Session {
+  cookieHeader(): string
+  /** One cookie out of the jar, by name. */
+  cookie(name: string): string | undefined
+  /** The world this session is standing in, once the store has named one. */
+  worldId(): string | undefined
+  /** Put a cookie into the jar by hand — for a client that carries the world's cookie but not the account's. */
+  seed(name: string, value: string): void
+  /** Another client in the SAME world: it carries the world's cookie and not the account's. */
+  anotherVisitorOfSameShop(): Session
+  fetch(path: string, init?: RequestInit): Promise<Response>
+  post(path: string, body: Record<string, string>): Promise<Response>
+  text(path: string): Promise<string>
+}
+
+function createSession(): Session {
   const jar = new Map<string, string>()
 
-  return {
+  const session: Session = {
     cookieHeader(): string {
       return [...jar].map(([key, value]) => `${key}=${value}`).join('; ')
+    },
+
+    worldId(): string | undefined {
+      return jar.get('world')
+    },
+
+    cookie(name: string): string | undefined {
+      return jar.get(name)
+    },
+
+    seed(name: string, value: string): void {
+      jar.set(name, value)
+    },
+
+    anotherVisitorOfSameShop(): Session {
+      const other = createSession()
+      const world = jar.get('world')
+      if (world) other.seed('world', world)
+      return other
     },
 
     async fetch(path: string, init: RequestInit = {}): Promise<Response> {
@@ -93,6 +141,8 @@ function createSession() {
       return (await this.fetch(path)).text()
     },
   }
+
+  return session
 }
 
 /**
@@ -241,16 +291,16 @@ describe('demo store — correct behaviour baseline', () => {
     })
     expect(redirectTo(again)).toContain('err')
 
-    // The refusal must not depend on whether the address is taken. Two accounts,
-    // two duplicate attempts, two different names and passwords — the store must
-    // give the same answer every time, and that answer must not say what went
-    // wrong, because "that address is already registered" is exactly the oracle
-    // a scraper needs.
+    // The refusal must not depend on the details of the duplicate. Another
+    // client in the SAME world, a different name and a different password, must
+    // get the same answer — and that answer must not say what went wrong,
+    // because "that address is already registered" is exactly the oracle a
+    // scraper needs.
     const refusal = redirectTo(again).split('&email=')[0] ?? ''
     expect(refusal).toContain('err=')
     expect(refusal.toLowerCase()).not.toMatch(/already|registered|exist|taken|in use/)
 
-    const againDifferently = await createSession().post('/signup', {
+    const againDifferently = await session.anotherVisitorOfSameShop().post('/signup', {
       name: 'Somebody Else',
       email: 'tester@example.com',
       password: 'a-completely-different-password',
@@ -258,18 +308,21 @@ describe('demo store — correct behaviour baseline', () => {
     expect(redirectTo(againDifferently).split('&email=')[0] ?? '').toBe(refusal)
 
     // A validation failure that is independent of the address still says what
-    // is wrong — that leaks nothing about who has an account.
-    const unused = createSession()
-    const shortPassword = await unused.post('/signup', {
+    // is wrong — that leaks nothing about who has an account. It is made in the
+    // SAME world as the account above, so the two answers sit side by side: one
+    // failure names its own fault, the other does not, and neither of them says
+    // which addresses exist.
+    const shortPassword = await session.anotherVisitorOfSameShop().post('/signup', {
       name: 'Tester',
       email: 'never-registered@example.com',
       password: 'short',
     })
     expect(redirectTo(shortPassword)).toContain('Password must be at least 8 characters')
 
-    // And the original account must still work with its original password.
-    const relogin = createSession()
-    const back = await relogin.post('/login', {
+    // And the original account must still work with its original password —
+    // from another client in the same world, so what is being proved is that
+    // the account belongs to the world and not to the browser that made it.
+    const back = await session.anotherVisitorOfSameShop().post('/login', {
       email: 'tester@example.com',
       password: 'password123',
     })
@@ -386,6 +439,306 @@ describe('demo store — correct behaviour baseline', () => {
 
     const restored = createSession()
     expect(await restored.text('/product/doi-tang-kolo')).toContain(`In stock: ${start}`)
+  })
+})
+
+describe('demo store — one world per visitor', () => {
+  /**
+   * The guard D-071 asks for: **one person's basket is not another's**.
+   *
+   * The store used to have one global state, so two visitors shared one
+   * basket, one stock, one list of accounts and one list of orders. Three
+   * things were wrong with that at once, and the third was the one that hurt:
+   *
+   *  1. A run could report a defect that was not there — it inherited a basket
+   *     somebody else had filled.
+   *  2. Two runs of the same mission could disagree — the second run's sign-up
+   *     was refused because the first run had already taken the address, so the
+   *     second run found *fewer* defects than the first. A finding has to be
+   *     defensible, and a shop that answers differently the second time is not
+   *     one.
+   *  3. Two people shared their records: one person's order showed up on
+   *     another person's orders page.
+   *
+   * These assertions are the guard. Rule 9 asks them to be broken on purpose
+   * and shown red, and `tools/proofs/m8-mutation-proof.py` does exactly that
+   * (**M1123** and **M1124**).
+   */
+
+  it('gives every visitor their own world, and keeps it', async () => {
+    const ada = createSession()
+    const grace = createSession()
+
+    // The world is named on the very first request, before anybody signs in:
+    // an anonymous visitor is a visitor of a world too.
+    await ada.text('/')
+    await grace.text('/')
+
+    expect(ada.worldId()).toBeTruthy()
+    expect(grace.worldId()).toBeTruthy()
+    expect(ada.worldId()).not.toBe(grace.worldId())
+
+    // And it is kept: the same client comes back to the same world.
+    const id = ada.worldId()
+    await ada.text('/cart')
+    await ada.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+    expect(ada.worldId()).toBe(id)
+  })
+
+  it('issues the world cookie to an anonymous visitor, with the account cookie beside it', async () => {
+    const ada = createSession()
+    const response = await ada.post('/signup', {
+      name: 'Ada',
+      email: 'ada@example.com',
+      password: 'password123',
+    })
+
+    // Two cookies, one response. The world's cookie is not the account's
+    // credential, and the account's credential is not the world's name.
+    const cookies = response.headers.getSetCookie()
+    const world = cookies.find((c) => c.startsWith('world='))
+    const account = cookies.find((c) => c.startsWith('session='))
+    expect(world, 'the world cookie is missing from the response').toBeTruthy()
+    expect(account, 'the account cookie is missing from the response').toBeTruthy()
+
+    // HttpOnly, because a script in the page has no business naming the world
+    // it is standing in; SameSite=Lax, so a cross-site post lands in a world of
+    // its own instead of this one.
+    expect(world).toContain('HttpOnly')
+    expect(world).toContain('SameSite=Lax')
+  })
+
+  it("keeps one visitor's basket out of another's", async () => {
+    const ada = createSession()
+    const grace = createSession()
+
+    await ada.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+
+    expect(await ada.text('/cart')).toContain('Doi Tang Kolo')
+    const graceCart = await grace.text('/cart')
+    expect(graceCart).not.toContain('Doi Tang Kolo')
+    expect(graceCart).toContain('Your cart is empty')
+  })
+
+  it("keeps one visitor's promo code out of another's", async () => {
+    const ada = createSession()
+    const grace = createSession()
+
+    await ada.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+    await ada.post('/cart/promo', { code: 'WELCOME10' })
+
+    expect(await ada.text('/cart')).toContain('Applied: WELCOME10')
+    const graceCart = await grace.text('/cart')
+    expect(graceCart).not.toContain('Applied: WELCOME10')
+    expect(summaryValue(graceCart, labels.discount)).toBe('฿0')
+  })
+
+  it("keeps one visitor's stock out of another's", async () => {
+    const ada = createSession()
+    await ada.post('/signup', {
+      name: 'Ada',
+      email: 'ada@example.com',
+      password: 'password123',
+    })
+    for (let i = 0; i < 4; i += 1) {
+      await ada.post('/cart/add', { productId: 'khao-luang', weightGrams: '250' })
+    }
+    await ada.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+    expect(await ada.text('/product/khao-luang')).toContain('In stock: 0')
+
+    // Ada emptied her shelf. Grace's shelf is her own.
+    const grace = createSession()
+    await grace.post('/cart/add', { productId: 'khao-luang', weightGrams: '250' })
+    expect(await grace.text('/cart')).toContain('Khao Luang')
+    expect(await grace.text('/product/khao-luang')).toContain('In stock: 4')
+  })
+
+  it("keeps one visitor's accounts out of another's", async () => {
+    const ada = createSession()
+    const grace = createSession()
+
+    await ada.post('/signup', {
+      name: 'Ada',
+      email: 'ada@example.com',
+      password: 'password123',
+    })
+
+    // In Ada's world the address is taken, so the sign-up is refused.
+    const duplicate = await ada.anotherVisitorOfSameShop().post('/signup', {
+      name: 'Somebody Else',
+      email: 'ada@example.com',
+      password: 'password123',
+    })
+    expect(redirectTo(duplicate)).toContain('err=')
+
+    // Grace is standing in another shop, where that address is free.
+    const taken = await grace.post('/signup', {
+      name: 'Grace',
+      email: 'ada@example.com',
+      password: 'password123',
+    })
+    expect(redirectTo(taken)).not.toContain('err')
+  })
+
+  it("keeps one visitor's orders out of another's", async () => {
+    const ada = createSession()
+    await ada.post('/signup', {
+      name: 'Ada',
+      email: 'ada@example.com',
+      password: 'password123',
+    })
+    await ada.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+    await ada.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+    expect(await ada.text('/orders')).toContain('Order RG-0001')
+
+    const grace = createSession()
+    await grace.post('/signup', {
+      name: 'Grace',
+      email: 'grace@example.com',
+      password: 'password123',
+    })
+    const graceOrders = await grace.text('/orders')
+    expect(graceOrders).not.toContain('Order RG-')
+    expect(graceOrders).toContain('No orders yet')
+  })
+
+  it("keeps one visitor's search results out of another's", async () => {
+    // The search cache is the subtle one. A cache is a cache, and the seeded
+    // defect makes this one hold on to a result set it should have thrown
+    // away — but a result set is a list of what *this* world can sell. Shared
+    // between worlds, one visitor's sale would decide what another visitor is
+    // offered.
+    setDefectEnabled('search-stale-after-add', true)
+
+    const ada = createSession()
+    const grace = createSession()
+
+    // Ada searches first, so Ada's world holds the cached result set.
+    expect(await ada.text('/?q=khao')).toContain('Khao Luang')
+
+    // Grace sells out the coffee in HER world, and has never searched.
+    await grace.post('/signup', {
+      name: 'Grace',
+      email: 'grace@example.com',
+      password: 'password123',
+    })
+    for (let i = 0; i < 4; i += 1) {
+      await grace.post('/cart/add', { productId: 'khao-luang', weightGrams: '250' })
+    }
+    await grace.post('/checkout', { address: '88 Nimman', city: 'Chiang Mai' })
+
+    // Grace's own world has no more of it, so her search must not offer it —
+    // even though Ada's world still has four on the shelf, and Ada's cached
+    // result set is sitting right there.
+    expect(await grace.text('/?q=khao')).not.toContain('Khao Luang')
+    expect(await ada.text('/?q=khao')).toContain('Khao Luang')
+  })
+
+  it('does not trust a world id the store never issued', async () => {
+    const ada = createSession()
+    await ada.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+
+    const forged = createSession()
+    forged.seed('world', 'a-world-the-store-never-issued')
+    const cart = await forged.text('/cart')
+    expect(cart).not.toContain('Doi Tang Kolo')
+    expect(cart).toContain('Your cart is empty')
+    // And the store replaced the made-up name with one of its own.
+    expect(forged.worldId()).not.toBe('a-world-the-store-never-issued')
+    expect(forged.worldId()).toBeTruthy()
+  })
+
+  it('adopts a world the arena named, and keeps it', async () => {
+    // The arena names the world (D-079): it mints a uuid and hands it to the
+    // run's browser as the one cookie the run starts with. The store adopts
+    // that name and stands in it.
+    const named = '11111111-2222-4333-8444-555555555555'
+    const visitor = createSession()
+    visitor.seed('world', named)
+
+    await visitor.post('/cart/add', { productId: 'doi-tang-kolo', weightGrams: '250' })
+
+    // The name the arena gave is the name the visitor keeps — the store does
+    // not hand out one of its own.
+    expect(visitor.worldId()).toBe(named)
+    expect(await visitor.text('/cart')).toContain('Doi Tang Kolo')
+
+    // And another visitor in the same named world sees the same basket: the
+    // name is the shop.
+    const also = createSession()
+    also.seed('world', named)
+    expect(await also.text('/cart')).toContain('Doi Tang Kolo')
+  })
+
+  it('makes a world the arena named but the store has never seen', async () => {
+    // An unknown name is not a forgery: it is a new shop, and it is empty.
+    const named = '99999999-8888-4777-8666-555555555555'
+    const visitor = createSession()
+    visitor.seed('world', named)
+
+    expect(await visitor.text('/cart')).toContain('Your cart is empty')
+    expect(visitor.worldId()).toBe(named)
+  })
+
+  it('refuses a world name that a client could have chosen', async () => {
+    // The name has to be unpredictable, or two visitors could collide on
+    // purpose — `world=main` would put everybody in one shop, which is the
+    // bug the world exists to remove. A uuid v4 is somebody else's
+    // randomness; a name a client picks is not.
+    const chosen = createSession()
+    chosen.seed('world', 'main')
+    await chosen.text('/cart')
+    expect(chosen.worldId()).not.toBe('main')
+
+    // And a v1 uuid is refused too: it is built from a timestamp and the
+    // machine's address, so it can be guessed.
+    const versionOne = createSession()
+    versionOne.seed('world', '11111111-2222-1333-8444-555555555555')
+    await versionOne.text('/cart')
+    expect(versionOne.worldId()).not.toBe('11111111-2222-1333-8444-555555555555')
+  })
+
+  it('agrees with the arena about what a world\'s name is', async () => {
+    // The store keeps its own copy of the rule — the demo store is a separate
+    // program and imports nothing from the arena — and a comment is not a way
+    // to keep two copies in step. So the two are compared here, name by name:
+    // whatever the arena accepts, the store adopts; whatever the arena
+    // refuses, the store replaces.
+    //
+    // If the two ever disagree, the arena mints a name the shop will refuse,
+    // and the run stands in a shop nobody chose.
+    const names = [
+      '11111111-2222-4333-8444-555555555555', // a v4: the shape the arena mints
+      '11111111-2222-1333-8444-555555555555', // a v1: guessable, so refused
+      'main', // a name a client can choose
+      'not-a-uuid',
+      '',
+    ]
+
+    for (const name of names) {
+      const visitor = createSession()
+      visitor.seed('world', name)
+      await visitor.text('/cart')
+
+      const kept = visitor.worldId() === name
+      expect(kept, `the store and the arena disagree about "${name}"`).toBe(isWorldName(name))
+    }
+  })
+
+  it('does not carry an account from one world into another', async () => {
+    const ada = createSession()
+    await ada.post('/signup', {
+      name: 'Ada',
+      email: 'ada@example.com',
+      password: 'password123',
+    })
+    const credential = ada.cookie('session')
+    expect(credential).toBeTruthy()
+
+    // The account's credential, presented in another world, is nobody's.
+    const grace = createSession()
+    grace.seed('session', credential!)
+    expect(await grace.text('/')).not.toContain('Signed in as')
   })
 })
 

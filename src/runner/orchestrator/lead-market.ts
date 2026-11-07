@@ -16,6 +16,7 @@ import {
   type RunSummary,
 } from '@/domain/plans/plan-view'
 import type { RunBudget } from '@/domain/runs/budget'
+import { unownedScope, type PersonScope } from '@/domain/people/scope'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import { fingerprint } from '@/runner/evidence/digest'
 import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
@@ -186,8 +187,12 @@ export class LeadMarket {
    * is not a plan is refused now, while it can still be fixed), the price is
    * checked against the pool, and the plan comes back as the player will see
    * it before approving.
+   *
+   * **The scope says whose pool the price is checked against** (M8-T2,
+   * D-071). A person buys from their own hunt; the price of a probe in
+   * somebody else's hunt is not theirs to pay.
    */
-  prepare(leadId: string): PrepareOutcome {
+  prepare(leadId: string, scope?: PersonScope): PrepareOutcome {
     const lead = findLead(leadId)
     if (lead === undefined) {
       return {
@@ -197,7 +202,7 @@ export class LeadMarket {
       }
     }
 
-    const campaign = this.#campaigns.current()
+    const campaign = this.#campaigns.current(scope ?? unownedScope())
     if (campaign === undefined) {
       return {
         ok: false,
@@ -228,7 +233,7 @@ export class LeadMarket {
 
     // The price is checked here as well as at the confirmation, so the player
     // is never shown a probe they cannot buy.
-    const pool = this.#campaigns.pool(campaign)
+    const pool = this.#campaigns.pool(scope ?? unownedScope(), campaign)
     if (cost > pool.remaining) {
       return {
         ok: false,
@@ -243,6 +248,7 @@ export class LeadMarket {
 
     storePendingPlan({
       id,
+      ...(scope === undefined ? {} : { ownerId: scope.personId }),
       missionId: whole.missionId,
       plan: whole,
       plannerMode: 'scripted',
@@ -282,8 +288,13 @@ export class LeadMarket {
    * claim comes first so that two approvals cannot both be granted; the
    * settle comes last so that what the run actually spent is what the pool
    * is charged.
+   *
+   * **The scope says whose probe and whose pool this is** (M8-T2, D-071). A
+   * probe prepared for somebody else is not found by its id, and the claim
+   * asks the database whether the pool is this person's — in the same
+   * statement that asks whether the pool has room.
    */
-  async confirm(planId: string, by: string): Promise<ConfirmOutcome> {
+  async confirm(planId: string, by: string, scope?: PersonScope): Promise<ConfirmOutcome> {
     const name = by.trim()
     if (name === '') {
       return {
@@ -293,7 +304,8 @@ export class LeadMarket {
       }
     }
 
-    const pending = findPendingPlan(planId, this.#now(), this.#pendingTtlMs)
+    const personScope = scope ?? unownedScope()
+    const pending = findPendingPlan(planId, this.#now(), personScope, this.#pendingTtlMs)
     if (pending === undefined) {
       return {
         ok: false,
@@ -313,7 +325,7 @@ export class LeadMarket {
       return { ok: false, code: 'NO_RUNNER', reason: 'this arena has no runner, so no plan can be run' }
     }
 
-    const campaign = this.#campaigns.find(pending.campaignId)
+    const campaign = this.#campaigns.find(pending.campaignId, personScope)
     if (campaign === undefined) {
       return {
         ok: false,
@@ -326,21 +338,21 @@ export class LeadMarket {
 
     // The claim is the bound. It is granted or refused by the database, in
     // one statement, so two approvals at the same moment cannot both win.
-    const claim = this.#campaigns.claim(cost, campaign)
+    const claim = this.#campaigns.claim(cost, personScope, campaign)
     if (!claim.ok) {
       return { ok: false, code: 'POOL_EMPTY', reason: claim.reason }
     }
 
     // The shop is put into the state this wave needs — a clean shop for the
     // first wave of a raid, and for a re-verification.
-    const shop = await this.#prepareShop(pending, campaign.id)
+    const shop = await this.#prepareShop(pending, campaign.id, personScope)
     if (!shop.ok) {
-      this.#campaigns.release(cost, campaign.id)
+      this.#campaigns.release(cost, campaign.id, personScope)
       return { ok: false, code: 'SHOP_UNAVAILABLE', reason: shop.reason }
     }
 
     // The plan may only be approved once.
-    takePendingPlan(planId)
+    takePendingPlan(planId, personScope)
 
     const confirmation = confirmPlan(
       pending.plan,
@@ -352,7 +364,11 @@ export class LeadMarket {
     // The panel is told about the run while it is happening (M4-T3). The
     // scope is claimed before the browser opens and released when the run is
     // over.
-    const scope = campaignScope(campaign.id)
+    //
+    // **The screen is the person's own** (M8-T5, D-071): the hunt is one
+    // screen per person, so two people may hold the same hunt at the same
+    // time and the panel of one must not show the run of the other.
+    const shopScope = campaignScope(personScope.personId, campaign.id)
     const runId = this.#runId()
     const shown = describePlanForApproval(pending.plan, {
       id: pending.id,
@@ -360,7 +376,7 @@ export class LeadMarket {
       preparedAt: pending.preparedAt,
       plannerMode: pending.plannerMode,
     })
-    beginRun(scope, {
+    beginRun(shopScope, {
       runId,
       missionId: pending.missionId,
       startedAt: this.#now(),
@@ -372,6 +388,7 @@ export class LeadMarket {
     })
 
     let run: OrchestratedRun
+    let persisted: { saved: boolean; reason?: string } | undefined
     try {
       run = await this.#execute({
         runId,
@@ -384,25 +401,31 @@ export class LeadMarket {
         onAction: (entry) => publishAction(runId, entry),
         onConsole: (message) => publishConsole(runId, message),
       })
+
+      // The pool is charged with what the run actually spent, and the rest of
+      // the claim goes back into it.
+      this.#campaigns.settle(cost, run.actionsUsed, campaign.id, personScope)
+
+      // The wave this one follows is the hunt's **last** wave — read before
+      // this run is written down, so a wave never follows itself.
+      const parentRunId = this.#parentOf(campaign.id, personScope)
+      const where = {
+        campaignId: campaign.id,
+        ...(scope === undefined ? {} : { personId: scope.personId }),
+        ...(parentRunId === undefined ? {} : { parentRunId }),
+        ...(pending.leadId === undefined ? {} : { leadId: pending.leadId }),
+      }
+
+      // **The row is written before the live entry is released** (M8-T5), for
+      // the same reason the mission door does it: the picture route asks the
+      // live registry while a run is happening and the rows once it is over,
+      // and the two must hand over rather than both say "I do not know".
+      persisted = this.#persist?.(run, pending.plan, name, where)
     } finally {
       endRun(runId)
     }
 
-    // The pool is charged with what the run actually spent, and the rest of
-    // the claim goes back into it.
-    this.#campaigns.settle(cost, run.actionsUsed, campaign.id)
-
-    // The wave this one follows is the hunt's **last** wave — read before
-    // this run is written down, so a wave never follows itself.
-    const parentRunId = this.#parentOf(campaign.id)
-    const where = {
-      campaignId: campaign.id,
-      ...(parentRunId === undefined ? {} : { parentRunId }),
-      ...(pending.leadId === undefined ? {} : { leadId: pending.leadId }),
-    }
-    const persisted = this.#persist?.(run, pending.plan, name, where)
-
-    recordRun(run, this.#now())
+    recordRun(run, this.#now(), scope?.personId)
 
     return { ok: true, run: summariseRun(run, persisted) }
   }
@@ -421,7 +444,12 @@ export class LeadMarket {
    * things in the same order and stops as soon as the thing the check is about
    * has happened.
    */
-  async reverify(originalRunId: string, checkIndex: number, by: string): Promise<ReverifyOutcome> {
+  async reverify(
+    originalRunId: string,
+    checkIndex: number,
+    by: string,
+    scope?: PersonScope,
+  ): Promise<ReverifyOutcome> {
     const name = by.trim()
     if (name === '') {
       return {
@@ -434,8 +462,9 @@ export class LeadMarket {
       return { ok: false, code: 'NO_RUNNER', reason: 'this arena has no runner, so no plan can be run' }
     }
 
+    const personScope = scope ?? unownedScope()
     const db = this.#campaigns.database
-    const original = findRun(db, originalRunId)
+    const original = findRun(db, originalRunId, personScope)
     if (original === undefined) {
       return {
         ok: false,
@@ -482,7 +511,7 @@ export class LeadMarket {
     const plan = validation.plan
     const cost = plan.steps.length
 
-    const campaign = this.#campaigns.find(original.campaignId)
+    const campaign = this.#campaigns.find(original.campaignId, personScope)
     if (campaign === undefined) {
       return {
         ok: false,
@@ -491,7 +520,7 @@ export class LeadMarket {
       }
     }
 
-    const claim = this.#campaigns.claim(cost, campaign)
+    const claim = this.#campaigns.claim(cost, personScope, campaign)
     if (!claim.ok) {
       return { ok: false, code: 'POOL_EMPTY', reason: claim.reason }
     }
@@ -499,12 +528,14 @@ export class LeadMarket {
     // A proof stands on its own: the shop is wiped before the second run.
     const shop = await this.#resetShop()
     if (!shop.ok) {
-      this.#campaigns.release(cost, campaign.id)
+      this.#campaigns.release(cost, campaign.id, personScope)
       return { ok: false, code: 'SHOP_UNAVAILABLE', reason: shop.reason }
     }
 
     const confirmation = confirmPlan(plan, name, this.#now(), this.#fingerprint).confirmation
-    const scope = campaignScope(campaign.id)
+    // The screen is the person's own (M8-T5, D-071) — a proof stands on the
+    // same hunt its run stood on, and that hunt is the caller's.
+    const shopScope = campaignScope(personScope.personId, campaign.id)
     const runId = this.#runId()
     const shown = describePlanForApproval(plan, {
       id: `reverify-${runId}`,
@@ -512,7 +543,7 @@ export class LeadMarket {
       preparedAt: this.#now(),
       plannerMode: 'scripted',
     })
-    beginRun(scope, {
+    beginRun(shopScope, {
       runId,
       missionId: plan.missionId,
       startedAt: this.#now(),
@@ -524,6 +555,7 @@ export class LeadMarket {
     })
 
     let run: OrchestratedRun
+    let persisted: { saved: boolean; reason?: string } | undefined
     try {
       run = await this.#execute({
         runId,
@@ -534,19 +566,26 @@ export class LeadMarket {
         onAction: (entry) => publishAction(runId, entry),
         onConsole: (message) => publishConsole(runId, message),
       })
+
+      this.#campaigns.settle(cost, run.actionsUsed, campaign.id, personScope)
+
+      const where = {
+        campaignId: campaign.id,
+        ...(scope === undefined ? {} : { personId: scope.personId }),
+        parentRunId: originalRunId,
+        ...(original.leadId === undefined ? {} : { leadId: original.leadId }),
+      }
+
+      // **The row is written before the live entry is released** (M8-T5) — the
+      // picture route asks the live registry while a run is happening and the
+      // rows once it is over, and the two must hand over rather than both say
+      // "I do not know".
+      persisted = this.#persist?.(run, plan, name, where)
     } finally {
       endRun(runId)
     }
 
-    this.#campaigns.settle(cost, run.actionsUsed, campaign.id)
-
-    const where = {
-      campaignId: campaign.id,
-      parentRunId: originalRunId,
-      ...(original.leadId === undefined ? {} : { leadId: original.leadId }),
-    }
-    const persisted = this.#persist?.(run, plan, name, where)
-    recordRun(run, this.#now())
+    recordRun(run, this.#now(), scope?.personId)
 
     // The two verdicts, side by side.
     const before = listChecks(db, originalRunId)[checkIndex]?.verdict ?? 'inconclusive'
@@ -581,9 +620,11 @@ export class LeadMarket {
     checkIndex: number
     decision: ReviewDecision
     by: string
+    scope?: PersonScope
   }): Promise<ReviewOutcome> {
     const db = this.#campaigns.database
-    const run = findRun(db, input.runId)
+    const personScope = input.scope ?? unownedScope()
+    const run = findRun(db, input.runId, personScope)
     if (run === undefined || run.campaignId === undefined) {
       return {
         ok: false,
@@ -618,6 +659,7 @@ export class LeadMarket {
         ...(run.confirmedBy === undefined ? {} : { raisedBy: run.confirmedBy }),
       },
       this.#target,
+      personScope,
     )
 
     // A run files **one** report, and the report is about the run's strongest
@@ -650,8 +692,8 @@ export class LeadMarket {
   }
 
   /** The run this wave follows: the hunt's last wave. */
-  #parentOf(campaignId: string): string | undefined {
-    const state = this.#campaigns.state(campaignId)
+  #parentOf(campaignId: string, scope: PersonScope): string | undefined {
+    const state = this.#campaigns.state(scope, campaignId)
     const waves = state?.waves ?? []
     return waves.length === 0 ? undefined : waves[waves.length - 1]?.runId
   }
@@ -666,8 +708,9 @@ export class LeadMarket {
   async #prepareShop(
     pending: PendingPlan,
     campaignId: string,
+    scope: PersonScope,
   ): Promise<{ ok: true } | { ok: false; reason: string }> {
-    const state = this.#campaigns.state(campaignId)
+    const state = this.#campaigns.state(scope, campaignId)
     const raidHasRunBefore =
       state?.shields.find((shield) => shield.raidId === pending.missionId)?.started ?? false
 

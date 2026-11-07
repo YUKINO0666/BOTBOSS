@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { toJson, toMarkdown } from '../src/core/reports/export'
 import { approvalsForPlan, verifyProject } from '../src/core/run/verification-run'
+import type { ProjectProfile } from '../src/core/project/detector'
 import { openExtensionDatabase } from '../src/store/database'
 import { writeRunRecords } from '../src/store/records'
 import { readRunReport } from '../src/store/report'
@@ -55,6 +56,52 @@ const TYPECHECK_BINDING = aScriptBinding('package.json', 'typecheck', SCRIPTS.ty
 /** A reader over the fixture project. */
 const readFile = aReader({ 'package.json': packageJsonWith(SCRIPTS) })
 
+/**
+ * The project the journey runs against — **with the commands the plan runs**
+ * among its own declarations.
+ *
+ * **E3-T4 changed this fixture, and the change is the point.** Before it,
+ * these tests handed in a project that declared **nothing** and a plan that
+ * ran `npm test` anyway — a plan no runner could ever run, because the
+ * project never declared that command. The plan validator refuses such a
+ * plan, so the fixture now says what the plan says: the project declares
+ * `npm test` and `npm run typecheck`, and the plan runs those two.
+ *
+ * **The tests were not weakened**: each one still asks the same question and
+ * still gets the same answer — the *Not Verified* rule, the report as a
+ * function of the rows, the name on the approval, the risk the approval does
+ * not cover, and the script read again at the spawn.
+ */
+function aProject(overrides: Partial<ProjectProfile> = {}): ProjectProfile {
+  return {
+    root: ROOT,
+    language: 'javascript',
+    framework: 'next',
+    packageManager: 'npm',
+    testFramework: 'vitest',
+    testCommands: [
+      {
+        id: 'npm:test',
+        command: { argv: ['npm', 'test'], cwd: ROOT },
+        risk: 'write',
+        kind: 'test',
+        source: 'package.json#scripts.test',
+        binding: TEST_BINDING,
+      },
+      {
+        id: 'npm:typecheck',
+        command: { argv: ['npm', 'run', 'typecheck'], cwd: ROOT },
+        risk: 'read',
+        kind: 'check',
+        source: 'package.json#scripts.typecheck',
+        binding: TYPECHECK_BINDING,
+      },
+    ],
+    sources: ['package.json'],
+    ...overrides,
+  }
+}
+
 /** A temporary directory for one test. */
 let directory: string
 
@@ -70,15 +117,7 @@ describe('a check that never ran reads Not Verified, never Passed', () => {
   it('says Not Verified for the step the machine never reached', async () => {
     const verification = await verifyProject({
       runId: 'run-1',
-      project: {
-        root: ROOT,
-        language: 'javascript',
-        framework: 'next',
-        packageManager: 'npm',
-        testFramework: 'vitest',
-        testCommands: [],
-        sources: ['package.json'],
-      },
+      project: aProject(),
       workspaceRoot: ROOT,
       approve: 'Ploy',
       plan: {
@@ -148,15 +187,7 @@ describe('the report is a function of the rows', () => {
   it('is the same report in the database as in the run', async () => {
     const verification = await verifyProject({
       runId: 'run-2',
-      project: {
-        root: ROOT,
-        language: 'javascript',
-        framework: 'next',
-        packageManager: 'npm',
-        testFramework: 'vitest',
-        testCommands: [],
-        sources: ['package.json'],
-      },
+      project: aProject(),
       workspaceRoot: ROOT,
       approve: 'Ploy',
       plan: {
@@ -281,15 +312,7 @@ describe('nothing runs without a person', () => {
     const spawned: string[] = []
     const verification = await verifyProject({
       runId: 'run-3',
-      project: {
-        root: ROOT,
-        language: 'javascript',
-        framework: null,
-        packageManager: 'npm',
-        testFramework: 'vitest',
-        testCommands: [],
-        sources: ['package.json'],
-      },
+      project: aProject({ framework: null }),
       workspaceRoot: ROOT,
       plan: {
         plannerMode: 'scripted',
@@ -331,15 +354,7 @@ describe('nothing runs without a person', () => {
     const spawned: string[] = []
     const verification = await verifyProject({
       runId: 'run-4',
-      project: {
-        root: ROOT,
-        language: 'javascript',
-        framework: null,
-        packageManager: 'npm',
-        testFramework: 'vitest',
-        testCommands: [],
-        sources: ['package.json'],
-      },
+      project: aProject({ framework: null }),
       workspaceRoot: ROOT,
       approve: 'Ploy',
       covers: 'read',
@@ -401,7 +416,19 @@ describe('the project own reader is the default', () => {
         framework: null,
         packageManager: 'npm',
         testFramework: 'vitest',
-        testCommands: [],
+        // **The command is declared, and it is declared for *this*
+        // directory** — the plan runs it there, and the policy asks about the
+        // working directory the plan carries (E3-T4).
+        testCommands: [
+          {
+            id: 'npm:test',
+            command: { argv: ['npm', 'test'], cwd: directory },
+            risk: 'write',
+            kind: 'test',
+            source: 'package.json#scripts.test',
+            binding: TEST_BINDING,
+          },
+        ],
         sources: ['package.json'],
       },
       workspaceRoot: directory,

@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { AddressInfo } from 'node:net'
@@ -16,6 +16,7 @@ import { RunBrowser } from '@/runner/browser/run-context'
 import { EvidenceStore } from '@/runner/evidence/evidence-store'
 import { fingerprint } from '@/runner/evidence/digest'
 import { RunOrchestrator, type OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
+import { findWorld } from '@/runner/orchestrator/shop-worlds'
 
 /**
  * The other four missions' plans, walked against the real shop.
@@ -40,11 +41,13 @@ import { RunOrchestrator, type OrchestratedRun } from '@/runner/orchestrator/run
  *   still complains about a correct shop is a plan that would send a person
  *   to look at a bug that is not there.
  *
- * ## The shop's state is shared, and it is reset
+ * ## The shop has a world per visitor, and it is reset
  *
- * The basket, the accounts, the orders and the stock are all the shop's, not
- * the run's: a basket is one basket for everybody. Every test starts from a
- * reset shop, so one test cannot measure another test's leftovers.
+ * The basket, the accounts, the orders and the stock belong to the **world**
+ * the visitor is standing in (D-079), not to the shop at large: one basket per
+ * world, so one run cannot inherit another's leftovers and report a defect
+ * that is not there. Every test starts from a reset shop, so one test cannot
+ * measure another test's leftovers.
  */
 
 let demoPort = 0
@@ -87,8 +90,16 @@ afterEach(async () => {
   root = ''
 })
 
-/** Run a shipped plan against the shop, the way the arena runs one. */
-async function runMission(runId: string, missionId: string): Promise<OrchestratedRun> {
+/**
+ * Run a shipped plan against the shop, the way the arena runs one.
+ *
+ * @param shop the world this run stands in, when the test gives it one
+ */
+async function runMission(
+  runId: string,
+  missionId: string,
+  shop?: { worldId: string },
+): Promise<OrchestratedRun> {
   const plan = missionPlan(missionId, demoTarget())
   expect(plan, `no plan for ${missionId}`).toBeDefined()
   if (plan === undefined) throw new Error(`no plan for ${missionId}`)
@@ -112,6 +123,7 @@ async function runMission(runId: string, missionId: string): Promise<Orchestrate
       confirmation: confirmPlan(plan, 'the mission plans', Date.now(), fingerprint).confirmation,
     },
     plannerMode: 'scripted',
+    ...(shop === undefined ? {} : { shop }),
   })
 }
 
@@ -122,6 +134,135 @@ function verdictOf(run: OrchestratedRun) {
   if (verification === undefined) throw new Error(`the run produced no verification: ${run.stop.reason}`)
   return verification
 }
+
+/**
+ * The shop's own basket, as the run left it.
+ *
+ * The shop has a world per visitor (D-079), so an observer that does not name
+ * the run's world is standing in an empty shop of its own — the very
+ * isolation the world was built for. The store says which worlds it holds
+ * (a hook for the arena, closed to everyone else, and out of a run's
+ * allowlist), so the witness can stand in the run's world and read the shop's
+ * own **page**. That is what makes this a witness: it reads what the customer
+ * would read, not the store's internal state.
+ */
+async function theShopAsTheRunLeftIt(): Promise<string> {
+  const worlds = await theShopWorlds()
+
+  expect(worlds.ok, 'the store would not say what its worlds hold').toBe(true)
+  expect(worlds.worlds, 'the run should have left exactly one world behind').toHaveLength(1)
+  const world = worlds.worlds[0]!
+
+  const page = await fetch(`${demoTarget().origin}/cart`, {
+    headers: { cookie: `world=${world.id}` },
+  })
+  return page.text()
+}
+
+/**
+ * What the store's worlds hold, as the arena may ask.
+ *
+ * The hook answers about the store, not about one visitor's world, so asking
+ * it does not make a world of its own.
+ */
+async function theShopWorlds(): Promise<{
+  ok: boolean
+  worlds: { id: string; cart: { productId: string }[] }[]
+}> {
+  return (await (
+    await fetch(`${demoTarget().origin}/__test__/worlds`, { headers: { 'x-demo-reset': '1' } })
+  ).json()) as { ok: boolean; worlds: { id: string; cart: { productId: string }[] }[] }
+}
+
+/**
+ * Every file under the evidence root that holds the given text — in its
+ * bytes, or in the name it was filed under.
+ *
+ * @param dir the directory to walk
+ * @param needle the text that must not be there
+ * @param base the root the names are reported relative to
+ */
+async function evidenceHolding(
+  dir: string,
+  needle: string,
+  base: string = dir,
+): Promise<string[]> {
+  const found: string[] = []
+  const entries = await readdir(dir, { withFileTypes: true })
+
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      found.push(...(await evidenceHolding(full, needle, base)))
+      continue
+    }
+
+    const relative = path.relative(base, full)
+    if (relative.includes(needle)) found.push(`the name of ${relative}`)
+    if ((await readFile(full)).includes(Buffer.from(needle, 'utf8'))) found.push(relative)
+  }
+
+  return found
+}
+
+/**
+ * The world a run stands in (D-079).
+ *
+ * The arena names the world and seeds it into the run's browser as the one
+ * cookie the run starts with. So the shop the run walks into is the shop the
+ * arena chose — and the world's name is a **capability**: whoever holds it can
+ * read that shop's basket, its accounts and its orders.
+ *
+ * It is therefore held in the arena's memory and nowhere else: not in the
+ * run's records, not in the evidence, not in the report, not in the database
+ * and not in the client.
+ */
+describe('the world a run stands in', () => {
+  it(
+    'is the world the arena gave the run, and it holds what the run left',
+    async () => {
+      // The shop that keeps the basket after the order is on, so the basket
+      // the run left is still there to be seen.
+      setDefectEnabled('checkout-leaves-cart-intact', true)
+      const world = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'
+
+      const run = await runMission('world-run', 'm1-double-charge', { worldId: world })
+
+      expect(run.stop.reason).toBe('plan_complete')
+
+      // The shop knows that world by that name, and the world holds the
+      // basket the run left behind. A run that had walked into a shop of its
+      // own making would have left its basket somewhere else entirely.
+      const worlds = await theShopWorlds()
+      const mine = worlds.worlds.find((w) => w.id === world)
+      expect(mine, 'the shop did not know the world the arena named').toBeDefined()
+      expect(mine?.cart.length ?? 0).toBeGreaterThan(0)
+
+      // And the arena remembers which world the run stood in, so a follow-up
+      // run carries on in the same shop.
+      expect(findWorld('world-run', Date.now())).toBe(world)
+    },
+    120_000,
+  )
+
+  it(
+    'never reaches the evidence',
+    async () => {
+      // The world's name is a capability: whoever holds it can read that
+      // shop's basket, its accounts and its orders. So it must not be written
+      // down anywhere a reader could see — not in the action log, not in the
+      // plan record, not in the verification report, and not in a
+      // screenshot's bytes or in a file's name.
+      const world = 'ffffffff-1111-4222-8333-444444444444'
+      setDefectEnabled('checkout-leaves-cart-intact', false)
+
+      await runMission('world-evidence', 'm1-double-charge', { worldId: world })
+
+      expect(await evidenceHolding(root, world)).toEqual([])
+    },
+    120_000,
+  )
+})
 
 describe('the gate plan — the front door', () => {
   it(
@@ -314,7 +455,7 @@ describe('the accessible-names plan — the controls that cannot be told apart',
 
       // And the run really removed the product it named — the shop's own
       // basket says so.
-      const cart = await (await fetch(`${demoTarget().origin}/cart`)).text()
+      const cart = await theShopAsTheRunLeftIt()
       expect(cart).not.toContain('Khao Luang')
       expect(cart).toContain('Doi Tang Kolo')
     },

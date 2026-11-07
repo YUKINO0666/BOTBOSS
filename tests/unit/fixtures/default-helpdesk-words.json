@@ -1,0 +1,7 @@
+{
+  "helpdesk": { "name": "Support Desk" },
+  "tickets": { "heading": "Tickets", "subtitle": "ใบงาน" },
+  "ticket": { "heading": "Ticket", "subtitle": "ใบงาน" },
+  "queue": { "heading": "Queue", "subtitle": "คิว" },
+  "report": { "heading": "Report", "subtitle": "รายงาน" }
+}

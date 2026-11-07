@@ -8,14 +8,25 @@
  * **Its box has its own test id**, `arena-loading-frame`, and not the Web
  * World's `web-world-pending`. Two different states used to answer to the
  * same id: this skeleton ("Loading the arena…") and the Web World's own
- * Suspense fallback ("Checking the demo store…"). A locator for the second
- * could land on the first — and did, which made a state that says *what it
- * waits for* look like one that does not. One id, one state.
+ * waiting state ("Checking the demo store…"). A locator for the second could
+ * land on the first — and did, which made a state that says *what it waits
+ * for* look like one that does not. One id, one state.
+ *
+ * This skeleton is also what holds the screen while the Web World's probe
+ * runs: the Web World has no boundary of its own, so that probe happens
+ * before the page is rendered at all.
  */
+
+import { Bilingual } from '@/app/_components/bilingual'
 
 export default function ArenaLoading() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 p-6" data-testid="arena-loading">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 p-6"
+      data-testid="arena-loading"
+    >
       <section className="arena-panel p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
@@ -34,10 +45,10 @@ export default function ArenaLoading() {
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <section className="arena-panel overflow-hidden">
           <div className="border-b border-arena-border px-4 py-2">
-            <span className="text-sm font-semibold text-slate-500">Web World</span>
+            <span className="text-sm font-semibold text-slate-400">Web World</span>
           </div>
           <div
-            className="flex h-[28rem] items-center justify-center bg-slate-900/40 text-sm text-slate-400"
+            className="flex h-[28rem] items-center justify-center bg-arena-inset/40 max-w-md text-sm text-slate-400"
             data-testid="arena-loading-frame"
           >
             Loading the arena…
@@ -45,7 +56,7 @@ export default function ArenaLoading() {
         </section>
 
         <section className="arena-panel p-4">
-          <span className="text-sm font-semibold text-slate-500">AI Squad</span>
+          <span className="text-sm font-semibold text-slate-400">AI Squad</span>
           <div className="mt-3 grid gap-2">
             {[0, 1, 2, 3].map((row) => (
               <div key={row} className="h-16 rounded-lg border border-arena-border" />
@@ -54,9 +65,11 @@ export default function ArenaLoading() {
         </section>
       </div>
 
-      <p className="text-xs text-slate-600" lang="th">
-        กำลังเตรียมสนาม — สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา
-      </p>
+      <Bilingual
+        en="Preparing the arena — this state is shown while it waits for real data, not a simulated result."
+        th="กำลังเตรียมสนาม — สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา"
+        className="max-w-sm text-xs text-slate-400"
+      />
     </main>
   )
 }

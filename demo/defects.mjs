@@ -91,7 +91,8 @@
  * preconditions above stops holding, these five defects must be switched off.
  */
 
-import { FREE_SHIPPING_THRESHOLD, SHIPPING_FLAT, VAT_RATE } from './data.mjs'
+import { DEFAULT_RULES } from './data.mjs'
+import { makeDefectRegistry } from './registry.mjs'
 
 /**
  * @typedef {Object} Defect
@@ -293,30 +294,41 @@ export const DEFECTS = {
   },
 }
 
-export const DEFECT_IDS = Object.keys(DEFECTS)
-
 /**
- * Runtime overrides, used only by tests. Empty at startup and never written by
- * the server, so `npm run demo` reflects the registry `enabled` flags exactly.
- * A Map rather than a Set so an override can say "off" as well as "on" — a Set
- * would make it impossible to disable a defect that ships enabled.
- * @type {Map<string, boolean>}
+ * The registry itself.
+ *
+ * The predicate — "is this defect switched on?" — lives in `registry.mjs`, so
+ * the shop's table and the task board's table (M9-T18) are answered the same
+ * way. One implementation, two tables: a second copy of these three rules
+ * would be a second answer to the same question.
  */
-const overrides = new Map()
+const registry = makeDefectRegistry(DEFECTS)
+
+export const DEFECT_IDS = registry.DEFECT_IDS
 
 /**
+ * Whether a defect is switched on.
+ *
+ * The answer comes from the **active scenario** when there is one (M9-T3): a
+ * scenario names the faults it arms, and the shop behaves as that scenario
+ * says. With no scenario — the shop as it has always been — the registry's
+ * shipped flags answer.
+ *
+ * A test's override still wins over both. That is deliberate: the
+ * characterisation suite switches a defect on and off in-process, and the
+ * scenario must not be able to make those tests lie about the store.
+ *
  * @param {string} id
+ * @param {string[]} [armedFaults] the active scenario's armed faults
  * @returns {boolean}
  */
-export function isDefectEnabled(id) {
-  const override = overrides.get(id)
-  if (override !== undefined) return override
-  return DEFECTS[id]?.enabled === true
+export function isDefectEnabled(id, armedFaults) {
+  return registry.isDefectEnabled(id, armedFaults)
 }
 
 /** @returns {string[]} */
 export function enabledDefectIds() {
-  return DEFECT_IDS.filter(isDefectEnabled)
+  return registry.enabledDefectIds()
 }
 
 /**
@@ -327,13 +339,12 @@ export function enabledDefectIds() {
  * @param {boolean} enabled
  */
 export function setDefectEnabled(id, enabled) {
-  if (!DEFECT_IDS.includes(id)) throw new Error(`Unknown defect id: ${id}`)
-  overrides.set(id, enabled)
+  registry.setDefectEnabled(id, enabled)
 }
 
 /** Drop every override, returning to the registry's shipped flags. */
 export function resetDefectOverrides() {
-  overrides.clear()
+  registry.resetDefectOverrides()
 }
 
 /**
@@ -359,33 +370,40 @@ export function roundMoney(value) {
  * one, so the order only matters when composing defects by hand — which is
  * itself worth being able to do.
  *
+ * The rules are the active scenario's (M9-T3): a level's shop has its own rate
+ * of tax and its own threshold, and a defect that recomputes a figure has to
+ * recompute it with **that** shop's rules. With no rules named, the shop of
+ * today answers.
+ *
  * @param {import('./pricing.mjs').Quote} quoteResult
  * @param {{page?: string}} context
+ * @param {import('./data.mjs').Rules} [rules]
+ * @param {string[]} [armedFaults] the active scenario's armed faults
  * @returns {import('./pricing.mjs').Quote}
  */
-export function applyDefects(quoteResult, context) {
+export function applyDefects(quoteResult, context, rules = DEFAULT_RULES, armedFaults) {
   let result = quoteResult
 
-  if (isDefectEnabled('cart-total-omits-shipping')) {
+  if (isDefectEnabled('cart-total-omits-shipping', armedFaults)) {
     // seam: cart-total-omits-shipping — the total is recomputed from the goods
     // lines only, skipping shipping.
     result = { ...result, total: roundMoney(result.goodsTotal + result.vat) }
   }
 
-  if (isDefectEnabled('vat-includes-shipping')) {
+  if (isDefectEnabled('vat-includes-shipping', armedFaults)) {
     // seam: vat-includes-shipping — VAT is taken on goods *and* shipping, which
     // is not how Thai VAT works.
-    const vat = roundMoney((result.goodsTotal + result.shipping) * VAT_RATE)
+    const vat = roundMoney((result.goodsTotal + result.shipping) * rules.vatRate)
     result = { ...result, vat, total: roundMoney(result.goodsTotal + result.shipping + vat) }
   }
 
-  if (isDefectEnabled('free-shipping-uses-pre-discount-subtotal')) {
+  if (isDefectEnabled('free-shipping-uses-pre-discount-subtotal', armedFaults)) {
     // seam: free-shipping-uses-pre-discount-subtotal — the threshold is tested
     // against the pre-discount subtotal rather than the amount actually owed, so
     // a discount cannot bring shipping back.
-    const shipping = result.subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FLAT
+    const shipping = result.subtotal >= rules.freeShippingThreshold ? 0 : rules.shippingFlat
     if (shipping !== result.shipping) {
-      const vat = roundMoney(result.goodsTotal * VAT_RATE)
+      const vat = roundMoney(result.goodsTotal * rules.vatRate)
       result = { ...result, shipping, vat, total: roundMoney(result.goodsTotal + shipping + vat) }
     }
   }

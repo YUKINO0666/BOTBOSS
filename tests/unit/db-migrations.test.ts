@@ -53,7 +53,7 @@ describe('the migrations', () => {
     async () => {
       const { db } = await aDatabase()
 
-      expect(currentVersion(db)).toBe(4)
+      expect(currentVersion(db)).toBe(5)
       const tables = db
         .all<{ name: string }>(
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
@@ -65,6 +65,7 @@ describe('the migrations', () => {
         'campaigns',
         'evidence',
         'missions',
+        'people',
         'schema_migrations',
         'test_runs',
         'test_steps',
@@ -77,7 +78,7 @@ describe('the migrations', () => {
   )
 
   it(
-    'keeps the data when v1 becomes v2, then v3, then v4',
+    'keeps the data when v1 becomes v2, then v3, then v4, then v5',
     async () => {
       root = await mkdtemp(path.join(tmpdir(), 'bot-boss-db-'))
       // A database with **no** migrations applied yet — not `openDatabase`,
@@ -122,9 +123,9 @@ describe('the migrations', () => {
       applyMigrations(db, [migration(1), migration(2)])
       expect(currentVersion(db)).toBe(2)
 
-      // And then v3, the campaign, and v4, the team.
+      // And then v3, the campaign, v4, the team, and v5, the room.
       applyMigrations(db)
-      expect(currentVersion(db)).toBe(4)
+      expect(currentVersion(db)).toBe(5)
 
       // The rows are still there, byte for byte.
       const run = db.get<{ id: string; result_summary: string; action_count: number }>(
@@ -182,14 +183,14 @@ describe('the migrations', () => {
       const after = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM schema_migrations')
 
       expect(after?.count).toBe(before?.count)
-      expect(currentVersion(db)).toBe(4)
+      expect(currentVersion(db)).toBe(5)
       expect(db.all('SELECT id FROM missions')).toHaveLength(1)
 
       // And opening the same file again is the same story: the migrations are
       // already applied, so nothing runs.
       db.close()
       const reopened = openDatabase(file)
-      expect(currentVersion(reopened)).toBe(4)
+      expect(currentVersion(reopened)).toBe(5)
       expect(reopened.all('SELECT id FROM missions')).toHaveLength(1)
       reopened.close()
     },
@@ -215,7 +216,7 @@ describe('the migrations', () => {
       expect(() => applyMigrations(db, [...MIGRATIONS, destructive])).toThrow(
         /would destroy data/,
       )
-      expect(currentVersion(db)).toBe(4)
+      expect(currentVersion(db)).toBe(5)
       expect(
         db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE name = 'bug_reports'"),
       ).toHaveLength(1)
@@ -267,7 +268,7 @@ describe('the migrations', () => {
       // The failed migration's first statement is not there either: the whole
       // migration is one transaction.
       expect(db.all("SELECT name FROM sqlite_master WHERE name = 'ok_table'")).toHaveLength(0)
-      expect(currentVersion(db)).toBe(4)
+      expect(currentVersion(db)).toBe(5)
 
       db.close()
     },
@@ -297,6 +298,7 @@ describe('the migrations', () => {
         'actions_used',
         'actions_reserved',
         'status',
+        'person_id',
       ])
 
       // And the foreign keys are real: a run may not point at a campaign that
@@ -459,6 +461,76 @@ describe('the migrations', () => {
         { id: 'run-1', agent_role: 'explorer' },
         { id: 'run-2', agent_role: 'chaos' },
       ])
+
+      db.close()
+    },
+    30_000,
+  )
+
+  it(
+    'gives the room its people, and the rows that belong to one (M8-T1)',
+    async () => {
+      const { db } = await aDatabase()
+
+      // The people table, and the local operator the migration creates.
+      const operator = db.get<{ id: string; name: string; is_local: number }>(
+        'SELECT id, name, is_local FROM people WHERE id = ?',
+        ['local'],
+      )
+      expect(operator).toEqual({ id: 'local', name: 'local', is_local: 1 })
+
+      // And the two columns that say whose rows these are.
+      expect(
+        db.all<{ name: string }>('PRAGMA table_info(test_runs)').map((row) => row.name),
+      ).toContain('person_id')
+      expect(
+        db.all<{ name: string }>('PRAGMA table_info(campaigns)').map((row) => row.name),
+      ).toContain('person_id')
+
+      // **Additive**: a row written before the room existed belongs to nobody
+      // rather than being rewritten into somebody.
+      db.run(
+        'INSERT INTO test_runs (id, mission_id, target_url, status, started_at, completed_at, action_count, result_summary, planner_mode, stop_reason, stop_detail, max_actions, elapsed_ms, confirmed_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        [
+          'run-1',
+          null,
+          'http://127.0.0.1:3101/',
+          'verifying',
+          1,
+          2,
+          1,
+          'a summary',
+          'scripted',
+          'plan_complete',
+          'the plan ran',
+          30,
+          10,
+          'the project',
+        ],
+      )
+      expect(
+        db.get<{ person_id: string | null }>('SELECT person_id FROM test_runs WHERE id = ?', [
+          'run-1',
+        ]),
+      ).toEqual({ person_id: null })
+
+      // And the foreign key is real: a run may not point at a person who was
+      // never stored.
+      expect(() =>
+        db.run('UPDATE test_runs SET person_id = ? WHERE id = ?', ['nobody', 'run-1']),
+      ).toThrow(/FOREIGN KEY/)
+
+      // And with a person there, the run may point at them.
+      db.run(
+        'INSERT INTO people (id, name, password_hash, password_salt, is_local, created_at) VALUES (?,?,?,?,0,?)',
+        ['person-1', 'Ada', 'a-hash', 'a-salt', 1],
+      )
+      db.run('UPDATE test_runs SET person_id = ? WHERE id = ?', ['person-1', 'run-1'])
+      expect(
+        db.get<{ person_id: string | null }>('SELECT person_id FROM test_runs WHERE id = ?', [
+          'run-1',
+        ]),
+      ).toEqual({ person_id: 'person-1' })
 
       db.close()
     },

@@ -7,10 +7,20 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { openDatabase, type Db } from '@/db/database'
 import { countRuns, findRun } from '@/db/repositories/runs'
+import { localScope } from '@/domain/people/scope'
 import { persistRun } from '@/runner/orchestrator/persist-run'
 import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
 import type { TestPlan } from '@/domain/plans/plan'
 import { DEMO_TARGET } from '@/runner/target/target-url'
+
+/**
+ * The scope the rows are read through (M8-T2).
+ *
+ * **The local operator's.** The runs below are written without a person, so
+ * their rows belong to nobody — and on loopback those rows are the operator's
+ * (D-025).
+ */
+const scope = localScope('local')
 
 /**
  * A run that is killed half-way through (M5-T6).
@@ -90,21 +100,21 @@ describe('a run that is killed half-way through', () => {
 
     // The run that finished is still there, exactly as it was — not merely
     // present, but with the values it was written with.
-    expect(countRuns(db)).toBe(1)
-    expect(findRun(db, 'run-before')).toBeDefined()
-    expect(findRun(db, 'run-before')?.resultSummary).toBe('the plan finished')
-    expect(findRun(db, 'run-before')?.status).toBe('verifying')
-    expect(findRun(db, 'run-before')?.confirmedBy).toBe('the tester')
+    expect(countRuns(db, scope)).toBe(1)
+    expect(findRun(db, 'run-before', scope)).toBeDefined()
+    expect(findRun(db, 'run-before', scope)?.resultSummary).toBe('the plan finished')
+    expect(findRun(db, 'run-before', scope)?.status).toBe('verifying')
+    expect(findRun(db, 'run-before', scope)?.confirmedBy).toBe('the tester')
 
     // And the run that was killed left nothing behind: not a run row, and not
     // a half-written one either.
-    expect(findRun(db, 'run-killed')).toBeUndefined()
+    expect(findRun(db, 'run-killed', scope)).toBeUndefined()
 
     // The database is still usable, which is the other half of the promise:
     // a later run can be written into it.
     persistRun({ db: db, run: aRun('run-after'), plan, confirmedBy: 'the tester' })
-    expect(countRuns(db)).toBe(2)
-    expect(findRun(db, 'run-after')).toBeDefined()
+    expect(countRuns(db, scope)).toBe(2)
+    expect(findRun(db, 'run-after', scope)).toBeDefined()
 
     await child
   }, 30_000)

@@ -10,7 +10,7 @@ import type { RiskClass } from './planning/command-policy'
 import { choosePlanner } from './planning/planner-factory'
 import { toJson, toMarkdown } from './reports/export'
 import type { RunReport } from './reports/build-report'
-import { verifyProject } from './run/verification-run'
+import { verifyProject, NotWholePlanError, type VerificationRun } from './run/verification-run'
 import { hypothesisRows } from './run/hypothesis-rows'
 import type { OutputWriter } from './run/plan-runner'
 import type {
@@ -458,23 +458,45 @@ async function runVerification(input: {
 
   lines.push(`approved by ${options.approve}`)
 
-  const verification = await verifyProject({
-    runId,
-    project,
-    workspaceRoot: options.cwd,
-    approve: options.approve,
-    ...(options.covers === undefined ? {} : { covers: options.covers }),
-    plan,
-    ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
-    // **The reader, so the project's script can be re-checked at the spawn**
-    // (E3-T8). Without it a script-bound command would be refused — and the
-    // headless journey would refuse every command the project declared.
-    readFile: input.readFile,
-    ...(options.probe === undefined ? {} : { probe: options.probe }),
-    ...(options.writeOutput === undefined ? {} : { writeOutput: options.writeOutput }),
-    ...(hypothesesReason === undefined ? {} : { hypothesesReason }),
-    hypotheses,
-  })
+  // **The plan is checked again before it runs** (E3-T4).
+  //
+  // The factory made the plan whole before it was shown, and the runner
+  // checks it again — because a plan that still needs a repair is a plan
+  // that **changed after the person said yes**. So the runner refuses it,
+  // and the refusal is **printed and recorded**: a refusal nobody can read
+  // is a refusal nobody can act on.
+  let verification: VerificationRun
+  try {
+    verification = await verifyProject({
+      runId,
+      project,
+      workspaceRoot: options.cwd,
+      approve: options.approve,
+      ...(options.covers === undefined ? {} : { covers: options.covers }),
+      plan,
+      ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
+      // **The reader, so the project's script can be re-checked at the spawn**
+      // (E3-T8). Without it a script-bound command would be refused — and the
+      // headless journey would refuse every command the project declared.
+      readFile: input.readFile,
+      ...(options.probe === undefined ? {} : { probe: options.probe }),
+      ...(options.writeOutput === undefined ? {} : { writeOutput: options.writeOutput }),
+      ...(hypothesesReason === undefined ? {} : { hypothesesReason }),
+      hypotheses,
+    })
+  } catch (error) {
+    if (!(error instanceof NotWholePlanError)) throw error
+    lines.push(`refused: ${error.message}`)
+    if (input.log !== undefined) {
+      await input.log({
+        at: new Date().toISOString(),
+        kind: 'refused',
+        label: 'the plan',
+        reason: error.message,
+      })
+    }
+    return { exitCode: HEADLESS_EXIT.refused, lines }
+  }
 
   if (options.records !== undefined) {
     await options.records({

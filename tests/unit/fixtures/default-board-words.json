@@ -1,0 +1,21 @@
+{
+  "task-board": {
+    "name": "Task Board"
+  },
+  "board": {
+    "heading": "Board",
+    "subtitle": "บอร์ดงาน"
+  },
+  "card": {
+    "heading": "Task",
+    "subtitle": "งาน"
+  },
+  "sprint": {
+    "heading": "Sprint",
+    "subtitle": "สปรินต์"
+  },
+  "filter": {
+    "heading": "Filter",
+    "emptyTh": "ไม่มีงานในสถานะนี้"
+  }
+}

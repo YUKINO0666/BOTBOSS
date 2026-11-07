@@ -80,6 +80,14 @@ export type LiveProgress = {
   console: readonly EvidenceConsoleLine[]
   /** Where the picture is, when the run has taken one. */
   screenshot?: string
+  /**
+   * How many actions the run is allowed.
+   *
+   * Absent when the run has not said. The arena then cannot say how much of
+   * its budget is left, and a gauge drawn from a number nobody published would
+   * be a guess.
+   */
+  maxActions?: number
 }
 
 /** What the panel shows. */

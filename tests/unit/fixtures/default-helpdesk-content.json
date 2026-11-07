@@ -1,0 +1,59 @@
+{
+  "rules": { "maxOpenPerAgent": 2 },
+  "tickets": [
+    {
+      "id": "t-1024",
+      "title": "Cannot sign in",
+      "titleTh": "เข้าสู่ระบบไม่ได้",
+      "priority": "high",
+      "status": "open",
+      "customer": "Nadia",
+      "assignee": "Grace"
+    },
+    {
+      "id": "t-1025",
+      "title": "Invoice is wrong",
+      "titleTh": "ใบแจ้งหนี้ผิด",
+      "priority": "normal",
+      "status": "open",
+      "customer": "Ploy",
+      "assignee": "Grace"
+    },
+    {
+      "id": "t-1026",
+      "title": "Where is my parcel",
+      "titleTh": "พัสดุอยู่ไหน",
+      "priority": "low",
+      "status": "open",
+      "customer": "Somchai",
+      "assignee": "Beam"
+    },
+    {
+      "id": "t-1027",
+      "title": "Refund not received",
+      "titleTh": "ยังไม่ได้รับเงินคืน",
+      "priority": "high",
+      "status": "open",
+      "customer": "Mali",
+      "assignee": "Grace"
+    },
+    {
+      "id": "t-1028",
+      "title": "Password reset fails",
+      "titleTh": "ตั้งรหัสผ่านใหม่ไม่ได้",
+      "priority": "normal",
+      "status": "closed",
+      "customer": "Ploy",
+      "assignee": "Nok"
+    },
+    {
+      "id": "t-1029",
+      "title": "Cannot download the receipt",
+      "titleTh": "ดาวน์โหลดใบเสร็จไม่ได้",
+      "priority": "low",
+      "status": "closed",
+      "customer": "Fah",
+      "assignee": "Nok"
+    }
+  ]
+}

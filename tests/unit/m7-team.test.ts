@@ -12,6 +12,8 @@ import { buildSquadState } from '@/domain/arena/squad-state'
 import { judgeShopFree, judgeTeamOrder } from '@/domain/arena/team-order'
 import type { ExplorationSuggestion } from '@/domain/exploration/suggestion'
 import type { SuggestionSource } from '@/domain/exploration/suggestion-source'
+import { localScope } from '@/domain/people/scope'
+import { LOCAL_PERSON_ID } from '@/domain/people/account'
 import type { TestPlan } from '@/domain/plans/plan'
 import { DEFAULT_RUN_BUDGET } from '@/domain/runs/budget'
 import {
@@ -56,6 +58,19 @@ import { DEMO_TARGET } from '@/runner/target/target-url'
 
 let root = ''
 let db: Db | undefined
+
+/**
+ * The scope these fixtures are read through (M8-T2).
+ *
+ * **The local operator's.** The runs below are written without a person, so
+ * their rows belong to nobody — and on loopback the rows that belong to
+ * nobody are the operator's (D-025).
+ *
+ * It is called `personScope` because this file already uses `scope` for the
+ * **mission** scope — which shop a run may hold — and the two are different
+ * questions.
+ */
+const personScope = localScope('local')
 
 afterEach(async () => {
   db?.close()
@@ -175,7 +190,7 @@ function suggestionWith(overrides: Partial<ExplorationSuggestion> = {}): Explora
 
 /** A run in flight, as the registry is told about it. */
 function beginARun(runId: string, missionId = 'm1-price-check'): void {
-  beginRun(missionScope(missionId), {
+  beginRun(missionScope(LOCAL_PERSON_ID, missionId), {
     runId,
     missionId,
     startedAt: 1_700_000_000_000,
@@ -200,7 +215,7 @@ describe('the agent a run belongs to', () => {
       teamId: 'run-1',
     })
 
-    const row = findRun(database, 'run-2')
+    const row = findRun(database, 'run-2', personScope)
     expect(row?.agentRole).toBe('chaos')
     expect(row?.teamId).toBe('run-1')
   })
@@ -210,7 +225,7 @@ describe('the agent a run belongs to', () => {
 
     persistRun({ db: database, run: fakeRun({ runId: 'run-3' }), plan })
 
-    const row = findRun(database, 'run-3')
+    const row = findRun(database, 'run-3', personScope)
     // A row written before there were agents must not be given a guess.
     expect(row?.agentRole).toBeUndefined()
     expect(row?.teamId).toBeUndefined()
@@ -230,7 +245,7 @@ describe('the agent a run belongs to', () => {
 
     const checks = listChecks(database, 'run-4')
     expect(checks).toHaveLength(1)
-    const agent = findRun(database, checks[0]!.runId)?.agentRole
+    const agent = findRun(database, checks[0]!.runId, personScope)?.agentRole
     expect(agent).toBe('chaos')
   })
 
@@ -247,8 +262,8 @@ describe('the agent a run belongs to', () => {
       teamId: 'run-1',
     })
 
-    expect(listTeamRuns(database, 'run-1').map((run) => run.id)).toEqual(['run-1', 'run-2'])
-    expect(listTeamRuns(database, 'run-2').map((run) => run.id)).toEqual(['run-1', 'run-2'])
+    expect(listTeamRuns(database, 'run-1', personScope).map((run) => run.id)).toEqual(['run-1', 'run-2'])
+    expect(listTeamRuns(database, 'run-2', personScope).map((run) => run.id)).toEqual(['run-1', 'run-2'])
   })
 
   it('keeps a run that is in no team a team of one', async () => {
@@ -256,7 +271,7 @@ describe('the agent a run belongs to', () => {
 
     persistRun({ db: database, run: fakeRun({ runId: 'run-9' }), plan, agentRole: 'explorer' })
 
-    expect(listTeamRuns(database, 'run-9').map((run) => run.id)).toEqual(['run-9'])
+    expect(listTeamRuns(database, 'run-9', personScope).map((run) => run.id)).toEqual(['run-9'])
   })
 })
 
@@ -335,13 +350,13 @@ describe('the first agent’s run', () => {
     const { execute, calls } = executorFor()
     const arena = new ArenaRuns({ target: DEMO_TARGET, execute })
 
-    const prepared = await arena.prepare('m1-price-check')
+    const prepared = await arena.prepare('m1-price-check', personScope)
     if (!prepared.ok) throw new Error('the plan was not prepared')
 
     // Somebody else is in the shop — on this mission.
     beginARun('run-somebody-else')
 
-    const outcome = await arena.confirm(prepared.prepared.id, 'the tester')
+    const outcome = await arena.confirm(prepared.prepared.id, 'the tester', personScope)
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -362,14 +377,14 @@ describe('the second agent’s run', () => {
       source: sourceFor([suggestionWith()]),
     })
     recordRun(fakeRun(), Date.now())
-    const asked = await arena.suggest('run-1')
+    const asked = await arena.suggest('run-1', undefined, personScope)
     if (!asked.ok) throw new Error('the suggestion was not prepared')
     const id = asked.suggestions[0]?.id ?? ''
 
     // The Explorer is still in the shop.
     beginARun('run-1')
 
-    const outcome = await arena.confirm(id, 'the tester')
+    const outcome = await arena.confirm(id, 'the tester', undefined, personScope)
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -385,14 +400,14 @@ describe('the second agent’s run', () => {
       source: sourceFor([suggestionWith()]),
     })
     recordRun(fakeRun(), Date.now())
-    const asked = await arena.suggest('run-1')
+    const asked = await arena.suggest('run-1', undefined, personScope)
     if (!asked.ok) throw new Error('the suggestion was not prepared')
     const id = asked.suggestions[0]?.id ?? ''
 
     // A different run is in the shop — the same mission, another agent.
     beginARun('run-somebody-else')
 
-    const outcome = await arena.confirm(id, 'the tester')
+    const outcome = await arena.confirm(id, 'the tester', undefined, personScope)
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -409,13 +424,13 @@ describe('the second agent’s run', () => {
       source: sourceFor([suggestionWith()]),
     })
     recordRun(fakeRun(), Date.now())
-    const asked = await arena.suggest('run-1')
+    const asked = await arena.suggest('run-1', undefined, personScope)
     if (!asked.ok) throw new Error('the suggestion was not prepared')
     const id = asked.suggestions[0]?.id ?? ''
 
     clearRunRecords()
 
-    const outcome = await arena.confirm(id, 'the tester')
+    const outcome = await arena.confirm(id, 'the tester', undefined, personScope)
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -439,11 +454,11 @@ describe('the second agent’s run', () => {
       persist,
     })
     recordRun(fakeRun(), Date.now())
-    const asked = await arena.suggest('run-1')
+    const asked = await arena.suggest('run-1', undefined, personScope)
     if (!asked.ok) throw new Error('the suggestion was not prepared')
     const id = asked.suggestions[0]?.id ?? ''
 
-    const outcome = await arena.confirm(id, 'the tester')
+    const outcome = await arena.confirm(id, 'the tester', undefined, personScope)
 
     expect(outcome.ok).toBe(true)
     expect(written.agentRole).toBe('chaos')
@@ -462,11 +477,11 @@ describe('the second agent’s run', () => {
       source: sourceFor([suggestionWith({ origin: 'chaos' })]),
     })
     recordRun(fakeRun(), Date.now())
-    const asked = await arena.suggest('run-1')
+    const asked = await arena.suggest('run-1', undefined, personScope)
     if (!asked.ok) throw new Error('the suggestion was not prepared')
     const id = asked.suggestions[0]?.id ?? ''
 
-    const scope = missionScope('m1-price-check')
+    const scope = missionScope(LOCAL_PERSON_ID, 'm1-price-check')
     const seen: number[] = []
     const runIds: string[] = []
     const watching = execute
@@ -493,11 +508,11 @@ describe('the second agent’s run', () => {
       execute: spy,
       source: sourceFor([suggestionWith({ origin: 'chaos' })]),
     })
-    const askedAgain = await live.suggest('run-1')
+    const askedAgain = await live.suggest('run-1', undefined, personScope)
     if (!askedAgain.ok) throw new Error('the suggestion was not prepared')
     const liveId = askedAgain.suggestions[0]?.id ?? ''
 
-    await live.confirm(liveId, 'the tester')
+    await live.confirm(liveId, 'the tester', undefined, personScope)
 
     // The panel saw the run's own actions while it was happening.
     expect(seen).toEqual([0, 1])
@@ -523,10 +538,10 @@ describe('the campaign’s pool', () => {
       ['campaign-1', 'the first hunt', 1, 150, 0, 0, 'active'],
     )
 
-    expect(reserveCampaignActions(database, 'campaign-1', 100)).toBe(true)
+    expect(reserveCampaignActions(database, 'campaign-1', 100, personScope)).toBe(true)
     // 100 are held, and only 50 are left — so 51 cannot be claimed.
-    expect(reserveCampaignActions(database, 'campaign-1', 51)).toBe(false)
-    expect(reserveCampaignActions(database, 'campaign-1', 50)).toBe(true)
+    expect(reserveCampaignActions(database, 'campaign-1', 51, personScope)).toBe(false)
+    expect(reserveCampaignActions(database, 'campaign-1', 50, personScope)).toBe(true)
   })
 })
 
@@ -536,7 +551,7 @@ describe('the live-run registry', () => {
   it('keeps the first run’s actions when the second run starts', () => {
     // Mutation: the runs being keyed by the screen instead of by their own
     // id makes this red — the second agent would overwrite the first.
-    const scope = missionScope('m1-price-check')
+    const scope = missionScope(LOCAL_PERSON_ID, 'm1-price-check')
     beginARun('run-1')
     publishAction('run-1', {
       at: 1,
@@ -579,7 +594,7 @@ describe('the live-run registry', () => {
   it('does not take the screen away when an older run ends', () => {
     // Mutation: a run ending taking the screen with it makes this red — the
     // panel would go blank while the second agent was still working.
-    const scope = missionScope('m1-price-check')
+    const scope = missionScope(LOCAL_PERSON_ID, 'm1-price-check')
     beginARun('run-1')
     beginARun('run-2')
 
@@ -589,7 +604,7 @@ describe('the live-run registry', () => {
   })
 
   it('frees the screen when the run on it is over', () => {
-    const scope = missionScope('m1-price-check')
+    const scope = missionScope(LOCAL_PERSON_ID, 'm1-price-check')
     beginARun('run-1')
     endRun('run-1')
 

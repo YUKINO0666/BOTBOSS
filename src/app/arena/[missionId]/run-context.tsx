@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 
-import type { InspectedAction } from '@/domain/arena/evidence-view'
+import { useLiveProgress } from '@/app/_components/live-progress'
+import type { InspectedAction, LiveProgress } from '@/domain/arena/evidence-view'
 import type { AgentRole } from '@/domain/arena/agent-role'
 import type { PreparedSuggestion, RefusedSuggestion } from '@/domain/exploration/suggestion-view'
 import type { PlannerMode } from '@/domain/plans/plan'
@@ -127,6 +128,15 @@ export type RunContextValue = {
   inspectPrevious: () => void
   /** The last action, when the player asked to look at it. */
   inspected?: InspectedAction
+  /**
+   * What the run is publishing right now, while it is running.
+   *
+   * The **one** place the arena watches the run: the status strip's fuel gauge
+   * and the evidence panel both read this, so the number under the gauge and
+   * the history beside it are the same run's numbers and not two polls that
+   * happened to agree.
+   */
+  live?: LiveProgress
 }
 
 const RunContext = createContext<RunContextValue | null>(null)
@@ -149,6 +159,11 @@ export function RunProvider({
   const [phase, setPhase] = useState<RunPhase>({ kind: 'idle' })
   const [suggestions, setSuggestions] = useState<SuggestionPhase>({ kind: 'none' })
   const [inspected, setInspected] = useState<InspectedAction | undefined>(undefined)
+
+  // The one watch on the run. It asks only while the run is happening, and it
+  // stops when the run is over — the route answers 404 then, and the panel
+  // stops asking rather than showing a stale picture of a finished run.
+  const live = useLiveProgress('mission', missionId, phase.kind === 'running')
 
   const prepare = useCallback(async (): Promise<void> => {
     setPhase({ kind: 'preparing' })
@@ -359,6 +374,7 @@ export function RunProvider({
       confirmSuggestion,
       inspectPrevious,
       ...(inspected === undefined ? {} : { inspected }),
+      ...(live === undefined ? {} : { live }),
     }),
     [
       phase,
@@ -370,6 +386,7 @@ export function RunProvider({
       confirmSuggestion,
       inspectPrevious,
       inspected,
+      live,
     ],
   )
 

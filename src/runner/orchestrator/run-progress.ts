@@ -32,9 +32,16 @@ import type { PreparedCheck, PreparedStep } from '@/domain/plans/plan-view'
  *
  * A registry holds one run per **scope**, and the scope says whose run it is:
  * the mission door and the campaign page are different screens, and each of
- * them has its own run in flight. The scope is a plain string, and the two
- * that exist are made by the functions below — so a caller cannot invent a
- * scope that another caller will not find.
+ * them has its own run in flight.
+ *
+ * **And the scope says whose screen it is** (M8-T5, D-071). A screen belongs to
+ * a **person**, and in the room two people may have the same mission open at
+ * the same time — so a scope that named only the mission would be **one
+ * screen shared by everybody**, and the evidence panel of one person would show
+ * the other person's run. The scope is therefore a **value** — a person, a kind
+ * of screen and an id — and the key it is held under is built from all three.
+ * A caller cannot invent a scope that another caller will not find, and two
+ * people cannot collide on one.
  *
  * ## And now a team may be watching the same screen (M7, D-061)
  *
@@ -58,14 +65,41 @@ import type { PreparedCheck, PreparedStep } from '@/domain/plans/plan-view'
  * and the registry has no opinion about it.
  */
 
-/** The scope of a mission's run. */
-export function missionScope(missionId: string): string {
-  return `mission:${missionId}`
+/**
+ * The scope of a screen.
+ *
+ * **Whose it is, and which one.** The person is part of the scope because the
+ * room has more than one person in it, and two people may have the same
+ * mission open at the same time: the mission door is not one screen, it is one
+ * screen **per person**.
+ */
+export type ScreenScope = {
+  /** The person whose screen this is. */
+  personId: string
+  /** Which screen: a mission's door, or the hunt. */
+  kind: 'mission' | 'campaign'
+  /** The mission's id, or the campaign's. */
+  id: string
 }
 
-/** The scope of a campaign's run. */
-export function campaignScope(campaignId: string): string {
-  return `campaign:${campaignId}`
+/**
+ * The key the registry holds a screen under.
+ *
+ * Built from all three parts of the scope, so two people on the same mission
+ * are **two keys** and not one.
+ */
+export function screenKey(scope: ScreenScope): string {
+  return `${scope.kind}:${scope.personId}:${scope.id}`
+}
+
+/** The scope of a mission's door, for one person. */
+export function missionScope(personId: string, missionId: string): ScreenScope {
+  return { personId, kind: 'mission', id: missionId }
+}
+
+/** The scope of the hunt, for one person. */
+export function campaignScope(personId: string, campaignId: string): ScreenScope {
+  return { personId, kind: 'campaign', id: campaignId }
 }
 
 /** A run in flight. */
@@ -93,6 +127,8 @@ export type RunInFlight = {
 
 /** What the registry knows about one run. */
 type LiveRun = {
+  /** The screen the run is on, and whose screen it is. */
+  scope: ScreenScope
   run: RunInFlight
   /** The actions that have happened, as the runner reported them. */
   actions: ActionLogEntry[]
@@ -114,9 +150,9 @@ const watching = new Map<string, string>()
  * entry is kept under **its** id, so a second run on the same screen does not
  * overwrite the first one's actions.
  */
-export function beginRun(scope: string, run: RunInFlight): void {
-  live.set(run.runId, { run, actions: [], console: [] })
-  watching.set(scope, run.runId)
+export function beginRun(scope: ScreenScope, run: RunInFlight): void {
+  live.set(run.runId, { scope, run, actions: [], console: [] })
+  watching.set(screenKey(scope), run.runId)
 }
 
 /** Tell the registry about an action, as it happens. */
@@ -156,10 +192,22 @@ export function endRun(runId: string): void {
 }
 
 /** The run in flight for a scope, when there is one. */
-export function runInFlight(scope: string): RunInFlight | undefined {
-  const runId = watching.get(scope)
+export function runInFlight(scope: ScreenScope): RunInFlight | undefined {
+  const runId = watching.get(screenKey(scope))
   if (runId === undefined) return undefined
   return live.get(runId)?.run
+}
+
+/**
+ * The person whose screen the run is on — while the run is in flight.
+ *
+ * The run's row is written **after** the run is over, so a picture taken while
+ * the run is going has no row to be checked against: the registry is what says
+ * whose run it is. `undefined` means the run is not in flight, and the rows
+ * are then the authority (M8-T5).
+ */
+export function ownerOfRun(runId: string): string | undefined {
+  return live.get(runId)?.scope.personId
 }
 
 /**
@@ -174,7 +222,7 @@ export function isRunInFlight(runId: string): boolean {
 }
 
 /** The actions that have happened, as the panel shows them. */
-export function actionsInFlight(scope: string): EvidenceAction[] {
+export function actionsInFlight(scope: ScreenScope): EvidenceAction[] {
   const current = currentRun(scope)
   if (current === undefined) return []
   return actionsFromEntries(current.actions)
@@ -195,7 +243,7 @@ export function actionsOfRun(runId: string): EvidenceAction[] {
 }
 
 /** The page's console messages, as the panel shows them. */
-export function consoleInFlight(scope: string): EvidenceConsoleLine[] {
+export function consoleInFlight(scope: ScreenScope): EvidenceConsoleLine[] {
   const current = currentRun(scope)
   if (current === undefined) return []
   return consoleFromEntries(current.console)
@@ -207,15 +255,15 @@ export function consoleInFlight(scope: string): EvidenceConsoleLine[] {
  * `undefined` when the run has not taken one, or when the store refused to
  * save it — a picture that does not exist is not shown (rule 7).
  */
-export function screenshotInFlight(scope: string): string | undefined {
+export function screenshotInFlight(scope: ScreenScope): string | undefined {
   const current = currentRun(scope)
   if (current === undefined) return undefined
   return screenshotFromEntries(current.actions)
 }
 
 /** The run the scope is watching. */
-function currentRun(scope: string): LiveRun | undefined {
-  const runId = watching.get(scope)
+function currentRun(scope: ScreenScope): LiveRun | undefined {
+  const runId = watching.get(screenKey(scope))
   if (runId === undefined) return undefined
   return live.get(runId)
 }

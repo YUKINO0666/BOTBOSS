@@ -54,22 +54,28 @@ describe('the arena bind address', () => {
   })
 
   it('does not override a hostname the caller chose', () => {
-    expect(withHostname(['next', 'start', '--hostname', '0.0.0.0'])).toEqual([
+    // The example address used to be `0.0.0.0`, which D-071 §5 now forbids
+    // outright: the arena binds *one named address*, never all of them. The
+    // behaviour being asserted here is unchanged — the wrapper does not
+    // override an explicit choice — and the wildcard is refused in
+    // `tests/unit/m8-room-refusals.test.ts`, which is a stronger statement
+    // than this one was.
+    expect(withHostname(['next', 'start', '--hostname', '10.4.53.25'])).toEqual([
       'next',
       'start',
       '--hostname',
-      '0.0.0.0',
+      '10.4.53.25',
     ])
-    expect(withHostname(['next', 'start', '-H', '0.0.0.0'])).toEqual([
+    expect(withHostname(['next', 'start', '-H', '10.4.53.25'])).toEqual([
       'next',
       'start',
       '-H',
-      '0.0.0.0',
+      '10.4.53.25',
     ])
-    expect(withHostname(['next', 'start', '--hostname=0.0.0.0'])).toEqual([
+    expect(withHostname(['next', 'start', '--hostname=10.4.53.25'])).toEqual([
       'next',
       'start',
-      '--hostname=0.0.0.0',
+      '--hostname=10.4.53.25',
     ])
   })
 

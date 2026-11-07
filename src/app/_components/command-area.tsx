@@ -1,5 +1,6 @@
 'use client'
 
+import { Bilingual } from '@/app/_components/bilingual'
 import { buildCommands, type CommandFacts, type CommandMode, type CommandWorkflow } from '@/domain/arena/commands'
 
 /**
@@ -64,20 +65,20 @@ export function CommandArea({
             }}
             className={
               command.available
-                ? 'w-full rounded-lg border border-arena-accent px-3 py-2 text-left text-sm text-arena-accent'
-                : 'w-full cursor-not-allowed rounded-lg border border-arena-border px-3 py-2 text-left text-sm text-slate-500'
+                ? 'arena-action w-full rounded-lg border border-arena-accent px-3 py-2 text-left text-sm text-arena-accent'
+                : 'w-full cursor-not-allowed rounded-lg border border-arena-border px-3 py-2 text-left max-w-md text-sm text-slate-400'
             }
             data-testid={`command-${command.id}`}
             data-available={command.available ? 'yes' : 'no'}
             data-workflow={command.workflow}
           >
             {command.labelEn}
-            <span className="mt-1 block text-xs text-slate-500">
-              {command.available ? command.saysEn : command.reasonEn}
-            </span>
-            <span className="mt-1 block text-xs text-slate-600" lang="th">
-              {command.available ? command.saysTh : command.reasonTh}
-            </span>
+            <Bilingual
+              en={command.available ? command.saysEn : command.reasonEn}
+              th={command.available ? command.saysTh : command.reasonTh}
+              className="max-w-sm text-xs text-slate-400"
+              wrapClassName="mt-1"
+            />
           </button>
         </li>
       ))}

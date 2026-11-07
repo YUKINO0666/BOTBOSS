@@ -16,6 +16,7 @@ import {
   type CampaignState,
   type PoolState,
 } from '@/domain/campaign/campaign'
+import type { PersonScope } from '@/domain/people/scope'
 import type { StoredCampaign } from '@/domain/reports/records'
 
 /**
@@ -47,6 +48,17 @@ import type { StoredCampaign } from '@/domain/reports/records'
  * A run names the campaign it belongs to and the run it follows, so the hunt
  * is a chain of waves rather than a list of runs. The chain is what the
  * campaign's state is computed from (`src/domain/campaign/campaign.ts`).
+ *
+ * ## A campaign is one person's hunt (M8-T2, D-071)
+ *
+ * Every method that touches a campaign's rows takes the **scope** of the
+ * person asking. The scope is not decoration: it is carried into the
+ * `WHERE` clause of the claim, the settle, the release and the completion, so
+ * a person who names somebody else's campaign cannot spend its pool, settle
+ * its books, release its hold or close it — even by knowing its id.
+ *
+ * On loopback the operator's scope also covers the rows written before the
+ * room existed, so the hunt that is already in the database is still theirs.
  */
 
 /** How the campaign service is set up. */
@@ -82,9 +94,12 @@ export class CampaignService {
    * It is found in the database rather than held in a variable, so the hunt
    * survives a restart of the arena: a player who comes back finds the
    * campaign they left.
+   *
+   * **One hunt per person.** In the room, two people may each be hunting, and
+   * neither sees the other's.
    */
-  current(): StoredCampaign | undefined {
-    return findActiveCampaign(this.#db)
+  current(scope: PersonScope): StoredCampaign | undefined {
+    return findActiveCampaign(this.#db, scope)
   }
 
   /**
@@ -98,9 +113,9 @@ export class CampaignService {
     return this.#db
   }
 
-  /** A campaign, by its id. */
-  find(id: string): StoredCampaign | undefined {
-    return findCampaign(this.#db, id)
+  /** A campaign, by its id — when it is the scope's own. */
+  find(id: string, scope: PersonScope): StoredCampaign | undefined {
+    return findCampaign(this.#db, id, scope)
   }
 
   /**
@@ -110,14 +125,15 @@ export class CampaignService {
    * campaign at a time, and two active campaigns would each have a pool of
    * 150 and each would look like the whole hunt.
    */
-  start(name: string): StoredCampaign {
-    const existing = this.current()
+  start(name: string, scope: PersonScope): StoredCampaign {
+    const existing = this.current(scope)
     if (existing !== undefined) {
-      completeCampaign(this.#db, existing.id, this.#now())
+      completeCampaign(this.#db, existing.id, this.#now(), scope)
     }
 
     const campaign: StoredCampaign = {
       id: this.#id(),
+      personId: scope.personId,
       name: name.trim() === '' ? 'the hunt' : name.trim(),
       startedAt: this.#now(),
       actionBudget: CAMPAIGN_ACTION_BUDGET,
@@ -137,8 +153,8 @@ export class CampaignService {
    * holding: the pool is the database's number, and a caller that read it a
    * moment ago is holding a number that may since have moved.
    */
-  pool(campaign: StoredCampaign = this.requireCurrent()): PoolState {
-    const fresh = findCampaign(this.#db, campaign.id) ?? campaign
+  pool(scope: PersonScope, campaign: StoredCampaign = this.requireCurrent(scope)): PoolState {
+    const fresh = findCampaign(this.#db, campaign.id, scope) ?? campaign
     return poolState(fresh.actionBudget, fresh.actionsUsed, fresh.actionsReserved)
   }
 
@@ -148,10 +164,10 @@ export class CampaignService {
    * `undefined` when there is no campaign — the caller decides what that
    * means.
    */
-  state(campaignId?: string): CampaignState | undefined {
-    const id = campaignId ?? this.current()?.id
+  state(scope: PersonScope, campaignId?: string): CampaignState | undefined {
+    const id = campaignId ?? this.current(scope)?.id
     if (id === undefined) return undefined
-    return readCampaignState(this.#db, id)
+    return readCampaignState(this.#db, id, scope)
   }
 
   /**
@@ -162,7 +178,11 @@ export class CampaignService {
    * the number that is left, because a player who is told "you have 3 actions
    * left" can decide what to do about it.
    */
-  claim(cost: number, campaign: StoredCampaign = this.requireCurrent()): ClaimOutcome {
+  claim(
+    cost: number,
+    scope: PersonScope,
+    campaign: StoredCampaign = this.requireCurrent(scope),
+  ): ClaimOutcome {
     if (cost < 0) {
       return { ok: false, reason: 'a plan cannot cost a negative number of actions' }
     }
@@ -170,17 +190,17 @@ export class CampaignService {
     // The pool as it stands *now* — the reservation may have changed since
     // the caller read it, and the number in the refusal has to be the real
     // one.
-    const fresh = findCampaign(this.#db, campaign.id) ?? campaign
+    const fresh = findCampaign(this.#db, campaign.id, scope) ?? campaign
     const pool = poolState(fresh.actionBudget, fresh.actionsUsed, fresh.actionsReserved)
 
     const affordable = canAfford(pool, cost)
     if (!affordable.ok) return { ok: false, reason: affordable.reason }
 
-    const granted = reserveCampaignActions(this.#db, fresh.id, cost)
+    const granted = reserveCampaignActions(this.#db, fresh.id, cost, scope)
     if (!granted) {
-      // Somebody else claimed it in between. The number is read again, so
-      // the refusal is honest.
-      const after = findCampaign(this.#db, fresh.id) ?? fresh
+      // Somebody else claimed it in between — or it is not this person's
+      // campaign at all. The number is read again, so the refusal is honest.
+      const after = findCampaign(this.#db, fresh.id, scope) ?? fresh
       const left = Math.max(0, after.actionBudget - after.actionsUsed - after.actionsReserved)
       return {
         ok: false,
@@ -197,8 +217,8 @@ export class CampaignService {
    * A claim is a **hold**, not a charge: a run that stopped early did not use
    * the whole claim, and the difference belongs to the pool.
    */
-  settle(reserved: number, spent: number, campaignId: string): void {
-    settleCampaignActions(this.#db, campaignId, reserved, spent)
+  settle(reserved: number, spent: number, campaignId: string, scope: PersonScope): void {
+    settleCampaignActions(this.#db, campaignId, reserved, spent, scope)
   }
 
   /**
@@ -207,8 +227,8 @@ export class CampaignService {
    * Used when a run never started — the actions were claimed, and the run
    * did not happen, so the hold is released.
    */
-  release(reserved: number, campaignId: string): void {
-    releaseCampaignActions(this.#db, campaignId, reserved)
+  release(reserved: number, campaignId: string, scope: PersonScope): void {
+    releaseCampaignActions(this.#db, campaignId, reserved, scope)
   }
 
   /**
@@ -217,13 +237,13 @@ export class CampaignService {
    * Called when the last shield falls. The campaign's row is marked complete,
    * and the next hunt may begin.
    */
-  complete(campaignId: string): void {
-    completeCampaign(this.#db, campaignId, this.#now())
+  complete(campaignId: string, scope: PersonScope): void {
+    completeCampaign(this.#db, campaignId, this.#now(), scope)
   }
 
   /** The campaign being hunted, or a refusal that says there is none. */
-  requireCurrent(): StoredCampaign {
-    const campaign = this.current()
+  requireCurrent(scope: PersonScope): StoredCampaign {
+    const campaign = this.current(scope)
     if (campaign === undefined) {
       throw new Error('there is no campaign to hunt')
     }

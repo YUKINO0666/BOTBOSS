@@ -168,6 +168,33 @@ export const PROMO_CODES = {
 }
 
 /**
+ * The shop's **rules** — the numbers a scenario may carry (M9-T3).
+ *
+ * A level is a new shop, and a new shop has its own prices of postage, its own
+ * threshold for free postage, its own rate of tax and its own promotion codes.
+ * These four are the rules the quote pipeline reads, so they live together
+ * here rather than being four separate constants the pricing module reaches
+ * for by name.
+ *
+ * The default is the shop as it has always been: the same ฿50 of postage, the
+ * same ฿2,000 threshold, the same 7% tax and the same two codes. A scenario
+ * that does not change them changes nothing, and the default scenario is
+ * required to be byte-identical to the shop that shipped (M9-T3).
+ *
+ * @typedef {Object} Rules
+ * @property {number} shippingFlat
+ * @property {number} freeShippingThreshold
+ * @property {number} vatRate
+ * @property {Record<string, Promo>} promoCodes
+ */
+export const DEFAULT_RULES = {
+  shippingFlat: SHIPPING_FLAT,
+  freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
+  vatRate: VAT_RATE,
+  promoCodes: PROMO_CODES,
+}
+
+/**
  * @param {string} id
  * @param {Product[]} catalog
  * @returns {Product|undefined}

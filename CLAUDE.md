@@ -426,12 +426,163 @@ column** (`test_runs.team_id`, migration v4 — additive, never destructive; `ag
 which agent made the run, and a check reaches its agent through its run). The order is a **pure
 judgement** (`src/domain/arena/team-order.ts`: `PARENT_UNKNOWN`, `PARENT_RUNNING`,
 `A_RUN_IS_IN_FLIGHT`) and the check and the claim sit together with **no `await` between them**,
-so two approvals arriving at the same moment cannot both be granted — the demo store is **one
-world** (`demo/server.mjs:122`). The **150-action pool is reused, not rewritten**. The team's
+so two approvals arriving at the same moment cannot both be granted — the demo store was **one
+world** then, and is **one world per visitor** now (**D-079**, M8-T3), so the **order** is kept for
+the team's own sake: the Chaos Tester follows the Explorer's evidence, and it stands in the
+Explorer's world. The **150-action pool is reused, not rewritten**. The team's
 report is **a function of the stored rows**, with **no free text** in the builder. **38 mutations,
 38 red** — and the audit found **one guard with no test at all** (the first run's shop check) and
 **one mutation that stayed green** (the run that ends was asked about by *screen*, not by *run* —
 the test was **strengthened**, not weakened).
+
+**M8 is built and signed off** (PM, **2026-11-07** — *"ลงนาม M8"*; D-071, **APPROVED** by the PM on 2026-11-06: *"A2+
+เข้าได้เลยแค่ login ตอนแรก + C2"*; D-076). All six tasks are built, the milestone's proof is red at **111 / 111** — the sign-off was given at
+**107 / 107**, and the **decision-number guard** added four more (**D-095** — **signed by the PM on
+2026-11-07**, after the guard's own suite passed **11 / 11**) — and the e2e is green
+at **86 passed**. The sign-off came **after** the room's
+**rehearsal** found **two real defects** in the arena's own pages (**D-089**, **D-091**) and after
+the **mutation ids** were namespaced (**D-093**). **M8-T1 — the identity** is built: the accounts
+(`src/domain/people/account.ts`, `scrypt` from `node:crypto`, no new dependency), the **signed
+session** (`src/runner/http/session.ts` — `bba1.<personId>.<expiresAt>.<HMAC>`, the signature
+checked **before** the expiry), the **door** (`src/app/api/session/route.ts` — rate-limited,
+and a wrong password says the same thing as a name that is not there), the **gate in front of the
+pages** (`src/proxy.ts` — Next.js 16's Proxy convention, because `middleware.ts` runs on the Edge
+runtime and the door needs `node:crypto`; D-074) and the **deployment's own refusals** (a room
+without a secret refuses to start; the wildcard address is refused; D-025 is **amended**, not
+dropped). **M8-T2 — the rows are scoped** is built: the scope is a **value**, not an id
+(`src/domain/people/scope.ts` — `{ personId, includesUnowned }`, because *"mine"* has two answers:
+in the room a row that belongs to nobody belongs to nobody, and on loopback the machine is the
+perimeter so the rows written before the room existed were the operator's), it is a **required
+argument** in `src/db/**` (so a read that forgets whose rows it wants **does not compile**), and
+the **narrowest** reading is the default in the three process-wide stores (so a caller that forgets
+breaks the product rather than leaking it). **One place** builds the SQL
+(`src/db/scope.ts` — `personPredicate`), and the campaign's four statements carry the owner in
+their `WHERE`, so the pool's bound and the pool's owner are checked in the **same statement**.
+**The id is not the question — the owner is.** **M8-T3 — the shop is per session** is built
+(D-079, which **amends D-071 §3**): the store's mutable state — the basket, the promo code, the
+stock, the **search cache**, the accounts and the orders — lives in a **world** per visitor, and
+the catalogue stays shared. The **arena names the world** (the PM's answer: *"ให้สนามตั้งชื่อโลก
+เอง"*): a **uuid v4** per run chain, seeded into the run's browser as the **one** cookie it starts
+with (`src/domain/shop/world.ts`, `src/runner/orchestrator/shop-worlds.ts`). Only a uuid v4 is a
+world's name — `world=main` would put every visitor in one shop, and a v1 uuid can be guessed —
+and the store's own copy of that rule is compared with the arena's **name by name** in a test.
+**The world's name is a capability**: whoever holds it can read that shop's basket, its accounts
+and its orders, so it is held in the arena's **process memory**, expires after an hour, is
+compared as a **digest**, and **never** reaches the plan, the evidence, the report, the URL, the
+database or the client. A run's context holds **that cookie and nothing else**
+(`src/domain/runs/isolation.ts` → `findSeedBreaches`; the seed goes in **after** the emptiness
+check and the context is checked again afterwards), and a **follow-up run inherits the parent's
+world**, so the Explorer and the Chaos Tester carry on in the same shop. The **34 seeded-defect
+probes still pass**, and the new guard is proved by **12 mutations, 12 red**. **M8-T4 — the room is
+open** is built too (D-071 §8): the arena serves the shop's pages **from its own origin** and
+forwards them to the store on loopback, server-side (`src/app/shop/[[...path]]/route.ts`,
+`src/runner/shop/shop-proxy.ts`) — the frame points at the arena and the browser never learns the
+store's address, while the **runner still drives the store directly** and the navigation guard is
+unchanged. The **published paths are a closed list** (`src/domain/shop/store-paths.ts`), and the
+store's **back door** (`/__test__`) has **two locks** — the list and the namespace — which are
+**told apart**, because two layers that cannot be told apart are one layer that cannot be proved
+(the back door's own reason stays on the server, and the visitor's answer is the same *not found*
+any unpublished path gets). The proxy **strips `X-Demo-Reset`** (D-024), **does not carry the
+arena's session cookie** to the shop (a credential, D-071 §7 rule 2), and **replaces the client's
+`world` cookie** with the one the arena holds — a client cannot choose which shop it walks into
+(D-079) — and the links and the `Location` header are rewritten to `/shop/…`. **The PM changed
+this task's own instruction while it was built**: the store's **auth pages are published**
+(`m1-guard-the-gate` is *about* them) and the **proxy rate-limits the shop's door** (60 attempts
+per 15 minutes per caller); the PM's second answer keeps the **reset global** and the
+confirmation says so, in English and Thai. **M8-T5 — the pages are per person** is built too (D-084): the live screens are **one screen per person**, and the person is **never the request's to choose** — it is what the request's own **cookie** proves, asked **once** (`src/app/_lib/caller.ts`) and the same way everywhere (`src/app/_lib/scope.ts`), because a second copy of "who is calling" is a second answer. The screen's key is `kind:person:id` (`src/runner/orchestrator/run-progress.ts`), so a request that names somebody else's screen finds **nothing there** — a 404, not an empty panel dressed up as *"nothing happened"*. A run's row is written when the run is **over**, so while a run is happening the row that says whose it is does not exist yet: **two authorities answer, in a fixed order** (`src/runner/orchestrator/run-ownership.ts`) — the **live registry** while the run is in flight, the **rows** (read through the caller's scope) once it is over — and the handover has **no gap**, because the row is written **before** the live entry is released. **"Nobody" has three spellings** — a row's `NULL`, a value's `undefined` and the **empty id** — and all three mean the same thing (`scopeOwns`), so the two layers cannot disagree about it. The picture route asks **whose run** it is and refuses a stranger at the door (**403**) **before the store is opened**; the owner gets the store's own *"not in the store"* (**404**), and the difference between the two answers is the proof. **M8-T6 — the milestone's own proof** is built too: one script (`tools/proofs/m8-mutation-proof.py`), one throwaway git worktree, **111 mutations, 111 red** — **32** for T1, **22** for T2, **12** for T3, **15** for T4, **11** for T5, **7** for the board and the report, **3** for the 404, **3** for the **id guard**, **2** for the **citation guard** and **4** for the **decision-number
+guard** (**D-093**: the mutation ids are namespaced — **M801–M892**, **M996–M1016** and
+**M1101–M1154** — and `tests/unit/proof-ids.test.ts` holds that one id names one guard in one proof
+**and** that a citation reaches a guard, so a collision cannot land silently again; **D-095**: the
+decision numbers are the same shape — `tests/unit/decision-citations.test.ts` holds that one number
+names one decision, that a citation reaches a decision, that every decision from **D-071** on says
+which milestone it belongs to, and that **every file the sweep reads is readable as text**). **The gate is met**: two people sign in, each runs a mission, and neither can see **or touch** the other's — the **4 e2e** put two real people in two browser contexts and showed that neither hunt, neither live screen nor one person's picture is the other's, that a **plan id is a handle and not a credential** (Grace takes Ada's plan id off the wire, names herself on the approval, and is refused), and the unit tests hold the other half — a plan cannot be **spent**, a hunt cannot be **settled or released**, a run cannot be **finished**. **The door's honest answer for a forgotten password** (D-071 §6, **D-087**) is built too: the arena has **no reset path** — no link, no administrator's page, and no copy of the password (it is only ever a `scrypt` hash) — so `src/domain/people/forgotten-password.ts` says so plainly, in English and Thai, and says who to ask instead; a page that promised a recovery it cannot deliver would be a dead end (M855, red).
+
+**The detective's board is per person** (D-088, the PM's answer: *"แยกตามคน ในเบราว์เซอร์เดิม"*), and the honest finding comes first: **nothing had leaked** — the board was keyed by the hunt alone and the hunt is the person's own, so the guarantee was **incidental**, leaning on another rule. The key now names **both** (`bot-boss-arena:board:<personId>:<campaignId>`, both parts URI-encoded), the old board is **adopted** rather than deleted, and **nobody** (the empty id) gets no board at all. The PM's other answers: another person's report page answers **"not found"** (already the behaviour, and the rehearsal **measured** the 404); the demo store on 3101 is **not** restarted until M9 lands; and **M8 is not signed off** — the PM asked to see something more first, and **`tools/room-rehearsal.mjs`** is it: the room walked by hand, in seven pictures.
+
+**That rehearsal found a real defect — in the arena's own report page** (D-089). A hunt that had never run a wave was shown *"The hunt never ran a wave."* and *"Every wave found something."* **on the same screen** — the first true, the second not, and the second is the one a reader takes away (a hunt that never started reads as a hunt that was thorough). The cause was structural: the sentence was written into the **page**, not computed from the rows. It is fixed in the domain (`emptyWavesSentence` — **two reasons, two sentences**, computed from the *waves*, not from the empty list it sits under) and the page now renders the builder's words; the builder still writes **no free text**. The field is **not** called a note — the report's own guard (`/note|board/`) would have tripped for the wrong reason, and **it was not weakened**.
+
+**The same rehearsal turned up a second defect — the room's 404 answered about the wrong kind** (D-091, the PM's answer: *"แก้หน้า 404 เดียว ให้ครอบคลุมทั้งสอง"*). It said *"No mission is registered under that id"* — **true for a mission, false for a path, a hunt and a run** — and the case a **stranger** asks for is exactly a **hunt**: the second person, asking for the first person's hunt, was told about the **catalogue**. **One page now answers for all four with one true sentence** — *"There is nothing to show for that id here"* — which says nothing about **existence** and nothing about **ownership**, keeps the *"not a temporary outage"* reassurance and speaks **both** languages. The words live in the domain (`src/domain/arena/not-found.ts`), a pure judgement holds them to a **rulebook** (no claim about a *kind*, no claim about an *owner*, the reassurance present), and the page renders them and **adds none of its own** — the page's own copy would be a sentence no test could fail. **3 more mutations** (M1014–M1016), **+14 unit**, **+3 e2e**, and the stranger's e2e now reads the body.
+
+**M9 is in progress — the roguelike** (D-072, D-073, D-077, D-080, D-081). Every playthrough rolls a **new
+level**: the model authors it, and the character carries **one item** whose benefit depends on a
+condition. **A boss is composed, not invented** — a **family** plus a **variant**, drawn from a
+closed catalogue (`src/domain/rogue/fault-grammar.ts`), so "every boss the game can make" is a
+**number** and every boss is **judgeable**: a family whose judge no check kind can express is
+refused by the schema. The **secret has two faces** — the guarantee is public, the symptom and the
+family id stay on the server, kept apart by a lint rule and a scanner that can both be shown to
+fail. **M9-T2 — the level descriptor** is built too: the level is **two files** (the public one
+imports no catalogue, the private one holds the boss), a public level carrying a private field is
+refused, an objective that spends the symptom's words is refused, and the route must walk the pages
+the scenario walks. **M9-T3 — the shop's active scenario** is built as well: the shop reads its
+**products**, its **rules** and its **armed fault** from the scenario the world carries
+(`demo/scenario.mjs`, `src/domain/rogue/scenario.ts`), and the **default scenario is derived** from
+the code it came from — the catalogue is the catalogue, the rules are the rules, and the armed
+faults are the registry's shipped flags — so it cannot drift and the characterisation tests still
+pass **unchanged**. The **arming door** (`POST /__test__/scenario`) answers only to a request
+carrying `X-Demo-Reset: 1`, exactly like the reset hook, and is **not in the runner's
+allowlist**; the arena's way through it is server-side (`src/runner/shop/arm-scenario.ts`), checks
+the scenario **before** the socket, and never puts the world's name — a **capability** (D-079) —
+in a reason. **M9-T4 — the generated pages** is built too: the shop's wording is a **catalogue**
+of copy slots (`demo/pages.mjs`), one group per page archetype plus the shop's own identity, and
+a level writes **only the copy** — the words that make a level feel like a different shop. The
+words a **finding is read through** ("Subtotal", "In stock", "Add to cart") are the **shop's own**
+and there is no slot for them: a level that could rewrite them could write a finding off the
+page. Every word is bounded by a schema and reaches the page through the shop's own `esc()`, so a
+word that carries markup is **text on the page**, never markup in it. The arena holds its own
+copy of the same shape (`src/domain/rogue/page-content.ts`, Zod) and a unit test holds the two
+checkers to each other. The **default pages are unchanged** — the shop nobody armed renders the
+shop of today **byte for byte** (proved against the shop at `HEAD`), and a checked-in fixture
+locks the shop's wording in place. The arming door now takes the **words** as well as the
+scenario and applies them **together**: both, or neither. **M9-T5 — the level's own allowlist**
+is built too: a level's run is held to the **level's** paths, not to the demo's whole shop. The
+paths come from a **closed table** (`src/domain/rogue/level-allowlist.ts`) that says what each
+kind of page reaches — its own path, and the operations **it owns** (the basket's add, change and
+removal belong to the **basket**, not to the page the click came from, or the grammar's search boss
+could never be judged) — so a level says which kinds it walks and never names a path; a level that
+walks **every** kind may touch exactly what a demo mission may touch and no more, and the table is
+held to the demo's own list. The
+**product ids are the level's own**, matched exactly. The **arming endpoint is never one of
+them**: the table names no back-door path, the builder **refuses** a table that does (the table
+is a parameter, so that refusal can be **shown** to fail), and the namespace is named in one
+place — the same place the proxy refuses it for the room's visitors. **M9-T17 — the app
+catalogue** is built too (D-085): the thing under test is a **parameter**, so a level is a
+**project under test** and not a coffee shop. The app kind brings the **kinds of page** it has,
+the **paths** each reaches, the **shape of its content**, the **shape of its scenario**, its
+**copy slots** and its **areas**; the level brings only what varies. The **catalogue is closed**
+(`src/domain/rogue/app-kinds.ts`) and an app nobody knows is **refused** with the catalogue's own
+reason; the shop's own data moved into its own app module (`src/domain/rogue/apps/shop.ts`) and
+**its behaviour does not move** — the default scenario's bytes and the default pages are what
+they were, and the **34 seeded-defect probes pass unchanged**. The **app kind carries no fault
+family**: the families stay in the **private face** (`fault-grammar.ts`), keyed by the app, because
+the app kind is a shape a client may import and a catalogue that carried the boss's answer would
+put the answer in the wrong place. The level and its app are held to **one** judgement
+(`src/domain/rogue/level-app.ts`), so the private level and the public one cannot disagree. The
+shop's **scenario names the app it arms** (`app: 'shop'`, optional — absent means the shop), and
+the shop refuses a scenario that names another app. **99 mutations, 99 red.**
+
+**M9-T18 is built — the second app, the task board** (D-094). A **world is one app**, and the app is
+the **scenario's answer**: the board's scenario says `app: 'task-board'` (required, so a board cannot
+be armed into the shop), the shop's names nothing, and absent means the shop — one rule, one
+function (`appOfScenario`, `demo/apps.mjs`), read by the store's dispatcher, the store's scenario and
+the store's arming door alike. The store's **router dispatches once**: a board's request never
+reaches a shop's handler, a shop's request never reaches the board's, and **each app's own paths 404
+in the other's world**. The words are checked against **that app's** catalogue, and the arming door
+still takes the scenario and the words **together — both, or neither**. The board brings its own
+**surfaces** (board, card, sprint, filter), its own **reach** table (the move belongs to the board,
+the way the basket's operations belong to the basket), its own **copy catalogue**
+(`demo/board-pages.mjs`), its own **rules** (the sprint's capacity) and its own **fault registry**
+(`demo/board-defects.mjs`, every entry shipping **off**). Its four families are proved through the
+**real** check — the real verifier over the real executor's outcomes against the real pages in a real
+browser — **on → the check fails, off → it passes**, and `TB-01` is a **rule** (`amounts_match`, the
+board's own total against the board's own points) so its failure is a `confirmed_failure` while the
+other three are values and say `suspected_defect`. The board's default words and pages are locked by
+**two checked-in fixtures**, and the shop's behaviour does not move: the 34 seeded-defect probes pass
+unchanged. The **narrowing is written once per app** (`shopScenario`, `boardRules`) and each refuses
+rather than guesses; the casts that were there before are gone. **112 mutations, 112 red**
+(`tools/proofs/m9-mutation-proof.py`, M1212–M1224). **Not built, and said plainly:**
+booking and helpdesk are M9-T19, the program is M9-T20, the level's door/plan/report are M9-T10–T12,
+and **the demo store on 3101 is stale** — it predates the board, so it answers `/board` with a 404,
+and restarting it is the PM's call.
 
 **A second product — the VS Code extension** (approved as a separate product on 2026-10-29,
 D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`). **E0 is
@@ -512,35 +663,6 @@ because the bundle is **not minified**), and the **SDK lands in the headless bun
 (`dist/headless.js`) and **not** in the editor bundle (`dist/extension.js`) until E3-T2/E3-T6 give
 the editor a plan. D-065's proof was re-run **unchanged** — **21/21** — with only its *wording*
 changed: no ***installed*** dependencies; the SDK is bundled.
-
-**E3-T2 — the prompt and the answer schema** (D-086, **2026-11-06**). The model is shown the
-project, the change's **shape** (the files, the declarations among the changed lines), the **blast
-radius** measured by pure code, and **the project's own commands by their own ids** — and **not** the
-scripted plan (the arena's rule 3) and **not** the diff's text: **no source code leaves the machine
-in this task**. The rules are in the **system** prompt and the facts in the **user** prompt; the
-facts are cut at 20,000 characters and **the cut announces itself**, and **the commands are never
-cut**. The answer is **flat** and **strict** (`.strict()` at both levels), because the plan's own
-discriminated union would turn one field in the wrong branch into a refusal of the whole answer.
-**The model chooses and explains; it never authors** — it names a command by the project's own id
-and writes the step's `why`, and the command, the binding, the expectation, the strength and the
-artefact all come from the project's own declarations and the policy's verdict, so **a model cannot
-author a command and cannot weaken one**. A step with a field its kind does not have, a command the
-project never declared, the same command twice, a risk **below** the command's own floor, a
-`destructive` step, a step with no reason and an answer with no steps are all **refused**; the
-**one repair** is a **missing** risk, filled in **upwards** to the floor and **shown** to the person
-(D-043). **One judgement, three callers** (`judged-commands.ts`) — the scripted planner, the prompt
-and the mapping all call it, so the floor the model is shown is the floor the mapping enforces.
-**One retry**, and only for an answer that arrived and is unusable; a timeout or a rate limit is
-not retried. **No fallback, ever** (rule 8): a model path that cannot produce a plan **refuses**,
-and the **scripted** plan is never labelled `llm`. **D-082's refusal is replaced** — the factory's
-model branch is now the model path, and `choosePlanner` is **async**. Proved **over a real socket**
-against a fake endpoint; the **live API call is not proved** — there is no key here. **30 more
-mutations, 30 red** (E449–E478, `tools/proofs/e3-mutation-proof.py`, **128 mutations, 128 red** in
-all); **no test was weakened**. The **price, measured** — both ends built at **one** path, because
-the bundle embeds its own absolute build path: the **editor bundle is byte for byte the same**
-(823,457 bytes), the headless bundle grows **+17,110** bytes and the `.vsix` **+4,055** zipped
-(466.21 KB → 470.17 KB), because the model path is reached through the **headless** journey until
-E3-T6 gives the editor one.
 
 **E3-T2 — the prompt and the answer schema** (D-086, **2026-11-06**). The model is shown the
 project, the change's **shape** (the files, the declarations among the changed lines), the **blast

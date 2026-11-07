@@ -3,6 +3,7 @@ import type { Browser, BrowserContext } from 'playwright'
 import {
   findFreshnessBreaches,
   findPolicyBreaches,
+  findSeedBreaches,
   RUN_CONTEXT_POLICY,
   type ContextCreationPolicy,
   type IsolationBreach,
@@ -93,6 +94,26 @@ export type RunContext = {
 }
 
 /**
+ * The one cookie a run's browser is given (D-079).
+ *
+ * The **world's name**: which shop this run is standing in. It is not a
+ * credential — it says *where* the run is, not *who* it is — and the run never
+ * carries the shop's own account cookie: it signs in itself, if the plan says
+ * so.
+ *
+ * The cookie is scoped to the target's origin, so it can only ever be read by
+ * the shop the run is testing.
+ */
+export type ContextSeed = {
+  /** The cookie's name. */
+  name: string
+  /** The world's name — the value of the cookie. */
+  value: string
+  /** The origin the cookie is scoped to: the target the run is against. */
+  origin: string
+}
+
+/**
  * The browser a run drives, and the contexts it has opened.
  *
  * The class exists for one rule: **a run gets one context, and a context
@@ -120,15 +141,24 @@ export class RunBrowser {
   /**
    * Open a fresh, isolated context for a run.
    *
-   * Three refusals, in this order, because each one is cheaper than the next:
+   * Four refusals, in this order, because each one is cheaper than the next:
    * the policy is checked before a browser is asked; the run must not already
-   * hold a context; and the context that comes back must actually be empty.
+   * hold a context; the context that comes back must actually be empty; and a
+   * context that was **seeded** must hold the seed and nothing else.
    *
-   * The last check is the one that cannot be skipped on trust. A policy is a
-   * promise about how the context was created; the snapshot is the proof that
+   * The emptiness check is the one that cannot be skipped on trust. A policy is
+   * a promise about how the context was created; the snapshot is the proof that
    * it was.
+   *
+   * **The seed comes after the emptiness check, and that order is the point.**
+   * The check says *nothing came from anywhere else*; the seed is the one
+   * thing that is put there on purpose, by the arena, and it is put there
+   * afterwards. The check that follows it says the context holds exactly that
+   * cookie and nothing else — so a seed that was applied to the wrong domain,
+   * or a cookie that came in from somewhere the seed did not account for, is a
+   * refusal rather than a run that quietly stands in the wrong shop.
    */
-  async openContext(runId: string): Promise<RunContext> {
+  async openContext(runId: string, seed?: ContextSeed): Promise<RunContext> {
     if (this.#contexts.has(runId)) {
       throw new Error(
         `run "${runId}" already holds a browser context — a run gets one context, not two`,
@@ -159,6 +189,25 @@ export class RunBrowser {
     if (freshnessBreaches.length > 0) {
       await context.close()
       throw new IsolationError(runId, freshnessBreaches)
+    }
+
+    // The seed, and the proof that it landed and nothing else did.
+    if (seed !== undefined) {
+      const url = new URL(seed.origin)
+      // `url` alone: Playwright refuses a cookie that carries both a url and
+      // a path, and the url's own path is the root anyway.
+      await context.addCookies([{ name: seed.name, value: seed.value, url: seed.origin }])
+
+      const seedBreaches = findSeedBreaches(await observeContext(context), {
+        name: seed.name,
+        domain: url.hostname,
+        path: '/',
+        fingerprint: fingerprint(seed.value),
+      })
+      if (seedBreaches.length > 0) {
+        await context.close()
+        throw new IsolationError(runId, seedBreaches)
+      }
     }
 
     this.#contexts.set(runId, context)

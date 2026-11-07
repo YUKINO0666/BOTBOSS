@@ -1,5 +1,6 @@
 'use client'
 
+import { Bilingual } from '@/app/_components/bilingual'
 import { buildSquadState, type SquadInput } from '@/domain/arena/squad-state'
 
 /**
@@ -29,19 +30,21 @@ export function SquadPanel({ input }: { input: SquadInput }) {
           data-status={member.status}
         >
           <p className="text-sm font-semibold">
-            {member.role} <span className="text-slate-500">· {member.roleTh}</span>
+            {member.role} <span className="text-slate-400">· {member.roleTh}</span>
           </p>
-          <p className="mt-1 text-xs text-slate-400">{member.duty}</p>
-          <p className="mt-1 text-xs text-slate-500" lang="th">
-            {member.dutyTh}
-          </p>
+          <Bilingual
+            en={member.duty}
+            th={member.dutyTh}
+            className="max-w-sm text-xs text-slate-400"
+            wrapClassName="mt-1"
+          />
           <p
             className={
               member.status === 'working'
                 ? 'mt-2 text-xs text-arena-accent'
                 : member.status === 'refused'
                   ? 'mt-2 text-xs text-arena-warn'
-                  : 'mt-2 text-xs text-slate-400'
+                  : 'mt-2 max-w-sm text-xs text-slate-400'
             }
             data-testid={`agent-${slug(member.role)}-state`}
           >

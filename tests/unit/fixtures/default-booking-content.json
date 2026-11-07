@@ -1,0 +1,36 @@
+{
+  "rules": { "maxPerDay": 2 },
+  "services": [
+    {
+      "id": "consult",
+      "name": "Consultation",
+      "nameTh": "ปรึกษา",
+      "price": 900,
+      "slots": [
+        { "time": "09:00", "status": "taken" },
+        { "time": "10:30", "status": "free" },
+        { "time": "14:00", "status": "free" }
+      ]
+    },
+    {
+      "id": "checkup",
+      "name": "Check-up",
+      "nameTh": "ตรวจสุขภาพ",
+      "price": 450,
+      "slots": [
+        { "time": "09:00", "status": "taken" },
+        { "time": "10:30", "status": "free" }
+      ]
+    },
+    {
+      "id": "vaccine",
+      "name": "Vaccination",
+      "nameTh": "วัคซีน",
+      "price": 1200,
+      "slots": [
+        { "time": "09:00", "status": "taken" },
+        { "time": "11:00", "status": "free" }
+      ]
+    }
+  ]
+}

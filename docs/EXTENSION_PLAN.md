@@ -929,6 +929,65 @@ and still goes red — and the whole e2 proof ran again on the fixed tree: **59 
 
 ---
 
+### 6.9 What E3-T4 became — 2026-11-07
+
+**The arena's rule, transplanted — not re-invented.** D-043 says it in one line: **the planner
+repairs, and everybody else refuses.** The extension is a second product with its own files, so
+the rule gets its own copy — and the copy is **the same rule**. **D-096** records it.
+
+**One judgement, two callers, and the two ask different questions of the same answer.**
+
+| piece | where | what it does |
+| --- | --- | --- |
+| the **validator** | `extension/src/core/planning/plan-validator.ts` | **pure** — parses a whole plan against the project's **own declarations**, and **rebuilds** the plan out of the claims and the declarations |
+| the **door** | `extension/src/core/planning/plan-for-approval.ts` | *"before it is shown"* — the planner factory's two branches both come through it |
+| the **runner** | `extension/src/core/run/verification-run.ts` | *"before it runs"* — and it **refuses**, it does not repair (`NotWholePlanError`) |
+
+**Why the extension needs its own copy: the extension ships JavaScript.** The arena's validator is
+checked by the compiler; here the type is a **hint** and a JavaScript caller gets **nothing** — the
+same reason `NoPlanError` (E3-T1) exists for the plan itself. So the plan is parsed **field by
+field**, and **anything the declarations do not account for does not survive into the plan that
+runs**.
+
+**Only omissions are repaired, and only upwards.** There is **one** repair: a step with **no risk
+class** gets **the least the command can carry** — the policy's own floor, and the same number the
+model was shown (E3-T2). **Never less.** **And the repair is said out loud**, because a repair a
+person cannot see is a change to the plan nobody approved.
+
+**A claim is not an omission.** A plan that calls a command `read` when the command may `write` is
+**refused**, never quietly raised. A `destructive` step is refused by the validator itself —
+**only a person can authorise destroying something**. The **strength** of a step is a property of
+its **kind** (D-041): a command step is a `rule`, an artefact step is a `value`, looked up in code.
+
+**An artefact step that could never be judged is refused while the plan can still be fixed** — the
+arena's rule about a check that could never answer it, in the extension's own words: the artefact
+must follow a **command step earlier in the plan**, that command must have **asked for** the
+artefact, and the artefact must be **the one it asked for**.
+
+**The label must not lie (rule 8).** The door refuses a plan whose `plannerMode` does not match the
+path that produced it — **a label that can lie is worse than no label** (D-046).
+
+**The runner refuses; it does not repair.** A plan that still needs a repair at the runner is a
+plan that **changed after the person said yes**, and the approval covers exactly what it was given
+for (D-068). So it is a **`NotWholePlanError`**, and the reason says **what was missing**.
+
+**The proof:** `tools/proofs/e3-mutation-proof.py` — **48 more mutations** (E535–E582): **28** on
+the validator's own guards, **14** on the artefact step, **3** on the door, **2** on the runner, and
+**1** on the **command policy's own `NOT_DECLARED` guard** — the one guard **E1's proof never
+broke**. **The proof has been run** (2026-11-07): the whole file is **229 mutations, 229 red**, and
+**E535–E582 are red** — so the table is claimed with the output, not promised.
+
+**The run found one guard that no test could fail, and it was given a way to fail.** **E572** — *"the
+artefact step's label does not have to be the artefact"* — **stayed green**: the guard is real
+(`plan-validator.ts` refuses an artefact step whose label is not the artefact the command asked for),
+but **no test reached it** — the validator fixed the label on the way out, so a wrong label was
+**accepted** instead of refused, and nothing looked at that. **A test was added**
+(`extension/test/e3-plan-validator.test.ts` — *"refuses an artefact step whose label is not the
+artefact"*), **not one weakened**, and the mutation is red. **No test was weakened anywhere in this
+task.**
+
+---
+
 ## 7. E4 — The context
 
 **Delivers:** **G4** in full.

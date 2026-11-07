@@ -1,4 +1,4 @@
-import { expect, test, type CDPSession } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 import { MISSIONS, isLiveMission } from '../src/domain/missions/catalog'
 import { DEMO_ORIGIN } from '../src/domain/targets/allowlist'
@@ -22,44 +22,49 @@ async function demoIsUp(): Promise<boolean> {
   }
 }
 
-/** Simulate a slow connection. -1 restores the browser's normal speed. */
-async function throttle(cdp: CDPSession, bytesPerSecond: number): Promise<void> {
-  await cdp.send('Network.emulateNetworkConditions', {
-    offline: false,
-    latency: 0,
-    downloadThroughput: bytesPerSecond,
-    uploadThroughput: bytesPerSecond,
-  })
-}
-
 test.describe('loading state', () => {
-  test('shows the Web World as still-being-checked while the arena streams in', async ({ page, context }) => {
-    // Throttle rather than delay. The pending state exists between Next
-    // flushing the part of the page it can and finishing the probe; holding the
-    // request open entirely means no first chunk ever paints and the browser
-    // shows its own blank page instead.
+  test('shows the Web World as still-being-checked while the arena streams in', async ({ page }) => {
+    // The state under test is the arena saying it is checking the demo store
+    // **until the demo store's page is really on screen**. So the thing that
+    // has to be slow is the store: its page is held open here, which is what a
+    // slow shop does to a real player.
     //
-    // Nothing in production is modified to make this observable. A slow
-    // connection is a real condition, and simulating it is the honest way to
-    // test a streamed boundary.
-    const cdp = await context.newCDPSession(page)
-    await throttle(cdp, 3000)
+    // Throttling the whole connection instead — which is what this test used to
+    // do — makes the *arena's own* stylesheet and runtime slow, and those are
+    // the very things that reveal the state: the browser fires no animation
+    // frame until the stylesheet lands, and React defers every boundary swap
+    // to an animation frame, so the pending markup was inserted and removed
+    // inside one task. The test then raced the arena's own assets instead of
+    // the state, and lost. Holding the store's request makes the window
+    // deterministic: open it, look, close it.
+    let releaseStore: () => void = () => {}
+    const storeHeld = new Promise<void>((resolve) => {
+      releaseStore = resolve
+    })
+    await page.route('**/shop/**', async (route) => {
+      await storeHeld
+      await route.continue()
+    })
 
+    // `commit`, not `load`: the store's page is being held on purpose, so the
+    // load event would wait for the thing this test is holding.
     await page.goto('/arena/m1-price-check', { waitUntil: 'commit' })
     await expect(page.getByTestId('web-world-pending')).toBeVisible({ timeout: 20_000 })
 
     // It must say what it is waiting for, and must not claim an outcome.
     //
     // The wait is generous on purpose. The Web World's own pending state
-    // arrives with the page's stream, and on a throttled connection that
+    // arrives with the page's stream, and on a slow connection that
     // takes seconds — the route skeleton ("Loading the arena…") arrives
     // first and has its own test id (`arena-loading-frame`), so this locator
     // means one thing: the Web World saying what it waits for.
     const pending = page.getByTestId('web-world-pending')
     await expect(pending).toContainText('Checking the demo store', { timeout: 20_000 })
 
-    // …and it resolves into the real arena rather than staying stuck.
-    await throttle(cdp, -1)
+    // …and it resolves into the real arena rather than staying stuck. The
+    // store answers, so the wait is over — and the state must be gone, not
+    // merely covered.
+    releaseStore()
     await expect(page.getByTestId('arena')).toBeVisible({ timeout: 30_000 })
     await expect(pending).toHaveCount(0)
     await expect(page.getByTestId('arena-loading')).toHaveCount(0)

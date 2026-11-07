@@ -2,6 +2,17 @@
 
 import { useCallback, useState, useSyncExternalStore } from 'react'
 
+import { Bilingual } from '@/app/_components/bilingual'
+
+import {
+  EMPTY_BOARD,
+  boardStorageKey,
+  readBoard,
+  writeBoard,
+  type Board,
+  type BoardPin,
+  type BoardStorage,
+} from '@/domain/campaign/board-store'
 import type { CampaignCardView } from '@/domain/campaign/campaign-view'
 
 /**
@@ -29,60 +40,40 @@ import type { CampaignCardView } from '@/domain/campaign/campaign-view'
  * check was about. It is the same shape as a note in that it is the
  * player's own bookkeeping, and it names a card rather than claiming a
  * finding of its own.
+ *
+ * ## And whose board it is
+ *
+ * The board's **key names the person** and the hunt (M8, D-071), and the rules
+ * that go with it live in `src/domain/campaign/board-store.ts` — where they
+ * can be proved without a browser. This file is the part that has to be a
+ * React part.
  */
-
-/** One note the player wrote. */
-export type BoardNote = {
-  id: string
-  text: string
-  at: number
-}
-
-/** One piece of evidence the player pinned. */
-export type BoardPin = {
-  id: string
-  runId: string
-  checkIndex: number
-  says: string
-  at: number
-}
-
-/** What the board holds. */
-export type Board = {
-  notes: BoardNote[]
-  pins: BoardPin[]
-}
-
-/** Where the board is kept, for one campaign. */
-function storageKey(campaignId: string): string {
-  return `bot-boss-arena:board:${campaignId}`
-}
-
-/** The board a server-rendered page knows about: an empty one. */
-const EMPTY_BOARD: Board = { notes: [], pins: [] }
 
 /**
  * The boards this page has read, and the listeners waiting on them.
  *
  * `localStorage` does not tell a page when it changed, so the arena keeps its
- * own small store: one snapshot per campaign, and the listeners to tell when
- * it moves. The snapshot is a **stable object** — `useSyncExternalStore`
+ * own small store: one snapshot per board, and the listeners to tell when it
+ * moves. The snapshot is a **stable object** — `useSyncExternalStore`
  * compares it by reference, and a store that returned a fresh object on every
  * read would re-render forever.
+ *
+ * The maps are keyed by the **board's own key**, so two people in one browser
+ * do not share a snapshot: the key names the person and the hunt (M8, D-071).
  */
 const snapshots = new Map<string, Board>()
 const listeners = new Map<string, Set<() => void>>()
 
 /** Tell everybody who is looking at this board that it moved. */
-function announce(campaignId: string): void {
-  for (const listener of listeners.get(campaignId) ?? []) listener()
+function announce(key: string): void {
+  for (const listener of listeners.get(key) ?? []) listener()
 }
 
 /** Listen for the board moving. */
-function subscribe(campaignId: string, onChange: () => void): () => void {
-  const set = listeners.get(campaignId) ?? new Set<() => void>()
+function subscribe(key: string, onChange: () => void): () => void {
+  const set = listeners.get(key) ?? new Set<() => void>()
   set.add(onChange)
-  listeners.set(campaignId, set)
+  listeners.set(key, set)
 
   return () => {
     set.delete(onChange)
@@ -90,64 +81,39 @@ function subscribe(campaignId: string, onChange: () => void): () => void {
 }
 
 /**
- * Read the board back.
+ * The browser's own storage, when it will hand it over.
  *
- * A board that cannot be read is not lost — it is kept in the key it was
- * written under, and the reader says so rather than pretending the board is
- * empty. A player whose board came back empty would think their notes were
- * gone.
+ * `null` when there is no browser (the server-rendered page), and `null` when
+ * the browser refuses — a privacy mode that will not give the page its
+ * storage is a browser that cannot keep a board, and the page says so rather
+ * than showing an empty board that looks like a lost one.
  */
-function readBoard(campaignId: string): Board {
-  if (typeof window === 'undefined') return EMPTY_BOARD
-
-  let raw: string | null
+function browserStorage(): BoardStorage | null {
+  if (typeof window === 'undefined') return null
   try {
-    raw = window.localStorage.getItem(storageKey(campaignId))
+    return window.localStorage
   } catch {
-    // A browser that refuses to hand over its storage is a browser that
-    // cannot keep a board. The player is told, rather than shown an empty
-    // board that looks like a lost one.
-    return EMPTY_BOARD
-  }
-  if (raw === null) return EMPTY_BOARD
-
-  try {
-    const parsed: unknown = JSON.parse(raw)
-    if (typeof parsed !== 'object' || parsed === null) return EMPTY_BOARD
-    const holder = parsed as { notes?: unknown; pins?: unknown }
-    return {
-      notes: Array.isArray(holder.notes) ? (holder.notes as BoardNote[]) : [],
-      pins: Array.isArray(holder.pins) ? (holder.pins as BoardPin[]) : [],
-    }
-  } catch {
-    return EMPTY_BOARD
+    return null
   }
 }
 
 /** The board, as the page sees it. */
-function snapshotOf(campaignId: string): Board {
-  const known = snapshots.get(campaignId)
+function snapshotOf(personId: string, campaignId: string): Board {
+  const key = boardStorageKey(personId, campaignId)
+  const known = snapshots.get(key)
   if (known !== undefined) return known
 
-  const board = readBoard(campaignId)
-  snapshots.set(campaignId, board)
+  const board = readBoard(browserStorage(), personId, campaignId)
+  snapshots.set(key, board)
   return board
 }
 
 /** Write the board down, and tell the page. */
-function writeBoard(campaignId: string, board: Board): void {
-  snapshots.set(campaignId, board)
-
-  if (typeof window !== 'undefined') {
-    try {
-      window.localStorage.setItem(storageKey(campaignId), JSON.stringify(board))
-    } catch {
-      // A board that cannot be written is a board that will not survive a
-      // reload. The notes are still on the page; the storage is what failed.
-    }
-  }
-
-  announce(campaignId)
+function saveBoard(personId: string, campaignId: string, board: Board): void {
+  const key = boardStorageKey(personId, campaignId)
+  snapshots.set(key, board)
+  writeBoard(browserStorage(), personId, campaignId, board)
+  announce(key)
 }
 
 /** What the board can do. */
@@ -173,19 +139,24 @@ export type BoardApi = Board & {
  * page and the browser never disagree about what it holds: the server knows
  * nothing about the board and renders an empty one, and the browser fills it
  * in once the page has mounted.
+ *
+ * **The person is an argument, not a guess.** The board's key names the
+ * person who owns it, and the id comes from the caller's own cookie — the
+ * page asks once (`src/app/_lib/scope.ts`) and hands the id down. Two people
+ * in one browser get two boards, and neither board holds the other's notes.
  */
-export function useBoard(campaignId: string): BoardApi {
+export function useBoard(campaignId: string, personId: string): BoardApi {
   const board = useSyncExternalStore(
-    (onChange) => subscribe(campaignId, onChange),
-    () => snapshotOf(campaignId),
+    (onChange) => subscribe(boardStorageKey(personId, campaignId), onChange),
+    () => snapshotOf(personId, campaignId),
     () => EMPTY_BOARD,
   )
 
   const save = useCallback(
     (next: Board): void => {
-      writeBoard(campaignId, next)
+      saveBoard(personId, campaignId, next)
     },
-    [campaignId],
+    [campaignId, personId],
   )
 
   const addNote = useCallback(
@@ -279,13 +250,11 @@ export function DetectiveBoard({
   return (
     <section className="arena-panel p-4" data-testid="campaign-board">
       <h2 className="text-sm font-semibold">The detective&rsquo;s board</h2>
-      <p className="mt-1 text-xs text-slate-500">
-        Your own notes and pinned evidence. They live in this browser only — the arena&rsquo;s
-        records never see them, and the report cannot read them.
-      </p>
-      <p className="mt-1 text-xs text-slate-500" lang="th">
-        โน้ตและหลักฐานที่คุณกระดาษไว้ — อยู่ในเบราว์เซอร์นี้เท่านั้น รายงานอ่านไม่ได้
-      </p>
+      <Bilingual
+        en="Your own notes and pinned evidence. They live in this browser only — the arena’s records never see them, and the report cannot read them."
+        th="โน้ตและหลักฐานที่คุณกระดาษไว้ — อยู่ในเบราว์เซอร์นี้เท่านั้น รายงานอ่านไม่ได้"
+        className="mt-1 max-w-sm text-xs text-slate-400"
+      />
 
       <div className="mt-3 space-y-2">
         <textarea
@@ -293,7 +262,7 @@ export function DetectiveBoard({
           onChange={(event) => setDraft(event.target.value)}
           rows={2}
           placeholder="What did you notice?"
-          className="w-full rounded-lg border border-arena-border bg-slate-900 px-2 py-1 text-sm text-slate-200"
+          className="w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
           data-testid="board-note-input"
           aria-label="A note for your board"
         />
@@ -304,7 +273,7 @@ export function DetectiveBoard({
             setDraft('')
           }}
           disabled={draft.trim() === ''}
-          className="rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
+          className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
           data-testid="board-add-note"
         >
           Pin the note
@@ -313,12 +282,12 @@ export function DetectiveBoard({
 
       <ul className="mt-3 space-y-1" data-testid="board-notes">
         {board.notes.map((note) => (
-          <li key={note.id} className="flex items-start gap-2 text-xs text-slate-300">
+          <li key={note.id} className="flex items-start gap-2 max-w-sm text-xs text-slate-300">
             <span className="flex-1">{note.text}</span>
             <button
               type="button"
               onClick={() => onRemoveNote(note.id)}
-              className="text-slate-500 hover:text-arena-warn"
+              className="text-slate-400 hover:text-arena-warn"
               data-testid={`board-remove-note-${note.id}`}
               aria-label={`Take the note away: ${note.text}`}
             >
@@ -327,7 +296,7 @@ export function DetectiveBoard({
           </li>
         ))}
         {board.notes.length === 0 ? (
-          <li className="text-xs text-slate-500" data-testid="board-notes-empty">
+          <li className="max-w-sm text-xs text-slate-400" data-testid="board-notes-empty">
             No note yet.
           </li>
         ) : null}
@@ -338,12 +307,12 @@ export function DetectiveBoard({
           <h3 className="mt-3 text-xs font-semibold text-slate-300">Pinned</h3>
           <ul className="mt-1 space-y-1" data-testid="board-pins">
             {board.pins.map((pin) => (
-              <li key={pin.id} className="flex items-start gap-2 text-xs text-slate-300">
+              <li key={pin.id} className="flex items-start gap-2 max-w-sm text-xs text-slate-300">
                 <span className="flex-1">{pin.says}</span>
                 <button
                   type="button"
                   onClick={() => onUnpin(pin)}
-                  className="text-slate-500 hover:text-arena-warn"
+                  className="text-slate-400 hover:text-arena-warn"
                   data-testid={`board-unpin-${pin.id}`}
                   aria-label={`Unpin: ${pin.says}`}
                 >

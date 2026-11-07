@@ -32,6 +32,7 @@ re-read without running the run again. `--verdict <file>` is that: the same
 function, fed a results file.
 """
 
+import json
 import os
 
 # **Every mutation went red.** The only exit code that means "proved".
@@ -44,6 +45,34 @@ EXIT_NOT_PROVED = 1
 # where the mutation expects it. **This is not a pass, and it is not a
 # failure of the product** — it is the instrument telling the truth.
 EXIT_STALE = 2
+
+
+def clear_results(path):
+    """Remove a results file before a run starts.
+
+    **A results file that outlives its run is a lie.** This was found for
+    real on 2026-11-06: a proof was run with its output piped into `head`,
+    the pipe closed, the run was cut short after the sixth mutation, and the
+    file the next reader looked at was the **previous** run's — a full set of
+    numbers that read like a result, describing a run that had not happened.
+
+    So the file is removed *before* the work starts, and it is written again
+    after every mutation (`write_results`). A run that is cut short then
+    leaves behind only the mutations it actually ran.
+    """
+    if os.path.exists(path):
+        os.remove(path)
+
+
+def write_results(path, results):
+    """Write the results a run has produced so far.
+
+    Written after **every** mutation, not once at the end, so an interrupted
+    run leaves a file that says how far it got — and says nothing about the
+    mutations it never reached.
+    """
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(results, handle, indent=2, ensure_ascii=False)
 
 
 def edit_source(source, edits):

@@ -12,6 +12,7 @@ fail — and that is a finding, not a pass.
         extension/src/core/analyze.ts \\
         extension/src/core/execution/executor.ts \\
         extension/src/core/headless.ts \\
+        extension/src/core/planning/command-policy.ts \
         extension/src/core/planning/gate.ts \\
         extension/src/core/planning/judged-commands.ts \\
         extension/src/core/planning/llm-provider.ts \\
@@ -21,6 +22,8 @@ fail — and that is a finding, not a pass.
         extension/src/core/planning/model-plan-schema.ts \\
         extension/src/core/planning/model-planner.ts \\
         extension/src/core/planning/model-prompt.ts \\
+        extension/src/core/planning/plan-for-approval.ts \
+        extension/src/core/planning/plan-validator.ts \
         extension/src/core/planning/planner-factory.ts \\
         extension/src/core/planning/prompt-secret-scan.ts \\
         extension/src/core/planning/script-binding.ts \\
@@ -46,6 +49,7 @@ fail — and that is a finding, not a pass.
         extension/src/core/impact/resolve.ts \\
         extension/src/core/impact/radius.ts \\
         extension/test/analyze.test.ts \\
+        extension/test/command-policy.test.ts \
         extension/test/detector.test.ts \\
         extension/test/e2-headless-verify.test.ts \\
         extension/test/e2-plan-runner.test.ts \\
@@ -54,6 +58,7 @@ fail — and that is a finding, not a pass.
         extension/test/e2-store.test.ts \\
         extension/test/e3-llm-provider.test.ts \\
         extension/test/e3-model-plan.test.ts \\
+        extension/test/e3-plan-validator.test.ts \
         extension/test/e3-planner-factory.test.ts \\
         extension/test/e3-prompt-secret-scan.test.ts \\
         extension/test/e3-risk-hypotheses.test.ts \\
@@ -80,6 +85,12 @@ carry into the worktree** — and the second half matters as much as the first.
   against the **old** version of the code the E3 work sits on.
 - `verification-run.ts` and `plan-runner.ts` are on the list because **the
   approval is built there**, and the proof breaks it.
+- **E3-T4's own files** are on the list for the same reason — the validator
+  (`plan-validator.ts`), the door in front of it (`plan-for-approval.ts`), the
+  policy they both judge by (`command-policy.ts`) and the two test files that
+  guard them. `command-policy.ts` is **tracked and unmodified**, so it needs
+  no diff carried — but the proof writes it, and a file the proof may not
+  write is a file the proof may not break.
 
 The script makes its own **throwaway git worktree** in a temporary directory,
 symlinks `node_modules` into it, breaks one guard at a time, runs the test
@@ -104,10 +115,16 @@ summary.
 `PROOF_KEEP=1` keeps the throwaway worktree and prints its path, so a person
 can look at what a mutation broke; the worktree is removed otherwise.
 
-The task it covers (docs/EXTENSION_PLAN.md §6.1, **E3-T8** and **E3-T3b**):
+The tasks it covers (docs/EXTENSION_PLAN.md §6.1, **E3-T8**, **E3-T3b** and
+**E3-T4**):
 
 > **the argv, the cwd, and the text of the project script the command came
 > from**
+
+and
+
+> **a whole plan, validated before it is shown and again before it runs; only
+> omissions are repaired, and only upwards**
 
 **What is proved, in one line each.**
 
@@ -236,6 +253,35 @@ The task it covers (docs/EXTENSION_PLAN.md §6.1, **E3-T8** and **E3-T3b**):
   their own and never the finding; the basis says **guess** where the radius
   was not measured; the reason is carried; and the export **never** says
   "no risk was found".
+- **The plan validator** (E535–E562): a plan that is not a plan, a plan that
+  carries a field of its own, a plan that does not say which planner made it,
+  a plan that does not say what it is, a plan that does not carry a list of
+  steps, a refusal that is not a refusal, a refusal that carries a field of
+  its own and a refusal that does not say why are all refused; a step that is
+  not a step, a step that does not say what kind it is, a step that carries a
+  field its kind does not have, a step with no id, two steps with one id, a
+  step with no reason and a step with no label are all refused; a command the
+  project did not declare, a command that would run outside the workspace, a
+  command of the wrong shape, an expectation that is not the declaration's, a
+  strength that is not the kind's, a binding that is not the declaration's
+  and a label that is not the command are all refused; a risk that is not a
+  risk class, a risk **below the floor** and a `destructive` step are refused
+  — **a claim is not an omission**; and the **one** repair is a missing risk,
+  filled in with the least the command can carry and **said out loud**.
+- **An artefact step that could never be judged** (E563–E576): an artefact
+  step that follows nothing, that follows a later step, that follows another
+  artefact step, that names no command to follow, that says no expectation, that
+  says no strength, whose label is not the artefact, and an artefact that is
+  not an artefact, that carries a field of its own, that does not say what
+  kind it is or that does not say where it is — are all refused; and the
+  artefact must be **the one the command asked for**.
+- **The door, and the runner** (E577–E581): a plan that is not a plan is
+  refused at the door and **before it runs**; a plan that is **not whole** is
+  refused at the door and **before it runs** — a repair now would be a change
+  to the plan the person said yes to; and a label that lies about the path
+  that made it is refused.
+- **The policy's own gap** (E582): a command the project did not declare is
+  refused by the policy itself — the guard E1 never broke, proved here.
 
 **One of these mutations exists because the guard it breaks was proved to be
 unbreakable, and that is a finding, not a pass:**
@@ -254,6 +300,21 @@ tests**, and it is marked in the list below:
   the gate refused, and a reader was told *"the step was declined, so nobody
   looked at it"* — with no reason at all. **This was a real defect**, found
   and fixed before this proof was written.
+
+**Three of E3-T4's mutations (E560, E565 and E580) also make the file's types
+complain, and that is on purpose:**
+
+- Each of them breaks a guard whose **line is what TypeScript's narrowing is
+  for**: the validator refuses what the policy refuses, the artefact step may
+  only follow a command step, and the runner refuses what the validator
+  refuses. A condition that can be **skipped** cannot also narrow — the two
+  are the same line — so **no form of this mutation leaves the types
+  unchanged**. The mutation is written as `if (!guard) { … } && false` inside
+  the condition, so the **runtime** no longer enters the block.
+- The proof runs the **tests**, not the typechecker, and the point of these
+  three is that the guard's line **no longer decides**. The other forty-five
+  mutations of this task are type-clean, and the extension's own
+  `npm run typecheck` is what holds the other half.
 """
 
 import json
@@ -315,6 +376,8 @@ MODEL_PLAN_TEST = "extension/test/e3-model-plan.test.ts"
 FACTORY_TEST = "extension/test/e3-planner-factory.test.ts"
 SCAN_TEST = "extension/test/e3-prompt-secret-scan.test.ts"
 HYPOTHESIS_TEST = "extension/test/e3-risk-hypotheses.test.ts"
+VALIDATOR_TEST = "extension/test/e3-plan-validator.test.ts"
+POLICY_TEST = "extension/test/command-policy.test.ts"
 LINT_TEST = "tests/unit/extension-lint-rules.test.ts"
 
 MUTATIONS = [
@@ -527,9 +590,9 @@ MUTATIONS = [
     # --- the reason reaches the row -----------------------------------------
     ("E336", "extension/src/core/headless.ts", HEADLESS_TEST,
      "the headless journey does not hand the reader to the verification",
-     [("""    // headless journey would refuse every command the project declared.
-    readFile: input.readFile,""",
-       """    // headless journey would refuse every command the project declared.""")]),
+     [("""      // headless journey would refuse every command the project declared.
+      readFile: input.readFile,""",
+       """      // headless journey would refuse every command the project declared.""")]),
 
     ("E337", "extension/src/core/verification/status.ts", RUNNER_TEST,
      "the refusal's reason is dropped on the way to the row",
@@ -1541,6 +1604,379 @@ import {
     plan: outcome.plan,
     secrets: [],
   }).hypotheses()""")]),
+
+    # --- the plan validator (E3-T4) ------------------------------------------
+    # **The shape of the plan** ------------------------------------------------
+    ("E535", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "a plan that is not an object is accepted",
+     [("""): PlanValidation {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {""",
+       """): PlanValidation {
+  if (false) {""")]),
+
+    ("E536", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "a plan may carry a field of its own",
+     [("""  const extra = Object.keys(raw).filter((key) => !PLAN_FIELDS.includes(key))""",
+       """  const extra: string[] = []""")]),
+
+    ("E537", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the plan does not have to say which planner made it",
+     [("""  const plannerMode = raw.plannerMode
+  if (plannerMode !== 'scripted' && plannerMode !== 'llm') {""",
+       """  const plannerMode = raw.plannerMode === 'llm' ? 'llm' : 'scripted'
+  if (false) {""")]),
+
+    ("E538", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the plan does not have to say what it is",
+     [("""  const summary = raw.summary
+  if (typeof summary !== 'string' || summary.trim() === '') {""",
+       """  const summary = typeof raw.summary === 'string' ? raw.summary : 'a plan'
+  if (false) {""")]),
+
+    ("E539", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the plan does not have to say which commands the policy refused",
+     [("""  if (!Array.isArray(input)) {
+    return {
+      ok: false,
+      reason: 'the plan does not say which commands the policy refused',
+    }
+  }""",
+       """  if (!Array.isArray(input)) {
+    return { ok: true, refused: [] }
+  }""")]),
+
+    ("E540", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "a refusal may carry a field of its own",
+     [("""    const extra = Object.keys(raw).filter(
+      (key) => key !== 'label' && key !== 'code' && key !== 'reason',
+    )""",
+       """    const extra: string[] = []""")]),
+
+    ("E541", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "a refusal does not have to say its label, its code and its reason",
+     [("""      if (typeof value !== 'string' || value.trim() === '') {""",
+       """      if (typeof value === 'string' && value.trim() === '') {""")]),
+
+    # **The shape of the step** -----------------------------------------------
+    ("E542", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "a step that is not a step is accepted",
+     [("""): { ok: true; step: PlannedStep } | { ok: false; reason: string } {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {""",
+       """): { ok: true; step: PlannedStep } | { ok: false; reason: string } {
+  if (false) {""")]),
+
+    ("E543", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "a step does not have to say what kind of step it is",
+     [("""  const kind = raw.kind
+  if (!isStepKind(kind)) {""",
+       """  const kind = raw.kind
+  if (false) {""")]),
+
+    ("E544", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "a step may carry a field its kind does not have",
+     [("""  const extra = Object.keys(raw).filter((key) => !allowed.includes(key))""",
+       """  const extra: string[] = []""")]),
+
+    ("E545", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "a step does not have to have an id",
+     [("""  const id = raw.id
+  if (typeof id !== 'string' || id.trim() === '') {""",
+       """  const id = typeof raw.id === 'string' ? raw.id : 'step-with-no-id'
+  if (false) {""")]),
+
+    ("E546", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "two steps may share one id",
+     [("""  if (ids.has(id)) {""",
+       """  if (false) {""")]),
+
+    ("E547", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "a step does not have to have a reason",
+     [("""  const reason = raw.reason
+  if (typeof reason !== 'string' || reason.trim() === '') {""",
+       """  const reason = typeof raw.reason === 'string' ? raw.reason : ''
+  if (false) {""")]),
+
+    ("E548", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "a step does not have to have a label",
+     [("""  const label = raw.label
+  if (typeof label !== 'string' || label.trim() === '') {""",
+       """  const label = typeof raw.label === 'string' ? raw.label : ''
+  if (false) {""")]),
+
+    # **What the command may claim** ------------------------------------------
+    ("E549", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "any risk is a risk class",
+     [("""function isRiskClass(input: unknown): input is RiskClass {
+  return input === 'read' || input === 'write' || input === 'destructive'
+}""",
+       """function isRiskClass(input: unknown): input is RiskClass {
+  return true
+}""")]),
+
+    ("E550", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "a risk below the floor is accepted",
+     [("""  } else if (!riskAtLeast(raw.risk, floor)) {""",
+       """  } else if (!riskAtLeast(raw.risk, raw.risk)) {""")]),
+
+    ("E551", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "a destructive step is accepted",
+     [("""  if (risk === 'destructive') {""",
+       """  if (false) {""")]),
+
+    ("E552", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the step's own expectation is not read",
+     [("""  // --- the expectation ---------------------------------------------------
+  const expects = ExpectationSchema.safeParse(raw.expects)""",
+       """  // --- the expectation ---------------------------------------------------
+  const expects = ExpectationSchema.safeParse({ kind: 'exit_code', success: 0 })""")]),
+
+    ("E553", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the expectation does not have to be the declaration's",
+     [("""  if (expects.data.kind !== own.kind || expects.data.success !== own.success) {""",
+       """  if (false) {""")]),
+
+    ("E554", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "a step does not have to say how strong a failure of it is",
+     [("""  // --- the strength ------------------------------------------------------
+  const strength = raw.strength
+  if (strength === undefined) {""",
+       """  // --- the strength ------------------------------------------------------
+  const strength = raw.strength
+  if (false) {""")]),
+
+    ("E555", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "a command step's strength does not have to be a rule",
+     [("""  if (strength !== 'rule') {""",
+       """  if (false) {""")]),
+
+    ("E556", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the step's own binding is not read",
+     [("""  // --- the binding -------------------------------------------------------
+  const binding = BindingSchema.safeParse(raw.binding)""",
+       """  // --- the binding -------------------------------------------------------
+  const binding = BindingSchema.safeParse({ kind: 'argv' })""")]),
+
+    ("E557", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the binding does not have to be the declaration's",
+     [("""  if (declaredBinding === undefined || !sameBinding(binding.data, declaredBinding)) {""",
+       """  if (false) {""")]),
+
+    ("E558", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the label does not have to be the command",
+     [("""  if (label !== verdict.command.argv.join(' ')) {""",
+       """  if (false) {""")]),
+
+    # **The policy's verdict** -------------------------------------------------
+    ("E559", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the policy judges another command, not the one the plan carries",
+     [("""  const verdict = judgeCommand({
+    command: command.data,""",
+       """  const verdict = judgeCommand({
+    command: context.project.testCommands[0]?.command ?? command.data,""")]),
+
+    ("E560", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the policy's refusal is not honoured",
+     [("""  if (!verdict.ok) {
+    return {
+      ok: false,
+      reason: `step ${index} carries a command the policy refuses: ${verdict.reason}`,
+    }
+  }""",
+       """  if (!verdict.ok && false) {
+    return {
+      ok: false,
+      reason: `step ${index} carries a command the policy refuses: ${verdict.reason}`,
+    }
+  }""")]),
+
+    # **The one repair** --------------------------------------------------------
+    ("E561", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the repair is filled in downwards",
+     [("""    risk = floor""",
+       """    risk = 'read'""")]),
+
+    ("E562", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the repair is not said out loud",
+     [("""    repaired.push(
+      `step ${index} had no risk class, so it was given the least the command can carry ("${risk}")`,
+    )""",
+       """    repaired.push('')""")]),
+
+    # --- an artefact step that could never be judged ----------------------------
+    ("E563", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "an artefact step does not have to name the command to follow",
+     [("""  const after = raw.after
+  if (typeof after !== 'string' || after.trim() === '') {""",
+       """  const after = typeof raw.after === 'string' ? raw.after : ''
+  if (false) {""")]),
+
+    ("E564", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the command it follows does not have to come earlier in the plan",
+     [("""  const owner = built.find((step) => step.id === after)""",
+       """  const owner =
+    built.find((step) => step.id === after) ??
+    built.find((step) => step.kind === 'command')""")]),
+
+    ("E565", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the step it follows does not have to be a command step",
+     [("""  if (owner.kind !== 'command') {""",
+       """  if (owner.kind !== 'command' && false) {""")]),
+
+    ("E566", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the command does not have to have asked for an artefact",
+     [("""  const asked = artefactAskedForBy(context.project, owner.command.argv)""",
+       """  const asked =
+    artefactAskedForBy(context.project, owner.command.argv) ?? {
+      kind: 'coverage' as const,
+      relativePath: 'coverage',
+    }""")]),
+
+    ("E567", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the artefact does not have to be the one the command asked for",
+     [("""  if (
+    artefact.artefact.kind !== asked.kind ||
+    artefact.artefact.relativePath !== asked.relativePath
+  ) {""",
+       """  if (false) {""")]),
+
+    ("E568", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the artefact's own expectation is not read",
+     [("""  const expects = ExpectationSchema.safeParse(raw.expects)
+  if (!expects.success) {
+    return {
+      ok: false,
+      reason: `step ${index} does not say what it expects of the artefact`,
+    }
+  }""",
+       """  const expects = ExpectationSchema.safeParse({ kind: 'exit_code', success: 0 })
+  if (!expects.success) {
+    return {
+      ok: false,
+      reason: `step ${index} does not say what it expects of the artefact`,
+    }
+  }""")]),
+
+    ("E569", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "an artefact step does not have to expect the command's own exit code",
+     [("""  if (expects.data.kind !== 'exit_code' || expects.data.success !== 0) {""",
+       """  if (false) {""")]),
+
+    ("E570", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "an artefact step does not have to say how strong a failure of it is",
+     [("""  const strength = raw.strength
+  if (strength === undefined) {
+    return {
+      ok: false,
+      reason: `step ${index} does not say how strong a failure of it is`,
+    }
+  }
+  if (strength !== 'value') {""",
+       """  const strength = raw.strength
+  if (false) {
+    return {
+      ok: false,
+      reason: `step ${index} does not say how strong a failure of it is`,
+    }
+  }
+  if (strength !== 'value') {""")]),
+
+    ("E571", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "an artefact step's strength does not have to be a value",
+     [("""  if (strength !== 'value') {""",
+       """  if (false) {""")]),
+
+    ("E572", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "the artefact step's label does not have to be the artefact",
+     [("""  if (label !== asked.relativePath) {""",
+       """  if (false) {""")]),
+
+    # **The artefact itself** ----------------------------------------------------
+    ("E573", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "an artefact that is not an artefact is accepted",
+     [("""  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    return { ok: false, reason: 'the step does not carry an artefact, but ' + describe(input) }
+  }""",
+       """  if (false) {
+    return { ok: false, reason: 'the step does not carry an artefact, but ' + describe(input) }
+  }""")]),
+
+    ("E574", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "an artefact may carry a field of its own",
+     [("""  const extra = Object.keys(raw).filter((key) => key !== 'kind' && key !== 'relativePath')""",
+       """  const extra: string[] = []""")]),
+
+    ("E575", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "an artefact does not have to say what kind it is",
+     [("""  const kind = raw.kind
+  const relativePath = raw.relativePath
+  if (typeof kind !== 'string' || kind.trim() === '') {""",
+       """  const kind = typeof raw.kind === 'string' ? raw.kind : 'coverage'
+  const relativePath = raw.relativePath
+  if (false) {""")]),
+
+    ("E576", "extension/src/core/planning/plan-validator.ts", VALIDATOR_TEST,
+     "an artefact does not have to say where it is",
+     [("""  const relativePath = raw.relativePath""",
+       """  const relativePath = typeof raw.relativePath === 'string' ? raw.relativePath : 'coverage'""")]),
+
+    # --- the door, and the runner -----------------------------------------------
+    ("E577", "extension/src/core/planning/plan-for-approval.ts", VALIDATOR_TEST,
+     "the door hands over a plan that is not a plan",
+     [("""  if (!validation.ok) {
+    return {
+      ok: false,
+      reason: `the plan is not a plan the runner can run: ${validation.reason}`,
+    }
+  }""",
+       """  if (!validation.ok) {
+    return {
+      ok: true,
+      plan: input.plan,
+      repaired: [...input.repaired],
+    }
+  }""")]),
+
+    ("E578", "extension/src/core/planning/plan-for-approval.ts", VALIDATOR_TEST,
+     "the door hands over a plan that is not whole",
+     [("""  if (validation.repaired.length > 0) {""",
+       """  if (false) {""")]),
+
+    ("E579", "extension/src/core/planning/plan-for-approval.ts", VALIDATOR_TEST,
+     "the door hands over a plan whose label lies",
+     [("""  if (validation.plan.plannerMode !== input.mode) {""",
+       """  if (false) {""")]),
+
+    ("E580", "extension/src/core/run/verification-run.ts", VALIDATOR_TEST,
+     "the runner runs a plan that is not a plan",
+     [("""  if (!validation.ok) {
+    throw new NotWholePlanError(
+      `the plan is not a plan the runner can run: ${validation.reason}`,
+    )
+  }""",
+       """  if (!validation.ok && false) {
+    throw new NotWholePlanError(
+      `the plan is not a plan the runner can run: ${validation.reason}`,
+    )
+  }""")]),
+
+    ("E581", "extension/src/core/run/verification-run.ts", VALIDATOR_TEST,
+     "the runner runs a plan that is not whole",
+     [("""  if (validation.repaired.length > 0) {""",
+       """  if (false) {""")]),
+
+    # --- the policy's own guard, which E1 never broke --------------------------
+    ("E582", "extension/src/core/planning/command-policy.ts", POLICY_TEST,
+     "a command the project did not declare is accepted",
+     [("""  const declared = permitted.find(
+    (entry) =>
+      entry.command.argv.length === command.argv.length &&
+      entry.command.argv.every((argument, index) => argument === command.argv[index]),
+  )""",
+       """  const declared = permitted.find(
+    (entry) =>
+      entry.command.argv.length === command.argv.length &&
+      entry.command.argv.every((argument, index) => argument === command.argv[index]),
+  ) ?? permitted[0]""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

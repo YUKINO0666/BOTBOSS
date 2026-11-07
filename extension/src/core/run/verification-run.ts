@@ -4,6 +4,7 @@ import type { ProjectProfile } from '../project/detector'
 import { fileReader } from '../project/file-reader'
 import type { RiskClass } from '../planning/command-policy'
 import { digestOf, type Approval } from '../planning/gate'
+import { validatePlan } from '../planning/plan-validator'
 import type { TestPlan } from '../planning/scripted-planner'
 import { buildRunReport, type RunReport } from '../reports/build-report'
 import type {
@@ -130,6 +131,27 @@ export class NoPlanError extends Error {
 }
 
 /**
+ * The plan that is not whole (E3-T4).
+ *
+ * **The runner refuses; it does not repair.** A plan that still needs a
+ * repair has been shown to nobody yet — the planner's door makes it whole
+ * before it is shown — so a plan that reaches the runner needing one is a
+ * plan that **changed after the person said yes**. A repair now would be a
+ * change to the plan the approval was given for, and the approval covers
+ * exactly what it was given for (D-043).
+ *
+ * **So it is a refusal, with the reason** — and the reason says what was
+ * missing, because a person who is told *"the plan is not whole"* and
+ * nothing else cannot fix it.
+ */
+export class NotWholePlanError extends Error {
+  constructor(reason: string) {
+    super(reason)
+    this.name = 'NotWholePlanError'
+  }
+}
+
+/**
  * Verify a project.
  *
  * **The whole journey in one call**: the plan the caller chose is run, the
@@ -203,8 +225,34 @@ export async function verifyProject(input: {
     )
   }
 
+  // **The plan is validated before anything runs** (E3-T4) — the "before it
+  // runs" half of the rule.
+  //
+  // **And the plan that runs is the validated one.** The approvals below are
+  // built from it, so the approval covers exactly the plan that runs, and a
+  // plan that is not whole is refused rather than tidied up: a repair now
+  // would be a change to the plan the person said yes to.
+  const validation = validatePlan(plan, {
+    project: input.project,
+    workspaceRoot: input.workspaceRoot,
+  })
+
+  if (!validation.ok) {
+    throw new NotWholePlanError(
+      `the plan is not a plan the runner can run: ${validation.reason}`,
+    )
+  }
+
+  if (validation.repaired.length > 0) {
+    throw new NotWholePlanError(
+      `the plan is not whole: ${validation.repaired.join('; ')}`,
+    )
+  }
+
+  const wholePlan = validation.plan
+
   const approvals = approvalsForPlan(
-    plan,
+    wholePlan,
     input.approve,
     input.covers,
   )
@@ -213,7 +261,7 @@ export async function verifyProject(input: {
 
   const result = await runPlan({
     runId: input.runId,
-    plan,
+    plan: wholePlan,
     project: input.project,
     approvals,
     ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
@@ -231,7 +279,7 @@ export async function verifyProject(input: {
   })
 
   return {
-    plan,
+    plan: wholePlan,
     run: result.run,
     steps: result.steps,
     evidence: result.evidence,

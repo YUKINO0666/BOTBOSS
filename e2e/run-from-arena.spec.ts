@@ -29,9 +29,11 @@ import { expect, test } from '@playwright/test'
  *    check is a **rule** — the shop's own total against the shop's own lines —
  *    so a failure is a `confirmed_failure`, and the report says so.
  *
- * ## The store is shared
+ * ## The store and its worlds
  *
- * The demo store has one basket for everybody and the reset clears it, so this
+ * The demo store's mutable state lives in a **world** per visitor (D-079), and
+ * the **arena names the world** — so a run stands in a shop of its own and
+ * nobody else's run can be seen from it. The reset clears every world, so this
  * file starts from an empty shop and leaves an empty shop behind. The store on
  * 3101 may be one a developer started, so the reset goes through the store's
  * own hook — the same hook `e2e/reset-demo.spec.ts` uses.
@@ -145,7 +147,26 @@ test.describe('starting a run from the arena', () => {
 
     // The two products the plan asked for are in the basket. This is the
     // store's own answer, over HTTP — not a picture of a basket.
-    const cart = await (await request.get(`${DEMO_ORIGIN}/cart`)).text()
+    //
+    // **The shop is one world per visitor now** (D-079), so the run stood in
+    // a world of its own and the basket is read **as that world**: the
+    // world's name comes from the store's own hook — the one the arena's
+    // tests use — and the shop is then read with that world's cookie.
+    //
+    // Reading the default world instead would show an empty shop and prove
+    // nothing: the run's shop would be a shop nobody could see, and this
+    // test would pass for the wrong reason.
+    const worlds = (await (
+      await request.get(`${DEMO_ORIGIN}/__test__/worlds`, { headers: ARENA_HEADER })
+    ).json()) as { ok: boolean; worlds: { id: string; cart: { productId: string }[] }[] }
+    const world = worlds.worlds.find((candidate) => candidate.cart.length > 0)
+    expect(world, 'the run left no basket in any world').toBeDefined()
+
+    const cart = await (
+      await request.get(`${DEMO_ORIGIN}/cart`, {
+        headers: { cookie: `world=${world?.id ?? ''}` },
+      })
+    ).text()
     expect(cart).toContain('Doi Tang Kolo')
     expect(cart).toContain('Midnight Assembly')
 

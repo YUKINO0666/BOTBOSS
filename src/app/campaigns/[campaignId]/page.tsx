@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation'
 
 import { arenaDatabase } from '@/db/database'
 import { readCampaignReport } from '@/db/read-campaign'
+import { Bilingual } from '@/app/_components/bilingual'
+import { pageScope } from '../../_lib/scope'
 
 /**
  * The campaign report.
@@ -19,6 +21,12 @@ import { readCampaignReport } from '@/db/read-campaign'
  * **The player's notes are not here.** The detective's board lives in the
  * browser (D-052's second rule), so this page — which is built from rows —
  * cannot carry a note. There is no path from a note to this page.
+ *
+ * ## One hunt per person (M8-T2, D-071)
+ *
+ * The report is read through the caller's scope, so a campaign that belongs to
+ * somebody else is **not there**: the reader gets the page's 404 rather than
+ * another person's shields.
  */
 
 export const dynamic = 'force-dynamic'
@@ -29,50 +37,58 @@ export default async function CampaignReportPage({
   params: Promise<{ campaignId: string }>
 }) {
   const { campaignId } = await params
-  const report = readCampaignReport(arenaDatabase(), campaignId)
+  const scope = await pageScope()
+  const report = scope === null ? undefined : readCampaignReport(arenaDatabase(), campaignId, scope)
 
   if (report === undefined) notFound()
 
   return (
     <main
+      id="main"
+      tabIndex={-1}
       className="mx-auto flex min-h-screen max-w-5xl flex-col gap-6 p-6"
       data-testid="campaign-report"
     >
       <header className="arena-panel p-5" data-testid="campaign-report-header">
         <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">The campaign report</p>
         <h1 className="text-2xl font-bold">{report.name}</h1>
-        <p className="mt-2 text-sm text-slate-400" lang="th">
-          รายงานการล่าคืน — {report.boss.broken} จาก {report.boss.shields} เกราะถูกทะลุ
-        </p>
+        {/* The hunt's own name is the player's own words, so it stands alone.
+            The line under it is a sentence in two languages, and the Thai is
+            the same sentence — not a quieter line under a louder one. */}
+        <Bilingual
+          en={`The hunt report — ${report.boss.broken} of ${report.boss.shields} shields broken`}
+          th={`รายงานการล่าคืน — ${report.boss.broken} จาก ${report.boss.shields} เกราะถูกทะลุ`}
+          className="mt-2 max-w-md text-sm text-slate-400"
+        />
 
         <dl className="mt-4 grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
           <div>
-            <dt className="text-slate-500">Shields broken</dt>
+            <dt className="text-slate-400">Shields broken</dt>
             <dd className="mt-1 font-semibold" data-testid="report-shields">
               {report.boss.broken} / {report.boss.shields}
             </dd>
           </div>
           <div>
-            <dt className="text-slate-500">Actions left</dt>
+            <dt className="text-slate-400">Actions left</dt>
             <dd className="mt-1 font-semibold" data-testid="report-remaining">
               {report.budget.remaining} / {report.budget.total}
             </dd>
           </div>
           <div>
-            <dt className="text-slate-500">Findings</dt>
+            <dt className="text-slate-400">Findings</dt>
             <dd className="mt-1 font-semibold" data-testid="report-findings-count">
               {report.findings.length}
             </dd>
           </div>
           <div>
-            <dt className="text-slate-500">Reports filed</dt>
+            <dt className="text-slate-400">Reports filed</dt>
             <dd className="mt-1 font-semibold" data-testid="report-reports-count">
               {report.reports.length}
             </dd>
           </div>
         </dl>
 
-        <p className="mt-3 text-xs text-slate-500" data-testid="report-pool-left">
+        <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-pool-left">
           {report.poolLeft}
         </p>
       </header>
@@ -87,7 +103,7 @@ export default async function CampaignReportPage({
               data-testid={`report-shield-${shield.raidId}`}
             >
               <p className="text-xs font-semibold text-slate-200">{shield.title}</p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 max-w-sm text-xs text-slate-400">
                 {shield.broken ? 'broken' : 'standing'} · {shield.findings} finding
                 {shield.findings === 1 ? '' : 's'} · {shield.runs} wave
                 {shield.runs === 1 ? '' : 's'} · {shield.actionsUsed} actions
@@ -101,17 +117,17 @@ export default async function CampaignReportPage({
         <h2 className="text-sm font-semibold">The waves</h2>
         <ol className="mt-3 space-y-1" data-testid="report-wave-list">
           {report.waves.map((wave) => (
-            <li key={wave.runId} className="text-xs text-slate-300">
-              <span className="text-slate-500">#{wave.depth}</span> {wave.raidId ?? 'the hunt'} —{' '}
+            <li key={wave.runId} className="max-w-sm text-xs text-slate-300">
+              <span className="text-slate-400">#{wave.depth}</span> {wave.raidId ?? 'the hunt'} —{' '}
               {wave.status} · {wave.actionsUsed} actions · {wave.findings} finding
               {wave.findings === 1 ? '' : 's'}
               {wave.parentRunId ? (
-                <span className="text-slate-500"> · follows {wave.parentRunId}</span>
+                <span className="text-slate-400"> · follows {wave.parentRunId}</span>
               ) : null}
             </li>
           ))}
           {report.waves.length === 0 ? (
-            <li className="text-xs text-slate-500">The hunt never ran a wave.</li>
+            <li className="max-w-sm text-xs text-slate-400">The hunt never ran a wave.</li>
           ) : null}
         </ol>
       </section>
@@ -128,8 +144,8 @@ export default async function CampaignReportPage({
               <p className="text-xs font-semibold text-slate-200">
                 {finding.says ?? finding.kind}
               </p>
-              <p className="mt-1 text-xs text-slate-400">— {finding.reason}</p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 max-w-sm text-xs text-slate-400">— {finding.reason}</p>
+              <p className="mt-1 max-w-sm text-xs text-slate-400">
                 {finding.classification} · {finding.strength} · run {finding.runId}
               </p>
               {finding.reportId ? (
@@ -146,7 +162,7 @@ export default async function CampaignReportPage({
             </li>
           ))}
           {report.findings.length === 0 ? (
-            <li className="text-xs text-slate-500" data-testid="report-findings-empty">
+            <li className="max-w-sm text-xs text-slate-400" data-testid="report-findings-empty">
               The hunt established nothing about the shop.
             </li>
           ) : null}
@@ -163,14 +179,14 @@ export default async function CampaignReportPage({
               data-testid={`report-unreached-${raid.raidId}`}
             >
               <p className="text-xs font-semibold text-slate-200">{raid.title}</p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 max-w-sm text-xs text-slate-400">
                 {raid.reason} · {raid.runs} wave{raid.runs === 1 ? '' : 's'} · {raid.actionsUsed}{' '}
                 actions
               </p>
             </li>
           ))}
           {report.unreached.length === 0 ? (
-            <li className="text-xs text-slate-500" data-testid="report-unreached-empty">
+            <li className="max-w-sm text-xs text-slate-400" data-testid="report-unreached-empty">
               Every raid was reached and every shield is broken.
             </li>
           ) : null}
@@ -179,12 +195,14 @@ export default async function CampaignReportPage({
         <h3 className="mt-4 text-xs font-semibold text-slate-300">The waves that found nothing</h3>
         <ul className="mt-1 space-y-1" data-testid="report-empty-wave-list">
           {report.emptyWaves.map((wave) => (
-            <li key={wave.runId} className="text-xs text-slate-400">
+            <li key={wave.runId} className="max-w-sm text-xs text-slate-400">
               {wave.runId} — {wave.status} — {wave.reason}
             </li>
           ))}
           {report.emptyWaves.length === 0 ? (
-            <li className="text-xs text-slate-500">Every wave found something.</li>
+            <li className="max-w-sm text-xs text-slate-400" data-testid="report-empty-wave-note">
+              {report.emptyWavesSentence}
+            </li>
           ) : null}
         </ul>
       </section>
@@ -195,7 +213,7 @@ export default async function CampaignReportPage({
           <ul className="mt-2 space-y-2" data-testid="report-clue-list">
             {report.clues.map((clue) => (
               <li key={clue.raidId} className="rounded-lg border border-arena-border p-2">
-                <p className="text-xs text-slate-300" lang="th">
+                <p className="max-w-sm text-xs text-slate-300" lang="th">
                   {clue.hint}
                 </p>
               </li>

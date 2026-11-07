@@ -44,8 +44,11 @@ import { afterAll, describe, expect, it } from 'vitest'
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const PROOFS = join(ROOT, 'tools', 'proofs')
 
-/** The scripts that carry the rules. Both are checked by the same tests. */
-const SCRIPTS = ['e2-mutation-proof.py', 'e3-mutation-proof.py'] as const
+/**
+ * The scripts that carry the rules. **All three** are checked by the same
+ * tests — the arena's, the extension's, and the room's (M8).
+ */
+const SCRIPTS = ['e2-mutation-proof.py', 'e3-mutation-proof.py', 'm8-mutation-proof.py'] as const
 
 /** The python the proofs are run with. */
 const PYTHON = process.env.BOT_BOSS_PYTHON ?? 'python3'
@@ -89,7 +92,8 @@ function runProof(script: string, args: string[], main?: string): Run {
  */
 function mutationTargets(script: string): string[] {
   const source = readFileSync(join(PROOFS, script), 'utf-8')
-  const found = [...source.matchAll(/\(\s*"E\d+"\s*,\s*"([^"]+)"/g)].map((match) => match[1] ?? '')
+  // **The id may be the extension's (`E2…`, `E3…`) or the room's (`M8…`).**
+  const found = [...source.matchAll(/\(\s*"[EM]\d+"\s*,\s*"([^"]+)"/g)].map((match) => match[1] ?? '')
   expect(found.length, `${script} names no mutations at all`).toBeGreaterThan(0)
   return [...new Set(found)].sort()
 }
@@ -212,11 +216,11 @@ describe('the exit code is the verdict', () => {
   })
 })
 
-describe('both scripts take their verdict from the one rule', () => {
+describe('every script takes its verdict from the one rule', () => {
   for (const script of SCRIPTS) {
     it(`${script} uses the shared rules, and its exit code is that verdict`, () => {
       const source = readFileSync(join(PROOFS, script), 'utf-8')
-      // **One rule, two scripts.** If a script grew its own summary, the two
+      // **One rule, three scripts.** If a script grew its own summary, they
       // could disagree about what a run earned — and the one that disagreed
       // would be the one nobody was looking at.
       expect(source).toContain('proof_rules')

@@ -1,5 +1,9 @@
 import { checkLocalRead } from '@/runner/http/same-origin'
 import { arenaEvidenceStore } from '@/runner/evidence/evidence-store'
+import { arenaDatabase } from '@/db/database'
+import { scopeOf, type PersonScope } from '@/domain/people/scope'
+import { scopeOwnsRun } from '@/runner/orchestrator/run-ownership'
+import { defaultCaller, type CallerIdentifier } from '@/app/_lib/caller'
 
 /**
  * One picture, served from the evidence store.
@@ -18,6 +22,20 @@ import { arenaEvidenceStore } from '@/runner/evidence/evidence-store'
  * path that is inside the store but belongs to a different run is refused
  * here. A run's evidence is its own.
  *
+ * ## The third lock — whose run it is (M8-T5, D-071)
+ *
+ * The first two locks say *which file* may be served. They say nothing about
+ * *whose* file it is, and in the room that is the question that matters: two
+ * people run at the same time, and a picture of one person's run is that
+ * person's evidence.
+ *
+ * So the route asks **who is calling** and then asks whether the run is
+ * theirs. The run's owner is asked of the **live registry** while the run is
+ * happening and of the **rows** once it is over — the same two authorities,
+ * and the same question, that the report page asks. A run that belongs to
+ * somebody else is refused, and a run that nobody can prove is the caller's is
+ * refused too.
+ *
  * ## What it will not do
  *
  * - It will not list the store. The reader asks for one path, and gets that
@@ -25,6 +43,8 @@ import { arenaEvidenceStore } from '@/runner/evidence/evidence-store'
  * - It will not serve a file that is not a picture. Only the paths under a
  *   run's `screenshots/` directory are served, and they are served as
  *   `image/png`.
+ * - It will not open the store for a request it refuses — not for another
+ *   site's request, and not for another person's.
  *
  * Server-only, like everything in `src/runner/`.
  */
@@ -48,18 +68,45 @@ export type PictureStore = {
 }
 
 /**
+ * Who owns a run — the seam the route asks (M8-T5, D-071).
+ *
+ * Injected so a test can say who owns a run without opening the arena's
+ * database — and, more importantly, so the route's **refusal** is testable
+ * on its own: a run that belongs to somebody else has to be refused, and a
+ * test that cannot make that happen proves nothing.
+ */
+export type RunOwnership = {
+  /** Does this scope own the run? */
+  owns: (runId: string, scope: PersonScope) => Promise<boolean>
+}
+
+/** The ownership the application sees: the live registry, and then the rows. */
+const defaultOwnership: RunOwnership = {
+  owns: (runId, scope) => scopeOwnsRun(() => arenaDatabase(), runId, scope),
+}
+
+/**
  * The route, as a function of the store it reads.
  *
- * The store is passed **lazily**, so a request that is refused — by the guard
- * or by the path check — never opens the store at all.
+ * The store is passed **lazily**, so a request that is refused — by the guard,
+ * by the door, or by the ownership check — never opens the store at all.
  */
 export function createScreenshotHandler(
   store: () => Promise<PictureStore>,
+  identify: CallerIdentifier = defaultCaller,
+  ownership: RunOwnership = defaultOwnership,
 ): (request: Request) => Promise<Response> {
   return async function handle(request: Request): Promise<Response> {
     const guard = checkLocalRead(request)
     if (!guard.ok) {
       return json({ ok: false, reason: guard.reason }, guard.status)
+    }
+
+    // The room's door (D-071): a request with no session belongs to nobody,
+    // and nobody sees a run's picture.
+    const caller = identify(request)
+    if (caller === null) {
+      return json({ ok: false, reason: 'sign in first' }, 401)
     }
 
     const url = new URL(request.url)
@@ -88,6 +135,13 @@ export function createScreenshotHandler(
         { ok: false, reason: 'that is not a picture of the run' },
         403,
       )
+    }
+
+    // **Whose run** (M8-T5). The path is the run's own, and the run is
+    // somebody's: the caller's own run, or nobody's picture.
+    const owned = await ownership.owns(run, scopeOf(caller))
+    if (!owned) {
+      return json({ ok: false, reason: 'that picture is not the run of the caller' }, 403)
     }
 
     const bytes = await (await store()).readArtifact(path)

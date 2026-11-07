@@ -27,6 +27,8 @@
  * Server-only, like everything in `src/runner/`.
  */
 
+import { deployment, type Deployment } from './deployment'
+
 /** Hostnames that mean "this machine". */
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
 
@@ -47,8 +49,23 @@ export function isLoopbackHost(host: string): boolean {
  * That is exactly what happened to the reset route: the unit test was green
  * and the button did nothing. The Host header is what the browser actually
  * used.
+ *
+ * ## The room's public origin (D-071)
+ *
+ * In **local** mode the page's origin and the arena's authority are the same
+ * string, and the check is that they match.
+ *
+ * In **room** mode there is usually a **TLS-terminating proxy** in front of
+ * the arena, and the proxy rewrites the `Host` header to the address it is
+ * listening on. The browser's `Origin` then names the room's public origin
+ * while the arena's `Host` names something else — **the same page, two
+ * strings**. The deployment's configured public origin is what says they are
+ * the same, so it is accepted alongside the `Host` comparison.
+ *
+ * The comparison is still an **equality against a configured string**, never
+ * a suffix or a pattern: a request from another site is refused.
  */
-export function isSameOrigin(request: Request): boolean {
+export function isSameOrigin(request: Request, config: Deployment = deployment()): boolean {
   const site = request.headers.get('sec-fetch-site')
   if (site === 'cross-site') return false
 
@@ -63,7 +80,20 @@ export function isSameOrigin(request: Request): boolean {
     return false
   }
 
-  return originHost === host.toLowerCase()
+  if (originHost === host.toLowerCase()) return true
+
+  const publicHost = publicOriginHost(config)
+  return publicHost !== null && originHost === publicHost
+}
+
+/** The room's public origin's host, lowercased — or `null` when there is none. */
+function publicOriginHost(config: Deployment): string | null {
+  if (config.origin === null) return null
+  try {
+    return new URL(config.origin).host.toLowerCase()
+  } catch {
+    return null
+  }
 }
 
 /** What the guard decided. */
@@ -79,10 +109,23 @@ export type LocalRequestVerdict =
  * arena that is not on this machine is refused as a **not reachable here** —
  * the second is a fact about the deployment, the first is a fact about the
  * caller.
+ *
+ * ## The two deployments answer differently (D-071)
+ *
+ * In **local** mode the arena is only reachable from this machine, so a request
+ * addressed to anything else is refused before the origin is even looked at.
+ *
+ * In **room** mode the arena is reachable from the internet by design, so that
+ * refusal would refuse the room itself. What is left is the question that
+ * still matters: **did this come from the arena's own page?** — and that is
+ * checked the same way in both modes.
  */
-export function checkLocalRequest(request: Request): LocalRequestVerdict {
+export function checkLocalRequest(
+  request: Request,
+  config: Deployment = deployment(),
+): LocalRequestVerdict {
   const host = request.headers.get('host') ?? ''
-  if (!isLoopbackHost(host)) {
+  if (config.mode === 'local' && !isLoopbackHost(host)) {
     return {
       ok: false,
       status: 403,
@@ -90,7 +133,7 @@ export function checkLocalRequest(request: Request): LocalRequestVerdict {
     }
   }
 
-  if (!isSameOrigin(request)) {
+  if (!isSameOrigin(request, config)) {
     return { ok: false, status: 403, reason: 'the request did not come from this page' }
   }
 
@@ -125,9 +168,12 @@ export function checkLocalRequest(request: Request): LocalRequestVerdict {
  * already reach the port is not the same as a page of the arena, and the
  * route reads the run's evidence.
  */
-export function checkLocalRead(request: Request): LocalRequestVerdict {
+export function checkLocalRead(
+  request: Request,
+  config: Deployment = deployment(),
+): LocalRequestVerdict {
   const host = request.headers.get('host') ?? ''
-  if (!isLoopbackHost(host)) {
+  if (config.mode === 'local' && !isLoopbackHost(host)) {
     return {
       ok: false,
       status: 403,
@@ -142,7 +188,7 @@ export function checkLocalRead(request: Request): LocalRequestVerdict {
 
   const origin = request.headers.get('origin')
   if (origin !== null) {
-    if (!isSameOrigin(request)) {
+    if (!isSameOrigin(request, config)) {
       return { ok: false, status: 403, reason: 'the request did not come from this page' }
     }
     return { ok: true }
@@ -155,7 +201,8 @@ export function checkLocalRead(request: Request): LocalRequestVerdict {
   // A browser that does not send `Sec-Fetch-Site` still sends a `Referer` for
   // a same-origin request, and the referer names the page it came from. It is
   // checked the same way the origin is: the host must be the host that was
-  // asked.
+  // asked -- or the room's public origin, which is the same page behind a
+  // proxy that rewrote the Host header.
   const referer = request.headers.get('referer')
   if (referer !== null) {
     let refererHost: string
@@ -165,6 +212,8 @@ export function checkLocalRead(request: Request): LocalRequestVerdict {
       return { ok: false, status: 403, reason: 'the request did not come from this page' }
     }
     if (refererHost === host.toLowerCase()) return { ok: true }
+    const publicHost = publicOriginHost(config)
+    if (publicHost !== null && refererHost === publicHost) return { ok: true }
     return { ok: false, status: 403, reason: 'the request came from another page' }
   }
 

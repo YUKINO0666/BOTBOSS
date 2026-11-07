@@ -70,6 +70,14 @@ export type PersistRunInput = {
    */
   confirmedBy?: string
   /**
+   * Whose run this is (D-071, M8-T2).
+   *
+   * Absent means the row belongs to **nobody** — which on loopback is the
+   * operator's own business (the machine is the perimeter, D-025), and in the
+   * room means nobody may read it.
+   */
+  personId?: string
+  /**
    * The campaign the run belongs to, when it belongs to one.
    *
    * The run itself does not know: the campaign is the arena's bookkeeping, and
@@ -130,6 +138,7 @@ export function persistRun(input: PersistRunInput): PersistRunResult {
 
   const mission = missionRow(run.missionId, now())
   const runRow = buildRunRow(run, mission === undefined ? undefined : run.missionId, input.confirmedBy, {
+    ...(input.personId === undefined ? {} : { personId: input.personId }),
     ...(input.campaignId === undefined ? {} : { campaignId: input.campaignId }),
     ...(input.parentRunId === undefined ? {} : { parentRunId: input.parentRunId }),
     ...(input.leadId === undefined ? {} : { leadId: input.leadId }),
@@ -218,6 +227,7 @@ function buildRunRow(
   missionId: string | undefined,
   confirmedBy: string | undefined,
   campaign: {
+    personId?: string
     campaignId?: string
     parentRunId?: string
     leadId?: string

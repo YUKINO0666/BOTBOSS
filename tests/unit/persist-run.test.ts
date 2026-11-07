@@ -12,11 +12,21 @@ import { countBugReports, findBugReport } from '@/db/repositories/reports'
 import { countRuns, findRun, listRuns } from '@/db/repositories/runs'
 import { countSteps, listSteps } from '@/db/repositories/steps'
 import type { ActionOutcome } from '@/domain/actions/action-outcome'
+import { localScope } from '@/domain/people/scope'
 import type { TestPlan } from '@/domain/plans/plan'
 import type { VerificationReport } from '@/domain/verification/verifier'
 import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
 import { persistRun } from '@/runner/orchestrator/persist-run'
 import { DEMO_TARGET } from '@/runner/target/target-url'
+
+/**
+ * The scope these fixtures are read through (M8-T2).
+ *
+ * **The local operator's.** The runs below are written without a person, so
+ * their rows belong to nobody — and on loopback the rows that belong to
+ * nobody are the operator's (D-025).
+ */
+const scope = localScope('local')
 
 /**
  * Writing a run down (M5).
@@ -157,7 +167,7 @@ describe('writing a run down', () => {
     const mission = findMission(database, 'm1-price-check')
     expect(mission?.objective).toContain('Add two products to the cart')
 
-    const run = findRun(database, 'run-1')
+    const run = findRun(database, 'run-1', scope)
     expect(run?.targetUrl).toBe('http://127.0.0.1:3101')
     expect(run?.startedAt).toBe(1_700_000_000_000)
     expect(run?.completedAt).toBe(1_700_000_001_234)
@@ -219,7 +229,7 @@ describe('writing a run down', () => {
     expect(result.saved).toBe(true)
     expect(result.counts.reports).toBe(0)
     expect(countBugReports(database)).toBe(0)
-    expect(findRun(database, 'run-1')).toBeDefined()
+    expect(findRun(database, 'run-1', scope)).toBeDefined()
     expect(result.report.status).toBe('passed')
   })
 
@@ -277,7 +287,7 @@ describe('writing a run down', () => {
 
     // Nothing survived: the transaction rolled back, so there is no run row
     // and no half-written report beside it.
-    expect(countRuns(failing)).toBe(0)
+    expect(countRuns(failing, scope)).toBe(0)
     expect(countSteps(failing, 'run-1')).toBe(0)
     expect(countBugReports(failing)).toBe(0)
   })
@@ -297,9 +307,9 @@ describe('writing a run down', () => {
     })
 
     expect(result.saved).toBe(false)
-    expect(countRuns(failing)).toBe(1)
-    expect(findRun(failing, 'run-1')).toBeDefined()
-    expect(findRun(failing, 'run-2')).toBeUndefined()
+    expect(countRuns(failing, scope)).toBe(1)
+    expect(findRun(failing, 'run-1', scope)).toBeDefined()
+    expect(findRun(failing, 'run-2', scope)).toBeUndefined()
   })
 
   it('leaves the records readable when the database is opened again', async () => {
@@ -312,8 +322,8 @@ describe('writing a run down', () => {
     const reopened = openDatabase(path.join(root, 'arena.db'))
     db = reopened
 
-    expect(listRuns(reopened)).toHaveLength(1)
-    expect(findRun(reopened, 'run-1')?.resultSummary).toBe('one check failed')
+    expect(listRuns(reopened, scope)).toHaveLength(1)
+    expect(findRun(reopened, 'run-1', scope)?.resultSummary).toBe('one check failed')
     expect(findBugReport(reopened, 'run-1')?.title).toBe(
       'The total 823.90 does not equal the lines above it',
     )

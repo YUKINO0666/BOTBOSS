@@ -428,6 +428,123 @@ plan gate is judged **per agent, before a browser is opened** (D-035); **rule 8*
 chosen once, no fallback for either agent; and **the strength of a check is a property of its
 kind** (D-041/D-045) — no agent promotes its own guess.
 
+### M8 — The room: an account per person, and the shop is per session
+*Gate: two people sign in, each runs a mission against the demo store, and neither can see or touch the other's records — while the run's evidence is still the run's own.*
+
+**Added on 2026-11-06** after the PM answered the three questions in
+[the deployment proposal](DEPLOYMENT_SPEC.md): **A2** (the demo store's mutable state moves from
+global to per session), **"a login at the first visit"**, and **C2** (the arena is reachable from
+the open internet). The proposal, the measurements behind it and the reasoning are in
+[D-071](DECISIONS.md#d-071--the-room-has-an-account-per-person-and-the-shop-is-per-session).
+
+**C2 was the answer the proposal did not recommend**, so the milestone carries what C2 costs:
+the session secret comes from the **environment** (never generated, never stored, never logged),
+the session cookie is `HttpOnly` + `SameSite=Strict` + `Secure` wherever the transport is, the
+sign-in route is **rate-limited**, and the demo store **never becomes public** — the arena
+**proxies** it, so the only thing facing the internet is the arena itself.
+
+**"A login at the first visit" is a name and a password.** On loopback a name alone could be an
+identity, because the machine was the perimeter; on the open internet anybody can claim any
+name, so the name is not the identity — the **password** is, and the password is stored as a
+`scrypt` hash (`node:crypto`, **no new dependency**). The first visit **creates** the account;
+after that the same form signs in. The password is never stored, never logged, never written to
+the evidence, and never shown.
+
+| ID | Task | Verification |
+| --- | --- | --- |
+| **M8-T1** | **The identity** — a `people` table and the two `person_id` columns (additive migration **v5**); `scrypt` hashing with a per-person salt; a **signed** session cookie (`HttpOnly`, `SameSite=Strict`, `Secure` when the transport is); `GET`/`POST`/`DELETE /api/session`; the sign-in page; the person resolver; the deployment configuration (bind host, public origin, session secret) | Unit: a cookie is refused when it is unsigned, tampered with, expired, or signed for another person; a password is never stored as itself. E2e: the sign-in route refuses a request from another site, and a refused sign-in leaves no cookie |
+| **M8-T2** | **The rows are scoped** — every read and write of a run or a campaign names its person; a person sees only their own | Unit: person B cannot read, count, finish or spend person A's run or campaign. Migration test: v1→…→v5 preserves every row, and re-running is idempotent |
+| **M8-T3** | **The shop is per session** (A2) — the basket, the promo code and the stock are keyed by the session cookie the store already has | **Rule 9**: the seeded-defect probes (D-023) are re-run and still pass, and the new isolation guard is broken on purpose and shown red |
+| **M8-T4** | **The room is open** — the bind address is a setting and the loopback check becomes "the configured origin"; the demo store stays on loopback and the **arena proxies** it for the preview frame; the sign-in route is rate-limited; **D-025 is amended, not dropped**. *(Built as D-071 §8: the shop's **own auth pages are published** and the **proxy rate-limits the shop's door** — the PM's answer, 2026-11-06.)* | Unit: the bind address is never `0.0.0.0`; the proxy refuses any path the store does not serve. E2e: the frame loads through the proxy and the reset hook still refuses another origin |
+| **M8-T5** | **The pages are per person** — the arena, the hunt, the reports and the board show only that person's work | E2e: two signed-in people, two hunts, and neither page shows the other's *(built as D-084: the live screens are **one screen per person**, the picture route asks **whose run** it is, and the two authorities — the live registry while a run is in flight, the rows once it is over — hand over to each other with no gap)* |
+| **M8-T6** | **The guards are proved** — the D-047 method: a throwaway git worktree, one guard broken at a time, each shown to go **red**, **no test weakened** | `tools/proofs/m8-mutation-proof.py` — every mutation red, with the output pasted into PROGRESS.md |
+
+**State (2026-11-07):** **all six tasks are built** — M8-T1, M8-T2, M8-T3, M8-T4, M8-T5 and
+M8-T6 (the milestone's own proof: **107 mutations, 107 red**, and **the gate met**) — **and the
+PM signed the milestone off on 2026-11-07** (*"ลงนาม M8"*). The sign-off came after the room's
+**rehearsal** (`tools/room-rehearsal.mjs`), walked by hand, in seven pictures, which **found a real
+defect in the arena's own report page**, now fixed (**D-089**) — and then **a second one**, the
+room's 404, which told a **stranger** asking for a **hunt** that no **mission** carried that id;
+one page now says **one true thing** for a path, a mission, a hunt and a run alike (**D-091**).
+The last thing proved before the sign-off was the **mutation id rule** (**D-093**): one id names one
+guard in one proof, and a **citation** must reach a guard — the renumbering found **one stale
+citation** in the tree and fixed it. The suite is green at **1,704 unit (107 files)** and **86
+e2e**. See
+[docs/PROGRESS.md](PROGRESS.md) for the verification log and
+[D-071](DECISIONS.md#d-071--the-room-has-an-account-per-person-and-the-shop-is-per-session)
+for what the PM chose and what it costs — **§8** records M8-T4, the shop's window, and the two
+answers the PM gave while it was built; **D-084** records M8-T5, the screen per person and the two
+authorities that hand over to each other; **D-088** records the board being **per person** and the
+PM's four answers; **D-089** records the report's own sentence, and why a page may not contradict
+the rows beside it; **D-091** records the 404, and why one page may not answer about a **kind** the
+reader never asked about.
+
+### M9 — The roguelike: a new level, a new boss and a new objective every run
+*Gate: two runs of the same game are not the same level — a new shop, a new boss and a new objective each time — and every boss the game can produce is caught by a check that fails when it is on.*
+
+**Added on 2026-11-06** after the PM chose the direction (*"เกมอยากให้เป็นแนว Rougelike ที่ทุกครั้งที่เล่นจะสุ่มด่านใหม่"* — a
+roguelike where every playthrough rolls a new level, with the AI as the level's author) and then
+the shape: **A3** (new pages, new bosses and new objectives — the whole version), **"AI สร้าง"**
+(the model authors the level), and **a category of items whose benefit depends on a condition**.
+The reasoning, the two answers it rests on, and what it costs are in
+[D-072](DECISIONS.md#d-072--the-boss-is-composed-not-invented--and-the-grammar-that-makes-every-one-of-them-judgeable)
+and [D-073](DECISIONS.md#d-073--the-item-category-one-relic-one-condition--and-the-condition-decides-whether-it-helps).
+
+**The one idea the whole milestone rests on:** a boss is **composed**, not invented. Every boss is a
+**family** plus a **variant**, drawn from a catalogue written down in advance, and every family
+declares **the kind of check that judges it**. So a boss that no check could catch **cannot be
+asked for** — the guarantee is not a promise, it is an **enumeration**: the grammar is finite, it
+can be counted, and every instance it can produce is proved against the real shop (on → the check
+fails; off → the check passes). That is rule 9 applied to a *generator*, and it is stronger than
+what the seeded defects have today, where each is proved one at a time.
+
+**M9 starts after M8.** D-071 moves the shop's mutable state to **per session**, and M9's level
+scenario rides on that — which is better for a roguelike, because two players never share a
+level's numbers. The migration is therefore **v6**; M8-T1 takes v5.
+
+| ID | Task | Verification |
+| --- | --- | --- |
+| **M9-T1** | **The fault grammar** — the catalogue of fault families: the public face (the guarantee), the private face (the symptom), the **judging check kind** and the step it needs, the area, the difficulty, the closed list of variants; the instance type and the enumeration; and the **public brief** — the only thing a player or a model's prompt may hold | Unit: every family's check kind exists and the `CHECK_NEEDS` table answers for it; every family is judgeable by a route that contains the step it needs, and a route that does not is **refused with a reason**; every instance round-trips the schema and an unknown family or variant is refused; **the public brief carries no symptom and no family id**; the catalogue and the shop's registry agree **in both directions** |
+| **M9-T2** | **The level descriptor** — the strict Zod shape of a level: its seed, its page archetypes, its products, its boss instance, its objective, its route; the **public** and **private** faces kept apart | Unit: a level carrying a private field in its public face is refused; a level whose objective names the boss's symptom is refused; the descriptor round-trips |
+| **M9-T3** | **The shop's active scenario** — the shop reads its products, its rules and its **armed fault** from the active scenario, with the **default scenario byte-identical to today's**; the arming endpoint is server-only, guarded like the reset hook, and **not in the runner's allowlist** | The existing characterisation tests still pass **unchanged**; rule 9: the armed fault is caught by the family's declared check and is not caught when it is off |
+| **M9-T4** | **The generated pages** — a catalogue of page archetypes the shop already knows how to render, filled with the level's own content; every piece of model-written text bounded by a schema and escaped by the shop's own `esc()` | Unit: no raw markup reaches the page; a page outside the catalogue is refused; the default pages are unchanged |
+| **M9-T5** | **The level's own allowlist** — the run's target policy is built from the level's closed list of paths and product ids | Unit: a path outside the level is refused; the arming endpoint is unreachable from a run |
+| **M9-T6** | **The records** — an **additive** migration (v6) for the levels, their runs, the items and the person's own inventory | Migration test: v1→…→v6 preserves every row, and re-running is idempotent; a migration that would destroy data is refused when it is applied |
+| **M9-T7** | **The guards are proved** — the D-047 method: a throwaway git worktree, one guard broken at a time, each shown to go **red**, **no test weakened** | `tools/proofs/m9-mutation-proof.py` — every mutation red, with the output pasted into PROGRESS.md |
+| **M9-T8** | **The level's author (the model)** — the model picks the page archetypes, the products, the boss instance inside the grammar and writes the objective; the answer is parsed against a strict schema and refused when it cannot be used | Unit: a model that names a family no check can judge is **refused**; a model that writes the objective as a symptom is refused; the prompt holds neither the family id nor the symptom |
+| **M9-T9** | **The level's author (no key)** — the grammar's own deterministic draw, labelled `procedural`; **no fallback** between the two authors, chosen once from the environment (D-046's rule, D-072 §4) | Unit: with a provider configured, a model that refuses does **not** produce a procedural level; without one, the level is procedural and says so |
+| **M9-T10** | **The level's door** — the third door beside the mission door and the hunt door: create a level, arm the shop for that person's session, prepare the plan, show it, and confirm it (D-035) | E2e: a level is created, its plan is shown, a person confirms it, and the run finds the boss |
+| **M9-T11** | **The level's plan** — the plan and its checks for a generated level, built from the level's own numbers, and validated by the plan schema that already exists | Unit: a plan for a level is refused when a check could never be answered by its own step |
+| **M9-T12** | **The report carries the level** — the level's seed, its boss family, its author and its item are **rows**, and the report reads them; the `levelMode` label is on the page and in the export | E2e: a reader with the database open finds the same thing the page found; a run that found nothing carries no classification, as before |
+| **M9-T13** | **The item category** — the catalogue of items, the condition language and the effect language, both pure; the item **fires only when its condition holds** and the report says whether it fired and why | Unit: each item fires on a run that meets its condition and does **not** fire on one that does not; an item never turns a value into a rule |
+| **M9-T14** | **The inventory** — an item is unlocked by a run that filed a finding, and **one** item is equipped for a run; the server keeps it and the browser names it by id (D-044) | Unit: person B cannot equip person A's item; a client that sends an item of its own making is refused; the equipped item is **inside the plan's digest** |
+| **M9-T15** | **The item's effects in the run** — `extraLeads`, `retryFailedAction`, `freeSourcePeek`, `freeReverify`, `forgiveOneInconclusive`; `extraActions` only if the PM approves the bound change | Unit: each effect changes the run exactly as it says and no further; the permitted action set is **not** widened |
+| **M9-T16** | **The guards are proved (the item half)** — the D-047 method, again | `tools/proofs/m9-mutation-proof.py` — every mutation red, with the output pasted into PROGRESS.md |
+
+**The app kinds (D-085, the PM, 2026-11-06).** *"แต่ละด่านไม่จำเป็นต้องเป็นเว็ปร้านค้า จะเป็นเว็ป หรือ โปรแกรมอะไรก็ได้ เหมือนจำลองการที่ tester ต้องเข้าไปตรวจสอบ project ต่างๆ"* — a level need not be a coffee shop. The **app kind** becomes a **parameter of the level**, and the app kinds are: the `shop` (the first), `tasks` (a to-do board), `booking`, `helpdesk` and `terminal` (a **program** with a command line, presented as a terminal **page** — so no new action kind, no second runner, and rule 4 does not move). These six tasks land **before** T6, because the records, the authors, the door, the plan and the report all carry the app kind.
+
+| ID | Task | Verification |
+| --- | --- | --- |
+| **M9-T17** | **The app catalogue** — the app kind is a parameter of the level: the closed catalogue of **projects under test**, each with its own surfaces, paths, content shape, copy slots and fault families; the level's descriptor becomes a union on the app kind; the allowlist and the copy are read from the app kind; the **shop is the first kind** and its behaviour does not move | Unit: a level naming an app kind nobody knows is **refused**; a surface the app kind does not have is refused; the shop's default pages and the **34 seeded-defect probes pass unchanged**; the default scenario's bytes do not move |
+| ↳ | **M9-T17 as built** (2026-11-06) — two places where the built thing is **narrower** than the row, both recorded in **D-085 §7**: the app kind carries **no fault family** (the families stay in the private face, keyed by the app, because the app kind is a shape a client may import), and the descriptor is a union on the app kind **in effect** — the app decides the level's shape — rather than a Zod discriminated union (an app's content schema is a **value**, not a type) | The level and its app are held to **one** judgement (`src/domain/rogue/level-app.ts`), so the private level and the public one cannot disagree; the app's name is narrowed **when it is parsed**, so a level that survived the parse names an app that is in the catalogue. **Proved: 99 mutations, 99 red** (`tools/proofs/m9-mutation-proof.py`, M1201–M1211), **1687 unit** green, **82 e2e** green (against the store that was already running — the store has to be restarted before that figure covers the catalogue-carrying store). **One guard cannot be proved yet** — *a boss belongs to one app* — because the catalogue holds one app; it becomes provable at **M9-T18** |
+| **M9-T18** | **The second app — the task board** — a to-do board with its own surfaces, content, copy slots and faults; the demo hosts it as an app of a world | Rule 9: each of its families is proved **on → the check fails, off → it passes**; its default pages are proved byte-for-byte against the app of today |
+| ↳ | **M9-T18 as built** (2026-11-07) — the rule that makes a world **one app** is **the scenario's answer**: the board's scenario says `app: 'task-board'` (**required**, so a board cannot be armed into the shop) and the shop's says nothing, where absent means the shop — one rule, one function (`appOfScenario`, `demo/apps.mjs`), read by the **dispatcher**, the **scenario** and the **arming door** alike. So the built thing is **narrower** than the row in one place and **wider** in another: narrower, because a world's app is **not a parameter** — it is **derived from the scenario** and cannot be chosen separately (a second answer would be a second world); wider, because the **board's data** (its tasks, its rules, its words, its faults) is the board's **own**, not the shop's with another name — the board brings **four surfaces** (`board`, `card`, `sprint`, `filter`), a **reach table** (the move belongs to the board, the way the basket's operations belong to the basket), **its own scenario shape**, **its own copy catalogue** and **its own registry**, and each app's paths **404 in the other's world**. The families live in the **private face**, keyed by the app (D-085 §7's rule, unchanged) | The store's router **dispatches once**; the words are checked against **that app's** catalogue; the arming door still takes the scenario and the words **together — both, or neither**; the app kind brings **no fault family**. Rule 9 through the **real check** — the real verifier over the real executor's outcomes against the real pages in a real browser: **TB-01** (`amounts_match`, a **rule**, both sides the board's own numbers) **fails on, passes off**; **TB-02** (`text_lacks`), **TB-03** and **TB-04** (`element_present`) — **values**, so a failure is a `suspected_defect` — **fail on, pass off**. The board's defaults are locked by **two checked-in fixtures** (words and pages), and the shop's behaviour does not move: the **34 seeded-defect probes** pass unchanged. **Proved: 112 mutations, 112 red** (`tools/proofs/m9-mutation-proof.py`, M1212–M1224 added, 2 re-aimed), **1729 unit** green (**2 red from the other session's stale `E258` anchor** — not this task's), **86 e2e** green (against the store that was already running — the store on 3101 is **stale**, predating the board, and restarting it is the PM's call). **Not built:** the **door**, the **plan** and the **report** for a level (M9-T10–T12), so **nothing runs a board level yet** |
+| **M9-T19** | **The third and fourth apps — booking and helpdesk** — the same shape, two more projects under test | Rule 9, for each family of each app; the app catalogue refuses an app kind that is not built |
+| ↳ | **M9-T19 as built** (2026-11-07) — *"the same shape, two more projects under test"* is **D-094's rule applied twice more**, and **no second rule was invented**: the desk's scenario says `app: 'booking'` and the helpdesk's says `app: 'helpdesk'`, each **required**, so a desk cannot be armed into the shop and a helpdesk cannot be armed into a desk — one function (`appOfScenario`, `demo/apps.mjs`) read by the store's **dispatcher**, the store's **scenario** and the store's **arming door** alike; the store **dispatches once**, so each app's own paths **404 in the other's world**; the words are checked against **that app's** catalogue (the arming door still takes the scenario and the words **together — both, or neither**); and the world's paths come from the **app kind's reach table**, so a desk's run touches the desk's pages and the desk's **operations** — the booking belongs to the desk, the way the basket's operations belong to the basket — and nothing else | Rule 9 through the **real check** — the real verifier over the real executor's outcomes against the real pages in a real browser: the **nine families** are proved **on → the check fails, off → it passes**. **BK-01** and **HD-01** are `amounts_match` **rules** — the day's own total against the day's own prices, the queue's own count against the queue's own groups, **both sides the app's own numbers** — so their failure is a **`confirmed_failure`**; the other seven are **values** and say **`suspected_defect`** (D-041, D-045 — the strength is a property of the **kind**, looked up in code, so a plan cannot promote its own guess). The catalogue **refuses an app kind that is not built**, by name. The two apps' defaults are locked by **four checked-in fixtures**, and the shop's behaviour does not move: the **34 seeded-defect probes** pass unchanged. **Proved: 135 mutations, 135 red** (`tools/proofs/m9-mutation-proof.py` — **M1225–M1247** added; **M1212**, **M1214** and **M1223** re-aimed because the code they named moved when the app became the scenario's answer and the catalogue grew from two kinds to four), run from a **byte-identical copy** of the tree so the shared checkout's `.git` was never written to; **1778 unit** green (**112 files**), lint **0 errors** (**1 pre-existing warning** in another session's file), typecheck **clean**, and the e2e at **85 passed / 1 failed** — the one failure is `e2e/states.spec.ts:36` (*shows the Web World as still-being-checked while the arena streams in*), which is **not this task's** and was **traced to the byte**: the pending state **is** in the served document (36,175 bytes, the fallback at byte 12274, React's `$RC("B:1","S:1")` at byte 36136), so the **product** streams it correctly; under the test's 3000 B/s throttle the **render-blocking stylesheet** lands **~500 ms after the document's last byte** (+13.99 s against +13.50 s), so Blink never lays the page out while the fallback is in the DOM and the element is **attached but never painted** — the test asserts a *painted* state that no connection ever produces, and **no test was weakened** to get that number. **Not built:** the **door**, the **plan** and the **report** for a level (M9-T10–T12), so **nothing runs a desk or a helpdesk level yet**; the two apps are **not published to the room** (so they have **no e2e** of their own); the **program** is **M9-T20** |
+| **M9-T20** | **The fifth app — the program** — a command line in a terminal **page**: the tester types with the actions that already exist and reads the output with `read_text`; a program that prints numbers the program itself computed, so the rule between its own numbers is judgeable | Unit: the terminal's commands are typed and read with the **existing** actions — the permitted action set is **not** widened; rule 9 for its families |
+| **M9-T21** | **The guards are proved (the app half)** — the D-047 method over the app catalogue and the apps | `tools/proofs/m9-mutation-proof.py` — every mutation red, with the output pasted into PROGRESS.md |
+
+**The cut lines.** After **M9-T7** the level exists and is provable; after **M9-T12** the game is
+playable end to end; **M9-T13 … T16** are the meta, and the whole milestone can be cut at
+**T12** without the game losing the thing it was for. **T17 … T21** are the app kinds, and they
+come **before** T6 — a milestone cut at T5 would be a roguelike of coffee shops, which is not the
+game the PM asked for.
+
+**The rules this milestone may not break** (D-072 §7, D-073 §3): every boss the grammar can
+produce must be shown to fail when it is on; the strength of a finding stays a property of its
+kind; nothing runs without a person; the report is a function of the stored rows; a migration is
+never destructive; and the level's author is chosen **once**, labelled, with no fallback.
+
 ---
 
 ## 6. Risks and mitigations

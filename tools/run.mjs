@@ -40,9 +40,75 @@ export const FONTS_CONF =
  * so the arena is only reachable from the machine it runs on.
  *
  * `BOT_BOSS_HOST` overrides it for a developer who genuinely needs the app on
- * the network. Nothing in the product depends on that; the tests do not.
+ * the network. `BOT_BOSS_BIND_HOST` is the name D-071 gives the room's
+ * setting and takes precedence over it. Nothing in the product depends on
+ * either; the tests do not.
+ *
+ * **The address is a setting, but the wildcard is not** (D-071 §5): the room
+ * binds *one named address*, never `0.0.0.0`. `assertBindHost` refuses the
+ * wildcard before anything is started.
  */
-export const HOST = process.env.BOT_BOSS_HOST ?? '127.0.0.1'
+export const HOST =
+  process.env.BOT_BOSS_BIND_HOST ?? process.env.BOT_BOSS_HOST ?? '127.0.0.1'
+
+/**
+ * The addresses the arena may **not** bind.
+ *
+ * `0.0.0.0` and `::` mean *every* interface: the arena would answer on the
+ * public internet and on the lab's LAN, whatever the operator meant. A room
+ * wants one address it can put in a DNS record and a firewall rule; a wildcard
+ * is not an address, it is the absence of one.
+ */
+export const REFUSED_BIND_HOSTS = ['0.0.0.0', '::', '[::]', '0:0:0:0:0:0:0:0']
+
+/**
+ * Is this address one the arena may bind?
+ *
+ * @param {string} host
+ * @returns {string | null} the reason it may not, or null when it may.
+ */
+export function refusedBindHostReason(host) {
+  const trimmed = host.trim()
+  if (trimmed.length === 0) return 'the bind address is empty'
+  if (REFUSED_BIND_HOSTS.includes(trimmed)) {
+    return `the arena binds one named address, never ${trimmed}`
+  }
+  return null
+}
+
+/**
+ * Is this a room?
+ *
+ * The room is the arena opened to the internet (D-071). It is chosen **once**,
+ * from the environment, and never guessed at runtime.
+ *
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {boolean}
+ */
+export function isRoom(env = process.env) {
+  return env.BOT_BOSS_ROOM === '1'
+}
+
+/**
+ * Does this environment open the room without a key?
+ *
+ * A room without a session secret is a room whose cookies anybody can forge,
+ * so the arena **refuses to start** rather than open a door with no lock
+ * (D-071 §5). The check is here as well as in the application: the wrapper
+ * speaks first, and a refusal at the command line is easier to act on than a
+ * refusal in a log.
+ *
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {string | null} the reason it may not start, or null when it may.
+ */
+export function refusedRoomReason(env = process.env) {
+  if (!isRoom(env)) return null
+  const secret = env.BOT_BOSS_SESSION_SECRET
+  if (secret === undefined || secret.trim().length === 0) {
+    return 'the room needs BOT_BOSS_SESSION_SECRET — a room without a key is a door with no lock'
+  }
+  return null
+}
 
 /**
  * The port the arena listens on.
@@ -86,8 +152,11 @@ export function isNextServerCommand(argv) {
  *
  * The command comes back unchanged when it is not a Next server, or when the
  * caller already chose a hostname — an explicit choice always wins, so a
- * developer can still bind 0.0.0.0 by hand. The array is returned as it came
+ * developer can bind a named address by hand. The array is returned as it came
  * in that case, so the caller can tell "changed" from "unchanged" by identity.
+ *
+ * The explicit choice is **not** a way around the wildcard: `effectiveBindHost`
+ * finds it, and `refusedBindHostReason` refuses it whatever way it was given.
  *
  * @param {string[]} argv
  * @param {string} [host]
@@ -102,6 +171,30 @@ export function withHostname(argv, host = HOST) {
   if (alreadyChosen) return argv
 
   return [...argv, '--hostname', host]
+}
+
+/**
+ * The address the arena will actually bind.
+ *
+ * It is the one the caller typed on the command line when they typed one, and
+ * the one from the environment otherwise. Both are looked at, because the
+ * refusal has to hold whichever way the address was given.
+ *
+ * @param {string[]} argv  the whole command line, the binary first
+ * @param {string} [host]  the address from the environment
+ * @returns {string}
+ */
+export function effectiveBindHost(argv, host = HOST) {
+  for (let index = 1; index < argv.length; index += 1) {
+    const arg = argv[index]
+    if (arg === '-H' || arg === '--hostname') {
+      return argv[index + 1] ?? ''
+    }
+    if (arg !== undefined && arg.startsWith('--hostname=')) {
+      return arg.slice('--hostname='.length)
+    }
+  }
+  return host
 }
 
 /**
@@ -160,6 +253,25 @@ if (invokedDirectly) {
   }
 
   const argv = [command, ...args]
+
+  // The two refusals (D-071 §5) happen **before** anything is spawned, and
+  // only for the arena itself: the browser libraries, the doctor and the demo
+  // store are not the arena and do not open a door.
+  if (isNextServerCommand(argv)) {
+    const refusedHost = refusedBindHostReason(effectiveBindHost(argv))
+    if (refusedHost !== null) {
+      console.error(`[run] refusing to start the arena: ${refusedHost}`)
+      console.error('[run] name one address instead — for example 127.0.0.1')
+      process.exit(2)
+    }
+
+    const refusedRoom = refusedRoomReason(process.env)
+    if (refusedRoom !== null) {
+      console.error(`[run] refusing to start the arena: ${refusedRoom}`)
+      process.exit(2)
+    }
+  }
+
   const bound = withPort(withHostname(argv))
   if (bound !== argv) {
     console.log(`[run] binding the arena to ${HOST}:${PORT}`)

@@ -91,6 +91,27 @@ export type Migration = {
  * is neither, so it gets its own column rather than being mistaken for a
  * proof.
  *
+ * **v5** adds the **room** (D-071, M8): the `people` table, and one column on
+ * each of the two things a person owns - `test_runs.person_id` and
+ * `campaigns.person_id`.
+ *
+ * The table holds **accounts**, and an account is a name and a **password
+ * hash** - never the password. The hash and the salt are two separate columns
+ * because the salt is not a secret: it is stored *next to* the hash, and it is
+ * what stops two people with the same password from having the same hash.
+ *
+ * `people.is_local` marks the **built-in operator** of a loopback arena, and the
+ * migration creates exactly one such row: `local`. It has **no password** - the
+ * hash is the empty string, which no password can ever produce - and it is
+ * flagged, so "the local operator cannot be signed in as" is a property of the
+ * row rather than a special case in the sign-in route. Its `created_at` is
+ * `0`: it was never created, it is the machine.
+ *
+ * The two `person_id` columns are **nullable**, and that is the point: a run
+ * written before this migration belongs to **nobody**, and a reader must be
+ * able to say so rather than guess. The rows are not rewritten - a migration
+ * that changed old rows would be a migration that could lose them.
+ *
  * A later migration is **added**, never edited. Editing a migration that has
  * already run means a database in the world has a shape that the file does
  * not describe.
@@ -205,6 +226,24 @@ export const MIGRATIONS: readonly Migration[] = [
     statements: [
       `ALTER TABLE test_runs ADD COLUMN agent_role TEXT`,
       `ALTER TABLE test_runs ADD COLUMN team_id TEXT`,
+    ],
+  },
+  {
+    version: 5,
+    name: 'the room: an account per person, and the rows that belong to one',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS people (
+         id            TEXT PRIMARY KEY,
+         name          TEXT NOT NULL UNIQUE,
+         password_hash TEXT NOT NULL,
+         password_salt TEXT NOT NULL,
+         is_local      INTEGER NOT NULL DEFAULT 0,
+         created_at    INTEGER NOT NULL
+       )`,
+      `INSERT OR IGNORE INTO people (id, name, password_hash, password_salt, is_local, created_at)
+         VALUES ('local', 'local', '', '', 1, 0)`,
+      `ALTER TABLE test_runs ADD COLUMN person_id TEXT REFERENCES people(id)`,
+      `ALTER TABLE campaigns ADD COLUMN person_id TEXT REFERENCES people(id)`,
     ],
   },
 ]

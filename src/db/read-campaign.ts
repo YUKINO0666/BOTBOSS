@@ -3,6 +3,7 @@ import { listChecks } from '@/db/repositories/checks'
 import { findCampaign } from '@/db/repositories/campaigns'
 import { findBugReport, listBugReportsForRuns } from '@/db/repositories/reports'
 import { listChildRuns } from '@/db/repositories/runs'
+import { personPredicate } from '@/db/scope'
 import { confirmEvidence, rejectEvidence, type ReviewSubject } from '@/domain/campaign/accept-finding'
 import { buildCampaignState, type CampaignState } from '@/domain/campaign/campaign'
 import {
@@ -20,6 +21,7 @@ import { findProof, type Proof } from '@/domain/campaign/proof'
 import { RAID_ORDER } from '@/domain/campaign/campaign'
 import { replanForCheck } from '@/domain/plans/check-replans'
 import { strongestFailure } from '@/domain/reports/build-report'
+import type { PersonScope } from '@/domain/people/scope'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import type { StoredCheck, StoredRun, StoredBugReport } from '@/domain/reports/records'
 
@@ -36,11 +38,18 @@ import type { StoredCheck, StoredRun, StoredBugReport } from '@/domain/reports/r
  * the campaign.
  */
 
-/** The runs of one campaign, oldest first. */
-function runsOfCampaign(db: Db, campaignId: string): StoredRun[] {
+/**
+ * The runs of one campaign, oldest first.
+ *
+ * **The scope applies to the runs too.** A campaign is one person's hunt, so
+ * its runs are that person's — and a run that somebody else made is not part
+ * of this campaign's chain, even if its row names this campaign.
+ */
+function runsOfCampaign(db: Db, campaignId: string, scope: PersonScope): StoredRun[] {
+  const where = personPredicate(scope)
   const rows = db.all<RunRow>(
-    'SELECT * FROM test_runs WHERE campaign_id = ? ORDER BY started_at, id',
-    [campaignId],
+    `SELECT * FROM test_runs WHERE campaign_id = ? AND ${where.sql} ORDER BY started_at, id`,
+    [campaignId, ...where.params],
   )
   return rows.map(toRun)
 }
@@ -92,12 +101,20 @@ function toRun(row: RunRow): StoredRun {
  *
  * `undefined` when there is no such campaign — the caller decides what that
  * means.
+ *
+ * **A campaign that belongs to somebody else is not there.** The scope is
+ * required (M8-T2, D-071), so naming another person's campaign id reads
+ * nothing: the id is not the question, the owner is.
  */
-export function readCampaignState(db: Db, campaignId: string): CampaignState | undefined {
-  const campaign = findCampaign(db, campaignId)
+export function readCampaignState(
+  db: Db,
+  campaignId: string,
+  scope: PersonScope,
+): CampaignState | undefined {
+  const campaign = findCampaign(db, campaignId, scope)
   if (campaign === undefined) return undefined
 
-  const runs = runsOfCampaign(db, campaignId)
+  const runs = runsOfCampaign(db, campaignId, scope)
   const checks: StoredCheck[] = runs.flatMap((run) => listChecks(db, run.id))
 
   // The bug reports of **this** campaign's runs, and not the table's whole
@@ -133,7 +150,10 @@ export type { CampaignCard } from '@/domain/campaign/campaign-view'
  * arena rebuilds the plan from the catalogue and the catalogue has no plan
  * for it. The page says so rather than offering a button that cannot work.
  */
-export function readCampaignCards(db: Db, campaignId: string): CampaignCard[] {
+export function readCampaignCards(db: Db, campaignId: string, scope: PersonScope): CampaignCard[] {
+  // The predicate names its column: this query joins two tables, and the
+  // owner is the **run's** column, not the check's.
+  const where = personPredicate(scope, 'r.person_id')
   const rows = db.all<CardRow>(
     `SELECT c.run_id          AS run_id,
             c.check_index     AS check_index,
@@ -146,9 +166,9 @@ export function readCampaignCards(db: Db, campaignId: string): CampaignCard[] {
             r.confirmed_by    AS confirmed_by
        FROM verification_checks c
        JOIN test_runs r ON r.id = c.run_id
-      WHERE r.campaign_id = ? AND c.verdict = 'fail'
+      WHERE r.campaign_id = ? AND c.verdict = 'fail' AND ${where.sql}
       ORDER BY r.started_at, c.check_index, c.id`,
-    [campaignId],
+    [campaignId, ...where.params],
   )
 
   return rows.map((row) => ({
@@ -192,13 +212,14 @@ type CardRow = {
 export function readCampaignView(
   db: Db,
   campaignId: string,
+  scope: PersonScope,
   target: TargetDeclaration,
 ): CampaignView | undefined {
-  const state = readCampaignState(db, campaignId)
+  const state = readCampaignState(db, campaignId, scope)
   if (state === undefined) return undefined
 
-  const cards: CampaignCardView[] = readCampaignCards(db, campaignId).map((card) =>
-    describeCard(card, db, target),
+  const cards: CampaignCardView[] = readCampaignCards(db, campaignId, scope).map((card) =>
+    describeCard(card, db, target, scope),
   )
 
   return buildCampaignView({
@@ -228,11 +249,16 @@ export function readCampaignView(
  * proof.ts`): a re-verification runs the plan's prefix and makes that one
  * check alone.
  */
-function describeCard(card: CampaignCard, db: Db, target: TargetDeclaration): CampaignCardView {
+function describeCard(
+  card: CampaignCard,
+  db: Db,
+  target: TargetDeclaration,
+  scope: PersonScope,
+): CampaignCardView {
   const lead = card.leadId === undefined ? undefined : findLead(card.leadId)
   const canProveAgain = lead !== undefined
 
-  const facts = findReviewFacts(db, card, target)
+  const facts = findReviewFacts(db, card, target, scope)
 
   // The same judgement the accept action makes, asked without a person — so
   // a card never offers a button that would be refused, and says why.
@@ -305,9 +331,10 @@ export function findReviewFacts(
     raisedBy?: string
   },
   target: TargetDeclaration,
+  scope: PersonScope,
 ): ReviewFacts {
   const report = findBugReport(db, card.runId)
-  const proof = findCardProof(db, card, target)
+  const proof = findCardProof(db, card, target, scope)
   const isTheFinding = isReportSubject(db, card.runId, card.checkIndex)
 
   return {
@@ -352,6 +379,7 @@ export function findCardProof(
   db: Db,
   card: { runId: string; checkIndex: number; kind: string; leadId?: string },
   target: TargetDeclaration,
+  scope: PersonScope,
 ): Proof | undefined {
   const lead = card.leadId === undefined ? undefined : findLead(card.leadId)
   if (lead === undefined) return undefined
@@ -360,7 +388,7 @@ export function findCardProof(
   if (!replanned.ok) return undefined
 
   const kind = replanned.plan.checks[0]?.kind ?? card.kind
-  const children = listChildRuns(db, card.runId)
+  const children = listChildRuns(db, card.runId, scope)
 
   return findProof({
     runId: card.runId,
@@ -394,11 +422,12 @@ export function findCardProof(
 export function readCampaignReport(
   db: Db,
   campaignId: string,
+  scope: PersonScope,
 ): CampaignReport | undefined {
-  const campaign = findCampaign(db, campaignId)
+  const campaign = findCampaign(db, campaignId, scope)
   if (campaign === undefined) return undefined
 
-  const runs = runsOfCampaign(db, campaignId)
+  const runs = runsOfCampaign(db, campaignId, scope)
   const checks: StoredCheck[] = runs.flatMap((run) => listChecks(db, run.id))
   const reports = listBugReportsForRuns(
     db,

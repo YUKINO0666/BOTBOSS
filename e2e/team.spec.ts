@@ -25,9 +25,9 @@ import { expect, test, type Page } from '@playwright/test'
  * This is deliberately **end to end**: the real arena, the real browser, the
  * real demo store, and the real database on disk.
  *
- * **The store is shared.** The demo store has one basket for everybody and
- * the reset clears it, so this file starts from an empty shop and leaves an
- * empty shop behind.
+ * **The store has one world per visitor** (D-079), and the reset clears every
+ * world, so this file starts from an empty shop and leaves an empty shop
+ * behind.
  */
 
 const DEMO_ORIGIN = 'http://127.0.0.1:3101'

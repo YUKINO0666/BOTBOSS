@@ -58,6 +58,8 @@
  */
 
 import { checkLocalRequest } from '@/runner/http/same-origin'
+import { resolvePerson } from '@/runner/http/person'
+import { arenaDatabase } from '@/db/database'
 import { resetDemoShop } from '@/runner/shop/reset-shop'
 
 /** This route reads no request body and must not be cached. */
@@ -78,6 +80,13 @@ export async function POST(request: Request): Promise<Response> {
   const guard = checkLocalRequest(request)
   if (!guard.ok) {
     return json({ ok: false, reason: guard.reason }, guard.status)
+  }
+
+  // The room's door (D-071): in the room, only a signed-in person may wipe
+  // the shop everybody else is looking at.
+  const caller = resolvePerson(request, () => arenaDatabase())
+  if (caller === null) {
+    return json({ ok: false, reason: 'sign in first' }, 401)
   }
 
   const result = await resetDemoShop()

@@ -15,6 +15,7 @@ import {
 } from '@/runner/orchestrator/arena-runs'
 import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
 import { fingerprint } from '@/runner/evidence/digest'
+import { isRunInFlight } from '@/runner/orchestrator/run-progress'
 
 /**
  * The arena's way in: prepare a plan, then run it once it is confirmed.
@@ -472,5 +473,50 @@ describe('the scripted planner, through the arena', () => {
     // The check's strength is a property of its kind, in code — a plan cannot
     // promote its own guess into a confirmed bug.
     expect(outcome.prepared.checks[0]?.strength).toBe('rule')
+  })
+})
+
+/**
+ * The two authorities, and the instant between them (M8-T5, D-071).
+ *
+ * The picture route asks **two** questions, in this order: the live registry
+ * says whose run is happening **right now**, and the rows say whose run
+ * **has been**. The row is written when the run is over, so there is a moment
+ * where the two have to hand over — and a moment where they both say "I do
+ * not know" is a moment where the picture of a run in flight belongs to
+ * nobody, and is therefore served to nobody.
+ *
+ * So the row is written **while the run is still in flight**. The test below
+ * watches the writer and asks: was the run still there when the row went
+ * down? A writer that ran after the run was released would make the answer
+ * "no".
+ */
+describe('the run’s row, and the run that is still happening', () => {
+  it('writes the row while the run is still in flight', async () => {
+    // Mutation: the live entry being released before the row is written makes
+    // this red — the picture of a run that has just finished would belong to
+    // nobody for an instant, and would be refused to the person who made it.
+    let inFlightWhenWritten: boolean | undefined
+    const { execute } = executorFor()
+    const arena = new ArenaRuns({
+      target: DEMO_TARGET,
+      execute,
+      runId: () => 'run-1',
+      persist: (run) => {
+        inFlightWhenWritten = isRunInFlight(run.runId)
+        return { saved: true }
+      },
+    })
+
+    const prepared = await arena.prepare('m1-price-check')
+    if (!prepared.ok) throw new Error(prepared.reason)
+
+    const outcome = await arena.confirm(prepared.prepared.id, 'the tester')
+
+    expect(outcome.ok).toBe(true)
+    expect(inFlightWhenWritten).toBe(true)
+    // And once the run is over, the run is over: the registry has let it go,
+    // and the row is the only thing left to answer for it.
+    expect(isRunInFlight('run-1')).toBe(false)
   })
 })

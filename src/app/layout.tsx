@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 
+import { SkipToCommand } from './_components/skip-to-command'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -12,7 +13,12 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {/* The first thing in the document, so the first thing a keyboard
+            reaches. It is invisible until it is focused. */}
+        <SkipToCommand />
+        {children}
+      </body>
     </html>
   )
 }

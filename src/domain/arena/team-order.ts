@@ -3,13 +3,20 @@
  *
  * M7-T2 is *"the team's two runs, in order"*, and the order is not a
  * convention — it is the reason the team is two runs and not two processes
- * (D-061). The demo store is **one world**: `demo/server.mjs:122` holds
- * `let state = freshState()`, and the basket and the promo code are global to
- * it. Two runs acting at the same moment read each other's writes — the
+ * (D-061). The demo store is **one world per visitor** now (D-079): a run
+ * that stands in the same world as another reads that other's writes — the
  * Chaos Tester's basket would hold the Explorer's items, and the price the
  * Explorer saw would be a price the Chaos Tester had moved. That manufactures
  * false negatives out of a shared fixture, and a false negative in a test
  * arena is a defect report about nothing.
+ *
+ * **The order is what keeps one world to one run at a time.** The team's own
+ * follow-up **inherits its parent's world** (D-079 §7) — the Chaos Tester is
+ * meant to walk into the shop the Explorer left — so the Explorer has to be
+ * finished before the Chaos Tester steps in. Two runs in one world at the
+ * same time would read each other's writes; two runs in two worlds would not,
+ * but the team's rule is the stricter one, and it is the rule the PM signed
+ * off (D-061, M7).
  *
  * So the second run waits for the first, and this module says when it may go.
  *
@@ -26,7 +33,7 @@
  *    A suggestion whose run is still going is refused: `PARENT_RUNNING`.
  * 3. **Nobody else may be in the shop.** A run that is in the shop right now —
  *    on this mission, whatever it is — is the other half of the same rule: the
- *    shop is one world. So it is refused: `A_RUN_IS_IN_FLIGHT`.
+ *    team works one world at a time. So it is refused: `A_RUN_IS_IN_FLIGHT`.
  *
  * ## Why this is a pure function
  *
@@ -67,8 +74,9 @@ export type TeamOrderVerdict =
  *
  * The same rule the team's order ends on, on its own: **one world, one run at
  * a time.** Any run may ask — the first agent, a follow-up, a second plan a
- * person starts by hand — and the answer is the same, because the shop's
- * basket and promo code are global to it (`demo/server.mjs:122`).
+ * person starts by hand — and the answer is the same, because a follow-up
+ * stands in the **same world** as the run it follows (D-079), so two runs in
+ * one world would read each other's writes.
  */
 export function judgeShopFree(facts: { anotherInFlight: boolean }): {
   ok: true
@@ -78,7 +86,7 @@ export function judgeShopFree(facts: { anotherInFlight: boolean }): {
       ok: false,
       code: 'A_RUN_IS_IN_FLIGHT',
       reason:
-        'another run is in the shop right now, and the shop is one world — two runs at once read each other’s writes, so the second waits for the first to finish',
+        'another run is in the shop right now, and the team works one world at a time — a follow-up stands in the same world as the run it follows, so the second waits for the first to finish',
     }
   }
 
@@ -106,7 +114,7 @@ export function judgeTeamOrder(facts: TeamOrderFacts): TeamOrderVerdict {
       ok: false,
       code: 'PARENT_RUNNING',
       reason:
-        'the run this suggestion follows is still going, and the team runs one after the other — the shop is one world, and two runs at once read each other’s writes',
+        'the run this suggestion follows is still going, and the team runs one after the other — the follow-up stands in the same world, so two runs in one world would read each other’s writes',
     }
   }
 

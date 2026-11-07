@@ -324,25 +324,55 @@ describe('the store endpoint the route calls', () => {
   /** The header the store requires before it will reset anything. */
   const ARENA_HEADER = { 'x-demo-reset': '1' }
 
+  /**
+   * A client that keeps its cookies, so every call is made in the same world.
+   *
+   * The store gives each visitor a world and names it with a cookie (D-079).
+   * A bare `fetch` with no jar is a *new* visitor every time, so the item it
+   * put in the basket would sit in a world the next call never stands in — and
+   * the test would be measuring the world's existence rather than the reset.
+   */
+  function createClient() {
+    const jar = new Map<string, string>()
+    return {
+      async fetch(path: string, init: RequestInit = {}): Promise<Response> {
+        const headers = new Headers(init.headers)
+        if (jar.size > 0) {
+          headers.set('cookie', [...jar].map(([k, v]) => `${k}=${v}`).join('; '))
+        }
+        const response = await fetch(`${base}${path}`, { ...init, headers, redirect: 'manual' })
+        for (const cookie of response.headers.getSetCookie()) {
+          const [pair] = cookie.split(';')
+          const eq = pair?.indexOf('=') ?? -1
+          if (eq > 0) jar.set(pair!.slice(0, eq), pair!.slice(eq + 1))
+        }
+        return response
+      },
+    }
+  }
+
+  const ADD_TO_CART = {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ productId: 'doi-tang-kolo', weightGrams: '250' }).toString(),
+    redirect: 'manual',
+  } as const
+
   it('really clears the cart, over real HTTP', async () => {
     reset()
+    const client = createClient()
 
-    await fetch(`${base}/cart/add`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ productId: 'doi-tang-kolo', weightGrams: '250' }).toString(),
-      redirect: 'manual',
-    })
-    expect(await (await fetch(`${base}/cart`)).text()).toContain('Doi Tang Kolo')
+    await client.fetch('/cart/add', ADD_TO_CART)
+    expect(await (await client.fetch('/cart')).text()).toContain('Doi Tang Kolo')
 
-    const resetResponse = await fetch(`${base}/__test__/reset`, {
+    const resetResponse = await client.fetch('/__test__/reset', {
       method: 'POST',
       headers: ARENA_HEADER,
     })
     expect(resetResponse.status).toBe(200)
     expect(await resetResponse.json()).toEqual({ ok: true })
 
-    const cart = await (await fetch(`${base}/cart`)).text()
+    const cart = await (await client.fetch('/cart')).text()
     expect(cart).toContain('Your cart is empty')
     expect(cart).not.toContain('Doi Tang Kolo')
   })
@@ -352,28 +382,20 @@ describe('the store endpoint the route calls', () => {
     // could post to it. A custom header cannot be set by a cross-origin form
     // post and needs a preflight a cross-origin fetch cannot get, so this is
     // what keeps a stray website from emptying the player's shop.
-    await fetch(`${base}/cart/add`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ productId: 'doi-tang-kolo', weightGrams: '250' }).toString(),
-      redirect: 'manual',
-    })
+    const client = createClient()
+    await client.fetch('/cart/add', ADD_TO_CART)
 
-    const response = await fetch(`${base}/__test__/reset`, { method: 'POST' })
+    const response = await client.fetch('/__test__/reset', { method: 'POST' })
 
     expect(response.status).toBe(403)
-    expect(await (await fetch(`${base}/cart`)).text()).toContain('Doi Tang Kolo')
+    expect(await (await client.fetch('/cart')).text()).toContain('Doi Tang Kolo')
   })
 
   it('refuses to reset on anything but POST', async () => {
-    await fetch(`${base}/cart/add`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ productId: 'doi-tang-kolo', weightGrams: '250' }).toString(),
-      redirect: 'manual',
-    })
+    const client = createClient()
+    await client.fetch('/cart/add', ADD_TO_CART)
 
-    const response = await fetch(`${base}/__test__/reset`, {
+    const response = await client.fetch('/__test__/reset', {
       method: 'GET',
       headers: ARENA_HEADER,
       redirect: 'manual',
@@ -382,6 +404,6 @@ describe('the store endpoint the route calls', () => {
     // The store answers 404 for an unknown route+method pair — and, more to the
     // point, it must not have reset anything on the way.
     expect(response.status).not.toBe(200)
-    expect(await (await fetch(`${base}/cart`)).text()).toContain('Doi Tang Kolo')
+    expect(await (await client.fetch('/cart')).text()).toContain('Doi Tang Kolo')
   })
 })

@@ -7,6 +7,7 @@ import { findRun } from '@/db/repositories/runs'
 import { listSteps } from '@/db/repositories/steps'
 import { findCardProof } from '@/db/read-campaign'
 import { buildRunReport, strongestFailure } from '@/domain/reports/build-report'
+import type { PersonScope } from '@/domain/people/scope'
 import type { RunReport } from '@/domain/reports/report'
 import type { StoredCheck, StoredRun } from '@/domain/reports/records'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
@@ -35,6 +36,11 @@ import {
  * `passed`); it simply has no bug-report row, because the vocabulary of
  * spec §6 stage 5 is a vocabulary of failures.
  *
+ * **The scope is required** (M8-T2, D-071). A run that belongs to somebody
+ * else reads as *no run at all*: the id is not the question, the owner is,
+ * and a person who names another person's run id sees nothing — not a run with
+ * somebody else's words on it.
+ *
  * `target` is what lets the report name the person who **confirmed** a
  * finding: the proof's plan is rebuilt from the catalogue, so the proof is
  * found by its shape rather than by a column (D-036). Without it the report
@@ -44,14 +50,15 @@ import {
 export function readRunReport(
   db: Db,
   runId: string,
+  scope: PersonScope,
   target?: TargetDeclaration,
 ): RunReport | undefined {
-  const run = findRun(db, runId)
+  const run = findRun(db, runId, scope)
   if (run === undefined) return undefined
 
   const mission = run.missionId === undefined ? undefined : findStoredMission(db, run.missionId)
   const checks = listChecks(db, runId)
-  const review = readReview(db, run, checks, target)
+  const review = readReview(db, run, checks, target, scope)
 
   return buildRunReport({
     run,
@@ -87,6 +94,7 @@ function readReview(
   run: StoredRun,
   checks: readonly StoredCheck[],
   target: TargetDeclaration | undefined,
+  scope: PersonScope,
 ): { status: 'verified' | 'rejected'; by?: string } | undefined {
   const report = findBugReport(db, run.id)
   if (report === undefined) return undefined
@@ -118,6 +126,7 @@ function readReview(
       ...(run.leadId === undefined ? {} : { leadId: run.leadId }),
     },
     target,
+    scope,
   )
 
   return proof?.confirmedBy === undefined ? { status } : { status, by: proof.confirmedBy }

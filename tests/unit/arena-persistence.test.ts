@@ -9,6 +9,7 @@ import { readRunReport } from '@/db/read-report'
 import { countRuns, findRun, listRuns } from '@/db/repositories/runs'
 import { countSteps, listSteps } from '@/db/repositories/steps'
 import type { ActionOutcome } from '@/domain/actions/action-outcome'
+import { localScope } from '@/domain/people/scope'
 import type { TestPlan } from '@/domain/plans/plan'
 import { ArenaRuns } from '@/runner/orchestrator/arena-runs'
 import { persistRun } from '@/runner/orchestrator/persist-run'
@@ -41,6 +42,16 @@ async function aDatabase(): Promise<Db> {
   db = openDatabase(path.join(root, 'arena.db'))
   return db
 }
+
+/**
+ * The scope these tests read through (M8-T2).
+ *
+ * **The local operator's.** The runs here are written by the seam, without a
+ * person, so their rows belong to nobody — and the scope that sees a row that
+ * belongs to nobody is the one the deployment says those rows belong to. On
+ * loopback that is the operator (D-025).
+ */
+const scope = localScope('local')
 
 const plan: TestPlan = {
   missionId: 'm1-price-check',
@@ -112,8 +123,8 @@ describe('the arena writing its runs down', () => {
     if (!confirmed.ok) return
 
     expect(confirmed.run.persisted).toEqual({ saved: true })
-    expect(countRuns(database)).toBe(1)
-    expect(findRun(database, 'run-1')?.confirmedBy).toBe('the tester')
+    expect(countRuns(database, scope)).toBe(1)
+    expect(findRun(database, 'run-1', scope)?.confirmedBy).toBe('the tester')
   })
 
   it('gives a rerun a new run and leaves the old one intact (M5-T5)', async () => {
@@ -162,7 +173,7 @@ describe('the arena writing its runs down', () => {
 
     // The first run's rows, as they were.
     const firstSteps = listSteps(database, 'run-1')
-    const firstRun = findRun(database, 'run-1')
+    const firstRun = findRun(database, 'run-1', scope)
 
     // The rerun: the same plan, approved again, and a run of its own.
     const second = await arena.confirm(prepared.prepared.id, 'the tester')
@@ -171,12 +182,12 @@ describe('the arena writing its runs down', () => {
 
     // Two runs, two records, distinct ids.
     expect(second.run.runId).not.toBe('run-1')
-    expect(countRuns(database)).toBe(2)
-    const runs = listRuns(database)
+    expect(countRuns(database, scope)).toBe(2)
+    const runs = listRuns(database, scope)
     expect(runs.map((run) => run.id).sort()).toEqual(['run-1', 'run-2'])
 
     // And the old one is exactly as it was.
-    expect(findRun(database, 'run-1')).toEqual(firstRun)
+    expect(findRun(database, 'run-1', scope)).toEqual(firstRun)
     expect(listSteps(database, 'run-1')).toEqual(firstSteps)
     expect(countSteps(database, 'run-1')).toBe(2)
     expect(countSteps(database, 'run-2')).toBe(2)
@@ -229,7 +240,7 @@ describe('the arena writing its runs down', () => {
       confirmedBy: 'the tester',
     })
 
-    const read = readRunReport(database, 'run-1')
+    const read = readRunReport(database, 'run-1', scope)
     expect(read).toBeDefined()
     expect(read?.finding?.title).toBe(written.report.finding?.title)
     expect(read?.finding?.description).toBe(written.report.finding?.description)
@@ -248,7 +259,7 @@ describe('the arena writing its runs down', () => {
   it('has no report for a run that was never written down', async () => {
     const database = await aDatabase()
 
-    expect(readRunReport(database, 'run-nobody-wrote')).toBeUndefined()
+    expect(readRunReport(database, 'run-nobody-wrote', scope)).toBeUndefined()
   })
 
   it('says so when the records could not be written', async () => {
@@ -354,6 +365,6 @@ describe('the arena writing its runs down', () => {
 
     // Two names, two records, and the first run's rows are still its own.
     expect(second.run.runId).not.toBe(first.run.runId)
-    expect(countRuns(database)).toBe(2)
+    expect(countRuns(database, scope)).toBe(2)
   })
 })

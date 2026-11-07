@@ -5,7 +5,6 @@ import { useCallback } from 'react'
 
 import { CommandArea, type CommandHandlers } from '@/app/_components/command-area'
 import { EvidencePanel } from '@/app/_components/evidence-panel'
-import { useLiveProgress } from '@/app/_components/live-progress'
 import { SquadPanel } from '@/app/_components/squad-panel'
 import type { CommandFacts } from '@/domain/arena/commands'
 import type { EvidencePhase } from '@/domain/arena/evidence-view'
@@ -181,15 +180,18 @@ export function CommandRegion() {
 /**
  * The evidence panel.
  *
- * While the run is going the panel polls the arena for what the run is
- * publishing; when the run is over the panel is built from the run's own
- * summary — the same actions, counted the same way, so the two cannot show
- * different histories.
+ * While the run is going the panel shows what the run is publishing; when the
+ * run is over the panel is built from the run's own summary — the same
+ * actions, counted the same way, so the two cannot show different histories.
+ *
+ * The publication comes from the run's own context, which is the **one** place
+ * the arena watches the run: the status strip's fuel gauge and this panel
+ * read the same numbers, so the bar under the budget and the history under
+ * the picture cannot be two different runs.
  */
-export function EvidenceRegion({ missionId }: { missionId: string }) {
-  const { phase, inspected } = useRun()
+export function EvidenceRegion() {
+  const { phase, inspected, live } = useRun()
   const running = phase.kind === 'running'
-  const live = useLiveProgress('mission', missionId, running)
 
   const plan =
     phase.kind === 'prepared' || phase.kind === 'running' || phase.kind === 'done'
@@ -219,14 +221,14 @@ export function EvidenceRegion({ missionId }: { missionId: string }) {
           data-testid="inspected-action"
         >
           <p className="text-xs font-semibold text-arena-accent">The last action</p>
-          <p className="mt-1 text-xs text-slate-300">
-            <span className="text-slate-500">#{inspected.index}</span>{' '}
+          <p className="mt-1 max-w-sm text-xs text-slate-300">
+            <span className="text-slate-400">#{inspected.index}</span>{' '}
             <code>{inspected.action}</code>
             {inspected.target ? <span className="text-slate-400"> {inspected.target}</span> : null}{' '}
-            <span className="text-slate-500">({inspected.status})</span>
+            <span className="text-slate-400">({inspected.status})</span>
           </p>
           {inspected.reason ? (
-            <p className="mt-1 text-xs text-slate-400">— {inspected.reason}</p>
+            <p className="mt-1 max-w-sm text-xs text-slate-400">— {inspected.reason}</p>
           ) : null}
         </div>
       )}

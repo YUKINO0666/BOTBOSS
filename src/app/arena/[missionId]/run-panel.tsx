@@ -3,7 +3,10 @@
 import Link from 'next/link'
 import { useState } from 'react'
 
+import { Bilingual } from '@/app/_components/bilingual'
+import { FuelGauge } from '@/app/_components/fuel-gauge'
 import type { PreparedSuggestion } from '@/domain/exploration/suggestion-view'
+import type { LiveProgress } from '@/domain/arena/evidence-view'
 import type { PreparedPlan, RunSummary } from '@/domain/plans/plan-view'
 import { lastOf, useRun } from './run-context'
 
@@ -50,26 +53,35 @@ const STATUS_WORDS: Record<string, string> = {
  * the run is, and says *"Not started"* only while that is true.
  */
 export function RunStatusStrip() {
-  const { phase } = useRun()
+  const { phase, live } = useRun()
 
-  const status = statusOf(phase)
+  const status = statusOf(phase, live)
+  const fuel = fuelOf(phase, live)
 
   return (
-    <dl className="grid grid-cols-3 gap-4 text-center text-xs">
+    <dl className="grid grid-cols-1 gap-4 text-center text-xs sm:grid-cols-3">
       <div>
-        <dt className="text-slate-500">Stage</dt>
+        <dt className="text-slate-400">Stage</dt>
         <dd className="mt-1 font-semibold text-arena-warn" data-testid="run-stage">
           {status.stage}
         </dd>
       </div>
       <div>
-        <dt className="text-slate-500">Action budget</dt>
-        <dd className="mt-1 font-semibold" data-testid="action-budget">
+        <dt className="text-slate-400">Action budget</dt>
+        {/* The number and the bar say the same thing: the budget that is left.
+            A bar that shrinks and a number that counts up would be two
+            readings of one thing, and only one of them would be true. */}
+        <dd className="mt-1 font-mono tabular-nums font-semibold" data-testid="action-budget">
           {status.budget}
+          {fuel === undefined ? null : (
+            <div className="mt-2">
+              <FuelGauge remaining={fuel.remaining} total={fuel.total} testId="run-fuel-bar" />
+            </div>
+          )}
         </dd>
       </div>
       <div>
-        <dt className="text-slate-500">Run status</dt>
+        <dt className="text-slate-400">Run status</dt>
         <dd className="mt-1 font-semibold text-slate-300" data-testid="run-status">
           {status.words}
         </dd>
@@ -78,8 +90,41 @@ export function RunStatusStrip() {
   )
 }
 
+/**
+ * The run's action budget, in numbers — the thing the gauge draws.
+ *
+ * While the run is going the numbers come from the run's own publication, and
+ * when it is over they come from the run's summary. Before either there is
+ * nothing to draw: the strip says "—" and the gauge says nothing, because a
+ * full bar over a run that has not started would be a number nobody measured.
+ */
+function fuelOf(
+  phase: ReturnType<typeof useRun>['phase'],
+  live: LiveProgress | undefined,
+): { remaining: number; total: number } | undefined {
+  if (phase.kind === 'running') {
+    if (live === undefined || live.maxActions === undefined) return undefined
+    const total = live.maxActions
+    if (total <= 0) return undefined
+    return { total, remaining: Math.max(0, total - live.actions.length) }
+  }
+
+  if (phase.kind === 'done') {
+    const latest = lastOf(phase.team)
+    if (latest === undefined) return undefined
+    const total = latest.run.maxActions
+    if (total <= 0) return undefined
+    return { total, remaining: Math.max(0, total - latest.run.actionsUsed) }
+  }
+
+  return undefined
+}
+
 /** Where the run is, in the three words the strip shows. */
-function statusOf(phase: ReturnType<typeof useRun>['phase']): {
+function statusOf(
+  phase: ReturnType<typeof useRun>['phase'],
+  live: LiveProgress | undefined,
+): {
   stage: string
   budget: string
   words: string
@@ -91,8 +136,14 @@ function statusOf(phase: ReturnType<typeof useRun>['phase']): {
       return { stage: 'Planning', budget: '—', words: 'Preparing the plan' }
     case 'prepared':
       return { stage: 'Awaiting approval', budget: '—', words: 'Plan prepared, not confirmed' }
-    case 'running':
-      return { stage: 'Running', budget: '—', words: 'Running against the demo store' }
+    case 'running': {
+      const fuel = fuelOf(phase, live)
+      return {
+        stage: 'Running',
+        budget: fuel === undefined ? '—' : budgetWords(fuel.remaining, fuel.total),
+        words: 'Running against the demo store',
+      }
+    }
     case 'done': {
       // The **latest** run of the team: the one that just finished.
       const latest = lastOf(phase.team)
@@ -110,10 +161,20 @@ function statusOf(phase: ReturnType<typeof useRun>['phase']): {
   }
 }
 
-/** What the run spent, out of what it was allowed. */
+/**
+ * What is left of the run's budget, out of what it was allowed.
+ *
+ * The number is the **remaining** budget, because that is what the gauge
+ * under it draws.
+ */
 function budgetOf(run: RunSummary): string {
   if (run.maxActions <= 0) return `${run.actionsUsed} actions`
-  return `${run.actionsUsed} / ${run.maxActions} actions`
+  return budgetWords(Math.max(0, run.maxActions - run.actionsUsed), run.maxActions)
+}
+
+/** The budget, said in the words the gauge's label uses. */
+function budgetWords(remaining: number, total: number): string {
+  return `${remaining} of ${total} actions left`
 }
 
 /**
@@ -138,7 +199,7 @@ export function RunControls() {
         <button
           type="button"
           onClick={() => void prepare()}
-          className="rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
+          className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
           data-testid="run-prepare"
         >
           Try again
@@ -153,13 +214,13 @@ export function RunControls() {
         <PlanView prepared={phase.prepared} />
 
         <div className="flex flex-wrap items-end gap-2">
-          <label className="flex-1 text-xs text-slate-400">
+          <label className="flex-1 max-w-sm text-xs text-slate-400">
             Confirmed by
             <input
               type="text"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-arena-border bg-slate-900 px-2 py-1 text-sm text-slate-200"
+              className="mt-1 w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
               data-testid="run-confirm-name"
               aria-label="Who confirms the plan"
             />
@@ -167,7 +228,7 @@ export function RunControls() {
           <button
             type="button"
             onClick={() => void confirm(phase.prepared, name)}
-            className="rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
+            className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
             data-testid="run-confirm"
           >
             Confirm this plan and run it
@@ -175,16 +236,18 @@ export function RunControls() {
           <button
             type="button"
             onClick={reset}
-            className="rounded-lg border border-arena-border px-3 py-2 text-sm text-slate-400"
+            className="rounded-lg border border-arena-border px-3 py-2 max-w-md text-sm text-slate-400"
             data-testid="run-discard"
           >
             Discard the plan
           </button>
         </div>
 
-        <p className="text-xs text-slate-500" lang="th">
-          แผนนี้ยังไม่ถูกรัน — ต้องกดยืนยันก่อน แล้วเบราว์เซอร์จริงจะเปิดขึ้นเพื่อทดสอบร้านตัวอย่าง
-        </p>
+        <Bilingual
+          en="This plan has not run yet — confirm it first, and then a real browser opens to test the demo store."
+          th="แผนนี้ยังไม่ถูกรัน — ต้องกดยืนยันก่อน แล้วเบราว์เซอร์จริงจะเปิดขึ้นเพื่อทดสอบร้านตัวอย่าง"
+          className="max-w-sm text-xs text-slate-400"
+        />
       </div>
     )
   }
@@ -198,7 +261,7 @@ export function RunControls() {
         <p className="text-sm font-semibold text-arena-accent" data-testid="run-running">
           {agentName} is running against the demo store…
         </p>
-        <p className="text-xs text-slate-500">
+        <p className="max-w-sm text-xs text-slate-400">
           A real browser is open against {phase.prepared.origin}. Nothing happens on the page you
           are reading until the run finishes.
         </p>
@@ -213,21 +276,23 @@ export function RunControls() {
         <p className="text-sm font-semibold" data-testid="run-done">
           The run finished: {latest?.run.status ?? '—'}
         </p>
-        <p className="text-xs text-slate-400">{latest?.run.summary ?? ''}</p>
+        <p className="max-w-sm text-xs text-slate-400">{latest?.run.summary ?? ''}</p>
         <Suggestions name={name} />
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => void prepare()}
-            className="rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
+            className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
             data-testid="run-prepare"
           >
             Prepare another run
           </button>
         </div>
-        <p className="text-xs text-slate-500" lang="th">
-          รันเสร็จแล้ว — ผลและหลักฐานอยู่ในแผงหลักฐานด้านบน
-        </p>
+        <Bilingual
+          en="The run is finished — the results and the evidence are in the evidence panel above."
+          th="รันเสร็จแล้ว — ผลและหลักฐานอยู่ในแผงหลักฐานด้านบน"
+          className="max-w-sm text-xs text-slate-400"
+        />
       </div>
     )
   }
@@ -238,17 +303,16 @@ export function RunControls() {
         type="button"
         disabled={phase.kind === 'preparing'}
         onClick={() => void prepare()}
-        className="rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent disabled:opacity-50"
+        className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent disabled:opacity-50"
         data-testid="run-prepare"
       >
         {phase.kind === 'preparing' ? 'Preparing the plan…' : 'Prepare the run'}
       </button>
-      <p className="text-xs text-slate-500">
-        The planner writes the plan down and shows it to you. Nothing runs until you confirm it.
-      </p>
-      <p className="text-xs text-slate-600" lang="th">
-        ผู้วางแผนจะเขียนแผนออกมาให้ดูก่อน — ยังไม่มีอะไรถูกรันจนกว่าคุณจะกดยืนยัน
-      </p>
+      <Bilingual
+        en="The planner writes the plan down and shows it to you. Nothing runs until you confirm it."
+        th="ผู้วางแผนจะเขียนแผนออกมาให้ดูก่อน — ยังไม่มีอะไรถูกรันจนกว่าคุณจะกดยืนยัน"
+        className="max-w-sm text-xs text-slate-400"
+      />
     </div>
   )
 }
@@ -266,7 +330,7 @@ function PlanView({ prepared }: { prepared: PreparedPlan }) {
       <p className="text-xs font-semibold text-slate-200">
         The plan for {prepared.missionId} · {prepared.plannerMode} · {prepared.origin}
       </p>
-      <p className="mt-1 text-xs text-slate-500">
+      <p className="mt-1 max-w-sm text-xs text-slate-400">
         {prepared.readOnly
           ? 'This plan only looks; it changes nothing.'
           : `This plan may change the target: ${prepared.risk.write} step${prepared.risk.write === 1 ? '' : 's'} write, ${prepared.risk.read} read.`}
@@ -274,17 +338,17 @@ function PlanView({ prepared }: { prepared: PreparedPlan }) {
 
       <ol className="mt-2 space-y-1" data-testid="run-plan-steps">
         {prepared.steps.map((step) => (
-          <li key={step.index} className="text-xs text-slate-300">
-            <span className="text-slate-500">{step.index}.</span> <code>{step.action}</code>
+          <li key={step.index} className="max-w-sm text-xs text-slate-300">
+            <span className="text-slate-400">{step.index}.</span> <code>{step.action}</code>
             {step.target ? (
               <>
                 {' '}
                 <span className="text-slate-400">{step.target}</span>
               </>
             ) : null}
-            <span className="ml-1 text-slate-500">({step.risk})</span>
+            <span className="ml-1 text-slate-400">({step.risk})</span>
             {step.why ? <span className="block text-slate-400">— {step.why}</span> : null}
-            {step.note ? <span className="block text-slate-500">{step.note}</span> : null}
+            {step.note ? <span className="block text-slate-400">{step.note}</span> : null}
           </li>
         ))}
       </ol>
@@ -292,11 +356,11 @@ function PlanView({ prepared }: { prepared: PreparedPlan }) {
       <p className="mt-2 text-xs font-semibold text-slate-300">What it expects to find</p>
       <ul className="mt-1 space-y-1" data-testid="run-plan-checks">
         {prepared.checks.map((check) => (
-          <li key={check.index} className="text-xs text-slate-300">
-            <span className="text-slate-500">{check.index}.</span> {check.says}{' '}
-            <span className="text-slate-500">({check.strength})</span>
+          <li key={check.index} className="max-w-sm text-xs text-slate-300">
+            <span className="text-slate-400">{check.index}.</span> {check.says}{' '}
+            <span className="text-slate-400">({check.strength})</span>
             {check.step !== undefined ? (
-              <span className="text-slate-500"> — step {check.step}</span>
+              <span className="text-slate-400"> — step {check.step}</span>
             ) : null}
           </li>
         ))}
@@ -318,10 +382,11 @@ function Suggestions({ name }: { name: string }) {
     return (
       <div className="rounded-lg border border-arena-border p-3" data-testid="run-suggestions">
         <p className="text-xs font-semibold text-slate-200">What could be tried next?</p>
-        <p className="mt-1 text-xs text-slate-500">
-          The Explorer and the Chaos Tester may suggest more tests, based on what this run
-          found. Every suggestion is shown to you in full, and nothing runs until you approve it.
-        </p>
+        <Bilingual
+          en="The Explorer and the Chaos Tester may suggest more tests, based on what this run found. Every suggestion is shown to you in full, and nothing runs until you approve it."
+          th="ผู้สำรวจและผู้ทดสอบความวุ่นวายจะเสนอการทดสอบเพิ่มเติม — ต้องดูและกดยืนยันก่อนเสมอ"
+          className="mt-1 max-w-sm text-xs text-slate-400"
+        />
         <button
           type="button"
           onClick={() => void askForSuggestions()}
@@ -330,9 +395,6 @@ function Suggestions({ name }: { name: string }) {
         >
           Ask the Explorer and the Chaos Tester
         </button>
-        <p className="mt-2 text-xs text-slate-600" lang="th">
-          ผู้สำรวจและผู้ทดสอบความวุ่นวายจะเสนอการทดสอบเพิ่มเติม — ต้องดูและกดยืนยันก่อนเสมอ
-        </p>
       </div>
     )
   }
@@ -374,7 +436,7 @@ function Suggestions({ name }: { name: string }) {
       ))}
 
       {suggestions.suggestions.length === 0 ? (
-        <p className="text-xs text-slate-500" data-testid="suggest-empty">
+        <p className="max-w-sm text-xs text-slate-400" data-testid="suggest-empty">
           Nothing was suggested for this run.
         </p>
       ) : null}
@@ -384,7 +446,7 @@ function Suggestions({ name }: { name: string }) {
           <p className="text-xs font-semibold text-slate-300">Refused, and why</p>
           <ul className="mt-1 space-y-1">
             {suggestions.refused.map((refused, index) => (
-              <li key={index} className="text-xs text-slate-400">
+              <li key={index} className="max-w-sm text-xs text-slate-400">
                 <span className="text-slate-300">{refused.title}</span> — {refused.reason}
               </li>
             ))}
@@ -417,12 +479,12 @@ function SuggestionCard({
   return (
     <div className="rounded-lg border border-arena-border p-3" data-testid="suggestion-card">
       <p className="text-xs font-semibold text-slate-200">{suggestion.title}</p>
-      <p className="mt-1 text-xs text-slate-500">
+      <p className="mt-1 max-w-sm text-xs text-slate-400">
         {suggestion.origin} · {suggestion.actions} action
         {suggestion.actions === 1 ? '' : 's'} · {suggestion.mode} ·{' '}
         {suggestion.readOnly ? 'this one only looks' : 'this one may change the target'}
       </p>
-      <p className="mt-1 text-xs text-slate-400">— {suggestion.why}</p>
+      <p className="mt-1 max-w-sm text-xs text-slate-400">— {suggestion.why}</p>
 
       {suggestion.needs.length > 0 ? (
         <p className="mt-1 text-xs text-arena-warn" data-testid="suggestion-needs">
@@ -432,12 +494,12 @@ function SuggestionCard({
 
       <ol className="mt-2 space-y-1" data-testid="suggestion-steps">
         {suggestion.steps.map((step) => (
-          <li key={step.index} className="text-xs text-slate-300">
-            <span className="text-slate-500">{step.index}.</span> <code>{step.action}</code>
+          <li key={step.index} className="max-w-sm text-xs text-slate-300">
+            <span className="text-slate-400">{step.index}.</span> <code>{step.action}</code>
             {step.target ? <span className="text-slate-400"> {step.target}</span> : null}
-            <span className="ml-1 text-slate-500">({step.risk})</span>
+            <span className="ml-1 text-slate-400">({step.risk})</span>
             {step.why ? <span className="block text-slate-400">— {step.why}</span> : null}
-            {step.note ? <span className="block text-slate-500">{step.note}</span> : null}
+            {step.note ? <span className="block text-slate-400">{step.note}</span> : null}
           </li>
         ))}
       </ol>
@@ -445,24 +507,24 @@ function SuggestionCard({
       <p className="mt-2 text-xs font-semibold text-slate-300">What it expects to find</p>
       <ul className="mt-1 space-y-1" data-testid="suggestion-checks">
         {suggestion.checks.map((check) => (
-          <li key={check.index} className="text-xs text-slate-300">
-            <span className="text-slate-500">{check.index}.</span> {check.says}{' '}
-            <span className="text-slate-500">({check.strength})</span>
+          <li key={check.index} className="max-w-sm text-xs text-slate-300">
+            <span className="text-slate-400">{check.index}.</span> {check.says}{' '}
+            <span className="text-slate-400">({check.strength})</span>
             {check.step !== undefined ? (
-              <span className="text-slate-500"> — step {check.step}</span>
+              <span className="text-slate-400"> — step {check.step}</span>
             ) : null}
           </li>
         ))}
       </ul>
 
       {explicit ? (
-        <label className="mt-2 block text-xs text-slate-400">
+        <label className="mt-2 block max-w-sm text-xs text-slate-400">
           Why do you want this?
           <input
             type="text"
             value={reason}
             onChange={(event) => setReason(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-arena-border bg-slate-900 px-2 py-1 text-sm text-slate-200"
+            className="mt-1 w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
             data-testid="suggestion-reason"
             aria-label="Why you want this suggestion"
           />
@@ -514,7 +576,9 @@ export function RunSummaryView({
           {run.persisted.reason ?? 'the reason was not recorded'}
         </p>
       ) : null}
-      <p className="text-sm font-semibold" data-testid="run-summary">
+      {/* The run's own sentence about itself — prose, so it is regular (the
+          Weight Rule): the labels around it are the ones that are semibold. */}
+      <p className="text-sm" data-testid="run-summary">
         {run.summary}
       </p>
 
@@ -523,7 +587,7 @@ export function RunSummaryView({
           Classification: <strong>{run.classification}</strong>
         </p>
       ) : (
-        <p className="text-xs text-slate-500" data-testid="run-classification">
+        <p className="max-w-sm text-xs text-slate-400" data-testid="run-classification">
           No classification — this run found no failure, and the vocabulary of a failure does not
           apply to it.
         </p>
@@ -533,8 +597,8 @@ export function RunSummaryView({
         <p className="text-xs font-semibold text-slate-300">Checks</p>
         <ul className="mt-1 space-y-1" data-testid="run-checks">
           {run.checks.map((check) => (
-            <li key={check.index} className="text-xs text-slate-300">
-              <span className="text-slate-500">{check.index}.</span> {check.says} —{' '}
+            <li key={check.index} className="max-w-sm text-xs text-slate-300">
+              <span className="text-slate-400">{check.index}.</span> {check.says} —{' '}
               <strong
                 className={
                   check.verdict === 'pass'
@@ -550,7 +614,7 @@ export function RunSummaryView({
             </li>
           ))}
           {run.checks.length === 0 ? (
-            <li className="text-xs text-slate-500">The plan declared no checks.</li>
+            <li className="max-w-sm text-xs text-slate-400">The plan declared no checks.</li>
           ) : null}
         </ul>
       </div>
@@ -559,10 +623,10 @@ export function RunSummaryView({
         <p className="text-xs font-semibold text-slate-300">Steps</p>
         <ol className="mt-1 space-y-1" data-testid="run-steps">
           {run.steps.map((step) => (
-            <li key={step.index} className="text-xs text-slate-300">
-              <span className="text-slate-500">{step.index}.</span> <code>{step.action}</code>
+            <li key={step.index} className="max-w-sm text-xs text-slate-300">
+              <span className="text-slate-400">{step.index}.</span> <code>{step.action}</code>
               {step.target ? <span className="text-slate-400"> {step.target}</span> : null}{' '}
-              <span className="text-slate-500">({step.status})</span>
+              <span className="text-slate-400">({step.status})</span>
               {step.reason ? <span className="block text-slate-400">— {step.reason}</span> : null}
               {step.text ? (
                 <span className="block text-slate-400">
@@ -574,7 +638,7 @@ export function RunSummaryView({
         </ol>
       </div>
 
-      <div className="text-xs text-slate-500" data-testid="run-evidence-paths">
+      <div className="max-w-sm text-xs text-slate-400" data-testid="run-evidence-paths">
         <p>
           {run.evidence.logged} action{run.evidence.logged === 1 ? '' : 's'} written to the action
           log.
@@ -638,7 +702,7 @@ function LeakScanView({ scan }: { scan: RunSummary['leakScan'] }) {
   }
 
   return (
-    <div className="text-xs text-slate-500" data-testid="run-leak-scan">
+    <div className="max-w-sm text-xs text-slate-400" data-testid="run-leak-scan">
       <p>
         {scan.watched === 0
           ? 'The arena holds no credential, so the scan had nothing to look for.'

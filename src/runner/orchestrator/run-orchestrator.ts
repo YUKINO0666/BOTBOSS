@@ -18,11 +18,13 @@ import {
   buildVerificationRecord,
   formatVerificationRecord,
 } from '@/domain/verification/verification-record'
-import type { RunContext } from '@/runner/browser/run-context'
+import type { RunContext, ContextSeed } from '@/runner/browser/run-context'
 import { fingerprint } from '@/runner/evidence/digest'
 import type { EvidenceStore } from '@/runner/evidence/evidence-store'
 import { scanRunEvidence, type LeakScan } from '@/runner/evidence/secret-scan'
 import { runPlan } from '@/runner/plan/plan-runner'
+import { nameWorld, rememberWorld } from '@/runner/orchestrator/shop-worlds'
+import { WORLD_COOKIE_NAME } from '@/domain/shop/world'
 
 /**
  * The run, from the arena's request to a stored result.
@@ -74,7 +76,7 @@ import { runPlan } from '@/runner/plan/plan-runner'
  */
 export type ContextOpener = {
   /** Open a fresh context for a run. */
-  openContext(runId: string): Promise<RunContext>
+  openContext(runId: string, seed?: ContextSeed): Promise<RunContext>
 }
 
 /** What the arena asks for. */
@@ -94,6 +96,18 @@ export type RunRequest = {
    * (M3-T4), not by a fresh budget.
    */
   budget?: RunBudget
+  /**
+   * The shop's world this run stands in (D-079).
+   *
+   * Absent means the run gets a **world of its own**, named by the arena. A
+   * **follow-up run** — the run that carries out a suggestion — carries the
+   * world of the run it follows, so it can see what that run left behind: the
+   * basket, the account, the order.
+   */
+  shop?: {
+    /** The world's name. */
+    worldId: string
+  }
 }
 
 /** What a run did. */
@@ -320,9 +334,26 @@ export class RunOrchestrator {
     const record = await this.#writePlan(request, plan, planRequest)
 
     // 4. The run, in its own context.
+    //
+    // The context is seeded with **the world's cookie** (D-079) and nothing
+    // else: the name of the shop this run is standing in. A run that follows
+    // another run carries that run's world, so it can see what the first run
+    // left behind; a run that starts a chain gets a world of its own, named by
+    // the arena.
+    //
+    // The world's name is a capability, so it is not written into the run's
+    // result: the run's records, its evidence, its report and everything the
+    // client is told stay free of it.
+    const worldId = request.shop?.worldId ?? nameWorld()
+    const seed: ContextSeed = {
+      name: WORLD_COOKIE_NAME,
+      value: worldId,
+      origin: plan.target.origin,
+    }
+
     let run: RunContext
     try {
-      run = await this.#browser.openContext(request.runId)
+      run = await this.#browser.openContext(request.runId, seed)
     } catch (error) {
       const detail = `the browser could not be opened: ${describeError(error)}`
       return {
@@ -352,6 +383,11 @@ export class RunOrchestrator {
         cleanup: { failures: [] },
       }
     }
+
+    // The run is standing in a world now, so the world is remembered — under
+    // this run's id. A **follow-up run** reads it back from here, so that it
+    // stands in the same shop as the run it follows (D-079).
+    rememberWorld(request.runId, worldId, startedAt)
 
     const result = await runPlan(run, planRequest, {
       budget,

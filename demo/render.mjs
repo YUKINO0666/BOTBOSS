@@ -8,8 +8,6 @@
  * visible name. That is what makes a seeded defect findable at all.
  */
 
-import { SHOP } from './data.mjs'
-
 /**
  * @param {unknown} value
  * @returns {string}
@@ -63,21 +61,27 @@ const STYLES = `
 `
 
 /**
- * @param {{title: string, description?: string, user?: {email: string}|null, cartCount: number, body: string}} options
+ * The shop's frame: the header, the title, and the page's own body.
+ *
+ * The shop's **name** is a parameter and not a constant (M9-T4): it is one of
+ * the words a level may write, and it is printed in the header of every page.
+ * It is escaped here like every other word that reaches the page.
+ *
+ * @param {{title: string, description?: string, user?: {email: string}|null, cartCount: number, body: string, shopName: string}} options
  * @returns {string}
  */
-export function layout({ title, description, user, cartCount, body }) {
+export function layout({ title, description, user, cartCount, body, shopName }) {
   return `<!doctype html>
 <html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} — ${esc(SHOP.name)}</title>
+<title>${esc(title)} — ${esc(shopName)}</title>
 <style>${STYLES}</style>
 </head>
 <body>
 <header>
-  <a href="/"><strong>${esc(SHOP.name)}</strong></a>
+  <a href="/"><strong>${esc(shopName)}</strong></a>
   <nav>
     <a href="/">Shop</a>
     <a href="/cart">Cart${cartCount > 0 ? ` (${cartCount})` : ''}</a>
@@ -103,6 +107,130 @@ ${body}
 export function flash(kind, message) {
   if (!message) return ''
   return `<div class="${kind}">${esc(message)}</div>`
+}
+
+/**
+ * The board's frame: the header, the title, and the page's own body.
+ *
+ * The board is the demo's **second app** (D-085), and it has its own frame —
+ * its own name, its own navigation and its own pages. The shop's frame
+ * carries a basket and an account; the board's carries a sprint and three
+ * filters, and a link to a basket would be a link to nothing.
+ *
+ * The board's **name** is a parameter (M9-T4), the same way the shop's is,
+ * and it is escaped here like every other word that reaches the page.
+ *
+ * @param {{title: string, body: string, boardName: string}} options
+ * @returns {string}
+ */
+export function boardLayout({ title, body, boardName }) {
+  return `<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)} — ${esc(boardName)}</title>
+<style>${STYLES}</style>
+</head>
+<body>
+<header>
+  <a href="/board"><strong>${esc(boardName)}</strong></a>
+  <nav>
+    <a href="/board">Board</a>
+    <a href="/sprint">Sprint</a>
+    <a href="/board/filter?status=todo">To do</a>
+    <a href="/board/filter?status=doing">In progress</a>
+    <a href="/board/filter?status=done">Done</a>
+  </nav>
+</header>
+<main>
+${body}
+</main>
+</body>
+</html>`
+}
+
+/**
+ * The booking desk's frame: the header, the title, and the page's own body.
+ *
+ * The desk is the demo's **third app** (D-085), and it has its own frame — its
+ * own name, its own navigation and its own pages. The shop's frame carries a
+ * basket and an account; the board's carries a sprint and three filters; the
+ * desk's carries a schedule and a day of availability. A link to a basket would
+ * be a link to nothing, and the desk has no basket.
+ *
+ * The desk's **name** is a parameter (M9-T4), the same way the shop's and the
+ * board's are, and it is escaped here like every other word that reaches the
+ * page.
+ *
+ * @param {{title: string, body: string, deskName: string}} options
+ * @returns {string}
+ */
+export function bookingLayout({ title, body, deskName }) {
+  return `<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)} — ${esc(deskName)}</title>
+<style>${STYLES}</style>
+</head>
+<body>
+<header>
+  <a href="/services"><strong>${esc(deskName)}</strong></a>
+  <nav>
+    <a href="/services">Services</a>
+    <a href="/schedule">Schedule</a>
+    <a href="/slots">Slots</a>
+  </nav>
+</header>
+<main>
+${body}
+</main>
+</body>
+</html>`
+}
+
+/**
+ * The helpdesk's frame: the header, the title, and the page's own body.
+ *
+ * The desk is the demo's **fourth app** (D-085), and it has its own frame — its
+ * own name, its own navigation and its own pages. The shop's frame carries a
+ * basket and an account; the board's carries a sprint; the booking desk's
+ * carries a schedule. The helpdesk's carries the tickets, the queue and the
+ * day's report, and none of the others' links: a link to a basket would be a
+ * link to nothing, and the helpdesk has no basket.
+ *
+ * The helpdesk's **name** is a parameter (M9-T4), the same way the shop's, the
+ * board's and the desk's are, and it is escaped here like every other word that
+ * reaches the page.
+ *
+ * @param {{title: string, body: string, deskName: string}} options
+ * @returns {string}
+ */
+export function helpdeskLayout({ title, body, deskName }) {
+  return `<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)} — ${esc(deskName)}</title>
+<style>${STYLES}</style>
+</head>
+<body>
+<header>
+  <a href="/tickets"><strong>${esc(deskName)}</strong></a>
+  <nav>
+    <a href="/tickets">Tickets</a>
+    <a href="/queue">Queue</a>
+    <a href="/report">Report</a>
+  </nav>
+</header>
+<main>
+${body}
+</main>
+</body>
+</html>`
 }
 
 /**

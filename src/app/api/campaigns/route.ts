@@ -1,6 +1,8 @@
 import { arenaDatabase } from '@/db/database'
 import { readCampaignView } from '@/db/read-campaign'
+import { scopeOf, type PersonScope } from '@/domain/people/scope'
 import { checkLocalRequest } from '@/runner/http/same-origin'
+import { defaultCaller, type CallerIdentifier } from '@/app/_lib/caller'
 import { CampaignService } from '@/runner/orchestrator/campaign-service'
 import { LeadMarket } from '@/runner/orchestrator/lead-market'
 import { browserExecution } from '@/runner/orchestrator/browser-execution'
@@ -105,16 +107,34 @@ function json(body: Record<string, unknown>, status: number): Response {
  * so a test can hand it ones whose executor never opens a browser — the
  * route's own decisions (who may call it, what it accepts, what it refuses)
  * are then testable on their own.
+ *
+ * The **caller** is injected the same way (D-071): on loopback the caller is
+ * the machine's own operator, and in the room it is whoever signed in. A test
+ * can hand in a caller that is nobody, and watch the route refuse.
  */
 export function createCampaignsHandler(
   service: CampaignService,
   theMarket: LeadMarket,
+  identify: CallerIdentifier = defaultCaller,
 ): (request: Request) => Promise<Response> {
   return async function handle(request: Request): Promise<Response> {
     const guard = checkLocalRequest(request)
     if (!guard.ok) {
       return json({ ok: false, reason: guard.reason }, guard.status)
     }
+
+    // The room's door (D-071): in the room, a request with no session belongs
+    // to nobody, and nobody buys a probe.
+    const caller = identify(request)
+    if (caller === null) {
+      return json({ ok: false, reason: 'sign in first' }, 401)
+    }
+
+    // **Whose hunt this request touches** (M8-T2). The scope is carried into
+    // the service and into the market, so the pool that is claimed, settled and
+    // released is the caller's own — and a hunt that belongs to somebody else
+    // is not there to be bought from.
+    const scope = scopeOf(caller)
 
     let body: unknown
     try {
@@ -129,12 +149,12 @@ export function createCampaignsHandler(
     }
 
     if (parsed.body.action === 'start') {
-      const campaign = service.start(parsed.body.name)
-      return json({ ok: true, campaign: campaignView(service, campaign.id) }, 200)
+      const campaign = service.start(parsed.body.name, scope)
+      return json({ ok: true, campaign: campaignView(service, scope, campaign.id) }, 200)
     }
 
     if (parsed.body.action === 'buy') {
-      const outcome = theMarket.prepare(parsed.body.leadId)
+      const outcome = theMarket.prepare(parsed.body.leadId, scope)
       if (!outcome.ok) {
         return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
       }
@@ -151,11 +171,11 @@ export function createCampaignsHandler(
     }
 
     if (parsed.body.action === 'confirm') {
-      const outcome = await theMarket.confirm(parsed.body.planId, parsed.body.by)
+      const outcome = await theMarket.confirm(parsed.body.planId, parsed.body.by, scope)
       if (!outcome.ok) {
         return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
       }
-      return json({ ok: true, run: outcome.run, campaign: campaignView(service) }, 200)
+      return json({ ok: true, run: outcome.run, campaign: campaignView(service, scope) }, 200)
     }
 
     if (parsed.body.action === 'accept' || parsed.body.action === 'reject') {
@@ -164,17 +184,19 @@ export function createCampaignsHandler(
         checkIndex: parsed.body.checkIndex,
         decision: parsed.body.action,
         by: parsed.body.by,
+        scope,
       })
       if (!review.ok) {
         return json({ ok: false, code: review.code, reason: review.reason }, 422)
       }
-      return json({ ok: true, status: review.status, campaign: campaignView(service) }, 200)
+      return json({ ok: true, status: review.status, campaign: campaignView(service, scope) }, 200)
     }
 
     const outcome = await theMarket.reverify(
       parsed.body.runId,
       parsed.body.checkIndex,
       parsed.body.by,
+      scope,
     )
     if (!outcome.ok) {
       return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
@@ -184,7 +206,7 @@ export function createCampaignsHandler(
         ok: true,
         comparison: outcome.comparison,
         run: outcome.run,
-        campaign: campaignView(service),
+        campaign: campaignView(service, scope),
       },
       200,
     )
@@ -196,9 +218,19 @@ export async function POST(request: Request): Promise<Response> {
   return createCampaignsHandler(campaignService(), leadMarket())(request)
 }
 
-/** The hunt, as the page reads it. */
-export async function GET(): Promise<Response> {
-  return json({ ok: true, campaign: campaignView(campaignService()) }, 200)
+/**
+ * The hunt, as the browser is shown it.
+ *
+ * **The caller's own hunt.** The campaign is read through the caller's scope,
+ * so two people in the room each see their own — and a request that belongs
+ * to nobody is refused rather than answered with somebody else's hunt.
+ */
+export async function GET(request: Request): Promise<Response> {
+  const caller = defaultCaller(request)
+  if (caller === null) {
+    return json({ ok: false, reason: 'sign in first' }, 401)
+  }
+  return json({ ok: true, campaign: campaignView(campaignService(), scopeOf(caller)) }, 200)
 }
 
 /**
@@ -210,12 +242,19 @@ export async function GET(): Promise<Response> {
  * fact about the catalogue — the probes on sale and what they cost. The
  * market is never asked which defect a probe is aimed at: that is the answer
  * key, and the arena may not read it (D-023 rule 3).
+ *
+ * **The scope is required** (M8-T2): the campaign that is found is the
+ * caller's own.
  */
-export function campaignView(service: CampaignService, campaignId?: string): unknown {
-  const id = campaignId ?? service.current()?.id
+export function campaignView(
+  service: CampaignService,
+  scope: PersonScope,
+  campaignId?: string,
+): unknown {
+  const id = campaignId ?? service.current(scope)?.id
   if (id === undefined) return undefined
 
-  return readCampaignView(service.database, id, DEMO_TARGET)
+  return readCampaignView(service.database, id, scope, DEMO_TARGET)
 }
 
 /**

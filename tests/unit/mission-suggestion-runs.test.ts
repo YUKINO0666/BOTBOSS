@@ -463,6 +463,7 @@ async function runAgainst(
   runId: string,
   plan: TestPlan,
   budget: RunBudget = DEFAULT_RUN_BUDGET,
+  shop?: { worldId: string },
 ): Promise<OrchestratedRun> {
   const store = await EvidenceStore.open({ root: path.join(testRoot, runId) })
   const orchestrator = new RunOrchestrator({ browser: runBrowser, evidence: store, budget })
@@ -475,6 +476,10 @@ async function runAgainst(
     },
     plannerMode: 'scripted',
     budget,
+    // The shop's world this run stands in (D-079). A run that follows another
+    // run is given that run's world, so it can see what the first run left
+    // behind.
+    ...(shop === undefined ? {} : { shop }),
   })
 }
 
@@ -513,7 +518,12 @@ async function askAndRun(
   let ranRunId = ''
   const execute: ExecutePlan = async (input) => {
     ranRunId = input.runId
-    return runAgainst(input.runId, input.plan, input.budget ?? DEFAULT_RUN_BUDGET)
+    return runAgainst(
+      input.runId,
+      input.plan,
+      input.budget ?? DEFAULT_RUN_BUDGET,
+      input.shop,
+    )
   }
 
   const arena = new ArenaSuggestions({ target, execute, source: scriptedSuggestions() })

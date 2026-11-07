@@ -232,8 +232,9 @@ must carry the meaning somewhere else.
 on every surface), not as swatches. If a state color is ever used as a small dot or a 3px bar, the
 name of the state must also be written in words next to it.
 
-**The Fuel Rule.** A bar that shrinks means a resource being spent. The pool gauge is the only
-bar in the arena, and it only ever drains.
+**The Fuel Rule.** A bar that shrinks means a resource being spent. The arena has exactly one
+kind of bar and it only ever drains: the hunt's pool of actions and a run's action budget are
+the same gauge, drawn twice.
 
 ## Typography
 
@@ -282,6 +283,14 @@ therefore stated as a width, and the character count is the consequence.
 **The Two-Size Rule.** The interface reads at 12 and 14 pixels. A third size is a deliberate
 exception, not a habit: the landing's 48px wordmark and a screen's 24px title are the only ones
 above 18px, and nothing sits between 14 and 24.
+
+**On a phone the two sizes step up one notch, and the rule stays two sizes.** A working screen
+below `lg` reads at 14 and 16 — labels from 12, prose from 14 — because a console read at arm's
+length is a desktop screen in a smaller box. It is a *step*, not a third scale: the sizes it
+steps to are the ones the system already has, and nothing new is introduced. The measure moves
+with the type (a wider measure at a bigger size is the same number of characters), and a control
+that stands alone is given a hit area a thumb can find. The step is scoped to
+`[data-density="console"]`, so it touches the arena and the hunt and nothing else.
 
 **The Telemetry Rule.** A number the system computed is set in mono; a number a person typed is
 not. The same discipline the product applies to evidence — typed text never reaches the browser —
@@ -507,12 +516,21 @@ keyboard used to reach was a button inside the preview of the store under test.
 
 ### The Fuel Gauge (signature)
 
-The pool of actions left, and the only bar in the product. It **drains**: the fill shrinks as
-actions are spent, never grows. The track is Inset, the fill is Signal Cyan; when the pool falls
-below a third the fill turns Marigold, and below a sixth Ember Red. It is 8px tall, fully round,
-and always sits under a label that states the number in words ("118 of 150 actions left"), because
-a color change alone is not information. It is the visual opposite of a progress bar and must
-never be reused as one.
+The pool of actions left, and the only kind of bar in the product. It **drains**: the fill
+shrinks as actions are spent, never grows. The track is Inset, the fill is Signal Cyan; when the
+pool falls below a third the fill turns Marigold, and below a sixth Ember Red. It is 8px tall,
+fully round, and always sits under a label that states the number in words ("118 of 150 actions
+left"), because a color change alone is not information. It is the visual opposite of a progress
+bar and must never be reused as one.
+
+**It is drawn in two places, and it is the same gauge.** The hunt's pool — 150 actions for the
+whole campaign — and a single run's action budget — 30 actions for one mission. Both drain,
+both carry the same ramp, and both sit under a label that states the number in words. One
+component (`src/app/_components/fuel-gauge.tsx`) draws both, so the ramp cannot drift between
+them.
+
+The ramp was specified here before it was built: the gauge existed in the hunt, and the run's
+budget had none at all. That gap is closed now rather than copied.
 
 In the code it is one pair of classes — `.arena-fuel` (the track) and `.arena-fuel-fill` (the
 fill) in `src/app/globals.css` — and the fill's colour is set by a utility on top of it, because
@@ -563,7 +581,7 @@ not a card with a big number in it.
 
 ### Don't:
 
-- **Don't** let Signal Cyan mean two things — the pool gauge and a button may not share it.
+- **Don't** let Signal Cyan mean two things — the gauge and a button may not share it.
 - **Don't** use `#64748b` (`text-faint`) for text a person has to read; it is a decoration token,
   and the 160 low-contrast uses that carried it have been replaced with `text-slate-400`.
 - **Don't** put a *decorative* kicker or eyebrow above a heading. A label that **carries
@@ -585,19 +603,27 @@ not a card with a big number in it.
 - **Don't** use emoji or Unicode glyphs as icons; there are no icons in the product today, and
   anything added later is drawn, in one stroke weight.
 
-### Known deviations — to fix, not to copy
+### Closed deviations — fixed on 2026-11-07, not to copy
 
-These exist in the code today and are **not** the system. They are listed so the next pass fixes
-them instead of re-inventing them:
+These existed in the code and were **not** the system. They are kept here so the next pass does
+not re-invent them, and so a reader who remembers them knows they are gone:
 
-- The working screens (the arena, the hunt) **collapse to one column** on a phone now, in the order
-  the command comes first — but they keep their **desktop density** on it: 12px and 14px type, the
-  same panels, the same measures. A phone-sized screen of a 12px console is not yet a phone screen.
-- No 400 weight in the code: 122 semibold labels and 10 bold, zero regular, so prose is bold-ish
-  today.
-- The fuel gauge's colour ramp (cyan → marigold below a third → ember red below a sixth) is
-  specified here and implemented in the hunt's pool; the **run's** action budget still has no
-  gauge at all.
-- The Thai text is always the second line of a pair rather than a line beside the English it
-  translates. Pairing them side by side is the stated intent; the screens carry a stacked reading
-  of it today.
+- **The phone kept the desktop's density.** The working screens (the arena, the hunt) collapsed
+  to one column on a phone — the command first, which was right — but kept 12px and 14px type,
+  the same panels and the same measures: a phone-sized screen of a 12px console. **Closed by the
+  console density**: below `lg` the two working screens step their whole type scale up one notch
+  (labels 12→14, prose 14→16), the measure moves with the type, and a control that stands alone
+  gets a hit area a thumb can find. Scoped to `[data-density="console"]`.
+- **No 400 weight in the code.** 122 semibold labels, 10 bold, zero regular — so prose was
+  bold-ish. **Closed by stating the base weight**: prose is regular (400) because the body says
+  so, a label asks for 600, and only the wordmark and a screen's title ask for 700. Measured
+  after the fix: 126 semibold — every one a label or a status line — 13 bold, every one a
+  heading, and 0 medium.
+- **The ramp existed only in the hunt.** The colour ramp (cyan → marigold below a third → ember
+  red below a sixth) was specified here and built in the hunt's pool, and the **run's** action
+  budget had no gauge at all. **Closed by one gauge drawn twice** — the hunt's pool and a run's
+  budget, one component, one ramp, both draining.
+- **The Thai was always the second line.** Every pair was stacked, so the Thai was the quieter
+  line under the English rather than the English's equal. **Closed by the pair**: two columns of
+  the same measure, and one set of classes for both sides, so the Thai cannot be smaller or
+  dimmer. A heading is not phrasing content, so a title writes its pair out as a grid by hand.

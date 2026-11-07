@@ -14,10 +14,11 @@
  * which is where one of the seeded defects lives.
  */
 
-import { FREE_SHIPPING_THRESHOLD, PROMO_CODES, SHIPPING_FLAT, VAT_RATE } from './data.mjs'
+import { DEFAULT_RULES } from './data.mjs'
 
 /**
  * @typedef {import('./data.mjs').Product} Product
+ * @typedef {import('./data.mjs').Rules} Rules
  * @typedef {{productId: string, weightGrams: number, quantity: number}} CartLine
  * @typedef {Object} Quote
  * @property {number} subtotal
@@ -83,33 +84,41 @@ export function cartSubtotal(lines, resolveProduct) {
 
 /**
  * Discount is computed against the raw subtotal, never the shipping.
+ *
+ * The rules are the shop's, and a level's shop has its own (M9-T3): the
+ * default rules are the shop as it has always been, so a call that says
+ * nothing about rules gets the shop of today.
+ *
  * @param {string|null} code
  * @param {number} subtotal
+ * @param {Rules} [rules]
  * @returns {number}
  */
-export function discountFor(code, subtotal) {
-  const promo = code ? PROMO_CODES[code.toUpperCase()] : undefined
+export function discountFor(code, subtotal, rules = DEFAULT_RULES) {
+  const promo = code ? rules.promoCodes[code.toUpperCase()] : undefined
   if (!promo) return 0
   const raw = promo.kind === 'percent' ? (subtotal * promo.value) / 100 : promo.value
   return money(Math.min(raw, subtotal))
 }
 
 /**
- * Flat ฿50, waived once the post-discount goods total reaches the threshold.
+ * Flat postage, waived once the post-discount goods total reaches the threshold.
  * @param {number} goodsTotal
+ * @param {Rules} [rules]
  * @returns {number}
  */
-export function shippingFor(goodsTotal) {
-  return goodsTotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FLAT
+export function shippingFor(goodsTotal, rules = DEFAULT_RULES) {
+  return goodsTotal >= rules.freeShippingThreshold ? 0 : rules.shippingFlat
 }
 
 /**
  * Thai VAT is 7% on goods and services; shipping is charged outside it.
  * @param {number} goodsTotal
+ * @param {Rules} [rules]
  * @returns {number}
  */
-export function vatFor(goodsTotal) {
-  return money(goodsTotal * VAT_RATE)
+export function vatFor(goodsTotal, rules = DEFAULT_RULES) {
+  return money(goodsTotal * rules.vatRate)
 }
 
 /**
@@ -120,11 +129,12 @@ export function vatFor(goodsTotal) {
  * @param {CartLine[]} lines
  * @param {(id: string) => Product|undefined} resolveProduct
  * @param {string|null} code
+ * @param {Rules} [rules]
  * @returns {Quote}
  */
-export function quote(lines, resolveProduct, code) {
+export function quote(lines, resolveProduct, code, rules = DEFAULT_RULES) {
   const subtotal = cartSubtotal(lines, resolveProduct)
-  const discount = discountFor(code, subtotal)
+  const discount = discountFor(code, subtotal, rules)
   const goodsTotal = subtotal - discount
   // Nothing to deliver means nothing to ship.
   //
@@ -139,8 +149,8 @@ export function quote(lines, resolveProduct, code) {
   // not empty — the lines are there, they are simply worth nothing — and the
   // shipping is still charged. That is the symptom the registry describes, and
   // it now comes from the defect rather than from the pricing rules.
-  const shipping = lines.length === 0 ? 0 : shippingFor(goodsTotal)
-  const vat = vatFor(goodsTotal)
+  const shipping = lines.length === 0 ? 0 : shippingFor(goodsTotal, rules)
+  const vat = vatFor(goodsTotal, rules)
   const total = money(goodsTotal + shipping + vat)
   return { subtotal, discount, goodsTotal, shipping, vat, total }
 }

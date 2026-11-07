@@ -10,6 +10,7 @@ import { listBugReports } from '@/db/repositories/reports'
 import { listRuns } from '@/db/repositories/runs'
 import { readTeamReport } from '@/db/read-team'
 import { buildCampaignState } from '@/domain/campaign/campaign'
+import { localScope } from '@/domain/people/scope'
 import type { TestPlan } from '@/domain/plans/plan'
 import { DEFAULT_RUN_BUDGET } from '@/domain/runs/budget'
 import { buildTeamReport } from '@/domain/reports/team-report'
@@ -19,6 +20,15 @@ import { TEAM_NEXT_STEPS, TEAM_SUMMARIES } from '@/domain/reports/vocabulary'
 import { persistRun } from '@/runner/orchestrator/persist-run'
 import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
 import { DEMO_TARGET } from '@/runner/target/target-url'
+
+/**
+ * The scope these fixtures are read through (M8-T2).
+ *
+ * **The local operator's.** The runs below are written without a person, so
+ * their rows belong to nobody — and on loopback the rows that belong to
+ * nobody are the operator's (D-025).
+ */
+const scope = localScope('local')
 
 /**
  * The team is a function of the stored rows (M7-T4).
@@ -367,8 +377,8 @@ describe('reading the team back', () => {
     })
 
     // Read from either side of the team.
-    const fromRoot = readTeamReport(database, 'run-1')
-    const fromMember = readTeamReport(database, 'run-2')
+    const fromRoot = readTeamReport(database, 'run-1', scope)
+    const fromMember = readTeamReport(database, 'run-2', scope)
 
     expect(fromRoot?.members.map((member) => member.runId)).toEqual(['run-1', 'run-2'])
     expect(fromMember?.members.map((member) => member.runId)).toEqual(['run-1', 'run-2'])
@@ -381,7 +391,7 @@ describe('reading the team back', () => {
   it('says nothing for a run that is not there', async () => {
     const database = await aDatabase()
 
-    expect(readTeamReport(database, 'run-nope')).toBeUndefined()
+    expect(readTeamReport(database, 'run-nope', scope)).toBeUndefined()
   })
 
   it('counts a lone run as a team of one', async () => {
@@ -389,7 +399,7 @@ describe('reading the team back', () => {
 
     persistRun({ db: database, run: runThatFound('run-1', 'rule'), plan, agentRole: 'explorer' })
 
-    const team = readTeamReport(database, 'run-1')
+    const team = readTeamReport(database, 'run-1', scope)
     expect(team?.runs).toBe(1)
     expect(team?.members).toHaveLength(1)
   })
@@ -434,7 +444,7 @@ describe('the campaign counts the team’s runs', () => {
         actionsReserved: 0,
         status: 'active',
       },
-      runs: listRuns(database),
+      runs: listRuns(database, scope),
       checks: listChecks(database, 'run-1').concat(listChecks(database, 'run-2')),
       reports: listBugReports(database),
     })

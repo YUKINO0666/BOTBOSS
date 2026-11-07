@@ -63,6 +63,17 @@ export async function browserExecution(
      * a suggestion — passes the budget the run it follows had left (M3-T4).
      */
     budget?: RunBudget
+    /**
+     * The shop's world this run stands in (D-079).
+     *
+     * Absent means the run gets a world of its own. A **follow-up run** — the
+     * run that carries out a suggestion — passes the world of the run it
+     * follows, so it can see what that run left behind.
+     */
+    shop?: {
+      /** The world's name. */
+      worldId: string
+    }
     /** Told about each action as it happens (M4-T3). */
     onAction?: (entry: ActionLogEntry) => void
     /** Told about each console message as it happens. */
@@ -101,6 +112,7 @@ export async function browserExecution(
         request: { plan: input.plan, confirmation: input.confirmation },
         plannerMode: input.plannerMode,
         budget,
+        ...(input.shop === undefined ? {} : { shop: input.shop }),
       })
     } finally {
       await evidence.close()

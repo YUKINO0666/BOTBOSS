@@ -1,8 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { GET as progressGET } from '../../src/app/api/runs/progress/route'
-import { createScreenshotHandler } from '../../src/app/api/evidence/screenshot/route'
+import { createProgressHandler } from '../../src/app/api/runs/progress/route'
+import {
+  createScreenshotHandler,
+  type RunOwnership,
+} from '../../src/app/api/evidence/screenshot/route'
 import type { ActionLogEntry } from '@/domain/evidence/action-log'
+import { LOCAL_PERSON_ID } from '@/domain/people/account'
+import type { PersonScope } from '@/domain/people/scope'
+import type { CallerIdentifier } from '@/app/_lib/caller'
 import {
   beginRun,
   campaignScope,
@@ -55,6 +62,21 @@ function aReadRequest(
   })
 }
 
+/**
+ * The caller the route sees (D-071).
+ *
+ * The route asks **who is calling** before it asks anything else, and a test
+ * that cannot change the answer cannot prove the refusal — so the caller is
+ * injected, and the tests below hand in two different people.
+ */
+function aCaller(personId: string): CallerIdentifier {
+  return () => ({
+    id: personId,
+    name: `person ${personId}`,
+    isLocal: personId === LOCAL_PERSON_ID,
+  })
+}
+
 /** One action, as the runner reports it. */
 function anAction(overrides: Partial<ActionLogEntry> = {}): ActionLogEntry {
   return {
@@ -73,10 +95,10 @@ function anAction(overrides: Partial<ActionLogEntry> = {}): ActionLogEntry {
 }
 
 /** A run in flight, with two steps and one check. */
-function aRunInFlight(): void {
-  const scope = missionScope('m1-price-check')
+function aRunInFlight(personId: string = LOCAL_PERSON_ID, runId = 'run-1'): void {
+  const scope = missionScope(personId, 'm1-price-check')
   beginRun(scope, {
-    runId: 'run-1',
+    runId,
     missionId: 'm1-price-check',
     startedAt: 1_700_000_000_000,
     steps: [
@@ -208,7 +230,7 @@ describe('GET /api/runs/progress — what it answers', () => {
   it('answers with the run of the hunt, and not of the mission', async () => {
     // Mutation: the scope being ignored makes this red — the two screens
     // would show each other's run.
-    const scope = campaignScope('campaign-1')
+    const scope = campaignScope(LOCAL_PERSON_ID, 'campaign-1')
     beginRun(scope, {
       runId: 'run-campaign',
       missionId: 'm1-price-check',
@@ -267,6 +289,75 @@ describe('GET /api/runs/progress — what it answers', () => {
 
     expect(response.status).toBe(404)
   })
+
+})
+
+describe('GET /api/runs/progress — whose screen (M8-T5)', () => {
+  it('refuses a request that belongs to nobody', async () => {
+    // Mutation: the door being dropped makes this red — in the room a request
+    // with no session belongs to nobody, and nobody reads a run.
+    const handle = createProgressHandler(() => null)
+
+    const response = await handle(
+      aReadRequest('/api/runs/progress?mission=m1-price-check'),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(401)
+    expect(body.reason).toContain('sign in first')
+  })
+
+  it('does not answer about another person\'s run', async () => {
+    // Mutation: the person being left out of the screen scope makes this red
+    // — the panel of one person would show the other person's steps, checks
+    // and console messages.
+    aRunInFlight(LOCAL_PERSON_ID, 'run-1')
+    const handle = createProgressHandler(aCaller('person-b'))
+
+    const response = await handle(
+      aReadRequest('/api/runs/progress?mission=m1-price-check'),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(404)
+    expect(body.ok).toBe(false)
+  })
+
+  it('answers about the run on the caller\'s own screen', async () => {
+    // Mutation: the screen being keyed by the mission alone makes this red —
+    // two people may have the same mission open at the same time, and the
+    // scope that named only the mission would be one screen shared by
+    // everybody.
+    aRunInFlight('person-b', 'run-b')
+    const handle = createProgressHandler(aCaller('person-b'))
+
+    const response = await handle(
+      aReadRequest('/api/runs/progress?mission=m1-price-check'),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.runId).toBe('run-b')
+    expect(body.steps).toHaveLength(2)
+  })
+
+  it('keeps the two people\' screens apart', async () => {
+    // Mutation: the two screens sharing one key makes this red — the second
+    // person's run would take the first person's screen, and the first
+    // person's panel would show the second person's run.
+    aRunInFlight('person-a', 'run-a')
+    aRunInFlight('person-b', 'run-b')
+
+    const a = await createProgressHandler(aCaller('person-a'))(
+      aReadRequest('/api/runs/progress?mission=m1-price-check'),
+    )
+    const b = await createProgressHandler(aCaller('person-b'))(
+      aReadRequest('/api/runs/progress?mission=m1-price-check'),
+    )
+
+    expect((await a.json()).runId).toBe('run-a')
+    expect((await b.json()).runId).toBe('run-b')
+  })
 })
 
 // --- the picture route ------------------------------------------------------
@@ -278,10 +369,30 @@ function aStore(bytes: Buffer | undefined): () => Promise<{ readArtifact: (path:
   })
 }
 
+/**
+ * The ownership the route asks (M8-T5).
+ *
+ * The real one is the live registry and then the rows, and it needs the
+ * arena's own database. So the tests hand in their own — and the ones that
+ * matter most hand in an ownership that says **no**.
+ */
+function anOwnership(answer: (runId: string, scope: PersonScope) => boolean): RunOwnership {
+  return { owns: async (runId, scope) => answer(runId, scope) }
+}
+
+/** A picture route that serves the caller's own pictures. */
+function aPictureRoute(
+  bytes: Buffer | undefined,
+  caller: CallerIdentifier = aCaller(LOCAL_PERSON_ID),
+  ownership: RunOwnership = anOwnership(() => true),
+): (request: Request) => Promise<Response> {
+  return createScreenshotHandler(aStore(bytes), caller, ownership)
+}
+
 describe('GET /api/evidence/screenshot — who may ask', () => {
   it('refuses a request from another site', async () => {
     // Mutation: the cross-site gate being dropped makes this red.
-    const handle = createScreenshotHandler(aStore(Buffer.from('png')))
+    const handle = aPictureRoute(Buffer.from('png'))
 
     const response = await handle(
       aReadRequest('/api/evidence/screenshot?run=run-1&path=runs/run-1/screenshots/a.png', {
@@ -290,6 +401,24 @@ describe('GET /api/evidence/screenshot — who may ask', () => {
     )
 
     expect(response.status).toBe(403)
+  })
+
+  it('refuses a request that belongs to nobody', async () => {
+    // Mutation: the door being dropped makes this red — in the room a request
+    // with no session belongs to nobody, and nobody sees a run's picture.
+    const handle = aPictureRoute(Buffer.from('png'), () => null)
+
+    const response = await handle(
+      aReadRequest('/api/evidence/screenshot?run=run-1&path=runs/run-1/screenshots/a.png'),
+    )
+    // The body is read as **text**, not as JSON: a route that served the
+    // picture instead of refusing it would answer with PNG bytes, and
+    // `response.json()` would throw a SyntaxError — which reads like a
+    // broken test rather than a broken guard, and hides which guard failed.
+    const text = await response.text()
+
+    expect(response.status).toBe(401)
+    expect(text).toContain('sign in first')
   })
 
   it('never opens the store for a request it refuses', async () => {
@@ -309,12 +438,119 @@ describe('GET /api/evidence/screenshot — who may ask', () => {
 
     expect(opened).toBe(false)
   })
+
+  it('never opens the store for a run that is not the caller\'s', async () => {
+    // Mutation: the store being opened before the ownership check makes this
+    // red — another person's run would have the store's root opened on the
+    // disk even though the picture is refused.
+    let opened = false
+    const handle = createScreenshotHandler(
+      async () => {
+        opened = true
+        return { readArtifact: async () => Buffer.from('png') }
+      },
+      aCaller('person-b'),
+      anOwnership(() => false),
+    )
+
+    const response = await handle(
+      aReadRequest('/api/evidence/screenshot?run=run-1&path=runs/run-1/screenshots/a.png'),
+    )
+
+    expect(response.status).toBe(403)
+    expect(opened).toBe(false)
+  })
+})
+
+describe('GET /api/evidence/screenshot — whose run it is (M8-T5)', () => {
+  it('refuses a picture of another person\'s run', async () => {
+    // Mutation: the ownership check being dropped makes this red — in the
+    // room two people run at the same time, and a picture of one person's
+    // run is that person's evidence.
+    const handle = aPictureRoute(
+      Buffer.from('png'),
+      aCaller('person-b'),
+      anOwnership(() => false),
+    )
+
+    const response = await handle(
+      aReadRequest('/api/evidence/screenshot?run=run-1&path=runs/run-1/screenshots/a.png'),
+    )
+    // Read as text, for the same reason as the door above: a route that
+    // served the picture would answer with PNG bytes, and the failure has to
+    // be the assertion, not a parse error.
+    const text = await response.text()
+
+    expect(response.status).toBe(403)
+    expect(text).toContain('not the run of the caller')
+  })
+
+  it('asks the ownership about the run the request named', async () => {
+    // Mutation: the ownership being asked about a different run makes this
+    // red — the check would be about the wrong run, and a picture of another
+    // person's run would pass it.
+    const asked: string[] = []
+    const handle = aPictureRoute(
+      Buffer.from('png'),
+      aCaller('person-b'),
+      anOwnership((runId) => {
+        asked.push(runId)
+        return true
+      }),
+    )
+
+    await handle(
+      aReadRequest('/api/evidence/screenshot?run=run-7&path=runs/run-7/screenshots/a.png'),
+    )
+
+    expect(asked).toEqual(['run-7'])
+  })
+
+  it('asks the ownership with the scope of the caller', async () => {
+    // Mutation: the ownership being asked with a scope of its own making
+    // makes this red — the route would ask "does anybody own this run?"
+    // instead of "does this person own this run?", and the answer would be
+    // the same for everybody.
+    const scopes: PersonScope[] = []
+    const handle = aPictureRoute(
+      Buffer.from('png'),
+      aCaller('person-b'),
+      anOwnership((_runId, scope) => {
+        scopes.push(scope)
+        return true
+      }),
+    )
+
+    await handle(
+      aReadRequest('/api/evidence/screenshot?run=run-1&path=runs/run-1/screenshots/a.png'),
+    )
+
+    expect(scopes).toHaveLength(1)
+    expect(scopes[0]?.personId).toBe('person-b')
+    expect(scopes[0]?.includesUnowned).toBe(false)
+  })
+
+  it('serves the caller\'s own picture', async () => {
+    // Mutation: the ownership being asked with the wrong answer making this
+    // red — the owner of a run must be able to see it.
+    const handle = aPictureRoute(
+      Buffer.from('png'),
+      aCaller('person-b'),
+      anOwnership((_runId, scope) => scope.personId === 'person-b'),
+    )
+
+    const response = await handle(
+      aReadRequest('/api/evidence/screenshot?run=run-1&path=runs/run-1/screenshots/a.png'),
+    )
+
+    expect(response.status).toBe(200)
+  })
 })
 
 describe('GET /api/evidence/screenshot — what it serves', () => {
   it('refuses a request that does not say which run and which picture', async () => {
     // Mutation: the missing-params gate being dropped makes this red.
-    const handle = createScreenshotHandler(aStore(Buffer.from('png')))
+    const handle = aPictureRoute(Buffer.from('png'))
 
     const response = await handle(aReadRequest('/api/evidence/screenshot?run=run-1'))
     const body = await response.json()
@@ -326,7 +562,7 @@ describe('GET /api/evidence/screenshot — what it serves', () => {
   it('refuses a picture that belongs to another run', async () => {
     // Mutation: the run's own directory check being dropped makes this red —
     // a run's evidence is its own.
-    const handle = createScreenshotHandler(aStore(Buffer.from('png')))
+    const handle = aPictureRoute(Buffer.from('png'))
 
     const response = await handle(
       aReadRequest('/api/evidence/screenshot?run=run-1&path=runs/run-2/screenshots/a.png'),
@@ -340,7 +576,7 @@ describe('GET /api/evidence/screenshot — what it serves', () => {
   it('refuses a file of the run that is not a picture', async () => {
     // Mutation: the screenshots-directory check being dropped makes this red
     // — the route serves pictures, not the run's action log.
-    const handle = createScreenshotHandler(aStore(Buffer.from('png')))
+    const handle = aPictureRoute(Buffer.from('png'))
 
     const response = await handle(
       aReadRequest('/api/evidence/screenshot?run=run-1&path=runs/run-1/actions.jsonl'),
@@ -354,7 +590,7 @@ describe('GET /api/evidence/screenshot — what it serves', () => {
   it('answers that a picture that is not there is not evidence', async () => {
     // Mutation: a missing picture being served as an empty image makes this
     // red — the panel would show a broken picture (rule 7).
-    const handle = createScreenshotHandler(aStore(undefined))
+    const handle = aPictureRoute(undefined)
 
     const response = await handle(
       aReadRequest('/api/evidence/screenshot?run=run-1&path=runs/run-1/screenshots/a.png'),
@@ -368,7 +604,7 @@ describe('GET /api/evidence/screenshot — what it serves', () => {
   it('serves the picture of the run, as a picture', async () => {
     // Mutation: the bytes being dropped or mistyped makes this red.
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47])
-    const handle = createScreenshotHandler(aStore(png))
+    const handle = aPictureRoute(png)
 
     const response = await handle(
       aReadRequest('/api/evidence/screenshot?run=run-1&path=runs/run-1/screenshots/a.png'),

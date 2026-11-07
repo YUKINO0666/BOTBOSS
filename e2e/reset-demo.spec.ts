@@ -15,10 +15,12 @@ import { join } from 'node:path'
  *
  * ## The store's state is global
  *
- * The demo store has one cart for everybody, and the reset clears it. That is
- * what the feature is for, but it also means this file changes the state of a
- * store a developer may be using. The last test cleans up after itself with
- * the store's own reset hook; DEVELOPMENT.md says so out loud.
+ * The demo store keeps a **world** per visitor now (D-079), and the reset
+ * clears **every** world — the shop is as it was when the process started. In
+ * a room that is every visitor's shop, which is why the button's confirmation
+ * says so out loud (the PM, 2026-11-06). Either way it means this file changes
+ * the state of a store a developer may be using. The last test cleans up after
+ * itself with the store's own reset hook; DEVELOPMENT.md says so out loud.
  */
 
 const DEMO_ORIGIN = 'http://127.0.0.1:3101'
@@ -27,11 +29,20 @@ const PRODUCT = { productId: 'doi-tang-kolo', weightGrams: '250' }
 /** The store answers a reset only to the arena. */
 const ARENA_HEADER = { 'x-demo-reset': '1' }
 
-/** The frame that holds the store, once the arena has drawn it. */
+/**
+ * The frame that holds the shop, once the arena has drawn it.
+ *
+ * The frame is served from the **arena's own origin**, under the shop's
+ * window (`/shop`) — the store stays on loopback and the arena proxies it
+ * (D-071 §4). So the frame is found by the window's path, and by nothing that
+ * names the store: a frame pointed at `127.0.0.1:3101` would load nothing for
+ * a visitor who is not on this machine.
+ */
 async function storeFrame(page: import('@playwright/test').Page) {
   await expect(page.getByTestId('web-world-frame')).toBeVisible()
-  const frame = page.frames().find((f) => f.url().startsWith(DEMO_ORIGIN))
-  expect(frame, 'the frame does not hold the demo store').toBeDefined()
+  const origin = new URL(page.url()).origin
+  const frame = page.frames().find((f) => f.url().startsWith(`${origin}/shop`))
+  expect(frame, 'the frame does not hold the shop').toBeDefined()
   return frame!
 }
 
@@ -107,8 +118,11 @@ test.describe('resetting the demo store', () => {
     await page.goto('/arena/m1-price-check')
     const frame = await storeFrame(page)
 
-    // Put something in the cart through the store's own page.
-    await frame.goto(`${DEMO_ORIGIN}/product/${PRODUCT.productId}`)
+    // Put something in the cart through the shop's own page — through the
+    // window, on the arena's own origin, because that is where a player's
+    // browser reaches the shop.
+    const shop = new URL(frame.url()).origin
+    await frame.goto(`${shop}/shop/product/${PRODUCT.productId}`)
     await frame.getByRole('button', { name: 'Add to cart' }).click()
 
     // "Add to cart" posts and lands on the cart. Waiting for that navigation

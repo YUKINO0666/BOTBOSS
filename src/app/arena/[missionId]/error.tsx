@@ -2,6 +2,8 @@
 
 import { useEffect } from 'react'
 
+import { Bilingual } from '@/app/_components/bilingual'
+
 /**
  * Route-level error boundary (M1-T7).
  *
@@ -39,21 +41,24 @@ export default function ArenaError({
   }, [error])
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center gap-6 p-8" data-testid="arena-error">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="mx-auto flex min-h-screen max-w-2xl flex-col items-center gap-6 p-8"
+      data-testid="arena-error"
+    >
       <section className="arena-panel w-full p-8 text-center">
         <p className="text-xs tracking-[0.3em] text-arena-fail uppercase">Raid interrupted</p>
         <h1 className="mt-3 text-2xl font-bold">The arena could not be set up</h1>
 
-        <p className="mt-4 text-sm text-slate-300">
-          Something failed while building this mission view. Nothing was tested and no evidence was
-          collected.
-        </p>
-        <p className="mt-2 text-sm text-slate-500" lang="th">
-          การเตรียมสนามล้มเหลว ไม่มีการทดสอบเกิดขึ้นและไม่มีหลักฐานถูกเก็บ
-        </p>
+        <Bilingual
+          en="Something failed while building this mission view. Nothing was tested and no evidence was collected."
+          th="การเตรียมสนามล้มเหลว ไม่มีการทดสอบเกิดขึ้นและไม่มีหลักฐานถูกเก็บ"
+          className="mt-4 max-w-md text-sm text-slate-300"
+        />
 
         {error.digest ? (
-          <p className="mt-4 text-xs text-slate-500">
+          <p className="mt-4 max-w-sm text-xs text-slate-400">
             Reference for the log: <code className="text-arena-accent">{error.digest}</code>
           </p>
         ) : null}
@@ -64,7 +69,7 @@ export default function ArenaError({
           </button>
           <a
             href="/missions"
-            className="rounded-lg border border-arena-border px-4 py-2 text-sm text-slate-300 hover:border-arena-accent"
+            className="rounded-lg border border-arena-border px-4 py-2 max-w-md text-sm text-slate-300 hover:border-arena-accent"
           >
             Back to missions
           </a>

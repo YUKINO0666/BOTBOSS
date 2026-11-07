@@ -11,6 +11,7 @@ import { saveMission } from '@/db/repositories/missions'
 import { saveBugReport } from '@/db/repositories/reports'
 import { saveRun } from '@/db/repositories/runs'
 import { findLead } from '@/domain/campaign/leads'
+import { localScope } from '@/domain/people/scope'
 import { replanForCheck } from '@/domain/plans/check-replans'
 import { CampaignService } from '@/runner/orchestrator/campaign-service'
 import { LeadMarket } from '@/runner/orchestrator/lead-market'
@@ -490,7 +491,7 @@ function aHuntUnderReview(options: { proved?: boolean } = {}): {
     campaigns,
     now: () => 1_700_000_000_000,
   })
-  const campaign = campaigns.start('the hunt')
+  const campaign = campaigns.start('the hunt', localScope('local'))
 
   saveMission(db, {
     id: MISSION_ID,

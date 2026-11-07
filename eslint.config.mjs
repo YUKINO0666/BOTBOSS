@@ -90,6 +90,36 @@ const EXTENSION_NO_LLM_IN_UI = {
 }
 
 /**
+ * The fault grammar is the **private face** of a boss (D-072 §5).
+ *
+ * It holds the symptom and the family's id — the answer to "which fault is
+ * this?" — so it must never reach the browser, where anybody with devtools
+ * could read it. The public face lives in `src/domain/rogue/level-brief.ts`:
+ * a shape and a parser, with no catalogue in it, and a client may import
+ * that.
+ *
+ * **The level descriptor is private for the same reason** — it holds the
+ * boss, and the boss names the fault. The public level lives in
+ * `src/domain/rogue/public-level.ts`, which imports no catalogue, and that is
+ * the one a client may import.
+ *
+ * The unit guard (`tests/unit/rogue-fault-grammar.test.ts`) walks every
+ * client file and reads its source, which catches the import **and** the
+ * naming of the private vocabulary. This rule is the second layer: it fires
+ * in the editor, on the exact import, before the file is saved.
+ */
+const NO_ROGUE_PRIVATE_IN_UI = {
+  group: [
+    '@/domain/rogue/fault-grammar',
+    '@/domain/rogue/fault-grammar/*',
+    '@/domain/rogue/level',
+    '@/domain/rogue/level/*',
+  ],
+  message:
+    'The fault grammar and the level descriptor are the private face: they hold the symptom, the family id and the boss, so no client may import them. Send a FaultBrief (src/domain/rogue/level-brief.ts) or a PublicLevel (src/domain/rogue/public-level.ts) instead.',
+}
+
+/**
  * One place touches the database.
  *
  * The arena's store is `src/db/**` and the extension's own store is
@@ -206,6 +236,7 @@ const config = [
             NO_TOOLING_SECRETS,
             NO_LLM,
             NO_SQLITE_OUTSIDE_STORES,
+            NO_ROGUE_PRIVATE_IN_UI,
           ],
         },
       ],

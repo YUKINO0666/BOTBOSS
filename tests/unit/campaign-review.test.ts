@@ -20,6 +20,7 @@ import {
 } from '@/domain/campaign/accept-finding'
 import { findLead } from '@/domain/campaign/leads'
 import { findProof } from '@/domain/campaign/proof'
+import { localScope } from '@/domain/people/scope'
 import { replanForCheck } from '@/domain/plans/check-replans'
 import type { StoredBugReport, StoredCheck, StoredRun } from '@/domain/reports/records'
 import { CampaignService } from '@/runner/orchestrator/campaign-service'
@@ -47,6 +48,15 @@ import { DEMO_TARGET } from '@/runner/target/target-url'
  * Each test says which line of the implementation has to change for it to go
  * red — the mutation that proves the guard can fail at all (rule 9).
  */
+
+/**
+ * The scope these fixtures are read through (M8-T2).
+ *
+ * **The local operator's.** The rows below are written without a person, so
+ * they belong to nobody — and on loopback the rows that belong to nobody are
+ * the operator's (D-025).
+ */
+const scope = localScope('local')
 
 /** The probe the review's fixtures use: one value check, at the end. */
 const LEAD_ID = 'inventory-oversell-refused-by-quantity'
@@ -650,7 +660,7 @@ describe('the card', () => {
     theFailedCheck()
     theReport()
 
-    const view = readCampaignView(db, 'campaign-1', DEMO_TARGET)
+    const view = readCampaignView(db, 'campaign-1', scope, DEMO_TARGET)
     const card = view?.cards[0]
 
     expect(card?.canConfirm).toBe(false)
@@ -661,7 +671,7 @@ describe('the card', () => {
     // Mutation: `describeCard` dropping the proof makes this red.
     aHuntUnderReview()
 
-    const view = readCampaignView(db, 'campaign-1', DEMO_TARGET)
+    const view = readCampaignView(db, 'campaign-1', scope, DEMO_TARGET)
     const card = view?.cards[0]
 
     expect(card?.canConfirm).toBe(true)
@@ -674,7 +684,7 @@ describe('the card', () => {
     // Mutation: `describeCard` dropping `raisedBy` makes this red.
     aHuntUnderReview()
 
-    const view = readCampaignView(db, 'campaign-1', DEMO_TARGET)
+    const view = readCampaignView(db, 'campaign-1', scope, DEMO_TARGET)
 
     expect(view?.cards[0]?.canReject).toBe(true)
   })
@@ -688,7 +698,7 @@ describe('the card', () => {
     theFailedCheck()
     theReport()
 
-    const view = readCampaignView(db, 'campaign-1', DEMO_TARGET)
+    const view = readCampaignView(db, 'campaign-1', scope, DEMO_TARGET)
 
     expect(view?.cards[0]?.canProveAgain).toBe(false)
   })
@@ -702,7 +712,7 @@ describe('the card', () => {
     theFailedCheck()
     theReport()
 
-    const view = readCampaignView(db, 'campaign-1', DEMO_TARGET)
+    const view = readCampaignView(db, 'campaign-1', scope, DEMO_TARGET)
 
     expect(view?.cards[0]?.canReject).toBe(false)
   })
@@ -727,7 +737,7 @@ describe('the card', () => {
     ])
     theReport()
 
-    const view = readCampaignView(db, 'campaign-1', DEMO_TARGET)
+    const view = readCampaignView(db, 'campaign-1', scope, DEMO_TARGET)
     const card = view?.cards.find((entry) => entry.checkIndex === 0)
 
     // The rule is the stronger failure, so the report is about **it** — and
@@ -903,7 +913,7 @@ describe('the report', () => {
       by: 'the witness',
     })
 
-    const report = readRunReport(db, 'run-1', DEMO_TARGET)
+    const report = readRunReport(db, 'run-1', scope, DEMO_TARGET)
 
     expect(report?.finding?.verificationStatus).toBe('verified')
     expect(report?.finding?.reviewNote).toContain('A person looked at the evidence')
@@ -920,7 +930,7 @@ describe('the report', () => {
       by: 'the tester',
     })
 
-    const report = readRunReport(db, 'run-1', DEMO_TARGET)
+    const report = readRunReport(db, 'run-1', scope, DEMO_TARGET)
 
     expect(report?.finding?.verificationStatus).toBe('rejected')
     expect(report?.finding?.reviewNote).toContain('not a bug')
@@ -936,7 +946,7 @@ describe('the report', () => {
     theFailedCheck({ kind: 'amounts_match', strength: 'rule' })
     theReport({ verificationStatus: 'verified' })
 
-    const report = readRunReport(db, 'run-1', DEMO_TARGET)
+    const report = readRunReport(db, 'run-1', scope, DEMO_TARGET)
 
     expect(report?.finding?.verificationStatus).toBe('verified')
     expect(report?.finding?.reviewNote).toBeUndefined()
@@ -947,7 +957,7 @@ describe('the report', () => {
     // Mutation: a review being invented out of nothing makes this red.
     aHuntUnderReview()
 
-    const report = readRunReport(db, 'run-1', DEMO_TARGET)
+    const report = readRunReport(db, 'run-1', scope, DEMO_TARGET)
 
     expect(report?.finding?.verificationStatus).toBe('needs_review')
     expect(report?.finding?.reviewNote).toBeUndefined()

@@ -50,6 +50,15 @@ export type IsolationRequirementId =
   | 'service_workers_blocked'
   /** No credential is inherited from the environment. */
   | 'no_inherited_credentials'
+  /**
+   * The context holds nothing but the world's cookie (D-079).
+   *
+   * One exception to "nothing at all", and it is an exception with a name: the
+   * run is standing in a particular **shop**, and the world's cookie is what
+   * says which one. Every other cookie, every storage entry and every worker
+   * is still a breach.
+   */
+  | 'only_the_world_cookie'
 
 /**
  * The contract, in full.
@@ -82,6 +91,12 @@ export const RUN_ISOLATION_REQUIREMENTS: readonly IsolationRequirement[] = [
   {
     id: 'no_inherited_credentials',
     rule: 'no credential is inherited from the environment — no header, no proxy',
+  },
+  {
+    id: 'only_the_world_cookie',
+    rule:
+      "the context holds nothing but the world's cookie — no credential, no storage, " +
+      'no state from anywhere else',
   },
 ]
 
@@ -284,6 +299,97 @@ export function findFreshnessBreaches(snapshot: IsolationSnapshot): IsolationBre
 }
 
 /**
+ * The one cookie a run's context is given, described well enough to compare.
+ *
+ * It is the **world's name** (D-079): which shop the run is standing in. It is
+ * compared by digest, because a world's name is a capability — whoever holds it
+ * can read that shop's basket, its accounts and its orders — and a capability
+ * has no business being written down.
+ */
+export type SeededCookie = {
+  /** The cookie's name. */
+  name: string
+  /** The domain the cookie belongs to. */
+  domain: string
+  /** The path the cookie is scoped to. */
+  path: string
+  /** A digest of the cookie's value. Never the value. */
+  fingerprint: string
+}
+
+/**
+ * Check that a **seeded** context holds the seed and nothing else.
+ *
+ * This is the second half of the emptiness check, and it is the half that
+ * knows about the world's cookie. `findFreshnessBreaches` says a context that
+ * has just been created must hold **nothing**; this one says a context that
+ * has just been **seeded** must hold **exactly the world's cookie** — the one
+ * it was given, for the target it was given for, and nothing else.
+ *
+ * Both directions matter. A context that never got the cookie is a run that
+ * is standing in a shop nobody chose, and the store will name a new one for it
+ * — so the run would be in a different world from the one its chain belongs
+ * to, and it would find nothing. A context that got a cookie *as well* is a
+ * context that is carrying somebody else's state, which is the whole thing
+ * this module exists to prevent.
+ */
+export function findSeedBreaches(
+  snapshot: IsolationSnapshot,
+  seed: SeededCookie,
+): IsolationBreach[] {
+  const breaches: IsolationBreach[] = []
+
+  const isSeed = (cookie: CookieFingerprint): boolean =>
+    cookie.name === seed.name &&
+    cookie.domain === seed.domain &&
+    cookie.fingerprint === seed.fingerprint
+
+  if (!snapshot.cookies.some(isSeed)) {
+    breaches.push({
+      kind: 'cookie',
+      detail:
+        `the context does not hold the cookie named "${seed.name}" for ${seed.domain} — ` +
+        'the run is not standing in the world it was given',
+    })
+  }
+
+  for (const cookie of snapshot.cookies) {
+    if (isSeed(cookie)) continue
+    breaches.push({
+      kind: 'cookie',
+      detail:
+        `the context holds a cookie named "${cookie.name}" for ${cookie.domain}, ` +
+        'which is not the world\'s cookie',
+    })
+  }
+
+  for (const origin of snapshot.localStorage) {
+    if (origin.entries.length > 0) {
+      breaches.push({
+        kind: 'local_storage',
+        detail: `the context already held ${origin.entries.length} localStorage entr(y/ies) at ${origin.origin}`,
+      })
+    }
+  }
+
+  if (snapshot.serviceWorkers > 0) {
+    breaches.push({
+      kind: 'service_worker',
+      detail: `the context already had ${snapshot.serviceWorkers} service worker(s) registered`,
+    })
+  }
+
+  if (snapshot.pages > 0) {
+    breaches.push({
+      kind: 'page',
+      detail: `the context already had ${snapshot.pages} page(s) open`,
+    })
+  }
+
+  return breaches
+}
+
+/**
  * Do two runs share any state?
  *
  * Two cookies with the same name but different values are *not* shared state
@@ -299,11 +405,20 @@ export function findSharedState(
 ): IsolationBreach[] {
   const breaches: IsolationBreach[] = []
 
+  // **The separator is a NUL, written `\0` so that this file stays text.**
+  // A cookie's name and the domain it belongs to are joined into one key, and
+  // without a separator `"ab" + "c"` and `"a" + "bc"` would be one key and two
+  // cookies. NUL is the one character that can be in neither a cookie's name
+  // nor a domain — and it is written as an escape, because a **raw NUL byte
+  // in a source file makes every tool that reads text skip the file**: `grep`
+  // reports it as binary and moves on, and `git diff` shows "binary files
+  // differ". A file nobody can read is a file nobody audits, and that is how a
+  // stale decision number survived an audit of this very file.
   const secondCookies = new Map(
-    second.cookies.map((cookie) => [`${cookie.name} ${cookie.domain}`, cookie.fingerprint]),
+    second.cookies.map((cookie) => [`${cookie.name}\0${cookie.domain}`, cookie.fingerprint]),
   )
   for (const cookie of first.cookies) {
-    const match = secondCookies.get(`${cookie.name} ${cookie.domain}`)
+    const match = secondCookies.get(`${cookie.name}\0${cookie.domain}`)
     if (match !== undefined && match === cookie.fingerprint) {
       breaches.push({
         kind: 'cookie',
