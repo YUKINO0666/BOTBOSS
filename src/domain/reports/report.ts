@@ -131,6 +131,31 @@ export type ReportFinding = {
   actualBehavior: string
 }
 
+/**
+ * The item the run carried (M9-T13, D-073).
+ *
+ * **An item that does not fire says so.** The report says *"the accountant's
+ * eye did not fire — the condition was not met"*, not nothing (D-073 §3's
+ * first rule). Rule 8 is the reason: a label that can lie is worse than no
+ * label, and a report that said nothing about an item would let a reader
+ * believe the item had helped.
+ *
+ * The **effect** is the row's, recorded when it fired (D-073 §5), and the
+ * **boundary** is the catalogue's — what the item does *not* cross.
+ */
+export type ReportItem = {
+  /** The item's id — the name the browser used to ask for it. */
+  id: string
+  /** The item's name, as the catalogue holds it. */
+  name: string
+  /** Whether the item fired. */
+  fired: boolean
+  /** The sentence about what happened. */
+  sentence: string
+  /** What the item does not do. */
+  boundary?: string
+}
+
 /** The whole report. */
 export type RunReport = {
   /** The run's name. */
@@ -162,6 +187,13 @@ export type RunReport = {
   stopDetail: string
   /** The finding, when there is one. */
   finding?: ReportFinding
+  /**
+   * The item the run carried, when it carried one (M9-T13, D-073).
+   *
+   * Absent on a run that carried no item — and present on a run whose item
+   * **did not fire**, because an item that does not fire says so.
+   */
+  item?: ReportItem
   /** The steps, in the order they happened. */
   steps: readonly ReportStep[]
   /** The checks, and what came of them. */

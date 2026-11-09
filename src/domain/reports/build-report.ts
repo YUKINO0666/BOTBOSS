@@ -34,6 +34,16 @@ import {
   verificationStatusFor,
   type ResultClassification,
 } from '@/domain/verification/result-classification'
+import { item as itemInCatalogue } from '@/domain/rogue/item/catalogue'
+import { EFFECT_KINDS, effectAvailability, type EffectKind } from '@/domain/rogue/item/effect'
+import {
+  conditionNotMetSentence,
+  effectRefusedSentence,
+  firedSentence,
+  unknownEffectSentence,
+  unknownItemSentence,
+} from '@/domain/rogue/item/wording'
+import type { ReportItem } from '@/domain/reports/report'
 
 /**
  * The report, built from the records.
@@ -104,6 +114,7 @@ export function buildRunReport(input: ReportInput): RunReport {
 
   const status = reportStatusFor(run.status, finding)
   const objective = mission?.objective ?? NO_OBJECTIVE
+  const item = buildItem(run)
 
   return {
     runId: run.id,
@@ -117,6 +128,7 @@ export function buildRunReport(input: ReportInput): RunReport {
     stopReason: run.stopReason,
     stopDetail: run.stopDetail,
     ...(finding === undefined ? {} : { finding }),
+    ...(item === undefined ? {} : { item }),
     steps: steps.map(describeStoredStep),
     checks: checks.map(describeStoredCheck),
     evidence: evidence.map(describeStoredEvidence),
@@ -128,6 +140,70 @@ export function buildRunReport(input: ReportInput): RunReport {
     maxActions: run.maxActions,
     ...(run.confirmedBy === undefined ? {} : { confirmedBy: run.confirmedBy }),
   }
+}
+
+/**
+ * The item the run carried, and what it did (M9-T13, D-073).
+ *
+ * Three things come from the row, and each one answers a different question:
+ *
+ * - **the item's id** — is this an item this build knows? A row may hold a
+ *   value this version of the code does not know, and a reader that refused
+ *   to show it would be a reader that hides history — the rule the records
+ *   themselves follow.
+ * - **the effect** — is there one? **A null effect means the item did not
+ *   fire**, and the report says so: either the condition was not met, or the
+ *   effect is one the arena will not use (the purse's six more actions, which
+ *   are a bound change the PM has not approved).
+ * - **the count** — how much of it. The effect was **recorded when it fired**
+ *   (D-073 §5), so the number here is the number that happened and not a
+ *   number the catalogue assumed.
+ */
+function buildItem(run: StoredRun): ReportItem | undefined {
+  if (run.itemId === undefined) return undefined
+
+  const known = itemInCatalogue(run.itemId)
+  if (known === undefined) {
+    return {
+      id: run.itemId,
+      name: run.itemId,
+      fired: false,
+      sentence: capitalise(unknownItemSentence(run.itemId)),
+    }
+  }
+
+  const boundary = known.boundary.en
+
+  if (run.itemEffect === undefined) {
+    const availability = effectAvailability(known.effect)
+    const sentence = availability.available
+      ? conditionNotMetSentence(known.nameEn)
+      : effectRefusedSentence(known.nameEn, availability.refusal)
+    return { id: known.id, name: known.nameEn, fired: false, sentence: capitalise(sentence), boundary }
+  }
+
+  if (!isEffectKind(run.itemEffect)) {
+    return {
+      id: known.id,
+      name: known.nameEn,
+      fired: true,
+      sentence: unknownEffectSentence(run.itemEffect),
+      boundary,
+    }
+  }
+
+  return {
+    id: known.id,
+    name: known.nameEn,
+    fired: true,
+    sentence: capitalise(firedSentence(known.nameEn, run.itemEffect, run.itemEffectCount)),
+    boundary,
+  }
+}
+
+/** Is this the name of an effect this build knows? */
+function isEffectKind(value: string): value is EffectKind {
+  return (EFFECT_KINDS as readonly string[]).includes(value)
 }
 
 /**

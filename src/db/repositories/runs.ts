@@ -166,6 +166,11 @@ type RunRow = {
   lead_id: string | null
   agent_role: string | null
   team_id: string | null
+  /** The item the run carried (M9-T13, D-073). Null when it carried none. */
+  item_id: string | null
+  /** The effect that fired, and how much of it. Null means the item did not fire. */
+  item_effect: string | null
+  item_effect_count: number | null
   target_url: string
   status: string
   started_at: number
@@ -190,6 +195,9 @@ function toRun(row: RunRow): StoredRun {
     ...(row.lead_id === null ? {} : { leadId: row.lead_id }),
     ...(row.agent_role === null ? {} : { agentRole: row.agent_role }),
     ...(row.team_id === null ? {} : { teamId: row.team_id }),
+    ...(row.item_id === null ? {} : { itemId: row.item_id }),
+    ...(row.item_effect === null ? {} : { itemEffect: row.item_effect }),
+    ...(row.item_effect_count === null ? {} : { itemEffectCount: row.item_effect_count }),
     targetUrl: row.target_url,
     status: row.status,
     startedAt: row.started_at,

@@ -1,0 +1,121 @@
+import type { EffectKind, EffectRefusal } from '@/domain/rogue/item/effect'
+
+/**
+ * The sentences the report shows about an item.
+ *
+ * ## The same rule as every other sentence in a report
+ *
+ * A report is built from structured records only (D-041, D-045, D-049): every
+ * sentence that is not the target's own words is **looked up** by a word the
+ * records hold. So the words about an item are looked up by **the item's id**
+ * and **the effect's name**, and the number that appears in them is the
+ * number the row holds.
+ *
+ * The report speaks in the third person, so the sentences here do too — the
+ * item's own copy (its name, its boundary in Thai) belongs to the game, and
+ * the report's line about it belongs here.
+ *
+ * ## An item that did not fire says so
+ *
+ * D-073 §3's first rule: *"the report says 'the accountant's eye did not fire
+ * — the condition was not met', not nothing."* Rule 8 is the reason: a label
+ * that can lie is worse than no label — and a report that said nothing about
+ * an item would let a reader believe the item had helped.
+ */
+
+/** What an effect did, in words. */
+export type EffectPhrase = {
+  /** What it did, when it was once. */
+  one: string
+  /** What it did, when it was more than once. The `{n}` is the row's number. */
+  many: string
+}
+
+/**
+ * The effect's own words.
+ *
+ * The **boundary** is not here — the boundary is the item's, and it says what
+ * the effect does *not* cross (D-073 §2's third column). One sentence per
+ * item, in the catalogue, and one sentence here about what the effect did.
+ */
+export const EFFECT_PHRASES: Readonly<Record<EffectKind, EffectPhrase>> = {
+  extraLeads: {
+    one: 'one more lead',
+    many: '{n} more leads',
+  },
+  retryFailedAction: {
+    one: 'one failed action may be tried again',
+    many: '{n} failed actions may be tried again',
+  },
+  freeSourcePeek: {
+    one: 'one read of the document for free',
+    many: '{n} reads of the document for free',
+  },
+  freeReverify: {
+    one: 'one re-verification',
+    many: '{n} re-verifications',
+  },
+  extraActions: {
+    one: 'one more action',
+    many: '{n} more actions',
+  },
+  forgiveOneInconclusive: {
+    one: 'one inconclusive check is forgiven',
+    many: 'one inconclusive check is forgiven',
+  },
+}
+
+/**
+ * What an effect did, in words.
+ *
+ * The count comes from the row — the effect was **recorded when it fired**
+ * (D-073 §5), so the number here is the number that happened, not a number
+ * the catalogue assumed.
+ */
+export function effectPhrase(kind: EffectKind, count: number | undefined): string {
+  const phrase = EFFECT_PHRASES[kind]
+  if (count === undefined || count === 1) return phrase.one
+  return phrase.many.replace('{n}', String(count))
+}
+
+/** The sentence about an item that fired. */
+export function firedSentence(name: string, kind: EffectKind, count: number | undefined): string {
+  return `${name} fired: ${effectPhrase(kind, count)}.`
+}
+
+/** The sentence about an item whose condition did not hold. */
+export function conditionNotMetSentence(name: string): string {
+  return `${name} did not fire: its condition was not met.`
+}
+
+/** The sentence about an item whose effect the arena will not use. */
+export function effectRefusedSentence(name: string, refusal: EffectRefusal): string {
+  return `${name} did not fire: ${refusalPhrase(refusal)}.`
+}
+
+/**
+ * Why an effect is refused, in words.
+ *
+ * The table is keyed by the **refusal's** kind, so a new kind of refusal
+ * would have to bring its own sentence — the compiler says so rather than a
+ * reader finding an empty one.
+ */
+const REFUSAL_PHRASES: Readonly<Record<EffectRefusal['kind'], string>> = {
+  boundChangeNeedsApproval:
+    'it would change the run’s action budget, and that bound is the PM’s word to give',
+}
+
+/** Why an effect is refused, in words. */
+export function refusalPhrase(refusal: EffectRefusal): string {
+  return REFUSAL_PHRASES[refusal.kind]
+}
+
+/** The sentence about an item this build does not know. */
+export function unknownItemSentence(id: string): string {
+  return `This run carried an item this build does not know: ${id}.`
+}
+
+/** The sentence about an effect this build does not know. */
+export function unknownEffectSentence(effect: string): string {
+  return `The item fired with an effect this build does not know: ${effect}.`
+}

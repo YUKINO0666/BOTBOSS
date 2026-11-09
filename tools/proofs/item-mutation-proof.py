@@ -1,0 +1,494 @@
+#!/usr/bin/env python3
+"""The rule-9 mutation proof for the item category (M9-T13, D-073).
+
+The item category is the sixth piece of the roguelike's metagame: one item is
+equipped for a run, it gives its benefit **only when its condition holds**,
+and the report says whether it fired and why. D-073 §3 puts three rules on it,
+and each one is a guard somewhere in the code:
+
+- **an item that does not fire says so** — the report carries a line about an
+  item that did not fire, and the line says why;
+- **an item never changes what a check is** — it never turns a value into a
+  rule, and it never removes a finding;
+- **the item is the server's** — the browser names it by its id, and the row
+  carries what happened.
+
+This script is the proof. Each mutation breaks one guard on purpose, and the
+proof is that the guard named for it goes RED. A mutation that stays GREEN is
+a guard no test could fail — and that is a finding, not a pass.
+
+**How to run it**
+
+    python3 tools/proofs/item-mutation-proof.py
+
+**How it works.** The proof makes its own **copy** of the working tree in a
+temporary directory — a copy, not the checkout — and runs the guard there.
+The copy is made *after* the last edit to any file the proof may mutate, and
+it is checked against the working tree before the run, so the number belongs
+to the tree a reader would get.
+
+Three guards the script keeps on itself:
+
+- **It writes only inside its own copy**, and only to the files named in
+  `MUTATIONS`. The checkout it was run from is never written to, at all.
+- **It restores each file from the bytes it read at the start**, so no two
+  mutations can land on each other and the file goes back exactly as it was.
+- **It proves the copy is green before it breaks anything.** A red run means
+  the mutation did it, not the copy.
+
+The copy needs a real `node_modules` rather than a symlink: Turbopack resolves
+`next/package.json` only inside the workspace root and answers *"files outside
+of the workspace root are not compiled"* when it is a symlink.
+
+**What the mutations cover**
+
+- **M2020–M2043** — the catalogue, the condition language, the effect
+  language, the wording, the report's item line, the row, and the panel.
+- **M2044–M2048** — the last five: the item module reaching for the
+  verification layer, an item built with a condition nobody could read, an
+  item carrying a finding away, a boundary that is only one language, and a
+  refusal that does not say what is wrong.
+
+**One mutation stayed green the first time, and it was a finding.**
+**M2045** emptied the *reason* inside the schema's refusal message, and the
+suite was still green — the guard held the refusal but not the reason. The
+test was **added** (the reason is now named, one problem at a time), not
+weakened, and **M2048** was added beside it so the reason itself cannot be
+emptied without the suite noticing.
+
+**The one guard with no e2e.** The report's item panel is proved by a unit
+test that renders the component, and **not** by an e2e — because no run
+carries an item yet (the item is equipped with the plan's digest, which is
+M9-T10–T12's business), and a run written into the database behind the app's
+back would be a record nobody produced.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+
+MAIN = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+COPY = "/tmp/bba-item-proof"
+
+# The files this proof may write. A mutation that names another file is
+# refused before anything runs.
+ALLOWED = {
+    "src/domain/rogue/item/catalogue.ts",
+    "src/domain/rogue/item/condition.ts",
+    "src/domain/rogue/item/effect.ts",
+    "src/domain/rogue/item/wording.ts",
+    "src/domain/reports/build-report.ts",
+    "src/db/repositories/runs.ts",
+    "src/app/_components/run-item.tsx",
+}
+
+# The unit guard: the item's own rules, as the source states them.
+UNIT_CHECK = ["tests/unit/rogue-item.test.ts"]
+
+# Each mutation breaks one guard on purpose, and names the guard that must go
+# red because of it. The id is the id the log and the decision cite.
+MUTATIONS = [
+    (
+        "M2020",
+        "src/domain/rogue/item/catalogue.ts",
+        "    id: 'source-lens',",
+        "    id: 'accountants-eye',",
+        "two items share an id, so the catalogue names one thing twice",
+        "gives every item its own id",
+    ),
+    (
+        "M2021",
+        "src/domain/rogue/item/catalogue.ts",
+        "    familyId: 'oversell-ignores-stock',",
+        "    familyId: 'oversell-ignores-the-stock',",
+        "an item names a family the grammar does not know",
+        "names a family the grammar knows",
+    ),
+    (
+        "M2022",
+        "src/domain/rogue/item/catalogue.ts",
+        "      en: 'It gives one more lead about where the level is, and it never names the boss’s symptom.',",
+        "      en: 'It gives one more lead about where the level is, and it names the boss’s symptom.',",
+        "the boundary promises the opposite of what it promises",
+        "carries the boundary beside the sentence",
+    ),
+    (
+        "M2023",
+        "src/domain/rogue/item/catalogue.ts",
+        "  if (!outcome.holds) {",
+        "  if (false) {",
+        "the item fires whatever the run did",
+        "does not fire the accountant’s eye when something was already found",
+    ),
+    (
+        "M2024",
+        "src/domain/rogue/item/catalogue.ts",
+        "  const availability = effectAvailability(item.effect)\n  if (!availability.available) {",
+        "  const availability = effectAvailability(item.effect)\n  if (false) {",
+        "the effect’s refusal is not judged, so a bound change can be used",
+        "does not fire the purse even on a hard level",
+    ),
+    (
+        "M2025",
+        "src/domain/rogue/item/condition.ts",
+        "      if (condition.op === '>=' && condition.n === 0) return 'always'",
+        "      if (condition.op === '>=' && condition.n === 0) return 'never'",
+        "a condition that always holds is called one that never holds",
+        "refuses a condition that always holds",
+    ),
+    (
+        "M2026",
+        "src/domain/rogue/item/condition.ts",
+        "      if (condition.op === '<' && condition.n === 0) return 'never'",
+        "      if (condition.op === '<' && condition.n === 0) return 'always'",
+        "a condition that can never hold is called one that always holds",
+        "refuses a condition that can never hold",
+    ),
+    (
+        "M2027",
+        "src/domain/rogue/item/condition.ts",
+        "  if (namesTheOpening && countsTheActions) return { kind: 'twoSpellings' }",
+        "  if (false && namesTheOpening && countsTheActions) return { kind: 'twoSpellings' }",
+        "the opening and the count may both be asked for",
+        "refuses the opening and the count together",
+    ),
+    (
+        "M2028",
+        "src/domain/rogue/item/condition.ts",
+        "    if (seen.has(condition.kind)) {",
+        "    if (false && seen.has(condition.kind)) {",
+        "two conditions of the same kind may both be asked for",
+        "refuses two conditions of the same kind",
+    ),
+    (
+        "M2029",
+        "src/domain/rogue/item/condition.ts",
+        "    case 'afterAFailedAction':\n      return facts.hasFailedAction",
+        "    case 'afterAFailedAction':\n      return !facts.hasFailedAction",
+        "the failed-action flag is read backwards",
+        "fires the second attempt after something has gone wrong",
+    ),
+    (
+        "M2030",
+        "src/domain/rogue/item/condition.ts",
+        "    case 'firstNActions':\n      return facts.actionsUsed < condition.n",
+        "    case 'firstNActions':\n      return facts.actionsUsed <= condition.n",
+        "the opening includes the action that ends it",
+        "fires the source lens only in the opening",
+    ),
+    (
+        "M2031",
+        "src/domain/rogue/item/condition.ts",
+        "  if (conditions.length === 0) return { kind: 'empty' }",
+        "  if (conditions.length === 0) return undefined",
+        "a condition list with nothing in it is accepted",
+        "refuses a list with nothing in it",
+    ),
+    (
+        "M2032",
+        "src/domain/rogue/item/effect.ts",
+        "      count: z.number().int().positive(),",
+        "      count: z.number().int(),",
+        "an effect may count nothing",
+        "refuses an effect with no amount",
+    ),
+    (
+        "M2033",
+        "src/domain/rogue/item/effect.ts",
+        "  extraActions: { kind: 'boundChangeNeedsApproval', effectKind: 'extraActions' },",
+        "  // the bound change was never refused",
+        "the bound change is no longer refused, so the purse may be used",
+        "refuses the effect that changes a bound",
+    ),
+    (
+        "M2034",
+        "src/domain/rogue/item/wording.ts",
+        "  return phrase.many.replace('{n}', String(count))",
+        "  return phrase.many.replace('{n}', '1')",
+        "the amount is always one, whatever the row holds",
+        "takes the amount from the row, not from the catalogue",
+    ),
+    (
+        "M2035",
+        "src/domain/rogue/item/wording.ts",
+        "    'it would change the run’s action budget, and that bound is the PM’s word to give',",
+        "    'it would change the run’s action budget',",
+        "the refusal no longer says whose word the bound is",
+        "says the bound change is the PM’s word, for the purse",
+    ),
+    (
+        "M2036",
+        "src/domain/rogue/item/wording.ts",
+        "  return `${name} did not fire: its condition was not met.`",
+        "  return `${name} fired.`",
+        "an item that did not fire says it fired",
+        "says so when the item did not fire, and why",
+    ),
+    (
+        "M2037",
+        "src/domain/reports/build-report.ts",
+        "  if (run.itemId === undefined) return undefined",
+        "  if (run.itemId === undefined) return { id: 'none', name: 'none', fired: false, sentence: 'No item.' }",
+        "a run that carried no item is shown as carrying one",
+        "has no item line for a run that carried no item",
+    ),
+    (
+        "M2038",
+        "src/domain/reports/build-report.ts",
+        "  if (run.itemEffect === undefined) {",
+        "  if (run.itemEffect === undefined && false) {",
+        "a run whose item did not fire is shown as one that did",
+        "says so when the item did not fire, and why",
+    ),
+    (
+        "M2039",
+        "src/domain/reports/build-report.ts",
+        "      sentence: capitalise(unknownItemSentence(run.itemId)),",
+        "      sentence: '',",
+        "an item this build does not know is hidden",
+        "shows an item this build does not know, rather than hiding it",
+    ),
+    (
+        "M2040",
+        "src/domain/reports/build-report.ts",
+        "  if (!isEffectKind(run.itemEffect)) {",
+        "  if (false) {",
+        "an effect this build does not know is shown as one it does",
+        "shows an effect this build does not know, rather than hiding it",
+    ),
+    (
+        "M2041",
+        "src/domain/reports/build-report.ts",
+        "  const boundary = known.boundary.en",
+        "  const boundary = ''",
+        "the item’s boundary is not carried to the reader",
+        "carries the boundary beside the sentence",
+    ),
+    (
+        "M2042",
+        "src/db/repositories/runs.ts",
+        "    ...(row.item_id === null ? {} : { itemId: row.item_id }),",
+        "    ...(row.item_id === null ? {} : {}),",
+        "the row’s item is not read back",
+        "reads the item back out of the run’s row",
+    ),
+    (
+        "M2043",
+        "src/app/_components/run-item.tsx",
+        "        {item.sentence}",
+        "        {''}",
+        "the panel writes its own words instead of the builder’s",
+        "renders the builder’s sentence and the boundary",
+    ),
+    (
+        "M2044",
+        "src/domain/rogue/item/catalogue.ts",
+        "import { z } from 'zod'",
+        "import { z } from 'zod'\nimport { classifyStoredCheck } from '@/domain/verification/result-classification'",
+        "the item module reaches into the verification layer",
+        "reaches for nothing in the verification layer",
+    ),
+    (
+        "M2045",
+        "src/domain/rogue/item/catalogue.ts",
+        "      message: `the condition cannot be read: ${describeProblem(problem)}`,",
+        "      message: 'the condition cannot be read',",
+        "an item is built with a condition nobody could read",
+        "refuses to build an item whose condition cannot be read",
+    ),
+    (
+        "M2046",
+        "src/domain/reports/build-report.ts",
+        "  const finding = strongest === undefined ? undefined : buildFinding(strongest, input.review)",
+        "  const finding = strongest === undefined || run.itemId !== undefined ? undefined : buildFinding(strongest, input.review)",
+        "carrying an item takes the finding away",
+        "classifies a run with an item exactly as the same run without one",
+    ),
+    (
+        "M2047",
+        "src/domain/rogue/item/catalogue.ts",
+        "      th: 'ให้เบาะแสเพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน และไม่บอกอาการของบอสเด็ดขาด',",
+        "      th: 'It gives one more lead about where the level is, and it never names the boss’s symptom.',",
+        "the item says its boundary in English twice",
+        "speaks two languages — the Thai is not the English",
+    ),
+    (
+        "M2048",
+        "src/domain/rogue/item/catalogue.ts",
+        "      return 'a condition list with nothing in it is not a condition'",
+        "      return 'the condition list is empty'",
+        "the refusal says something else instead of what is wrong",
+        "says which problem stopped the item",
+    ),
+]
+
+
+def say(text):
+    print(text, flush=True)
+
+
+def run(command, cwd):
+    """Run one command, and hand back its output."""
+    return subprocess.run(
+        command,
+        cwd=cwd,
+        shell=isinstance(command, str),
+        capture_output=True,
+        text=True,
+    )
+
+
+def make_copy():
+    """A copy of the working tree, with a real `node_modules`."""
+    if os.path.exists(COPY):
+        shutil.rmtree(COPY)
+    os.makedirs(COPY)
+    result = run(
+        [
+            "rsync",
+            "-a",
+            "--exclude=node_modules",
+            "--exclude=.next",
+            "--exclude=.git",
+            "--exclude=test-results",
+            "--exclude=playwright-report",
+            "--exclude=storage",
+            "--exclude=*.vsix",
+            "./",
+            COPY,
+        ],
+        MAIN,
+    )
+    if result.returncode != 0:
+        sys.exit(f"the copy failed:\n{result.stderr}")
+    say("copying node_modules (a real copy: Turbopack will not build through a symlink) …")
+    result = run(["cp", "-a", os.path.join(MAIN, "node_modules"), os.path.join(COPY, "node_modules")], MAIN)
+    if result.returncode != 0:
+        sys.exit(f"the node_modules copy failed:\n{result.stderr}")
+    say("the copy is made")
+
+
+def check_the_copy():
+    """The copy must be the working tree, byte for byte."""
+    result = run(
+        [
+            "diff",
+            "-rq",
+            "--exclude=node_modules",
+            "--exclude=.next",
+            "--exclude=.git",
+            "--exclude=test-results",
+            "--exclude=playwright-report",
+            "--exclude=storage",
+            "--exclude=*.vsix",
+            MAIN,
+            COPY,
+        ],
+        MAIN,
+    )
+    if result.returncode != 0:
+        sys.exit(f"the copy is not the working tree:\n{result.stdout}\n{result.stderr}")
+    say("the copy is byte for byte the working tree")
+
+
+def build():
+    result = run(["npm", "run", "build"], COPY)
+    if result.returncode != 0:
+        sys.exit(f"the build failed:\n{result.stdout[-4000:]}\n{result.stderr[-4000:]}")
+
+
+def run_unit():
+    """The unit guard: the item's own rules, as the source states them."""
+    return run(
+        [os.path.join(COPY, "node_modules", ".bin", "vitest"), "run", *UNIT_CHECK],
+        COPY,
+    )
+
+
+def failed_tests(output):
+    """The names of the tests that failed, as the runner prints them."""
+    names = []
+    for line in output.splitlines():
+        line = line.strip()
+        if line.startswith("✘") or line.startswith("✗") or line.startswith("×"):
+            names.append(line)
+    return names
+
+
+def summary(result):
+    """The runner's own count, on one line."""
+    tail = [
+        line.strip()
+        for line in (result.stdout + result.stderr).splitlines()
+        if " passed" in line or " failed" in line or "Tests " in line
+    ]
+    return tail[-1] if tail else "(no summary)"
+
+
+def main():
+    say(f"the copy is {COPY}")
+    make_copy()
+    check_the_copy()
+
+    pristine = {}
+    for _, path, _, _, _, _ in MUTATIONS:
+        full = os.path.join(COPY, path)
+        if path not in ALLOWED:
+            sys.exit(f"the proof may not write {path}")
+        with open(full, "r", encoding="utf-8") as handle:
+            pristine[path] = handle.read()
+
+    say("")
+    say("baseline — the copy, unmutated")
+    build()
+    baseline_unit = run_unit()
+    say("  unit  " + summary(baseline_unit))
+    if baseline_unit.returncode != 0:
+        say("  THE BASELINE IS NOT GREEN — the copy itself is broken, so a red run later would prove nothing")
+        say(baseline_unit.stdout[-4000:])
+        sys.exit(1)
+
+    rows = []
+    for mutation_id, path, old, new, description, guard in MUTATIONS:
+        say("")
+        say(f"{mutation_id} — {description}")
+        full = os.path.join(COPY, path)
+        with open(full, "r", encoding="utf-8") as handle:
+            content = handle.read()
+        if old not in content:
+            sys.exit(f"{mutation_id}: the text to break was not found in {path}")
+        with open(full, "w", encoding="utf-8") as handle:
+            handle.write(content.replace(old, new))
+        try:
+            result = run_unit()
+            failures = failed_tests(result.stdout)
+            red = result.returncode != 0
+            say("  " + summary(result))
+            for name in failures:
+                say(f"    {name}")
+            rows.append((mutation_id, description, guard, "RED" if red else "GREEN — a finding", failures))
+        finally:
+            # The file goes back exactly as it was, from the bytes read at the
+            # start, so no two mutations can land on each other.
+            with open(full, "w", encoding="utf-8") as handle:
+                handle.write(pristine[path])
+
+    say("")
+    say("the proof")
+    say("-" * 78)
+    for mutation_id, description, guard, verdict, failures in rows:
+        say(f"  {mutation_id}  {verdict:<24} {description}")
+        say(f"        the guard: {guard}")
+        for name in failures:
+            say(f"        {name[:150]}")
+    say("-" * 78)
+    green = [row for row in rows if row[3].startswith("GREEN")]
+    if green:
+        say(f"{len(green)} mutation(s) stayed GREEN — a guard no test could fail")
+        sys.exit(1)
+    say(f"{len(rows)} mutations, {len(rows)} red")
+
+
+if __name__ == "__main__":
+    main()

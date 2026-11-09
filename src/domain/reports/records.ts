@@ -136,6 +136,25 @@ export type StoredRun = {
    * open finds the same team the panel shows.
    */
   teamId?: string
+  /**
+   * The item the run carried, when it carried one (M9-T13, D-073).
+   *
+   * The item is **the server's**: the browser names it by id, and the server
+   * looks it up and checks the person owns it (D-073 §3). So the id is a
+   * **name**, not a reference — the words for an item live where the item is
+   * defined (`src/domain/rogue/item/`), and this row says only which one.
+   */
+  itemId?: string
+  /**
+   * The effect that fired, and how much of it (D-073 §5).
+   *
+   * **The effect is recorded when it fires**, not inferred afterwards from
+   * the rows — a report that reconstructed the effect would be a report that
+   * guesses. So a **null effect means the item did not fire**, and the report
+   * says so (D-073 §3's first rule: an item that does not fire says so).
+   */
+  itemEffect?: string
+  itemEffectCount?: number
   targetUrl: string
   /** Where the run got to: `verifying`, `inconclusive`, `infra_failure`, … */
   status: string

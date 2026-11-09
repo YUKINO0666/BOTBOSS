@@ -13,6 +13,7 @@ import {
   VALUE_CONFIDENCE_NOTE,
 } from '@/domain/reports/vocabulary'
 import { DEMO_TARGET } from '@/runner/target/target-url'
+import { RunItem } from '../../_components/run-item'
 import { pageScope } from '../../_lib/scope'
 
 /**
@@ -102,6 +103,8 @@ export default async function RunReportPage({
           {report.resultSummary}
         </p>
       </header>
+
+      {report.item === undefined ? null : <RunItem item={report.item} />}
 
       {team !== undefined && team.members.length > 1 ? <TeamView team={team} /> : null}
 
