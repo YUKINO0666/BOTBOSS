@@ -202,8 +202,10 @@ main > a {
    * same size and the same weight, and the language itself carries the
    * difference (`lang="th"`).
    *
-   * Below `sm` the pair becomes one column, because two columns of Thai on
-   * a phone is two columns of six words.
+   * Below 30rem the pair becomes one column, because two columns of Thai on
+   * a phone is two columns of six words. The step is at 30rem and not at
+   * Tailwind's own `sm` (40rem): a phone held upright is below 30rem, and
+   * the pair has to be one column there.
    */
   .arena-pair {
     display: grid;
