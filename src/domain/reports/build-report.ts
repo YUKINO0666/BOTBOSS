@@ -34,7 +34,7 @@ import {
   verificationStatusFor,
   type ResultClassification,
 } from '@/domain/verification/result-classification'
-import { item as itemInCatalogue } from '@/domain/rogue/item/catalogue'
+import { publicItem } from '@/domain/rogue/item/public-item'
 import { EFFECT_KINDS, effectAvailability, type EffectKind } from '@/domain/rogue/item/effect'
 import {
   conditionNotMetSentence,
@@ -162,7 +162,7 @@ export function buildRunReport(input: ReportInput): RunReport {
 function buildItem(run: StoredRun): ReportItem | undefined {
   if (run.itemId === undefined) return undefined
 
-  const known = itemInCatalogue(run.itemId)
+  const known = publicItem(run.itemId)
   if (known === undefined) {
     return {
       id: run.itemId,

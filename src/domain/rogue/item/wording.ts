@@ -1,4 +1,5 @@
-import type { EffectKind, EffectRefusal } from '@/domain/rogue/item/effect'
+import { effectAvailability, type EffectKind, type EffectRefusal } from '@/domain/rogue/item/effect'
+import type { PublicItem } from '@/domain/rogue/item/public-item'
 
 /**
  * The sentences the report shows about an item.
@@ -113,6 +114,24 @@ export function refusalPhrase(refusal: EffectRefusal): string {
 /** The sentence about an item this build does not know. */
 export function unknownItemSentence(id: string): string {
   return `This run carried an item this build does not know: ${id}.`
+}
+
+/**
+ * What an item gives, in words.
+ *
+ * **A refused effect says so, rather than promising what will not happen.**
+ * The purse's six more actions are a bound change the PM has not approved,
+ * so a person shown the item is told the arena will not use it — a line that
+ * said "six more actions" would be a promise the run cannot keep.
+ */
+export function itemGives(item: PublicItem): string {
+  const availability = effectAvailability(item.effect)
+  if (!availability.available) {
+    return `the arena will not use this one yet — ${refusalPhrase(availability.refusal)}`
+  }
+
+  const count = 'count' in item.effect ? item.effect.count : undefined
+  return effectPhrase(item.effect.kind, count)
 }
 
 /** The sentence about an effect this build does not know. */

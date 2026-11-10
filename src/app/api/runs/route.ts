@@ -12,6 +12,7 @@ import { browserExecution } from '@/runner/orchestrator/browser-execution'
 import { persistToArenaDatabase } from '@/runner/orchestrator/arena-persistence'
 import { createPlanner } from '@/runner/orchestrator/planner-factory'
 import { createSuggestionSource } from '@/runner/orchestrator/suggestion-factory'
+import { equipFromInventory } from '@/runner/orchestrator/item-inventory'
 import { SUGGESTION_ORIGINS, type SuggestionOrigin } from '@/domain/exploration/suggestion'
 
 /**
@@ -68,7 +69,7 @@ export const dynamic = 'force-dynamic'
 
 /** What the browser asked for. */
 type RunRequestBody =
-  | { action: 'prepare'; missionId: string }
+  | { action: 'prepare'; missionId: string; itemId?: string }
   | { action: 'confirm'; planId: string; by: string }
   | { action: 'suggest'; runId: string; origin?: SuggestionOrigin }
   | { action: 'confirm-suggestion'; suggestionId: string; by: string; reason?: string }
@@ -95,6 +96,10 @@ const arenaRuns = new ArenaRuns({
   // The run's records are written down when it finishes (M5), so the report
   // page can be read afterwards without anybody having to copy anything.
   persist: persistToArenaDatabase(),
+  // **The item the run carries** (M9-T14, D-073 §3, D-100). The browser names the
+  // item by its id and the server looks it up in the caller's own inventory —
+  // a person can only carry what they earned.
+  equip: equipFromInventory(),
 })
 
 const arenaSuggestions = new ArenaSuggestions({
@@ -162,7 +167,11 @@ export function createRunsHandler(
     }
 
     if (parsed.body.action === 'prepare') {
-      const outcome: PrepareOutcome = await runs.prepare(parsed.body.missionId, scope)
+      const outcome: PrepareOutcome = await runs.prepare(
+        parsed.body.missionId,
+        scope,
+        parsed.body.itemId,
+      )
       if (!outcome.ok) {
         return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
       }
@@ -238,7 +247,9 @@ function parseBody(body: unknown): { ok: true; body: RunRequestBody } | { ok: fa
   const raw = body as Record<string, unknown>
 
   if (raw.action === 'prepare') {
-    const extra = Object.keys(raw).filter((key) => key !== 'action' && key !== 'missionId')
+    const extra = Object.keys(raw).filter(
+      (key) => key !== 'action' && key !== 'missionId' && key !== 'itemId',
+    )
     if (extra.length > 0) {
       return {
         ok: false,
@@ -250,7 +261,23 @@ function parseBody(body: unknown): { ok: true; body: RunRequestBody } | { ok: fa
     if (typeof missionId !== 'string' || missionId.trim() === '') {
       return { ok: false, reason: 'the request does not say which mission to plan for' }
     }
-    return { ok: true, body: { action: 'prepare', missionId } }
+
+    // **The item to carry** (M9-T14, D-073 §3). It is the item's **id** —
+    // the browser names it and the server looks it up (D-044) — and a body
+    // that carried the item *itself* would be a request trying to supply one.
+    const itemId = raw.itemId
+    if (itemId !== undefined && (typeof itemId !== 'string' || itemId.trim() === '')) {
+      return { ok: false, reason: 'the request names an item to carry, and a name cannot be empty' }
+    }
+
+    return {
+      ok: true,
+      body: {
+        action: 'prepare',
+        missionId,
+        ...(itemId === undefined ? {} : { itemId }),
+      },
+    }
   }
 
   if (raw.action === 'confirm') {

@@ -10,8 +10,10 @@
  * - the **private** face — the symptom and the family's id — is the answer to
  *   "which fault is this?", and it stays on the server.
  *
- * The catalogue that holds the private face lives in `fault-grammar.ts`. Two
- * guards keep it there, and this module is the half that can be **proved**:
+ * The catalogue that holds the private face lives in `fault-grammar.ts`, and
+ * the **items** have a private half of their own (M9-T14, D-073 §4, D-100) — the
+ * family each item is dropped by. Two guards keep all of it there, and this
+ * module is the half that can be **proved**:
  *
  * 1. **The lint rule** (`eslint.config.mjs`, `NO_ROGUE_PRIVATE_IN_UI`) refuses
  *    an *import* of the catalogue from `src/app/**`, in the editor, before the
@@ -33,6 +35,29 @@
  * guard nobody will keep is a guard that will be turned off, so the scanner
  * reads **code**, not prose.
  */
+
+/**
+ * The private modules a client may not import.
+ *
+ * **The catalogue is not the only private face.** The item catalogue has a
+ * private half of its own (M9-T14, D-073 §4) — the family each item is
+ * dropped by — and the inventory's rule reads that family, so both are
+ * private. The **lint rule** refuses the import in the editor; this scanner
+ * is the half that can be **proved** to fail (D-047's method), so it has to
+ * know about them too, or a client could carry the family ids away and only
+ * the editor would ever say no.
+ *
+ * The paths are matched **with a boundary**, so a public module whose name
+ * starts with a private one (`rogue/level-brief` beside `rogue/level`) is
+ * not caught by accident. A guard that fires on the wrong thing is a guard
+ * people turn off.
+ */
+const PRIVATE_MODULES: readonly { path: string; says: string }[] = [
+  { path: 'rogue/fault-grammar', says: 'imports the catalogue' },
+  { path: 'rogue/level', says: 'imports the level descriptor' },
+  { path: 'rogue/item/catalogue', says: 'imports the item catalogue' },
+  { path: 'rogue/item/inventory', says: 'imports the inventory rules' },
+]
 
 /**
  * The private names.
@@ -61,6 +86,8 @@ export const PRIVATE_FACE_VOCABULARY = [
   'notOfferedBecause',
   'LevelSchema',
   'parseLevel',
+  'FAMILY_BY_ITEM',
+  'itemForFamily',
 ] as const
 
 /**
@@ -85,8 +112,10 @@ export function findPrivateFace(source: string): string[] {
   const code = stripComments(source)
   const found: string[] = []
 
-  if (/from\s+['"][^'"]*rogue\/fault-grammar['"]/.test(code)) {
-    found.push('imports the catalogue')
+  for (const privateModule of PRIVATE_MODULES) {
+    if (importsPrivateModule(code, privateModule.path)) {
+      found.push(privateModule.says)
+    }
   }
 
   for (const name of PRIVATE_FACE_VOCABULARY) {
@@ -96,4 +125,16 @@ export function findPrivateFace(source: string): string[] {
   }
 
   return found
+}
+
+/**
+ * Does this code import a private module?
+ *
+ * **The boundary matters.** The path must end there — a quote, a slash or a
+ * double quote — so `rogue/level-brief` is not caught by `rogue/level`, and
+ * the public half of a private module's neighbour stays usable.
+ */
+function importsPrivateModule(code: string, modulePath: string): boolean {
+  const escaped = modulePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(?:from|import|require)\\s*\\(?\\s*['"][^'"]*${escaped}(['"/])`).test(code)
 }

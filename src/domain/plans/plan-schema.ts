@@ -56,6 +56,7 @@ const PLAN_FIELDS: readonly string[] = [
   'steps',
   'checks',
   'authorisesDestructive',
+  'itemId',
 ]
 
 /** The fields a step has, and nothing else. */
@@ -162,6 +163,23 @@ export function parseTestPlan(input: unknown): PlanValidation {
     }
   }
 
+  // **The item the run carries** (M9-T14, D-073 §3). It is an **id** — the
+  // item's own name, looked up by the server — and the schema does not ask
+  // whether the catalogue has it: that is the equip rule's business
+  // (`src/domain/rogue/item/inventory.ts`), and a plan that is checked here
+  // for an item nobody knows would be a second answer to the same question.
+  //
+  // What the schema does say is that it is **one name**: a plan cannot carry
+  // two items, because the plan's own shape has one field for it.
+  const itemId = raw.itemId
+  if (itemId !== undefined && (typeof itemId !== 'string' || itemId.trim() === '')) {
+    return {
+      ok: false,
+      code: 'INVALID_PLAN',
+      reason: 'the plan names an item to carry, and a name cannot be empty',
+    }
+  }
+
   return {
     ok: true,
     plan: {
@@ -170,6 +188,7 @@ export function parseTestPlan(input: unknown): PlanValidation {
       steps,
       checks,
       ...(destructive === undefined ? {} : { authorisesDestructive: destructive }),
+      ...(itemId === undefined ? {} : { itemId }),
     },
     repaired,
   }

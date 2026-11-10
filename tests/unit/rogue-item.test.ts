@@ -22,7 +22,15 @@ import {
   type RunFacts,
 } from '@/domain/rogue/item/condition'
 import { EffectSchema, effectAvailability, type Effect } from '@/domain/rogue/item/effect'
-import { ITEMS, item, itemForFamily, ItemSchema, judgeItem } from '@/domain/rogue/item/catalogue'
+import { ITEMS, item, itemForFamily, ItemSchema } from '@/domain/rogue/item/catalogue'
+// **The judgement is in the public face** (M9-T14): the catalogue holds the
+// family, and the judgement of an item's condition is a thing anybody may ask
+// for — so it lives where the item's own words are.
+import { judgeItem } from '@/domain/rogue/item/public-item'
+// **The public face's own shape** — the guard below asks whether a name from
+// the private vocabulary is one of the fields a client may read.
+import { PublicItemObject } from '@/domain/rogue/item/public-item'
+import { findPrivateFace, PRIVATE_FACE_VOCABULARY } from '@/domain/rogue/private-face'
 import { buildRunReport } from '@/domain/reports/build-report'
 import type { StoredCheck, StoredRun } from '@/domain/reports/records'
 
@@ -451,6 +459,49 @@ describe('the item fires', () => {
   it('says the refusal before the condition, because the refusal does not depend on the run', () => {
     const outcome = judgeItem(theItem('purse'), facts({ levelDifficulty: 'easy' }))
     expect(outcome.fired === false ? outcome.reason.kind : undefined).toBe('effectRefused')
+  })
+})
+
+describe('the two faces of an item', () => {
+  it('the scanner finds a client that imports the item catalogue’s private half', () => {
+    // The **lint rule** refuses the import in the editor; this scanner is the
+    // half that can be *proved* to fail (D-047's method). Without it, the
+    // family ids could reach the browser and only the editor would say no.
+    const found = findPrivateFace(
+      "import { itemForFamily } from '@/domain/rogue/item/catalogue'\nexport const value = itemForFamily('x')\n",
+    )
+    expect(found.join(' ')).toMatch(/imports the item catalogue/)
+  })
+
+  it('the scanner finds a client that imports the inventory’s rules', () => {
+    const found = findPrivateFace(
+      "import { equipItem } from '@/domain/rogue/item/inventory'\nexport const value = equipItem\n",
+    )
+    expect(found.join(' ')).toMatch(/imports the inventory rules/)
+  })
+
+  it('the scanner stays quiet on a client that imports the item’s public face', () => {
+    const found = findPrivateFace(
+      "import { publicItem } from '@/domain/rogue/item/public-item'\nexport const value = publicItem\n",
+    )
+    expect(found).toEqual([])
+  })
+
+  it('the scanner stays quiet on a client that imports the public brief', () => {
+    // The path is matched **with a boundary**: `rogue/level-brief` is not
+    // `rogue/level`, and a guard that fires on the wrong thing is a guard
+    // people turn off.
+    const found = findPrivateFace(
+      "import { FaultBriefSchema } from '@/domain/rogue/level-brief'\nexport const value = FaultBriefSchema\n",
+    )
+    expect(found).toEqual([])
+  })
+
+  it('the private vocabulary does not overlap the public item’s fields', () => {
+    const publicFields = Object.keys(PublicItemObject.shape)
+    for (const name of PRIVATE_FACE_VOCABULARY) {
+      expect(publicFields, `${name} is a public field`).not.toContain(name)
+    }
   })
 })
 

@@ -3,6 +3,8 @@ import type { AgentRole } from '@/domain/arena/agent-role'
 import type { PlannerMode, RiskClass, RiskSummary, TestPlan } from '@/domain/plans/plan'
 import { effectiveRisk, summariseRisk } from '@/domain/plans/plan'
 import type { RunStatus } from '@/domain/runs/run-status'
+import { publicItem } from '@/domain/rogue/item/public-item'
+import { itemGives } from '@/domain/rogue/item/wording'
 import { checkStrength, describeCheck, type PlanCheck, type PlanCheckKind } from '@/domain/verification/checks'
 
 /**
@@ -68,6 +70,24 @@ export type PreparedCheck = {
   step?: number
 }
 
+/**
+ * The item the run carries, as a person is shown it before they approve.
+ *
+ * **The item's own words**, and nothing about the family that drops it (D-072
+ * §5): the boundary is the line the item stays inside, and it is what the
+ * person is asked to accept.
+ */
+export type PreparedItem = {
+  /** The item's id. */
+  id: string
+  /** The item's name. */
+  name: string
+  /** What the item gives — or, when the arena will not use that effect, why. */
+  gives: string
+  /** What the item does **not** do. */
+  boundary: string
+}
+
 /** The plan, ready to be shown and approved. */
 export type PreparedPlan = {
   /** The plan's id — the handle the confirmation comes back with. */
@@ -90,6 +110,14 @@ export type PreparedPlan = {
   steps: PreparedStep[]
   /** The checks the plan expects to make. */
   checks: PreparedCheck[]
+  /**
+   * The item the run carries, when it carries one (M9-T14, D-073 §3, D-100).
+   *
+   * A person approves the plan **with** the item, so the item has to be
+   * visible here — and it is **inside the digest**, so what is shown is what
+   * the approval covers.
+   */
+  item?: PreparedItem
 }
 
 /** One step of a run, as the arena shows it afterwards. */
@@ -257,6 +285,32 @@ export function describePlanForApproval(
       ...(step.why === undefined ? {} : { why: step.why }),
     })),
     checks: plan.checks.map((check, index) => describeCheckForApproval(check, index)),
+    ...describeItemForApproval(plan),
+  }
+}
+
+/**
+ * The item the plan carries, as the person approving it sees it.
+ *
+ * **Nothing when the plan carries no item** — and nothing when the plan names
+ * an item this build does not know. A plan is written down by the server and
+ * a row may hold a value this version of the code does not know, so the view
+ * shows what it can and says nothing about what it cannot (the same rule the
+ * records follow: a reader that hid history would be a reader that lied).
+ */
+function describeItemForApproval(plan: TestPlan): { item?: PreparedItem } {
+  if (plan.itemId === undefined) return {}
+
+  const known = publicItem(plan.itemId)
+  if (known === undefined) return {}
+
+  return {
+    item: {
+      id: known.id,
+      name: known.nameEn,
+      gives: itemGives(known),
+      boundary: known.boundary.en,
+    },
   }
 }
 

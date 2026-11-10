@@ -8476,3 +8476,115 @@ Both halves are now closed, and **no test was weakened**:
 effect), D-095 (a decision number names one subject), D-076 (the scope is a value), D-079 (the shop
 is per session), D-052 (the lead lives in the source), D-047 (the method for proving a guard), and
 the M9-T6 entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-100 — The item catalogue has **two faces**, and the inventory is **a person's own**
+
+**Status:** **BUILT AND PROVED — the PM's signature has not been asked for** · **Date:** 2026-11-10
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5, **M9-T14**) · **After:** D-073 (the item
+category), D-072 (the level has two faces), D-044 (the server keeps the plan), D-071 (the room is
+per person), D-098 (the records)
+**Question it answers:** *D-073 §3 says the item is the server's. **Where does the item live, what
+may the browser say about it, and whose inventory does it come from?***
+
+### 1. The rule: the catalogue is split, exactly as the level is
+
+| the file | what it holds | who may read it |
+| --- | --- | --- |
+| `src/domain/rogue/item/public-item.ts` | the id, the two names, the condition, the effect, the boundary | **a client** — this is the item's own words |
+| `src/domain/rogue/item/catalogue.ts` | the **family** each item is dropped by | **the server only** |
+
+**Why.** A family's id is the answer to *"which fault is this?"* — the private vocabulary of the
+fault grammar (D-072 §5). A screen that shows a person what they are carrying would ship those ids
+to the browser, and the browser is where anybody with devtools can read them. The **family** is
+the only thing missing from the public face, and it is missing on purpose.
+
+**Two guards keep the split, and they are told apart.** The **lint rule**
+(`NO_ROGUE_PRIVATE_IN_UI`) refuses the *import* in the editor, before the file is saved. The
+**scanner** (`src/domain/rogue/private-face.ts`) refuses a *mention* of the private vocabulary in a
+client component — and it is a **function in the source**, not a block inside a test, because a
+guard written inside a test cannot be shown to fail (D-047's method). The scanner learned about the
+item's private half in this task: before it, only the editor would have said no.
+
+### 2. The inventory is **a person's own**
+
+The rows of `person_items` say which items a person has earned, and **the owner is not a parameter
+of the write** — it comes from the scope, because *"whose rows are these"* is the question the room
+asks (M8-T2, D-071). So:
+
+- **the browser names the item by its id** and the server looks it up (D-044). A request body that
+  carries an item **object** is refused — there is no item to send, so there is nothing to look up.
+- **person B cannot equip person A's item.** The lookup is made with the caller's own scope, so the
+  answer belongs to the person who asked.
+- **nobody has an inventory.** The empty id is the third spelling of *nobody* (M8-T5), and the write
+  refuses it rather than creating a row that belongs to a person who does not exist.
+- **the first unlock stands.** An item is earned by *a* run, and a second run that earns the same
+  item does not rewrite the story of the first one.
+
+### 3. The unlock is **four rows deep**, and the family never leaves the server
+
+1. the run's row says which **level** it played (`test_runs.level_id`);
+2. the level's boss says which **family** it hid (`level_bosses.family_id`);
+3. the family names the item — **one family, one item**;
+4. the item goes into the person's inventory (`person_items`).
+
+The join happens on the server, and what reaches the inventory is an **item id** — a name the
+browser may hold. The unlock runs **in the same transaction as the run's own row**, because the
+inventory's row names the run that earned it (a foreign key to `test_runs(id)`), and a run that
+earned an item and a row that says so cannot come apart (M5-T6).
+
+### 4. The item is inside the plan's digest, and the person approves the run **with** it
+
+The plan carries **one** item id — so "one" is the plan's own shape rather than a check somewhere.
+`planDigest` includes it, so a person who approved a run with the accountant's eye did not approve
+a run without it (D-073 §3).
+
+**The item is on the screen before the approval** (`PlanView`,
+`src/app/arena/[missionId]/run-panel.tsx`): its name, what it gives, and **the line it stays
+inside** — an item says what it does *not* do, and a reader who saw only the gift would not know
+the line.
+
+### 5. The compass's effect — **the PM's answer**, and why `retryFailedAction(1)`
+
+D-073 §4 says the compass *"opens one blocked path again — only a path the level already
+declared"*, and **D-073 §2's table of effects has no row for that sentence**. The gap was filled
+with **`retryFailedAction(1)`**, and the PM approved that on 2026-11-10.
+
+The reason is D-040: **a navigation the guard refused is a failed action** (the code `BLOCKED`), so
+opening that path again *is* trying a failed action again. And the effect stays inside a boundary
+that already exists: the item's own boundary narrows it to *"a path the level already declared"*,
+which is **M9-T5's level allowlist** — not a new permission, and not a wider set of permitted
+actions (rule 4 untouched).
+
+The alternative was `extraActions`, and it was refused: that is the bound change the PM has not
+approved, and a bound change must not come in through the back door of an item whose own wording
+never mentions it.
+
+### 6. What it costs, honestly
+
+- **No screen chooses an item yet.** The **rows**, the equip and the unlock are built; the **door**
+  where a person picks what to carry is **M9-T10–T12**. The API accepts an item's id today, so the
+  seam is proved, but nothing in the running game offers a choice.
+- **The receipt cannot be earned yet.** Its family, `double-submit-creates-two-orders`, is one the
+  grammar does not currently **offer** as a boss — it masks another fault, so the two cannot be told
+  apart, and no check kind can judge a count. The receipt is in the catalogue because the catalogue
+  is the game's; until such a level exists, no run can earn it, and nothing here pretends
+  otherwise.
+- **The purse still needs the PM's separate word.** Its effect changes the action budget, and
+  `effectAvailability` refuses it until it is given.
+
+### 7. What was deliberately not touched
+
+- **The permitted action set did not widen** (rule 4). An item chooses among effects that already
+  exist; it adds none.
+- **The verification layer did not move.** The item module reaches for **nothing** in it — the
+  unlock rule takes a **boolean** (`filed`) and the caller answers it, so an item can never turn a
+  value into a rule (D-041).
+- **No new dependency** and no new migration: the tables are **v6** (D-098), and the migration is
+  additive.
+
+**Related:** D-073 (the item category), D-072 (the level has two faces), D-041 (the strength of a
+check is a property of its kind), D-044 (the server keeps the plan), D-040 (a refused navigation is
+a refusal), D-071 (the room is per person), D-098 (the records), D-047 (the method for proving a
+guard).

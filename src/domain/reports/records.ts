@@ -137,6 +137,20 @@ export type StoredRun = {
    */
   teamId?: string
   /**
+   * The level the run played, when it played one (M9-T14, D-098).
+   *
+   * **Absent for a run that was not a level run** — a mission run, or a run
+   * from before the roguelike existed. The run does not know its level: the
+   * level's door does, and the door writes it onto the row (the same way the
+   * campaign, the wave and the agent are the arena's bookkeeping rather than
+   * the run's own).
+   *
+   * The level is **not** a public thing in full — it holds a boss, and the
+   * boss names the fault (D-072 §5). So this row carries the **id** and the
+   * boss stays in its own table, joined only on the server.
+   */
+  levelId?: string
+  /**
    * The item the run carried, when it carried one (M9-T13, D-073).
    *
    * The item is **the server's**: the browser names it by id, and the server

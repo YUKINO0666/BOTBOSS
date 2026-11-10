@@ -48,6 +48,26 @@ of the workspace root are not compiled"* when it is a symlink.
   verification layer, an item built with a condition nobody could read, an
   item carrying a finding away, a boundary that is only one language, and a
   refusal that does not say what is wrong.
+- **M2049–M2065** — **the inventory** (M9-T14): an item a person has not
+  earned still being carried, a run that filed nothing still earning, an item
+  nobody wrote still being carried, nobody holding an item, a second run
+  rewriting which run earned it, the inventory not narrowing to its owner, a
+  level's boss found whatever its owner, the item falling out of the plan's
+  digest, the plan not carrying the equipped item, the arena carrying an item
+  the inventory refused, the equip asked with nobody's scope, a prepare that
+  may carry an item of its own making, a request that may name an item that is
+  not a name, the scanner forgetting the item catalogue's private half, the
+  unlock reading the boss with nobody's scope, the line the item stays inside
+  not shown to the person who approves the run, and the gift showing the
+  boundary instead.
+
+**Eight of the M2020s followed the code to its new home.** The item catalogue
+was **split in two** for M9-T14 (the public face and the private half), so the
+mutations that broke the item's own words and its judgement were re-aimed at
+`public-item.ts`, where that code now lives, and the one that broke the family
+link was re-aimed at `catalogue.ts`. A mutation that names a file that no
+longer holds the code would have stopped the proof with *"the text to break
+was not found"* — which is the proof refusing to lie, not the proof passing.
 
 **One mutation stayed green the first time, and it was a finding.**
 **M2045** emptied the *reason* inside the schema's refusal message, and the
@@ -55,6 +75,14 @@ suite was still green — the guard held the refusal but not the reason. The
 test was **added** (the reason is now named, one problem at a time), not
 weakened, and **M2048** was added beside it so the reason itself cannot be
 emptied without the suite noticing.
+
+**A gap the item's split opened, and it was closed.** The **lint rule**
+already refused a client that imported the item catalogue's private half —
+but the *scanner* (`src/domain/rogue/private-face.ts`), which is the half that
+can be **proved** to fail, knew only about the fault grammar. So the family
+ids could have reached the browser with only the editor to say no. The
+scanner now knows the item's private half too, and **M2062** breaks that to
+show it can go red.
 
 **The one guard with no e2e.** The report's item panel is proved by a unit
 test that renders the component, and **not** by an e2e — because no run
@@ -75,23 +103,42 @@ COPY = "/tmp/bba-item-proof"
 # refused before anything runs.
 ALLOWED = {
     "src/domain/rogue/item/catalogue.ts",
+    "src/domain/rogue/item/public-item.ts",
+    "src/domain/rogue/item/inventory.ts",
     "src/domain/rogue/item/condition.ts",
     "src/domain/rogue/item/effect.ts",
     "src/domain/rogue/item/wording.ts",
+    "src/domain/rogue/private-face.ts",
     "src/domain/reports/build-report.ts",
+    "src/domain/plans/plan.ts",
+    "src/domain/plans/plan-view.ts",
     "src/db/repositories/runs.ts",
+    "src/db/repositories/items.ts",
+    "src/db/repositories/levels.ts",
+    "src/runner/orchestrator/arena-runs.ts",
+    "src/runner/orchestrator/item-unlock.ts",
+    "src/runner/orchestrator/persist-run.ts",
+    "src/app/api/runs/route.ts",
     "src/app/_components/run-item.tsx",
+    "src/app/arena/[missionId]/run-panel.tsx",
 }
 
-# The unit guard: the item's own rules, as the source states them.
-UNIT_CHECK = ["tests/unit/rogue-item.test.ts"]
+# The unit guards: the item's own rules, the inventory's own rules, the door
+# that carries the item's name, and the scanner that keeps the private half
+# private.
+UNIT_CHECK = [
+    "tests/unit/rogue-item.test.ts",
+    "tests/unit/rogue-inventory.test.ts",
+    "tests/unit/runs-route.test.ts",
+    "tests/unit/rogue-fault-grammar.test.ts",
+]
 
 # Each mutation breaks one guard on purpose, and names the guard that must go
 # red because of it. The id is the id the log and the decision cite.
 MUTATIONS = [
     (
         "M2020",
-        "src/domain/rogue/item/catalogue.ts",
+        "src/domain/rogue/item/public-item.ts",
         "    id: 'source-lens',",
         "    id: 'accountants-eye',",
         "two items share an id, so the catalogue names one thing twice",
@@ -100,14 +147,14 @@ MUTATIONS = [
     (
         "M2021",
         "src/domain/rogue/item/catalogue.ts",
-        "    familyId: 'oversell-ignores-stock',",
-        "    familyId: 'oversell-ignores-the-stock',",
+        "  'second-attempt': 'oversell-ignores-stock',",
+        "  'second-attempt': 'oversell-ignores-the-stock',",
         "an item names a family the grammar does not know",
         "names a family the grammar knows",
     ),
     (
         "M2022",
-        "src/domain/rogue/item/catalogue.ts",
+        "src/domain/rogue/item/public-item.ts",
         "      en: 'It gives one more lead about where the level is, and it never names the boss’s symptom.',",
         "      en: 'It gives one more lead about where the level is, and it names the boss’s symptom.',",
         "the boundary promises the opposite of what it promises",
@@ -115,7 +162,7 @@ MUTATIONS = [
     ),
     (
         "M2023",
-        "src/domain/rogue/item/catalogue.ts",
+        "src/domain/rogue/item/public-item.ts",
         "  if (!outcome.holds) {",
         "  if (false) {",
         "the item fires whatever the run did",
@@ -123,7 +170,7 @@ MUTATIONS = [
     ),
     (
         "M2024",
-        "src/domain/rogue/item/catalogue.ts",
+        "src/domain/rogue/item/public-item.ts",
         "  const availability = effectAvailability(item.effect)\n  if (!availability.available) {",
         "  const availability = effectAvailability(item.effect)\n  if (false) {",
         "the effect’s refusal is not judged, so a bound change can be used",
@@ -291,9 +338,9 @@ MUTATIONS = [
     ),
     (
         "M2045",
-        "src/domain/rogue/item/catalogue.ts",
-        "      message: `the condition cannot be read: ${describeProblem(problem)}`,",
-        "      message: 'the condition cannot be read',",
+        "src/domain/rogue/item/public-item.ts",
+        "    message: `the condition cannot be read: ${describeProblem(problem)}`,",
+        "    message: 'the condition cannot be read',",
         "an item is built with a condition nobody could read",
         "refuses to build an item whose condition cannot be read",
     ),
@@ -307,7 +354,7 @@ MUTATIONS = [
     ),
     (
         "M2047",
-        "src/domain/rogue/item/catalogue.ts",
+        "src/domain/rogue/item/public-item.ts",
         "      th: 'ให้เบาะแสเพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน และไม่บอกอาการของบอสเด็ดขาด',",
         "      th: 'It gives one more lead about where the level is, and it never names the boss’s symptom.',",
         "the item says its boundary in English twice",
@@ -315,11 +362,157 @@ MUTATIONS = [
     ),
     (
         "M2048",
-        "src/domain/rogue/item/catalogue.ts",
+        "src/domain/rogue/item/public-item.ts",
         "      return 'a condition list with nothing in it is not a condition'",
         "      return 'the condition list is empty'",
         "the refusal says something else instead of what is wrong",
         "says which problem stopped the item",
+    ),
+
+    # ------------------------------------------------------------------
+    # **M2049–M2063 — the inventory (M9-T14).**
+    #
+    # The row says three things and each one is a guard somewhere:
+    # an item is unlocked by a run that filed a finding, one item is equipped
+    # for a run, and the server keeps it while the browser names it by id.
+    # The item is also inside the plan's digest, and the private half of the
+    # catalogue stays private.
+    # ------------------------------------------------------------------
+    (
+        "M2049",
+        "src/domain/rogue/item/inventory.ts",
+        "  if (!ownedItemIds.includes(itemId)) {",
+        "  if (false) {",
+        "an item the person has not earned may still be carried",
+        "refuses an item the person has not earned",
+    ),
+    (
+        "M2050",
+        "src/domain/rogue/item/inventory.ts",
+        "  if (!facts.filed) {",
+        "  if (false) {",
+        "a run that filed nothing still earns an item",
+        "a run that filed nothing earns nothing",
+    ),
+    (
+        "M2051",
+        "src/domain/rogue/item/inventory.ts",
+        "  if (publicItem(itemId) === undefined) {",
+        "  if (false) {",
+        "an item nobody wrote may be carried",
+        "refuses an item nobody wrote",
+    ),
+    (
+        "M2052",
+        "src/db/repositories/items.ts",
+        "  if (input.scope.personId === '') {",
+        "  if (false) {",
+        "nobody may hold an item",
+        "nobody has an inventory",
+    ),
+    (
+        "M2053",
+        "src/db/repositories/items.ts",
+        "     ON CONFLICT(person_id, item_id) DO NOTHING`,",
+        "     ON CONFLICT(person_id, item_id) DO UPDATE SET unlocked_by_run_id = excluded.unlocked_by_run_id`,",
+        "a second run rewrites which run earned the item",
+        "the first unlock stands",
+    ),
+    (
+        "M2054",
+        "src/db/repositories/items.ts",
+        "    `SELECT item_id, unlocked_at, unlocked_by_run_id FROM person_items\n      WHERE ${where.sql} ORDER BY unlocked_at, item_id`,\n    [...where.params],",
+        "    `SELECT item_id, unlocked_at, unlocked_by_run_id FROM person_items\n      WHERE 1 = 1 ORDER BY unlocked_at, item_id`,\n    [],",
+        "the inventory does not narrow to its owner",
+        "person B cannot see person A’s item",
+    ),
+    (
+        "M2055",
+        "src/db/repositories/levels.ts",
+        "    `SELECT b.family_id FROM level_bosses b\n       JOIN levels l ON l.id = b.level_id\n      WHERE b.level_id = ? AND ${where.sql}`,\n    [levelId, ...where.params],",
+        "    `SELECT b.family_id FROM level_bosses b\n       JOIN levels l ON l.id = b.level_id\n      WHERE b.level_id = ?`,\n    [levelId],",
+        "a level’s boss is found whatever its owner",
+        "another person’s level is not another person’s boss",
+    ),
+    (
+        "M2056",
+        "src/domain/plans/plan.ts",
+        "${plan.authorisesDestructive === true}\\n${plan.itemId ?? ''}`,",
+        "${plan.authorisesDestructive === true}\\n`,",
+        "the item is not inside the plan’s digest",
+        "two plans that differ only in their item have different digests",
+    ),
+    (
+        "M2057",
+        "src/runner/orchestrator/arena-runs.ts",
+        "    const plan: TestPlan = { ...validation.plan, itemId: equipped }",
+        "    const plan: TestPlan = { ...validation.plan }",
+        "the plan does not carry the item the arena equipped",
+        "the person who earned the item may carry it",
+    ),
+    (
+        "M2058",
+        "src/runner/orchestrator/arena-runs.ts",
+        "      const equip = this.#equip({ scope: scope ?? unownedScope(), itemId })\n      if (!equip.ok) {\n        return { ok: false, code: equip.code, reason: equip.reason }\n      }\n      equipped = equip.itemId",
+        "      const equip = this.#equip({ scope: scope ?? unownedScope(), itemId })\n      equipped = equip.ok ? equip.itemId : itemId",
+        "the arena carries an item the inventory refused",
+        "person B cannot equip person A’s item",
+    ),
+    (
+        "M2059",
+        "src/runner/orchestrator/arena-runs.ts",
+        "      const equip = this.#equip({ scope: scope ?? unownedScope(), itemId })",
+        "      const equip = this.#equip({ scope: unownedScope(), itemId })",
+        "the equip is asked with nobody’s scope, so nobody owns what they hold",
+        "the person who earned the item may carry it",
+    ),
+    (
+        "M2060",
+        "src/app/api/runs/route.ts",
+        "      (key) => key !== 'action' && key !== 'missionId' && key !== 'itemId',",
+        "      (key) => key !== 'action' && key !== 'missionId',",
+        "a prepare request may carry an item of its own making",
+        "refuses a prepare that carries an item of its own making",
+    ),
+    (
+        "M2061",
+        "src/app/api/runs/route.ts",
+        "    if (itemId !== undefined && (typeof itemId !== 'string' || itemId.trim() === '')) {",
+        "    if (false) {",
+        "a request may name an item that is not a name",
+        "refuses a prepare that names an item with an empty name",
+    ),
+    (
+        "M2062",
+        "src/domain/rogue/private-face.ts",
+        "  { path: 'rogue/item/catalogue', says: 'imports the item catalogue' },",
+        "  // the item catalogue is not listed, so a client may import it",
+        "the scanner no longer knows the item catalogue’s private half",
+        "the scanner finds a client that imports the item catalogue’s private half",
+    ),
+    (
+        "M2063",
+        "src/runner/orchestrator/item-unlock.ts",
+        "  const familyId = findLevelFamily(input.db, input.levelId, input.scope)",
+        "  const familyId = findLevelFamily(input.db, input.levelId, { personId: '', includesUnowned: true })",
+        "the unlock reads the boss with nobody’s scope",
+        "a run that filed a finding earns the item its boss drops",
+    ),
+    (
+        "M2064",
+        "src/app/arena/[missionId]/run-panel.tsx",
+        "          <p className=\"text-xs text-slate-400\">{prepared.item.boundary}</p>",
+        "          <p className=\"text-xs text-slate-400\">{''}</p>",
+        "the line the item stays inside is not shown to the person who approves the run",
+        "shows the item, what it gives and the line it stays inside",
+    ),
+    (
+        "M2065",
+        "src/domain/plans/plan-view.ts",
+        "      gives: itemGives(known),",
+        "      gives: known.boundary.en,",
+        "the gift shows the boundary instead, so the two are the same line",
+        "shows the item, what it gives and the line it stays inside",
     ),
 ]
 

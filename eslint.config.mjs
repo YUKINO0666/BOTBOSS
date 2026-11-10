@@ -114,9 +114,17 @@ const NO_ROGUE_PRIVATE_IN_UI = {
     '@/domain/rogue/fault-grammar/*',
     '@/domain/rogue/level',
     '@/domain/rogue/level/*',
+    // **The item catalogue's private half** (M9-T14, D-073 §4). The items
+    // have two faces like the levels do: `rogue/item/public-item.ts` says
+    // what an item *does*, and `rogue/item/catalogue.ts` says which **family
+    // of the fault grammar** drops it — and a family id is the answer to
+    // "which fault is this?". `rogue/item/inventory.ts` is private for the
+    // same reason: the unlock rule reads the family.
+    '@/domain/rogue/item/catalogue',
+    '@/domain/rogue/item/inventory',
   ],
   message:
-    'The fault grammar and the level descriptor are the private face: they hold the symptom, the family id and the boss, so no client may import them. Send a FaultBrief (src/domain/rogue/level-brief.ts) or a PublicLevel (src/domain/rogue/public-level.ts) instead.',
+    'The fault grammar, the level descriptor and the item catalogue’s private half are the private face: they hold the symptom, the family id and the boss, so no client may import them. Send a FaultBrief (src/domain/rogue/level-brief.ts), a PublicLevel (src/domain/rogue/public-level.ts) or a PublicItem (src/domain/rogue/item/public-item.ts) instead.',
 }
 
 /**

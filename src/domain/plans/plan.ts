@@ -112,6 +112,19 @@ export type TestPlan = {
    * rather than in a reason somebody wrote.
    */
   authorisesDestructive?: boolean
+  /**
+   * The item this run carries (M9-T14, D-073 §3, D-100).
+   *
+   * **One** item — the plan's own shape says so, rather than a check
+   * somewhere that a plan could get past. And it is the item's **id**, so
+   * the browser names the item and the server looks it up (D-044); a plan
+   * never carries an item of its own making.
+   *
+   * It is **inside the digest** (see `planDigest`): a person who approved a
+   * run with an item approved *that* run with *that* item, so a plan whose
+   * item changed after the approval is a different plan and does not run.
+   */
+  itemId?: string
 }
 
 /**
@@ -230,15 +243,19 @@ export function stateChangingSteps(plan: TestPlan): readonly number[] {
  * The digest of a plan — what a confirmation is bound to.
  *
  * It covers everything the person approving the plan was shown: the mission,
- * the target, each step's action, its real risk and its reason, and **every
- * check the plan expects to make**. Change any of them and the approval no
- * longer covers the plan.
+ * the target, each step's action, its real risk and its reason, **every
+ * check the plan expects to make**, and **the item the run carries**. Change
+ * any of them and the approval no longer covers the plan.
  *
  * The checks are in the digest because they are part of what was approved: a
  * person who approved "walk the shop and check that the total is the sum of
  * the lines" did not approve a plan that checks something else. Without them
  * in the digest, a check could be swapped between the confirmation and the
  * run, and the run would be doing something nobody said yes to.
+ *
+ * The **item** is in the digest for the same reason (D-073 §3): an item is
+ * what the run carries, so approving the run without the item — or with
+ * another one — is approving a different run.
  */
 export function planDigest(plan: TestPlan, fingerprint: Fingerprint): string {
   const steps = plan.steps
@@ -253,7 +270,7 @@ export function planDigest(plan: TestPlan, fingerprint: Fingerprint): string {
   const target = `${plan.target.origin}|${plan.target.addresses.join(',')}|${JSON.stringify(plan.target.paths)}`
 
   return fingerprint(
-    `${plan.missionId}\n${target}\n${steps}\n${checks}\n${plan.authorisesDestructive === true}`,
+    `${plan.missionId}\n${target}\n${steps}\n${checks}\n${plan.authorisesDestructive === true}\n${plan.itemId ?? ''}`,
   )
 }
 

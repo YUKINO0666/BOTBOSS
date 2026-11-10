@@ -323,8 +323,14 @@ export function RunControls() {
  * The text a plan types is not here, and the note says so — the text a plan
  * types into a login form is a password, and this travels to the browser
  * (D-036).
+ *
+ * **Exported so a test can render it** — the same reason the report's item
+ * panel is exported (`src/app/_components/run-item.tsx`). A line on a screen
+ * that no test can see is a line no test can fail, and the item the run
+ * carries is the one thing a person must be shown before they approve it
+ * (M9-T14, D-073 §3, D-100).
  */
-function PlanView({ prepared }: { prepared: PreparedPlan }) {
+export function PlanView({ prepared }: { prepared: PreparedPlan }) {
   return (
     <div className="rounded-lg border border-arena-border p-3" data-testid="run-plan">
       <p className="text-xs font-semibold text-slate-200">
@@ -335,6 +341,21 @@ function PlanView({ prepared }: { prepared: PreparedPlan }) {
           ? 'This plan only looks; it changes nothing.'
           : `This plan may change the target: ${prepared.risk.write} step${prepared.risk.write === 1 ? '' : 's'} write, ${prepared.risk.read} read.`}
       </p>
+
+      {/* **The item the run carries** (M9-T14, D-073 §3). It is shown here
+          because the person approves the run **with** it — and it is inside
+          the plan's digest, so what is shown is what the approval covers.
+          The boundary is shown with it: an item says what it does *not* do,
+          and a reader who sees only the gift would not know the line. */}
+      {prepared.item ? (
+        <div className="mt-2 max-w-sm" data-testid="run-plan-item">
+          <p className="text-xs font-semibold text-slate-300">
+            This run carries {prepared.item.name}
+          </p>
+          <p className="text-xs text-slate-400">It gives: {prepared.item.gives}.</p>
+          <p className="text-xs text-slate-400">{prepared.item.boundary}</p>
+        </div>
+      ) : null}
 
       <ol className="mt-2 space-y-1" data-testid="run-plan-steps">
         {prepared.steps.map((step) => (

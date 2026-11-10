@@ -15,6 +15,7 @@ import {
 } from '@/domain/plans/plan-view'
 import type { ActionLogEntry } from '@/domain/evidence/action-log'
 import { unownedScope, type PersonScope } from '@/domain/people/scope'
+import type { EquipOutcome } from '@/domain/rogue/item/inventory'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import { describeCheck } from '@/domain/verification/checks'
 import { fingerprint } from '@/runner/evidence/digest'
@@ -118,6 +119,12 @@ export type PrepareRefusalCode =
   | 'TARGET_UNREACHABLE'
   /** The mission is not one the arena knows. */
   | 'UNKNOWN_MISSION'
+  /** There is no item with that id (M9-T14, D-073 §3). */
+  | 'UNKNOWN_ITEM'
+  /** The person does not hold the item they asked to carry. */
+  | 'NOT_OWNED'
+  /** This arena has no inventory to equip from. */
+  | 'NO_INVENTORY'
 
 /** What a preparation came to. */
 export type PrepareOutcome =
@@ -160,6 +167,17 @@ export type PersistRun = (
      * the room means the row is nobody's.
      */
     personId?: string
+    /**
+     * The level the run played, when it played one (M9-T14, D-098).
+     *
+     * The run does not know its level: the level's door does, and the door
+     * writes it here — the same way the campaign and the agent are the arena's
+     * bookkeeping rather than the run's own.
+     *
+     * It is also what the **unlock** needs (D-073 §3): the level's boss says
+     * which family it hid, and the family says which item the run earned.
+     */
+    levelId?: string
   },
 ) => { saved: boolean; reason?: string }
 
@@ -196,6 +214,19 @@ export type { PendingPlan }
  */
 export { clearPendingPlans }
 
+/**
+ * How the arena learns what a person may carry into a run (M9-T14, D-073 §3, D-100).
+ *
+ * **The browser names the item by its id; the server looks it up** (D-044).
+ * The lookup asks two questions — is there an item with that id, and does
+ * this person hold it — and answers with the rule in
+ * `src/domain/rogue/item/inventory.ts`.
+ *
+ * It is injected, for the same reason the executor is: this module needs no
+ * database, so a test can hand it one whose inventory says what it says.
+ */
+export type ResolveEquip = (input: { scope: PersonScope; itemId: string }) => EquipOutcome
+
 /** How the arena's runs are set up. */
 export type ArenaRunsOptions = {
   /** Where the plans come from. The scripted one, unless said otherwise. */
@@ -220,6 +251,13 @@ export type ArenaRunsOptions = {
    * behind. The application passes the real writer.
    */
   persist?: PersistRun
+  /**
+   * What a person may carry into a run (M9-T14).
+   *
+   * Absent means this arena has no inventory, so a request that names an
+   * item is refused rather than answered.
+   */
+  equip?: ResolveEquip
 }
 /**
  * The arena's runs.
@@ -237,6 +275,7 @@ export class ArenaRuns {
   readonly #pendingTtlMs: number
   readonly #runId: () => string
   readonly #persist: PersistRun | undefined
+  readonly #equip: ResolveEquip | undefined
 
   constructor(options: ArenaRunsOptions) {
     this.#planner = options.planner ?? defaultPlanner()
@@ -247,6 +286,7 @@ export class ArenaRuns {
     this.#pendingTtlMs = options.pendingTtlMs ?? PENDING_PLAN_TTL_MS
     this.#runId = options.runId ?? (() => newRunId(this.#now()))
     this.#persist = options.persist
+    this.#equip = options.equip
   }
 
   /**
@@ -261,8 +301,17 @@ export class ArenaRuns {
    * approvable by the other — so the prepared plan remembers its owner. A
    * caller that names no scope leaves the plan belonging to nobody, and
    * nobody but the machine's own operator may approve it.
+   *
+   * **The item is the arena's** (M9-T14, D-073 §3). The browser names the item
+   * by its id, the server looks it up and checks the person holds it, and
+   * the item is **inside the plan's digest** — so the approval covers the run
+   * *with* the item, and the plan the person is shown says which item it is.
    */
-  async prepare(missionId: string, scope?: PersonScope): Promise<PrepareOutcome> {
+  async prepare(
+    missionId: string,
+    scope?: PersonScope,
+    itemId?: string,
+  ): Promise<PrepareOutcome> {
     const outcome = await this.#planner.plan({
       missionId,
       target: this.#target,
@@ -307,7 +356,32 @@ export class ArenaRuns {
       }
     }
 
-    const plan = validation.plan
+    // **The item** (M9-T14). Two questions, and both must be answered yes:
+    // the catalogue has an item with that id, and **this person holds it**.
+    // The second question is the one that keeps one person out of another's
+    // inventory — the lookup is made with the caller's own scope.
+    let equipped: string | undefined
+    if (itemId !== undefined) {
+      if (this.#equip === undefined) {
+        return {
+          ok: false,
+          code: 'NO_INVENTORY',
+          reason: 'this arena has no inventory, so no item can be equipped',
+        }
+      }
+
+      const equip = this.#equip({ scope: scope ?? unownedScope(), itemId })
+      if (!equip.ok) {
+        return { ok: false, code: equip.code, reason: equip.reason }
+      }
+      equipped = equip.itemId
+    }
+
+    // **Whatever the plan carried is replaced by what the arena equipped.**
+    // The planner does not choose the item — the person does, from their own
+    // inventory — so a plan that arrived with an item of its own making is
+    // not a plan the arena would run.
+    const plan: TestPlan = { ...validation.plan, itemId: equipped }
     const preparedAt = this.#now()
     const id = newPlanId(preparedAt)
     const digest = planDigest(plan, this.#fingerprint)

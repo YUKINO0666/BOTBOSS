@@ -646,4 +646,30 @@ describe('the lint rule that keeps the catalogue out of the UI', () => {
     )
     expect(fired(messages), JSON.stringify(messages, null, 2)).toBe(false)
   })
+
+  it('catches a client that imports the item catalogue’s private half', () => {
+    // The items have a private half of their own (M9-T14): the family each
+    // item is dropped by, which is the answer to "which fault is this?".
+    const messages = lint(
+      "import { itemForFamily } from '@/domain/rogue/item/catalogue'\nexport const value = itemForFamily\n",
+      'src/app/thing.tsx',
+    )
+    expect(fired(messages), JSON.stringify(messages, null, 2)).toBe(true)
+  })
+
+  it('catches a client that imports the inventory’s rules', () => {
+    const messages = lint(
+      "import { equipItem } from '@/domain/rogue/item/inventory'\nexport const value = equipItem\n",
+      'src/app/thing.tsx',
+    )
+    expect(fired(messages), JSON.stringify(messages, null, 2)).toBe(true)
+  })
+
+  it('stays quiet on a client that imports the item’s public face', () => {
+    const messages = lint(
+      "import { publicItem } from '@/domain/rogue/item/public-item'\nexport const value = publicItem\n",
+      'src/app/thing.tsx',
+    )
+    expect(fired(messages), JSON.stringify(messages, null, 2)).toBe(false)
+  })
 })

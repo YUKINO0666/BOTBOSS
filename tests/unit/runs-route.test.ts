@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { createRunsHandler } from '../../src/app/api/runs/route'
 import { DEFAULT_RUN_BUDGET } from '@/domain/runs/budget'
+import type { PersonScope } from '@/domain/people/scope'
 import {
   ArenaSuggestions,
   clearPendingSuggestions,
@@ -366,6 +367,78 @@ describe('POST /api/runs — confirming', () => {
 
     expect(response.status).toBe(400)
     expect(calls).toHaveLength(0)
+  })
+
+  it('refuses a prepare that carries an item of its own making', async () => {
+    // The browser names the item by its **id** (D-044) — the server looks it
+    // up, checks the person holds it, and binds it to the plan. A request that
+    // carries the item itself is a request nobody wrote, and the body is
+    // strict for the same reason every action schema is.
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena, suggestions)
+
+    const response = await handle(
+      browserRequest({
+        action: 'prepare',
+        missionId: 'm1-price-check',
+        item: {
+          id: 'compass',
+          nameEn: 'the compass',
+          effect: { kind: 'retryFailedAction', count: 1 },
+        },
+      }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(body.ok).toBe(false)
+    expect(body.reason).toContain('item')
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses a prepare that names an item with an empty name', async () => {
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena, suggestions)
+
+    const response = await handle(
+      browserRequest({ action: 'prepare', missionId: 'm1-price-check', itemId: '  ' }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(body.ok).toBe(false)
+    expect(body.reason).toContain('item')
+    expect(calls).toHaveLength(0)
+  })
+
+  it('hands the item it was given to the arena, and says why it was refused', async () => {
+    // The route does not decide what an item is worth — the arena does, with
+    // the caller's own inventory. So the route passes the **id** through and
+    // reports the arena's refusal.
+    const asked: { scope: PersonScope; itemId: string }[] = []
+    const arena = new ArenaRuns({
+      target: DEMO_TARGET,
+      equip: (input) => {
+        asked.push(input)
+        return {
+          ok: false,
+          code: 'NOT_OWNED',
+          reason: 'you have not earned "compass" yet, so it is not yours to carry',
+        }
+      },
+    })
+    const handle = createRunsHandler(arena, suggestions)
+
+    const response = await handle(
+      browserRequest({ action: 'prepare', missionId: 'm1-price-check', itemId: 'compass' }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(422)
+    expect(body.ok).toBe(false)
+    expect(body.code).toBe('NOT_OWNED')
+    expect(asked).toHaveLength(1)
+    expect(asked[0]?.itemId).toBe('compass')
   })
 })
 

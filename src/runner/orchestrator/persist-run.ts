@@ -4,6 +4,8 @@ import type { Mission } from '@/domain/missions/mission'
 import type { TestPlan } from '@/domain/plans/plan'
 import { buildBugReport, buildRunReport } from '@/domain/reports/build-report'
 import { describeCheck } from '@/domain/verification/checks'
+import { isReportableFailure } from '@/domain/verification/result-classification'
+import type { PersonScope } from '@/domain/people/scope'
 import type { RunReport } from '@/domain/reports/report'
 import type {
   StoredCheck,
@@ -20,6 +22,7 @@ import { saveBugReport } from '@/db/repositories/reports'
 import { saveRun } from '@/db/repositories/runs'
 import { saveSteps } from '@/db/repositories/steps'
 import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
+import { unlockItemForRun } from '@/runner/orchestrator/item-unlock'
 import { fingerprint } from '@/runner/evidence/digest'
 
 /**
@@ -101,6 +104,17 @@ export type PersistRunInput = {
    * The id of the run that started the team — the Explorer's run.
    */
   teamId?: string
+  /**
+   * The level the run played, when it played one (M9-T14, D-098).
+   *
+   * The run does not know its level: the level's door does, and the door
+   * writes it onto the row here — the same way the campaign and the agent are
+   * the arena's bookkeeping rather than the run's own.
+   *
+   * It is also what the **unlock** needs: the level's boss says which family
+   * it hid, and the family says which item the run earned.
+   */
+  levelId?: string
 }
 
 /** What was written. */
@@ -144,6 +158,11 @@ export function persistRun(input: PersistRunInput): PersistRunResult {
     ...(input.leadId === undefined ? {} : { leadId: input.leadId }),
     ...(input.agentRole === undefined ? {} : { agentRole: input.agentRole }),
     ...(input.teamId === undefined ? {} : { teamId: input.teamId }),
+    ...(input.levelId === undefined ? {} : { levelId: input.levelId }),
+    // **The item the run carried** (M9-T14, D-073 §3). The plan is where the
+    // item lives — the server put it there, and it is inside the plan's
+    // digest — so the row says which item it was, and not the item itself.
+    ...(input.plan.itemId === undefined ? {} : { itemId: input.plan.itemId }),
   })
   const stepRows = buildStepRows(run, input.plan, fingerprintFn)
   const checkRows = buildCheckRows(run)
@@ -164,6 +183,23 @@ export function persistRun(input: PersistRunInput): PersistRunResult {
     createdAt: now(),
   })
 
+  // **What the run earned** (M9-T14, D-073 §3). Two facts, both asked of the
+  // layers that hold them:
+  //
+  // - *did the run file a finding?* — the run's own classification says, and
+  //   only a classification that may be filed counts (D-045: a finding that
+  //   was never established is not a finding);
+  // - *whose inventory?* — the run's owner. The inventory is **somebody's
+  //   own**, and a row that belongs to nobody belongs to nobody (M8-T5), so
+  //   the scope is the owner's and not the deployment's.
+  const filed =
+    run.verification?.classification !== undefined &&
+    isReportableFailure(run.verification.classification)
+  const scope: PersonScope = {
+    personId: input.personId ?? '',
+    includesUnowned: false,
+  }
+
   try {
     input.db.transaction(() => {
       if (mission !== undefined) saveMission(input.db, mission)
@@ -172,6 +208,18 @@ export function persistRun(input: PersistRunInput): PersistRunResult {
       saveChecks(input.db, checkRows)
       saveEvidence(input.db, evidenceRows)
       if (reportRow !== undefined) saveBugReport(input.db, reportRow)
+      // **The unlock comes last**, because the inventory's row names the run
+      // that earned it — a foreign key to the row written above. It is in the
+      // **same transaction**, so a run that earned an item and a row that says
+      // so cannot come apart (M5-T6).
+      unlockItemForRun({
+        db: input.db,
+        scope,
+        runId: run.runId,
+        ...(input.levelId === undefined ? {} : { levelId: input.levelId }),
+        filed,
+        now: now(),
+      })
     })
   } catch (error) {
     return {
@@ -226,13 +274,15 @@ function buildRunRow(
   run: OrchestratedRun,
   missionId: string | undefined,
   confirmedBy: string | undefined,
-  campaign: {
+  bookkeeping: {
     personId?: string
     campaignId?: string
     parentRunId?: string
     leadId?: string
     agentRole?: string
     teamId?: string
+    levelId?: string
+    itemId?: string
   },
 ): StoredRun {
   // The run knows when it started and how long it took, so it knows when it
@@ -256,7 +306,7 @@ function buildRunRow(
     maxActions: run.budget.maxActions,
     elapsedMs: run.elapsedMs,
     ...(confirmedBy === undefined ? {} : { confirmedBy }),
-    ...campaign,
+    ...bookkeeping,
   }
 }
 
