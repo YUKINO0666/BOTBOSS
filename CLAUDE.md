@@ -588,8 +588,13 @@ inventory — the level and its boss are **two rows** (the public table has no c
 the family id), the item's catalogue stays **code** (the ids in the rows are plain text, like
 `lead_id`), and the item's **effect is recorded when it fires**. The whole M9 proof is **146
 mutations, 146 red** — and three of them had to be **re-aimed** and one **added**, because they
-named a path no test walked. **Not built, and said plainly:** the program is M9-T20, the level's
-door/plan/report are M9-T10–T12, the item itself and its catalogue are M9-T13–M9-T16, and **the
+named a path no test walked. **The item half is built** (M9-T13–T16): the item's category (one
+relic, one condition, and the report saying whether it fired), the inventory (a run that filed a
+finding earns an item, and the server keeps whose it is), the item's effects in the run (each
+effect changes the run exactly as it says, and no further), and the item half's **own rule-9
+proof** — **67 mutations, 67 red**, with three guards that had no test that could fail each
+**given** one rather than a test weakened. **Not built, and said plainly:** the program is M9-T20,
+the level's door/plan/report are M9-T10–T12, and **the
 demo store on 3101 is stale** — it predates the board, so it answers `/board` with a 404, and
 restarting it is the PM's call.
 
