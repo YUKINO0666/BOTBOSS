@@ -16,6 +16,7 @@ import {
 import type { ActionLogEntry } from '@/domain/evidence/action-log'
 import { unownedScope, type PersonScope } from '@/domain/people/scope'
 import type { EquipOutcome } from '@/domain/rogue/item/inventory'
+import type { ItemEffectRecord } from '@/domain/rogue/item/effect-ledger'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import { describeCheck } from '@/domain/verification/checks'
 import { fingerprint } from '@/runner/evidence/digest'
@@ -178,6 +179,16 @@ export type PersistRun = (
      * which family it hid, and the family says which item the run earned.
      */
     levelId?: string
+    /**
+     * The effect that happened on this run, when the run's own item did not
+     * carry it (M9-T15, D-073 §5).
+     *
+     * The **re-verification** is the case: a run made free by the receipt
+     * carries no item of its own, but the effect that happened on it is the
+     * item's — and the row says so, so the hunt can count how many free
+     * re-verifications have been used without keeping a counter of its own.
+     */
+    itemEffect?: ItemEffectRecord
   },
 ) => { saved: boolean; reason?: string }
 

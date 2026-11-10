@@ -74,6 +74,14 @@ export type CheckResult = {
    * evidence behind it is never a confirmed failure.
    */
   evidenceCount: number
+  /**
+   * The classification, when the check **failed**.
+   *
+   * Absent for a check that passed or could not be judged: the vocabulary of
+   * §6 stage 5 is a vocabulary of failures, and a check that found nothing
+   * wrong is not a failure of anything.
+   */
+  classification?: ResultClassification
 }
 
 /** What the verification stage found. */
@@ -115,9 +123,52 @@ export function verifyPlan(input: {
   plan: TestPlan
   outcomes: readonly ActionOutcome[]
 }): VerificationReport {
-  const checks = input.plan.checks
+  return summariseResults({ results: judgeChecks(input) })
+}
 
-  if (checks.length === 0) {
+/**
+ * Judge the checks, and nothing else.
+ *
+ * **This is half of the verification stage on purpose.** A check's own verdict
+ * depends only on the plan and on what the run saw — never on the run's
+ * outcome — and keeping that separate lets the run's *outcome* be decided
+ * afterwards, once everything that bears on it is known.
+ *
+ * That matters because an item may forgive one inconclusive check (D-073 §2):
+ * whether it may do so depends on how many checks passed, which is only
+ * known once the checks have been judged. So the checks are judged first, and
+ * the outcome is decided from their verdicts (see `summariseResults`).
+ *
+ * A plan that checks nothing verifies nothing: the list is empty, and the
+ * empty list is judged by `summariseResults`.
+ */
+export function judgeChecks(input: {
+  plan: TestPlan
+  outcomes: readonly ActionOutcome[]
+}): CheckResult[] {
+  return input.plan.checks.map((check, index) =>
+    judgeCheck(input.plan, input.outcomes, check, index),
+  )
+}
+
+/**
+ * The run's outcome, from the checks' verdicts.
+ *
+ * `forgivenInconclusive` is how many inconclusive checks do **not** hold the
+ * run back — the item's `forgiveOneInconclusive` (D-073 §2). It changes
+ * **the run's outcome only**: the check's own verdict stays `inconclusive`,
+ * because a forgiven check is still a check nobody could judge, and an item
+ * never turns a value into a rule (D-041).
+ */
+export function summariseResults(input: {
+  /** The checks, judged. */
+  results: readonly CheckResult[]
+  /** How many inconclusive checks are forgiven. */
+  forgivenInconclusive?: number
+}): VerificationReport {
+  const results = input.results
+
+  if (results.length === 0) {
     // A plan that checks nothing verifies nothing. That is not a pass and it
     // is not a finding; it is the one thing nobody can say anything about.
     return {
@@ -127,8 +178,6 @@ export function verifyPlan(input: {
       summary: 'the plan declared no checks, so nothing was verified',
     }
   }
-
-  const results = checks.map((check, index) => judgeCheck(input.plan, input.outcomes, check, index))
 
   const failed = results.filter((result) => result.verdict.verdict === 'fail')
   const unjudged = results.filter((result) => result.verdict.verdict === 'inconclusive')
@@ -150,7 +199,11 @@ export function verifyPlan(input: {
     }
   }
 
-  if (unjudged.length > 0) {
+  // A forgiven check still counts as unjudged in the summary — the reader is
+  // told what could not be judged — but it does not hold the run back.
+  const forgiven = Math.min(input.forgivenInconclusive ?? 0, unjudged.length)
+
+  if (unjudged.length - forgiven > 0) {
     return {
       checks: results,
       outcome: 'inconclusive',
@@ -162,7 +215,7 @@ export function verifyPlan(input: {
   return {
     checks: results,
     outcome: 'no_finding',
-    summary: summaryFor(results, 0, 0),
+    summary: summaryFor(results, 0, unjudged.length),
   }
 }
 
@@ -177,7 +230,7 @@ function judgeCheck(
   outcomes: readonly ActionOutcome[],
   check: PlanCheck,
   index: number,
-): CheckResult & { classification?: ResultClassification } {
+): CheckResult {
   const strength = checkStrength(check)
   const judged = judge(check)
 

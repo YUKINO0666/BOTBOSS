@@ -34,10 +34,10 @@ export function saveRun(db: Db, run: StoredRun): void {
   db.run(
     `INSERT INTO test_runs (
        id, person_id, mission_id, campaign_id, parent_run_id, lead_id, agent_role, team_id,
-       item_id, item_effect, item_effect_count,
+       level_id, item_id, item_effect, item_effect_count,
        target_url, status, started_at, completed_at, action_count, result_summary,
        planner_mode, stop_reason, stop_detail, max_actions, elapsed_ms, confirmed_by
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
        person_id = excluded.person_id,
        mission_id = excluded.mission_id,
@@ -46,6 +46,7 @@ export function saveRun(db: Db, run: StoredRun): void {
        lead_id = excluded.lead_id,
        agent_role = excluded.agent_role,
        team_id = excluded.team_id,
+       level_id = excluded.level_id,
        item_id = excluded.item_id,
        item_effect = excluded.item_effect,
        item_effect_count = excluded.item_effect_count,
@@ -70,6 +71,7 @@ export function saveRun(db: Db, run: StoredRun): void {
       run.leadId ?? null,
       run.agentRole ?? null,
       run.teamId ?? null,
+      run.levelId ?? null,
       run.itemId ?? null,
       run.itemEffect ?? null,
       run.itemEffectCount ?? null,
@@ -164,7 +166,18 @@ export function countRuns(db: Db, scope: PersonScope): number {
   return row?.count ?? 0
 }
 
-type RunRow = {
+/**
+ * A row of `test_runs`, as the database hands it over.
+ *
+ * **Exported, and used by every reader of a run.** There was a second copy of
+ * this shape in `src/db/read-campaign.ts`, and it was **thinner**: it did not
+ * carry `person_id`, `agent_role`, `team_id`, `level_id`, `item_id`,
+ * `item_effect` or `item_effect_count`. A second mapper is a second answer to
+ * *"what does a run's row say?"*, and the two answers drifted — the hunt read
+ * its runs through the thinner one, so a run's item never reached the hunt.
+ * One shape, one mapper, one answer.
+ */
+export type RunRow = {
   id: string
   person_id: string | null
   mission_id: string | null
@@ -173,6 +186,8 @@ type RunRow = {
   lead_id: string | null
   agent_role: string | null
   team_id: string | null
+  /** The level the run played. Null when it played no level. */
+  level_id: string | null
   /** The item the run carried (M9-T13, D-073). Null when it carried none. */
   item_id: string | null
   /** The effect that fired, and how much of it. Null means the item did not fire. */
@@ -192,7 +207,13 @@ type RunRow = {
   confirmed_by: string | null
 }
 
-function toRun(row: RunRow): StoredRun {
+/**
+ * A row of `test_runs`, as the arena reads it.
+ *
+ * **One mapper for the whole application** — see `RunRow` above for why there
+ * is not a second one.
+ */
+export function toRun(row: RunRow): StoredRun {
   return {
     id: row.id,
     ...(row.person_id === null ? {} : { personId: row.person_id }),
@@ -202,6 +223,7 @@ function toRun(row: RunRow): StoredRun {
     ...(row.lead_id === null ? {} : { leadId: row.lead_id }),
     ...(row.agent_role === null ? {} : { agentRole: row.agent_role }),
     ...(row.team_id === null ? {} : { teamId: row.team_id }),
+    ...(row.level_id === null ? {} : { levelId: row.level_id }),
     ...(row.item_id === null ? {} : { itemId: row.item_id }),
     ...(row.item_effect === null ? {} : { itemEffect: row.item_effect }),
     ...(row.item_effect_count === null ? {} : { itemEffectCount: row.item_effect_count }),

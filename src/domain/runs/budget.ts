@@ -61,10 +61,26 @@ export type StopReason = (typeof STOP_REASONS)[number]
 
 /** What a run has spent so far. */
 export type BudgetSpend = {
-  /** How many actions have been performed. */
+  /**
+   * How many actions have been **performed**.
+   *
+   * This is the number the bound is checked against, and it counts **every**
+   * action the run performed — the ones it paid for and the ones it did not
+   * (M9-T15, D-073 §2). A free action is still an action the run did, and a
+   * bound that did not count it would be a bound the item had widened — which
+   * is the one thing an item may not do (D-035).
+   */
   actionsUsed: number
   /** How long the run has been going, in milliseconds. */
   elapsedMs: number
+  /**
+   * How many of the performed actions were **free**.
+   *
+   * Absent means none. A free action was performed and was **not paid for**:
+   * the hunt's pool keeps it (M9-T15). The count is what the pool is not
+   * charged.
+   */
+  actionsFree?: number
 }
 
 /**
@@ -122,12 +138,47 @@ export function decideNextAction(spend: BudgetSpend, budget: RunBudget): BudgetD
 }
 
 /**
- * Record that one more action was performed.
+ * Record that one more action was performed, and paid for.
  *
  * Only the count changes; the elapsed time is the caller's to measure.
  */
 export function spendAction(spend: BudgetSpend): BudgetSpend {
-  return { actionsUsed: spend.actionsUsed + 1, elapsedMs: spend.elapsedMs }
+  return {
+    actionsUsed: spend.actionsUsed + 1,
+    elapsedMs: spend.elapsedMs,
+    ...(spend.actionsFree === undefined ? {} : { actionsFree: spend.actionsFree }),
+  }
+}
+
+/**
+ * Record that one more action was performed, and **not** paid for.
+ *
+ * The action was performed — it is counted against the run's budget, because
+ * the run really did it — and it was not charged to the hunt's pool (M9-T15,
+ * D-073 §2: *"n reads of the document without paying an action"*).
+ */
+export function spendFreeAction(spend: BudgetSpend): BudgetSpend {
+  return {
+    actionsUsed: spend.actionsUsed + 1,
+    elapsedMs: spend.elapsedMs,
+    actionsFree: (spend.actionsFree ?? 0) + 1,
+  }
+}
+
+/**
+ * How many of the run's actions were **paid for**.
+ *
+ * The pool is charged this, and not the number of actions the run performed:
+ * an action an item made free is free **for the hunt** (M9-T15). A run that
+ * performed nothing free has paid for everything it did.
+ *
+ * **Only the two numbers are asked for.** The caller that settles the pool
+ * holds a run's own result, not a `BudgetSpend` — and a policy that could
+ * only be reached by inventing a spend it never made would be a policy that
+ * one caller quietly could not use.
+ */
+export function paidActions(spend: Pick<BudgetSpend, 'actionsUsed' | 'actionsFree'>): number {
+  return spend.actionsUsed - (spend.actionsFree ?? 0)
 }
 
 /**

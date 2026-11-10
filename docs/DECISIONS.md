@@ -8588,3 +8588,174 @@ never mentions it.
 check is a property of its kind), D-044 (the server keeps the plan), D-040 (a refused navigation is
 a refusal), D-071 (the room is per person), D-098 (the records), D-047 (the method for proving a
 guard).
+
+---
+
+## D-101 — The effect fires **only when there is something for it to act on**, and the after-stage is a **seam**
+
+**Status:** **BUILT AND PROVED — the PM's signature has not been asked for** · **Date:** 2026-11-10
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5, **M9-T15**) · **After:** D-073 (the item
+category and its effect table), D-100 (the item's two faces), D-034 (the budget and the wall clock
+are hard), D-041/D-045 (the strength of a check is a property of its kind), D-052 (the hunt's pool
+and the re-verification), D-036 (typed text is never written down), D-047 (the method)
+**Question it answers:** *D-073 §2 lists six effects. **When does an effect fire, where does that
+judgement live, and what does the hunt actually pay for?***
+
+### 1. The rule: an effect fires only when the run left something for it to act on
+
+The **condition** says when an item *may* fire. This says whether the run left anything for it to
+*do*. Two of the effects have nothing to work on unless the run produced it:
+
+| the effect | what it needs in the run | without it |
+| --- | --- | --- |
+| `forgiveOneInconclusive` | a check nobody could judge | it forgives nothing — and **says so** |
+| `freeReverify` | a check that failed | it proves nothing again — and **says so** |
+| `extraLeads` | nothing | it is about **where to look next**, not about a finding |
+
+**Why this is a rule and not a detail.** A forgiveness with no inconclusive check to forgive
+**forgives nothing**. If the report said *"one inconclusive check is forgiven"*, a reader would
+believe the run's inconclusive check had been dealt with — and it had not. Rule 8 is the reason: a
+label that can lie is worse than no label. The same holds for the receipt: a re-verification with
+nothing to prove again is a promise nobody can keep.
+
+**And it was wrong before this rule.** The receipt's condition is `checksPassed === 0`, and a run
+that was **never checked** has no passing check — so the condition held **vacuously**. The effect
+fired, the report said the item had fired, and the run's status stayed `inconclusive` because
+there was no check to forgive. The unit test that found it is in the suite, and it was the code
+that was fixed — not the test.
+
+**Where the rule lives.** The **condition language** has no form for *"and there is an
+inconclusive check"*, and adding one would be a change to the item language itself (D-073 §2). So
+the rule lives in the **after-stage**, where the run's own checks are: the item's vocabulary says
+*when an item may fire*, and the after-stage says *whether there was anything to fire at*.
+
+### 2. The after-stage is a **seam**, and it sits beside the item's directory — not inside it
+
+`src/domain/rogue/after-run.ts` is where the run's **after** moment is judged: the item's effect,
+the checks' verdicts, and the run's status.
+
+The item's own directory (`src/domain/rogue/item/`) is the item's **vocabulary**, and the guard in
+`tests/unit/rogue-item.test.ts` holds that it reaches for **nothing** in the verification layer —
+because an item must never change what a check is (D-073 §3's second rule, D-041). That guard is
+**not a rule about where a file sits**, and it was not weakened: the after-stage was **moved out**
+of the item's directory so that the guard could keep its exact wording and its exact meaning. The
+seam sees both sides — it asks the item what it may do and it asks the verification stage what the
+run found — so it sits **beside** the two, and the item's own code stays free of the verification
+layer.
+
+The stage is **pure**: it is handed the run's own facts and it returns the run's own verdict. It
+reads no page, opens no browser and touches no database — because the rule that a check nobody
+could judge may be forgiven, **and only that rule**, is a rule about what a run *says*, and a rule
+that could only be proved by launching a browser would be a rule nobody could prove.
+
+**The order of the three things**: the checks are judged first (the caller does that), **then** the
+item is offered the after-moment (because whether it may forgive depends on the checks, and
+whether it may give a re-verification depends on what failed), **then** the run's outcome is
+decided from the verdicts and from what the item forgave.
+
+### 3. The forgiveness changes the **run's outcome** only
+
+A forgiven check keeps its own verdict: it is still a check nobody could judge. What changes is the
+**run's** status — a run whose only finding was an inconclusive check is no longer held back by
+it. An item never turns a value into a rule (D-041), and it never turns an inconclusive check into
+a pass: a report that said *"passed"* would claim the target was checked when it was not.
+
+### 4. The extra lead points at the **next raid's own words**
+
+The accountant's eye gives *"one more lead, naming where the level is — never the boss's symptom"*
+(D-073 §4). So the clue it gives is the **next** raid's own `hintTh` — the hunt's clues are the
+missions' own words, and a clue the arena had to write would be a hint whose author did not agree
+to it. The extra lead reveals a raid's hint **even when the hunt would not have given it**: a raid
+that has not started yet, or one that already found something. It never names the symptom.
+
+**The lead is granted by the run and spent by the hunt**, and each side is honest about its own
+subject. The run's row says the item fired (true: the condition held and the effect was granted),
+and the hunt's clue list is a function of the hunt's rows. Where the hunt has **no raid to point
+at** — the hunt's last raid — or where the run is **not part of a hunt** at all, nobody receives
+the lead; the item still fired, because that is what it did. In practice the accountant's eye is
+dropped by the pricing family, whose raid is the first one, so the lead always has somewhere to
+point.
+
+### 5. The free re-verification is counted from the hunt's **own rows**
+
+The receipt gives *"one re-verification that does not spend the pool"* (D-073 §4). The count is not
+kept in a counter of its own — it is read from the records:
+
+- the **original run's row** says the item granted one (`item_effect = 'freeReverify'`,
+  `item_effect_count = n`);
+- the **child rows** — the runs that followed it — say how many of those have been used.
+
+So the number is read from the hunt's own records, and a counter that could drift away from them
+does not exist. The proof itself still walks the plan and is still charged for the **actions it
+paid for**; the item pays the **pool**, not the run's budget (D-034).
+
+### 6. A free read is free **for the hunt** — and the pool is charged what the hunt paid for
+
+The source lens gives *"one read of the document without paying an action"* (D-073 §2). So:
+
+- the action the plan already had is performed — **no new action is invented**, and the permitted
+  action set is untouched (D-035, rule 4);
+- the run's **own** bound counts it, because the run really did it — a bound that did not count the
+  free action would be a bound the item had widened;
+- the **hunt's pool** is not charged for it. The pool is charged `paidActions(run)` — the actions
+  the hunt paid for — and the free ones go back into it.
+
+**And this was wrong until this task found it.** The runner counted the free action
+(`actionsFree`), the run's row carried the count, and the market still settled the pool with the
+run's **whole** count — so the hunt paid for the read the item had made free, while the report
+said the read was free. The unit test that proved `paidActions` subtracted was **true and
+irrelevant**: nothing called it. The proof now goes through the **market** — a probe whose run
+performed seven actions, two of them free, leaves the pool **five** actions poorer — and the test
+was shown to go red when the market was put back (see `docs/PROGRESS.md`).
+
+### 7. The retry replaces the outcome and keeps the log
+
+The second attempt and the compass let one failed action be performed **once more**. Three things
+hold:
+
+- the **outcome replaces** the failed one, so the plan's steps and the run's outcomes stay in step
+  and a check still reads the step it is about;
+- the **log keeps both attempts** — the log is the truth about what happened, and the outcome is
+  the step's last word;
+- the retry **spends** an action: the item does not refund what was spent (D-073 §2), and it is
+  only offered when the budget can pay for it — so the ledger never says the item fired when
+  nothing was retried.
+
+### 8. A defect this task found and fixed: **two mappers for one row**
+
+`src/db/read-campaign.ts` carried its **own** copy of the row-to-run mapper, and that copy was
+**thinner**: it did not carry `person_id`, `agent_role`, `team_id`, `level_id`, `item_id`,
+`item_effect` or `item_effect_count`. So the hunt read its runs through the thin one — a run's
+item **never reached the hunt**, the accountant's eye never became a clue, and the run's owner was
+dropped on the way in.
+
+**One mapper now, exported from the repository and used by every reader of a run**, and a unit
+guard holds that there is exactly **one** place in `src/db/**` that turns a run row into a run. A
+second mapper is a second answer to *"what does this run's row say?"*, and two answers drift.
+
+### 9. What it costs, honestly
+
+- **No screen chooses an item yet.** The rows, the equip and the unlock are built (D-100); the
+  **door** where a person picks what to carry is **M9-T10–T12**. Nothing in the running game offers
+  a choice today, so the effects are proved and not yet reachable by a player.
+- **The purse is still refused as a kind** (D-073 §2): six more actions is a **bound change**, and
+  the PM has not given that word.
+- **The receipt still cannot be earned.** Its family is one the grammar does not offer as a boss
+  (D-100 §6), so no run can earn it — and nothing here pretends otherwise.
+- **A lead on the hunt's last raid, or on a run outside a hunt, is granted and not spent** (§4).
+
+### 10. What was deliberately not touched
+
+- **The permitted action set did not widen** (rule 4). Every effect works on an action the plan
+  already had; the item adds none.
+- **No check changed.** A forgiven check keeps its verdict, and the strength of a finding is still
+  a property of its **kind** (D-041, D-045).
+- **The item's directory still reaches for nothing in the verification layer** — the guard that
+  says so was **not** weakened; the after-stage was moved instead.
+- **No new dependency, no new migration and no new column.** The rows are **v6** (D-098) and the
+  effect was written onto the row that already existed.
+
+**Related:** D-073 (the item category), D-100 (the item's two faces), D-052 (the hunt's pool and
+the re-verification), D-034 (the budget is hard), D-041/D-045 (the strength of a check is a
+property of its kind), D-035 (the permitted action set), D-036 (typed text is never written down),
+D-047 (the method for proving a guard), D-052 (the hunt is a function of the rows).

@@ -2,7 +2,7 @@ import type { Db } from '@/db/database'
 import { listChecks } from '@/db/repositories/checks'
 import { findCampaign } from '@/db/repositories/campaigns'
 import { findBugReport, listBugReportsForRuns } from '@/db/repositories/reports'
-import { listChildRuns } from '@/db/repositories/runs'
+import { listChildRuns, toRun, type RunRow } from '@/db/repositories/runs'
 import { personPredicate } from '@/db/scope'
 import { confirmEvidence, rejectEvidence, type ReviewSubject } from '@/domain/campaign/accept-finding'
 import { buildCampaignState, type CampaignState } from '@/domain/campaign/campaign'
@@ -52,48 +52,6 @@ function runsOfCampaign(db: Db, campaignId: string, scope: PersonScope): StoredR
     [campaignId, ...where.params],
   )
   return rows.map(toRun)
-}
-
-type RunRow = {
-  id: string
-  mission_id: string | null
-  campaign_id: string | null
-  parent_run_id: string | null
-  lead_id: string | null
-  target_url: string
-  status: string
-  started_at: number
-  completed_at: number | null
-  action_count: number
-  result_summary: string
-  planner_mode: string
-  stop_reason: string
-  stop_detail: string
-  max_actions: number
-  elapsed_ms: number
-  confirmed_by: string | null
-}
-
-function toRun(row: RunRow): StoredRun {
-  return {
-    id: row.id,
-    ...(row.mission_id === null ? {} : { missionId: row.mission_id }),
-    ...(row.campaign_id === null ? {} : { campaignId: row.campaign_id }),
-    ...(row.parent_run_id === null ? {} : { parentRunId: row.parent_run_id }),
-    ...(row.lead_id === null ? {} : { leadId: row.lead_id }),
-    targetUrl: row.target_url,
-    status: row.status,
-    startedAt: row.started_at,
-    ...(row.completed_at === null ? {} : { completedAt: row.completed_at }),
-    actionCount: row.action_count,
-    resultSummary: row.result_summary,
-    plannerMode: row.planner_mode,
-    stopReason: row.stop_reason,
-    stopDetail: row.stop_detail,
-    maxActions: row.max_actions,
-    elapsedMs: row.elapsed_ms,
-    ...(row.confirmed_by === null ? {} : { confirmedBy: row.confirmed_by }),
-  }
 }
 
 /**

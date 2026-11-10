@@ -12,6 +12,7 @@ import {
   decideNextAction,
   DEFAULT_RUN_BUDGET,
   spendAction,
+  spendFreeAction,
   type BudgetSpend,
   type RunBudget,
   type StopReason,
@@ -20,6 +21,15 @@ import { judgeFailure } from '@/domain/runs/failure'
 import { judgePlan } from '@/domain/plans/plan-gate'
 import { judgeStepAuthorisation } from '@/domain/plans/step-authorisation'
 import type { PlanRequest } from '@/domain/plans/plan'
+import { difficultyOf, factsOf } from '@/domain/rogue/item/facts'
+import {
+  effectRecord,
+  offerEffect,
+  type EffectLedger,
+  type EffectOffer,
+  type ItemEffectRecord,
+} from '@/domain/rogue/item/effect-ledger'
+import type { PublicItem } from '@/domain/rogue/item/public-item'
 import { ActionExecutor, type ExecutorOptions } from '@/runner/executor/executor'
 import type { RunContext } from '@/runner/browser/run-context'
 import { fingerprint } from '@/runner/evidence/digest'
@@ -133,6 +143,17 @@ export type PlanRunOptions = {
   evidence?: EvidenceStore
   /** The digest used to stand in for what the runner typed. */
   fingerprint?: Fingerprint
+  /**
+   * The item the run carries (M9-T15, D-073 §3).
+   *
+   * The item is **the server's**: the plan names it by its id, and the arena
+   * resolves it here. The runner never invents one, and — the rule the whole
+   * task turns on — **the item never widens the permitted action set**
+   * (D-035): it changes how one of the plan's *own* actions is paid for, or
+   * lets one of them be tried again, and it adds nothing the plan did not
+   * already say.
+   */
+  item?: PublicItem
 }
 
 /**
@@ -149,6 +170,20 @@ export type PlanRunResult = {
   stop: { reason: StopReason; detail: string }
   /** How many actions were performed. */
   actionsUsed: number
+  /**
+   * How many of the performed actions were **free** (M9-T15).
+   *
+   * A free action was performed and was not paid for: the hunt's pool keeps
+   * it. Absent means none — a run with no item pays for everything it did.
+   */
+  actionsFree: number
+  /**
+   * What the item's effect did, when it did something (M9-T15, D-073 §5).
+   *
+   * Absent when the run carried no item, or when the item's condition was not
+   * met — and the report says so rather than saying nothing (D-073 §3).
+   */
+  itemEffect?: ItemEffectRecord
   /** How long the run took, in milliseconds. */
   elapsedMs: number
   /** What the evidence store was told. */
@@ -184,6 +219,7 @@ export class PlanRunner {
   readonly #onAction: ((entry: ActionLogEntry) => void) | undefined
   readonly #fingerprint: Fingerprint
   readonly #authorisesStateChanges: boolean
+  readonly #item: PublicItem | undefined
   #logged = 0
   #refused = 0
 
@@ -198,6 +234,7 @@ export class PlanRunner {
     // The default is read-only: a run changes nothing until somebody says it
     // may (spec §4).
     this.#authorisesStateChanges = options.authorisesStateChanges ?? false
+    this.#item = options.item
   }
 
   /** The limits this run works inside. */
@@ -225,6 +262,7 @@ export class PlanRunner {
         outcomes: [],
         stop: { reason: 'blocked', detail: gate.reason },
         actionsUsed: 0,
+        actionsFree: 0,
         elapsedMs: this.#now() - this.#startedAt,
         evidence: { logged: 0, refused: 0 },
         cleanup: { failures: [] },
@@ -233,6 +271,13 @@ export class PlanRunner {
 
     const outcomes: ActionOutcome[] = []
     let spend: BudgetSpend = { actionsUsed: 0, elapsedMs: this.#now() - this.#startedAt }
+    // **The item's ledger** (M9-T15): what it gave and how much of it is
+    // left. It is the run's own record of the item's benefit, and it is the
+    // only place the benefit is counted.
+    let ledger: EffectLedger | undefined = undefined
+    let hasFailedAction = false
+    let isBlocked = false
+    const difficulty = difficultyOf(request.plan.missionId)
 
     for (const [index, step] of request.plan.steps.entries()) {
       const action = step.action
@@ -252,6 +297,7 @@ export class PlanRunner {
           outcomes,
           stop: { reason: 'blocked', detail: authorisation.reason },
           actionsUsed: spend.actionsUsed,
+          actionsFree: spend.actionsFree ?? 0,
           elapsedMs: this.#now() - this.#startedAt,
           evidence: { logged: this.#logged, refused: this.#refused },
           cleanup: { failures: [] },
@@ -265,17 +311,56 @@ export class PlanRunner {
           outcomes,
           stop: { reason: decision.reason, detail: decision.detail },
           actionsUsed: spend.actionsUsed,
+          actionsFree: spend.actionsFree ?? 0,
           elapsedMs: this.#now() - this.#startedAt,
           evidence: { logged: this.#logged, refused: this.#refused },
           cleanup: { failures: [] },
         }
       }
 
+      // **The item may make this action free** (M9-T15, D-073 §2).
+      //
+      // The offer is made *before* the action, because "free" is about the
+      // action and not about how it went — and only a `read_source` step can
+      // be free, because that is the action the effect names. The action the
+      // plan already contains is performed; the item only says the hunt does
+      // not pay for it. **No new action is invented** (this runner never
+      // invents one), the permitted action set is untouched (D-035), and the
+      // run's own budget still counts the action — the run really did it
+      // (D-034).
+      const peek: EffectOffer | undefined =
+        action.type === 'read_source'
+          ? offerEffect({
+              item: this.#item,
+              facts: factsOf({
+                actionsPerformed: spend.actionsUsed,
+                budgetLeft: decision.remainingActions,
+                findings: 0,
+                checksPassed: 0,
+                levelDifficulty: difficulty,
+                hasFailedAction,
+                isBlocked,
+              }),
+              ledger,
+              kind: 'freeSourcePeek',
+              moment: 'during',
+            })
+          : undefined
+      const free = peek !== undefined && peek.ok
+      if (peek !== undefined && peek.ok) ledger = peek.ledger
+
       const outcome = await this.#runner.execute(action, {
         timeoutCapMs: decision.remainingMs,
       })
       outcomes.push(outcome)
       await this.#log(action, outcome)
+
+      // The action was performed, so it is counted — whether the hunt paid
+      // for it or not (D-034, M9-T15).
+      spend = {
+        ...(free ? spendFreeAction(spend) : spendAction(spend)),
+        elapsedMs: this.#now() - this.#startedAt,
+      }
 
       // A failure of the machinery ends the run. A browser that fell over or a
       // target that never answered would fail every action after it the same
@@ -287,15 +372,79 @@ export class PlanRunner {
           return {
             outcomes,
             stop: { reason: 'infra_failure', detail: verdict.detail },
-            actionsUsed: spend.actionsUsed + 1,
+            actionsUsed: spend.actionsUsed,
+            actionsFree: spend.actionsFree ?? 0,
             elapsedMs: this.#now() - this.#startedAt,
             evidence: { logged: this.#logged, refused: this.#refused },
             cleanup: { failures: [] },
           }
         }
-      }
 
-      spend = { ...spendAction(spend), elapsedMs: this.#now() - this.#startedAt }
+        hasFailedAction = true
+        if (outcome.code === 'BLOCKED') isBlocked = true
+
+        // **The item may let this step be tried again** (M9-T15, D-073 §2).
+        //
+        // The *same* action is performed once more, and **its outcome
+        // replaces the failed one** — so the plan's steps and the run's
+        // outcomes stay in step with each other, and a check still reads the
+        // step it is about. The evidence log keeps **both** attempts: the log
+        // is the truth about what happened, and the outcome is the step's
+        // last word.
+        //
+        // The retry **spends** an action — the item does not refund what was
+        // spent (D-073 §2) — and it is only offered when the budget can pay
+        // for it, so the ledger never says the item fired when nothing was
+        // retried.
+        const retry = offerEffect({
+          item: this.#item,
+          facts: factsOf({
+            actionsPerformed: spend.actionsUsed,
+            budgetLeft: this.#budget.maxActions - spend.actionsUsed,
+            findings: 0,
+            checksPassed: 0,
+            levelDifficulty: difficulty,
+            hasFailedAction,
+            isBlocked,
+          }),
+          ledger,
+          kind: 'retryFailedAction',
+          moment: 'during',
+        })
+
+        if (retry.ok) {
+          const retryDecision = decideNextAction(spend, this.#budget)
+          if (retryDecision.allowed) {
+            const retryOutcome = await this.#runner.execute(action, {
+              timeoutCapMs: retryDecision.remainingMs,
+            })
+            outcomes[outcomes.length - 1] = retryOutcome
+            await this.#log(action, retryOutcome)
+            ledger = retry.ledger
+            spend = { ...spendAction(spend), elapsedMs: this.#now() - this.#startedAt }
+
+            // A retry that brings the machinery down ends the run the same
+            // way the first failure would have.
+            if (retryOutcome.status === 'failed') {
+              const retryVerdict = judgeFailure({
+                code: retryOutcome.code,
+                reason: retryOutcome.reason,
+              })
+              if (retryVerdict.fatal) {
+                return {
+                  outcomes,
+                  stop: { reason: 'infra_failure', detail: retryVerdict.detail },
+                  actionsUsed: spend.actionsUsed,
+                  actionsFree: spend.actionsFree ?? 0,
+                  elapsedMs: this.#now() - this.#startedAt,
+                  evidence: { logged: this.#logged, refused: this.#refused },
+                  cleanup: { failures: [] },
+                }
+              }
+            }
+          }
+        }
+      }
     }
 
     return {
@@ -305,6 +454,8 @@ export class PlanRunner {
         detail: `the plan ran out of actions after ${spend.actionsUsed}`,
       },
       actionsUsed: spend.actionsUsed,
+      actionsFree: spend.actionsFree ?? 0,
+      itemEffect: effectRecord(ledger),
       elapsedMs: this.#now() - this.#startedAt,
       evidence: { logged: this.#logged, refused: this.#refused },
       cleanup: { failures: [] },
@@ -396,6 +547,7 @@ export async function runPlan(
       outcomes: [],
       stop: { reason: 'blocked', detail: gate.reason },
       actionsUsed: 0,
+      actionsFree: 0,
       elapsedMs: now() - startedAt,
       evidence: { logged: 0, refused: 0 },
       cleanup: { failures },
@@ -455,6 +607,7 @@ export async function runPlan(
         actionLog,
         fingerprint: fingerprintFn,
         authorisesStateChanges: options.authorisesStateChanges,
+        ...(options.item === undefined ? {} : { item: options.item }),
       })
       result = await runner.run(request)
     } finally {
@@ -473,6 +626,7 @@ export async function runPlan(
         detail: `the browser could not be opened: ${describeError(error)}`,
       },
       actionsUsed: 0,
+      actionsFree: 0,
       elapsedMs: now() - startedAt,
       evidence: { logged: 0, refused: 0 },
       cleanup: { failures: [] },

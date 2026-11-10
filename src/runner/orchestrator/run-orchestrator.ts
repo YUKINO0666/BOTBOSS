@@ -9,11 +9,17 @@ import type { ActionLogEntry, Fingerprint } from '@/domain/evidence/action-log'
 import type { EvidenceItem } from '@/domain/evidence/evidence-policy'
 import type { WatchedSecret } from '@/domain/evidence/secret-scan'
 import { DEFAULT_RUN_BUDGET, statusForStop, type RunBudget, type StopReason } from '@/domain/runs/budget'
-import { transition, type RunStatus } from '@/domain/runs/run-status'
+import type { RunStatus } from '@/domain/runs/run-status'
 import { judgePlan, type PlanGateVerdict } from '@/domain/plans/plan-gate'
 import type { PlanRequest, PlannerMode, TestPlan } from '@/domain/plans/plan'
 import { parseTestPlan } from '@/domain/plans/plan-schema'
-import { verifyPlan, type VerificationReport } from '@/domain/verification/verifier'
+import { afterRun } from '@/domain/rogue/after-run'
+import type { ItemEffectRecord } from '@/domain/rogue/item/effect-ledger'
+import { publicItem, type PublicItem } from '@/domain/rogue/item/public-item'
+import {
+  judgeChecks,
+  type VerificationReport,
+} from '@/domain/verification/verifier'
 import {
   buildVerificationRecord,
   formatVerificationRecord,
@@ -150,6 +156,22 @@ export type OrchestratedRun = {
   outcomes: readonly ActionOutcome[]
   /** How many actions were performed. */
   actionsUsed: number
+  /**
+   * How many of the performed actions were **free** (M9-T15).
+   *
+   * A free action was performed and was not paid for: the hunt's pool keeps
+   * it. Absent means none — a run with no item pays for everything it did.
+   */
+  actionsFree?: number
+  /**
+   * What the item's effect did, when it did something (M9-T15, D-073 §5).
+   *
+   * The effect is **recorded when it fires**, never inferred afterwards from
+   * the rows. Absent means the run carried no item, or the item's condition
+   * was not met — and the report says so rather than saying nothing
+   * (D-073 §3's first rule).
+   */
+  itemEffect?: ItemEffectRecord
   /** How long the run took, in milliseconds. */
   elapsedMs: number
   /** What the gate said. Absent when the gate was never asked. */
@@ -224,6 +246,18 @@ export type RunOrchestratorOptions = {
   onAction?: (entry: ActionLogEntry) => void
   /** Told about each console message as it happens. */
   onConsole?: (message: { type: string; text: string }) => void
+  /**
+   * Where the item a run carries is looked up (M9-T15).
+   *
+   * The **server's** catalogue by default: the plan names the item by its id,
+   * and the arena resolves it here — the browser never names an item's
+   * effect (D-044, D-073 §3).
+   *
+   * The seam is here so that a run can be proved against an item the shipped
+   * catalogue does not carry — the forgiveness effect, which no shipped item
+   * grants, but which the language allows.
+   */
+  itemFor?: (id: string) => PublicItem | undefined
 }
 
 /**
@@ -241,6 +275,7 @@ export class RunOrchestrator {
   readonly #secrets: readonly WatchedSecret[]
   readonly #onAction: ((entry: ActionLogEntry) => void) | undefined
   readonly #onConsole: ((message: { type: string; text: string }) => void) | undefined
+  readonly #itemFor: (id: string) => PublicItem | undefined
 
   constructor(options: RunOrchestratorOptions) {
     this.#browser = options.browser
@@ -251,6 +286,7 @@ export class RunOrchestrator {
     this.#secrets = options.secrets ?? []
     this.#onAction = options.onAction
     this.#onConsole = options.onConsole
+    this.#itemFor = options.itemFor ?? publicItem
   }
 
   /**
@@ -316,6 +352,7 @@ export class RunOrchestrator {
         stop: { reason: 'blocked', detail: gate.reason },
         outcomes: [],
         actionsUsed: 0,
+        actionsFree: 0,
         elapsedMs: this.#now() - startedAt,
         gate,
         evidence: {
@@ -367,6 +404,7 @@ export class RunOrchestrator {
         stop: { reason: 'infra_failure', detail },
         outcomes: [],
         actionsUsed: 0,
+        actionsFree: 0,
         elapsedMs: this.#now() - startedAt,
         gate,
         evidence: {
@@ -389,6 +427,14 @@ export class RunOrchestrator {
     // stands in the same shop as the run it follows (D-079).
     rememberWorld(request.runId, worldId, startedAt)
 
+    // **The item this run carries** (M9-T15, D-073 §3).
+    //
+    // The plan names the item by its id and the arena resolves it here — the
+    // browser never names an item's effect (D-044). A plan that names an item
+    // this build does not know carries **no item**, and the run says so
+    // rather than guessing.
+    const item = plan.itemId === undefined ? undefined : this.#itemFor(plan.itemId)
+
     const result = await runPlan(run, planRequest, {
       budget,
       now: this.#now,
@@ -400,6 +446,10 @@ export class RunOrchestrator {
       // the runner refuses to perform a step that may change anything in a
       // run that was not allowed to (spec §4).
       authorisesStateChanges: !gate.readOnly,
+      // The item changes how the plan's **own** actions are paid for — and
+      // nothing else (M9-T15, D-073 §2). The permitted action set is not
+      // widened, and the run's budget still counts what the run did.
+      ...(item === undefined ? {} : { item }),
       ...(this.#evidence === undefined ? {} : { evidence: this.#evidence }),
       ...(this.#onAction === undefined ? {} : { onAction: this.#onAction }),
       ...(this.#onConsole === undefined ? {} : { onConsole: this.#onConsole }),
@@ -414,11 +464,32 @@ export class RunOrchestrator {
     // browser — never reached verification, and the status says why. Judging
     // the checks of a plan that did not finish would produce a verdict about
     // a run that never happened.
-    const verification =
-      stopped === 'verifying' ? verifyPlan({ plan, outcomes: result.outcomes }) : undefined
+    //
+    // The checks are judged first and the **outcome** is decided afterwards
+    // (M9-T15): an item may forgive one inconclusive check, and whether it may
+    // is only known once the checks have been judged (D-073 §2). The after-
+    // stage is a **pure function** (`src/domain/rogue/after-run.ts`),
+    // so the rule that a forgiven check does not turn into a pass can be
+    // proved without a browser anywhere near it.
+    const checks =
+      stopped === 'verifying' ? judgeChecks({ plan, outcomes: result.outcomes }) : undefined
 
-    const status: RunStatus =
-      verification?.outcome === 'inconclusive' ? transition(stopped, 'inconclusive') : stopped
+    const finished = afterRun({
+      item,
+      missionId: plan.missionId,
+      outcomes: result.outcomes,
+      actionsUsed: result.actionsUsed,
+      budget,
+      checks,
+      stopped,
+    })
+
+    // The run's **own** effect wins when it has one: a run that carried the
+    // source lens and used it says what *it* did, and the after-stage has
+    // nothing to add to it.
+    const itemEffect = result.itemEffect ?? finished.itemEffect
+    const verification = finished.verification
+    const status = finished.status
 
     const verdict = await this.#writeVerification(request.runId, verification, result.stop.reason)
 
@@ -441,6 +512,8 @@ export class RunOrchestrator {
       stop: result.stop,
       outcomes: result.outcomes,
       actionsUsed: result.actionsUsed,
+      actionsFree: result.actionsFree,
+      ...(itemEffect === undefined ? {} : { itemEffect }),
       elapsedMs: result.elapsedMs,
       gate,
       ...(verification === undefined ? {} : { verification }),
@@ -523,6 +596,7 @@ export class RunOrchestrator {
       stop: { reason: 'blocked', detail: reason },
       outcomes: [],
       actionsUsed: 0,
+      actionsFree: 0,
       elapsedMs: this.#now() - startedAt,
       evidence: {
         plan: record,

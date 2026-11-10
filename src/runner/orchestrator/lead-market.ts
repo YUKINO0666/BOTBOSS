@@ -15,7 +15,7 @@ import {
   type PreparedPlan,
   type RunSummary,
 } from '@/domain/plans/plan-view'
-import type { RunBudget } from '@/domain/runs/budget'
+import { paidActions, type RunBudget } from '@/domain/runs/budget'
 import { unownedScope, type PersonScope } from '@/domain/people/scope'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import { fingerprint } from '@/runner/evidence/digest'
@@ -38,8 +38,10 @@ import {
 } from '@/runner/orchestrator/run-progress'
 import { listChecks } from '@/db/repositories/checks'
 import { setReportVerification } from '@/db/repositories/reports'
-import { findRun } from '@/db/repositories/runs'
+import { findRun, listChildRuns } from '@/db/repositories/runs'
 import { findReviewFacts } from '@/db/read-campaign'
+import type { Db } from '@/db/database'
+import type { StoredRun } from '@/domain/reports/records'
 import type { CampaignService } from '@/runner/orchestrator/campaign-service'
 
 /**
@@ -404,7 +406,12 @@ export class LeadMarket {
 
       // The pool is charged with what the run actually spent, and the rest of
       // the claim goes back into it.
-      this.#campaigns.settle(cost, run.actionsUsed, campaign.id, personScope)
+      //
+      // **What the run paid for, not what it did** (M9-T15, D-073 §2): an
+      // action an item made free was performed — so it counts against the
+      // run's own bound — but the hunt does not pay for it. So the pool is
+      // charged the paid actions, and the free ones go back into it.
+      this.#campaigns.settle(cost, paidActions(run), campaign.id, personScope)
 
       // The wave this one follows is the hunt's **last** wave — read before
       // this run is written down, so a wave never follows itself.
@@ -520,7 +527,20 @@ export class LeadMarket {
       }
     }
 
-    const claim = this.#campaigns.claim(cost, personScope, campaign)
+    // **The receipt's free re-verification** (M9-T15, D-073 §2).
+    //
+    // The original run's row says the item gave a re-verification that does
+    // not spend the pool, and the rows of the runs that follow it say how many
+    // of those have been used — so the count is read from the hunt's **own
+    // records**, not kept in a counter that could drift away from them.
+    //
+    // The run itself still walks its plan: the item gives the hunt a re-run
+    // it does not have to pay for, and it does not give the run more actions
+    // than the plan needs (D-034).
+    const free = freeReverifiesLeft(db, original, personScope) > 0
+    const poolCost = free ? 0 : cost
+
+    const claim = this.#campaigns.claim(poolCost, personScope, campaign)
     if (!claim.ok) {
       return { ok: false, code: 'POOL_EMPTY', reason: claim.reason }
     }
@@ -528,7 +548,7 @@ export class LeadMarket {
     // A proof stands on its own: the shop is wiped before the second run.
     const shop = await this.#resetShop()
     if (!shop.ok) {
-      this.#campaigns.release(cost, campaign.id, personScope)
+      this.#campaigns.release(poolCost, campaign.id, personScope)
       return { ok: false, code: 'SHOP_UNAVAILABLE', reason: shop.reason }
     }
 
@@ -567,13 +587,23 @@ export class LeadMarket {
         onConsole: (message) => publishConsole(runId, message),
       })
 
-      this.#campaigns.settle(cost, run.actionsUsed, campaign.id, personScope)
+      // **The pool is settled with what the run was charged for** — and a
+      // free re-verification is charged nothing, because the item paid for it
+      // (M9-T15, D-073 §2). And the run is charged for what it **paid for**:
+      // an action an item made free was performed, and the hunt does not pay
+      // for it.
+      this.#campaigns.settle(poolCost, free ? 0 : paidActions(run), campaign.id, personScope)
 
       const where = {
         campaignId: campaign.id,
         ...(scope === undefined ? {} : { personId: scope.personId }),
         parentRunId: originalRunId,
         ...(original.leadId === undefined ? {} : { leadId: original.leadId }),
+        // **The effect that happened on this run** (M9-T15, D-073 §5). The
+        // run carried no item of its own — the original run did — but the
+        // effect that happened on it is the item's, and the row says so, so
+        // the hunt can count the free re-verifications it has used.
+        ...(free ? { itemEffect: { kind: 'freeReverify' as const, count: 1 } } : {}),
       }
 
       // **The row is written before the live entry is released** (M8-T5) — the
@@ -741,4 +771,26 @@ function randomSuffix(): string {
   const bytes = new Uint8Array(3)
   globalThis.crypto.getRandomValues(bytes)
   return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+/**
+ * How many free re-verifications are left on a run (M9-T15, D-073 §2).
+ *
+ * The original run's row says the item granted one — the effect and how much
+ * of it — and the rows of the runs that followed it say how many of those
+ * have been used. So the count is read from the hunt's **own records** and
+ * not kept in a counter of its own, which could drift away from them.
+ *
+ * A run that granted nothing has none left, and a run whose grants are all
+ * used has none left either.
+ */
+function freeReverifiesLeft(db: Db, original: StoredRun, scope: PersonScope): number {
+  if (original.itemEffect !== 'freeReverify') return 0
+
+  const granted = original.itemEffectCount ?? 0
+  const used = listChildRuns(db, original.id, scope).filter(
+    (child) => child.itemEffect === 'freeReverify',
+  ).length
+
+  return Math.max(0, granted - used)
 }

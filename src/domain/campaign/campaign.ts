@@ -268,9 +268,39 @@ export function buildCampaignState(input: CampaignInput): CampaignState {
     untouched,
     findings: [...findingsByRun.values()].reduce((sum, count) => sum + count, 0),
     reports: reports.length,
-    clues: cluesFor(shields),
+    clues: cluesFor(shields, extraLeadRaids(runs)),
     complete: broken === shields.length,
   }
+}
+
+/**
+ * The raids an extra lead points at (M9-T15, D-073 §2).
+ *
+ * The accountant's eye gives **one more clue about where the level is**, and
+ * the clue it gives is the **next** raid's own hint: the hunt's clues are the
+ * missions' own words, and a clue the arena had to write would be a hint its
+ * author did not agree to.
+ *
+ * The extra lead reveals a raid's hint **even when the hunt would not have
+ * given it** — a raid that has not started yet, or one that already found
+ * something. It never names the boss's symptom (D-073 §2).
+ */
+function extraLeadRaids(runs: readonly StoredRun[]): string[] {
+  const raids: string[] = []
+
+  for (const run of runs) {
+    if (run.itemEffect !== 'extraLeads') continue
+    if (run.missionId === undefined) continue
+
+    const index = (RAID_ORDER as readonly string[]).indexOf(run.missionId)
+    if (index < 0) continue
+    const next = RAID_ORDER[index + 1]
+    if (next === undefined) continue
+
+    raids.push(next)
+  }
+
+  return raids
 }
 
 /**
@@ -313,9 +343,18 @@ function buildShield(
  *
  * A raid that **did** find something gives no clue: the player has the
  * finding, and a hint on top of it would be noise.
+ *
+ * **An extra lead adds one** (M9-T15, D-073 §2). The accountant's eye reveals
+ * a raid's hint even when the hunt would not have given it — a raid that has
+ * not started, or one that already found something. A raid that already has
+ * a clue keeps it: the extra lead is one more clue, not a second copy of the
+ * same one, and the hunt's clues are keyed by the raid they are about.
  */
-function cluesFor(shields: readonly CampaignShield[]): CampaignClue[] {
-  const clues: CampaignClue[] = []
+function cluesFor(
+  shields: readonly CampaignShield[],
+  extra: readonly string[] = [],
+): CampaignClue[] {
+  const clues = new Map<string, string>()
 
   for (const shield of shields) {
     if (!shield.started) continue
@@ -328,10 +367,20 @@ function cluesFor(shields: readonly CampaignShield[]): CampaignClue[] {
     // the mission's author did not agree to.
     if (mission.hintTh === undefined) continue
 
-    clues.push({ raidId: shield.raidId, hint: mission.hintTh })
+    clues.set(shield.raidId, mission.hintTh)
   }
 
-  return clues
+  for (const raidId of extra) {
+    if (clues.has(raidId)) continue
+
+    const mission = MISSIONS.find((candidate) => candidate.id === raidId)
+    if (mission === undefined) continue
+    if (mission.hintTh === undefined) continue
+
+    clues.set(raidId, mission.hintTh)
+  }
+
+  return [...clues].map(([raidId, hint]) => ({ raidId, hint }))
 }
 
 /**

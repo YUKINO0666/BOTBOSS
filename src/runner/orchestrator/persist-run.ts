@@ -3,6 +3,7 @@ import { findMission } from '@/domain/missions/catalog'
 import type { Mission } from '@/domain/missions/mission'
 import type { TestPlan } from '@/domain/plans/plan'
 import { buildBugReport, buildRunReport } from '@/domain/reports/build-report'
+import type { ItemEffectRecord } from '@/domain/rogue/item/effect-ledger'
 import { describeCheck } from '@/domain/verification/checks'
 import { isReportableFailure } from '@/domain/verification/result-classification'
 import type { PersonScope } from '@/domain/people/scope'
@@ -115,6 +116,19 @@ export type PersistRunInput = {
    * it hid, and the family says which item the run earned.
    */
   levelId?: string
+  /**
+   * The effect that happened on this run, when the run's own item did not
+   * carry it (M9-T15, D-073 §5).
+   *
+   * The **re-verification** is the case: a run that was made free carries no
+   * item of its own, but the effect that happened on it is the item's — and
+   * the row says so, so the hunt can count how many free re-verifications
+   * have been used without keeping a counter of its own.
+   *
+   * The run's own effect wins when it has one: a run that carried an item and
+   * used it says what *it* did.
+   */
+  itemEffect?: ItemEffectRecord
 }
 
 /** What was written. */
@@ -151,6 +165,10 @@ export function persistRun(input: PersistRunInput): PersistRunResult {
   const run = input.run
 
   const mission = missionRow(run.missionId, now())
+  // **What the item's effect did** (M9-T15, D-073 §5). The effect is recorded
+  // **when it fires** — never inferred afterwards from the rows — and a run
+  // whose effect is absent says so: the item did not fire (D-073 §3).
+  const itemEffect = input.itemEffect ?? run.itemEffect
   const runRow = buildRunRow(run, mission === undefined ? undefined : run.missionId, input.confirmedBy, {
     ...(input.personId === undefined ? {} : { personId: input.personId }),
     ...(input.campaignId === undefined ? {} : { campaignId: input.campaignId }),
@@ -163,6 +181,7 @@ export function persistRun(input: PersistRunInput): PersistRunResult {
     // item lives — the server put it there, and it is inside the plan's
     // digest — so the row says which item it was, and not the item itself.
     ...(input.plan.itemId === undefined ? {} : { itemId: input.plan.itemId }),
+    ...(itemEffect === undefined ? {} : { itemEffect }),
   })
   const stepRows = buildStepRows(run, input.plan, fingerprintFn)
   const checkRows = buildCheckRows(run)
@@ -283,6 +302,7 @@ function buildRunRow(
     teamId?: string
     levelId?: string
     itemId?: string
+    itemEffect?: ItemEffectRecord
   },
 ): StoredRun {
   // The run knows when it started and how long it took, so it knows when it
@@ -291,6 +311,23 @@ function buildRunRow(
   return {
     id: run.runId,
     ...(missionId === undefined ? {} : { missionId }),
+    ...(bookkeeping.personId === undefined ? {} : { personId: bookkeeping.personId }),
+    ...(bookkeeping.campaignId === undefined ? {} : { campaignId: bookkeeping.campaignId }),
+    ...(bookkeeping.parentRunId === undefined ? {} : { parentRunId: bookkeeping.parentRunId }),
+    ...(bookkeeping.leadId === undefined ? {} : { leadId: bookkeeping.leadId }),
+    ...(bookkeeping.agentRole === undefined ? {} : { agentRole: bookkeeping.agentRole }),
+    ...(bookkeeping.teamId === undefined ? {} : { teamId: bookkeeping.teamId }),
+    ...(bookkeeping.levelId === undefined ? {} : { levelId: bookkeeping.levelId }),
+    ...(bookkeeping.itemId === undefined ? {} : { itemId: bookkeeping.itemId }),
+    // **The effect that fired, and how much of it** (M9-T15, D-073 §5). The
+    // row holds the **kind** and the **count** — the two facts the report
+    // reads back — and an absent effect means the item did not fire.
+    ...(bookkeeping.itemEffect === undefined
+      ? {}
+      : { itemEffect: bookkeeping.itemEffect.kind }),
+    ...(bookkeeping.itemEffect === undefined
+      ? {}
+      : { itemEffectCount: bookkeeping.itemEffect.count }),
     targetUrl: run.targetUrl,
     status: run.status,
     startedAt: run.startedAt,
@@ -306,7 +343,6 @@ function buildRunRow(
     maxActions: run.budget.maxActions,
     elapsedMs: run.elapsedMs,
     ...(confirmedBy === undefined ? {} : { confirmedBy }),
-    ...bookkeeping,
   }
 }
 
