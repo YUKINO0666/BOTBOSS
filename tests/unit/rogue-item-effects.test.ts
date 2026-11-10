@@ -17,6 +17,9 @@ import { MISSIONS } from '@/domain/missions/catalog'
 import { localScope, type PersonScope } from '@/domain/people/scope'
 import { paidActions, spendAction, spendFreeAction } from '@/domain/runs/budget'
 import { afterRun } from '@/domain/rogue/after-run'
+import type { RunFacts } from '@/domain/rogue/item/condition'
+import { offerEffect } from '@/domain/rogue/item/effect-ledger'
+import { difficultyOf, factsOf, type RunState } from '@/domain/rogue/item/facts'
 import { publicItem, PublicItemSchema, type PublicItem } from '@/domain/rogue/item/public-item'
 import type { StoredCheck } from '@/domain/reports/records'
 import type { PlanCheck } from '@/domain/verification/checks'
@@ -141,6 +144,28 @@ const forgivingItem: PublicItem = PublicItemSchema.parse({
   boundary: {
     en: 'It forgives one inconclusive check, and it does not turn a check into a pass.',
     th: 'ให้อภัยผลตรวจสอบที่ยังสรุปไม่ได้หนึ่งรายการ แต่ไม่ทำให้ผลตรวจสอบกลายเป็นผ่าน',
+  },
+})
+
+/**
+ * An item that grants **two** reads of the document.
+ *
+ * **No shipped item grants more than one use** — and the only item whose
+ * effect counts more than one is the purse, whose effect is a bound change
+ * the PM has not approved and is therefore refused as a kind. So the ledger's
+ * *"one of what is left"* branch cannot be reached with any shipped item, and
+ * a test written only with shipped items would leave it unproved. The item is
+ * built here, for the same reason the forgiving note is.
+ */
+const twoReadsItem: PublicItem = PublicItemSchema.parse({
+  id: 'the-second-lens',
+  nameEn: 'the second lens',
+  nameTh: 'เลนส์ที่สอง',
+  condition: [{ kind: 'actionsUsed', op: '<', n: 5 }],
+  effect: { kind: 'freeSourcePeek', count: 2 },
+  boundary: {
+    en: 'It gives two reads of the document without paying an action.',
+    th: 'ให้การอ่านเอกสารสองครั้งโดยไม่ต้องจ่ายค่าแอ็กชัน',
   },
 })
 
@@ -1172,6 +1197,112 @@ describe("the receipt — one re-verification without spending the pool", () => 
       }
     }
   }
+})
+
+describe('the effect ledger — what may be offered, and when', () => {
+  /** The facts an offer is judged over, for the offers these tests make. */
+  function theFacts(overrides: Partial<RunState> = {}): RunFacts {
+    return factsOf({
+      actionsPerformed: 12,
+      budgetLeft: 18,
+      findings: 0,
+      checksPassed: 0,
+      levelDifficulty: 'easy',
+      hasFailedAction: false,
+      isBlocked: false,
+      ...overrides,
+    })
+  }
+
+  it('refuses an effect the item does not grant', () => {
+    // An item grants **one** effect. Asking for another is a question about
+    // the wrong thing — and it is refused **before** anything is judged, so a
+    // question about the wrong effect can never change the answer about the
+    // right one.
+    const offer = offerEffect({
+      item: theItem('accountants-eye'),
+      facts: theFacts(),
+      ledger: undefined,
+      kind: 'freeSourcePeek',
+      moment: 'during',
+    })
+
+    expect(offer.ok).toBe(false)
+    if (offer.ok) throw new Error('the offer should have been refused')
+    expect(offer.reason.kind).toBe('wrongKind')
+  })
+
+  it('refuses an effect offered at the wrong moment', () => {
+    // The accountant's eye is about **where to look next**, and that is known
+    // only when the run is over. Offered while the run is still walking its
+    // plan, it is refused: the end-of-run numbers can never decide what the
+    // run found, and the mid-run numbers can never decide where to look next.
+    const offer = offerEffect({
+      item: theItem('accountants-eye'),
+      facts: theFacts(),
+      ledger: undefined,
+      kind: 'extraLeads',
+      moment: 'during',
+    })
+
+    expect(offer.ok).toBe(false)
+    if (offer.ok) throw new Error('the offer should have been refused')
+    expect(offer.reason.kind).toBe('wrongMoment')
+  })
+
+  it('counts each use of the effect, and refuses the one after the last', () => {
+    // The ledger is the **only** record of what is left: each grant that is
+    // used takes one of what is left, and an effect with nothing left is
+    // refused rather than given again.
+    const first = offerEffect({
+      item: twoReadsItem,
+      facts: theFacts({ actionsPerformed: 0 }),
+      ledger: undefined,
+      kind: 'freeSourcePeek',
+      moment: 'during',
+    })
+    if (!first.ok) throw new Error('the first read should have been offered')
+    expect(first.ledger.granted).toBe(2)
+    expect(first.ledger.used).toBe(1)
+
+    const second = offerEffect({
+      item: twoReadsItem,
+      facts: theFacts({ actionsPerformed: 1 }),
+      ledger: first.ledger,
+      kind: 'freeSourcePeek',
+      moment: 'during',
+    })
+    if (!second.ok) throw new Error('the second read should have been offered')
+    expect(second.ledger.used).toBe(2)
+
+    const third = offerEffect({
+      item: twoReadsItem,
+      facts: theFacts({ actionsPerformed: 2 }),
+      ledger: second.ledger,
+      kind: 'freeSourcePeek',
+      moment: 'during',
+    })
+    expect(third.ok).toBe(false)
+    if (third.ok) throw new Error('the third read should have been refused')
+    expect(third.reason.kind).toBe('spent')
+  })
+})
+
+describe('the facts a run is judged over', () => {
+  it("gives a known level the catalogue's own difficulty", () => {
+    // The difficulty is the **mission's own word** — not a number anybody
+    // made up, and not the item's own reading of it.
+    expect(difficultyOf('m1-guard-the-gate')).toBe('medium')
+    expect(difficultyOf('m1-double-charge')).toBe('hard')
+  })
+
+  it('gives an unknown level the easiest difficulty', () => {
+    // The purse's six more actions are a bound change the PM has not
+    // approved, and its condition is about a hard level. A level the
+    // catalogue does not know must not be able to reach it by accident.
+    expect(difficultyOf('not-a-mission')).toBe('easy')
+    expect(difficultyOf(undefined)).toBe('easy')
+  })
 })
 
 /** The mission a run points at — the row's own foreign key. */
