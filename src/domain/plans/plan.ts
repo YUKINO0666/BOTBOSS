@@ -240,6 +240,38 @@ export function stateChangingSteps(plan: TestPlan): readonly number[] {
 }
 
 /**
+ * The index of the step that **reads** the given selector.
+ *
+ * **Found, not counted.** A check that names a step by number is a check that
+ * silently points at the wrong line the moment a step is added above it — and
+ * a check pointing at the wrong line is worse than no check, because it fails
+ * for a reason that has nothing to do with the product. So a check names the
+ * **selector** its step reads, and the step is looked up.
+ *
+ * `occurrence` says **which** read of a selector is meant. A plan that reads
+ * the same thing twice — the header before and after a sign-in — has to say
+ * which of the two a check is about, and counting from the start is the only
+ * way to say it without pinning a number that a later step would move.
+ *
+ * **`undefined` when there is no such read**, and not an exception: the
+ * mission's plans treat a missing read as a bug in the plan and throw, while
+ * the level's plans treat it as a refusal and say so in words. Both are the
+ * same lookup, and the lookup is here so there is only one of it.
+ */
+export function findReadStep(
+  steps: readonly PlanStep[],
+  selector: string,
+  occurrence = 0,
+): number | undefined {
+  const indices = steps
+    .map((step, index) => ({ step, index }))
+    .filter((candidate) => candidate.step.action.type === 'read_text' && candidate.step.action.selector === selector)
+    .map((candidate) => candidate.index)
+
+  return indices[occurrence]
+}
+
+/**
  * The digest of a plan — what a confirmation is bound to.
  *
  * It covers everything the person approving the plan was shown: the mission,

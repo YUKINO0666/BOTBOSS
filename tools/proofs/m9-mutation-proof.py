@@ -591,6 +591,17 @@ LEVEL_PROCEDURAL_TEST = "tests/unit/rogue-procedural-level.test.ts"
 LEVEL_PROMPT_TEST = "tests/unit/llm-level-prompt.test.ts"
 MODEL_LEVEL_TEST = "tests/unit/llm-model-level.test.ts"
 
+# **The level's plan** (M9-T11). Three files and the one test file that
+# holds them:
+# - `LEVEL_PLAN` turns a level into a plan, and refuses a level it cannot
+#   turn into one — in words, because the reader is a person;
+# - `LEVEL_WALK` is the **one** place a check is bound to a step, so a walk
+#   that does not read what its check names can be refused in one place;
+# - `SHOP_WALKS` is the shop's own walks, and the arena's copies of the
+#   shop's own rules (the address shape, the password length, the rounding).
+LEVEL_PLAN = "src/domain/rogue/level/plan.ts"
+LEVEL_WALK = "src/domain/rogue/level/walk.ts"
+SHOP_WALKS = "src/domain/rogue/level/shop-walks.ts"
 LEVEL_PLAN_TEST = "tests/unit/rogue-level-plan.test.ts"
 
 MUTATIONS = [
@@ -1806,6 +1817,274 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
      [("""  const drawn = context.app.drawContent({ seed: context.seed, shape: variant.shape })""",
        """  const drawn = context.app.drawContent({ seed: 'a-fixed-seed', shape: variant.shape })""")]),
 
+    # --- the level's plan (M9-T11) --------------------------------------------
+    #
+    # The plan is the last step before the gate, and it is **pure**. Every one
+    # of these breaks a refusal the plan makes, so that the level is refused
+    # in words instead of walked — or so that the reason it gives is another
+    # reason, which is the same fault in a quieter dress: a refusal a reader
+    # cannot tell from another refusal is a refusal that teaches nothing.
+    ("M1289", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a level whose boss names no family is walked anyway",
+     [("""  const family = faultFamily(level.boss.familyId)
+  if (family === undefined) {""",
+       """  const family = faultFamily(level.boss.familyId) ?? faultFamily('cart-total-omits-shipping')
+  if (family === undefined) {""")]),
+
+    ("M1290", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a level whose boss names no variant is walked anyway",
+     [("""  const variant = family.variants.find((candidate) => candidate.id === level.boss.variant)
+  if (variant === undefined) {""",
+       """  const variant = family.variants.find((candidate) => candidate.id === level.boss.variant) ?? family.variants[0]
+  if (variant === undefined) {""")]),
+
+    ("M1291", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a boss of another app is accepted",
+     [("""  if (family.app !== level.app) {
+    return {
+      ok: false,
+      reason: `the boss is a fault of the ${family.app}, and this level is a level of the ${level.app}`,
+    }
+  }""",
+       """  if (family.app === level.app) {
+    return {
+      ok: false,
+      reason: `the boss is a fault of the ${family.app}, and this level is a level of the ${level.app}`,
+    }
+  }""")]),
+
+    ("M1292", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "an app with no walks is walked anyway",
+     [("""  if (level.app !== SHOP_ID) {""",
+       """  if (level.app !== SHOP_ID && level.app !== 'task-board') {""")]),
+
+    ("M1293", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a shop armed with a scenario it cannot serve is walked anyway",
+     [("""  const scenario = ShopScenarioSchema.safeParse(request.scenario)
+  if (!scenario.success) {""",
+       """  const scenario = { success: true as const, data: request.scenario }
+  if (!scenario.success) {""")]),
+
+    ("M1294", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a family with no walk is walked anyway",
+     [("""  const build = table[family.id]
+  if (build === undefined) {""",
+       """  const build = table[family.id] ?? shopWalkTable()[family.id]
+  if (build === undefined) {""")]),
+
+    ("M1295", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a shop armed with another level's catalogue is walked anyway",
+     [("""  if (levelIds.size !== contentIds.size || [...levelIds].some((id) => !contentIds.has(id))) {""",
+       """  if (levelIds.size !== contentIds.size && [...levelIds].some((id) => !contentIds.has(id))) {""")]),
+
+    ("M1296", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a product name the shop could not read is walked anyway",
+     [("""  const nameProblems = levelNameProblems(names, scenario.data.rules.vatRate)
+  if (nameProblems.length > 0) {""",
+       """  const nameProblems = levelNameProblems(names, scenario.data.rules.vatRate)
+  if (nameProblems.length > 99) {""")]),
+
+    ("M1297", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "an account the shop would refuse is walked anyway",
+     [("""  const accountProblems = levelAccountProblems(request.account)
+  if (accountProblems.length > 0) {""",
+       """  const accountProblems = levelAccountProblems(request.account)
+  if (accountProblems.length > 99) {""")]),
+
+    ("M1298", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a walk with no context is refused for another reason",
+     [("""  if (!context.ok) {
+    return { ok: false, reason: context.reason }
+  }""",
+       """  if (!context.ok) {
+    return { ok: false, reason: 'the walk has no context' }
+  }""")]),
+
+    ("M1299", SHOP_WALKS, LEVEL_PLAN_TEST,
+     "a product sold at no weight the level can buy is priced at nothing",
+     [("""    const price = product.prices[LEVEL_WEIGHT_GRAMS]
+    if (price === undefined) {""",
+       """    const price = product.prices[LEVEL_WEIGHT_GRAMS] ?? 0
+    if (price === undefined) {""")]),
+
+    ("M1300", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a walk that refuses is refused for another reason",
+     [("""  if (!walked.ok) {
+    return { ok: false, reason: walked.reason }
+  }""",
+       """  if (!walked.ok) {
+    return { ok: false, reason: 'the walk refused' }
+  }""")]),
+
+    ("M1301", SHOP_WALKS, LEVEL_PLAN_TEST,
+     "a basket above the free-postage threshold is walked anyway",
+     [("""  if (!postageIsCharged(context, item.price)) {
+    return {
+      ok: false,
+      reason:
+        'the basket is above the free-postage threshold, so the postage is nothing and a total that forgot it would still add up',
+    }
+  }""",
+       """  if (!postageIsCharged(context, item.price) && item.name.length > 99) {
+    return {
+      ok: false,
+      reason:
+        'the basket is above the free-postage threshold, so the postage is nothing and a total that forgot it would still add up',
+    }
+  }""")]),
+
+    ("M1302", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a check that could never be answered is refused for another reason",
+     [("""  const resolved = resolveCheck(draft, steps)
+  if (!resolved.ok) {
+    return { ok: false, reason: resolved.reason }
+  }""",
+       """  const resolved = resolveCheck(draft, steps)
+  if (!resolved.ok) {
+    return { ok: false, reason: 'the check could not be bound to a step' }
+  }""")]),
+
+    ("M1303", LEVEL_WALK, LEVEL_PLAN_TEST,
+     "a check is bound to a step that is not there",
+     [("""    case 'amount_is': {
+      const index = stepOf(draft.read)
+      if (index === undefined) {""",
+       """    case 'amount_is': {
+      const index = stepOf(draft.read)
+      if (index === undefined && draft.read.selector.length > 99) {""")]),
+
+    ("M1304", LEVEL_WALK, LEVEL_PLAN_TEST,
+     "a term is bound to a step that is not there",
+     [("""        const index = stepOf(term)
+        if (index === undefined) {
+          return { ok: false, reason: `the walk has no step that reads ${quote(term.selector)}` }
+        }
+        terms.push({ step: index, sign: term.sign })""",
+       """        const index = stepOf(term)
+        if (index === undefined && term.selector.length > 99) {
+          return { ok: false, reason: `the walk has no step that reads ${quote(term.selector)}` }
+        }
+        terms.push({ step: index ?? 0, sign: term.sign })""")]),
+
+    ("M1305", LEVEL_WALK, LEVEL_PLAN_TEST,
+     "a total is bound to a step that is not there",
+     [("""      const total = stepOf(draft.total)
+      if (total === undefined) {""",
+       """      const total = stepOf(draft.total)
+      if (total === undefined && draft.total.selector.length > 99) {""")]),
+
+    ("M1306", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a check of the wrong kind for the family is accepted",
+     [("""  if (check.kind !== family.judge.kind) {
+    return {
+      ok: false,
+      reason: `the walk judges "${family.id}" with a ${check.kind}, and the catalogue says a ${family.judge.kind} is what judges it`,
+    }
+  }""",
+       """  if (check.kind === family.judge.kind) {
+    return {
+      ok: false,
+      reason: `the walk judges "${family.id}" with a ${check.kind}, and the catalogue says a ${family.judge.kind} is what judges it`,
+    }
+  }""")]),
+
+    ("M1307", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a level with no allowlist of its own is refused for another reason",
+     [("""  const target = levelTarget(baseTarget, route)
+  if (!target.ok) {
+    return { ok: false, reason: target.reason }
+  }""",
+       """  const target = levelTarget(baseTarget, route)
+  if (!target.ok) {
+    return { ok: false, reason: 'the level has no target of its own' }
+  }""")]),
+
+    ("M1308", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a plan that does not fit the run's budget is accepted",
+     [("""  if (steps.length > budget.maxActions) {""",
+       """  if (steps.length > budget.maxActions + 99) {""")]),
+
+    ("M1309", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a plan the schema would have to repair is accepted",
+     [("""  if (validated.repaired.length > 0) {""",
+       """  if (validated.repaired.length > 99) {""")]),
+
+    ("M1310", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a plan the schema does not accept is refused for another reason",
+     [("""  if (!validated.ok) {
+    return { ok: false, reason: validated.reason }
+  }""",
+       """  if (!validated.ok) {
+    return { ok: false, reason: 'the plan was not accepted' }
+  }""")]),
+
+    ("M1311", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "the plan no longer says which level it is for",
+     [("""export function levelMissionId(level: Level): string {
+  return `level:${level.seed}`
+}""",
+       """export function levelMissionId(level: Level): string {
+  return 'level'
+}""")]),
+
+    ("M1312", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "the tax line is named without the level's own rate",
+     [("""  return [SUBTOTAL_LABEL, DISCOUNT_LABEL, SHIPPING_LABEL, `VAT ${Math.round(vatRate * 100)}%`]""",
+       """  return [SUBTOTAL_LABEL, DISCOUNT_LABEL, SHIPPING_LABEL, 'VAT']""")]),
+
+    ("M1313", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a name that carries a line of the shop's own summary is accepted",
+     [("""      if (lower.includes(label.toLowerCase())) {""",
+       """      if (lower.includes(label.toLowerCase()) && label.length > 99) {""")]),
+
+    ("M1314", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a name that carries a quote or a backslash is accepted",
+     [("""    if (name.includes('"') || name.includes('\\\\')) {""",
+       """    if ((name.includes('"') || name.includes('\\\\')) && name.length > 99) {""")]),
+
+    ("M1315", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a name that carries a control character is accepted",
+     [("""    if (/[\\u0000-\\u001f]/.test(name)) {""",
+       """    if (/[\\u0000-\\u001f]/.test(name) && name.length > 99) {""")]),
+
+    ("M1316", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "two names that are the same are accepted",
+     [("""      if (lowerA === lowerB) {""",
+       """      if (lowerA === lowerB && a.length > 99) {""")]),
+
+    ("M1317", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "two names that are alike are accepted",
+     [("""      } else if (lowerA.includes(lowerB) || lowerB.includes(lowerA)) {""",
+       """      } else if ((lowerA.includes(lowerB) || lowerB.includes(lowerA)) && a.length > 99) {""")]),
+
+    ("M1318", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "an address the shop would refuse is accepted",
+     [("""  if (!SHOP_EMAIL_SHAPE.test(account.email)) {""",
+       """  if (!SHOP_EMAIL_SHAPE.test(account.email) && account.email.length > 99) {""")]),
+
+    ("M1319", LEVEL_PLAN, LEVEL_PLAN_TEST,
+     "a password shorter than the shop insists on is accepted",
+     [("""  if (account.password.length < SHOP_MINIMUM_PASSWORD) {""",
+       """  if (account.password.length < SHOP_MINIMUM_PASSWORD && account.password.length > 99) {""")]),
+
+    ("M1320", SHOP_WALKS, LEVEL_PLAN_TEST,
+     "the arena's copy of the shop's own address rule drifts",
+     [("""export const SHOP_EMAIL_SHAPE = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/""",
+       """export const SHOP_EMAIL_SHAPE = /^.*$/""")]),
+
+    ("M1321", SHOP_WALKS, LEVEL_PLAN_TEST,
+     "the arena's copy of the shop's own password rule drifts",
+     [("""export const SHOP_MINIMUM_PASSWORD = 8""",
+       """export const SHOP_MINIMUM_PASSWORD = 4""")]),
+
+    ("M1322", SHOP_WALKS, LEVEL_PLAN_TEST,
+     "the arena's copy of the shop's own rounding drifts",
+     [("""export function moneyOf(value: number): number {
+  return Math.round(value * 100) / 100
+}""",
+       """export function moneyOf(value: number): number {
+  return value
+}""")]),
 
 ]
 
@@ -1889,9 +2168,19 @@ def carry_the_working_tree(paths):
 
     Tracked changes arrive as a patch and are applied; untracked files are
     copied. When the change is committed both steps are no-ops.
+
+    **The patch is taken against `HEAD`, and not against the index.** The
+    worktree this proof makes is a worktree of `HEAD`, so the patch it can
+    apply is the one from `HEAD` to the working tree. A plain `git diff` is
+    the difference between the **index** and the working tree — and the index
+    of a shared checkout is not always `HEAD`: another session may have
+    staged work that is not committed yet, and then the patch names lines
+    that `HEAD` does not have, and `git apply` refuses it. That was found
+    for real on 2026-11-11, and the fix is the diff the proof always meant:
+    `git diff HEAD`.
     """
     patch = subprocess.run(
-        ["git", "diff", "--"] + paths,
+        ["git", "diff", "HEAD", "--"] + paths,
         cwd=MAIN,
         check=True,
         capture_output=True,

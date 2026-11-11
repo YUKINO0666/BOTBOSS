@@ -9011,3 +9011,94 @@ second mapper is a second answer to *"what does this run's row say?"*, and two a
 the re-verification), D-034 (the budget is hard), D-041/D-045 (the strength of a check is a
 property of its kind), D-035 (the permitted action set), D-036 (typed text is never written down),
 D-047 (the method for proving a guard), D-052 (the hunt is a function of the rows).
+
+---
+
+## D-102 — A level becomes a plan, and the refusals are said **in words**
+
+**Status:** **BUILT AND PROVED — the PM's signature has not been asked for** · **Date:** 2026-11-11
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5, **M9-T11**) · **After:** D-035 (the plan-confirm
+gate), D-041/D-045 (the strength of a check is a property of its kind), D-043 (the planner repairs,
+everybody else refuses), D-072 (a level has two faces), D-079 (the world's name is a capability)
+**Question it answers:** *a level is written and held (D-099), and the shop can be armed for it
+(M9-T3). **What is the plan a run walks, and what does the arena refuse to show a person?***
+
+### 1. The rule: a level becomes a plan, or it is **refused in words**
+
+A level is **data** (D-072 §3). A run cannot walk a description — it needs a **plan**: the steps in
+order, and the checks that judge what the steps found. `src/domain/rogue/level/plan.ts` is where the
+level becomes that plan, and it is **pure**: no browser, no clock, no socket.
+
+**Three refusals carry the weight**, and they are the ones the plan asks for:
+
+1. **A check that could never be answered by its own step.** The check names the **selector** it
+   reads, and the step is **looked up** from that (`src/domain/rogue/level/walk.ts`,
+   `resolveCheck`) — never counted. A walk that does not read what its check names is **refused**:
+   the check would be about a step that is not there, the verifier could never judge it, and the run
+   would end `inconclusive` over a plan nobody can fix by running it again. This is the task's
+   acceptance criterion, and the walk table is a **parameter**, so a test can hand in a walk that
+   reads something else and watch the refusal fire (rule 9).
+2. **A check of the wrong kind.** The catalogue says which kind of check can tell whether the
+   family is faulty, and the plan may not use another kind. That is D-041's rule applied to a
+   level: the **strength** of a finding is a property of the **kind**, looked up in code, so a
+   level may not promote its own guess into a confirmed bug.
+3. **A level whose own numbers cannot show the boss.** A basket above the free-postage threshold is
+   charged no postage, so a boss about the postage has nothing to say; two products whose names are
+   the same cannot be asked for by name, so a boss about an accessible name has nothing to say; a
+   product the shop sells at no weight the level can buy is not in the walk at all. Every one of
+   those is refused **in words**, because the person about to play the level has to be told why it
+   cannot be played.
+
+### 2. The numbers come from the **shop's own scenario**, not from the plan's guesses
+
+The **scenario** is what the shop will actually serve — the catalogue and the rules its quotes are
+computed from — so the amounts a check compares are the amounts the shop will print. The level's
+own account is **supplied by the door** and never derived from the world's name: the world's name
+is a **capability** (D-079), and a capability is not an email address.
+
+The plan is then **validated by the schema that already exists** (`parseTestPlan`), and a plan the
+schema would have had to **repair** is **refused** — the plan that is shown must be the plan that
+runs (D-043). And a level's plan **fits the run's budget** or it is refused, because the budget is
+hard (D-034).
+
+### 3. The arena holds the shop's rules **twice, on purpose, and a test holds them together**
+
+The walk needs the shop's own rules — the shape of an address, the length of a password, the
+rounding of an amount — and the arena cannot ask the shop: the walk is pure and the shop is a
+socket. So the arena holds its own **copy** of those three rules
+(`src/domain/rogue/level/shop-walks.ts`), and a **test holds the copy to the shop's**. One rule
+drifting is one plan that would compare amounts the shop never printed.
+
+### 4. What it does **not** do
+
+- It does **not** open a browser, arm the shop or choose the level — the **door** does those
+  (**M9-T10**).
+- It does **not** widen the permitted action set (rule 4): the plan it builds is made of the
+  actions the arena already had.
+- It does **not** write a report — **M9-T12**.
+
+### 5. What it costs, honestly
+
+- **Nothing runs a level yet.** The door, the run and the report are **M9-T10–T12**, so the plan is
+  built and proved and no player has seen one.
+- **Only the shop has walks.** A level of the board, the desk or the helpdesk is refused with the
+  words *"the task-board has no walks yet — only the shop has a plan the run can walk"*. The other
+  apps' walks are not written.
+- **The live API call is not proved** — the level's author is D-099's work and the same gap stands.
+
+### 6. The guards are proved
+
+**34 mutations, 34 red** (M1289–M1322), one guard broken at a time in a throwaway copy
+(`tools/proofs/m9-mutation-proof.py`). **One of them stayed green the first time round** — M1316 —
+and the fix was to **strengthen the test**, never to weaken one: the two rules (*"two products are
+called the same"* and *"two products are called alike"*) ended with the same clause, so a test that
+held only that clause could not tell the two guards apart, and two layers that cannot be told apart
+are one layer that cannot be proved. **Four guards had no test that could fail** and were each
+**given** one — the context that a product is sold at no weight the level can buy, the two refusals
+of a check whose term (and whose total) names a line the walk never reads, and the route's own
+refusal that a kind of page the app does not have.
+
+**Related:** D-099 (the level's two authors), D-035 (the plan-confirm gate), D-041/D-045 (the
+strength of a check is a property of its kind), D-043 (the planner repairs, everybody else refuses),
+D-034 (the budget is hard), D-079 (the world's name is a capability), D-047 (the method for proving
+a guard).
