@@ -1,6 +1,11 @@
 import { z } from 'zod'
 
-import type { ArchetypeReach } from '@/domain/rogue/app-kind'
+import type {
+  ArchetypeReach,
+  ContentDrawRequest,
+  ContentDrawResult,
+} from '@/domain/rogue/app-kind'
+import { seedPickMany, seedRange } from '@/domain/rogue/seed'
 
 /**
  * The **task board** — the **second** app kind (M9-T18, D-094).
@@ -242,4 +247,119 @@ export const BOARD_COPY_BOUNDS = {
  */
 export const DEFAULT_BOARD_RULES: BoardRules = {
   capacity: 4,
+}
+
+/**
+ * The scenarios the **board** performs (M9-T8).
+ *
+ * A board has no basket and no checkout, so it has none of the shop's shapes:
+ * it has a sprint, a column and a filter. The list is closed for the same
+ * reason the shop's is — a scenario the app has never been asked to perform is
+ * a scenario nobody can prove.
+ */
+export const BOARD_SCENARIO_SHAPES = [
+  'sprint-with-open-work',
+  'sprint-over-capacity',
+  'filter-by-status',
+  'two-cards-on-the-board',
+] as const
+
+export type BoardScenarioShape = (typeof BOARD_SCENARIO_SHAPES)[number]
+
+/**
+ * The board's own task words — the titles a level's tasks may carry.
+ *
+ * The **titles** are the level's own (the level supplies its tasks), and the
+ * words a *finding* is read through — "Total", "Move", "Done" — are **not**
+ * here: a level that could rewrite those could write a finding off the page
+ * (M9-T4).
+ */
+const BOARD_TASK_WORDS = [
+  { id: 'sign-in-rework', title: 'Rework the sign-in flow', titleTh: 'ปรับหน้าเข้าสู่ระบบใหม่' },
+  { id: 'search-filters', title: 'Add filters to the board', titleTh: 'เพิ่มตัวกรองให้กระดาน' },
+  { id: 'nightly-export', title: 'Export the board every night', titleTh: 'ส่งออกกระดานทุกคืน' },
+  { id: 'mobile-cards', title: 'Make the cards work on a phone', titleTh: 'ทำให้การ์ดใช้ได้บนโทรศัพท์' },
+  { id: 'sprint-notes', title: 'Write the sprint notes', titleTh: 'เขียนบันทึกสปรินต์' },
+  { id: 'avatar-upload', title: 'Let people upload an avatar', titleTh: 'ให้ผู้ใช้อัปโหลดรูปโปรไฟล์ได้' },
+  { id: 'keyboard-moves', title: 'Move cards from the keyboard', titleTh: 'ย้ายการ์ดด้วยคีย์บอร์ด' },
+  { id: 'estimate-audit', title: 'Audit the old estimates', titleTh: 'ตรวจสอบการประเมินงานเก่า' },
+] as const
+
+/** The board's own people — who a task is assigned to. */
+const BOARD_PEOPLE = ['Ada', 'Grace', 'Kiet', 'Nok', 'Ploy', 'Tarin'] as const
+
+/**
+ * What each shape needs from the board.
+ *
+ * The statuses are the shape's own requirement: a sprint with only finished
+ * work cannot show a total that leaves unfinished work out, and a board with
+ * only one status cannot show a filter that is too wide.
+ */
+type BoardShapePlan = {
+  /** How many tasks the level's board holds. */
+  readonly count: number
+  /** Which column each task is in. */
+  readonly statuses: readonly BoardStatus[]
+  /** The story points of the task at this index. */
+  readonly points: (seed: string, index: number) => number
+}
+
+const BOARD_SHAPE_PLANS: Readonly<Record<BoardScenarioShape, BoardShapePlan>> = {
+  'sprint-with-open-work': {
+    count: 3,
+    statuses: ['done', 'done', 'todo'],
+    points: (seed, index) => seedRange(seed, `board:points:${index}`, 1, 5),
+  },
+  'sprint-over-capacity': {
+    count: 3,
+    statuses: ['todo', 'todo', 'todo'],
+    // Every task is worth more than the board's own capacity on its own, so
+    // the sprint is over it however the capacity is derived.
+    points: (seed, index) => seedRange(seed, `board:points:${index}`, 4, 7),
+  },
+  'filter-by-status': {
+    count: 3,
+    statuses: ['done', 'done', 'todo'],
+    points: (seed, index) => seedRange(seed, `board:points:${index}`, 1, 5),
+  },
+  'two-cards-on-the-board': {
+    count: 2,
+    statuses: ['todo', 'doing'],
+    points: (seed, index) => seedRange(seed, `board:points:${index}`, 1, 5),
+  },
+}
+
+/**
+ * The board's **drawer** — how a level's tasks are drawn from a seed (M9-T8).
+ *
+ * The content is the **board's own vocabulary**: a task is an id, a title, a
+ * number of story points, a column and an assignee, and the board knows what
+ * those are. The arena asks the app for its content and never learns what a
+ * task is (D-085).
+ */
+export function drawBoardContent(request: ContentDrawRequest): ContentDrawResult {
+  const plan = BOARD_SHAPE_PLANS[request.shape as BoardScenarioShape]
+  if (plan === undefined) {
+    return { ok: false, reason: `the board does not perform a "${request.shape}" scenario` }
+  }
+
+  const words = seedPickMany(request.seed, 'board:catalogue', BOARD_TASK_WORDS, plan.count)
+  const tasks = words.map((word, index) => ({
+    id: word.id,
+    title: word.title,
+    titleTh: word.titleTh,
+    points: plan.points(request.seed, index),
+    status: plan.statuses[index] ?? 'todo',
+    assignee: seedPickMany(request.seed, `board:people:${index}`, BOARD_PEOPLE, 1)[0] as string,
+  }))
+
+  const parsed = BoardLevelContentSchema.safeParse(tasks)
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
+      .join('; ')
+    return { ok: false, reason: `the board drew tasks it cannot serve: ${issues}` }
+  }
+
+  return { ok: true, content: parsed.data }
 }

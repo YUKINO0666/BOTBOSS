@@ -356,6 +356,36 @@ The tasks it covers (docs/IMPLEMENTATION_PLAN.md §5, **M9-T1**, **M9-T2**,
 - **The run says what it played and what it did** (M1256, M1257): the level it
   played, and the effect the item had — recorded when it fired, not inferred
   afterwards (D-073 §5).
+
+*The level's authors (M9-T8, M9-T9).*
+
+- **An answer is judged before it is used** (M1259, M1260): the draft is strict
+  at both levels, so a field the level does not have is **refused** rather
+  than trimmed — a trimmed answer was still offered, and the offer is what has
+  to be refused.
+- **Every refusal is a refusal** (M1261–M1266): a boss code nobody knows, a
+  family the catalogue does not offer, a boss of another app, a scenario the
+  family does not have, a boss the route cannot judge and content the app
+  cannot draw. The last two are reached by **handing in** a doctored
+  catalogue or app, because the real ones make them unreachable — and a
+  refusal no test could walk is a guard, not a check.
+- **The prompt carries no answer** (M1267–M1271): no family id, no symptom,
+  no symptom in Thai, no scenario's note, and no block may use its own
+  family's diagnostic words. The guard lives in the **source**, so it can be
+  broken on purpose; a rule written inside a test could not.
+- **A prompt that leaks is not sent** (M1272).
+- **There is no fallback** (M1273, M1277): a level the model wrote says so,
+  and the arena picks its author **once**, from the environment — a model path
+  that cannot write a level refuses rather than drawing one and calling it
+  `llm` (rule 8).
+- **The one retry is a retry, and only a retry** (M1274, M1275, M1276): an
+  answer that arrived and could not be used is asked for once more, with the
+  complaint; a timeout or a rate limit is not asked for again.
+- **The seed decides the level** (M1278, M1279, M1280, M1281, M1288): the same
+  seed draws the same level, the seed — and not the clock — decides **the boss**
+  and **the catalogue**, an app with no boss to play is refused, content the
+  app cannot draw is refused, and the objective is the **promise** and not the
+  symptom.
 """
 
 import json
@@ -530,6 +560,38 @@ HELPDESK_TEST = "tests/unit/demo-helpdesk.test.ts"
 HELPDESK_FAULTS = "tests/unit/helpers/helpdesk-faults.ts"
 HELPDESK_WORDS_FIXTURE = "tests/unit/fixtures/default-helpdesk-words.json"
 HELPDESK_CONTENT_FIXTURE = "tests/unit/fixtures/default-helpdesk-content.json"
+
+# **The level's authors** (M9-T8, M9-T9): the model writes the level, and the
+# grammar's own draw writes it too — and the prompt that carries the model's
+# answer is **checked** before it is sent.
+#
+# - `LEVEL_DRAFT` is the shape an answer has, strict at both levels: a field
+#   the level does not have is refused rather than trimmed;
+# - `LEVEL_AUTHOR` is the **judgement** of an answer — the one place a draft
+#   becomes a level, and every refusal it has;
+# - `LEVEL_PROCEDURAL` is the draw, and the seed is its only input;
+# - `PROMPT_GUARD` is the **check on the prompt**, and it lives in the source
+#   rather than in a test — a rule written inside a test cannot be shown to
+#   fail, because breaking it only weakens the test;
+# - `LEVEL_PROMPT` builds the prompt and refuses to build one that leaks;
+# - `MODEL_LEVEL` is the model path: the one retry, and **no fallback**;
+# - `LEVEL_AUTHOR_FACTORY` is where the arena chooses, **once**, which author
+#   writes its levels (rule 8).
+LEVEL_DRAFT = "src/domain/rogue/level/draft.ts"
+LEVEL_AUTHOR = "src/domain/rogue/level/author.ts"
+LEVEL_PROCEDURAL = "src/domain/rogue/level/procedural.ts"
+PROMPT_GUARD = "src/domain/rogue/level/prompt-guard.ts"
+LEVEL_PROMPT = "src/llm/level-prompt.ts"
+MODEL_LEVEL = "src/llm/model-level.ts"
+LEVEL_AUTHOR_FACTORY = "src/runner/orchestrator/level-author-factory.ts"
+
+# The four test files that hold them.
+LEVEL_AUTHOR_TEST = "tests/unit/rogue-level-author.test.ts"
+LEVEL_PROCEDURAL_TEST = "tests/unit/rogue-procedural-level.test.ts"
+LEVEL_PROMPT_TEST = "tests/unit/llm-level-prompt.test.ts"
+MODEL_LEVEL_TEST = "tests/unit/llm-model-level.test.ts"
+
+LEVEL_PLAN_TEST = "tests/unit/rogue-level-plan.test.ts"
 
 MUTATIONS = [
     # --- the judge has to be expressible --------------------------------------
@@ -1550,6 +1612,201 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
      "a world the arena names keeps the catalogue it had",
      [("""  world.stock = Object.fromEntries(scenario.products.map((product) => [product.id, product.stock]))""",
        """  world.stock = {}""")]),
+
+    # **M1259–M1281.** The **level's authors** (M9-T8, M9-T9): the model that
+    # writes the level, the grammar's own draw that writes it without one, and
+    # the prompt that carries the model's answer.
+    #
+    # Three properties are held here, and each has a mutation of its own:
+    #
+    # 1. **An answer is judged before it is used.** The draft is strict, and the
+    #    mapping refuses an answer that names a boss nobody knows, a family the
+    #    catalogue does not offer, a boss of another app, a scenario that does
+    #    not exist, a boss the route cannot judge, and content the app cannot
+    #    draw. Each refusal is a branch a test walks, and two of them — the
+    #    judge and the drawer — are reached by **handing in** a doctored
+    #    catalogue or app, because the real ones make them unreachable.
+    # 2. **The prompt carries no answer.** No family id, no symptom, no
+    #    scenario's note, and no block may use its own family's diagnostic
+    #    words. The guard lives in the **source**, so it can be broken on
+    #    purpose — a rule written inside a test could not.
+    # 3. **There is no fallback** (rule 8). The model path **refuses** rather
+    #    than drawing a level and calling it `llm`; a level the model wrote
+    #    says so; and the arena picks its author **once**, from the
+    #    environment.
+    ("M1259", LEVEL_DRAFT, LEVEL_AUTHOR_TEST,
+     "the draft no longer refuses a field the level does not have",
+     [("""    objectiveTh: z.string().min(10).max(400),
+  })
+  .strict()""",
+       """    objectiveTh: z.string().min(10).max(400),
+  })""")]),
+
+    ("M1260", LEVEL_DRAFT, LEVEL_AUTHOR_TEST,
+     "the boss no longer refuses a third thing beside the code and the scenario",
+     [("""        scenario: z.string().min(1).max(60),
+      })
+      .strict(),""",
+       """        scenario: z.string().min(1).max(60),
+      }),""")]),
+
+    ("M1261", LEVEL_AUTHOR, LEVEL_AUTHOR_TEST,
+     "a boss code nobody knows is no longer refused",
+     [("""  const family = familyByCode(answer.boss.code, families)""",
+       """  const family = familyByCode(answer.boss.code, families) ?? families[0]""")]),
+
+    ("M1262", LEVEL_AUTHOR, LEVEL_AUTHOR_TEST,
+     "a family the catalogue does not offer is no longer refused",
+     [("""  if (!family.offered) {""",
+       """  if (false) {""")]),
+
+    ("M1263", LEVEL_AUTHOR, LEVEL_AUTHOR_TEST,
+     "a boss of another app is no longer refused",
+     [("""  if (family.app !== context.app.id) {""",
+       """  if (false) {""")]),
+
+    ("M1264", LEVEL_AUTHOR, LEVEL_AUTHOR_TEST,
+     "a scenario the family does not have is no longer refused",
+     [("""  const variant = family.variants.find((candidate) => candidate.id === answer.boss.scenario)""",
+       """  const variant =
+    family.variants.find((candidate) => candidate.id === answer.boss.scenario) ?? family.variants[0]""")]),
+
+    ("M1265", LEVEL_AUTHOR, LEVEL_AUTHOR_TEST,
+     "a boss the route cannot judge is no longer refused",
+     [("""  if (!judgeable.ok) {""",
+       """  if (false) {""")]),
+
+    ("M1266", LEVEL_AUTHOR, LEVEL_AUTHOR_TEST,
+     "content the app cannot draw is no longer refused",
+     [("""  if (!drawn.ok) {""",
+       """  if (false) {""")]),
+
+    ("M1267", PROMPT_GUARD, LEVEL_PROMPT_TEST,
+     "a family id in the prompt is no longer refused",
+     [("""    if (text.includes(id) || text.includes(id.replace(/-/g, ' '))) {""",
+       """    if (false) {""")]),
+
+    ("M1268", PROMPT_GUARD, LEVEL_PROMPT_TEST,
+     "a symptom in the prompt is no longer refused",
+     [("""    if (containsSentence(prompt, family.symptomEn)) {""",
+       """    if (false) {""")]),
+
+    ("M1269", PROMPT_GUARD, LEVEL_PROMPT_TEST,
+     "a symptom in Thai in the prompt is no longer refused",
+     [("""    if (containsSentence(prompt, family.symptomTh)) {""",
+       """    if (false) {""")]),
+
+    ("M1270", PROMPT_GUARD, LEVEL_PROMPT_TEST,
+     "a scenario's note in the prompt is no longer refused",
+     [("""      if (containsSentence(prompt, variant.note)) {""",
+       """      if (false) {""")]),
+
+    ("M1271", PROMPT_GUARD, LEVEL_PROMPT_TEST,
+     "a diagnostic word in a block is no longer refused",
+     [("""    for (const word of diagnosticWordsIn(block.own, block.family)) {""",
+       """    for (const word of [] as string[]) {""")]),
+    ("M1272", LEVEL_PROMPT, LEVEL_PROMPT_TEST,
+     "a prompt that would carry the answer is sent anyway",
+     [("""  if (leaks.length > 0) {""",
+       """  if (false) {""")]),
+
+    ("M1273", MODEL_LEVEL, MODEL_LEVEL_TEST,
+     "a level the model wrote says it was drawn",
+     [("""    mode: 'llm',""",
+       """    mode: 'procedural',""")]),
+
+    ("M1274", MODEL_LEVEL, MODEL_LEVEL_TEST,
+     "an answer that could not be read is not asked for again",
+     [("""          if (answer.code === 'MALFORMED' && attempt < retries) {""",
+       """          if (false) {""")]),
+
+    ("M1275", MODEL_LEVEL, MODEL_LEVEL_TEST,
+     "an answer that is not a level is not asked for again",
+     [("""        if (attempt < retries) {""",
+       """        if (false) {""")]),
+
+    ("M1276", MODEL_LEVEL, MODEL_LEVEL_TEST,
+     "a timeout is asked for again",
+     [("""          if (answer.code === 'MALFORMED' && attempt < retries) {""",
+       """          if (attempt < retries) {""")]),
+
+    ("M1277", LEVEL_AUTHOR_FACTORY, MODEL_LEVEL_TEST,
+     "with no provider the arena no longer plays the drawn game",
+     [("""  if (!config.ok) {
+    return proceduralLevelAuthor()
+  }""",
+       """  if (!config.ok) {
+    return modelLevelAuthor({
+      provider: anthropicProvider({
+        apiKey: 'sk-not-a-real-key',
+        model: config.model,
+        baseUrl: config.baseUrl,
+      }),
+    })
+  }""")]),
+
+    ("M1278", LEVEL_PROCEDURAL, LEVEL_PROCEDURAL_TEST,
+     "the seed no longer decides the boss",
+     [("""  const family = seedPick(context.seed, FAMILY_SALT, families)
+  const variant = seedPick(context.seed, VARIANT_SALT, family.variants)""",
+       """  const family = seedPick('a-fixed-seed', FAMILY_SALT, families)
+  const variant = seedPick('a-fixed-seed', VARIANT_SALT, family.variants)""")]),
+
+    ("M1279", LEVEL_PROCEDURAL, LEVEL_PROCEDURAL_TEST,
+     "an app with no boss to play is no longer refused",
+     [("""  if (families.length === 0) {""",
+       """  if (false) {""")]),
+
+    ("M1280", LEVEL_PROCEDURAL, LEVEL_PROCEDURAL_TEST,
+     "content the app cannot draw is no longer refused",
+     [("""  const drawn = context.app.drawContent({ seed: context.seed, shape: variant.shape })
+  if (!drawn.ok) {""",
+       """  const drawn = context.app.drawContent({ seed: context.seed, shape: variant.shape })
+  if (false) {""")]),
+
+    ("M1281", LEVEL_PROCEDURAL, LEVEL_PROCEDURAL_TEST,
+     "the objective is the symptom, so the level says what is broken",
+     [("""    objectiveEn: family.guaranteeEn,""",
+       """    objectiveEn: family.symptomEn,""")]),
+
+    # --- the diagnosis: what the symptom says and the project does not -------
+    ("M1282", LEVEL_PROMPT, LEVEL_PROMPT_TEST,
+     "a family’s own name is no longer checked",
+     [("""    family.titleEn,
+    family.titleTh,""",
+       """    'a name that says nothing at all',""")]),
+
+    ("M1283", LEVEL_PROMPT, LEVEL_PROMPT_TEST,
+     "a scenario’s own name is no longer checked",
+     [("""    ...family.variants.flatMap((variant) => [variant.id, variant.route.join(', ')]),""",
+       """    ...family.variants.flatMap(() => [] as string[]),""")]),
+
+    ("M1284", GRAMMAR, LEVEL_TEST,
+     "the app’s own pages are no longer public",
+     [("""  const already = [family.guaranteeEn, ...app.surfaces, ...app.areas].join(' ')""",
+       """  const already = [family.guaranteeEn].join(' ')""")]),
+
+    ("M1285", GRAMMAR, LEVEL_TEST,
+     "the promise is no longer public",
+     [("""  const already = [family.guaranteeEn, ...app.surfaces, ...app.areas].join(' ')""",
+       """  const already = [...app.surfaces, ...app.areas].join(' ')""")]),
+
+    ("M1286", PROMPT_GUARD, LEVEL_PROMPT_TEST,
+     "a family is held to another family’s diagnosis",
+     [("""    for (const word of diagnosticWordsIn(block.own, block.family)) {""",
+       """    for (const word of FAULT_FAMILIES.flatMap((family) => diagnosticWordsIn(block.own, family))) {""")]),
+
+    ("M1287", WORDING, LEVEL_TEST,
+     "an ordinary word is a diagnosis again",
+     [("""  'up', 'down', 'over', 'under', 'about', 'not', 'no', 'nor', 'do', 'does', 'did', 'has', 'have',""",
+       """  'up', 'down', 'over', 'under', 'not', 'no', 'nor', 'do', 'does', 'did', 'has', 'have',""")]),
+
+    ("M1288", LEVEL_PROCEDURAL, LEVEL_PROCEDURAL_TEST,
+     "the seed no longer decides the catalogue",
+     [("""  const drawn = context.app.drawContent({ seed: context.seed, shape: variant.shape })""",
+       """  const drawn = context.app.drawContent({ seed: 'a-fixed-seed', shape: variant.shape })""")]),
+
+
 ]
 
 # The name of a test that failed, as vitest prints it.

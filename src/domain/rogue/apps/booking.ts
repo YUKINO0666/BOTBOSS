@@ -1,6 +1,11 @@
 import { z } from 'zod'
 
-import type { ArchetypeReach } from '@/domain/rogue/app-kind'
+import type {
+  ArchetypeReach,
+  ContentDrawRequest,
+  ContentDrawResult,
+} from '@/domain/rogue/app-kind'
+import { seedPickMany, seedRange } from '@/domain/rogue/seed'
 
 /**
  * The **booking desk** — the **third** app kind (M9-T19).
@@ -244,4 +249,136 @@ export const BOOKING_COPY_BOUNDS = {
  */
 export const DEFAULT_BOOKING_RULES: BookingRules = {
   maxPerDay: 2,
+}
+
+/**
+ * The scenarios the **booking desk** performs (M9-T8).
+ *
+ * A desk has no basket and no checkout either, so it has none of the shop's
+ * shapes and none of the board's: it has a day, a limit and a slot. The list
+ * is closed for the same reason the others are — a scenario the app has never
+ * been asked to perform is a scenario nobody can prove.
+ */
+export const BOOKING_SCENARIO_SHAPES = [
+  'day-with-three-bookings',
+  'service-with-a-taken-slot',
+  'day-over-the-limit',
+  'two-services-on-offer',
+] as const
+
+export type BookingScenarioShape = (typeof BOOKING_SCENARIO_SHAPES)[number]
+
+/**
+ * The desk's own service words — the names a level's services may carry.
+ *
+ * The **names** are the level's own, and the words a *finding* is read through
+ * — "Book", "Total", "Taken" — are **not** here: a level that could rewrite
+ * those could write a finding off the page (M9-T4).
+ */
+const BOOKING_SERVICE_WORDS = [
+  { id: 'deep-clean', name: 'Deep Clean', nameTh: 'ทำความสะอาดล้ำลึก' },
+  { id: 'check-up', name: 'Check-up', nameTh: 'ตรวจสุขภาพ' },
+  { id: 'oil-change', name: 'Oil Change', nameTh: 'เปลี่ยนน้ำมันเครื่อง' },
+  { id: 'consultation', name: 'Consultation', nameTh: 'ปรึกษา' },
+  { id: 'tuning', name: 'Tuning', nameTh: 'ปรับจูน' },
+  { id: 'inspection', name: 'Inspection', nameTh: 'ตรวจสอบ' },
+  { id: 'delivery', name: 'Delivery', nameTh: 'จัดส่ง' },
+  { id: 'repair', name: 'Repair', nameTh: 'ซ่อม' },
+] as const
+
+/** The times the desk is open — the slots a service may be booked at. */
+const BOOKING_SLOT_TIMES = ['09:00', '10:30', '13:00', '15:30'] as const
+
+/**
+ * What each shape needs from the desk.
+ *
+ * The **slots** are the shape's own requirement: a service whose slot is
+ * already taken cannot show a slot that is offered twice, and a day that holds
+ * fewer bookings than the desk takes cannot be over the limit.
+ */
+type BookingShapePlan = {
+  /** How many services the level's desk holds. */
+  readonly count: number
+  /** Whether one of the service's slots has already been taken. */
+  readonly takenSlot: boolean
+  /** The price of the service at this index. */
+  readonly price: (seed: string, index: number) => number
+}
+
+const BOOKING_SHAPE_PLANS: Readonly<Record<BookingScenarioShape, BookingShapePlan>> = {
+  'day-with-three-bookings': {
+    count: 3,
+    takenSlot: false,
+    price: (seed, index) => seedRange(seed, `booking:price:${index}`, 450, 1_500),
+  },
+  'service-with-a-taken-slot': {
+    count: 1,
+    takenSlot: true,
+    price: (seed, index) => seedRange(seed, `booking:price:${index}`, 450, 1_500),
+  },
+  'day-over-the-limit': {
+    // More services than the desk takes in a day: the limit is two, and the
+    // day has to be able to hold a third booking.
+    count: 3,
+    takenSlot: false,
+    price: (seed, index) => seedRange(seed, `booking:price:${index}`, 450, 1_500),
+  },
+  'two-services-on-offer': {
+    count: 2,
+    takenSlot: false,
+    price: (seed, index) => seedRange(seed, `booking:price:${index}`, 450, 1_500),
+  },
+}
+
+/**
+ * The desk's **drawer** — how a level's services are drawn from a seed (M9-T8).
+ *
+ * The content is the **desk's own vocabulary**: a service is an id, a name, a
+ * price and the slots it may be booked at, and the desk knows what those are.
+ * The arena asks the app for its content and never learns what a service is
+ * (D-085).
+ */
+export function drawBookingContent(request: ContentDrawRequest): ContentDrawResult {
+  const plan = BOOKING_SHAPE_PLANS[request.shape as BookingScenarioShape]
+  if (plan === undefined) {
+    return { ok: false, reason: `the desk does not perform a "${request.shape}" scenario` }
+  }
+
+  const words = seedPickMany(request.seed, 'booking:catalogue', BOOKING_SERVICE_WORDS, plan.count)
+  const services = words.map((word, index) => {
+    const times = seedPickMany(
+      request.seed,
+      `booking:slots:${index}`,
+      BOOKING_SLOT_TIMES,
+      2,
+    )
+    const slots = times.map((time, slotIndex) => ({
+      time,
+      // The **first** slot of the first service is the taken one, when the
+      // shape asks for one: the scenario has to find a slot that is already
+      // gone, and it has to be the same slot every time the seed is drawn.
+      status:
+        plan.takenSlot && index === 0 && slotIndex === 0
+          ? ('taken' as const)
+          : ('free' as const),
+    }))
+
+    return {
+      id: word.id,
+      name: word.name,
+      nameTh: word.nameTh,
+      price: plan.price(request.seed, index),
+      slots,
+    }
+  })
+
+  const parsed = BookingLevelContentSchema.safeParse(services)
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
+      .join('; ')
+    return { ok: false, reason: `the desk drew services it cannot serve: ${issues}` }
+  }
+
+  return { ok: true, content: parsed.data }
 }

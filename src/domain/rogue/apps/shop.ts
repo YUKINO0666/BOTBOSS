@@ -1,7 +1,12 @@
 import { z } from 'zod'
 
-import type { ArchetypeReach } from '@/domain/rogue/app-kind'
+import type {
+  ArchetypeReach,
+  ContentDrawRequest,
+  ContentDrawResult,
+} from '@/domain/rogue/app-kind'
 import { PAGE_ARCHETYPES, PageArchetypeSchema } from '@/domain/rogue/page-archetypes'
+import { seedPickMany, seedRange } from '@/domain/rogue/seed'
 
 /**
  * The **shop** — the first **app kind** (D-085).
@@ -376,4 +381,364 @@ export const DEFAULT_SCENARIO_RULES: ScenarioRules = {
     WELCOME10: { kind: 'percent', value: 10, label: 'New customers — 10% off' },
     ARENA50: { kind: 'flat', value: 50, label: 'Flat ฿50 off' },
   },
+}
+
+/**
+ * The scenarios the **shop** performs (M9-T8).
+ *
+ * A shape is not a basket. The **level** supplies the products, the prices and
+ * the stock (D-072 §3); the shape says what the scenario has to *be* for the
+ * fault to show at all. `single-light-item` is one cheap thing in the basket;
+ * `threshold-crossing` is a basket that only clears the free-shipping threshold
+ * **before** the discount is applied.
+ *
+ * ## Why the list lives here and not in the fault catalogue
+ *
+ * The shapes are the **app's**, not the fault's: a task board has no basket, so
+ * it has no `single-light-item` either, and a family may not perform a shape
+ * its app does not have (D-085). So each app kind holds its own closed list,
+ * and the fault catalogue reads them from here rather than keeping a second
+ * list beside them — two lists would drift, and the drift would be a family
+ * performing a scenario its app never heard of.
+ */
+export const SHOP_SCENARIO_SHAPES = [
+  'single-light-item',
+  'single-heavy-item',
+  'single-item-with-promo',
+  'threshold-crossing',
+  'buy-then-look',
+  'sell-out-then-search',
+  'one-more-than-stock',
+  'three-different-items',
+  'malformed-address',
+  'wrong-password',
+  'same-address-twice',
+  'known-address',
+] as const
+
+export type ShopScenarioShape = (typeof SHOP_SCENARIO_SHAPES)[number]
+
+/**
+ * The shop's own product words — the names a level's products may carry.
+ *
+ * The **names** are the level's own (the level supplies its catalogue), and
+ * the words a *finding* is read through — "Add to basket", "Subtotal",
+ * "Total" — are **not** here: a level that could rewrite those could write a
+ * finding off the page (M9-T4). Only the product's own name is a level's, and
+ * it is exactly what an accessibility check needs in order to name a control.
+ */
+const SHOP_PRODUCT_WORDS = [
+  { id: 'arabica', name: 'Arabica Reserve', nameTh: 'อาราบิก้าสงวน' },
+  { id: 'robusta', name: 'Robusta Dark', nameTh: 'โรบัสต้าดาร์ก' },
+  { id: 'geisha', name: 'Geisha Floral', nameTh: 'เกอิชาดอกไม้' },
+  { id: 'catimor', name: 'Catimor Blend', nameTh: 'คาติมอร์ผสม' },
+  { id: 'bourbon', name: 'Bourbon Honey', nameTh: 'บอร์บอนน้ำผึ้ง' },
+  { id: 'typica', name: 'Typica Bright', nameTh: 'ติปิกาสดใส' },
+  { id: 'pacamara', name: 'Pacamara Lot', nameTh: 'ปากามาร่าล็อต' },
+  { id: 'caturra', name: 'Caturra Honey', nameTh: 'คาตัวร่ามิ้ง' },
+] as const
+
+/**
+ * What each shape needs from the catalogue.
+ *
+ * The plan is what makes the shape **true**: a "light" thing has to be light
+ * against the threshold, a sold-out thing has to have one left, and a
+ * threshold-crossing basket has to have a sum that sits **on** the threshold —
+ * above it before the discount, below it after.
+ */
+type ShopShapePlan = {
+  /** How many products the level's catalogue holds. */
+  readonly count: number
+  /** The price of the product at this index, in whole baht. */
+  readonly price: (seed: string, index: number) => number
+  /** How many of each product are in stock. */
+  readonly stock: number
+}
+
+const SHOP_SHAPE_PLANS: Readonly<Record<ShopScenarioShape, ShopShapePlan>> = {
+  'single-light-item': {
+    count: 1,
+    price: (seed, index) => seedRange(seed, `shop:price:${index}`, 120, 780),
+    stock: 8,
+  },
+  'single-heavy-item': {
+    count: 1,
+    price: (seed, index) => seedRange(seed, `shop:price:${index}`, 2_600, 5_200),
+    stock: 8,
+  },
+  'single-item-with-promo': {
+    count: 1,
+    price: (seed, index) => seedRange(seed, `shop:price:${index}`, 600, 1_400),
+    stock: 8,
+  },
+  'threshold-crossing': {
+    count: 2,
+    // The two prices **add up** to a number just above the free-shipping
+    // threshold, so a discount that takes a tenth off drops the goods total
+    // below it. The threshold itself is the shop's own default (2,000) — the
+    // rules a level runs on are derived at the door from these same defaults.
+    price: (seed, index) => {
+      if (index === 0) return seedRange(seed, 'shop:price:0', 1_000, 1_100)
+      const first = seedRange(seed, 'shop:price:0', 1_000, 1_100)
+      const sum = seedRange(seed, 'shop:price:sum', 2_050, 2_200)
+      return sum - first
+    },
+    stock: 8,
+  },
+  'buy-then-look': {
+    count: 1,
+    price: (seed, index) => seedRange(seed, `shop:price:${index}`, 400, 1_500),
+    stock: 8,
+  },
+  'sell-out-then-search': {
+    count: 1,
+    price: (seed, index) => seedRange(seed, `shop:price:${index}`, 400, 1_500),
+    // One left: the scenario buys the last one, and the search after it must
+    // find nothing. A stock of two would not show it.
+    stock: 1,
+  },
+  'one-more-than-stock': {
+    count: 1,
+    price: (seed, index) => seedRange(seed, `shop:price:${index}`, 400, 1_500),
+    stock: 2,
+  },
+  'three-different-items': {
+    count: 3,
+    // Three **different** prices as well as three different products: the
+    // scenario says "three different things", and two things at the same
+    // price are not different things.
+    price: (seed, index) => {
+      const band = index === 0 ? [300, 700] : index === 1 ? [800, 1_200] : [1_300, 1_700]
+      return seedRange(seed, `shop:price:${index}`, band[0] as number, band[1] as number)
+    },
+    stock: 8,
+  },
+  'malformed-address': {
+    count: 1,
+    price: (seed, index) => seedRange(seed, `shop:price:${index}`, 400, 1_500),
+    stock: 8,
+  },
+  'wrong-password': {
+    count: 1,
+    price: (seed, index) => seedRange(seed, `shop:price:${index}`, 400, 1_500),
+    stock: 8,
+  },
+  'same-address-twice': {
+    count: 1,
+    price: (seed, index) => seedRange(seed, `shop:price:${index}`, 400, 1_500),
+    stock: 8,
+  },
+  'known-address': {
+    count: 1,
+    price: (seed, index) => seedRange(seed, `shop:price:${index}`, 400, 1_500),
+    stock: 8,
+  },
+}
+
+/**
+ * The shop's **drawer** — how a level's catalogue is drawn from a seed (M9-T8).
+ *
+ * ## Why the shop draws its own catalogue
+ *
+ * The content is the **app's own vocabulary**: a product is an id, a name, a
+ * price and a stock, and the shop knows what those are. The arena asks the app
+ * for its content and never learns what a product is — that is what makes the
+ * app kind a **parameter** rather than a second copy of the shop (D-085).
+ *
+ * ## Why the drawer knows the shape
+ *
+ * A shape is a **requirement on the numbers**: one light thing, three
+ * different things, one thing with one left in stock. A catalogue drawn
+ * without the shape could not carry it, and the fault would never show — so
+ * the shape chooses the plan, and the plan chooses the numbers.
+ *
+ * ## What the drawer does not do
+ *
+ * It does not decide the shop's **rules** (the postage, the threshold, the tax
+ * rate, the promotion codes). Those are derived at the door, from the app's
+ * own defaults and the shape — M9-T10. The drawer only has to make the shape
+ * **possible**.
+ */
+export function drawShopContent(request: ContentDrawRequest): ContentDrawResult {
+  const plan = SHOP_SHAPE_PLANS[request.shape as ShopScenarioShape]
+  if (plan === undefined) {
+    return { ok: false, reason: `the shop does not perform a "${request.shape}" scenario` }
+  }
+
+  const words = seedPickMany(request.seed, 'shop:catalogue', SHOP_PRODUCT_WORDS, plan.count)
+  const products = words.map((word, index) => ({
+    id: word.id,
+    name: word.name,
+    nameTh: word.nameTh,
+    price: plan.price(request.seed, index),
+    stock: plan.stock,
+  }))
+
+  const parsed = ShopLevelContentSchema.safeParse(products)
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
+      .join('; ')
+    return { ok: false, reason: `the shop drew a catalogue it cannot serve: ${issues}` }
+  }
+
+  return { ok: true, content: parsed.data }
+}
+
+/**
+ * The fields of a product that the **shop** fills in.
+ *
+ * A level supplies a product's **name** and its **price** and its **stock** —
+ * the three things that make the level its own (D-072 §3). The rest is the
+ * shop's own vocabulary: the category the shop's filter knows, where the goods
+ * came from, what they taste like, and the day they were roasted.
+ *
+ * So the shop fills them in here, in the shop's own words, rather than the
+ * level carrying fields it has no business choosing. The category is one the
+ * shop's own filter knows (`single-origin`), so a level's product can still be
+ * found by the shop's search.
+ */
+export const SHOP_PRODUCT_DEFAULTS = {
+  category: 'single-origin',
+  origin: 'Chiang Mai, Thailand',
+  originTh: 'เชียงใหม่ ประเทศไทย',
+  notes: 'A coffee of this shop.',
+  notesTh: 'กาแฟของร้านนี้',
+  roastDate: null,
+} as const satisfies {
+  category: string
+  origin: string
+  originTh: string
+  notes: string
+  notesTh: string
+  roastDate: string | null
+}
+
+/**
+ * The **weight** a level's product is sold in.
+ *
+ * A level sells **one** product at **one** price, so the weight is the shop's
+ * own "one item" — and the shop renders that as "1 item" rather than as a
+ * number of grams (the demo's `productCard` does exactly this for a weight of
+ * `1`). So the basket line says "—" for its weight, and the Remove control's
+ * accessible name names the product and nothing else.
+ */
+export const LEVEL_WEIGHT_GRAMS = '1'
+
+/**
+ * What the shop needs to be turned into a **scenario** (M9-T10).
+ *
+ * The door asks the app for the scenario it arms; this is what it asks with.
+ */
+export type ShopScenarioRequest = {
+  /**
+   * The scenario the shop performs — the shape the boss needs.
+   *
+   * A **string**, because the shape arrives from the fault catalogue and the
+   * catalogue names it in its own words. The shop narrows it and says why when
+   * it cannot.
+   */
+  readonly shape: string
+  /** The level's own catalogue — its products. */
+  readonly content: readonly unknown[]
+  /** The faults this shop has switched on. */
+  readonly armedFaults: readonly string[]
+}
+
+export type ShopScenarioResult =
+  | { ok: true; scenario: ShopScenario }
+  | { ok: false; reason: string }
+
+/**
+ * The shop's **rules** for a level.
+ *
+ * The rules are the shop's own defaults, with **one** number changed: the
+ * free-postage threshold.
+ *
+ * The threshold decides whether postage is charged, and a level's prices are
+ * drawn for the shape the boss needs — so the threshold has to be **above** the
+ * goods the level's own basket carries, or the shop would send everything free
+ * and the boss could never show. So the threshold is the catalogue's own total
+ * plus one baht: one baht more than the goods, and postage is charged.
+ *
+ * **The one shape that keeps the default** is `threshold-crossing`. That
+ * shape's prices are drawn *against* the shop's own threshold (its two prices
+ * add up to just over ฿2,000), and its boss is about the threshold itself: a
+ * discount that drops the goods below ฿2,000 must bring the postage back. A
+ * threshold of "catalogue total plus one" would be above the raw total as
+ * well, and the boss would have nothing to say.
+ */
+export function deriveShopRules(shape: ShopScenarioShape, catalogueTotal: number): ScenarioRules {
+  const freeShippingThreshold =
+    shape === 'threshold-crossing'
+      ? DEFAULT_SCENARIO_RULES.freeShippingThreshold
+      : catalogueTotal + 1
+
+  return {
+    shippingFlat: DEFAULT_SCENARIO_RULES.shippingFlat,
+    freeShippingThreshold,
+    vatRate: DEFAULT_SCENARIO_RULES.vatRate,
+    // A copy, not the shared object: a scenario that a run may change must
+    // not change the defaults the next level starts from.
+    promoCodes: Object.fromEntries(
+      Object.entries(DEFAULT_SCENARIO_RULES.promoCodes).map(([code, promo]) => [code, { ...promo }]),
+    ),
+  }
+}
+
+/**
+ * Turn a level's content into the shop's **scenario** (M9-T10).
+ *
+ * This is the shop's half of the door: the level says what varies (the
+ * catalogue, the shape, the fault) and the shop says what it can serve.
+ *
+ * The refusal is a refusal and not an exception — a level the shop cannot
+ * serve is a thing the caller has to be told about, in words.
+ */
+export function deriveShopScenario(request: ShopScenarioRequest): ShopScenarioResult {
+  const shape = SHOP_SCENARIO_SHAPES.find((candidate) => candidate === request.shape)
+  if (shape === undefined) {
+    return { ok: false, reason: `the shop does not perform a "${request.shape}" scenario` }
+  }
+
+  const content = ShopLevelContentSchema.safeParse(request.content)
+  if (!content.success) {
+    const issues = content.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
+      .join('; ')
+    return { ok: false, reason: `the level's catalogue is not one the shop can serve: ${issues}` }
+  }
+
+  const products: ScenarioProduct[] = content.data.map((product) => ({
+    id: product.id,
+    name: product.name,
+    nameTh: product.nameTh,
+    category: SHOP_PRODUCT_DEFAULTS.category,
+    origin: SHOP_PRODUCT_DEFAULTS.origin,
+    originTh: SHOP_PRODUCT_DEFAULTS.originTh,
+    notes: SHOP_PRODUCT_DEFAULTS.notes,
+    notesTh: SHOP_PRODUCT_DEFAULTS.notesTh,
+    roastDate: SHOP_PRODUCT_DEFAULTS.roastDate,
+    prices: { [LEVEL_WEIGHT_GRAMS]: product.price },
+    stock: product.stock,
+  }))
+
+  const catalogueTotal = content.data.reduce((sum, product) => sum + product.price, 0)
+  const rules = deriveShopRules(shape, catalogueTotal)
+
+  const scenario = {
+    products,
+    rules,
+    armedFaults: [...request.armedFaults],
+  }
+
+  const parsed = ShopScenarioSchema.safeParse(scenario)
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
+      .join('; ')
+    return { ok: false, reason: `the shop cannot serve this scenario: ${issues}` }
+  }
+
+  return { ok: true, scenario: parsed.data }
 }

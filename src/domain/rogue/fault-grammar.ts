@@ -5,8 +5,29 @@ import { DifficultySchema } from '@/domain/missions/mission'
 import { CHECK_NEEDS, PLAN_CHECK_KINDS, type PlanCheckKind } from '@/domain/verification/checks'
 import { AppKindNameSchema, hasSurface } from '@/domain/rogue/app-kinds'
 import { PageNameSchema } from '@/domain/rogue/app-kind'
+import {
+  BOOKING_ID,
+  BOOKING_SCENARIO_SHAPES,
+  type BookingScenarioShape,
+} from '@/domain/rogue/apps/booking'
+import {
+  BOARD_ID,
+  BOARD_SCENARIO_SHAPES,
+  type BoardScenarioShape,
+} from '@/domain/rogue/apps/task-board'
+import {
+  HELPDESK_ID,
+  HELPDESK_SCENARIO_SHAPES,
+  type HelpdeskScenarioShape,
+} from '@/domain/rogue/apps/helpdesk'
+import {
+  SHOP_ID,
+  SHOP_SCENARIO_SHAPES,
+  type ShopScenarioShape,
+} from '@/domain/rogue/apps/shop'
 import type { FaultBrief } from '@/domain/rogue/level-brief'
 import { appOf } from '@/domain/rogue/level-app'
+import { diagnosticTokens } from '@/domain/rogue/wording'
 
 /**
  * The **fault grammar** — the vocabulary a boss is written in (D-072 §2).
@@ -123,88 +144,49 @@ export const JUDGE_SENSE_KINDS: Record<JudgeSense, readonly PlanCheckKind[]> = {
  * board has no basket, so it has no `single-light-item` either, and a family
  * may not use a shape its app does not have.
  */
-export const SCENARIO_SHAPES = [
-  'single-light-item',
-  'single-heavy-item',
-  'single-item-with-promo',
-  'threshold-crossing',
-  'buy-then-look',
-  'sell-out-then-search',
-  'one-more-than-stock',
-  'three-different-items',
-  'malformed-address',
-  'wrong-password',
-  'same-address-twice',
-  'known-address',
-] as const
-
-export type ScenarioShape = (typeof SCENARIO_SHAPES)[number]
-
 /**
- * The shapes the **task board** performs (M9-T18).
+ * The shapes each app performs.
  *
- * A board has no basket and no checkout, so it has none of the shop's shapes:
- * it has a sprint, a column and a filter. The list is closed for the same
- * reason the shop's is — a scenario the app has never been asked to perform is
- * a scenario nobody can prove.
- */
-export const BOARD_SCENARIO_SHAPES = [
-  'sprint-with-open-work',
-  'sprint-over-capacity',
-  'filter-by-status',
-  'two-cards-on-the-board',
-] as const
-
-export type BoardScenarioShape = (typeof BOARD_SCENARIO_SHAPES)[number]
-
-/**
- * The shapes the **booking desk** performs (M9-T19).
+ * The lists are the **apps' own** — a task board has no basket, so it has no
+ * `single-light-item` either, and a family may not use a shape its app does
+ * not have (D-085). So each app kind holds its own closed list, and this
+ * module reads them from there rather than keeping a second list beside them:
+ * two lists would drift, and the drift would be a family performing a
+ * scenario its app never heard of.
  *
- * A desk has no basket and no checkout either, so it has none of the shop's
- * shapes and none of the board's: it has a day, a limit and a slot. The list
- * is closed for the same reason the others are — a scenario the app has never
- * been asked to perform is a scenario nobody can prove.
- */
-export const BOOKING_SCENARIO_SHAPES = [
-  'day-with-three-bookings',
-  'service-with-a-taken-slot',
-  'day-over-the-limit',
-  'two-services-on-offer',
-] as const
-
-export type BookingScenarioShape = (typeof BOOKING_SCENARIO_SHAPES)[number]
-
-/**
- * The shapes the **helpdesk** performs (M9-T19).
- *
- * A helpdesk has no basket, no sprint and no day of appointments, so it has
- * none of the shop's shapes, none of the board's and none of the desk's: it has
- * a queue, a ticket, a state and an agent. The list is closed for the same
- * reason the others are — a scenario the app has never been asked to perform is
- * a scenario nobody can prove.
- */
-export const HELPDESK_SCENARIO_SHAPES = [
-  'queue-with-three-groups',
-  'a-closed-ticket-in-the-list',
-  'one-ticket-with-an-assignee',
-  'a-day-with-waiting-tickets',
-  'an-agent-over-the-limit',
-] as const
-
-export type HelpdeskScenarioShape = (typeof HELPDESK_SCENARIO_SHAPES)[number]
-
-/**
- * The shapes each app has.
- *
- * The shop's are the list above; an app that arrives with its own brings its
- * own. The **table** is what a family's shape is checked against, so a family
- * cannot perform a scenario the app has never heard of.
+ * The table is what a family's shape is checked against.
  */
 const SHAPES_BY_APP: Readonly<Record<string, readonly string[]>> = {
-  shop: SCENARIO_SHAPES,
-  'task-board': BOARD_SCENARIO_SHAPES,
-  booking: BOOKING_SCENARIO_SHAPES,
-  helpdesk: HELPDESK_SCENARIO_SHAPES,
+  [SHOP_ID]: SHOP_SCENARIO_SHAPES,
+  [BOARD_ID]: BOARD_SCENARIO_SHAPES,
+  [BOOKING_ID]: BOOKING_SCENARIO_SHAPES,
+  [HELPDESK_ID]: HELPDESK_SCENARIO_SHAPES,
+}
+
+/**
+ * The shape of a scenario — one of the shapes some app performs.
+ *
+ * The union of the four apps' shapes, so a level that names a shape is naming
+ * one the catalogue knows.
+ */
+export type ScenarioShape =
+  | ShopScenarioShape
+  | BoardScenarioShape
+  | BookingScenarioShape
+  | HelpdeskScenarioShape
+
+/**
+ * The shape names, re-exported for the callers that used to read them here.
+ *
+ * The **lists** moved to the app kinds (M9-T8) — a shape belongs to the app
+ * that performs it — and these re-exports keep the old names working for the
+ * callers that only want to say "the shop's shapes".
+ */
+export {
+  BOARD_SCENARIO_SHAPES,
+  BOOKING_SCENARIO_SHAPES,
+  HELPDESK_SCENARIO_SHAPES,
+  SHOP_SCENARIO_SHAPES,
 }
 
 /** The shape of a scenario's name. */
@@ -631,7 +613,7 @@ const RAW_FAMILIES = [
     symptomEn: 'Search results are cached and keep serving the previous result set.',
     symptomTh: 'ผลการค้นหาถูกเก็บไว้ และยังเสิร์ชุดผลลัพธ์เดิมอยู่',
     judge: { kind: 'text_lacks', sense: 'must_not_say' },
-    needs: ['search', 'basket', 'checkout', 'orders'],
+    needs: ['account', 'search', 'basket', 'checkout', 'orders'],
     offered: true,
     variants: [
       {
@@ -639,7 +621,7 @@ const RAW_FAMILIES = [
         note: 'Search for a thing, buy every one the shop has, then search for it again.',
         noteTh: 'ค้นหาสินค้าชิ้นหนึ่ง ซื้อจนหมด จากนั้นค้นหาอีกครั้ง',
         shape: 'sell-out-then-search',
-        route: ['search', 'basket', 'checkout', 'orders'],
+        route: ['account', 'search', 'basket', 'checkout', 'orders'],
       },
     ],
   },
@@ -710,7 +692,7 @@ const RAW_FAMILIES = [
     symptomEn: 'Signup succeeds and the account is created anyway.',
     symptomTh: 'การสมัครสำเร็จ และบัญชีถูกสร้างขึ้นมาอยู่ดี',
     judge: { kind: 'element_present', sense: 'must_be_there' },
-    needs: ['account'],
+    needs: ['home', 'account'],
     offered: true,
     variants: [
       {
@@ -718,7 +700,7 @@ const RAW_FAMILIES = [
         note: 'Sign up with an address that is not an address, and see whether the shop says why.',
         noteTh: 'สมัครด้วยที่อยู่ที่ไม่ใช่อีเมล์ แล้วดูว่าร้านบอกเหตุผลหรือไม่',
         shape: 'malformed-address',
-        route: ['account'],
+        route: ['home', 'account'],
       },
     ],
   },
@@ -735,7 +717,7 @@ const RAW_FAMILIES = [
     symptomEn: 'Any password is accepted for a known email address, and the user is signed in.',
     symptomTh: 'รหัสผ่านใด ๆ ก็ผ่านสำหรับอีเมล์ที่มีอยู่ และผู้ใช้ถูกเข้าสู่ระบบ',
     judge: { kind: 'text_lacks', sense: 'must_not_say' },
-    needs: ['account'],
+    needs: ['home', 'account'],
     offered: true,
     variants: [
       {
@@ -743,7 +725,7 @@ const RAW_FAMILIES = [
         note: 'Sign in to an account with a password that is not its password.',
         noteTh: 'เข้าสู่ระบบบัญชีด้วยรหัสผ่านที่ไม่ใช่รหัสผ่านของมัน',
         shape: 'wrong-password',
-        route: ['account'],
+        route: ['home', 'account'],
       },
     ],
   },
@@ -761,7 +743,7 @@ const RAW_FAMILIES = [
     symptomEn: 'The existing account is replaced, and the original password no longer works.',
     symptomTh: 'บัญชีเดิมถูกแทนที่ รหัสผ่านเดิมจึงใช้ไม่ได้อีกต่อไป',
     judge: { kind: 'text_contains', sense: 'must_say' },
-    needs: ['account'],
+    needs: ['home', 'account'],
     offered: true,
     variants: [
       {
@@ -769,7 +751,7 @@ const RAW_FAMILIES = [
         note: 'Sign up with an address, then sign up with it again and a different password.',
         noteTh: 'สมัครด้วยที่อยู่หนึ่ง แล้วสมัครด้วยที่อยู่เดิมอีกครั้งแต่รหัสผ่านต่างออกไป',
         shape: 'same-address-twice',
-        route: ['account'],
+        route: ['home', 'account'],
       },
     ],
   },
@@ -790,7 +772,7 @@ const RAW_FAMILIES = [
     symptomTh:
       'ที่อยู่ที่ถูกใช้แล้วได้ข้อความที่บอกปัญหาตรง ๆ ส่วนที่อยู่ที่ยังไม่มีได้ข้อความอีกแบบหนึ่ง',
     judge: { kind: 'text_lacks', sense: 'must_not_say' },
-    needs: ['account'],
+    needs: ['home', 'account'],
     offered: true,
     variants: [
       {
@@ -798,7 +780,7 @@ const RAW_FAMILIES = [
         note: 'Sign up with an address that already has an account, and with one that has not.',
         noteTh: 'สมัครด้วยที่อยู่ที่มีบัญชีอยู่แล้ว และด้วยที่อยู่ที่ยังไม่มี',
         shape: 'known-address',
-        route: ['account'],
+        route: ['home', 'account'],
       },
     ],
   },
@@ -847,7 +829,7 @@ const RAW_FAMILIES = [
     offered: true,
     variants: [
       {
-        id: 'sprint-with-open-work',
+        id: 'sprint-with-pending-tasks',
         note: 'A sprint that still holds open work, and a total that leaves that work out.',
         noteTh: 'สปรินต์ที่ยังมีงานที่ไม่เสร็จ และยอดรวมที่ลืมงานนั้นไป',
         shape: 'sprint-with-open-work',
@@ -990,7 +972,7 @@ const RAW_FAMILIES = [
     offered: true,
     variants: [
       {
-        id: 'service-with-a-taken-slot',
+        id: 'service-with-a-booked-slot',
         note: 'A service whose slot has been taken, and a page that offers it anyway.',
         noteTh: 'บริการที่มีช่วงเวลาถูกจองไปแล้ว และหน้าที่ยังเสนอเวลานั้นอยู่',
         shape: 'service-with-a-taken-slot',
@@ -1042,7 +1024,7 @@ const RAW_FAMILIES = [
     offered: true,
     variants: [
       {
-        id: 'day-over-the-limit',
+        id: 'more-bookings-than-it-takes',
         note: 'A day whose bookings are above the limit, and a desk that says nothing.',
         noteTh: 'วันที่มีการจองมากกว่าจำนวนที่โต๊ะรับได้ และโต๊ะที่ไม่พูดอะไรเลย',
         shape: 'day-over-the-limit',
@@ -1157,7 +1139,7 @@ const RAW_FAMILIES = [
     offered: true,
     variants: [
       {
-        id: 'a-day-with-waiting-tickets',
+        id: 'a-report-with-waiting-tickets',
         note: "A day's report for a desk with waiting tickets, and a report that leaves the line out.",
         noteTh: 'รายงานประจำวันของโต๊ะที่ยังมีใบงานรออยู่ และรายงานที่ตัดบรรทัดนั้นออก',
         shape: 'a-day-with-waiting-tickets',
@@ -1352,4 +1334,37 @@ export function publicBrief(family: FaultFamily): FaultBrief {
     guaranteeEn: family.guaranteeEn,
     guaranteeTh: family.guaranteeTh,
   }
+}
+
+/**
+ * The **diagnosis** of a family — the words that *are* the fault.
+ *
+ * A family has two faces (D-072 §5): the **promise** is public and the
+ * **symptom** is private. A text that spends the symptom's words is telling
+ * the reader what is broken, so the words that only the symptom uses are
+ * called the diagnosis, and both rules that keep the answer private — the
+ * level's own objective rule and the prompt's guard — are held to the same
+ * set. One definition, so the two cannot drift apart.
+ *
+ * ## What is already public, and so is not the diagnosis
+ *
+ * Two things are read as **already said**, and neither of them is a hint:
+ *
+ * 1. **The promise.** The objective is written as the promise, and the
+ *    objective may restate it — so the promise's words are not the diagnosis.
+ * 2. **The app's own vocabulary** — its kinds of page and its areas. A page
+ *    is named "account" and a symptom may say "the account is created
+ *    anyway"; the word is the same but it names a **thing that exists** in
+ *    the app whether the app is broken or not, and the player can read it on
+ *    the page. Naming a page is not saying what is broken.
+ *
+ * Everything else the family says in public — its **name**, its **scenario
+ * names** — is prose, and prose may not spend the diagnosis. That is why
+ * "The Unreported Limit" would be refused as a boss's name: the name would be
+ * the answer, and the player would never have to look.
+ */
+export function diagnosisWords(family: FaultFamily): ReadonlySet<string> {
+  const app = appOf(family.app)
+  const already = [family.guaranteeEn, ...app.surfaces, ...app.areas].join(' ')
+  return diagnosticTokens(family.symptomEn, already)
 }

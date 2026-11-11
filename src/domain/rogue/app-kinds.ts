@@ -11,6 +11,7 @@ import {
   ShopLevelContentSchema,
   ShopScenarioSchema,
   ShopSurfaceSchema,
+  drawShopContent,
 } from '@/domain/rogue/apps/shop'
 import {
   BOARD_AREAS,
@@ -22,6 +23,7 @@ import {
   BoardLevelContentSchema,
   BoardScenarioSchema,
   BoardSurfaceSchema,
+  drawBoardContent,
 } from '@/domain/rogue/apps/task-board'
 import {
   BOOKING_AREAS,
@@ -33,6 +35,7 @@ import {
   BookingLevelContentSchema,
   BookingScenarioSchema,
   BookingSurfaceSchema,
+  drawBookingContent,
 } from '@/domain/rogue/apps/booking'
 import {
   HELPDESK_AREAS,
@@ -44,6 +47,7 @@ import {
   HelpdeskLevelContentSchema,
   HelpdeskScenarioSchema,
   HelpdeskSurfaceSchema,
+  drawHelpdeskContent,
 } from '@/domain/rogue/apps/helpdesk'
 
 /**
@@ -129,6 +133,7 @@ export const APP_KINDS: Readonly<Record<AppKindId, AppKind<AppKindId>>> = {
     surfaceSchema: ShopSurfaceSchema,
     reach: SHOP_REACH,
     contentSchema: ShopLevelContentSchema,
+    drawContent: drawShopContent,
     scenarioSchema: ShopScenarioSchema,
     copyGroups: SHOP_COPY_GROUPS,
     copyBounds: SHOP_COPY_BOUNDS,
@@ -140,6 +145,7 @@ export const APP_KINDS: Readonly<Record<AppKindId, AppKind<AppKindId>>> = {
     surfaceSchema: BoardSurfaceSchema,
     reach: BOARD_REACH,
     contentSchema: BoardLevelContentSchema,
+    drawContent: drawBoardContent,
     scenarioSchema: BoardScenarioSchema,
     copyGroups: BOARD_COPY_GROUPS,
     copyBounds: BOARD_COPY_BOUNDS,
@@ -151,6 +157,7 @@ export const APP_KINDS: Readonly<Record<AppKindId, AppKind<AppKindId>>> = {
     surfaceSchema: BookingSurfaceSchema,
     reach: BOOKING_REACH,
     contentSchema: BookingLevelContentSchema,
+    drawContent: drawBookingContent,
     scenarioSchema: BookingScenarioSchema,
     copyGroups: BOOKING_COPY_GROUPS,
     copyBounds: BOOKING_COPY_BOUNDS,
@@ -162,6 +169,7 @@ export const APP_KINDS: Readonly<Record<AppKindId, AppKind<AppKindId>>> = {
     surfaceSchema: HelpdeskSurfaceSchema,
     reach: HELPDESK_REACH,
     contentSchema: HelpdeskLevelContentSchema,
+    drawContent: drawHelpdeskContent,
     scenarioSchema: HelpdeskScenarioSchema,
     copyGroups: HELPDESK_COPY_GROUPS,
     copyBounds: HELPDESK_COPY_BOUNDS,

@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import {
   FaultInstanceSchema,
+  diagnosisWords,
   faultFamily,
   parseFaultInstance,
   publicBrief,
@@ -14,7 +15,7 @@ import {
   parsePublicLevel,
   type PublicLevel,
 } from '@/domain/rogue/public-level'
-import { containsSentence, symptomWordIn } from '@/domain/rogue/wording'
+import { containsSentence, diagnosticWordIn } from '@/domain/rogue/wording'
 
 /**
  * The **level descriptor** — the whole level, boss included (M9-T2).
@@ -82,8 +83,17 @@ export const LevelSchema = z
     content: z.array(z.unknown()).min(1),
     /** The boss — **private**: this names the fault. */
     boss: FaultInstanceSchema,
-    /** The sentence the player is set — a guarantee, never a symptom. */
-    objective: z.string().min(10).max(400),
+    /**
+     * The sentence the player is set — a guarantee, never a symptom.
+     *
+     * **Two languages**, because the level is written in two: the player
+     * reads the English one and the Thai one says the same thing. They are
+     * not translations of each other in the sense of being interchangeable —
+     * they are **held to different rules**, because the rules that can be
+     * computed differ by script (see below).
+     */
+    objectiveEn: z.string().min(10).max(400),
+    objectiveTh: z.string().min(10).max(400),
     /** The route the plan walks, which is also the run's allowlist. */
     route: z.array(PageNameSchema).min(1),
   })
@@ -166,19 +176,19 @@ export const LevelSchema = z
     // **The objective.** Two rules, one per script: the English side is a
     // word-level difference (a paraphrase is caught), and the Thai side is a
     // containment rule, because Thai is written without spaces.
-    const word = symptomWordIn(level.objective, family.symptomEn, family.guaranteeEn)
+    const word = diagnosticWordIn(level.objectiveEn, diagnosisWords(family))
     if (word !== null) {
       ctx.addIssue({
         code: 'custom',
-        path: ['objective'],
-        message: `the objective uses "${word}", which is the word the symptom uses and the guarantee does not`,
+        path: ['objectiveEn'],
+        message: `the objective uses "${word}", which is the word the symptom uses and the project does not say in public`,
       })
     }
 
-    if (containsSentence(level.objective, family.symptomTh)) {
+    if (containsSentence(level.objectiveTh, family.symptomTh)) {
       ctx.addIssue({
         code: 'custom',
-        path: ['objective'],
+        path: ['objectiveTh'],
         message: 'the objective contains the symptom',
       })
     }
@@ -226,7 +236,8 @@ export function publicLevel(level: Level): PublicLevelResult {
     app: level.app,
     archetypes: level.archetypes,
     content: level.content,
-    objective: level.objective,
+    objectiveEn: level.objectiveEn,
+    objectiveTh: level.objectiveTh,
     route: level.route,
     brief: publicBrief(family),
   }

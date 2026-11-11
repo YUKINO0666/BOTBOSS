@@ -111,7 +111,7 @@ const CONTENT_BY_APP: Record<string, unknown[]> = {
 
 /** A level of the app a boss belongs to — the boss, the app and the content. */
 function aLevelOfTheBoss(
-  family: { app: string; guaranteeEn: string },
+  family: { app: string; guaranteeEn: string; guaranteeTh: string },
   variant: { route: readonly string[] },
   boss: unknown,
 ): Record<string, unknown> {
@@ -121,7 +121,8 @@ function aLevelOfTheBoss(
     archetypes: [...variant.route],
     content: CONTENT_BY_APP[family.app] ?? [],
     boss,
-    objective: family.guaranteeEn,
+    objectiveEn: family.guaranteeEn,
+    objectiveTh: family.guaranteeTh,
     route: [...variant.route],
   }
 }
@@ -134,7 +135,8 @@ function aLevel(overrides: Record<string, unknown> = {}): Record<string, unknown
     archetypes: ['home', 'basket'],
     content: [PRODUCT],
     boss: { familyId: 'cart-total-omits-shipping', variant: 'one-light-item' },
-    objective: 'The total equals subtotal, minus discount, plus shipping, plus VAT.',
+    objectiveEn: 'The total equals subtotal, minus discount, plus shipping, plus VAT.',
+    objectiveTh: 'ยอดรวมต้องเท่ากับยอดรวมสินค้า ลบส่วนลด บวกค่าจัดส่ง แล้วบวกภาษีมูลค่าเพิ่ม',
     route: ['home', 'basket'],
     ...overrides,
   }
@@ -263,7 +265,7 @@ describe('the boss a level hides', () => {
 describe('the objective', () => {
   it('refuses an objective that spends the symptom’s word', () => {
     const result = parseLevel(
-      aLevel({ objective: 'The total ignores the shipping line that is displayed.' }),
+      aLevel({ objectiveEn: 'The total ignores the shipping line that is displayed.' }),
     )
     expect(result.ok).toBe(false)
     if (result.ok) return
@@ -273,20 +275,71 @@ describe('the objective', () => {
 
   it('accepts an objective written in the guarantee’s words', () => {
     const result = parseLevel(
-      aLevel({ objective: 'The amount you pay must equal the subtotal plus shipping plus VAT.' }),
+      aLevel({ objectiveEn: 'The amount you pay must equal the subtotal plus shipping plus VAT.' }),
     )
     expect(result.ok).toBe(true)
+  })
+
+  it('accepts an objective that names a page of the app', () => {
+    // The app's own vocabulary is **public**: a page named "account" is on the
+    // screen whether the app is broken or not, so naming it says nothing about
+    // what is broken. This boss's symptom says "the account is created
+    // anyway" — and "account" used to be a diagnosis word, so an honest
+    // objective was refused for naming a page.
+    const family = faultFamily('signup-accepts-invalid-email')
+    expect(family).toBeDefined()
+    if (family === undefined) return
+    const variant = family.variants[0]
+    expect(variant).toBeDefined()
+    if (variant === undefined) return
+
+    const result = parseLevel({
+      ...aLevelOfTheBoss(family, variant, { familyId: family.id, variant: variant.id }),
+      objectiveEn:
+        'Signup rejects an address that is not a valid email, on the account page, and says why.',
+    })
+    expect(result.ok, result.ok ? '' : result.reason).toBe(true)
+  })
+
+  it('accepts an objective that says "about" — a preposition is not a diagnosis', () => {
+    // Three of the catalogue's symptoms say "about". A preposition carries
+    // nothing about what is broken, so it cannot be the difference between the
+    // correct behaviour and the broken one — and an objective that says it
+    // must not be refused for it.
+    const family = faultFamily('over-the-limit-day-is-not-reported')
+    expect(family).toBeDefined()
+    if (family === undefined) return
+    const variant = family.variants[0]
+    expect(variant).toBeDefined()
+    if (variant === undefined) return
+
+    const result = parseLevel({
+      ...aLevelOfTheBoss(family, variant, { familyId: family.id, variant: variant.id }),
+      objectiveEn:
+        'The desk must say about the day when the day holds more bookings than it takes.',
+    })
+    expect(result.ok, result.ok ? '' : result.reason).toBe(true)
   })
 
   it('refuses a Thai objective that contains the symptom', () => {
     const result = parseLevel(
       aLevel({
-        objective: 'บรรทัดค่าจัดส่งยังแสดงอยู่ แต่ยอดรวมไม่เอาค่าจัดส่งไปคิด',
+        objectiveTh: 'บรรทัดค่าจัดส่งยังแสดงอยู่ แต่ยอดรวมไม่เอาค่าจัดส่งไปคิด',
       }),
     )
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.reason).toContain('contains the symptom')
+  })
+
+  it('holds the English side and the Thai side to their own rules', () => {
+    // The two languages are held to different rules, because the rules that
+    // can be computed differ by script: English to the word-level difference,
+    // Thai to the containment rule. A level that carries only one of them is
+    // not a level — a player reads the Thai one as much as the English one.
+    expect(parseLevel(aLevel({ objectiveEn: undefined })).ok).toBe(false)
+    expect(parseLevel(aLevel({ objectiveTh: undefined })).ok).toBe(false)
+    expect(parseLevel(aLevel({ objectiveTh: 'สั้น' })).ok).toBe(false)
   })
 })
 
@@ -354,7 +407,8 @@ describe('the two faces of a level', () => {
       'archetypes',
       'brief',
       'content',
-      'objective',
+      'objectiveEn',
+      'objectiveTh',
       'route',
       'seed',
     ])

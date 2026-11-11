@@ -1,6 +1,11 @@
 import { z } from 'zod'
 
-import type { ArchetypeReach } from '@/domain/rogue/app-kind'
+import type {
+  ArchetypeReach,
+  ContentDrawRequest,
+  ContentDrawResult,
+} from '@/domain/rogue/app-kind'
+import { seedPickMany } from '@/domain/rogue/seed'
 
 /**
  * The **helpdesk** — the **fourth** app kind (M9-T19).
@@ -244,4 +249,137 @@ export const HELPDESK_COPY_BOUNDS = {
  */
 export const DEFAULT_HELPDESK_RULES: HelpdeskRules = {
   maxOpenPerAgent: 2,
+}
+
+/**
+ * The scenarios the **helpdesk** performs (M9-T8).
+ *
+ * A helpdesk has no basket, no sprint and no day of appointments, so it has
+ * none of the shop's shapes, none of the board's and none of the desk's: it has
+ * a queue, a ticket, a state and an agent. The list is closed for the same
+ * reason the others are — a scenario the app has never been asked to perform is
+ * a scenario nobody can prove.
+ */
+export const HELPDESK_SCENARIO_SHAPES = [
+  'queue-with-three-groups',
+  'a-closed-ticket-in-the-list',
+  'one-ticket-with-an-assignee',
+  'a-day-with-waiting-tickets',
+  'an-agent-over-the-limit',
+] as const
+
+export type HelpdeskScenarioShape = (typeof HELPDESK_SCENARIO_SHAPES)[number]
+
+/**
+ * The helpdesk's own ticket words — the titles a level's tickets may carry.
+ *
+ * The **titles** are the level's own, and the words a *finding* is read through
+ * — "Reply", "Open", "Total" — are **not** here: a level that could rewrite
+ * those could write a finding off the page (M9-T4).
+ */
+const HELPDESK_TICKET_WORDS = [
+  { id: 'parcel-missing', title: 'Where is my parcel', titleTh: 'พัสดุของฉันอยู่ไหน' },
+  { id: 'cannot-sign-in', title: 'I cannot sign in', titleTh: 'ฉันเข้าสู่ระบบไม่ได้' },
+  { id: 'invoice-wrong', title: 'The invoice is wrong', titleTh: 'ใบแจ้งหนี้ผิด' },
+  { id: 'refund-missing', title: 'My refund never came', titleTh: 'เงินคืนไม่มา' },
+  { id: 'password-reset', title: 'I need a new password', titleTh: 'ฉันต้องการรหัสผ่านใหม่' },
+  { id: 'delivery-late', title: 'The delivery is late', titleTh: 'การจัดส่งล่าช้า' },
+  { id: 'card-declined', title: 'My card was declined', titleTh: 'บัตรของฉันถูกปฏิเสธ' },
+  { id: 'address-wrong', title: 'The address is wrong', titleTh: 'ที่อยู่ผิด' },
+] as const
+
+/** The people the desk deals with — who raised a ticket and who handles it. */
+const HELPDESK_PEOPLE = ['Ada', 'Grace', 'Kiet', 'Nok', 'Ploy', 'Tarin'] as const
+
+/**
+ * What each shape needs from the helpdesk.
+ *
+ * The **priorities** and the **states** are the shape's own requirement: a
+ * queue of three groups has to have a ticket in each of them, and a list that
+ * carries a closed ticket has to carry one that is still open as well.
+ */
+type HelpdeskShapePlan = {
+  /** How many tickets the level's desk holds. */
+  readonly count: number
+  /** How urgent each ticket is. */
+  readonly priorities: readonly HelpdeskPriority[]
+  /** Whether each ticket is still being worked on. */
+  readonly statuses: readonly HelpdeskTicketStatus[]
+  /** Whether every ticket is handled by the same person. */
+  readonly oneAgent: boolean
+}
+
+const HELPDESK_SHAPE_PLANS: Readonly<Record<HelpdeskScenarioShape, HelpdeskShapePlan>> = {
+  'queue-with-three-groups': {
+    count: 3,
+    priorities: ['low', 'normal', 'high'],
+    statuses: ['open', 'open', 'open'],
+    oneAgent: false,
+  },
+  'a-closed-ticket-in-the-list': {
+    count: 2,
+    priorities: ['normal', 'normal'],
+    statuses: ['closed', 'open'],
+    oneAgent: false,
+  },
+  'one-ticket-with-an-assignee': {
+    count: 1,
+    priorities: ['normal'],
+    statuses: ['open'],
+    oneAgent: true,
+  },
+  'a-day-with-waiting-tickets': {
+    count: 2,
+    priorities: ['normal', 'high'],
+    statuses: ['open', 'open'],
+    oneAgent: false,
+  },
+  'an-agent-over-the-limit': {
+    // Three open tickets on one person: the desk takes two, so the agent is
+    // over its limit however the limit is derived.
+    count: 3,
+    priorities: ['normal', 'normal', 'normal'],
+    statuses: ['open', 'open', 'open'],
+    oneAgent: true,
+  },
+}
+
+/**
+ * The helpdesk's **drawer** — how a level's tickets are drawn from a seed
+ * (M9-T8).
+ *
+ * The content is the **desk's own vocabulary**: a ticket is an id, a title, a
+ * priority, a state, a customer and an assignee, and the helpdesk knows what
+ * those are. The arena asks the app for its content and never learns what a
+ * ticket is (D-085).
+ */
+export function drawHelpdeskContent(request: ContentDrawRequest): ContentDrawResult {
+  const plan = HELPDESK_SHAPE_PLANS[request.shape as HelpdeskScenarioShape]
+  if (plan === undefined) {
+    return { ok: false, reason: `the desk does not perform a "${request.shape}" scenario` }
+  }
+
+  const words = seedPickMany(request.seed, 'helpdesk:catalogue', HELPDESK_TICKET_WORDS, plan.count)
+  const agent = seedPickMany(request.seed, 'helpdesk:agent', HELPDESK_PEOPLE, 1)[0] as string
+  const tickets = words.map((word, index) => ({
+    id: word.id,
+    title: word.title,
+    titleTh: word.titleTh,
+    priority: plan.priorities[index] ?? 'normal',
+    status: plan.statuses[index] ?? 'open',
+    customer: seedPickMany(request.seed, `helpdesk:customer:${index}`, HELPDESK_PEOPLE, 1)[0] as string,
+    assignee: plan.oneAgent
+      ? agent
+      : (seedPickMany(request.seed, `helpdesk:assignee:${index}`, HELPDESK_PEOPLE, 1)[0] as string),
+  }))
+
+  const parsed = HelpdeskLevelContentSchema.safeParse(tickets)
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
+      .join('; ')
+    return { ok: false, reason: `the desk drew tickets it cannot serve: ${issues}` }
+  }
+
+  return { ok: true, content: parsed.data }
 }

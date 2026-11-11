@@ -110,7 +110,8 @@ function aLevel(overrides: Record<string, unknown> = {}): Record<string, unknown
     archetypes: ['home', 'basket'],
     content: [PRODUCT],
     boss: { familyId: 'cart-total-omits-shipping', variant: 'one-light-item' },
-    objective: 'The total equals subtotal, minus discount, plus shipping, plus VAT.',
+    objectiveEn: 'The total equals subtotal, minus discount, plus shipping, plus VAT.',
+    objectiveTh: 'ยอดรวมต้องเท่ากับยอดรวมสินค้า ลบส่วนลด บวกค่าจัดส่ง แล้วบวกภาษีมูลค่าเพิ่ม',
     route: ['home', 'basket'],
     ...overrides,
   }

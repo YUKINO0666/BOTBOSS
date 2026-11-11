@@ -26,6 +26,7 @@ import { z } from 'zod'
  * - **scenario** — what a world of this app reads when it is armed (M9-T3).
  * - **copy** — the words a level may write on the app's pages (M9-T4).
  * - **areas** — the app's own vocabulary of *where* a fault lives.
+ * - **the drawer** — how this app's content is drawn from a seed (M9-T8).
  *
  * ## What a kind does not bring
  *
@@ -45,6 +46,44 @@ export type ArchetypeReach = {
   readonly paths: readonly string[]
   readonly collection?: string
 }
+
+/**
+ * What a drawer is asked for.
+ *
+ * The **seed** is the only randomness there is: the same seed and the same
+ * shape draw the same content, every time and on every machine (D-072 §3).
+ * The **shape** says what the scenario has to be — and it is what makes the
+ * drawer's answer mean something: one light thing in the basket and three
+ * different things in the basket are not the same catalogue.
+ */
+export type ContentDrawRequest = {
+  /** The seed the level is drawn from. */
+  readonly seed: string
+  /** The shape of the scenario the content has to carry. */
+  readonly shape: string
+}
+
+/**
+ * What a drawer answered.
+ *
+ * A drawer **refuses** rather than throws: a shape the app cannot draw is a
+ * thing the caller has to be told about, in words, and it is not an
+ * exception — it is a refusal like every other one in this project.
+ */
+export type ContentDrawResult =
+  | { readonly ok: true; readonly content: readonly { readonly id: string }[] }
+  | { readonly ok: false; readonly reason: string }
+
+/**
+ * How an app kind draws its content from a seed.
+ *
+ * The drawer is **the app's own**: the shop's drawer knows what a product is
+ * and what a light one costs, and the board's drawer knows what a task is.
+ * The arena asks the app for its content and never learns what a product or a
+ * task is — that is what makes the app kind a **parameter** rather than a
+ * second copy of the shop (D-085).
+ */
+export type ContentDrawer = (request: ContentDrawRequest) => ContentDrawResult
 
 /**
  * A **page's name** — one kind of page of the app under test.
@@ -74,6 +113,8 @@ export type AppKind<TId extends string = string> = {
   readonly reach: Readonly<Record<string, ArchetypeReach>>
   /** The content a level of this app supplies. */
   readonly contentSchema: z.ZodType<readonly { readonly id: string }[]>
+  /** How this app's content is drawn from a seed. */
+  readonly drawContent: ContentDrawer
   /** What a world of this app reads when it is armed. */
   readonly scenarioSchema: z.ZodType<unknown>
   /** The groups of words a level may write. */

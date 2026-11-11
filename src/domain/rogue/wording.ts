@@ -13,7 +13,14 @@
  * rule is a **word-level difference**:
  *
  * - the symptom's **content** words (the ones that carry meaning), less
- * - the words the **guarantee** already uses.
+ * - the words the project **already says in public** — its promise, and the
+ *   names of the things it has.
+ *
+ * The second list is the *public* text, and it is public for a reason: a
+ * player can already read it on the page, so a word in it tells a reader
+ * nothing. A word that is **only** in the symptom is the diagnosis: it is the
+ * difference between the correct behaviour and the broken one, and a text
+ * that spends it is telling the reader what is broken.
  *
  * So a guarantee that says *"the total equals subtotal, minus discount, plus
  * shipping, plus VAT"* may talk about totals and shipping, and the symptom's
@@ -56,15 +63,23 @@
  * "the total ignores it" and the guarantee "the total equals the amount owed"
  * share "the" and "total", and only the words that carry the difference are
  * worth comparing.
+ *
+ * The list is **measured, not guessed**: a word belongs here when it carries no
+ * meaning, and the price of a wrong entry is measured too. "about" was added
+ * because three of the catalogue's symptoms say "about" — a preposition that
+ * says nothing about what is broken — and without it an innocent objective
+ * ("the desk must warn about a day it cannot take") was refused for naming a
+ * preposition. It was measured against the four answer keys first: no entry's
+ * diagnosis became empty, so no guard lost the ability to fail.
  */
 export const STOP_WORDS: ReadonlySet<string> = new Set([
   'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'and', 'or', 'of', 'to',
   'for', 'by', 'with', 'as', 'at', 'in', 'on', 'that', 'it', 'its', 'this', 'these', 'those',
   'they', 'them', 'their', 'so', 'but', 'if', 'then', 'than', 'when', 'from', 'into', 'out',
-  'up', 'down', 'over', 'under', 'not', 'no', 'nor', 'do', 'does', 'did', 'has', 'have', 'had',
-  'can', 'could', 'will', 'would', 'shall', 'should', 'may', 'might', 'must', 'i', 'you', 'he',
-  'she', 'we', 'me', 'him', 'her', 'us', 'who', 'whom', 'whose', 'which', 'what', 'how', 'why',
-  'where', 'there', 'here', 'also', 'just', 'very', 'too', 'once', 'again',
+  'up', 'down', 'over', 'under', 'about', 'not', 'no', 'nor', 'do', 'does', 'did', 'has', 'have',
+  'had', 'can', 'could', 'will', 'would', 'shall', 'should', 'may', 'might', 'must', 'i', 'you',
+  'he', 'she', 'we', 'me', 'him', 'her', 'us', 'who', 'whom', 'whose', 'which', 'what', 'how',
+  'why', 'where', 'there', 'here', 'also', 'just', 'very', 'too', 'once', 'again',
 ])
 
 /**
@@ -73,11 +88,21 @@ export const STOP_WORDS: ReadonlySet<string> = new Set([
  * The split is on everything that is not a letter or a digit, so punctuation
  * and **Thai text** fall away: a Thai sentence has no Latin words to compare,
  * which is why the Thai side is held to the containment rule instead.
+ *
+ * A **possessive** is folded into the word it belongs to: "the desk's limit"
+ * is the same word as "the desk limit", and without the folding the
+ * apostrophe would leave a stray "s" behind — a one-letter token that is not
+ * a word, that no fault is ever diagnosed by, and that would make every
+ * possessive in a sentence read as a word of the diagnosis. The same word in
+ * the two sentences has to be the same word in both, or the comparison is
+ * about the spelling rather than about the meaning.
  */
 export function latinTokens(text: string): Set<string> {
   return new Set(
     text
       .toLowerCase()
+      .replace(/['’]s\b/g, '')
+      .replace(/['’]/g, '')
       .split(/[^a-z0-9]+/)
       .filter((token) => token.length > 0),
   )
@@ -86,13 +111,14 @@ export function latinTokens(text: string): Set<string> {
 /**
  * The words that are **only** in the symptom.
  *
- * The guarantee is allowed to talk about the correct behaviour — it is the
- * objective, and it is written in the shop's own words. What it may not do is
- * use the words the **symptom** uses and the correct behaviour does not,
- * because that is the diagnosis in other words.
+ * The second argument is the text that **already says it in public** — the
+ * promise the project makes, and the words the project already uses for the
+ * things it has. What may not be diagnosed is a word the symptom uses and
+ * that public text does not, because that word is the difference between the
+ * correct behaviour and the broken one.
  */
-export function diagnosticTokens(symptom: string, guarantee: string): Set<string> {
-  const allowed = latinTokens(guarantee)
+export function diagnosticTokens(symptom: string, publicText: string): Set<string> {
+  const allowed = latinTokens(publicText)
   const words = [...latinTokens(symptom)].filter(
     (token) => !STOP_WORDS.has(token) && !allowed.has(token),
   )
@@ -105,12 +131,7 @@ export function diagnosticTokens(symptom: string, guarantee: string): Set<string
  * The word is returned rather than a boolean because a refusal that names the
  * word can be acted on: the author is told *which* word gave the game away.
  */
-export function symptomWordIn(
-  text: string,
-  symptom: string,
-  guarantee: string,
-): string | null {
-  const diagnostic = diagnosticTokens(symptom, guarantee)
+export function diagnosticWordIn(text: string, diagnostic: ReadonlySet<string>): string | null {
   if (diagnostic.size === 0) return null
 
   const words = latinTokens(text)

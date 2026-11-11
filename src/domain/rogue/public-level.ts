@@ -74,8 +74,15 @@ export const PublicLevelSchema = z
      * content schema rather than against a list written here.
      */
     content: z.array(z.unknown()).min(1),
-    /** The sentence the player is set — a guarantee, never a symptom. */
-    objective: z.string().min(10).max(400),
+    /**
+     * The sentence the player is set — a guarantee, never a symptom.
+     *
+     * Two languages, and each is held to the rule its script can be checked
+     * against: the English one to the word-level difference, the Thai one to
+     * the containment rule (`src/domain/rogue/wording.ts`).
+     */
+    objectiveEn: z.string().min(10).max(400),
+    objectiveTh: z.string().min(10).max(400),
     /** The route the run walks, which is also the run's allowlist. */
     route: z.array(PageNameSchema).min(1),
     /** The boss's public face. */

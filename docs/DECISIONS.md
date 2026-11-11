@@ -8479,6 +8479,258 @@ the M9-T6 entry in [`docs/PROGRESS.md`](PROGRESS.md).
 
 ---
 
+## D-099 — The level's author is chosen **once**, and the model is shown the boss's **public face** and nothing else
+
+**Status:** **BUILT AND PROVED — the PM's signature has not been asked for** · **Date:** 2026-11-09
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5, **M9-T8** and **M9-T9**) · **After:** D-072
+(the level has two faces), D-046 (rule 8: a label that can lie is worse than no label), D-085 (the
+thing under test is a parameter), D-094 (a world is one app), D-072 §3 (the same seed draws the same
+level), D-047 (the method for proving a guard)
+**Question it answers:** *a level is **data**, and something has to write it. **Who writes it, what
+is the writer shown, and what happens when the writer fails?***
+
+### 1. The rule: two writers, one seam, and the choice is made **once**
+
+A level is data (D-072 §3), and there are two writers of it:
+
+| the writer | what it is | what it needs |
+| --- | --- | --- |
+| the **model** | picks the boss, picks the scenario, picks the kinds of page and writes the objective in two languages (`src/llm/model-level.ts`) | a provider, a key, a network |
+| the **grammar's own draw** | the same four things, from a **seed** and from nothing else (`src/domain/rogue/level/procedural.ts`) | nothing at all |
+
+Both answer through **one seam** — `LevelAuthor` in `src/domain/rogue/level/author.ts` — so a caller
+does not have to know which one it has. The seam is where the **judgement** lives, and it is the
+only place in the project where a draft becomes a level: `levelFromDraft` turns an answer into a
+level or says, in the catalogue's own words, why it is not one.
+
+**The arena's choice is made once, from the environment, in one place**
+(`src/runner/orchestrator/level-author-factory.ts`): no provider → the **procedural** author; a
+provider → the **model** author.
+
+**And there is no fallback between them** (rule 8, D-046). When the model path cannot write a
+level — the key is refused, the model times out, the answer is not a level — the model author
+**refuses** (`NO_MODEL`, `INVALID_LEVEL`, or `UNSAFE_PROMPT`). It never draws a level instead and
+calls it `llm`. A level that says `llm` had a model write it; a level that says `procedural` did
+not. A silent fallback would make the label a choice rather than a fact, and a label that can be
+anything is worth nothing.
+
+An operator who wants the drawn path says so in the environment — `BOT_BOSS_LLM_PROVIDER=none` — and
+gets it, loudly.
+
+### 2. The refusals, **in order**
+
+The mapping refuses in a fixed order, and the order is the point: the first thing that is wrong is
+the thing said, so a person reading the refusal can fix one thing at a time and knows it was the
+first thing.
+
+1. the draft is not a draft — a field it does not have, a missing one;
+2. the boss code names no family at all;
+3. the family is **not offered** — the catalogue says why, in the catalogue's own words (a count no
+   check kind can express, a page a player cannot reach);
+4. the family belongs to **another app** — the shop's fault is not a board's (D-085, D-094);
+5. the scenario is not one of that family's;
+6. the family **cannot be judged** along the scenario's route;
+7. the app **cannot draw** the scenario's content;
+8. and last the **level's own rules** (`parseLevel`) — the archetypes that do not cover the route,
+   the objective that spends the symptom's words, the content that is not the app's.
+
+**Everything is refused before a browser is opened**, and every reason is the reason the catalogue
+and the level itself use, so a reader is never given a paraphrase.
+
+### 3. The prompt: the **public face**, and **no notes**
+
+The PM's answer (2026-11-08) — *"public face, no notes"* — is the shape of the prompt exactly.
+
+The model is shown **two** things, and the list is short on purpose:
+
+1. **the app** — which project under test this is, the kinds of page it has, and the areas a fault
+   of it can live in;
+2. **the bosses it may hide** — each one's **public brief** (its code, its name in two languages, its
+   area, its difficulty and the promise it must keep, in two languages) and each of its **scenarios**
+   by **id** and by the **pages that scenario walks**.
+
+What the prompt must **not** hold, and does not:
+
+| the private thing | why it is private | the guard |
+| --- | --- | --- |
+| the **family id** | the id *is* the answer in words (`cart-total-omits-shipping`) | `findPromptLeaks` |
+| the **symptom** | what the broken app actually does (D-072 §5) | `findPromptLeaks` |
+| the **symptom in Thai** | the same sentence in the other language | `findPromptLeaks` |
+| a **scenario's note** | the id says *which* scenario; the note says what it does | `findPromptLeaks` |
+| the family's own **diagnostic words** | the vocabulary of the diagnosis | `diagnosticWordsIn` |
+
+**The guard lives in the source**, not in a test (`src/domain/rogue/level/prompt-guard.ts`), and that
+is the whole reason it is a check: a rule written inline in a test cannot be shown to fail —
+breaking it only weakens the test, and the test still passes. A rule in the source can be broken on
+purpose, and the test that uses it goes red (rule 9, D-047's method). The house precedent is
+`src/domain/rogue/private-face.ts`.
+
+**The prompt is checked before it is sent**, and a prompt that would have carried the answer with it
+is **not sent at all** (`UNSAFE_PROMPT`) — that is the server's mistake, not the model's, so the
+model is not asked a question that has the answer in it.
+
+### 4. The **diagnosis** is a difference, and it is measured **per family**
+
+This is the part that took the measuring, and the measurement changed the design twice.
+
+A **diagnosis** is not a list of banned words. It is a **difference**: the symptom's own content
+words, minus the words the project **already says in public**. So:
+
+```
+diagnosis(family) = contentWords(family.symptomEn)
+                  − contentWords(family.guaranteeEn ∪ app.surfaces ∪ app.areas)
+                  − stopWords
+```
+
+The **guarantee** is public by construction (D-072 §5) and so is the **app's own vocabulary** — the
+kinds of page it has and the areas a fault of it can live in. A word the project says in public is
+not a diagnosis: it is something the tester is told anyway, and the level's own objective rule
+(`M937`, `M938`) already holds the objective to this same definition.
+
+Two measurements shaped the rule:
+
+- **A whole-prompt check is impossible.** The arena's shared frame — the labels (*"name:"*,
+  *"area:"*, *"scenarios:"*) — is said about **every** boss alike and so identifies nobody, but
+  measured over the real catalogue those labels do carry words that are one family's diagnosis
+  (*"same"*, *"keep"*, *"name"*, *"one"*). A check that fired on them would refuse every prompt of
+  every app. So the check is **per family**, on the family's **own** words (`familyOwnText`): its
+  code, its two names, its area, its difficulty, its promise in both languages, and every scenario's
+  id and the pages that scenario walks. The labels are declared **once** (`PROMPT_LABELS`) and a
+  test holds the two together, so a value cannot slip past the check by being moved into the frame.
+- **Two variant ids genuinely spent a diagnosis word**, and they were **renamed**: **BK-04**'s
+  `day-over-the-limit` → `more-bookings-than-it-takes`, and **HD-04**'s `a-day-with-waiting-tickets`
+  → `a-report-with-waiting-tickets`. The **shape** keeps its old name — the shape is the app's own
+  private vocabulary — and the demo registry is keyed by the **family id**, so nothing in `demo/`
+  moved. This is the **TB-01 precedent** (the rename done for the same reason in M9-T18).
+
+And one word was added to the stop words after measuring that **no** entry's diagnosis became empty
+by it: `'about'`.
+
+### 5. The **app** draws the content — the arena never learns what a product is
+
+The PM's answer (2026-11-08) — *"the app kind brings a drawer"* — is D-085's rule with a drawer
+attached: `AppKind` gains `drawContent`, and the level's **content** is the app's own to draw
+(products for the shop, tasks for the board, services for the desk, tickets for the helpdesk).
+
+So the arena asks the app for its content and never learns what a product or a task is. The
+**shape** travels with the scenario (the app's own scenario shape says how many products, which
+priorities, which states), and the **words** are drawn from the app's own catalogue by the seed.
+
+This is what makes the app kind a **parameter** in the full sense: a level of the shop and a level
+of the task board are written by the **same** code, and the difference between them is a value.
+
+### 6. The objective is **bilingual** — the PM's answer (2026-11-08)
+
+A level carries `objectiveEn` **and** `objectiveTh`, and the model is asked for both, saying the
+same thing in both languages. The two sides are held to the rule their script can be checked
+against:
+
+- the **English** side is a **word-level difference** against the family's diagnosis (`M937`);
+- the **Thai** side is a **containment** rule against the symptom's Thai sentence (`M938`), because
+  Thai is written without spaces and a word-level difference cannot be computed for it.
+
+The objective states **what must be true**, never what is wrong — the guarantee, not the symptom.
+The system prompt says so in rule 4, and the level's own parser says so in code.
+
+### 7. The **seed** decides the level
+
+The procedural author's only input is the **seed**: no clock, no `Math.random()`, no network, no
+model. The same seed draws the same level on every machine and every run, so a record that names a
+seed means one level and not several (D-072 §3).
+
+The seed decides **the boss** and **the catalogue** — not only the seed string the level carries.
+That took two tests rather than one: comparing whole levels proves nothing, because the level
+carries its own seed and so two levels differ however the draw went wrong; and the **shape** comes
+from the scenario, so two seeds that draw different scenarios draw different catalogues for a
+reason that has nothing to do with the seed. So one test holds the scenario still — one family,
+with a single variant — and then the catalogue must follow the seed, and it does.
+
+### 8. Rule 9 — **thirty mutations, thirty red** (M1259–M1288)
+
+Every guard of the two authors is broken on purpose, in a throwaway copy, and shown to go **red**.
+
+| the mutation | what it breaks | the test that catches it |
+| --- | --- | --- |
+| **M1259** | the draft no longer refuses a field the level does not have | *is strict at both levels* |
+| **M1260** | the boss no longer refuses a third thing beside the code and the scenario | *is strict at both levels* |
+| **M1261** | a boss code nobody knows is accepted | *refuses a code the catalogue does not have* |
+| **M1262** | a family the catalogue does not offer is accepted | *refuses a family the catalogue does not offer, with the catalogue's reason* |
+| **M1263** | a boss of another app is accepted | *refuses a boss of another app* |
+| **M1264** | a scenario the family does not have is accepted | *refuses a scenario the family does not have* |
+| **M1265** | a boss the route cannot judge is accepted | *refuses a boss the route cannot judge* |
+| **M1266** | content the app cannot draw is accepted | *refuses content the app cannot draw* |
+| **M1267** | a family id in the prompt is accepted | *is refused when a family id reaches it* |
+| **M1268** | a symptom in the prompt is accepted | *is refused when a symptom reaches it* |
+| **M1269** | a symptom in Thai in the prompt is accepted | *is refused when a symptom reaches it in Thai* |
+| **M1270** | a scenario's note in the prompt is accepted | *is refused when a scenario's note reaches it* |
+| **M1271** | a diagnostic word in a block is accepted | *is refused when a family uses its own diagnostic word* |
+| **M1272** | a prompt that would carry the answer is sent anyway | *is refused when a family id reaches it* |
+| **M1273** | a level the model wrote says it was drawn | *picks the model author when a provider is configured* |
+| **M1274** | an answer that could not be read is not asked for again | *is refused when the answer does not fit the shape* |
+| **M1275** | an answer that is not a level is not asked for again | *is asked for once more, with the complaint* |
+| **M1276** | a timeout is asked for again | *is not asked again after a timeout* |
+| **M1277** | with no provider the arena no longer plays the drawn game | *picks the procedural author when the model path is switched off* |
+| **M1278** | the seed no longer decides the boss | *the seed decides the boss and the catalogue, not only the name on the level* |
+| **M1279** | an app with no boss to play is no longer refused | *refuses when the app has no boss to play* |
+| **M1280** | content the app cannot draw is no longer refused | *refuses when the app cannot draw the content* |
+| **M1281** | the objective is the symptom, so the level says what is broken | *draws the same level from the same seed* — the draw now refuses the level it just drew |
+| **M1282** | a family's own name is no longer checked | *checks every word it says about a family, and not only the ones it thought of* |
+| **M1283** | a scenario's own name is no longer checked | *is refused when a scenario's own name uses a diagnostic word* |
+| **M1284** | the app's own pages are no longer public | *accepts an objective that names a page of the app* |
+| **M1285** | the promise is no longer public | *every boss the grammar can make is a level that parses* |
+| **M1286** | a family is held to another family's diagnosis | *shows the brief, the scenarios and the project — and nothing else* |
+| **M1287** | an ordinary word is a diagnosis again | *accepts an objective that says "about" — a preposition is not a diagnosis* |
+| **M1288** | the seed no longer decides the catalogue | *the seed decides the catalogue, for one scenario* |
+
+**Two of the thirty were green the first time round, and both were the project finding something
+real.**
+
+- **M1278** could not have failed: the level carries its own seed, so a draw that ignored the seed
+  for everything else still read as "different". The test was **strengthened** — it now compares
+  the **boss** and the **catalogue** — and a **second test was added** for the catalogue with the
+  scenario held still.
+- **M1288** stayed green for the same reason one layer down: the *shape* still varied with the
+  seed, so the catalogue differed anyway. The missing test was **added**, not the guard weakened.
+
+**No test was weakened anywhere.** The whole file now runs at **176 mutations, 176 red** — 146
+before this task, **30** added — measured from a **byte-identical copy** of the tree so the shared
+checkout's `.git` was never written to, and the run's **exit code is 0**.
+
+### 9. Known limitations
+
+- **The live API call is not proved.** The model path is proved against a **faithful fake provider**
+  — a provider that answers the same shape the real one does — and **not** over a real socket: there
+  is no key in this environment. The adapter, the prompt, the parser, the mapping and the retry are
+  all proved; the wire is not.
+- **Nothing runs a level yet.** The door, the plan and the report for a level are **M9-T10–T12**,
+  so a level is written and held, but nobody is set a level and nobody reads a report about one.
+- **The Thai objective is held by containment, not by a word-level rule.** Thai is written without
+  spaces, so a Thai objective that **paraphrases** the symptom without containing it is not caught
+  by this rule. The English side has no such gap, because it is a word-level difference.
+- **The item is not built** (M9-T13–T16). The item's catalogue, its condition language, its
+  inventory and its effects in a run are not part of this decision.
+- **The drawn catalogue is finite.** The procedural author draws from the grammar's catalogue, so it
+  can only produce a boss the grammar already holds — that is the point (a boss no check can judge
+  cannot be asked for), but it does mean the **model** path is the only one that can surprise.
+- **The level's own allowlist, the world's arming and the run's target are unchanged** by this
+  decision — they were M9-T5's, and a level still runs in a world of its own app.
+
+### 10. What was deliberately not touched
+
+- **The shop's own behaviour did not move**: the demo store's pages, words and faults are as they
+  were, and the 34 seeded-defect probes pass unchanged.
+- **No demo registry moved**: the two renamed variants are **ids**, and the registry is keyed by the
+  **family id**.
+- **No test was weakened** and no guard was disabled to obtain a green result.
+- **No new dependency** was added, and no new action kind and no second runner (rule 4 untouched).
+
+**Related:** D-072 (the level has two faces; the seed draws the same level), D-046 (rule 8), D-085
+(the thing under test is a parameter), D-094 (a world is one app), D-098 (the records), D-047 (the
+method for proving a guard), and the M9-T8 / M9-T9 entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
 ## D-100 — The item catalogue has **two faces**, and the inventory is **a person's own**
 
 **Status:** **BUILT AND PROVED — the PM's signature has not been asked for** · **Date:** 2026-11-10
