@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -228,4 +228,321 @@ describe('every script takes its verdict from the one rule', () => {
       expect(source).toMatch(/raise SystemExit\(code\)/)
     })
   }
+})
+
+/**
+ * A red is a failed test, not a non-zero exit code.
+ *
+ * ## What went wrong, and what this file holds it to
+ *
+ * While proving the level's door (M9-T10) on 2026-11-12, **six mutations
+ * were recorded as proved that had proved nothing**. The cause was in the
+ * harness: a test file whose module **throws while it is imported** cannot
+ * be collected at all, vitest exits 1, and every proof script read that
+ * non-zero exit as *"the guard went red"*. The run never happened, so
+ * nothing was shown.
+ *
+ * ## Why the runs below are real
+ *
+ * **A copy of the output would prove nothing.** The whole point is that the
+ * rule reads *vitest's own report*, so the report is produced — here, now,
+ * by the vitest this project ships — and the rule is asked about it.
+ * Nothing is pasted in: the four runs below are spawned, and the words that
+ * separate a failed test from a file that never ran come from the runner.
+ */
+describe('what a test run earned', () => {
+  /** A captured run: the exit code and everything the runner printed. */
+  type Capture = { code: number; output: string }
+
+  /**
+   * Run a test file in a scratch root, and capture what the runner said.
+   *
+   * **The scratch root is not the repository.** A file written into
+   * `tests/unit/` would be picked up by every other run of the suite — and
+   * by the other session that shares this checkout — so the run happens in
+   * a temporary directory with its own `node_modules` link.
+   */
+  function capture(files: Record<string, string>, entry: string | string[]): Capture {
+    const root = mkdtempSync(join(tmpdir(), 'bot-boss-proof-classify-'))
+    scratch.push(root)
+    // The runner has to resolve `vitest` itself, so the scratch root needs
+    // the project's `node_modules` — a link is enough, and it costs nothing.
+    symlinkSync(join(ROOT, 'node_modules'), join(root, 'node_modules'))
+    for (const [name, source] of Object.entries(files)) {
+      const path = join(root, name)
+      mkdirSync(dirname(path), { recursive: true })
+      writeFileSync(path, source, 'utf-8')
+    }
+    const entries = Array.isArray(entry) ? entry : [entry]
+    const result = spawnSync(
+      process.execPath,
+      [join(ROOT, 'node_modules', 'vitest', 'vitest.mjs'), 'run', '--root', root, ...entries],
+      { cwd: root, encoding: 'utf-8', timeout: 120_000 },
+    )
+    return { code: result.status ?? -1, output: `${result.stdout ?? ''}${result.stderr ?? ''}` }
+  }
+
+  /**
+   * Ask the shared rule what a captured run earned.
+   *
+   * **The rule is asked, not a copy of it.** `proof_rules.py --classify`
+   * reads the capture and answers with one word — the same answer the proof
+   * scripts get, because they ask the same function.
+   */
+  function classify(capture: Capture): string {
+    const directory = mkdtempSync(join(tmpdir(), 'bot-boss-proof-capture-'))
+    scratch.push(directory)
+    const path = join(directory, 'capture.json')
+    writeFileSync(path, JSON.stringify(capture), 'utf-8')
+    const run = spawnSync(PYTHON, ['-I', join(PROOFS, 'proof_rules.py'), '--classify', path], {
+      cwd: ROOT,
+      encoding: 'utf-8',
+      timeout: 60_000,
+    })
+    return (run.stdout ?? '').trim()
+  }
+
+  it('a test that failed is a red', () => {
+    const run = capture(
+      {
+        'failing.test.ts': [
+          "import { describe, expect, it } from 'vitest'",
+          "describe('a file with a failing test', () => {",
+          "  it('fails', () => { expect(1).toBe(2) })",
+          "})",
+          '',
+        ].join('\n'),
+      },
+      'failing.test.ts',
+    )
+
+    expect(classify(run)).toBe('RED')
+  }, 60_000)
+
+  it('a file whose module throws while it is imported never ran, and is not a red', () => {
+    // **This is the case that was counted as proved.** The module blows up
+    // while it is being imported, so the file cannot be collected — vitest
+    // exits 1, and the old rule read that as a guard that went red.
+    const run = capture(
+      {
+        'throws-at-import.ts': ["throw new Error('the module blows up at import time')", ''].join('\n'),
+        'throwing.test.ts': [
+          "import { describe, expect, it } from 'vitest'",
+          "import './throws-at-import'",
+          "describe('a file whose module throws', () => {",
+          "  it('never runs', () => { expect(1).toBe(1) })",
+          "})",
+          '',
+        ].join('\n'),
+      },
+      'throwing.test.ts',
+    )
+
+    // **The run really did fail** — this is not a passing run dressed up.
+    expect(run.code).not.toBe(0)
+    // **And the runner said why**: the file never ran. Without this the
+    // case would pass on the rule's catch-all, and the *reason* would be a
+    // thing no mutation could break.
+    expect(run.output).toContain('Failed Suites')
+    expect(classify(run)).toBe('BROKE')
+  }, 60_000)
+
+  it('a file that imports a module that is not there never ran, and is not a red', () => {
+    const run = capture(
+      {
+        'missing.test.ts': [
+          "import { describe, expect, it } from 'vitest'",
+          "import { nothing } from './not-there'",
+          "describe('a file with a missing import', () => {",
+          "  it('never runs', () => { expect(nothing()).toBe(1) })",
+          "})",
+          '',
+        ].join('\n'),
+      },
+      'missing.test.ts',
+    )
+
+    expect(run.code).not.toBe(0)
+    expect(run.output).toContain('Failed Suites')
+    expect(classify(run)).toBe('BROKE')
+  }, 60_000)
+
+  it('a run where one file never ran and another file passed is not a red', () => {
+    // **The summary alone does not give it away.** With a file that never
+    // ran beside a file whose tests passed, vitest says `Tests  1 passed` —
+    // there is no `no tests` to read, and the exit code is 1 all the same.
+    // The one thing that says the file never ran is vitest's own
+    // `Failed Suites` section, and **that is why the rule has two signals
+    // and not one**: a mutation that breaks the first one still has the
+    // second one to fall back on, and this case is what tells the two
+    // apart.
+    const run = capture(
+      {
+        'never-runs.test.ts': [
+          "import { describe, expect, it } from 'vitest'",
+          "import { nothing } from './not-there'",
+          "describe('a file with a missing import', () => {",
+          "  it('never runs', () => { expect(nothing()).toBe(1) })",
+          "})",
+          '',
+        ].join('\n'),
+        'runs.test.ts': [
+          "import { describe, expect, it } from 'vitest'",
+          "describe('a file that passes', () => {",
+          "  it('passes', () => { expect(1).toBe(1) })",
+          "})",
+          '',
+        ].join('\n'),
+      },
+      ['never-runs.test.ts', 'runs.test.ts'],
+    )
+
+    expect(run.code).not.toBe(0)
+    // **The runner said the file never ran**, and the summary did not.
+    expect(run.output).toContain('Failed Suites')
+    expect(run.output).toMatch(/Tests\s+1 passed/)
+    expect(run.output).not.toMatch(/Tests\s+no tests/)
+    expect(classify(run)).toBe('BROKE')
+  }, 60_000)
+
+  it('a test that failed beside a suite that failed is a red', () => {
+    // **The shape the M9 proof found on 2026-11-12.** The mutation broke the
+    // shop's refusal of a page it had never heard of; the shop, refusing no
+    // longer, **threw instead of answering** — so the guarding test timed out
+    // and the file's `afterAll` hook timed out with it. The runner reported a
+    // failed test **and** a failed suite, and the rule as first written read
+    // the suite first and called it a broken proof. That hid a red that was
+    // really there.
+    //
+    // **The failed test is the evidence; the failed suite is its
+    // consequence.** So the failed test is asked for first.
+    const run = capture(
+      {
+        'both.test.ts': [
+          "import { afterAll, describe, expect, it } from 'vitest'",
+          'afterAll(async () => { await new Promise<void>(() => {}) })',
+          "describe('a file whose test fails and whose hook hangs', () => {",
+          "  it('fails', () => { expect(1).toBe(2) })",
+          '})',
+          '',
+        ].join('\n'),
+      },
+      'both.test.ts',
+    )
+
+    expect(run.code).not.toBe(0)
+    // **Both** sections are there — that is the whole point of this case.
+    expect(run.output).toContain('Failed Tests')
+    expect(run.output).toContain('Failed Suites')
+    expect(classify(run)).toBe('RED')
+  }, 60_000)
+
+  it('a beforeAll that throws is not a red — its tests never ran', () => {
+    // **A skipped test is not a failed one.** When the hook before them
+    // throws, vitest reports a failed *suite* and marks the tests **skipped**
+    // — there is no `Failed Tests` section at all. So a guard whose file dies
+    // in its setup has proved nothing, and saying so is the difference
+    // between a proof and a broken proof.
+    const run = capture(
+      {
+        'before-all.test.ts': [
+          "import { beforeAll, describe, expect, it } from 'vitest'",
+          "beforeAll(() => { throw new Error('the hook blew up') })",
+          "describe('a file whose beforeAll throws', () => {",
+          "  it('never runs', () => { expect(1).toBe(1) })",
+          '})',
+          '',
+        ].join('\n'),
+      },
+      'before-all.test.ts',
+    )
+
+    expect(run.code).not.toBe(0)
+    expect(run.output).toContain('Failed Suites')
+    expect(run.output).not.toContain('Failed Tests')
+    expect(run.output).toMatch(/Tests\s+1 skipped/)
+    expect(classify(run)).toBe('BROKE')
+  }, 60_000)
+
+  it('a run whose promise nobody handled proved nothing, and says so', () => {
+    // **The test passed.** The run did not. A promise was rejected and
+    // nobody caught it, so vitest reports `1 passed` and exits 1 — and that
+    // is neither a failed test nor a file that never ran, so it gets its own
+    // answer. A catch-all that answered `BROKE` would be a second answer to
+    // the same question, and **two answers that cannot be told apart are
+    // one answer that cannot be proved**.
+    const run = capture(
+      {
+        'unhandled.test.ts': [
+          "import { describe, expect, it } from 'vitest'",
+          "describe('a file whose promise is never handled', () => {",
+          "  it('passes', () => {",
+          "    expect(1).toBe(1)",
+          "    void Promise.reject(new Error('nobody caught this'))",
+          "  })",
+          "})",
+          '',
+        ].join('\n'),
+      },
+      'unhandled.test.ts',
+    )
+
+    expect(run.code).not.toBe(0)
+    expect(run.output).toContain('Unhandled Errors')
+    expect(classify(run)).toBe('ERROR')
+  }, 60_000)
+
+  it('a run that passed is green', () => {
+    const run = capture(
+      {
+        'passing.test.ts': [
+          "import { describe, expect, it } from 'vitest'",
+          "describe('a file that passes', () => {",
+          "  it('passes', () => { expect(1).toBe(1) })",
+          "})",
+          '',
+        ].join('\n'),
+      },
+      'passing.test.ts',
+    )
+
+    expect(classify(run)).toBe('GREEN')
+  }, 60_000)
+
+  it('a file that does not parse is a broken mutation, not a red', () => {
+    // **A parse error is the mutation's own fault**, not the guard's: the
+    // mutation broke the code so badly that it is no longer TypeScript. It
+    // gets its own answer, and it is asked **before** the "never ran"
+    // answer — because a file that does not parse also never ran, and the
+    // more specific answer is the useful one.
+    const run = capture(
+      {
+        'unparseable.test.ts': [
+          "import { describe, expect, it } from 'vitest'",
+          "describe('a file that does not parse', () => {",
+          "  it('never runs', () => {",
+          '',
+        ].join('\n'),
+      },
+      'unparseable.test.ts',
+    )
+
+    expect(run.code).not.toBe(0)
+    expect(run.output).toContain('Transform failed')
+    expect(classify(run)).toBe('SYNTAX')
+  }, 60_000)
+
+  it('a file that holds no test at all never ran, and is not a green', () => {
+    // **Zero tests is not a pass.** A mutation that deleted every test would
+    // otherwise hand the proof a green it never earned.
+    const run = capture(
+      {
+        'empty.test.ts': ["import { describe } from 'vitest'", "describe('a file with no test in it', () => {})", ''].join('\n'),
+      },
+      'empty.test.ts',
+    )
+
+    expect(run.code).not.toBe(0)
+    expect(classify(run)).toBe('BROKE')
+  }, 60_000)
 })

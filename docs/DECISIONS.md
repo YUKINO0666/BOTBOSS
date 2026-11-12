@@ -9102,3 +9102,279 @@ refusal that a kind of page the app does not have.
 strength of a check is a property of its kind), D-043 (the planner repairs, everybody else refuses),
 D-034 (the budget is hard), D-079 (the world's name is a capability), D-047 (the method for proving
 a guard).
+
+---
+
+## D-103 — The **level's door** is the **third door**, and it **arms a shop in a world of its own**
+
+**Status:** **BUILT AND PROVED — the PM's signature has not been asked for** · **Date:** 2026-11-12
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5, **M9-T10**) · **After:** D-035 (the
+plan-confirm gate), D-044 (the server keeps the plan), D-071 (the room is per person), D-072 (a
+level has two faces), D-079 (the world's name is a capability), D-099 (the level's two authors),
+D-102 (a level becomes a plan)
+**Question it answers:** *a level can be written and can become a plan. **Who draws it, arms the
+shop for it, shows it to a person and runs it — and what may the browser send while doing so?***
+
+### 1. The rule: the door does **three** things, and everything else is **derived**
+
+The mission's door asks a **catalogue** for a plan it already ships. The level's door asks an
+**author** for a **level** (D-099), and **everything after that is a function of the level**: the
+boss says which fault the shop has switched on, the level's catalogue and rules become the shop's
+scenario, the level's route becomes the run's allowlist (M9-T5), and the level's family says which
+walk the plan takes and which check judges it (D-102).
+
+So the door's own job is exactly the three things a pure function cannot do — **draw the level**,
+**arm the shop**, and **run the plan** — and it does them in **D-035's order**:
+
+1. **`prepare`** — a level is drawn, the shop is armed for it, a plan is built from it and comes
+   back **as shown to a person**: every step with what it may do and why, and every check the plan
+   expects. **Nothing runs.**
+2. **`confirm`** — the browser names the plan it approves, and the run happens.
+
+**The plan is not written at the door.** It is derived, by pure code, from the level
+(`src/domain/rogue/level/plan.ts`), and the door only shows what came out. A door that wrote the
+plan itself would be a second answer to *"what does this level mean?"*, and two answers that cannot
+be told apart are one answer that cannot be proved.
+
+### 2. The browser may send **two** things, and nothing else
+
+- **`prepare` — no parameters at all.** A level is not chosen; it is **drawn**. A body that named a
+  level would be a request choosing its own boss, and the boss is the **private face**
+  (D-072 §5): the family id and the symptom never cross the wire.
+- **`confirm` — the plan's id and the name of the person who approves it.** The plan itself is
+  **not** sent (D-044): a digest is a hash and not a secret, so a client that could send a plan
+  with a matching digest could send a plan of its own making and the approval would be a
+  formality. **The server runs the copy it issued.**
+
+**The body is strict**, like every other body in this project, and the route answers only to a
+**local** request (**the shared guard** `src/runner/http/same-origin.ts`, not a copy of it).
+
+### 3. The world's name is a **capability**, and it is held in **one** place
+
+The shop keeps its mutable state in a **world** per visitor (D-079), and a level is played in a
+world **of its own**: a **fresh** one, so the basket is empty and the account is the level's own.
+A world that was already standing would carry a basket the level did not put there, and a check
+about the total would be judged against somebody else's shopping.
+
+**The name never travels with the plan.** A plan is written down, hashed and shown to a person, and
+a capability has no business in any of those. It is held in the **world registry**, under the
+preparation's own handle (`rememberPlanWorld`), and looked up when the plan is confirmed — and a
+plan's world **does not slide** when it is asked about again, the way a person's does
+(`src/runner/orchestrator/shop-worlds.ts`). **A plan whose world has gone cannot be run**:
+`NO_WORLD`, and the reason says so. A run in a *different* world would walk a shop that is not the
+level's, find no boss in it, and **call it a clean run** — the worst answer the arena has.
+
+### 4. The level and its boss are **written down before** the shop is armed
+
+Two reasons, and both are about the record. The run's row points at the level
+(`test_runs.level_id` is a foreign key), so the level has to be there before the run is written
+down; and a store that will not take the row should stop the preparation **before** the shop has
+been armed, rather than leave a fault switched on in a shop nobody holds the plan for.
+
+**A level that was prepared and never played is still a level** — the person asked for it, and it
+is on the record.
+
+### 5. The refusals are **words**, and each one is **its own code**
+
+The door refuses in **many** ways, and the codes are not interchangeable — because *a refusal a
+reader cannot tell apart is a refusal nobody can act on*, and because *a guard a test cannot tell
+apart is a guard no test can fail* (rule 9):
+
+| the code | what it says |
+|---|---|
+| the author's own (`NO_MODEL`, `INVALID_LEVEL`, `UNSAFE_PROMPT`) | the model could not be asked, or the answer was not a level (D-099) |
+| `NO_SCENARIO` | the level could not be turned into a scenario at all |
+| `WRONG_SHAPE` | a scenario came back and **the shop would refuse it** |
+| `INVALID_FACE` | a level came back whose **public** face does not hold |
+| `NO_PLAN` | the level has no walk, so there is no plan the run could take |
+| `NO_RECORD` | the level could not be written down — **the shop was not touched** |
+| `SHOP_UNREACHABLE` | the shop did not answer, so the world could not be opened |
+| `SHOP_UNARMED` | the shop answered and would not take this level |
+| `NO_NAME` / `UNKNOWN_PLAN` / `NO_RUNNER` / `NO_WORLD` | the confirmation itself |
+
+**`NO_SCENARIO` and `WRONG_SHAPE` are two refusals on purpose.** The first says the level could not
+be turned into a scenario at all; the second says a scenario came back and the shop would turn it
+away. One code for both would leave a reader unable to tell *"this level is wrong"* from *"this
+shop is wrong"*.
+
+### 6. What it does **not** do
+
+- It does **not** decide **which** level a person plays: the door draws a new one every time, from
+  a fresh seed (D-072 §3 — the seed is the level's only input, so the same seed draws the same
+  level on every machine).
+- It does **not** offer the mission door's **suggestions** afterwards: a level run is not recorded
+  for one, so the suggestion route says *"that run is not on the server any more"* rather than
+  offering a mission's follow-up for a level's shop.
+- It does **not** widen the permitted action set (rule 4): the plan is made of the actions the
+  arena already had.
+- It does **not** write a report — **M9-T12**.
+- It does **not** publish the other apps' levels: only the **shop** has a walk to take
+  (D-102 §5).
+
+### 7. What it costs, honestly
+
+- **One screen, one door.** The page is at `/level`, and the door is the third one — the mission's
+  and the hunt's are untouched.
+- **The world is armed for the person, and it is armed server-side**: the runner never carries the
+  world's name anywhere a client can read it.
+- **The live API call is not proved** — the level's author is D-099's work and the same gap stands.
+- **The report does not carry the level yet** (M9-T12).
+
+### 8. The guards are proved
+
+**Rule 9, the D-047 method**: one guard broken at a time in a throwaway copy
+(`tools/proofs/m9-mutation-proof.py`), every mutation red, the output pasted into
+`docs/PROGRESS.md`.
+
+**The e2e** (`e2e/level-door.spec.ts`) is end to end: the real arena, the real route, the real
+browser, the real demo store and the real database on disk. It proves the **acceptance criterion**
+in the plan's own words — *a level is created, its plan is shown, a person confirms it, and the
+run finds the boss* — and it proves the four facts that matter beside it: the boss's **public**
+face is on the screen and the family is not; **the shop is still empty** when the plan is shown
+(checked against the **store**, not against the screen, because a screen could be showing a
+picture of a shop); the check the plan expected to fail **did** fail; and the records name the
+**level** and not the boss (read with raw SQL, so a reader with the database open finds the same
+thing the page found).
+
+**Related:** D-035 (the plan-confirm gate), D-044 (the server keeps the plan), D-046 (no fallback
+between two planners), D-071 (the room is per person), D-072 (a level has two faces), D-079 (the
+world's name is a capability), D-099 (the level's two authors), D-102 (a level becomes a plan),
+D-047 (the method for proving a guard).
+
+---
+
+## D-104 — A **red is a failed test**, and the proof's own tree **travels whole**
+
+**Status:** **BUILT AND PROVED** · **Date:** 2026-11-12
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5, **M9-T10**) · **After:** D-047 (the method
+for proving a guard), D-093 (a mutation id names one guard in one proof)
+**Question it answers:** *the proof said thirty-eight mutations were proved. **What did it actually
+measure, and how would a reader know?***
+
+### 1. What went wrong: **six mutations were recorded as proved that had proved nothing**
+
+While proving the level's door (M9-T10) on 2026-11-12, the M9 proof reported **38 mutations, 38
+red, exit 0**. Six of those reds were **false**. The test file had **not run at all** — it failed
+to **collect**, because a module it imported threw while it was imported — and every proof script
+read the **non-zero exit** as *"the guard went red"*.
+
+The fix was found twice, and the two halves are separate facts:
+
+1. **The tree the proof measured was not the tree we wrote.** The proof carried **only the files it
+   named** into its throwaway worktree, so the worktree held `HEAD`'s copy of seventeen other
+   changed files — including the one that exported the function the route imported. The test file
+   could not be collected, and **a collection failure reads like a red**. The fix is the one the
+   M8 proof had already made and M9 had not: **the whole tree travels**, and not only the files the
+   proof names. The list of files a proof may **write** is a different thing from the tree it must
+   **see**; only the first is a command-line argument.
+2. **The rule that read the run was wrong.** "A non-zero exit means the guard went red" cannot
+   tell a **failed test** from a **file that never ran**, and the two exit 1 all the same.
+
+### 2. The rule, and it is **one** rule in **one** place
+
+`tools/proofs/proof_rules.py` now holds `classify_run(code, output)`, and **every** proof script
+asks it the same question. The states are **five**, and each is a different fact:
+
+| state | what it means |
+|---|---|
+| `GREEN` | the run passed — the guard did not go red |
+| `RED` | **a test failed** — the proof |
+| `SYNTAX` | the file could not be parsed: the mutation itself is broken |
+| `BROKE` | the file **never ran** — a failed suite, or a summary of `no tests` |
+| `ERROR` | the run failed in a way the rule does not know: no failed test, no failed suite |
+
+**`ERROR` is its own state on purpose.** A run that exits 1 with `1 passed` and an unhandled
+rejection is neither a failed test nor a file that never ran, and a catch-all that answered
+`BROKE` would be **a second answer to the same question**. Two answers that cannot be told apart
+are one answer that cannot be proved.
+
+**The failed test is asked for first, because a run can report both at once.** This was measured,
+not guessed: the M9 proof broke the shop's refusal of a page it had never heard of, the shop
+walked into a `TypeError` and **never answered**, so the guarding test **timed out** and the
+file's `afterAll` hook timed out with it. The runner reported a failed **test** *and* a failed
+**suite**. The rule as first written read the suite first and called the run `BROKE` — which hid
+a red that was really there. So:
+
+| what the runner said | the state |
+|---|---|
+| `Failed Tests 1` | `RED` — **the evidence** |
+| `Failed Tests 1` **and** `Failed Suites 1` | `RED` — the failed suite is the **consequence** |
+| `Failed Suites 1`, and no failed test | `BROKE` — the file never produced a failed test |
+| `Failed Suites 1`, `Tests  no tests` | `BROKE` — the file could not be collected |
+
+**A skipped test is not a failed one.** A `beforeAll` that throws leaves its tests **skipped** and
+reports no failed test at all, so it is `BROKE` too — the guard never ran.
+
+**The markers are vitest's own report**, not a guess at it: a failed **test** is a `Failed Tests`
+section, a file that never ran is a `Failed Suites` section and a summary of `no tests`. The
+measurements are in `docs/PROGRESS.md`.
+
+### 3. The four scripts that were live are fixed; the older ones are **named**, not silently left
+
+**`e2`, `e3`, `m8`, `m9` and the harness's own proof** now take their state from the shared rule.
+
+**Six older scripts still carry a copy of the old rule** — `design`, `destructive-block`, `e0`,
+`e1`, `item`, `web-world-loading` — and the same false-proof mechanism is **open in them**. This
+decision does **not** close them, and it does not pretend to: three of them are **another
+session's files** (`item`, `destructive-block`, `web-world-loading`), and the other three belong
+to **closed milestones** whose recorded numbers were taken under the old rule. Converting them
+re-proves those milestones, which is **the PM's call**, not this task's.
+
+### 4. What it does **not** do
+
+- It does **not** change any **product** behaviour, and it does not touch a migration, a
+  credential or the permitted action set (rule 4).
+- It does **not** weaken a test. The finding was fixed by **adding** a test — the case where a
+  file never ran **beside** a file that passed, which is the only shape in which the summary does
+  not say `no tests` — and by **strengthening** the rule into five answers.
+- It does **not** change the *other* findings of the audit: two mutations that had gone stale
+  (M922, M944) were **re-aimed** at the code that is there now, with no test weakened.
+
+### 5. What the **first full run** of the M9 proof found: three things
+
+The rule was built and proved against the harness's own suite, and then the **whole** M9 proof was
+run — **248 mutations**. The shared rule did its job: **three findings came out of it that the old
+rule would have hidden**, and all three were fixed rather than left alone.
+
+1. **Sixty-one mutations were REFUSED, not proved.** The proof's own list of files — "every file
+   the proof may write" — had **drifted**: the level's two authors (M9-T8, M9-T9) and the level's
+   plan (M9-T11) had been added as mutations, but their files were never added to the list. A
+   mutation whose file is not on the list is **refused**, and a refusal is not a proof. The list is
+   now the whole set. **The rule that caught it is the rule that should catch it** — a proof that
+   proves less than it claims is worse than one that says so.
+2. **M945 stayed green, and it should not have.** The guard is *"the scanner finds the level
+   descriptor's vocabulary"*, and the test beside it asked only whether the scanner found
+   **anything** in a source that both *imported* the private module **and** *named* `parseLevel`.
+   The import half fired on its own, so the vocabulary half was never measured — **two guards that
+   cannot be told apart are one guard that cannot be proved**. The test was **strengthened**: the
+   name is now looked for in a source that names it and **imports nothing**, and the import half
+   has a test of its own. **No test was weakened; one was made stricter.**
+3. **M967 and M968 read as BROKE, and they were reds.** They break the shop's refusal of a page
+   it has never heard of; the guard did go red — but by a **timeout**, because the broken shop
+   **threw instead of answering**, and the file's `afterAll` hook timed out with it. Two fixes:
+   the **rule** now asks for the failed test first (§2), and the two mutations were **re-aimed** so
+   the shop **accepts** what it must refuse instead of crashing on it — so the guard's **own
+   assertion** fails, at once, with nothing else broken. **Re-aimed, not weakened:** the guard
+   still goes red, and it goes red for the reason it exists.
+
+### 6. The guards are proved
+
+**The harness's own proof** (`tools/proofs/proof-scripts-mutation-proof.py`) grew **five** mutations
+for the new rule — one per answer — and then **two more** when the precedence was corrected: one
+for the *failed test beside a failed suite* case and one for the *`beforeAll` that throws* case.
+The whole file is **18 mutations, 18 red**.
+
+**One of the five stayed green the first time round** — the mutation that breaks the *"a file that
+never ran"* signal — and the fix was to **add a test**, never to weaken one: the two signals for
+that state were **redundant** (the summary always said `no tests` beside the failed suite), so the
+first one could not be reached. The case that tells them apart is a run where a file **never ran**
+beside a file that **passed**: the summary then says `1 passed`, and the failed-suite section is
+the only thing that gives it away. **That** case is now in the suite, and the mutation is red.
+
+**The same happened once more, in the M9 proof itself**: M945 stayed green because two guards sat
+on top of each other, and the fix was to **strengthen the test** so that the vocabulary half and
+the import half can be told apart (§5.2). **A green mutation is a finding.** It is not a number to
+be explained away and it is not a test to be removed.
+
+**Related:** D-047 (the method for proving a guard), D-093 (a mutation id names one guard in one
+proof), D-095 (a decision number names one subject).

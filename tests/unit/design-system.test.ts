@@ -231,6 +231,11 @@ const THAI_MARKINGS: Array<{ file: string; count: number; reason: string }> = [
     reason: 'the clue again, on the hunt report',
   },
   {
+    file: 'src/app/level/level-panel.tsx',
+    count: 1,
+    reason: "the boss's title — the English side is a heading, so the pair grid is written by hand",
+  },
+  {
     file: 'src/app/_components/sign-in-form.tsx',
     count: 2,
     reason: 'two inline glosses inside a form label, where a two-column grid would break the label in two',
@@ -319,7 +324,7 @@ describe('the console on a phone', () => {
     expect(layered, 'a rule of the phone step sits inside a layer, where the utilities beat it').toEqual([])
   })
 
-  it('marks exactly the two working screens as consoles', () => {
+  it('marks exactly the working screens as consoles', () => {
     const densities: Record<string, number> = {}
     for (const [file, text] of appFiles(APP)) {
       const count = (text.match(/data-density="console"/g) ?? []).length
@@ -327,10 +332,11 @@ describe('the console on a phone', () => {
     }
     expect(
       densities,
-      'the console is the arena and the hunt — a third screen is a decision, not an accident',
+      'the consoles are named here — a working screen that is not on this list is an accident',
     ).toEqual({
       'src/app/arena/[missionId]/page.tsx': 1,
       'src/app/campaign/page.tsx': 2,
+      'src/app/level/page.tsx': 1,
     })
   })
 })

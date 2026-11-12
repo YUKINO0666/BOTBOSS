@@ -30,10 +30,55 @@ produced and answers two questions — what the summary says, and what the exit
 code is — so the verdict of a run is a **function of its results** and can be
 re-read without running the run again. `--verdict <file>` is that: the same
 function, fed a results file.
+
+**And a third question, asked the same way.** `classify_run()` answers *"what
+did this test run earn?"* — and it is the question the four proof scripts used
+to answer **four times, four different ways**. That was a false proof, and it
+was found for real on 2026-11-12, on the level's door (M9-T10): a test file
+that could not even be **collected** — a module that throws while it is
+imported — made the runner exit non-zero, and every script read a non-zero
+exit as *"the guard went red"*. So **six mutations were recorded as proved
+that had proved nothing at all**.
+
+The fix is not a wider marker but a different question. **A red is a failed
+test, not a non-zero exit code**, and the two are told apart by vitest's own
+report:
+
+| what happened | vitest says | exit | the state |
+|---|---|---|---|
+| a test failed | `Failed Tests 1` | 1 | `RED` |
+| a test threw at run time | `Failed Tests 1` | 1 | `RED` |
+| a test failed **and** the file's `afterAll` hung | `Failed Tests 1`, `Failed Suites 1` | 1 | `RED` |
+| the file could not be collected | `Failed Suites 1`, `Tests  no tests` | 1 | `BROKE` |
+| a module threw at import | `Failed Suites 1`, `Tests  no tests` | 1 | `BROKE` |
+| a promise nobody handled | `Unhandled Errors`, `Tests  1 passed` | 1 | `ERROR` |
+| everything passed | `Tests  N passed` | 0 | `GREEN` |
+
+**The last three rows exit 1 as well**, so the exit code could never tell them
+apart, and the old rule — `code != 0` means red — read a file that never ran
+as a guard that failed. The rule now lives here, once, and every script asks
+this module the same question.
+
+**The third row was found for real, on the same day.** The M9 proof (M9-T10)
+broke the shop's refusal of a page it has never heard of, and the shop — with
+the refusal gone — **threw instead of answering**. The guarding test then
+**timed out**, and the file's `afterAll` hook timed out with it, so the runner
+reported a failed test **and** a failed suite. The rule as first written read
+the failed suite first and called the run `BROKE` — which hid a red that was
+really there. **A failed test is the evidence; a failed suite beside it is the
+consequence.** So the failed test is asked for first.
+
+---
+
+**How to ask this module a question about a run.** `classify_run(code,
+output)` is that question, and `--classify <file>` asks it of a captured run:
+the file holds `{"code": …, "output": "…"}`, and the answer is one word.
 """
 
 import json
 import os
+import re
+import sys
 
 # **Every mutation went red.** The only exit code that means "proved".
 EXIT_ALL_RED = 0
@@ -45,6 +90,99 @@ EXIT_NOT_PROVED = 1
 # where the mutation expects it. **This is not a pass, and it is not a
 # failure of the product** — it is the instrument telling the truth.
 EXIT_STALE = 2
+
+# **What a test run earned.** Five states, and only one of them is a proof.
+GREEN = "GREEN"
+RED = "RED"
+SYNTAX = "SYNTAX"
+BROKE = "BROKE"
+ERROR = "ERROR"
+
+# **A syntax error, and only a syntax error.** The bare word "SyntaxError"
+# can appear inside a quoted line of source in a failure message — a harness
+# prints the file it broke, and that file may well mention the word — so the
+# marker has to be at the start of a line, which is where a traceback and
+# vitest's own report put it.
+SYNTAX_MARKER = re.compile(
+    r"^\s*(?:SyntaxError|\[SyntaxError\]|(?:Error:\s*)?Transform failed)",
+    re.MULTILINE,
+)
+
+# **A file that never ran.** vitest says so itself, in its own report: a
+# **suite** that failed to collect is a `Failed Suites` section, and the
+# summary then says `Tests  no tests`. Both are checked, and both are
+# anchored at the start of a line so that a quoted line of source cannot
+# raise them by accident.
+FAILED_SUITE_SECTION = re.compile(r"^\s*(?:⎯+\s*)?Failed Suites\s+\d+", re.MULTILINE)
+NO_TESTS_LINE = re.compile(r"^\s*Tests\s+no tests", re.MULTILINE)
+
+# **A test that failed.** This is the only thing that makes a run a proof.
+FAILED_TEST_SECTION = re.compile(r"^\s*(?:⎯+\s*)?Failed Tests\s+\d+", re.MULTILINE)
+
+# The name of a test that failed, as vitest prints it.
+FAILED_NAME = re.compile(r"^\s*(?:×|✕|FAIL)\s+(.*)$")
+
+
+def classify_run(code, output):
+    """What a test run earned: `GREEN`, `RED`, `SYNTAX`, `BROKE` or `ERROR`.
+
+    **A red is a failed test, not a non-zero exit code.**
+
+    That distinction was found for real on 2026-11-12, while proving the
+    level's door (M9-T10): a test file whose module throws while it is
+    imported **cannot be collected**, vitest exits 1, and every proof script
+    read that as *"the guard went red"*. Six mutations were recorded as
+    proved that had proved nothing.
+
+    So the question is asked in the order the evidence arrives:
+
+    1. **Could the file be parsed?** A syntax error is its own state: the
+       mutation itself is broken, not the guard.
+    2. **Did a test fail?** vitest's own `Failed Tests` section is the proof,
+       and it is asked for **before** the failed suite, because a run can
+       report both: a test that failed while the file's `afterAll` hook timed
+       out is a **red** whose suite failure is its consequence, and reading
+       the suite first hid that red.
+    3. **Did the file run at all?** A failed *suite* and a summary of
+       `no tests` both mean the file never ran — so nothing was proved. A
+       `beforeAll` that throws lands here too: its tests are **skipped**, and
+       a skipped test is not a failed one.
+    4. **Did it pass?** Exit 0 with no complaint is green.
+    5. **Otherwise, nothing was proved, and this rule does not say why.**
+       A run that exits 1 with `1 passed` and an unhandled error is the
+       case: the test passed, the run did not. That is **`ERROR`**, and it
+       is its own state on purpose — a catch-all that answered `BROKE`
+       would be a second answer to the same question, and **two answers
+       that cannot be told apart are one answer that cannot be proved**.
+    """
+    if SYNTAX_MARKER.search(output):
+        return SYNTAX
+    if FAILED_TEST_SECTION.search(output):
+        return RED
+    if FAILED_SUITE_SECTION.search(output) or NO_TESTS_LINE.search(output):
+        return BROKE
+    if code == 0:
+        return GREEN
+    return ERROR
+
+
+def failed_names(output, limit=None):
+    """The names of the tests that failed, as vitest printed them.
+
+    **In the order vitest printed them, without repeats** — the reader of a
+    proof wants the names of the guards that went red, and a name repeated
+    three times is noise.
+    """
+    names = []
+    for line in output.splitlines():
+        match = FAILED_NAME.match(line)
+        if match:
+            name = match.group(1).strip()
+            if name not in names:
+                names.append(name)
+    if limit is None:
+        return names
+    return names[:limit]
 
 
 def clear_results(path):
@@ -192,3 +330,37 @@ def report_stale(stale, write=print):
     write("**Nothing was proved.** Fix the anchor, or fix the mutation, and")
     write("run the proof again — do not read the number above as a result.")
     return EXIT_STALE
+
+
+def classify_of(path):
+    """The state a captured test run earned.
+
+    **The capture holds both the exit code and the output**, because the
+    exit code is half the question: a run that exited 1 with a failed *test*
+    is a proof, and a run that exited 1 with a failed *suite* is not, and
+    the difference is only in the output — but the code is still needed for
+    the green case.
+    """
+    with open(path, encoding="utf-8") as handle:
+        capture = json.load(handle)
+    return classify_run(int(capture["code"]), str(capture["output"]))
+
+
+def main():
+    """Ask this module a question from the command line.
+
+    `--classify <file>` answers *"what did this run earn?"* about a captured
+    run, so that a reader — a person or a test — can ask the **same** rule
+    the scripts ask, rather than a copy of it.
+    """
+    arguments = sys.argv[1:]
+    if arguments and arguments[0] == "--classify":
+        if len(arguments) < 2:
+            raise SystemExit("--classify needs the file the run was captured to")
+        print(classify_of(arguments[1]))
+        return EXIT_ALL_RED
+    raise SystemExit("ask for --classify <file>, or nothing at all")
+
+
+if __name__ == "__main__":
+    main()

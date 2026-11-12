@@ -33,8 +33,15 @@ import type { PreparedCheck, PreparedStep } from '@/domain/plans/plan-view'
 /** How often the panel asks. */
 const POLL_MS = 400
 
-/** Which run the panel is watching. */
-export type ProgressKind = 'mission' | 'campaign'
+/**
+ * Which run the panel is watching.
+ *
+ * Three kinds, because there are **three doors**: the mission's, the hunt's and
+ * the level's (M9-T10). The level's door is a screen of its own — a level is
+ * not a mission and not a hunt, and a panel that watched the wrong one would
+ * show another run's actions.
+ */
+export type ProgressKind = 'mission' | 'campaign' | 'level'
 
 /** What the progress route answers when a run is in flight. */
 export type ProgressPayload = {
@@ -79,7 +86,9 @@ export function useLiveProgress(
     const query =
       kind === 'mission'
         ? `mission=${encodeURIComponent(id)}`
-        : `campaign=${encodeURIComponent(id)}`
+        : kind === 'campaign'
+          ? `campaign=${encodeURIComponent(id)}`
+          : `level=${encodeURIComponent(id)}`
 
     const poll = async (): Promise<void> => {
       try {

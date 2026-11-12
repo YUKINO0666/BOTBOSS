@@ -76,9 +76,9 @@ import type { PreparedCheck, PreparedStep } from '@/domain/plans/plan-view'
 export type ScreenScope = {
   /** The person whose screen this is. */
   personId: string
-  /** Which screen: a mission's door, or the hunt. */
-  kind: 'mission' | 'campaign'
-  /** The mission's id, or the campaign's. */
+  /** Which screen: a mission's door, the hunt, or the level's door (M9-T10). */
+  kind: 'mission' | 'campaign' | 'level'
+  /** The mission's id, the campaign's, or the level's. */
   id: string
 }
 
@@ -100,6 +100,18 @@ export function missionScope(personId: string, missionId: string): ScreenScope {
 /** The scope of the hunt, for one person. */
 export function campaignScope(personId: string, campaignId: string): ScreenScope {
   return { personId, kind: 'campaign', id: campaignId }
+}
+
+/**
+ * The scope of the **level's door**, for one person (M9-T10).
+ *
+ * The third door beside the mission door and the hunt door. It is a scope of
+ * its own because a screen is one screen **per person** — two people in the
+ * room may have the same level open at the same time, and a scope that named
+ * only the level would be one screen shared by everybody.
+ */
+export function levelScope(personId: string, levelId: string): ScreenScope {
+  return { personId, kind: 'level', id: levelId }
 }
 
 /** A run in flight. */

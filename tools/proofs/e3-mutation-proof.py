@@ -319,7 +319,6 @@ complain, and that is on purpose:**
 
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -335,7 +334,9 @@ from proof_rules import (  # noqa: E402
     EXIT_NOT_PROVED,
     EXIT_STALE,
     check_source,
+    classify_run,
     edit_source,
+    failed_names,
     report,
     report_stale,
     stale_anchors,
@@ -1028,7 +1029,8 @@ import {
      "the webview may reach the LLM adapter",
      [("""const EXTENSION_NO_LLM_IN_UI = {
   group: ['@/llm', '@/llm/*'],""",
-       """  group: ['@/llm-is-banned'],""")]),
+       """const EXTENSION_NO_LLM_IN_UI = {
+  group: ['@/llm-is-banned'],""")]),
 
     # --- the prompt and the answer schema: the mapping (E3-T2) ----------------
     ("E449", "extension/src/core/planning/model-plan-schema.ts", MODEL_PLAN_TEST,
@@ -1978,29 +1980,11 @@ import {
       entry.command.argv.every((argument, index) => argument === command.argv[index]),
   ) ?? permitted[0]""")]),
 ]
-
-# The name of a test that failed, as vitest prints it.
-FAILED_NAME = re.compile(r"^\s*(?:×|✕|FAIL)\s+(.*)$")
-
-# **A syntax error, and only a syntax error.** The bare word "SyntaxError"
-# can appear inside a quoted line of source in a failure message — this
-# harness prints the file it broke, and that file may well mention the word
-# — and a bare search for it would call a test that had gone red for the
-# right reason a *broken file* instead. So the marker has to be at the start
-# of a line, which is where a traceback and vitest's own report put it.
-SYNTAX_MARKER = re.compile(
-    r"^\s*(?:SyntaxError|\[SyntaxError\]|(?:Error:\s*)?Transform failed)",
-    re.MULTILINE,
-)
-
-# **A file that could not be loaded, and only that.** The same care as the
-# syntax marker: this harness prints the file it broke, and the file may
-# well name the very strings being looked for — so the markers have to be at
-# the start of a line, which is where vitest's own report puts them.
-BROKEN_MARKER = re.compile(
-    r"^\s*(?:Failed to load|Cannot find module|Failed to resolve import)",
-    re.MULTILINE,
-)
+# **The state a run earned is decided in `proof_rules`, once.** The markers
+# that tell a failed *test* from a file that never ran are not written here
+# again: four scripts that each read a non-zero exit as "the guard went red"
+# is how six mutations were once recorded as proved that had proved nothing
+# (found on 2026-11-12, on the level's door — M9-T10).
 
 
 def target_of(path):
@@ -2068,9 +2052,19 @@ def carry_the_working_tree(paths):
     `HEAD` alone would not contain the thing being proved. `git apply` carries
     the tracked changes over — and once they are committed the diff is empty,
     and this step does nothing. The untracked files are copied.
+
+    The diff is taken against **`HEAD`** and not against the index. An index
+    is not always `HEAD` — another session may have staged work that is not
+    committed yet — and a patch taken against the index names lines `HEAD`
+    does not have, so `git apply` refuses it and the proof cannot start.
+    Found for real on 2026-11-12, while proving the level's door (M9-T10):
+    this proof stopped with *"the working tree's diff did not apply to the
+    worktree"* on `eslint.config.mjs`, and the cause was the shared
+    checkout's **stale index**, not the code.
     """
+
     patch = subprocess.run(
-        ["git", "diff", "--"] + paths,
+        ["git", "diff", "HEAD", "--"] + paths,
         cwd=MAIN,
         check=True,
         capture_output=True,
@@ -2322,28 +2316,12 @@ def run_proof(allowed):
             print(output, flush=True)
             print("--- end of the output ---", flush=True)
 
-        syntax = bool(SYNTAX_MARKER.search(output))
-        # **A file that could not even be loaded is not a guard that went
-        # red.** A missing module makes the test file fail to collect, and
-        # that is a broken proof, not a proved one — so it gets its own state
-        # and it never counts as RED.
-        broken = bool(BROKEN_MARKER.search(output))
-        names = []
-        for line in output.splitlines():
-            match = FAILED_NAME.match(line)
-            if match:
-                name = match.group(1).strip()
-                if name not in names:
-                    names.append(name)
-
-        if code == 0:
-            state = "GREEN"
-        elif syntax:
-            state = "SYNTAX"
-        elif broken:
-            state = "BROKE"
-        else:
-            state = "RED"
+        # **One rule, asked of every run.** The state a run earned is decided
+        # in `proof_rules`: a file that could not be **collected** is a broken
+        # proof, not a guard that went red, and a non-zero exit on its own
+        # proves nothing.
+        state = classify_run(code, output)
+        names = failed_names(output)
         results.append({"id": mid, "state": state, "what": what, "failed": names[:4]})
         print(f"{mid} {state} {what}", flush=True)
         for name in names[:3]:

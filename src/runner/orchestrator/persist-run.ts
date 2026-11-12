@@ -431,7 +431,12 @@ function buildEvidenceRows(run: OrchestratedRun): StoredEvidence[] {
   }))
 }
 
-/** What an error says, in one line. */
-function describeError(error: unknown): string {
+/**
+ * What an error says, in one line.
+ *
+ * Exported, because **two copies of a rule are one rule that cannot be
+ * proved**: the level's writer (M9-T10) says the same thing the same way.
+ */
+export function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }

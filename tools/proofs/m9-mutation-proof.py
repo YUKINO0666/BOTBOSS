@@ -68,7 +68,32 @@ fail — and that is a finding, not a pass.
         tests/unit/fixtures/default-booking-words.json \\
         tests/unit/fixtures/default-booking-content.json \\
         tests/unit/fixtures/default-helpdesk-words.json \\
-        tests/unit/fixtures/default-helpdesk-content.json
+        tests/unit/fixtures/default-helpdesk-content.json \
+        src/runner/orchestrator/level-runs.ts \
+        src/domain/rogue/level/scenario.ts \
+        src/runner/orchestrator/pending-plans.ts \
+        src/runner/orchestrator/shop-worlds.ts \
+        src/runner/shop/open-world.ts \
+        src/app/api/levels/route.ts \
+        tests/unit/rogue-level-runs.test.ts \
+        tests/unit/levels-route.test.ts \
+        tests/unit/open-world.test.ts \
+        tests/unit/shop-worlds.test.ts \
+        src/domain/rogue/level/draft.ts \
+        src/domain/rogue/level/author.ts \
+        src/domain/rogue/level/procedural.ts \
+        src/domain/rogue/level/prompt-guard.ts \
+        src/llm/level-prompt.ts \
+        src/llm/model-level.ts \
+        src/runner/orchestrator/level-author-factory.ts \
+        src/domain/rogue/level/plan.ts \
+        src/domain/rogue/level/walk.ts \
+        src/domain/rogue/level/shop-walks.ts \
+        tests/unit/rogue-level-author.test.ts \
+        tests/unit/rogue-procedural-level.test.ts \
+        tests/unit/llm-level-prompt.test.ts \
+        tests/unit/llm-model-level.test.ts \
+        tests/unit/rogue-level-plan.test.ts
 
 The list is **every file the proof may write and every file it needs to
 carry**: the app catalogue and the app kinds' own data (M9-T17, M9-T18,
@@ -79,8 +104,18 @@ the probe, the page catalogue's two checkers, the level's own allowlist, the
 one place that names the shop's back door, the **second app** — its dispatch
 table, its behaviour, its own copy catalogue and its own answer key — the
 **third and fourth apps** — a booking desk and a helpdesk, each with its own
-behaviour, its own copy catalogue and its own answer key — and the test files
-that guard them.
+behaviour, its own copy catalogue and its own answer key — the **level's
+plan** (M9-T11), and the **level's door** (M9-T10) with its own store of
+prepared plans, its own registry of worlds, its own arrival at the shop and
+its own route — and the test files that guard them.
+
+**The list had drifted, and the drift was found on 2026-11-12** (M9-T10). The
+level's two authors and the level's plan were added to the proof as
+mutations, but their files were never added to the list above — so **sixty-one
+mutations were refused** instead of proved, and the summary said "broken /
+other: 63" where it should have said "red". The list is now the whole set, and
+the refusal that caught it — a mutation whose file is not on the list — is
+exactly the refusal that should catch it. **A refusal is not a proof.**
 
 The script makes its own **throwaway git worktree** in a temporary directory,
 symlinks `node_modules` into it, carries the main checkout's uncommitted work
@@ -108,8 +143,8 @@ of. When the change is committed both steps are no-ops.
 summary. `PROOF_KEEP=1` keeps the worktree and prints its path.
 
 The tasks it covers (docs/IMPLEMENTATION_PLAN.md §5, **M9-T1**, **M9-T2**,
-**M9-T3**, **M9-T4**, **M9-T5**, **M9-T6**, **M9-T17**, **M9-T18** and
-**M9-T19**):
+**M9-T3**, **M9-T4**, **M9-T5**, **M9-T6**, **M9-T10**, **M9-T11**,
+**M9-T17**, **M9-T18** and **M9-T19**):
 
 > **M9-T1 — the fault grammar:** the catalogue of fault families: the public
 > face (the guarantee), the private face (the symptom), the judging check kind
@@ -154,6 +189,16 @@ The tasks it covers (docs/IMPLEMENTATION_PLAN.md §5, **M9-T1**, **M9-T2**,
 > slots, rules and faults; the demo hosts them as apps of a world; each of
 > their families is proved on → the check fails, off → it passes; and their
 > default pages are proved against the apps of today.
+>
+> **M9-T10 — the level's door:** the third door, beside the mission's door and
+> the hunt's door: create a level, arm the shop for that person's session,
+> prepare the plan, show it, and confirm it (D-035) — the plan is shown before
+> anything runs, the browser names the plan by its id, and the world's name
+> stays a capability.
+>
+> **M9-T11 — the level's plan:** the plan a level produces, derived by pure
+> code from the level: the walk of the level's family, the one check that can
+> judge it, and the level's own allowlist and account.
 
 **What is proved, in one line each.**
 
@@ -386,11 +431,70 @@ The tasks it covers (docs/IMPLEMENTATION_PLAN.md §5, **M9-T1**, **M9-T2**,
   and **the catalogue**, an app with no boss to play is refused, content the
   app cannot draw is refused, and the objective is the **promise** and not the
   symptom.
+
+*The level's plan (M9-T11).*
+
+- The **plan is refused in its own words** (M1302, M1307, M1310): a check that
+  could never be answered, a level with no allowlist of its own and a plan the
+  schema does not accept each carry a reason of their own — a refusal that
+  shares a reason with another refusal is a refusal nobody can act on.
+- The **bindings are the walk's own** (M1303, M1304, M1305): a check, a term
+  and a total each name a step that is not there, and each is refused.
+- The **check is the family's own** (M1306): a check of a kind the family
+  cannot be judged by is refused — the family decides, not the plan.
+- The **plan fits the run** (M1308, M1309): a plan longer than the run's
+  budget is refused, and a plan the schema would have to repair is refused
+  rather than repaired.
+- The **plan says which level it is for** (M1311) and **what it quotes**
+  (M1312): the tax line carries the level's own rate.
+- The **names are the shop's own** (M1313, M1314, M1315, M1316, M1317): a name
+  that carries a line of the shop's summary, a quote, a backslash or a control
+  character is refused, and so are two names that are the same or alike.
+- The **account is one the shop would accept** (M1318, M1319) — and the
+  arena's copies of the shop's own rules **do not drift** (M1320, M1321,
+  M1322).
+
+*The level's door (M9-T10).*
+
+- The **boss is the level's own** (M1323, M1324): the scenario arms the
+  level's fault and nothing else, and a level of another app is not armed as
+  the shop.
+- The **refusals tell each other apart** (M1325, M1326, M1329, M1333): the two
+  scenario refusals, the door's own refusal of a broken public face and the
+  shop's two refusals each have a code of their own.
+- **Nothing is touched until it can be** (M1327, M1328, M1330, M1331, M1332):
+  the plan is built against the run's own budget, the public face is checked,
+  the level is written down before the shop is armed, and the shop is armed
+  only when it opened and would take the level.
+- **The world's name is a capability** (M1334, M1335, M1336, M1337): it
+  reaches neither a reason, nor the browser, nor the pending plan, nor the
+  run's row — only the run.
+- **The label is a fact** (M1338): a plan never says `llm` because a fallback
+  said so.
+- **The plan is the server's own** (M1339, M1340): the level's plan is
+  recorded as the level's, and a plan from the mission's door is refused.
+- **The plan belongs to a person, and is spent once** (M1344, M1345): a plan
+  prepared for somebody else is neither found nor taken, and a run spends the
+  plan it started with.
+- **The run stands in the shop that was armed** (M1341, M1342, M1343): the
+  row is written before the screen is released, the screen is released when
+  the run is over, and the approval carries the name that was given.
+- **The world is the one the shop was armed in** (M1346, M1347, M1348, M1349):
+  the plan's world is in a namespace of its own, it does not slide, and a name
+  the shop would reject is never remembered.
+- **The arrival carries the name and nothing else** (M1350, M1351, M1352,
+  M1353, M1354): a name that is not a world's name never reaches the shop, the
+  name never travels in a reason, the cookie is the world's and the world's
+  alone, the world is not a cacheable thing, and the shop's own answer is
+  checked.
+- **The route knows its callers and its body** (M1355, M1356, M1357, M1358,
+  M1359, M1360): another site's request, a request with no session, a body
+  that carries anything else, a confirm that names no plan and a confirm that
+  names nobody are all refused.
 """
 
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -404,8 +508,10 @@ from proof_rules import (  # noqa: E402
     EXIT_NOT_PROVED,
     EXIT_STALE,
     check_source,
+    classify_run,
     clear_results,
     edit_source,
+    failed_names,
     report,
     report_stale,
     stale_anchors,
@@ -604,6 +710,36 @@ LEVEL_WALK = "src/domain/rogue/level/walk.ts"
 SHOP_WALKS = "src/domain/rogue/level/shop-walks.ts"
 LEVEL_PLAN_TEST = "tests/unit/rogue-level-plan.test.ts"
 
+# **The level's door** (M9-T10). The third door, beside the mission's door and
+# the hunt's door: a level is drawn, the shop is armed for it, the plan is
+# shown, and a person approves it before anything runs (D-035).
+#
+# - `LEVEL_RUNS` is the door itself — the order, the refusals, the world and
+#   the plan that the server keeps;
+# - `LEVEL_SCENARIO` turns a level into a scenario the shop can serve, and
+#   **arms the level's own boss** and nothing else;
+# - `PENDING_PLANS` is the store of prepared plans the three doors share, and
+#   the scope that says whose plan it is;
+# - `SHOP_WORLDS` holds the names of the worlds — one namespace each, so a
+#   run's world, a person's world and a prepared plan's world cannot be
+#   confused for one another;
+# - `OPEN_WORLD` is the arrival that makes the shop **have** the world, and it
+#   carries the name and nothing else;
+# - `LEVELS_ROUTE` is the seam between the browser and the door: who may
+#   call it, what it accepts, and what it refuses.
+LEVEL_RUNS = "src/runner/orchestrator/level-runs.ts"
+LEVEL_SCENARIO = "src/domain/rogue/level/scenario.ts"
+PENDING_PLANS = "src/runner/orchestrator/pending-plans.ts"
+SHOP_WORLDS = "src/runner/orchestrator/shop-worlds.ts"
+OPEN_WORLD = "src/runner/shop/open-world.ts"
+LEVELS_ROUTE = "src/app/api/levels/route.ts"
+
+# The four test files that hold them.
+LEVEL_RUNS_TEST = "tests/unit/rogue-level-runs.test.ts"
+LEVELS_ROUTE_TEST = "tests/unit/levels-route.test.ts"
+OPEN_WORLD_TEST = "tests/unit/open-world.test.ts"
+SHOP_WORLDS_TEST = "tests/unit/shop-worlds.test.ts"
+
 MUTATIONS = [
     # --- the judge has to be expressible --------------------------------------
     ("M901", GRAMMAR, GRAMMAR_TEST,
@@ -756,11 +892,8 @@ export type FaultBrief""")]),
     # --- the private face stays private ----------------------------------------
     ("M922", PRIVATE_FACE, GRAMMAR_TEST,
      "the scanner no longer finds the import of the catalogue",
-     [("""  if (/from\\s+['"][^'"]*rogue\\/fault-grammar['"]/.test(code)) {
-    found.push('imports the catalogue')
-  }""",
-       """  if (/from\\s+['"][^'"]*rogue\\/fault-grammar['"]/.test(code)) {
-  }""")]),
+     [("""  { path: 'rogue/fault-grammar', says: 'imports the catalogue' },""",
+       """  { path: 'rogue/fault-grammar-typo', says: 'imports the catalogue' },""")]),
 
     ("M923", ESLINT, GRAMMAR_TEST,
      "the lint rule no longer refuses the import of the catalogue",
@@ -861,14 +994,10 @@ export type FaultBrief""")]),
     # --- the level descriptor stays server-side --------------------------------
     ("M944", ESLINT, LEVEL_TEST,
      "the lint rule no longer refuses the import of the level descriptor",
-     [("""    '@/domain/rogue/fault-grammar',
-    '@/domain/rogue/fault-grammar/*',
+     [("""    '@/domain/rogue/fault-grammar/*',
     '@/domain/rogue/level',
-    '@/domain/rogue/level/*',
-  ],""",
-       """    '@/domain/rogue/fault-grammar',
-    '@/domain/rogue/fault-grammar/*',
-  ],""")]),
+    '@/domain/rogue/level/*',""",
+       """    '@/domain/rogue/fault-grammar/*',""")]),
 
     ("M945", PRIVATE_FACE, LEVEL_TEST,
      "the scanner no longer finds the level descriptor’s vocabulary",
@@ -1044,21 +1173,37 @@ export type FaultBrief""")]),
   }""")]),
 
     # --- the shop's page catalogue (M9-T4) -------------------------------------
+    # **These two were re-aimed on 2026-11-12** (D-104 §4). They used to break
+    # the refusal by letting the shop walk into a `TypeError` — and the shop
+    # then **never answered**, so the guarding test timed out and the file's
+    # `afterAll` hook timed out with it. The guard was broken and the test did
+    # fail, but the red came from a hang rather than from the guard's own
+    # assertion, and the hang left a *failed suite* beside it that had to be
+    # told apart from a file that never ran.
+    #
+    # The re-aim breaks **the same refusal** — the shop now *accepts* what it
+    # must refuse — so the guard's own assertion fails, at once, with nothing
+    # else broken. Not weakened: the guard still goes red, and it goes red for
+    # the reason it exists.
     ("M967", DEMO_PAGES, PAGES_TEST,
      "the shop stops refusing a page it has never heard of",
-     [("""    if (groupCatalogue === undefined) {
+     [("""    const groupCatalogue = catalogue[group]
+    if (groupCatalogue === undefined) {
       return { ok: false, reason: `the ${owner} has no part called "${group}"` }
     }""",
-       """    if (false) {
-      return { ok: false, reason: `the ${owner} has no part called "${group}"` }
+       """    const groupCatalogue = catalogue[group]
+    if (groupCatalogue === undefined) {
+      return { ok: true, content: {} }
     }""")]),
 
     ("M968", DEMO_PAGES, PAGES_TEST,
      "the shop stops refusing a word it has no slot for",
-     [("""      if (word === undefined) {
+     [("""      const word = groupCatalogue[slot]
+      if (word === undefined) {
         return { ok: false, reason: `the "${group}" part has no word called "${slot}"` }
       }""",
-       """      if (false) {
+       """      const word = groupCatalogue[slot] ?? { value: '', max: Number.MAX_SAFE_INTEGER }
+      if (word === undefined) {
         return { ok: false, reason: `the "${group}" part has no word called "${slot}"` }
       }""")]),
 
@@ -2086,28 +2231,386 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
   return value
 }""")]),
 
+    # --- the level's door (M9-T10) ---------------------------------------------
+    #
+    # The door has two orders to keep — **nothing runs until a person says so**
+    # and **nothing is touched until it can be** — and one secret to keep: the
+    # world's name is a capability (D-079), and it reaches the run and nothing
+    # else.
+    ("M1323", LEVEL_SCENARIO, LEVEL_RUNS_TEST,
+     "the level's own boss is not armed",
+     [("""    armedFaults: [family.id],""",
+       """    armedFaults: [],""")]),
+
+    ("M1324", LEVEL_SCENARIO, LEVEL_RUNS_TEST,
+     "a level of another app is armed as the shop",
+     [("""  switch (level.app) {
+    case SHOP_ID:
+      derived = deriveShopScenario(request)
+      break""",
+       """  switch (level.app) {
+    case SHOP_ID:
+    case 'task-board':
+      derived = deriveShopScenario(request)
+      break""")]),
+
+    ("M1325", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the door no longer refuses a level it cannot turn into a scenario",
+     [("""    const scenario = this.#scenario(level)
+    if (!scenario.ok) {
+      return { ok: false, code: 'NO_SCENARIO', reason: scenario.reason }
+    }""",
+       """    const scenario = this.#scenario(level)
+    if (false) {
+      return { ok: false, code: 'NO_SCENARIO', reason: scenario.reason }
+    }""")]),
+
+    ("M1326", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the two scenario refusals share a code again",
+     [("""        code: 'WRONG_SHAPE',""",
+       """        code: 'NO_SCENARIO',""")]),
+
+    ("M1327", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the plan is built against a budget that is not the run's",
+     [("""      budget: this.#budget,""",
+       """      budget: { maxActions: 30, maxDurationMs: 120_000 },""")]),
+
+    ("M1328", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the level's public face is not checked",
+     [("""    const face = publicLevel(level)
+    if (!face.ok) {
+      return { ok: false, code: 'INVALID_FACE', reason: face.reason }
+    }""",
+       """    const face = publicLevel(level)
+    if (!face.ok) {
+      // **The mutation: the broken face is not refused.**
+    }"""),
+      ("""      levelRow(level, levelId, scope.personId, preparedAt, authored.mode, face.level.brief),""",
+       """      levelRow(level, levelId, scope.personId, preparedAt, authored.mode, face.level?.brief),""")]),
+
+    ("M1329", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the door's own refusal of a broken face shares the author's code",
+     [("""      return { ok: false, code: 'INVALID_FACE', reason: face.reason }""",
+       """      return { ok: false, code: 'INVALID_LEVEL', reason: face.reason }""")]),
+
+    ("M1330", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the shop is armed though the level could not be written down",
+     [("""    if (saved !== undefined && !saved.saved) {
+      return {
+        ok: false,
+        code: 'NO_RECORD',
+        reason: saved.reason ?? 'the level could not be written down',
+      }
+    }""",
+       """    if (saved !== undefined && !saved.saved) {
+      // **The mutation: the refusal is off.**
+    }""")]),
+
+    ("M1331", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the shop is armed though it could not be opened",
+     [("""    const opened = await this.#open(worldId)
+    if (!opened.ok) {
+      return { ok: false, code: 'SHOP_UNREACHABLE', reason: opened.reason }
+    }""",
+       """    const opened = await this.#open(worldId)
+    if (!opened.ok) {
+      // **The mutation: the refusal is off.**
+    }""")]),
+
+    ("M1332", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the shop is armed though the arming was refused",
+     [("""    const armed = await this.#arm(shopScenario.data, worldId)
+    if (!armed.ok) {
+      return { ok: false, code: 'SHOP_UNARMED', reason: armed.reason }
+    }""",
+       """    const armed = await this.#arm(shopScenario.data, worldId)
+    if (!armed.ok) {
+      // **The mutation: the refusal is off.**
+    }""")]),
+
+    ("M1333", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the shop's two refusals share a code again",
+     [("""      return { ok: false, code: 'SHOP_UNARMED', reason: armed.reason }""",
+       """      return { ok: false, code: 'SHOP_UNREACHABLE', reason: armed.reason }""")]),
+
+    ("M1334", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the world's name travels in a reason",
+     [("""      return { ok: false, code: 'SHOP_UNREACHABLE', reason: opened.reason }""",
+       """      return { ok: false, code: 'SHOP_UNREACHABLE', reason: `${opened.reason} (${worldId})` }""")]),
+
+    ("M1335", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the world's name travels to the browser",
+     [("""      level: face.level,
+      levelId,
+    }""",
+       """      level: face.level,
+      levelId,
+      worldId,
+    }""")]),
+
+    ("M1336", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the world's name travels with the pending plan",
+     [("""      source: 'level',
+      levelId,
+      ownerId: scope.personId,
+    })""",
+       """      source: 'level',
+      levelId,
+      ownerId: scope.personId,
+      worldId,
+    })""")]),
+
+    ("M1337", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the world's name travels with the run's row",
+     [("""      persisted = this.#persist?.(run, pending.plan, name, {
+        agentRole: 'explorer',
+        personId: scope.personId,
+        levelId: pending.levelId,
+      })""",
+       """      persisted = this.#persist?.(run, pending.plan, name, {
+        agentRole: 'explorer',
+        personId: scope.personId,
+        levelId: pending.levelId,
+        worldId,
+      })""")]),
+
+    ("M1338", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the label lies about who wrote the level",
+     [("""export function plannerModeOf(mode: LevelAuthorMode): PlannerMode {
+  return mode === 'llm' ? 'llm' : 'scripted'
+}""",
+       """export function plannerModeOf(mode: LevelAuthorMode): PlannerMode {
+  return mode === 'llm' ? 'scripted' : 'scripted'
+}""")]),
+
+    ("M1339", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the level's plan is recorded as the mission's",
+     [("""      source: 'level',""",
+       """      source: 'mission',""")]),
+
+    ("M1340", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "a plan from the mission's door is accepted by the level's door",
+     [("""    if (pending.source !== 'level' || pending.levelId === undefined) {""",
+       """    if (false) {""")]),
+
+    ("M1341", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the run's row is written after the live entry is released",
+     [("""      persisted = this.#persist?.(run, pending.plan, name, {
+        agentRole: 'explorer',
+        personId: scope.personId,
+        levelId: pending.levelId,
+      })
+    } finally {
+      endRun(runId)
+    }""",
+       """      // **The mutation: the row is written after the screen is released.**
+    } finally {
+      endRun(runId)
+    }
+    persisted = this.#persist?.(run, pending.plan, name, {
+      agentRole: 'explorer',
+      personId: scope.personId,
+      levelId: pending.levelId,
+    })""")]),
+
+    ("M1342", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the live entry is never released",
+     [("""    } finally {
+      endRun(runId)
+    }""",
+       """    } finally {
+      // **The mutation: the screen is never released.**
+    }""")]),
+
+    ("M1343", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the approval is bound to somebody else's name",
+     [("""    const confirmation = confirmPlan(
+      pending.plan,
+      name,
+      this.#now(),
+      this.#fingerprint,
+    ).confirmation""",
+       """    const confirmation = confirmPlan(
+      pending.plan,
+      'somebody else',
+      this.#now(),
+      this.#fingerprint,
+    ).confirmation""")]),
+
+    ("M1344", PENDING_PLANS, LEVEL_RUNS_TEST,
+     "a plan prepared for somebody else is found, and taken",
+     [("""  if (!scopeOwns(scope, pending.ownerId)) return undefined
+
+  return pending""",
+       """  if (false) return undefined
+
+  return pending"""),
+      ("""  if (!scopeOwns(scope, pending.ownerId)) return undefined
+  store.delete(id)
+  return pending""",
+       """  if (false) return undefined
+  store.delete(id)
+  return pending""")]),
+
+    ("M1345", PENDING_PLANS, LEVEL_RUNS_TEST,
+     "the plan is not spent when the run starts",
+     [("""  if (!scopeOwns(scope, pending.ownerId)) return undefined
+  store.delete(id)
+  return pending""",
+       """  if (!scopeOwns(scope, pending.ownerId)) return undefined
+  return pending""")]),
+
+    ("M1346", SHOP_WORLDS, LEVEL_RUNS_TEST,
+     "the plan's world is looked up in the run's namespace",
+     [("""export function findPlanWorld(
+  planId: string,
+  now: number,
+  ttlMs: number = WORLD_TTL_MS,
+): string | undefined {
+  return liveEntry(`${PLAN_NAMESPACE}${planId}`, now, ttlMs)?.worldId
+}""",
+       """export function findPlanWorld(
+  planId: string,
+  now: number,
+  ttlMs: number = WORLD_TTL_MS,
+): string | undefined {
+  return liveEntry(`${RUN_NAMESPACE}${planId}`, now, ttlMs)?.worldId
+}""")]),
+
+    ("M1347", SHOP_WORLDS, SHOP_WORLDS_TEST,
+     "a prepared plan's world and a person's world share a namespace",
+     [("""const PLAN_NAMESPACE = 'plan:'""",
+       """const PLAN_NAMESPACE = 'person:'""")]),
+
+    ("M1348", SHOP_WORLDS, SHOP_WORLDS_TEST,
+     "the plan's world slides, the way a person's does",
+     [("""export function findPlanWorld(
+  planId: string,
+  now: number,
+  ttlMs: number = WORLD_TTL_MS,
+): string | undefined {
+  return liveEntry(`${PLAN_NAMESPACE}${planId}`, now, ttlMs)?.worldId
+}""",
+       """export function findPlanWorld(
+  planId: string,
+  now: number,
+  ttlMs: number = WORLD_TTL_MS,
+): string | undefined {
+  const entry = liveEntry(`${PLAN_NAMESPACE}${planId}`, now, ttlMs)
+  if (entry === undefined) return undefined
+  entry.namedAt = now
+  return entry.worldId
+}""")]),
+
+    ("M1349", SHOP_WORLDS, SHOP_WORLDS_TEST,
+     "a name the shop would reject is remembered",
+     [("""function rememberWorldFor(key: string, worldId: string, namedAt: number): void {
+  if (!isWorldName(worldId)) return""",
+       """function rememberWorldFor(key: string, worldId: string, namedAt: number): void {
+  if (false) return""")]),
+
+    ("M1350", OPEN_WORLD, OPEN_WORLD_TEST,
+     "a name that is not a world's name is put in front of the shop",
+     [("""  if (!isWorldName(worldId)) {
+    return { ok: false, reason: 'the shop was asked for a world whose name is not a world’s name' }
+  }""",
+       """  if (false) {
+    return { ok: false, reason: 'the shop was asked for a world whose name is not a world’s name' }
+  }""")]),
+
+    ("M1351", OPEN_WORLD, OPEN_WORLD_TEST,
+     "the world's name travels in a reason",
+     [("""    return { ok: false, reason: 'the demo store did not answer' }""",
+       """    return { ok: false, reason: `the demo store did not answer (${worldId})` }""")]),
+
+    ("M1352", OPEN_WORLD, OPEN_WORLD_TEST,
+     "the arrival carries somebody else's cookie",
+     [("""      headers: { cookie: `${WORLD_COOKIE_NAME}=${worldId}` },""",
+       """      headers: { cookie: 'session=somebody-else' },""")]),
+
+    ("M1353", OPEN_WORLD, OPEN_WORLD_TEST,
+     "the world is a cacheable thing",
+     [("""      cache: 'no-store',""",
+       """      cache: 'default',""")]),
+
+    ("M1354", OPEN_WORLD, OPEN_WORLD_TEST,
+     "the shop's own answer is not checked",
+     [("""    if (!response.ok) {
+      return { ok: false, reason: `the demo store answered ${response.status}` }
+    }""",
+       """    if (false) {
+      return { ok: false, reason: `the demo store answered ${response.status}` }
+    }""")]),
+
+    ("M1355", LEVELS_ROUTE, LEVELS_ROUTE_TEST,
+     "a request from another site is answered",
+     [("""    const guard = checkLocalRequest(request)
+    if (!guard.ok) {
+      return json({ ok: false, reason: guard.reason }, guard.status)
+    }""",
+       """    const guard = checkLocalRequest(request)
+    if (false) {
+      return json({ ok: false, reason: guard.reason }, guard.status)
+    }""")]),
+
+    ("M1356", LEVELS_ROUTE, LEVELS_ROUTE_TEST,
+     "a request with no session is answered",
+     [("""    const caller = identify(request)
+    if (caller === null) {
+      return json({ ok: false, reason: 'sign in first' }, 401)
+    }""",
+       """    const caller = identify(request)
+    if (false) {
+      return json({ ok: false, reason: 'sign in first' }, 401)
+    }""")]),
+
+    ("M1357", LEVELS_ROUTE, LEVELS_ROUTE_TEST,
+     "a prepare that carries anything else is accepted",
+     [("""    const extra = Object.keys(raw).filter((key) => key !== 'action')
+    if (extra.length > 0) {""",
+       """    const extra = Object.keys(raw).filter((key) => key !== 'action')
+    if (false) {""")]),
+
+    ("M1358", LEVELS_ROUTE, LEVELS_ROUTE_TEST,
+     "a confirm that carries anything else is accepted",
+     [("""    const extra = Object.keys(raw).filter(
+      (key) => key !== 'action' && key !== 'planId' && key !== 'by',
+    )
+    if (extra.length > 0) {""",
+       """    const extra = Object.keys(raw).filter(
+      (key) => key !== 'action' && key !== 'planId' && key !== 'by',
+    )
+    if (false) {""")]),
+
+    ("M1359", LEVELS_ROUTE, LEVELS_ROUTE_TEST,
+     "a confirm that names no plan is accepted",
+     [("""    const planId = raw.planId
+    if (typeof planId !== 'string' || planId.trim() === '') {
+      return { ok: false, reason: 'the request does not say which plan it approves' }
+    }""",
+       """    const planId = raw.planId
+    if (false) {
+      return { ok: false, reason: 'the request does not say which plan it approves' }
+    }""")]),
+
+    ("M1360", LEVELS_ROUTE, LEVELS_ROUTE_TEST,
+     "a confirm that names nobody is accepted",
+     [("""    const by = raw.by
+    if (typeof by !== 'string') {
+      return { ok: false, reason: 'the request does not say who approves the plan' }
+    }""",
+       """    const by = raw.by
+    if (false) {
+      return { ok: false, reason: 'the request does not say who approves the plan' }
+    }""")]),
+
 ]
 
-# The name of a test that failed, as vitest prints it.
-FAILED_NAME = re.compile(r"^\s*(?:×|✕|FAIL)\s+(.*)$")
-
-# **A syntax error, and only a syntax error.** The bare word "SyntaxError"
-# can appear inside a quoted line of source in a failure message — this
-# harness prints the file it broke, and that file may well mention the word
-# — so the marker has to be at the start of a line, which is where a
-# traceback and vitest's own report put it.
-SYNTAX_MARKER = re.compile(
-    r"^\s*(?:SyntaxError|\[SyntaxError\]|(?:Error:\s*)?Transform failed)",
-    re.MULTILINE,
-)
-
-# **A file that could not be loaded, and only that.** A missing module makes
-# the test file fail to collect, and that is a broken proof, not a proved
-# one — so it gets its own state and it never counts as RED.
-BROKEN_MARKER = re.compile(
-    r"^\s*(?:Failed to load|Cannot find module|Failed to resolve import)",
-    re.MULTILINE,
-)
+# **The state a run earned is decided in `proof_rules`, once.** The markers
+# that tell a failed *test* from a file that never ran are not written here
+# again: four scripts that each read a non-zero exit as "the guard went red"
+# is how six mutations were once recorded as proved that had proved nothing
+# (found on 2026-11-12, on the level's door — M9-T10).
 
 
 def target_of(path):
@@ -2178,9 +2681,23 @@ def carry_the_working_tree(paths):
     that `HEAD` does not have, and `git apply` refuses it. That was found
     for real on 2026-11-11, and the fix is the diff the proof always meant:
     `git diff HEAD`.
+
+    **The whole tree travels, and not only the files the proof names.** A test
+    file imports what it imports: `tests/unit/levels-route.test.ts` reaches
+    `@/app/api/levels/route`, and that route reaches
+    `@/runner/orchestrator/arena-persistence`, which gained
+    `saveLevelToArenaDatabase` — and no mutation names that file. Carrying
+    only the named files left the worktree without it, and the missing
+    function made the test file fail to **collect**: a **broken** proof that
+    reads like a red one, because the file failed to load and the proof
+    counted the failure as a proved guard. It was found for real on
+    2026-11-12, on the level's door (M9-T10), and the fix is the one the M8
+    proof had already made: **the whole tree travels**. The list of files the
+    proof may **write** is a different thing from the tree it must **see**,
+    and only the first is a command-line argument.
     """
     patch = subprocess.run(
-        ["git", "diff", "HEAD", "--"] + paths,
+        ["git", "diff", "HEAD"],
         cwd=MAIN,
         check=True,
         capture_output=True,
@@ -2200,7 +2717,7 @@ def carry_the_working_tree(paths):
                 f"the working tree's diff did not apply to the worktree:\n{result.stderr}"
             )
         carried = True
-    copied = copy_untracked(paths)
+    copied = copy_untracked(["."])
     return carried, copied
 
 
@@ -2453,26 +2970,13 @@ def run_proof(allowed):
             print(output, flush=True)
             print("--- end of the output ---", flush=True)
 
-        syntax = bool(SYNTAX_MARKER.search(output))
-        broken = bool(BROKEN_MARKER.search(output))
-        names = []
-        for line in output.splitlines():
-            match = FAILED_NAME.match(line)
-            if match:
-                name = match.group(1).strip()
-                if name not in names:
-                    names.append(name)
-
-        if code == 0:
-            state = "GREEN"
-        elif syntax:
-            state = "SYNTAX"
-        elif broken:
-            state = "BROKE"
-        else:
-            state = "RED"
+        # **One rule, asked of every run.** The state a run earned is decided
+        # in `proof_rules`: a file that could not be **collected** is a broken
+        # proof, not a guard that went red, and a non-zero exit on its own
+        # proves nothing.
+        state = classify_run(code, output)
+        names = failed_names(output)
         results.append({"id": mid, "state": state, "what": what, "failed": names[:4]})
-
         # **Written before the line is printed**, so an interrupted run leaves
         # a file that says how far it got — even when the pipe closed on the
         # very line that would have told the reader.

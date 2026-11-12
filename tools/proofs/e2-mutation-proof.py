@@ -56,6 +56,7 @@ fail — and that is a finding, not a pass.
         extension/test/e2-store.test.ts \
         extension/test/e2-verifier.test.ts \
         extension/test/executor.test.ts \
+        extension/test/executor-gate.test.ts \
         extension/test/fixtures/script-binding.ts \
         src/db/database.ts \
         src/db/migrations.ts \
@@ -197,7 +198,6 @@ below:
 
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -213,7 +213,9 @@ from proof_rules import (  # noqa: E402
     EXIT_NOT_PROVED,
     EXIT_STALE,
     check_source,
+    classify_run,
     edit_source,
+    failed_names,
     report,
     report_stale,
     stale_anchors,
@@ -238,7 +240,14 @@ PRISTINE = {}
 STATUS_TEST = "extension/test/e2-status.test.ts"
 VERIFIER_TEST = "extension/test/e2-verifier.test.ts"
 RUNNER_TEST = "extension/test/e2-plan-runner.test.ts"
-EXECUTOR_TEST = "extension/test/executor.test.ts"
+# **The gate's own file.** The executor asks the gate **twice**, and the two
+# questions are not the same: the first measures the approval against the
+# **proposal's claim**, and the policy's gate measures it against the
+# **policy's risk** for the command. A proposal that *overstates* what a
+# command may do is caught by the first gate alone — so the first gate needs
+# a test that can fail it, and it needs its **own file**: two guards in one
+# file cannot be told apart.
+GATE_TEST = "extension/test/executor-gate.test.ts"
 PLANNER_TEST = "extension/test/e2-scripted-planner.test.ts"
 COLLECTOR_TEST = "extension/test/e2-collector.test.ts"
 REPORT_TEST = "extension/test/e2-build-report.test.ts"
@@ -386,7 +395,7 @@ MUTATIONS = [
      [("""    if (verdict.status === 'infrastructure_failure') stopped = true""",
        """    // the machine breaking does not stop the plan""")]),
 
-    ("E221", "extension/src/core/execution/executor.ts", EXECUTOR_TEST,
+    ("E221", "extension/src/core/execution/executor.ts", GATE_TEST,
      "the executor spawns without asking the gate",
      [("""  const verdict = judgeApproval(input.proposal, input.approval)""",
        """  const verdict = { ok: true as const, code: '', reason: '' }""")]),
@@ -723,29 +732,11 @@ MUTATIONS = [
      [("""    steps: readSteps(db, runId),""",
        """    steps: [],""")]),
 ]
-
-# The name of a test that failed, as vitest prints it.
-FAILED_NAME = re.compile(r"^\s*(?:×|✕|FAIL)\s+(.*)$")
-
-# **A syntax error, and only a syntax error.** The bare word "SyntaxError"
-# can appear inside a quoted line of source in a failure message — this
-# harness prints the file it broke, and that file may well mention the word
-# — and a bare search for it would call a test that had gone red for the
-# right reason a *broken file* instead. So the marker has to be at the start
-# of a line, which is where a traceback and vitest's own report put it.
-SYNTAX_MARKER = re.compile(
-    r"^\s*(?:SyntaxError|\[SyntaxError\]|(?:Error:\s*)?Transform failed)",
-    re.MULTILINE,
-)
-
-# **A file that could not be loaded, and only that.** The same care as the
-# syntax marker: this harness prints the file it broke, and the file may
-# well name the very strings being looked for — so the markers have to be at
-# the start of a line, which is where vitest's own report puts them.
-BROKEN_MARKER = re.compile(
-    r"^\s*(?:Failed to load|Cannot find module|Failed to resolve import)",
-    re.MULTILINE,
-)
+# **The state a run earned is decided in `proof_rules`, once.** The markers
+# that tell a failed *test* from a file that never ran are not written here
+# again: four scripts that each read a non-zero exit as "the guard went red"
+# is how six mutations were once recorded as proved that had proved nothing
+# (found on 2026-11-12, on the level's door — M9-T10).
 
 
 def target_of(path):
@@ -813,9 +804,19 @@ def carry_the_working_tree(paths):
     alone would not contain the thing being proved. `git apply` carries the
     tracked changes over — and once they are committed the diff is empty, and
     this step does nothing. The untracked files are copied.
+
+    The diff is taken against **`HEAD`** and not against the index. An index
+    is not always `HEAD` — another session may have staged work that is not
+    committed yet — and a patch taken against the index names lines `HEAD`
+    does not have, so `git apply` refuses it and the proof cannot start.
+    Found for real on 2026-11-12, while proving the level's door (M9-T10):
+    this proof stopped with *"the working tree's diff did not apply to the
+    worktree"* on `eslint.config.mjs`, and the cause was the shared
+    checkout's **stale index**, not the code.
     """
+
     patch = subprocess.run(
-        ["git", "diff", "--"] + paths,
+        ["git", "diff", "HEAD", "--"] + paths,
         cwd=MAIN,
         check=True,
         capture_output=True,
@@ -1056,28 +1057,12 @@ def run_proof(allowed):
             print(output, flush=True)
             print("--- end of the output ---", flush=True)
 
-        syntax = bool(SYNTAX_MARKER.search(output))
-        # **A file that could not even be loaded is not a guard that went
-        # red.** A missing module makes the test file fail to collect, and
-        # that is a broken proof, not a proved one — so it gets its own state
-        # and it never counts as RED.
-        broken = bool(BROKEN_MARKER.search(output))
-        names = []
-        for line in output.splitlines():
-            match = FAILED_NAME.match(line)
-            if match:
-                name = match.group(1).strip()
-                if name not in names:
-                    names.append(name)
-
-        if code == 0:
-            state = "GREEN"
-        elif syntax:
-            state = "SYNTAX"
-        elif broken:
-            state = "BROKE"
-        else:
-            state = "RED"
+        # **One rule, asked of every run.** The state a run earned is decided
+        # in `proof_rules`: a file that could not be **collected** is a broken
+        # proof, not a guard that went red, and a non-zero exit on its own
+        # proves nothing.
+        state = classify_run(code, output)
+        names = failed_names(output)
         results.append({"id": mid, "state": state, "what": what, "failed": names[:4]})
         print(f"{mid} {state} {what}", flush=True)
         for name in names[:3]:

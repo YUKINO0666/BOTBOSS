@@ -3,8 +3,12 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { isWorldName, WORLD_COOKIE_NAME } from '@/domain/shop/world'
 import {
   clearWorlds,
+  findPersonWorld,
+  findPlanWorld,
   findWorld,
   nameWorld,
+  rememberPersonWorld,
+  rememberPlanWorld,
   rememberWorld,
   WORLD_TTL_MS,
 } from '@/runner/orchestrator/shop-worlds'
@@ -24,6 +28,9 @@ import {
 
 /** A world's name: a uuid v4. */
 const WORLD = '11111111-2222-4333-8444-555555555555'
+
+/** A second world's name — a second shop. */
+const OTHER_WORLD = '22222222-3333-4444-8555-666666666666'
 
 beforeEach(() => {
   clearWorlds()
@@ -131,5 +138,54 @@ describe('forgetting every world', () => {
     clearWorlds()
 
     expect(findWorld('run-1', 1_000)).toBeUndefined()
+  })
+})
+
+describe("the world a prepared plan was armed in (M9-T10)", () => {
+  it('is held under the plan’s own handle', () => {
+    // The level's door arms the shop for a person's session and then waits for
+    // an approval, and the run that is approved must stand in **the world that
+    // was armed** — the scenario is per world, so a run in another world would
+    // walk a shop that is not the level's.
+    rememberPlanWorld('plan-1', WORLD, 1_000)
+
+    expect(findPlanWorld('plan-1', 1_000)).toBe(WORLD)
+  })
+
+  it('is not a run’s world, and not a person’s', () => {
+    // Three kinds of thing stand in a shop, and they are kept apart by their
+    // key: a run's id, a person's id and a plan's id are all strings, and one
+    // namespace for all of them would let a run find a person's shop — or the
+    // other way round — by naming the same thing.
+    //
+    // **The same handle, two namespaces, two shops.**
+    rememberPlanWorld('handle', WORLD, 1_000)
+    rememberPersonWorld('handle', OTHER_WORLD, 1_000)
+
+    expect(findPlanWorld('handle', 1_000)).toBe(WORLD)
+    expect(findPersonWorld('handle', 1_000)).toBe(OTHER_WORLD)
+  })
+
+  it('does not slide when it is asked about again, the way a person’s does', () => {
+    // A person's world slides — the person is here now. A prepared plan's
+    // world does not: the shop was armed in **this** world, and a preparation
+    // that slid to another world would walk a shop that is not the level's.
+    rememberPlanWorld('plan-1', WORLD, 1_000)
+    rememberPersonWorld('ada', OTHER_WORLD, 1_000)
+
+    expect(findPlanWorld('plan-1', 1_500)).toBe(WORLD)
+    expect(findPersonWorld('ada', 1_500)).toBe(OTHER_WORLD)
+
+    // The person's window slid: asking moved the end of its life out.
+    expect(findPersonWorld('ada', 1_000 + WORLD_TTL_MS + 1)).toBe(OTHER_WORLD)
+    // The plan's did not: the shop was armed in that world, and asking about
+    // it does not make it any younger.
+    expect(findPlanWorld('plan-1', 1_000 + WORLD_TTL_MS + 1)).toBeUndefined()
+  })
+
+  it('refuses a name the shop would reject', () => {
+    rememberPlanWorld('plan-1', 'main', 1_000)
+
+    expect(findPlanWorld('plan-1', 1_000)).toBeUndefined()
   })
 })

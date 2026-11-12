@@ -56,8 +56,19 @@ export type PendingPlan = {
   digest: string
   /** When the plan was prepared. */
   preparedAt: number
-  /** Where the plan was issued: the mission's own door, or the market. */
-  source: 'mission' | 'lead' | 'reverify'
+  /** Where the plan was issued: the mission's own door, the market, or the level's door (M9-T10). */
+  source: 'mission' | 'lead' | 'reverify' | 'level'
+  /**
+   * The level the plan is for, when it came from the level's door (M9-T10).
+   *
+   * The level's **id**, not its boss: the id is public (the seed is public, so a
+   * record that names a seed means one level), while the boss is the private
+   * face and never leaves the server.
+   *
+   * Absent for a mission's own plan, for a lead bought from the market and for
+   * a re-verification.
+   */
+  levelId?: string
   /**
    * The lead that was bought, when the plan came from the market.
    *

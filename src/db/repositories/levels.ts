@@ -3,7 +3,8 @@ import { personPredicate } from '@/db/scope'
 import type { PersonScope } from '@/domain/people/scope'
 
 /**
- * The levels repository (migration v6, D-098) — the little that M9-T14 needs.
+ * The levels repository (migration v6, D-098) — the rows the level's door
+ * writes and the one fact the inventory reads.
  *
  * A level is **two rows**: the level itself, which the player may see, and
  * its **boss**, which is private (D-072 §5). The public table has no column
@@ -18,10 +19,112 @@ import type { PersonScope } from '@/domain/people/scope'
  * may only ask about **their own** levels, and the join carries the level's
  * owner into the same statement that asks for its boss.
  *
- * The level itself is written by M9-T10 (the level's door), which is where
- * the rows come from; this module only reads the one fact the inventory
- * needs.
+ * ## And what it writes
+ *
+ * The **door** writes the level (M9-T10): a level is created when it is
+ * prepared, and the run that plays it points at it (`test_runs.level_id` is a
+ * foreign key). So the rows have to be there **before** the run is written
+ * down — and the level and its boss are written in **one transaction**, so a
+ * level cannot come apart from the boss it hides.
+ *
+ * The repository takes **plain rows**, not the private level: `src/db/**` says
+ * nothing about faults, and the private face stays where it is.
  */
+
+/**
+ * A level, as a row.
+ *
+ * The **objective** is the English one. The Thai one is part of the level's
+ * own face and the report reads it from the level's brief; the row carries the
+ * sentence the run was set.
+ */
+export type LevelRow = {
+  /** The level's id — `level:<seed>`. */
+  id: string
+  /** Whose level it is. Absent means nobody's. */
+  personId?: string
+  /** The seed the level was drawn from. */
+  seed: string
+  /** Which project under test the level is a level of. */
+  app: string
+  /** The kinds of page the level has. */
+  archetypes: readonly string[]
+  /** The content the level supplies. */
+  content: readonly unknown[]
+  /** The sentence the player was set. */
+  objective: string
+  /** The kinds of page the run walks. */
+  route: readonly string[]
+  /** The boss's public face — the guarantee, the area, the difficulty, the name. */
+  brief: unknown
+  /** Who wrote the level: `procedural` or `llm` (rule 8). */
+  author: string
+  /** When the level was created. */
+  createdAt: number
+}
+
+/** The boss a level hides, as a row. */
+export type LevelBossRow = {
+  /** The level the boss belongs to. */
+  levelId: string
+  /** The family the boss is of — **the private face**. */
+  familyId: string
+  /** The scenario the boss shows itself in. */
+  variant: string
+}
+
+/**
+ * Write a level down, and the boss it hides.
+ *
+ * **One transaction, two tables.** A level without its boss could not be
+ * unlocked against (the inventory asks the boss which family it hid), and a
+ * boss without its level points at nothing. So they are written together or
+ * not at all.
+ *
+ * The write is an **upsert**: the same level written twice is the same level,
+ * and the second write is the level's own newer truth.
+ */
+export function saveLevel(db: Db, level: LevelRow, boss: LevelBossRow): void {
+  db.transaction(() => {
+    db.run(
+      `INSERT INTO levels (
+         id, person_id, seed, app, archetypes, content, objective, route, brief, author, created_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         person_id = excluded.person_id,
+         seed = excluded.seed,
+         app = excluded.app,
+         archetypes = excluded.archetypes,
+         content = excluded.content,
+         objective = excluded.objective,
+         route = excluded.route,
+         brief = excluded.brief,
+         author = excluded.author,
+         created_at = excluded.created_at`,
+      [
+        level.id,
+        level.personId ?? null,
+        level.seed,
+        level.app,
+        JSON.stringify(level.archetypes),
+        JSON.stringify(level.content),
+        level.objective,
+        JSON.stringify(level.route),
+        JSON.stringify(level.brief),
+        level.author,
+        level.createdAt,
+      ],
+    )
+
+    db.run(
+      `INSERT INTO level_bosses (level_id, family_id, variant) VALUES (?, ?, ?)
+       ON CONFLICT(level_id) DO UPDATE SET
+         family_id = excluded.family_id,
+         variant = excluded.variant`,
+      [boss.levelId, boss.familyId, boss.variant],
+    )
+  })
+}
 
 /**
  * The family of the boss a level hides.

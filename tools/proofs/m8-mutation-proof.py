@@ -50,6 +50,7 @@ fail — and that is a finding, not a pass.
         demo/server.mjs \\
         tools/run.mjs \\
         tests/unit/decision-citations.test.ts \\
+        tests/unit/proof-ids.test.ts \\
         tools/proofs/m8-mutation-proof.py
 
 The script makes its own **throwaway git worktree** in a temporary directory,
@@ -142,7 +143,6 @@ The milestone it covers (docs/IMPLEMENTATION_PLAN.md §5):
 
 import json
 import os
-import re
 import subprocess
 import sys
 import tempfile
@@ -152,8 +152,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from proof_rules import (  # noqa: E402
     EXIT_ALL_RED,
+    classify_run,
     clear_results,
     edit_source,
+    failed_names,
     report,
     report_stale,
     stale_anchors,
@@ -175,26 +177,11 @@ WORKTREE = None
 
 # The bytes of each allowed file, as they were when the proof started.
 PRISTINE = {}
-
-# The name of a test that failed, as vitest prints it.
-FAILED_NAME = re.compile(r"^\s*(?:×|✕|FAIL)\s+(.*)$")
-
-# **A file that could not be parsed.** The mutation broke the code so badly
-# that it is no longer TypeScript — which is a broken proof, not a proved one.
-SYNTAX_MARKER = re.compile(
-    r"^\s*(?:SyntaxError|\[SyntaxError\]|(?:Error:\s*)?Transform failed)",
-    re.MULTILINE,
-)
-
-# **A file that could not be loaded, and only that.** A missing module makes
-# the test file fail to collect, and that is a broken proof, not a proved one
-# — so it gets its own state and it **never counts as RED**. This is the rule
-# that stops a mutation from "proving" a guard by making the test file
-# impossible to import.
-BROKEN_MARKER = re.compile(
-    r"^\s*(?:Failed to load|Cannot find module|Cannot find package|Failed to resolve import)",
-    re.MULTILINE,
-)
+# **The state a run earned is decided in `proof_rules`, once.** The markers
+# that tell a failed *test* from a file that never ran are not written here
+# again: four scripts that each read a non-zero exit as "the guard went red"
+# is how six mutations were once recorded as proved that had proved nothing
+# (found on 2026-11-12, on the level's door — M9-T10).
 
 # (id, file, test file, what the mutation breaks, the edits that break it)
 MUTATIONS = [
@@ -1384,24 +1371,12 @@ def run_proof(allowed):
         code, output = run(test_file)
         restore(path)
 
-        syntax = bool(SYNTAX_MARKER.search(output))
-        broken = bool(BROKEN_MARKER.search(output))
-        names = []
-        for line in output.splitlines():
-            match = FAILED_NAME.match(line)
-            if match:
-                name = match.group(1).strip()
-                if name not in names:
-                    names.append(name)
-
-        if code == 0:
-            state = "GREEN"
-        elif syntax:
-            state = "SYNTAX"
-        elif broken:
-            state = "BROKE"
-        else:
-            state = "RED"
+        # **One rule, asked of every run.** The state a run earned is decided
+        # in `proof_rules`: a file that could not be **collected** is a broken
+        # proof, not a guard that went red, and a non-zero exit on its own
+        # proves nothing.
+        state = classify_run(code, output)
+        names = failed_names(output)
 
         results.append(
             {

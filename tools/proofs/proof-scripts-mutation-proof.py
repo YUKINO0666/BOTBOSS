@@ -36,7 +36,6 @@ to stop.
 
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -52,7 +51,9 @@ from proof_rules import (  # noqa: E402
     EXIT_NOT_PROVED,
     EXIT_STALE,
     check_source,
+    classify_run,
     edit_source,
+    failed_names,
     report,
     report_stale,
     stale_anchors,
@@ -165,30 +166,67 @@ def verdict_of(path):''')]),
      "the E3 proof's own exit code is not the verdict",
      [('''    raise SystemExit(code)''',
        '''    raise SystemExit(EXIT_ALL_RED)''')]),
+    # **The rule that decides what a test run earned** (added 2026-11-12,
+    # while proving the level's door — M9-T10). It was the rule that read a
+    # non-zero exit as "the guard went red", and six mutations were recorded
+    # as proved that had proved nothing: a test file whose module throws
+    # while it is imported cannot be collected, and vitest exits 1.
+    mutation("P113", RULES,
+     "a run where a test failed is no longer a red",
+     [('''    if FAILED_TEST_SECTION.search(output):
+        return RED''',
+       '''    if FAILED_TEST_SECTION.search(output):
+        return GREEN''')]),
+    mutation("P114", RULES,
+     "a file that never ran is no longer told apart from one that did",
+     [('''FAILED_SUITE_SECTION = re.compile(r"^\\s*(?:⎯+\\s*)?Failed Suites\\s+\\d+", re.MULTILINE)''',
+       '''FAILED_SUITE_SECTION = re.compile(r"^\\s*(?:⎯+\\s*)?Failed Suites\\s+\\d{9}", re.MULTILINE)''')]),
+    mutation("P115", RULES,
+     "a run that passed is no longer green",
+     [('''    if code == 0:
+        return GREEN''',
+       '''    if code == 0:
+        return RED''')]),
+    mutation("P116", RULES,
+     "a run that failed in a way the rule does not know is called a red",
+     [('''    if FAILED_SUITE_SECTION.search(output) or NO_TESTS_LINE.search(output):
+        return BROKE
+    if code == 0:
+        return GREEN
+    return ERROR''',
+       '''    if FAILED_SUITE_SECTION.search(output) or NO_TESTS_LINE.search(output):
+        return BROKE
+    if code == 0:
+        return GREEN
+    return RED''')]),
+    mutation("P117", RULES,
+     "a file that does not parse is no longer told apart from one that never ran",
+     [('''    if SYNTAX_MARKER.search(output):
+        return SYNTAX''',
+       '''    if SYNTAX_MARKER.search(output):
+        return BROKE''')]),
+    # **Which of the two sections wins.** A run can report a failed test
+    # *and* a failed suite — the M9 proof's M967 broke the shop so that it
+    # threw instead of answering, so the guarding test timed out and the
+    # file's `afterAll` timed out with it. The failed test is the evidence;
+    # the failed suite is its consequence. Reading the suite first hid a red
+    # that was really there.
+    mutation("P118", RULES,
+     "a failed test beside a failed suite is no longer a red",
+     [('''    if FAILED_TEST_SECTION.search(output):
+        return RED
+    if FAILED_SUITE_SECTION.search(output) or NO_TESTS_LINE.search(output):
+        return BROKE''',
+       '''    if FAILED_TEST_SECTION.search(output) and not FAILED_SUITE_SECTION.search(output):
+        return RED
+    if FAILED_SUITE_SECTION.search(output) or NO_TESTS_LINE.search(output):
+        return BROKE''')]),
 ]
-
-# The name of a test that failed, as vitest prints it.
-FAILED_NAME = re.compile(r"^\s*(?:×|✕|FAIL)\s+(.*)$")
-
-# **A syntax error, and only a syntax error.** The bare word "SyntaxError"
-# can appear inside a quoted line of source in a failure message — this
-# harness prints the file it broke, and that file may well mention the word
-# — and a bare search for it would call a test that had gone red for the
-# right reason a *broken file* instead. So the marker has to be at the start
-# of a line, which is where a traceback and vitest's own report put it.
-SYNTAX_MARKER = re.compile(
-    r"^\s*(?:SyntaxError|\[SyntaxError\]|(?:Error:\s*)?Transform failed)",
-    re.MULTILINE,
-)
-
-# **A file that could not be loaded, and only that.** The same care as the
-# syntax marker: this harness prints the file it broke, and the file may
-# well name the very strings being looked for — so the markers have to be at
-# the start of a line, which is where vitest's own report puts them.
-BROKEN_MARKER = re.compile(
-    r"^\s*(?:Failed to load|Cannot find module|Failed to resolve import)",
-    re.MULTILINE,
-)
+# **The state a run earned is decided in `proof_rules`, once.** The markers
+# that tell a failed *test* from a file that never ran are not written here
+# again: four scripts that each read a non-zero exit as "the guard went red"
+# is how six mutations were once recorded as proved that had proved nothing
+# (found on 2026-11-12, on the level's door — M9-T10).
 
 
 def target_of(path):
@@ -251,9 +289,19 @@ def carry_the_working_tree(paths):
     The rules and the test are new and untracked, and the two scripts are
     tracked and modified — so both halves have to be carried, or the proof
     would run against the old version of the thing it is proving.
+
+    The diff is taken against **`HEAD`** and not against the index. An index
+    is not always `HEAD` — another session may have staged work that is not
+    committed yet — and a patch taken against the index names lines `HEAD`
+    does not have, so `git apply` refuses it and the proof cannot start.
+    Found for real on 2026-11-12, while proving the level's door (M9-T10):
+    this proof stopped with *"the working tree's diff did not apply to the
+    worktree"* on `eslint.config.mjs`, and the cause was the shared
+    checkout's **stale index**, not the code.
     """
+
     patch = subprocess.run(
-        ["git", "diff", "--"] + paths,
+        ["git", "diff", "HEAD", "--"] + paths,
         cwd=MAIN,
         check=True,
         capture_output=True,
@@ -400,26 +448,12 @@ def run_proof(allowed):
             print(output, flush=True)
             print("--- end of the output ---", flush=True)
 
-        syntax = bool(SYNTAX_MARKER.search(output))
-        # **A file that could not even be loaded is not a guard that went
-        # red.** It gets its own state and it never counts as RED.
-        broken = bool(BROKEN_MARKER.search(output))
-        names = []
-        for line in output.splitlines():
-            match = FAILED_NAME.match(line)
-            if match:
-                name = match.group(1).strip()
-                if name not in names:
-                    names.append(name)
-
-        if code == 0:
-            state = "GREEN"
-        elif syntax:
-            state = "SYNTAX"
-        elif broken:
-            state = "BROKE"
-        else:
-            state = "RED"
+        # **One rule, asked of every run.** The state a run earned is decided
+        # in `proof_rules`: a file that could not be **collected** is a broken
+        # proof, not a guard that went red, and a non-zero exit on its own
+        # proves nothing.
+        state = classify_run(code, output)
+        names = failed_names(output)
         results.append({"id": mid, "state": state, "what": what, "failed": names[:4]})
         print(f"{mid} {state} {what}", flush=True)
         for name in names[:3]:

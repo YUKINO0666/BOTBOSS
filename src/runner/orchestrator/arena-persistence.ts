@@ -1,6 +1,8 @@
 import { arenaDatabase } from '@/db/database'
-import { persistRun } from '@/runner/orchestrator/persist-run'
+import { saveLevel, type LevelBossRow, type LevelRow } from '@/db/repositories/levels'
+import { describeError, persistRun } from '@/runner/orchestrator/persist-run'
 import type { PersistRun } from '@/runner/orchestrator/arena-runs'
+import type { SaveLevel } from '@/runner/orchestrator/level-runs'
 
 /**
  * Where the arena's runs are written down (M5).
@@ -30,6 +32,32 @@ export function persistToArenaDatabase(): PersistRun {
     return {
       saved: result.saved,
       ...(result.reason === undefined ? {} : { reason: result.reason }),
+    }
+  }
+}
+
+/**
+ * Where a **level** is written down (M9-T10).
+ *
+ * The same place the runs go, and for the same reason: the level's rows and
+ * the run's rows are the arena's own record, and a run's row points at its
+ * level (`test_runs.level_id` is a foreign key), so they have to be written by
+ * the same owner into the same store.
+ *
+ * **The writer never throws.** A store that will not take the level is a
+ * **reason**, and the door says so — and it says so **before** the shop is
+ * armed, so a level that cannot be recorded leaves the shop alone.
+ */
+export function saveLevelToArenaDatabase(): SaveLevel {
+  return (level: LevelRow, boss: LevelBossRow) => {
+    try {
+      saveLevel(arenaDatabase(), level, boss)
+      return { saved: true }
+    } catch (error) {
+      return {
+        saved: false,
+        reason: `the level could not be written down: ${describeError(error)}`,
+      }
     }
   }
 }

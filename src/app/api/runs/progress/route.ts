@@ -3,6 +3,7 @@ import {
   actionsInFlight,
   campaignScope,
   consoleInFlight,
+  levelScope,
   missionScope,
   runInFlight,
   screenshotInFlight,
@@ -90,19 +91,21 @@ export function createProgressHandler(
     const url = new URL(request.url)
     const mission = url.searchParams.get('mission')
     const campaign = url.searchParams.get('campaign')
+    const level = url.searchParams.get('level')
 
-    if (mission === null && campaign === null) {
+    const named = [mission, campaign, level].filter((value) => value !== null)
+    if (named.length === 0) {
       return json(
         { ok: false, reason: 'the request does not say which run to look at' },
         400,
       )
     }
-    if (mission !== null && campaign !== null) {
+    if (named.length > 1) {
       return json(
         {
           ok: false,
           reason:
-            'the request names both a mission and a campaign, and a run is one or the other',
+            'the request names more than one run, and a run is one or the other',
         },
         400,
       )
@@ -114,7 +117,9 @@ export function createProgressHandler(
     const scope =
       mission !== null
         ? missionScope(person, mission)
-        : campaignScope(person, campaign as string)
+        : campaign !== null
+          ? campaignScope(person, campaign)
+          : levelScope(person, level as string)
 
     const run = runInFlight(scope)
     if (run === undefined) {

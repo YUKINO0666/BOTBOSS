@@ -56,6 +56,18 @@ export default async function MissionsPage({
         >
           Or play the hunt — five raids, one pool of 150 actions →
         </Link>
+        {/* The level's door (M9-T10): the third door, beside the mission's
+            and the hunt's. A playthrough rolls a new level, and the level's
+            plan is shown before anything runs. */}
+        <p>
+          <Link
+            href="/level"
+            className="text-sm text-arena-accent hover:underline"
+            data-testid="missions-the-level"
+          >
+            Or open the level’s door — a new level every time →
+          </Link>
+        </p>
       </header>
 
       <MissionFilters query={filter.query} difficulty={filter.difficulty} />

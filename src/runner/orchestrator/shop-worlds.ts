@@ -60,6 +60,31 @@ const RUN_NAMESPACE = 'run:'
  */
 const PERSON_NAMESPACE = 'person:'
 
+/**
+ * The key namespace for the world the **liveness probe** stands in.
+ *
+ * It is a namespace of its own because the probe is neither a run nor a
+ * person: it is the arena asking the shop whether it is up, and the world it
+ * asks from is a world nobody's basket is ever in.
+ */
+const PROBE_NAMESPACE = 'probe:'
+
+/**
+ * The key namespace for the world a **prepared plan** was armed in (M9-T10).
+ *
+ * The level's door arms the shop for a person's session and then waits for an
+ * approval, and the run that is approved must stand in **the world that was
+ * armed** — the scenario is per world, so a run in another world would walk a
+ * shop that is not the level's.
+ *
+ * So the world's name has to survive from the preparation to the run. It does
+ * not survive **in the plan**: a plan is written down, hashed and shown, and a
+ * capability has no business in any of those. So the name is held **here**, in
+ * the capability registry, under the preparation's own handle — and the
+ * pending plan carries the handle and nothing else.
+ */
+const PLAN_NAMESPACE = 'plan:'
+
 type WorldEntry = {
   /** The world's name. */
   worldId: string
@@ -193,4 +218,70 @@ export function findPersonWorld(
   // The window slides: the person is here now.
   entry.namedAt = now
   return entry.worldId
+}
+
+/**
+ * Remember which world a **prepared plan** was armed in (M9-T10).
+ *
+ * The rule about the name is the same rule as the run's and the person's: a
+ * name that is not a world's name is refused, so the arena never puts a name
+ * in the registry that the shop would reject.
+ */
+export function rememberPlanWorld(planId: string, worldId: string, namedAt: number): void {
+  rememberWorldFor(`${PLAN_NAMESPACE}${planId}`, worldId, namedAt)
+}
+
+/**
+ * The world a prepared plan was armed in, when it is still remembered.
+ *
+ * The window does **not** slide: the shop was armed in this world, and a
+ * preparation that slid to another world would walk a shop that is not the
+ * level's — the scenario is per world, and the run would find a shop with no
+ * boss in it and call it a clean run.
+ */
+export function findPlanWorld(
+  planId: string,
+  now: number,
+  ttlMs: number = WORLD_TTL_MS,
+): string | undefined {
+  return liveEntry(`${PLAN_NAMESPACE}${planId}`, now, ttlMs)?.worldId
+}
+
+/**
+ * The world the store's **liveness probe** stands in (the probe that asks the
+ * shop whether it is up).
+ *
+ * ## Why the probe needs a world at all
+ *
+ * The store gives **every** visitor a world of its own, and a visitor that
+ * arrives without the world's cookie gets a new one (D-079). So a probe that
+ * carries no cookie mints a world **on every page render** — one world per
+ * render, each of them a world nobody will ever walk into again.
+ *
+ * The store keeps a bounded number of worlds and drops the least recently used
+ * when the bound is reached (`MAX_WORLDS` in the store). A throwaway world can
+ * therefore be the one that is dropped, and when it is a **real** visitor's
+ * world that is dropped, that visitor's basket, promotion code, accounts and
+ * orders go with it — silently, and for no reason the visitor can act on.
+ *
+ * ## Why one world for the whole process
+ *
+ * So the probe carries a cookie too, and names **one** world: the first probe
+ * makes it, and every probe after that stands in the same one. The name is a
+ * capability, so it is held here, in the process, and never travels to a
+ * client, a record, a reason or a log.
+ *
+ * The window **slides**, like a person's: the probe is standing in the shop for
+ * as long as the arena is asking.
+ */
+export function findProbeWorld(now: number, ttlMs: number = WORLD_TTL_MS): string {
+  const key = `${PROBE_NAMESPACE}store`
+  const existing = liveEntry(key, now, ttlMs)
+  if (existing !== undefined) {
+    existing.namedAt = now
+    return existing.worldId
+  }
+  const worldId = nameWorld()
+  rememberWorldFor(key, worldId, now)
+  return worldId
 }
