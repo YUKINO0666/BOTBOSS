@@ -211,16 +211,43 @@ def verdict_of(path):''')]),
     # file's `afterAll` timed out with it. The failed test is the evidence;
     # the failed suite is its consequence. Reading the suite first hid a red
     # that was really there.
+    #
+    # **Re-aimed on 2026-11-13** (M9-T12): the parse-error check now sits
+    # between the two, so the anchor names the three of them. The mutation
+    # breaks the **same** thing it broke before — a failed test beside a
+    # failed suite is still a red — and the guard is the same one.
     mutation("P118", RULES,
      "a failed test beside a failed suite is no longer a red",
      [('''    if FAILED_TEST_SECTION.search(output):
         return RED
+    if SYNTAX_MARKER.search(output):
+        return SYNTAX
     if FAILED_SUITE_SECTION.search(output) or NO_TESTS_LINE.search(output):
         return BROKE''',
        '''    if FAILED_TEST_SECTION.search(output) and not FAILED_SUITE_SECTION.search(output):
         return RED
+    if SYNTAX_MARKER.search(output):
+        return SYNTAX
     if FAILED_SUITE_SECTION.search(output) or NO_TESTS_LINE.search(output):
         return BROKE''')]),
+    # **Which of the two comes first** (2026-11-13, M9-T12). The M1408
+    # mutation breaks the guard that reads a brief: *"a value that is not
+    # JSON"*, and the guard proves itself by throwing a **`SyntaxError`** at
+    # run time — which the runner prints where the parse-error marker looks.
+    # The rule read that real red as a broken file and filed it under
+    # *"broken / other"*. The failed test is the evidence, and it is asked
+    # for first; a file that does not parse never ran, and a file that never
+    # ran cannot have a failed test.
+    mutation("P119", RULES,
+     "a test that threw a SyntaxError at run time is no longer a red",
+     [('''    if FAILED_TEST_SECTION.search(output):
+        return RED
+    if SYNTAX_MARKER.search(output):
+        return SYNTAX''',
+       '''    if SYNTAX_MARKER.search(output):
+        return SYNTAX
+    if FAILED_TEST_SECTION.search(output):
+        return RED''')]),
 ]
 # **The state a run earned is decided in `proof_rules`, once.** The markers
 # that tell a failed *test* from a file that never ran are not written here

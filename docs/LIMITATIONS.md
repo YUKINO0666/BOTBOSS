@@ -5,6 +5,19 @@
 **Date:** 2026-10-29 · **Covers:** the arena at `HEAD` (`bc7de5d`) plus the uncommitted work of this
 milestone.
 
+> **This file is a snapshot, and it is now behind.** It was written on **2026-10-29**; the arena
+> moved on through **M7, M8 and M9**, and the VS Code extension grew from **nothing** to **E3**.
+> Every statement that has become **false** was corrected on **2026-11-13** and carries the date;
+> what is merely **older** is left as it was, because a snapshot that silently rewrites itself is
+> not a snapshot. The current state is [`docs/PROGRESS.md`](PROGRESS.md) — its milestone table and
+> the tail of its log.
+>
+> **What changed since, in one list:** the **VS Code extension** is built through **E3** (§1.1, §6,
+> §7) · the arena has **accounts** and a signed session, so a program can no longer simply ask for
+> a run (§2.9) · the **shop is per visitor**, not one global basket (§4.1) · the request guard is
+> **`proxy.ts`**, not `middleware.ts` (§5.4) · and the **disk** is no longer the pressure it was
+> (§5.2).
+
 This file is not a wish list and not a defect list. It is **the boundary of what the product
 does**, written so that a person deciding whether to use it is not surprised by it.
 
@@ -27,8 +40,13 @@ do. A **fact of this machine** belongs to the environment, not to the arena.
 
 The extension is a **separate product** (D-055, 2026-10-29) with its own spec
 ([`docs/EXTENSION_SPEC.md`](EXTENSION_SPEC.md)) and its own plan
-([`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md)). **Not one line of it is written.** It is **queued
-behind** the arena's remaining work (D-058).
+([`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md)). **Not one line of it is written.** *(Correct on
+2026-10-29. **Corrected 2026-11-13:** the extension is built through **E3** — **E0** closed
+2026-11-01, **E1** and **E2** built, **E2 signed off by the PM on 2026-11-04**, and **E3** has
+seven of its nine tasks. **E3-T5** (the fix prompt) and **E3-T6** (the arena panel) are **not
+built**, and **E4, E5 and E6** have **not started**.)* It was **queued behind** the arena's
+remaining work (D-058) — and the PM then **set the game work aside** (*"ข้ามส่วนของเกมไปก่อน"*),
+so the extension was **free to move**.
 
 The extension's goals are **ranked by the importance of the objective, not by duration** (D-057):
 🥇 nothing runs without a person saying yes · 🥈 nothing is claimed that was not verified ·
@@ -69,10 +87,19 @@ a plan **refuses** (`NO_MODEL`) rather than quietly producing the scripted one a
 built** and stays disabled (D-005). The **navigation guard** for the demo store exists and is
 proved; the guard for an *arbitrary* URL a person supplies does not.
 
-### 1.5 · The PM's sign-off on M4 and M5 — **a gap**
+### 1.5 · The PM's sign-off on several milestones — **a gap**
 
-Both milestones' own gates are met by the e2e, and both are built. **The PM's sign-off is not
-recorded** — that is all that is missing, and it is not work; it is a decision.
+**Signed off:** M0, M1 (2026-10-24), M7 (2026-11-02), M8 (2026-11-07); the extension's E0
+(closed 2026-11-01) and E2 (signed off 2026-11-04).
+
+**Built but not signed off:** **M2**, **M3**, **M4**, **M5**, **M6** and **M9** on the arena's side,
+and **E1** and **E3** on the extension's. Each of those milestones' own gate is met by the e2e
+and the work is done — **the PM's sign-off is not recorded**, and that is all that is missing.
+It is not work; it is a decision.
+
+*(Corrected 2026-11-13 — the list was written when only M4 and M5 were unsigned. M6's entry in
+`docs/PROGRESS.md` says its commit was PM-approved on 2026-10-29, but the milestone's own
+sign-off is still not recorded there, so M6 stays on this list.)*
 
 ---
 
@@ -147,12 +174,19 @@ digest could send a plan of its own making, and the approval would be a formalit
 process-wide, and **it never prunes itself**. Fine for one developer; not fine for a server with
 many players.
 
-### 2.9 · The route's guard is not authentication — **a fact, recorded on purpose**
+### 2.9 · The route's guard is not authentication — **a fact, recorded on purpose** *(corrected 2026-11-13 — see below)*
 
 `POST /api/runs` asks who is calling with a loopback-host check and a same-origin check. `Origin`
 and `Host` are **headers a program can write by hand**, so a program that can reach the arena's
 port can start a run. The demo store holds no secrets and no real money — the impact is a reset
 shop and a test run against a shop. This is the same open question D-024 already raised.
+
+**Corrected 2026-11-13 (M8-T1, D-071):** the arena now has **real authentication** in front of
+its pages — a `people` table, `scrypt` passwords, a **signed** session cookie, and a `proxy.ts`
+that gates the pages. A program with no session **cannot** open them. **What this paragraph still
+describes** is narrower: the **reset hook** (`POST /api/demo/reset`) and the **demo store** stay
+reachable by anything that can reach the port — they hold no secrets and no money, and the
+store's own door is rate-limited.
 
 ---
 
@@ -218,19 +252,47 @@ was found"*.
 It is confined to `src/db/` behind a repository interface, so a swap costs an adapter. The
 migrations are **pure data**, so a swap does not mean rewriting the schema's history.
 
+### 3.9 · A level's report shows its objective in English only — **a gap** *(M9-T12, D-105)*
+
+The level's **row** holds **one** objective — the English one. The report reads the row, so the
+report's objective is the English sentence (D-072 §7 rule 4: the level is **read**, never redrawn).
+The **Thai** half is not in the row, so it is not in the report.
+
+**Putting it there is a migration**, and a migration is the **PM's word to give**. The boss's
+**name** and **promise** are in both languages, because they travel in the level's **brief** — a
+column that already exists. The objective is the one field that would need a **new** one, and the
+arena does not add a column on its own.
+
+### 3.10 · There is no export yet, so the `levelMode` label travels in the report itself — **a gap** *(M9-T12, D-105)*
+
+The plan's row for M9-T12 asks for the `levelMode` label *"on the page and in the export"*. **The
+arena has no export** — JSON and Markdown are **P1, explicitly deferred**
+(`docs/IMPLEMENTATION_PLAN.md` §7) — so there is no export to carry it.
+
+What is built instead: the label is at the **root of the report object**, beside `plannerMode`, so
+**whatever reads the report next carries it** — and the export will inherit it when the export
+comes, with no second answer to give. The page shows it beside the plan's own label.
+
 ---
 
 ## 4 · The demo world
 
-### 4.1 · One store serves all five missions, and its basket is global — **a fact**
+### 4.1 · The shop's basket is per visitor, not global — **a fact** *(corrected 2026-11-13 — D-079)*
 
-The store is a single process with a single cart, a single set of accounts and a single order list.
-A player who leaves a **฿2,000 basket** behind and then opens `m1-price-check` will find the
-shipping defect **invisible** — over the free-shipping threshold there is no ฿50 to omit.
+**On 2026-10-29 this said the basket was global.** It no longer is. The store's mutable state —
+the basket, the promo code, the stock, the search cache, the accounts and the orders — lives in a
+**world per visitor** (D-079), and the arena **names the world**: a uuid v4 per run chain, seeded
+into the run's browser as the one cookie it starts with. The catalogue stays shared.
 
-The arena's **Reset demo store** button clears it (D-024). It is a **CSRF defence, not
-authentication**: `Origin` and `Host` are headers a program can write by hand, so a program that
-can reach the arena's port can reset the sandbox shop.
+**What this costs, and what is left:** the **reset** is still **global** — the arena's *"Reset
+demo store"* button clears **every** visitor's world, and the confirmation says so, in English and
+Thai. And the world's name is a **capability**: whoever holds it can read that shop's basket, its
+accounts and its orders, so it is held in process memory, expires after an hour, is compared as a
+digest, and never reaches the plan, the evidence, the report, the URL, the database or the client.
+
+The reset hook is a **CSRF defence, not authentication**: `Origin` and `Host` are headers a
+program can write by hand, so a program that can reach the arena's port can reset the sandbox
+shop.
 
 ### 4.2 · The store reads its registry once, at startup — **a fact**
 
@@ -277,8 +339,12 @@ unreadable home directories** (117 accounts) — **not ours to touch under any c
 free space moved by **−50 MB** while we freed 410 MB, because ≈460 MB was consumed by somebody
 else in the same window.
 
-**The disk is not ours to fix.** Cleanup here is a **recurring operation, not a one-off**, and a
-clean checkout needs **≈1 GB** of its own.
+**Re-measured 2026-11-13:** the volume is **540 GB in total, 430 GB used, 106 GB free (81 %)** —
+so the picture is **better** than the October snapshot (the free space came back, and CLAUDE.md
+recorded **101 GB free** on 2026-11-02), but the **shape** is unchanged: the space that is
+ours is not the space that is free, and the free space **moves underneath us**. The disk is
+still **not ours to fix**. Cleanup here is a **recurring operation, not a one-off**, and a clean
+checkout needs **≈1 GB** of its own.
 
 ### 5.3 · Chromium needs a hand, and there is no `sudo` — **a fact**
 
@@ -290,15 +356,16 @@ and `~/.tooling/fonts.conf` exist. **Any process that launches a browser must in
 invisible** — a silent failure that looks like a product bug. `tools/browser-check.mjs` guards it
 by asserting the rendered text's height is at least 8 px.
 
-### 5.4 · Next.js 16 wants `proxy.ts`, this project has `middleware.ts` — **a gap**
+### 5.4 · Next.js 16 wants `proxy.ts` — **closed on 2026-11-06 (D-074)**
 
-The build prints `⚠ The "middleware" file convention is deprecated. Please use "proxy" instead.`
-It is a **warning, not a failure**, and the middleware still runs — the build's route table prints
-`ƒ Proxy (Middleware)`.
+The build used to print `⚠ The "middleware" file convention is deprecated. Please use "proxy"
+instead.` It is a **warning, not a failure**, and the middleware still runs — the build's route
+table prints `ƒ Proxy (Middleware)`.
 
-Changing it would touch the request guard — **the same-origin check in front of
-`POST /api/runs`** — for a message from a framework. That is not a trade a stabilisation
-milestone makes on its own.
+**Closed.** The guard is **`src/proxy.ts`** now, because `middleware.ts` runs on the **Edge
+runtime** and the door needs **`node:crypto`** (D-074). The warning is gone, and the guard in
+front of `POST /api/runs` is stronger for it: it now asks **who is calling**, not only **where
+the request came from**.
 
 ### 5.5 · The lab's credential is deliberately **not** in the repository — **a fact, and it bit**
 
@@ -329,7 +396,9 @@ being exact about what it is not:
 
 - It is **not** a claim that the enforcement is **bug-free**. A requirement is proved to be
   *enforced*, not that the enforcement is perfect.
-- It does **not** cover the **VS Code extension** — a separate product, not built (§1.1).
+- It does **not** cover the **VS Code extension** — a separate product, built through **E3** since
+  the review was written, with **its own** boundary that has never been reviewed against the spec's
+  §9 (§1.1).
 - It does **not** re-run every mutation proof. The counts it quotes are the ones recorded in
   [`docs/PROGRESS.md`](PROGRESS.md) from the runs that produced them; M6 re-ran **only** the
   settings-checker guard it had just written.
@@ -341,7 +410,7 @@ being exact about what it is not:
 
 | Area | The boundary | Kind |
 | --- | --- | --- |
-| the extension | not built; queued behind the arena | gap |
+| the extension | built through **E3** (seven of nine tasks); **E4–E6** not started; its own §9 boundary never reviewed | gap |
 | the game's UX | three real defects and seven UX problems, all unbuilt | gap |
 | the live model call | no key here; proved over a real socket against a fake endpoint | gap |
 | a target of your own | `/target` stays blocked | decision |
@@ -356,11 +425,11 @@ being exact about what it is not:
 | the report | names the evidence; does not carry it | gap |
 | the database | grows with every run; nothing prunes it | gap |
 | the list of runs | no page lists them; no search | gap |
-| the demo's basket | global; reset it or the defect hides | fact |
+| the demo's basket | one world per visitor; the reset is still global | fact |
 | the store's registry | read once, at startup | fact |
 | the bind address | loopback only; a tunnel is required | decision |
-| the volume | shared, nearly full, recurring cleanup | fact |
+| the volume | shared; 106 GB free on 2026-11-13, and it moves | fact |
 | the browser | needs `LD_LIBRARY_PATH` and `FONTCONFIG_FILE` | fact |
-| `middleware.ts` | deprecated by Next 16; it still runs | gap |
+| `middleware.ts` | closed — the guard is **`src/proxy.ts`** (D-074) | decision |
 | the lab credential | deliberately not in the repository | fact |
 | the security review | proves enforcement, not perfection | — |

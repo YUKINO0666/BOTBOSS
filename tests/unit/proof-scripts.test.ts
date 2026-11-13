@@ -532,6 +532,49 @@ describe('what a test run earned', () => {
     expect(classify(run)).toBe('SYNTAX')
   }, 60_000)
 
+  it('a test that threw a SyntaxError at run time is a red, not a broken file', () => {
+    // **This is the case that was filed as a broken mutation.**
+    //
+    // While proving the level's report (M9-T12) on 2026-11-13, a guard whose
+    // *subject* is a `SyntaxError` — *"this value is not JSON"* — was proved
+    // by throwing one **at run time**. The runner prints that error at the
+    // start of a line, which is exactly where the **parse-error** marker
+    // looks, so the rule read a mutation that had gone **red** as a mutation
+    // that had **broken the file**, and the summary filed it under *"broken /
+    // other"*. A real red, hidden by a misreading of its own evidence — the
+    // very thing D-104 was written to stop.
+    //
+    // **The failed test is the evidence, and it is asked for first.** A file
+    // that does not parse never ran, and a file that never ran cannot have a
+    // failed test, so the parse error is only asked about when no test
+    // failed.
+    const run = capture(
+      {
+        'runtime-syntax.test.ts': [
+          "import { describe, expect, it } from 'vitest'",
+          "describe('a test whose subject throws', () => {",
+          "  it('throws a SyntaxError at run time', () => {",
+          "    JSON.parse('not json at all')",
+          "    expect(1).toBe(1)",
+          '  })',
+          '})',
+          '',
+        ].join('\n'),
+      },
+      'runtime-syntax.test.ts',
+    )
+
+    expect(run.code).not.toBe(0)
+    // **Both** halves are there — the failed test *and* the error it threw,
+    // printed at the start of a line, which is where the parse-error marker
+    // looks. (An error **wrapped** in an assertion would say
+    // `AssertionError` instead, and would never raise the question this
+    // case is about.)
+    expect(run.output).toContain('Failed Tests')
+    expect(run.output).toMatch(/^SyntaxError:/m)
+    expect(classify(run)).toBe('RED')
+  }, 60_000)
+
   it('a file that holds no test at all never ran, and is not a green', () => {
     // **Zero tests is not a pass.** A mutation that deleted every test would
     // otherwise hand the proof a green it never earned.

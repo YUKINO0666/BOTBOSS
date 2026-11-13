@@ -187,6 +187,34 @@ export type StoredRun = {
   confirmedBy?: string
 }
 
+/**
+ * A level, as it is stored (M9-T12, D-098).
+ *
+ * **The public half of a level, and only that.** The row carries the seed,
+ * the app, the objective, the boss's **brief** and the author — and the
+ * boss's *family* lives in another table and is not here (D-072 §5). A reader
+ * that could name the family would hand a player the answer.
+ *
+ * The `brief` is the raw JSON the row holds: it is **not** parsed here. A row
+ * is a row — the report's builder is where a shape is judged, because a row
+ * may hold a value this version of the code does not know (see this module's
+ * note on plain strings).
+ */
+export type StoredLevel = {
+  /** The level's id — `level:<seed>`. */
+  id: string
+  /** The seed the level was drawn from. */
+  seed: string
+  /** Which project under test the level is a level of. */
+  app: string
+  /** The sentence the player was set. */
+  objective: string
+  /** The boss's public face, as the row holds it. */
+  brief: unknown
+  /** Who wrote the level: `procedural` or `llm` (rule 8). */
+  author: string
+}
+
 /** A step, as it is stored. */
 export type StoredStep = {
   id: string

@@ -98,7 +98,7 @@ the PM's answers put it before the first dependency is installed.
 | Task | What it does | Done when |
 | --- | --- | --- |
 | **E0-T1** | **Clean the disk** and record what was removed and how much (§3) | ✅ **done** — two rounds on the PM's per-item approval, ≈1.68 GB of our own files; 5.06 GB free |
-| **E0-T2** | **Request the dependency approval** with §3's list | ✅ **done** — the PM approved both by name: `@types/vscode` 1.144.0 and `esbuild` 0.28.2, dev-only, ≈12.2 MB. **Nothing is installed yet** — installing them is E0-T5, because it means creating `extension/` and amending the root `tsconfig.json` |
+| **E0-T2** | **Request the dependency approval** with §3's list | ✅ **done** — the PM approved both by name: `@types/vscode` 1.144.0 and `esbuild` 0.28.2, dev-only, ≈12.2 MB. **Nothing is installed yet** — installing them is E0-T5, because it means creating `extension/` and amending the root `tsconfig.json`. *(How it ended: `@types/vscode` was **lowered to the floor `1.102.0`** when the packager refused a version newer than the measured host floor (D-065), and **`@vscode/vsce` 4.1.0** was approved by the PM on **2026-11-02** and installed inside the extension's own manifest (D-065) — so the dependency list at HEAD is **three** packages, not two.)* |
 | **E0-T3** | **Measure the extension host's Node version** (Q1) — `process.versions.node` in the host, and the oldest editor whose host is ≥ 22.5 | ✅ **done 2026-11-01** — **`engines.vscode` = `^1.102.0`**, chosen by measurement; see §2.1 |
 | **E0-T4** | Decide Q3 (`readLlmConfig`'s move) and Q5 with the PM | ✅ **done 2026-11-01** — D-060: Q3 **yes** (moved to `src/llm/config.ts`, re-exported), Q5 **no** (the extension never runs against the arena's missions) |
 | **E0-T5** | Skeleton only: `extension/package.json`, `extension/tsconfig.json`, `extension/esbuild.mjs`, `extension/src/extension.ts` with one command that says "not implemented yet" | ✅ **built and proved 2026-11-01** — the skeleton **builds** (a **2.3 kb** bundle), the command is **registered** (proved by the extension's own test, not by a declaration), and **six mutations are six red** (`tools/proofs/e0-mutation-proof.py`). **The `.vsix` is deferred to E1 by the PM** — `@vscode/vsce` is **not installed** and **not approved** (§2.2) |
@@ -205,7 +205,7 @@ extension installs, its one command appears, and nothing else exists that could 
 and **installing** means a `.vsix`. The tool that makes one is **`@vscode/vsce`**, and it was
 **deferred** in E0-T2 until a `.vsix` was actually wanted. It is wanted now. Measured:
 
-| | `@types/vscode` + `esbuild` (approved) | `@vscode/vsce` 4.1.0 (not approved) |
+| | `@types/vscode` + `esbuild` (approved) | `@vscode/vsce` 4.1.0 (approved **2026-11-02** — see below) |
 | --- | --- | --- |
 | packages | 3 | **116** |
 | on disk | **12.2 MB** | **102 MB** |
@@ -220,6 +220,20 @@ hold"* and package in E1, when there is a command worth installing.
 **The PM's answer (2026-11-01): *"ยังไม่ติดตั้ง ปิด E0 ไว้ก่อน"*** — **do not install it; close E0
 first.** So `@vscode/vsce` is **not installed**, the dependency list stays at the **3 packages /
 12.2 MB** the PM approved by name, and **packaging moves to E1**. See `docs/DECISIONS.md` D-062 §3.
+
+**That answer was superseded the next day, and this row was not updated until 2026-11-13.** The PM
+approved the dependency on **2026-11-02** (*"ติดตั้ง @vscode/vsce"*, D-065), and it is now
+installed **inside the extension's own manifest** — the arena's root manifest is still untouched.
+The `.vsix` is **built** (250 KB, five entries, no sources and no tooling credential, proved by
+`tools/package-extension.mjs` **reading the archive back**) and it **installs into the VS Code
+Server on this machine**. The measurement above stays: **116 packages and 102 MB** is what the
+tool drags in, and it is the price that was paid.
+
+**One more thing changed, and the plan table above still shows the old answer:** `@types/vscode`
+was approved at **1.144.0**, and the packager **refused** the first package because that version
+is newer than the **measured** host floor `^1.102.0` — so the **types were lowered to the floor**
+(`1.102.0`). The promise got **stronger**, not weaker: the typecheck can no longer compile a call
+to an editor API the promised floor does not have (D-065).
 
 **And then the PM's answer changed (2026-11-02): *"ติดตั้ง @vscode/vsce"*** — the dependency is
 approved, it is **installed inside the extension's own manifest** (the arena's root manifest is

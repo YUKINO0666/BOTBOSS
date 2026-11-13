@@ -236,6 +236,11 @@ const THAI_MARKINGS: Array<{ file: string; count: number; reason: string }> = [
     reason: "the boss's title — the English side is a heading, so the pair grid is written by hand",
   },
   {
+    file: 'src/app/_components/run-level.tsx',
+    count: 2,
+    reason: "the boss's title and the promise it makes — the English side of the title is a heading, so the pair grid is written by hand",
+  },
+  {
     file: 'src/app/_components/sign-in-form.tsx',
     count: 2,
     reason: 'two inline glosses inside a form label, where a two-column grid would break the label in two',

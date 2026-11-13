@@ -593,8 +593,62 @@ relic, one condition, and the report saying whether it fired), the inventory (a 
 finding earns an item, and the server keeps whose it is), the item's effects in the run (each
 effect changes the run exactly as it says, and no further), and the item half's **own rule-9
 proof** — **67 mutations, 67 red**, with three guards that had no test that could fail each
-**given** one rather than a test weakened. **Not built, and said plainly:** the program is M9-T20,
-the level's door/plan/report are M9-T10–T12, and **the
+**given** one rather than a test weakened. **The level's door is built** (M9-T10, D-103): the
+**third** door, beside the mission's door and the hunt's door. It does **three** things and
+everything else is derived — it draws the level (D-099), it **arms the shop** for that level in a
+**world of its own**, and it runs the plan — and the plan itself is **derived by pure code** from
+the level (M9-T11), because a door that wrote its own plan would be a **second answer** to *"what
+does this level mean?"*. **The browser may send two things and nothing else**: `prepare` carries
+**no parameters at all** (a body that named a level would be a request choosing its own boss, and
+the boss is the private face, D-072 §5), and `confirm` carries the plan's **id** and the **name**
+of the person approving it — **the plan itself is not sent** (D-044). **The world's name is a
+capability** (D-079): it reaches neither the plan, the evidence, the report, the URL, the
+database nor the client, and a plan whose world has gone is refused with `NO_WORLD` — a run in
+another world would walk a shop that is not the level's and **call it a clean run**. The level
+and its boss are written down **before** the shop is armed, and the **eleven refusals are words
+with their own codes** (`NO_SCENARIO` and `WRONG_SHAPE` are two on purpose). The e2e is **92
+passed** and the T10 half of the M9 proof is **38 mutations, 38 red** (M1323–M1360).
+
+**And the proof itself found a defect in the harness, not in the product** (D-104): a test file
+that cannot be **collected** exits 1, and every proof script read that non-zero exit as *"the
+guard went red"* — **six mutations had been recorded as proved that had proved nothing**. The
+rule is now **one rule in one place** (`tools/proofs/proof_rules.py`) and it says **five** things
+— `GREEN`, `RED`, `SYNTAX`, `BROKE`, `ERROR` — it asks for the **failed test** first, and **the
+whole tree travels** into a proof's worktree, not only the files the proof names. The M9 proof's
+first full run under the new rule found **three** things the old rule would have hidden: **61
+mutations were REFUSED** because the proof's own file list had drifted, **M945 stayed green**
+(the test was **strengthened**), and **M967/M968 read as BROKE** (re-aimed, not weakened). **No
+test was weakened.**
+
+**M9-T12 — the level's report — is built** (D-105). The report **reads the level's rows** and never
+**redraws** the level (D-072 §7 rule 4): `findLevel` asks the `levels` row in a **scoped**
+statement, and the boss is read from the row's **brief**. **One conflict was recorded rather than
+settled silently**: the plan's row says *"its boss **family**"*, and D-072 §5 says the family id is
+the **private face** and stays on the server — **the spec wins**, so the report names the boss by its
+**code** (`BOSS-07`, a name that says nothing), its area, its difficulty, its name in two languages
+and the promise the shop makes, and the family id reaches neither the report, the page, the browser,
+the evidence nor the database. A brief that carries a `familyId` is **refused by the parser**, not
+**trimmed** — a trimmed brief would still have been *offered* to the parser, and the offer is the
+thing to refuse. The **`levelMode`** label is the level's **author** (`procedural` | `llm`) and sits
+at the **report's root** beside `plannerMode` — the arena has **no export yet** (JSON and Markdown
+are **P1**) and a label that lived only in a page would be lost the moment the report was exported.
+Every sentence the level's block shows is **looked up** by a word the row holds, so the builder
+writes **no free text**. The **item** is not in the report yet: a level's run is not in the
+inventory's reach, and the report says nothing about an item it cannot see. The e2e is **93
+passed**, the T12 half of the M9 proof is **17 mutations, 17 red** (M1401–M1417), and the whole
+M9 file measured **265 out of 265** at the **committed** tree — measured 2026-11-13.
+
+**And the harness found a second defect in the harness** (D-106): the rule asked *"could the file
+be parsed?"* **before** it asked *"did a test fail?"*, so a guard whose **subject** is a
+`SyntaxError` thrown at run time — *"a value that is not JSON"* — was read as a file that does not
+parse, and **M1408 was filed as a broken mutation when it was really red**. The failed test is now
+asked for **first**, and the parse error only when no test failed — a file that does not parse never
+ran, and a file that never ran cannot have a failed test. **P119** is the new mutation, and **it
+stayed green the first time round**: the new test had wrapped the error in an assertion, so the word
+`SyntaxError` never reached the start of a line, and the test was **strengthened** to the shape
+M1408 really has. **No test was weakened.**
+
+**Not built, and said plainly:** the program's own loop is M9-T20, and **the
 demo store on 3101 is stale** — it predates the board, so it answers `/board` with a 404, and
 restarting it is the PM's call.
 

@@ -156,6 +156,67 @@ export type ReportItem = {
   boundary?: string
 }
 
+/**
+ * The boss a level hides, in its **public** face (M9-T12, D-105).
+ *
+ * The **family id is not here**, and that is the point (D-072 §5): the family
+ * is the answer to *"which fault is this?"*, and it stays on the server. What
+ * the reader gets is the boss's **code** — a name that says nothing
+ * (`BOSS-07`) — together with its area, its difficulty and the promise the
+ * shop makes.
+ *
+ * The two languages are carried because the game's own rule is that a thing is
+ * named in both, and the level's rows hold both.
+ */
+export type ReportBoss = {
+  /** How the boss is named outside the server — `BOSS-07`. */
+  code: string
+  /** Where the boss lives — the app's own area. */
+  area: string
+  /** How hard the boss is. */
+  difficulty: string
+  /** The boss's name, in English. */
+  title: string
+  /** The boss's name, in Thai. */
+  titleTh: string
+  /** The property a correct shop keeps, in English. */
+  guarantee: string
+  /** The property a correct shop keeps, in Thai. */
+  guaranteeTh: string
+}
+
+/**
+ * The level a run played, and what the report says about it (M9-T12).
+ *
+ * Everything here is **a row** (D-072 §7 rule 4): the seed the level was
+ * drawn from, the app it is a level of, the objective the player was set and
+ * the boss's public face. The report never redraws a level from its seed — a
+ * level redrawn from a seed is a level that may not be the one that was
+ * played, and a report that showed a different level would be a report about
+ * something else.
+ */
+export type ReportLevel = {
+  /** The level's id — `level:<seed>`. */
+  id: string
+  /** The seed the level was drawn from. */
+  seed: string
+  /** Which project under test the level is a level of. */
+  app: string
+  /** The sentence the player was set. */
+  objective: string
+  /** Who wrote the level, in words — looked up, never assembled. */
+  modeSentence: string
+  /**
+   * The boss's public face, when the row holds a brief this build can read.
+   *
+   * Absent when it cannot be read, and then `bossNote` says so — a reader
+   * that hid the boss without saying why would leave a hole in the page.
+   */
+  boss?: ReportBoss
+  /** What is said about the boss when it is not shown. */
+  bossNote?: string
+}
+
 /** The whole report. */
 export type RunReport = {
   /** The run's name. */
@@ -179,6 +240,27 @@ export type RunReport = {
   runStatus: string
   /** `scripted` or `llm` — rule 8: a run says where its plan came from. */
   plannerMode: string
+  /**
+   * Who wrote the **level**, when the run played one (M9-T12).
+   *
+   * `procedural` or `llm` — rule 8 again, about the level rather than the
+   * plan. It is at the root of the report beside `plannerMode` so that the
+   * label travels with the report into whatever reads it next (the export is
+   * P1 — the arena has none yet, so the label lives in the **builder's
+   * output** and the export will carry it when it comes).
+   *
+   * Absent on a run that played no level: a mission run has no level, and a
+   * report that named one would be naming something that never happened.
+   */
+  levelMode?: string
+  /**
+   * The level the run played, when it played one (M9-T12).
+   *
+   * Absent for a mission run, and absent for a run whose level row could not
+   * be read — the report then says what it does know (the objective it was
+   * set) and nothing about a level it could not see.
+   */
+  level?: ReportLevel
   /** The one sentence the run says about itself. */
   resultSummary: string
   /** Why the run stopped. */

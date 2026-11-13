@@ -1,6 +1,7 @@
 import type { Db } from '@/db/database'
 import { listChecks } from '@/db/repositories/checks'
 import { listEvidence } from '@/db/repositories/evidence'
+import { findLevel } from '@/db/repositories/levels'
 import { findMission as findStoredMission } from '@/db/repositories/missions'
 import { findBugReport } from '@/db/repositories/reports'
 import { findRun } from '@/db/repositories/runs'
@@ -57,12 +58,18 @@ export function readRunReport(
   if (run === undefined) return undefined
 
   const mission = run.missionId === undefined ? undefined : findStoredMission(db, run.missionId)
+  // **The level, when the run played one** (M9-T12). The run's row names the
+  // level; the level's own row holds the seed, the objective, the boss's
+  // public face and the author — and the boss's family is not in it (D-072
+  // §5), so the report names the boss by its code.
+  const level = run.levelId === undefined ? undefined : findLevel(db, run.levelId, scope)
   const checks = listChecks(db, runId)
   const review = readReview(db, run, checks, target, scope)
 
   return buildRunReport({
     run,
     ...(mission === undefined ? {} : { mission }),
+    ...(level === undefined ? {} : { level }),
     steps: listSteps(db, runId),
     checks,
     evidence: listEvidence(db, runId),

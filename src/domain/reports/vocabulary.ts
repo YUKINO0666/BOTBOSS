@@ -98,6 +98,38 @@ export const REVIEW_PHRASES: Readonly<Record<'verified' | 'rejected', string>> =
     'A person looked at the evidence and said this is not a bug, so the report does not stand as one.',
 }
 
+/**
+ * Who wrote a level, in words (M9-T12).
+ *
+ * The same rule as every other sentence here: looked up by a word the row
+ * holds — the level's **author** — and never assembled by hand. Rule 8 is the
+ * reason the word is looked up rather than computed: a label that can lie is
+ * worse than no label, so a row whose author this build does not know gets
+ * its own sentence and not one of the two known ones.
+ */
+export const LEVEL_MODE_PHRASES: Readonly<Record<string, string>> = {
+  procedural: 'the level was written by the arena’s own generator, from the seed below',
+  llm: 'the level was written by a model, from the seed below',
+}
+
+/**
+ * What is said when the level's author is not one this build knows.
+ *
+ * The **label** is still shown (the row holds it), but the words do not claim
+ * that a model or the generator wrote it: nobody knows who did.
+ */
+export const UNKNOWN_LEVEL_MODE =
+  'the level was written by a source this build does not know, so the arena does not say who wrote it'
+
+/**
+ * What is said when the level's brief cannot be read.
+ *
+ * The boss is not shown, and the report says so rather than leaving a hole in
+ * the page — the same rule the unknown check kind follows.
+ */
+export const UNREADABLE_BOSS_NOTE =
+  'the level’s brief is not one this build can read, so the boss it hides is not named here'
+
 /** The next step for a run, from its outcome. */
 export function nextStepFor(status: ReportStatus): string {
   return NEXT_STEPS[status]

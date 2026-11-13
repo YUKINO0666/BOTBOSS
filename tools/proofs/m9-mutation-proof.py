@@ -93,7 +93,17 @@ fail — and that is a finding, not a pass.
         tests/unit/rogue-procedural-level.test.ts \
         tests/unit/llm-level-prompt.test.ts \
         tests/unit/llm-model-level.test.ts \
-        tests/unit/rogue-level-plan.test.ts
+        tests/unit/rogue-level-plan.test.ts \
+        src/domain/reports/level-report.ts \
+        src/domain/reports/build-report.ts \
+        src/domain/reports/vocabulary.ts \
+        src/db/repositories/levels.ts \
+        src/db/read-report.ts \
+        src/app/_components/run-level.tsx \
+        src/app/runs/[runId]/page.tsx \
+        src/app/level/level-panel.tsx \
+        tests/unit/rogue-level-report.test.ts \
+        tests/unit/design-system.test.ts
 
 The list is **every file the proof may write and every file it needs to
 carry**: the app catalogue and the app kinds' own data (M9-T17, M9-T18,
@@ -105,9 +115,12 @@ one place that names the shop's back door, the **second app** — its dispatch
 table, its behaviour, its own copy catalogue and its own answer key — the
 **third and fourth apps** — a booking desk and a helpdesk, each with its own
 behaviour, its own copy catalogue and its own answer key — the **level's
-plan** (M9-T11), and the **level's door** (M9-T10) with its own store of
+plan** (M9-T11), the **level's door** (M9-T10) with its own store of
 prepared plans, its own registry of worlds, its own arrival at the shop and
-its own route — and the test files that guard them.
+its own route, and the **level's report** (M9-T12) — the report's own block,
+the builder that reads it, the table its sentences come from, the row it is
+read from, the panel that draws it and the two pages that show it — and the
+test files that guard them.
 
 **The list had drifted, and the drift was found on 2026-11-12** (M9-T10). The
 level's two authors and the level's plan were added to the proof as
@@ -144,7 +157,7 @@ summary. `PROOF_KEEP=1` keeps the worktree and prints its path.
 
 The tasks it covers (docs/IMPLEMENTATION_PLAN.md §5, **M9-T1**, **M9-T2**,
 **M9-T3**, **M9-T4**, **M9-T5**, **M9-T6**, **M9-T10**, **M9-T11**,
-**M9-T17**, **M9-T18** and **M9-T19**):
+**M9-T12**, **M9-T17**, **M9-T18** and **M9-T19**):
 
 > **M9-T1 — the fault grammar:** the catalogue of fault families: the public
 > face (the guarantee), the private face (the symptom), the judging check kind
@@ -199,6 +212,14 @@ The tasks it covers (docs/IMPLEMENTATION_PLAN.md §5, **M9-T1**, **M9-T2**,
 > **M9-T11 — the level's plan:** the plan a level produces, derived by pure
 > code from the level: the walk of the level's family, the one check that can
 > judge it, and the level's own allowlist and account.
+>
+> **M9-T12 — the level's report:** the report of a run that played a level: the
+> level's seed, its app, its objective, the boss's **public** face and who
+> wrote it are **rows the report reads** — never redrawn from the seed — and
+> the `levelMode` label stands beside the plan's own label. The boss's family
+> is the answer to *"which fault is this?"* and it stays on the server
+> (D-072 §5), so the report names the boss by its **code**, and a brief that
+> carries the family is **refused, not trimmed** (D-105).
 
 **What is proved, in one line each.**
 
@@ -491,6 +512,29 @@ The tasks it covers (docs/IMPLEMENTATION_PLAN.md §5, **M9-T1**, **M9-T2**,
   M1359, M1360): another site's request, a request with no session, a body
   that carries anything else, a confirm that names no plan and a confirm that
   names nobody are all refused.
+
+*The level's report (M9-T12, D-105).*
+
+- The **report reads the rows** (M1401, M1403, M1409): the report carries the
+  level, the objective is the level's own sentence, and the level is handed to
+  the builder from the row it was read from — a level redrawn from its seed
+  would be a level that may not be the one that was played.
+- The **label says who wrote it** (M1402, M1404, M1414): the `levelMode` is
+  the level's **author** and not the plan's mode, an author this build does
+  not know is not called the generator, and the two known authors are not
+  given the same words.
+- The **boss is named by its code** (M1405, M1406): a brief that carries the
+  family is **refused** rather than trimmed, and a brief this build cannot
+  read is said so rather than hidden.
+- The **row belongs to its person** (M1407): the level's own row is read
+  through the scope, so another person's level is not there.
+- **A broken row is not a crash** (M1408): a brief that is not JSON reads as
+  nothing, and the page says the boss is not named.
+- The **panel writes no sentence of its own** (M1410, M1411, M1413): the
+  note, the boss's code and the seed are drawn, and the Thai half of the
+  title is **marked** (M1412).
+- **The two pages show it** (M1415, M1416, M1417): the run's page draws the
+  level and shows the label, and the level's door links to the run's report.
 """
 
 import json
@@ -739,6 +783,35 @@ LEVEL_RUNS_TEST = "tests/unit/rogue-level-runs.test.ts"
 LEVELS_ROUTE_TEST = "tests/unit/levels-route.test.ts"
 OPEN_WORLD_TEST = "tests/unit/open-world.test.ts"
 SHOP_WORLDS_TEST = "tests/unit/shop-worlds.test.ts"
+
+# **The level's report** (M9-T12). The report is a function of the stored rows,
+# so the level is **read** and never redrawn from its seed (D-072 §7 rule 4) —
+# and the boss is named by its **code**, because the family it belongs to is
+# the answer to "which fault is this?" and it stays on the server (D-072 §5,
+# D-105).
+#
+# - `LEVEL_REPORT` is the block the report carries: the seed, the app, the
+#   objective, the boss's public face and who wrote the level — and **no free
+#   text**: every sentence is looked up;
+# - `BUILD_REPORT` is the builder, and it reads the level from the input;
+# - `REPORT_WORDS` is the table the sentences come from;
+# - `LEVELS_DB` reads the level's row, **scoped**, and only the public columns;
+# - `READ_REPORT` is the seam between the database and the builder;
+# - `RUN_LEVEL` is the panel, and it writes no sentence of its own;
+# - `RUN_PAGE` and `LEVEL_DOOR` are the two pages that show it.
+LEVEL_REPORT = "src/domain/reports/level-report.ts"
+BUILD_REPORT = "src/domain/reports/build-report.ts"
+REPORT_WORDS = "src/domain/reports/vocabulary.ts"
+LEVELS_DB = "src/db/repositories/levels.ts"
+READ_REPORT = "src/db/read-report.ts"
+RUN_LEVEL = "src/app/_components/run-level.tsx"
+RUN_PAGE = "src/app/runs/[runId]/page.tsx"
+LEVEL_DOOR = "src/app/level/level-panel.tsx"
+
+# The two test files that hold them: the report's own, and the design system's
+# (the Thai half of the boss's title is marked there).
+LEVEL_REPORT_TEST = "tests/unit/rogue-level-report.test.ts"
+DESIGN_SYSTEM_TEST = "tests/unit/design-system.test.ts"
 
 MUTATIONS = [
     # --- the judge has to be expressible --------------------------------------
@@ -2603,6 +2676,127 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
     if (false) {
       return { ok: false, reason: 'the request does not say who approves the plan' }
     }""")]),
+
+    # --- the level's report (M9-T12) -------------------------------------------
+    #
+    # The report is a function of the stored rows, so the level is **read**
+    # (D-072 §7 rule 4) and the boss is named by its **code** (D-072 §5, D-105).
+    # The guards below are the ones that keep those two true.
+
+    ("M1401", BUILD_REPORT, LEVEL_REPORT_TEST,
+     "the report does not carry the level",
+     [("""    ...(level === undefined ? {} : { level }),""",
+       """    ...(level === undefined ? {} : { level: undefined }),""")]),
+
+    ("M1402", BUILD_REPORT, LEVEL_REPORT_TEST,
+     "the levelMode label reads the planner's mode instead of the level's author",
+     [("""    ...(input.level === undefined ? {} : { levelMode: input.level.author }),""",
+       """    ...(input.level === undefined ? {} : { levelMode: run.plannerMode }),""")]),
+
+    ("M1403", BUILD_REPORT, LEVEL_REPORT_TEST,
+     "the objective does not come from the level",
+     [("""  const objective = mission?.objective ?? level?.objective ?? NO_OBJECTIVE""",
+       """  const objective = mission?.objective ?? NO_OBJECTIVE""")]),
+
+    ("M1404", LEVEL_REPORT, LEVEL_REPORT_TEST,
+     "an author this build does not know is called the generator",
+     [("""  return LEVEL_MODE_PHRASES[author] ?? UNKNOWN_LEVEL_MODE""",
+       """  return LEVEL_MODE_PHRASES[author] ?? LEVEL_MODE_PHRASES.procedural""")]),
+
+    ("M1405", LEVEL_REPORT, LEVEL_REPORT_TEST,
+     "the boss is hidden without saying why",
+     [("""    ...(boss === undefined ? { bossNote: UNREADABLE_BOSS_NOTE } : { boss }),""",
+       """    ...(boss === undefined ? {} : { boss }),""")]),
+
+    ("M1406", "src/domain/rogue/level-brief.ts", LEVEL_REPORT_TEST,
+     "a brief that carries the family is trimmed instead of refused",
+     [("""    guaranteeTh: z.string().min(1).max(400),
+  })
+  .strict()""",
+       """    guaranteeTh: z.string().min(1).max(400),
+  })""")]),
+
+    ("M1407", LEVELS_DB, LEVEL_REPORT_TEST,
+     "the level's row is read without the scope",
+     [("""    `SELECT l.id, l.seed, l.app, l.objective, l.brief, l.author
+       FROM levels l
+      WHERE l.id = ? AND ${where.sql}`,
+    [levelId, ...where.params],""",
+       """    `SELECT l.id, l.seed, l.app, l.objective, l.brief, l.author
+       FROM levels l
+      WHERE l.id = ?`,
+    [levelId],""")]),
+
+    ("M1408", LEVELS_DB, LEVEL_REPORT_TEST,
+     "a brief that is not JSON crashes the read instead of reading as nothing",
+     [("""  try {
+    return JSON.parse(value) as unknown
+  } catch {
+    return null
+  }""",
+       """  return JSON.parse(value) as unknown""")]),
+
+    ("M1409", READ_REPORT, LEVEL_REPORT_TEST,
+     "the level is not given to the builder",
+     [("""    ...(level === undefined ? {} : { level }),""",
+       """    ...(level === undefined ? {} : { level: undefined }),""")]),
+
+    ("M1410", RUN_LEVEL, LEVEL_REPORT_TEST,
+     "the panel draws no note about a boss it cannot name",
+     [("""        <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-level-boss-note">
+          {level.bossNote}
+        </p>""",
+       """        <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-level-boss-note">
+          {''}
+        </p>""")]),
+
+    ("M1411", RUN_LEVEL, LEVEL_REPORT_TEST,
+     "the panel draws no boss",
+     [("""          <p className="text-xs font-semibold text-arena-accent" data-testid="report-level-boss-code">
+            {level.boss.code} · {level.boss.area} · {level.boss.difficulty}
+          </p>""",
+       """          <p className="text-xs font-semibold text-arena-accent" data-testid="report-level-boss-code">
+            {''}
+          </p>""")]),
+
+    ("M1412", RUN_LEVEL, DESIGN_SYSTEM_TEST,
+     "the Thai half of the boss's title is not marked",
+     [("""            <p className="text-base font-semibold" lang="th" data-testid="report-level-boss-title-th">""",
+       """            <p className="text-base font-semibold" data-testid="report-level-boss-title-th">""")]),
+
+    ("M1413", RUN_LEVEL, LEVEL_REPORT_TEST,
+     "the panel draws no seed",
+     [("""          <dd className="mt-1 max-w-sm break-all font-mono text-xs" data-testid="report-level-seed">
+            {level.seed}
+          </dd>""",
+       """          <dd className="mt-1 max-w-sm break-all font-mono text-xs" data-testid="report-level-seed">
+            {''}
+          </dd>""")]),
+
+    ("M1414", REPORT_WORDS, LEVEL_REPORT_TEST,
+     "the two authors are given the same words",
+     [("""  llm: 'the level was written by a model, from the seed below',""",
+       """  llm: 'the level was written by the arena’s own generator, from the seed below',""")]),
+
+    ("M1415", RUN_PAGE, LEVEL_REPORT_TEST,
+     "the run's page draws no level",
+     [("""      {report.level === undefined ? null : <RunLevel level={report.level} />}""",
+       """      {report.level === undefined ? null : null}""")]),
+
+    ("M1416", RUN_PAGE, LEVEL_REPORT_TEST,
+     "the run's page shows no levelMode label",
+     [("""          {report.levelMode === undefined ? null : (
+            <>
+              {' '}
+              · <span className="font-mono" data-testid="report-level-mode">{report.levelMode}</span>
+            </>
+          )}{' '}""",
+       """          {report.levelMode === undefined ? null : null}{' '}""")]),
+
+    ("M1417", LEVEL_DOOR, LEVEL_REPORT_TEST,
+     "the level's door links somewhere other than the run's report",
+     [("""              href={`/runs/${phase.run.runId}`}""",
+       """              href={`/campaign`}""")]),
 
 ]
 

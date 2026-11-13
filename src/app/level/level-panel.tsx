@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useMemo, useState } from 'react'
+import Link from 'next/link'
 
 import { Bilingual } from '@/app/_components/bilingual'
 import { useLiveProgress } from '@/app/_components/live-progress'
@@ -245,6 +246,13 @@ export function LevelPanel() {
             ))}
           </ul>
           <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/runs/${phase.run.runId}`}
+              className="text-arena-accent hover:underline"
+              data-testid="level-report-link"
+            >
+              See the report
+            </Link>
             <button
               type="button"
               onClick={() => void prepare()}

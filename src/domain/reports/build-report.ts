@@ -2,6 +2,7 @@ import { describeLoggedAction, type LoggedAction } from '@/domain/evidence/actio
 import type {
   StoredCheck,
   StoredEvidence,
+  StoredLevel,
   StoredMission,
   StoredRun,
   StoredStep,
@@ -16,6 +17,7 @@ import type {
   RunReport,
 } from '@/domain/reports/report'
 import { severityFor } from '@/domain/reports/severity'
+import { buildReportLevel } from '@/domain/reports/level-report'
 import {
   NO_OBJECTIVE,
   nextStepFor,
@@ -78,6 +80,14 @@ export type ReportInput = {
   run: StoredRun
   /** The mission the run was for, when it named one. */
   mission?: StoredMission
+  /**
+   * The level the run played, when it played one (M9-T12).
+   *
+   * The **public** half of the level: the seed, the app, the objective, the
+   * boss's brief and the author. The boss's family is not here — it stays on
+   * the server (D-072 §5), so the report names the boss by its code.
+   */
+  level?: StoredLevel
   /** The run's steps, in order. */
   steps: readonly StoredStep[]
   /** The checks the run made. */
@@ -113,7 +123,12 @@ export function buildRunReport(input: ReportInput): RunReport {
   const finding = strongest === undefined ? undefined : buildFinding(strongest, input.review)
 
   const status = reportStatusFor(run.status, finding)
-  const objective = mission?.objective ?? NO_OBJECTIVE
+  const level = input.level === undefined ? undefined : buildReportLevel(input.level)
+  // **The objective is the level's own sentence** when the run played a level
+  // and named no mission: a level run has no mission (the catalogue's column
+  // stays empty), and an objective of "the plan was refused before it named a
+  // mission" would be true of nothing.
+  const objective = mission?.objective ?? level?.objective ?? NO_OBJECTIVE
   const item = buildItem(run)
 
   return {
@@ -124,6 +139,8 @@ export function buildRunReport(input: ReportInput): RunReport {
     statusPhrase: REPORT_STATUS_PHRASES[status],
     runStatus: run.status,
     plannerMode: run.plannerMode,
+    ...(input.level === undefined ? {} : { levelMode: input.level.author }),
+    ...(level === undefined ? {} : { level }),
     resultSummary: run.resultSummary,
     stopReason: run.stopReason,
     stopDetail: run.stopDetail,

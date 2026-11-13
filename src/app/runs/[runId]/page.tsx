@@ -14,6 +14,7 @@ import {
 } from '@/domain/reports/vocabulary'
 import { DEMO_TARGET } from '@/runner/target/target-url'
 import { RunItem } from '../../_components/run-item'
+import { RunLevel } from '../../_components/run-level'
 import { pageScope } from '../../_lib/scope'
 
 /**
@@ -81,7 +82,14 @@ export default async function RunReportPage({
         </h1>
         <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-run-id">
           Run <span className="font-mono">{report.runId}</span> ·{' '}
-          <span className="font-mono">{report.plannerMode}</span> ·{' '}
+          <span className="font-mono">{report.plannerMode}</span>
+          {report.levelMode === undefined ? null : (
+            <>
+              {' '}
+              · <span className="font-mono" data-testid="report-level-mode">{report.levelMode}</span>
+            </>
+          )}{' '}
+          ·{' '}
           <span className="font-mono tabular-nums">
             {report.actionCount} of {report.maxActions}
           </span>{' '}
@@ -103,6 +111,8 @@ export default async function RunReportPage({
           {report.resultSummary}
         </p>
       </header>
+
+      {report.level === undefined ? null : <RunLevel level={report.level} />}
 
       {report.item === undefined ? null : <RunItem item={report.item} />}
 

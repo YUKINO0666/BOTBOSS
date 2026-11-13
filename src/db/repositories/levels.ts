@@ -1,6 +1,7 @@
 import type { Db } from '@/db/database'
 import { personPredicate } from '@/db/scope'
 import type { PersonScope } from '@/domain/people/scope'
+import type { StoredLevel } from '@/domain/reports/records'
 
 /**
  * The levels repository (migration v6, D-098) — the rows the level's door
@@ -34,9 +35,11 @@ import type { PersonScope } from '@/domain/people/scope'
 /**
  * A level, as a row.
  *
- * The **objective** is the English one. The Thai one is part of the level's
- * own face and the report reads it from the level's brief; the row carries the
- * sentence the run was set.
+ * The **objective** is the English one. The Thai one is not in the row: the
+ * level's public face carries it (`src/domain/rogue/public-level.ts`) and the
+ * row keeps the sentence the run was set — so a report built from the row
+ * shows the objective in English. Putting the Thai one in the row would be a
+ * **migration**, and a migration is the PM's word to give.
  */
 export type LevelRow = {
   /** The level's id — `level:<seed>`. */
@@ -146,4 +149,61 @@ export function findLevelFamily(
     [levelId, ...where.params],
   )
   return row?.family_id
+}
+
+/**
+ * The level, as the report reads it (M9-T12).
+ *
+ * **The public columns only.** The boss's family is in its own table and this
+ * query does not join it: the family is the answer to *"which fault is this?"*
+ * and it stays on the server (D-072 §5). A reader that could name the family
+ * would hand the player the answer before they walked the level.
+ *
+ * **The scope is in the same statement** that asks for the row, so a level
+ * that belongs to somebody else is not there — the same rule the run's own
+ * lookup obeys.
+ *
+ * The **brief** is read as the row holds it, and is not parsed here: a row is
+ * a row, and the report's builder is where a shape is judged.
+ */
+export function findLevel(db: Db, levelId: string, scope: PersonScope): StoredLevel | undefined {
+  const where = personPredicate(scope, 'l.person_id')
+  const row = db.get<{
+    id: string
+    seed: string
+    app: string
+    objective: string
+    brief: string
+    author: string
+  }>(
+    `SELECT l.id, l.seed, l.app, l.objective, l.brief, l.author
+       FROM levels l
+      WHERE l.id = ? AND ${where.sql}`,
+    [levelId, ...where.params],
+  )
+  if (row === undefined) return undefined
+
+  return {
+    id: row.id,
+    seed: row.seed,
+    app: row.app,
+    objective: row.objective,
+    brief: readBrief(row.brief),
+    author: row.author,
+  }
+}
+
+/**
+ * The brief, as the row holds it.
+ *
+ * A row that holds something that is not JSON is read as **nothing** rather
+ * than as a crash: the report then says the brief cannot be read, which is
+ * true, rather than the page failing to draw.
+ */
+function readBrief(value: string): unknown {
+  try {
+    return JSON.parse(value) as unknown
+  } catch {
+    return null
+  }
 }

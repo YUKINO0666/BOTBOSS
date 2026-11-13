@@ -476,10 +476,22 @@ describe('the lint rule that keeps the level descriptor out of the UI', () => {
 
 describe('the private face of the level', () => {
   it('the scanner finds a client that names the level descriptor’s vocabulary', () => {
+    // **The name alone.** The scanner has two guards — the *module's path* and
+    // the *vocabulary* — and a source that imported the descriptor would be
+    // found by the first one whether or not the name were in the second. So
+    // the name is looked for on its own: two guards that cannot be told apart
+    // are one guard that cannot be proved, and this one is proved by the
+    // mutation that takes `parseLevel` out of the vocabulary.
+    const found = findPrivateFace('export const value = parseLevel\n')
+    expect(found).toContain('names parseLevel')
+  })
+
+  it('the scanner finds a client that imports the level descriptor', () => {
+    // The other half, told apart: the path, not the name.
     const found = findPrivateFace(
       "import { parseLevel } from '@/domain/rogue/level'\nexport const value = parseLevel\n",
     )
-    expect(found.length).toBeGreaterThan(0)
+    expect(found).toContain('imports the level descriptor')
   })
 
   it('the scanner stays quiet on a client that holds a public level', () => {

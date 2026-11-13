@@ -3753,7 +3753,7 @@ E0's exit criterion is *"the extension installs, its one command appears, and no
 that could run anything"*, and **installing** means a `.vsix`. The tool that makes one is
 **`@vscode/vsce`**, deferred in E0-T2 until a `.vsix` was actually wanted. It is wanted now.
 
-| | `@types/vscode` + `esbuild` (approved) | `@vscode/vsce` 4.1.0 (not approved) |
+| | `@types/vscode` + `esbuild` (approved) | `@vscode/vsce` 4.1.0 (not approved **on 2026-11-01** — approved the next day, see D-065) |
 | --- | --- | --- |
 | packages | 3 | **116** |
 | on disk | **12.2 MB** | **102 MB** (measured) |
@@ -3770,7 +3770,9 @@ first.**
 
 **What that decides:**
 
-- **`@vscode/vsce` is not installed.** The dependency list stays at the **3 packages / 12.2 MB**
+- **`@vscode/vsce` is not installed.** *(This is the record of 2026-11-01. The PM approved the
+  dependency on **2026-11-02** and it **is** installed today, inside the extension's own manifest
+  — D-065.)* The dependency list stays at the **3 packages / 12.2 MB**
   the PM approved by name, and the arena's root manifest is still untouched.
 - **E0 closes without a `.vsix`.** Its exit criterion is narrowed to what is true and proved:
   *the extension **builds** (a 2.3 kb bundle), its one command is **registered** — not declared —
@@ -3783,7 +3785,9 @@ question is asked again when there is something to package.
 
 **One loose end, stated plainly:** the measurement left a **102 MB** directory at `/tmp/vsce-size`.
 Deleting it needs the PM's word under D-013 (disk cleanup is per-item), and it has **not** been
-deleted.
+deleted. *(Re-measured 2026-11-13: the directory is **no longer there** — it went with a `/tmp`
+sweep, not by a decision of ours, so D-013 was never invoked. If it is measured again, it needs
+the PM's word before it is touched.)*
 
 ### 4. What is proved, and how
 
@@ -9378,3 +9382,196 @@ be explained away and it is not a test to be removed.
 
 **Related:** D-047 (the method for proving a guard), D-093 (a mutation id names one guard in one
 proof), D-095 (a decision number names one subject).
+
+---
+
+## D-105 — The report names the boss by its **code**, and the level is **read**, never redrawn
+
+**Status:** **BUILT AND PROVED** · **Date:** 2026-11-13
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5, **M9-T12**) · **After:** D-072 (the secret
+has two faces), D-041 (a report is a function of the rows), D-046 (rule 8 — no fallback between two
+sources), D-098 (the level's rows)
+**Question it answers:** *the plan's own row says the report carries "the level's seed, **its boss
+family**, its author and its item", and that the `levelMode` label is on the page and in the
+export. But the family is the answer to *"which fault is this?"* — so what does the report
+actually carry, and where does the label live?*
+
+### 1. The conflict, and the side that wins
+
+The plan's row and D-072 §5 do not agree, and the conflict is recorded here rather than settled
+silently:
+
+- **The plan's row** — "the level's seed, **its boss family**, its author and its item are rows, and
+  the report reads them."
+- **D-072 §5** — a boss has **two faces**: the **public** one (the guarantee, the area, the
+  difficulty, the name) is what a player may see, and the **private** one (the symptom and **the
+  family's id**) stays on the server. The family id is the answer to *"which fault is this?"*.
+
+**The spec wins.** The report carries the boss's **public face** — its **code** (`BOSS-07`, a name
+that says nothing), its area, its difficulty, its name in two languages, and the promise the shop
+makes — and the **family id never reaches the report, the page or the browser**. A report that
+named the family would have handed the player the answer before they walked the level, and the
+level would have been a formality.
+
+**And a brief that carries the family is refused, not trimmed.** The brief's shape is `.strict()`,
+so a brief with a `familyId` in it is **refused** by the parser rather than quietly cut down to the
+fields the report knows. A trimmed brief would still have been *offered* to the parser, and the offer
+is the thing to refuse (`src/domain/rogue/level-brief.ts`).
+
+The plan's row is satisfied in the way it can be: the boss **is** a row (`level_bosses`), the report
+**does** read rows, and what it shows the reader is the boss's **public** half. The conflict is
+recorded rather than papered over.
+
+### 2. The level is **read**, never redrawn
+
+D-072 §7 rule 4 says the level's seed, family, source and item are **rows**, and are never
+recomputed at reading time. So:
+
+- the report reads the `levels` row — the **seed**, the **app**, the **objective**, the boss's
+  **brief** and the **author** — and it reads them through `findLevel`, which asks the row in a
+  **scoped** statement (the owner and the row are checked together, as everywhere else in the
+  store);
+- it **never redraws** the level from the seed. A level redrawn from a seed is a level that may not
+  be the one that was played — the catalogue may have moved — and a report about a level that never
+  ran would be a report about something else;
+- the report's **objective** for a level run is the level's own sentence. A level run names no
+  mission (the run's `mission_id` is empty), so the objective could not come from the mission, and
+  the old fallback — *"the plan was refused before it named a mission"* — would have been true of
+  nothing.
+
+### 3. The `levelMode` label, and the export that does not exist yet
+
+The plan asks for the label **on the page and in the export**. Two facts shape where it goes:
+
+- **The arena has no export.** JSON/Markdown export is a **P1** item
+  (`docs/IMPLEMENTATION_PLAN.md` §5), and the only report surface today is the page
+  (`/runs/[runId]`). So the label lives in the **builder's output** — `RunReport.levelMode`, at the
+  root beside `plannerMode` — and the export will carry it when the export comes. A label that only
+  existed in a page would be lost the moment the report was exported.
+- **It is a label about the level, not about the plan.** `procedural` or `llm` (rule 8: a level that
+  says `llm` had a model write it, and a level that says `procedural` did not). The plan's own label
+  is `plannerMode`, and the two are kept apart: a reader who saw `llm` in the plan's slot and
+  `procedural` in the level's slot would be looking at two facts, not one.
+
+The **sentence** about the author is looked up (`LEVEL_MODE_PHRASES`), like every other sentence in
+the report (D-041, D-045). An author this build does not know gets **its own** sentence: it is not
+called the generator and not called a model, because a label that can lie is worse than no label
+(rule 8).
+
+### 4. What it does **not** do
+
+- **No migration.** The level's row holds the **English** objective only; the Thai objective lives
+  in the level's public face. Putting it in the row is a **migration**, and a migration is the PM's
+  word to give. So the report shows the objective in English, and the limitation is written down in
+  `docs/LIMITATIONS.md`.
+- **No export.** The label is in the builder's output so that a future export carries it; the export
+  itself is P1.
+- **The family id stays on the server.** It is in `level_bosses`, it is read by the server's own
+  unlock rule, and it is not in the report, the page, the evidence or the client.
+- **No free text in the builder.** Every sentence the level's block shows is looked up by a word the
+  row holds — the author's name, or the fact that the brief cannot be read.
+
+**Related:** D-041 (a report is a function of the rows), D-045 (rule versus value), D-046 (rule 8),
+D-072 (the secret has two faces), D-079 (the world's name is a capability), D-089 (a sentence
+computed from the rows belongs in the domain), D-091 (the 404 answers for every kind), D-098 (the
+level's rows are migration v6).
+
+---
+
+## D-106 — The **failed test** is asked for **before** the parse error, and a guard that throws one is a **red**
+
+**Status:** **BUILT AND PROVED** · **Date:** 2026-11-13
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5, **M9-T12**) · **After:** D-104 (a red is a
+failed test), D-047 (the method for proving a guard)
+**Question it answers:** *a mutation went red — the guard really failed — and the harness filed it as
+a **broken mutation**. The proof was red, the summary said "broken". **Which of the two was the
+truth?***
+
+### 1. What went wrong: a real red, filed as a broken file
+
+**M1408** is the M9-T12 mutation that breaks the reading of a level's brief: the guard is *"a brief
+that is not JSON reads as a brief that cannot be read"*, and the mutation removes the `try`/`catch`
+around `JSON.parse`. The guard **went red**, exactly as it should — the read **threw** instead of
+answering.
+
+The harness filed it as `SYNTAX` — *"broken / other"* — and the run's exit code was **1**. The
+summary read:
+
+```
+mutations run:   17
+proved (red):    16
+broken / other:  1
+  M1408 SYNTAX: a brief that is not JSON crashes the read instead of reading as nothing
+```
+
+**Nothing was proved that was not proved.** The guard failed; the harness called the *mutation*
+broken. The cause is in `tools/proofs/proof_rules.py`: the rule asked **"could the file be parsed?"**
+**before** it asked **"did a test fail?"**, and the parse-error marker looks for the word
+`SyntaxError` **at the start of a line** — which is exactly where the runner prints the error a
+guard's *subject* throws:
+
+```
+ FAIL  tests/unit/rogue-level-report.test.ts > … > reads a brief that is not JSON as a brief that cannot be read
+SyntaxError: Unexpected token 'o', "not json at all" is not valid JSON
+ ❯ readBrief src/db/repositories/levels.ts:204:15
+```
+
+So a guard whose subject is **"this value is not JSON"** — proved by throwing one — was read as a
+**file that does not parse**. **The rule contradicted D-104's own table**, which says *"a test threw
+at run time → `RED`"*, and contradicted D-104's own sentence, *"the failed test is asked for
+first"*. The code had asked about the parse error first since D-104 was written.
+
+### 2. The rule: the failed test is asked for first, and the parse error only after it
+
+The order in `classify_run` is now:
+
+1. **Did a test fail?** → `RED`. **The evidence, and it is asked for first.** A run can report a
+   failed test *and* other things at once — a failed suite whose cause was the failed test, or an
+   error the guard's own subject threw — and the failed test is what says the guard did its job.
+2. **Could the file be parsed?** → `SYNTAX`. **Asked only when no test failed**, because a file
+   that does not parse **never ran**, and a file that never ran **cannot have a failed test**.
+3. **Did the file run at all?** → `BROKE` (a failed suite, or `Tests  no tests`).
+4. Exit 0 → `GREEN`; anything else → `ERROR`.
+
+**Nothing is weaker.** The `SYNTAX` state still catches the file that does not parse — that case has
+**no** failed test, so the first question answers "no" and the second one answers "yes". The case
+D-104 was written for is untouched: a file whose module throws **while it is imported** cannot be
+collected, so it has **no** failed test either, and it is still `BROKE`.
+
+**And the run that proves it is the run that made it necessary.** A guard that throws a
+`SyntaxError` at run time is not a hypothetical: it is the shape of *"a value that is not JSON"*,
+and the M9-T12 brief read is exactly that.
+
+### 3. The guards are proved — and **one of them could not fail at first**
+
+The harness's own proof (`tools/proofs/proof-scripts-mutation-proof.py`) grew **P119** for the new
+precedence, and **P118** was **re-aimed** (the parse-error check now sits between the two blocks
+its anchor named, so the anchor names the three of them). The whole file is **19 mutations, 19
+red**.
+
+**P119 stayed green the first time round, and that was a finding.** The new unit test had been
+written as *"the guard throws"* — `expect(() => JSON.parse(…)).not.toThrow()` — and an error
+**wrapped in an assertion** is printed as `AssertionError`, so the word `SyntaxError` **never
+reached the start of a line** and the rule was never asked the question. The test was rewritten to
+the shape M1408 really has: the error **propagates** out of the test body, and the runner prints it
+at the start of a line. **The test was made to mirror the real thing; no test was weakened.**
+
+**The lesson is the one this project keeps meeting:** *a green mutation is a finding.* It was found
+here in the **harness's own** proof — the instrument's guard — and it was fixed by **strengthening
+the test**, not by removing the mutation.
+
+### 4. What it does **not** do
+
+- **No product behaviour changes.** Nothing in `src/**` or `demo/**` was touched by this decision;
+  it is a decision about **how a proof is judged**.
+- **No number was re-read.** The older scripts that still carry a copy of the old rule are named in
+  D-104 §3 (`design`, `destructive-block`, `e0`, `e1`, `item`, `web-world-loading`) and are named
+  again here: their recorded numbers were taken under the old rule, and **re-proving closed
+  milestones is the PM's call**. The six older scripts are not converted by this decision.
+- **No test was weakened.** The one guard that could not fail was **made stricter**, and the new
+  mutation was **added** beside it.
+- **No migration, no credential, no change to the permitted action set** (rule 4).
+
+**Related:** D-047 (the method for proving a guard), D-093 (a mutation id names one guard in one
+proof), D-104 (a red is a failed test — this decision corrects the **order** its table asked for),
+D-105 (the level's report, where the finding was found).

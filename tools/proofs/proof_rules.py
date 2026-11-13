@@ -48,6 +48,7 @@ report:
 |---|---|---|---|
 | a test failed | `Failed Tests 1` | 1 | `RED` |
 | a test threw at run time | `Failed Tests 1` | 1 | `RED` |
+| a test threw a **`SyntaxError`** at run time | `Failed Tests 1` | 1 | `RED` |
 | a test failed **and** the file's `afterAll` hung | `Failed Tests 1`, `Failed Suites 1` | 1 | `RED` |
 | the file could not be collected | `Failed Suites 1`, `Tests  no tests` | 1 | `BROKE` |
 | a module threw at import | `Failed Suites 1`, `Tests  no tests` | 1 | `BROKE` |
@@ -58,6 +59,17 @@ report:
 apart, and the old rule — `code != 0` means red — read a file that never ran
 as a guard that failed. The rule now lives here, once, and every script asks
 this module the same question.
+
+**And the third row was found for real, on 2026-11-13, on the level's report
+(M9-T12).** A guard whose *subject* is a `SyntaxError` — *"this value is not
+JSON"* — proves itself by throwing one **at run time**, and the runner prints
+that error at the start of a line, which is exactly where the **parse-error**
+marker looks. So the rule read a mutation that had gone **red** as a mutation
+that had **broken the file**, and the summary filed it under *"broken / other"*
+— a red that was really there, hidden by a misreading of its own evidence.
+**The failed test is the evidence, and it is asked for first**; the parse
+error is only asked about when no test failed, because **a file that does not
+parse never ran, and a file that never ran cannot have a failed test**.
 
 **The third row was found for real, on the same day.** The M9 proof (M9-T10)
 broke the shop's refusal of a page it has never heard of, and the shop — with
@@ -136,13 +148,19 @@ def classify_run(code, output):
 
     So the question is asked in the order the evidence arrives:
 
-    1. **Could the file be parsed?** A syntax error is its own state: the
-       mutation itself is broken, not the guard.
-    2. **Did a test fail?** vitest's own `Failed Tests` section is the proof,
-       and it is asked for **before** the failed suite, because a run can
-       report both: a test that failed while the file's `afterAll` hook timed
-       out is a **red** whose suite failure is its consequence, and reading
-       the suite first hid that red.
+    1. **Did a test fail?** vitest's own `Failed Tests` section is the proof,
+       and it is asked for **first**, because a run can report it *and* other
+       things at once: a test that failed while the file's `afterAll` hook
+       timed out is a **red** whose suite failure is its consequence, and
+       reading the suite first hid that red; a test that **threw** is a red
+       too, and the error it threw is the subject of the guard — a guard
+       about a value that is not JSON proves itself with a `SyntaxError`, and
+       that error is printed where the parse-error marker looks, so asking
+       about the parse error first called a real red a broken file.
+    2. **Could the file be parsed?** A syntax error is its own state: the
+       mutation itself is broken, not the guard. It is asked about **only when
+       no test failed** — because a file that does not parse never ran, and a
+       file that never ran cannot have a failed test.
     3. **Did the file run at all?** A failed *suite* and a summary of
        `no tests` both mean the file never ran — so nothing was proved. A
        `beforeAll` that throws lands here too: its tests are **skipped**, and
@@ -155,10 +173,10 @@ def classify_run(code, output):
        would be a second answer to the same question, and **two answers
        that cannot be told apart are one answer that cannot be proved**.
     """
-    if SYNTAX_MARKER.search(output):
-        return SYNTAX
     if FAILED_TEST_SECTION.search(output):
         return RED
+    if SYNTAX_MARKER.search(output):
+        return SYNTAX
     if FAILED_SUITE_SECTION.search(output) or NO_TESTS_LINE.search(output):
         return BROKE
     if code == 0:
