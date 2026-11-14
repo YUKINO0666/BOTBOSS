@@ -204,7 +204,7 @@ export const APP_KINDS: Readonly<Record<AppKindId, AppKind<AppKindId>>> = {
   ledger: {
     id: LEDGER_ID,
     label: LEDGER_LABEL,
-    playable: false,
+    playable: true,
     surfaces: LEDGER_SURFACES,
     surfaceSchema: LedgerSurfaceSchema,
     reach: LEDGER_REACH,

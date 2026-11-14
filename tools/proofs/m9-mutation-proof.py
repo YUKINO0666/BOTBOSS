@@ -103,13 +103,16 @@ fail — and that is a finding, not a pass.
         src/domain/rogue/level/board-walks.ts \
         src/domain/rogue/level/booking-walks.ts \
         src/domain/rogue/level/helpdesk-walks.ts \
+        src/domain/rogue/level/ledger-walks.ts \
         src/domain/rogue/level/app-plans.ts \
         src/domain/plans/board-pages.ts \
         src/domain/plans/booking-pages.ts \
         src/domain/plans/helpdesk-pages.ts \
+        src/domain/plans/ledger-pages.ts \
         tests/unit/rogue-level-author.test.ts \
         tests/unit/rogue-procedural-level.test.ts \
         tests/unit/rogue-helpdesk-plan.test.ts \
+        tests/unit/rogue-ledger-plan.test.ts \
         tests/unit/llm-level-prompt.test.ts \
         tests/unit/llm-model-level.test.ts \
         tests/unit/rogue-level-plan.test.ts \
@@ -794,6 +797,9 @@ BOOKING_PAGES = "src/domain/plans/booking-pages.ts"
 HELPDESK_PLAN_TEST = "tests/unit/rogue-helpdesk-plan.test.ts"
 HELPDESK_WALKS = "src/domain/rogue/level/helpdesk-walks.ts"
 HELPDESK_PAGES = "src/domain/plans/helpdesk-pages.ts"
+LEDGER_PLAN_TEST = "tests/unit/rogue-ledger-plan.test.ts"
+LEDGER_WALKS = "src/domain/rogue/level/ledger-walks.ts"
+LEDGER_PAGES = "src/domain/plans/ledger-pages.ts"
 APP_PLANS = "src/domain/rogue/level/app-plans.ts"
 LEVEL_SCENARIO = "src/domain/rogue/level/scenario.ts"
 
@@ -837,6 +843,9 @@ BOOKING_PAGES = "src/domain/plans/booking-pages.ts"
 HELPDESK_PLAN_TEST = "tests/unit/rogue-helpdesk-plan.test.ts"
 HELPDESK_WALKS = "src/domain/rogue/level/helpdesk-walks.ts"
 HELPDESK_PAGES = "src/domain/plans/helpdesk-pages.ts"
+LEDGER_PLAN_TEST = "tests/unit/rogue-ledger-plan.test.ts"
+LEDGER_WALKS = "src/domain/rogue/level/ledger-walks.ts"
+LEDGER_PAGES = "src/domain/plans/ledger-pages.ts"
 APP_PLANS = "src/domain/rogue/level/app-plans.ts"
 LEVEL_SCENARIO = "src/domain/rogue/level/scenario.ts"
 
@@ -3401,10 +3410,31 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
     label: SHOP_LABEL,
     playable: false,""")]),
 
+    # **M1471 was re-aimed, and the reason is worth keeping.**
+    #
+    # The mutation it used to be — *"the server's answer ignores the table"* —
+    # became **vacuous** when the last app got its walks: with every app
+    # playable, `filter(() => true)` and the table's own answer are **the same
+    # list**, so the mutation **changed nothing** and stayed green.
+    #
+    # The defect it guarded is real but **conditional**: it only misbehaves in a
+    # state the product is **not** in today — an app that has **no walks** — and
+    # in that state the **two-lists guard** sees it ✅, because the catalogue
+    # and the server's answer would disagree ✅.
+    #
+    # So the mutation was **re-aimed at the state itself** ✅: the table
+    # forgets an app's walks ✅ while the catalogue still says the app can be
+    # played ✅ — the **server's own half** of the two-lists guard ✅ — and the
+    # **shop** is the app whose row had **no mutation at all** ✅ (the board's,
+    # the desk's, the helpdesk's and the program's each have one ✅).
+    #
+    # **No test was weakened** ✅ — the guard that fires is the same one M1470
+    # fires from the catalogue's half ✅.
+
     ("M1471", APP_PLANS, APP_GUARDS_TEST,
-     "the server says every app can be played",
-     [("""  return APP_KIND_IDS.filter((id) => APP_PLANS[id].builder !== undefined)""",
-       """  return APP_KIND_IDS.filter(() => true)""")]),
+     "the walks are forgotten and the catalogue still says the app can be played",
+     [("""  [SHOP_ID]: { builder: shopPlanBuilder },""",
+       """  [SHOP_ID]: { withoutWalks: SHOP_ID },""")]),
 
     ("M1472", LEVEL_PANEL, LEVEL_PANEL_TEST,
      "the panel does not send the app the person chose",
@@ -3610,6 +3640,118 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
      "the drawer names the handler as the customer",
      [("""      HELPDESK_PEOPLE.filter((person) => person !== assignee),""",
        """      HELPDESK_PEOPLE,""")]),
+
+    ("M1504", LEDGER_WALKS, LEDGER_PLAN_TEST,
+     "the program's plan does not check that the transactions are the level's own",
+     [("""  if (levelIds.size !== contentIds.size || [...levelIds].some((id) => !contentIds.has(id))) {""",
+       """  if (false) {""")]),
+
+    ("M1505", LEDGER_WALKS, LEDGER_PLAN_TEST,
+     "the program's plan does not check the scenario it is armed with",
+     [("""  const scenario = LedgerScenarioSchema.safeParse(input.scenario)
+  if (!scenario.success) {""",
+       """  const scenario = LedgerScenarioSchema.safeParse(input.scenario)
+  if (false) {""")]),
+
+    ("M1506", LEDGER_WALKS, LEDGER_PLAN_TEST,
+     "the program's plan does not ask for the family's walk",
+     [("""  const build = table[input.family]
+  if (build === undefined) {""",
+       """  const build = table[input.family]
+  if (false) {""")]),
+
+    ("M1507", LEDGER_WALKS, LEDGER_PLAN_TEST,
+     "the program's plan does not check the transactions it cannot tell apart",
+     [("""  const idProblems = ledgerTransactionProblems(scenario.data.transactions)
+  if (idProblems.length > 0) {""",
+       """  const idProblems = ledgerTransactionProblems(scenario.data.transactions)
+  if (false) {""")]),
+
+    ("M1508", LEDGER_WALKS, LEDGER_PLAN_TEST,
+     "the partial sum's walk reads something else than the lines it sums",
+     [("""    steps.push(readOf(ledgerAmount(transaction.id)))""",
+       """    steps.push(readOf(LEDGER_TOTAL))""")]),
+
+    ("M1509", LEDGER_WALKS, LEDGER_PLAN_TEST,
+     "the silent prompt's walk reads something else than the output it judges",
+     [("""    ...typeAndRun('something it has never heard of, so it says so', 'wat'),
+    readOf(LEDGER_OUTPUT),""",
+       """    ...typeAndRun('something it has never heard of, so it says so', 'wat'),
+    readOf(LEDGER_TOTAL),""")]),
+
+    ("M1510", LEDGER_WALKS, LEDGER_PLAN_TEST,
+     "the silent filter's walk reads something else than the output it judges",
+     [("""    ...typeAndRun('one kind of movement, so it says when there is none', 'statement credit'),
+    readOf(LEDGER_OUTPUT),""",
+       """    ...typeAndRun('one kind of movement, so it says when there is none', 'statement credit'),
+    readOf(LEDGER_TOTAL),""")]),
+
+    ("M1511", LEDGER_WALKS, LEDGER_PLAN_TEST,
+     "the quiet account's walk reads something else than the output it judges",
+     [("""    ...typeAndRun('what it holds, so it warns when that is low', 'balance'),
+    readOf(LEDGER_OUTPUT),""",
+       """    ...typeAndRun('what it holds, so it warns when that is low', 'balance'),
+    readOf(LEDGER_TOTAL),""")]),
+
+    ("M1512", LEDGER_APP_KIND, LEDGER_PLAN_TEST,
+     "the program's scenario accepts a shape it does not perform",
+     [("""  const shape = LEDGER_SCENARIO_SHAPES.find((candidate) => candidate === request.shape)
+  if (shape === undefined) {""",
+       """  const shape = LEDGER_SCENARIO_SHAPES.find((candidate) => candidate === request.shape)
+  if (false) {""")]),
+
+    ("M1513", LEDGER_APP_KIND, LEDGER_PLAN_TEST,
+     "the program's scenario accepts content that is not the program's",
+     [("""  const content = LedgerLevelContentSchema.safeParse(request.content)
+  if (!content.success) {""",
+       """  const content = LedgerLevelContentSchema.safeParse(request.content)
+  if (false) {""")]),
+
+    ("M1514", LEVEL_SCENARIO, LEDGER_PLAN_TEST,
+     "the door cannot arm the program",
+     [("""    case LEDGER_ID:""",
+       """    case LEDGER_ID_DISABLED:""")]),
+
+    ("M1515", APP_PLANS, LEDGER_PLAN_TEST,
+     "the program's plan is the refusal an app without walks answers with",
+     [("""  [LEDGER_ID]: { builder: ledgerPlanBuilder },""",
+       """  [LEDGER_ID]: { withoutWalks: LEDGER_ID },""")]),
+
+    ("M1516", APP_KINDS, APP_GUARDS_TEST,
+     "the catalogue says the program cannot be played, and the walks say otherwise",
+     [("""    id: LEDGER_ID,
+    label: LEDGER_LABEL,
+    playable: true,""",
+       """    id: LEDGER_ID,
+    label: LEDGER_LABEL,
+    playable: false,""")]),
+
+    ("M1517", LEDGER_WALKS, LEDGER_PLAN_TEST,
+     "the step that presses Run is not a write",
+     [("""    press(TERMINAL_RUN, `run the program ${why}`),""",
+       """    { action: { type: 'click', selector: TERMINAL_RUN }, risk: 'read' },""")]),
+
+    ("M1518", LEDGER_WALKS, LEDGER_PLAN_TEST,
+     "the reason repeats the text that was typed",
+     [("""    press(TERMINAL_RUN, `run the program ${why}`),""",
+       """    press(TERMINAL_RUN, `run the program ${why} (${command})`),""")]),
+
+    ("M1519", LEDGER_WALKS, LEDGER_PLAN_TEST,
+     "the silent filter's walk does not refuse a level that has credits",
+     [("""  const credits = context.transactions.filter((transaction) => transaction.kind === 'credit')
+  if (credits.length > 0) {""",
+       """  const credits = context.transactions.filter((transaction) => transaction.kind === 'credit')
+  if (false) {""")]),
+
+    ("M1520", LEDGER_WALKS, LEDGER_PLAN_TEST,
+     "the quiet account's walk does not refuse a balance that is fine",
+     [("""  if (balance >= context.minBalance) {""",
+       """  if (false) {""")]),
+
+    ("M1521", APP_PLANS, LEVEL_PLAN_TEST,
+     "the refusal an app without walks answers with names another app",
+     [("""    reason: `the ${appId} has no walks yet — nothing can play a level of it yet`,""",
+       """    reason: `the app has no walks yet — nothing can play a level of it yet`,""")]),
 
 ]
 

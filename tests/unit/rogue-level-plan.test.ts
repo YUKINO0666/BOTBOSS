@@ -23,6 +23,7 @@ import {
   shopLineLabels,
 } from '@/domain/rogue/level/plan'
 import { levelScenario } from '@/domain/rogue/level/scenario'
+import { noWalksYet } from '@/domain/rogue/level/app-plans'
 import {
   moneyOf,
   SHOP_EMAIL_SHAPE,
@@ -344,29 +345,29 @@ describe("a level's plan", () => {
   })
 
   it('refuses an app that has no walks yet', () => {
-    // **The ledger** — the program (M9-T20) — is the app that still has no
-    // walks ✅, so it is the one this test names ✅. The board has walks of its
-    // own now ✅ (M9-T22), and a test that still used the board would be
-    // testing a truth that has stopped being true ✅.
-    const family = faultFamily('statement-total-misses-the-last-line')
-    expect(family).toBeDefined()
-    if (family === undefined) return
-    const variant = family.variants.find((candidate) => candidate.id === 'a-statement-with-three-entries')
-    expect(variant).toBeDefined()
-    if (variant === undefined) return
-
-    const built = levelFor(family, variant)
-    expect(built.ok).toBe(true)
-    if (!built.ok) return
-
-    const result = levelPlan(built.level, BASE_TARGET, {
-      scenario: anyShopScenario(),
+    //
+    // **Every app in the catalogue has walks now** ✅ — the program joined the
+    // others in M9-T25 ✅ — so the table's *"no walks"* arm is **empty** ✅ and
+    // the app this test used to name (the program ✅) is **playable** ✅.
+    //
+    // So the refusal is **asked for directly** ✅ — a message that cannot be
+    // shown to be wrong is not a message ✅ — and it still has to name **the
+    // app it is about** ✅, because the person reading it is about to play a
+    // level of *that* app ✅.
+    const refusal = noWalksYet('an app nobody has built yet')
+    const result = refusal({
+      origin: 'http://127.0.0.1:3101',
+      content: [],
       account: ACCOUNT,
+      scenario: anyShopScenario(),
+      variant: 'a-variant',
+      family: 'a-family',
     })
 
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.reason).toContain('no walks yet')
+    expect(result.reason).toContain('an app nobody has built yet')
   })
 
   it('refuses a scenario the shop could not serve', () => {

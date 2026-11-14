@@ -2,6 +2,7 @@ import { faultFamily } from '@/domain/rogue/fault-grammar'
 import { deriveBookingScenario, BOOKING_ID } from '@/domain/rogue/apps/booking'
 import { deriveBoardScenario, BOARD_ID } from '@/domain/rogue/apps/task-board'
 import { deriveHelpdeskScenario, HELPDESK_ID } from '@/domain/rogue/apps/helpdesk'
+import { deriveLedgerScenario, LEDGER_ID } from '@/domain/rogue/apps/ledger'
 import { deriveShopScenario, SHOP_ID } from '@/domain/rogue/apps/shop'
 import type { Level } from '@/domain/rogue/level'
 import { parseScenario, type Scenario } from '@/domain/rogue/scenario'
@@ -102,13 +103,19 @@ export function levelScenario(level: Level): LevelScenarioResult {
       // door takes whichever scenario names its app ✅ (D-094).
       derived = deriveHelpdeskScenario(request)
       break
+    case LEDGER_ID:
+      // **The program is a project of its own** (M9-T25): its scenario is the
+      // program's own — its transactions and its minimum balance ✅ — and the
+      // store's arming door takes whichever scenario names its app ✅ (D-094).
+      derived = deriveLedgerScenario(request)
+      break
     default:
-      // The program has its own scenario and its own faults, and the walk that
-      // would play it is not built — so the door says so rather than arming a
-      // shop for a program.
+      // Every app in the catalogue has its own scenario ✅ and its own walks ✅
+      // — so this branch is only reached by an app the catalogue does not
+      // know ✅, and it says so ✅ rather than arming a shop for it ✅.
       return {
         ok: false,
-        reason: `the ${level.app} cannot be armed yet — the door arms the shop, the board, the desk and the helpdesk`,
+        reason: `the ${level.app} cannot be armed — it is not an app this arena knows`,
       }
   }
 

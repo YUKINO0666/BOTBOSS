@@ -353,36 +353,32 @@ edits, and the reason written down beside the mutation ([D-108 §3](DECISIONS.md
 The same is true of the **other** four apps' drawers, and of the shop's — so a reader who wants to
 know what the app half's guards really are should read that section rather than the mutation ids.
 
-### 4.8 · The **board**, the **desk** and the **helpdesk** are playable, and one app is not — **a fact** *(M9-T22, D-110; M9-T23, D-111; M9-T24, D-112)*
+### 4.8 · **Every app in the catalogue is playable** — **a fact** *(M9-T22, D-110; M9-T23, D-111; M9-T24, D-112; M9-T25, D-113)*
 
-Each app brings **its own plan** (D-085's rule, one step further), and the **board's**, the
-**desk's** and the **helpdesk's** walks are their own — so a level of any of them is drawn,
-**armed in a world of its own**, and run: their bosses are found through the real orchestrator, the
-real store, a real browser and the real verifier (**on → the check fails, off → it passes**).
-
-The **ledger** still brings **no walks**, and it **says so, in its own words** — the refusal names
-the app the person is about to play, and the plan module says nothing that is one app's business.
+Each app brings **its own plan** (D-085's rule, one step further), and every app's walks are its
+own — so a level of any of them is drawn, **armed in a world of its own**, and run: their bosses
+are found through the real orchestrator, the real store, a real browser and the real verifier
+(**on → the check fails, off → it passes**).
 
 Three things are worth saying plainly:
 
-- **the board, the desk and the helpdesk are playable through the door** — a `prepare` that names
-  `task-board`, `booking` or `helpdesk` arms **that app** in a world of its own, and the run walks
-  **that app's** pages. The **demo store on 3101 hosts all three**: a world's own app decides
-  which pages answer (D-094), so `/board` answers in a board's world and `/services` in a desk's —
-  and each **404s in anybody else's** — which is the rule working, not a stale store. What the
-  store on 3101 does **not** host is the **ledger** (it predates the program), so `/terminal` is not
-  served by it, and **restarting it is the PM's call**;
-- **none of the three is published to the room** — a visitor of the arena cannot open a board, a
-  desk or a helpdesk in their browser, exactly as they cannot open a terminal, so each app's
-  **journey** is the one the e2e walks (the arena, the route, the browser, the store and the
-  database on disk) and each app's **bosses** are proved by the unit proof (the real check, over
-  the real executor's outcomes, against the real pages of the real store in a real browser);
-- **all three sets of walks are read-only** — they read the app's pages and ask for no account and
-  no money, because a board has no basket, a desk has no postage and a helpdesk has no tax. The
-  helpdesk's own **Reply** — the one operation it has — is **not** pressed. A walk that changed the
-  target's state would be a **write**-walk, and a write-walk has its own questions (what may be
-  changed, and what a person must approve first) — the **ledger's** terminal is the first walk that
-  would press **Run**, and it has not been built.
+- **every app is playable through the door** — a `prepare` that names `task-board`, `booking`,
+  `helpdesk` or `ledger` arms **that app** in a world of its own, and the run walks **that app's**
+  pages. The **demo store on 3101 hosts all five** (it was **restarted** on 2026-11-14 ✅ — it
+  predated the program ✅): a world's own app decides which pages answer (D-094), so `/board`
+  answers in a board's world and `/terminal` in a program's — and each **404s in anybody else's**
+  — which is the rule working, not a stale store;
+- **none of them is published to the room** — a visitor of the arena cannot open a board, a desk,
+  a helpdesk or a program in their browser, so each app's **journey** is the one the e2e walks (the
+  arena, the route, the browser, the store and the database on disk) and each app's **bosses** are
+  proved by the unit proof (the real check, over the real executor's outcomes, against the real
+  pages of the real store in a real browser);
+- **one of the five is a write-walk** — the program **types** a command and presses **Run** ✅
+  (D-113 ✅) ✅. The **permitted action set did not widen** ✅ (a `fill` and a `click` ✅ — the
+  actions the arena already had ✅) ✅, the click is a **write** with a reason ✅, and a person
+  approves the plan before anything runs ✅ ✅. The other four are **read-only** ✅: they ask for no
+  account and compare no money ✅, and the helpdesk's own **Reply** — the one operation it has — is
+  **not** pressed ✅.
 
 ---
 

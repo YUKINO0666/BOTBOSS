@@ -795,15 +795,42 @@ keeps it: the customer is drawn from the people **without** the handler. **Sixte
 (M1488–M1503) and the proof over the whole M9 file is **351 mutations, 351 red**; **19 new unit
 tests** (the suite is green at **2233 unit (133 files)**) and the e2e at **99 passed**.
 
-**Not built, and said plainly:** the **ledger's walks** (M9-T20's scope was the app half only, and
-the PM's scope for the program stands — *"ยังไม่มี level ของโปรแกรมให้เล่น"*) — it **says so, in its
-own words** (`noWalksYet`), and it would be the first **write**-walk (it presses **Run**). **That is
-the next step**, and with the door, the catalogue and the room's choice already the app's own, what
-it needs is **walk + plan**. The **demo store on 3101 hosts the shop, the board, the desk and
-the helpdesk** — a world's own app decides which pages answer (D-094), so `/board` answers in a
-board's world and `/services` in a desk's, and each 404s in anybody else's — but it **predates the
-ledger**, so it refuses to arm one (*"ledger" is not an app this store hosts"*) and `/terminal` is
-not served by it. **Restarting it is the PM's call.**
+**M9-T25 — the program brings its own walks, and the game's first **write-walk** — is built**
+(D-113). The PM's scope said *"ยังไม่มี level ของโปรแกรมให้เล่น"* and the PM then **lifted it**
+(*"โปรแกรม (ledger) — ปลดขอบเขตเดิม"*), so the program is playable ✅ — and it is the first walk
+that **may change the target's state** ✅. **The terminal is a form, not a shell** ✅ (D-085 §3):
+the tester **types** with a `fill` ✅ and presses **Run** with a `click` ✅ — the actions the arena
+**already had** ✅ — so **the permitted action set did not widen** ✅ (spec §9 rule 4) ✅; the click
+is a **write** ✅ with **why** ✅ (D-035) and a person approves the plan first ✅ (D-051). Its four
+walks are the program's own ✅ — the statement's total against the lines above it (a **rule** ✅),
+the program saying it does not know a command ✅, the program saying a statement has nothing in it
+✅, and the program warning about a balance below its minimum ✅.
+
+**And the typed text must not reach the evidence — not even in the reason** ✅: D-036 replaces it
+with a **length and a digest** ✅, and the plan record writes the step's `why` **whole** ✅ — so a
+reason that repeated the typed text would write it down ✅. **The walk's first form did** ✅ — and
+**the test caught it** ✅ before the proof did ✅. **And every check that asks whether the program
+*said* something reads the output block** ✅ — always on the page ✅, so *"the program said
+nothing"* is an empty answer a check can judge ✅.
+
+**Every app in the catalogue can now be played** ✅ — the shop ✅, the board ✅, the desk ✅, the
+helpdesk ✅ and the program ✅ — so the room's choice offers all five ✅, and the table's *"no
+walks"* arm is **empty** ✅ (the refusal it would answer with is still **proved** ✅, asked for
+**directly** ✅). The **demo store on 3101 was restarted** ✅ — it predated the program ✅ and
+refused to arm one ✅ — and the PM's answer said, in the option's own words, that the store would
+have to be restarted ✅. **What is left of the roguelike** is the **export** (the report as JSON
+and Markdown ✅ — D-105 calls it P1 ✅) and the **item in the level's report** ✅ (the inventory
+exists ✅, and a level's run is **not** in its reach ✅ — a **data model** question ✅).
+
+**And one finding, fixed rather than left alone** ✅: the M9 proof's **last** mutation — *"the
+server says every app can be played"* ✅ — **stayed green** ✅, because now that **every app has its
+walks** ✅ the mutation **changes nothing** ✅ (the server's answer and the table's own answer are
+the same list ✅). The defect it guarded is **conditional** ✅ — it only misbehaves in a state the
+product is **not** in today ✅ (an app with **no walks** ✅) — so the mutation was **re-aimed at
+that state** ✅: the table forgets an app's walks ✅ while the catalogue still says the app can be
+played ✅ (the **shop's** row ✅ — the one app whose row had **no mutation at all** ✅). **No test
+was weakened** ✅ — the guard that fires is the same one **M1470** fires from the catalogue's half
+✅ — and the whole M9 file reads **369 mutations, 369 red** ✅.
 
 **A second product — the VS Code extension** (approved as a separate product on 2026-10-29,
 D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`). **E0 is

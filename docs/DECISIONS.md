@@ -10401,3 +10401,108 @@ the run ✅, the finding ✅, the world's app read from the **store** ✅, and t
 
 **Related:** D-111, D-110, D-085, D-094, D-072, D-041/D-045, D-047, D-079, D-108, and the M9 entry
 in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-113 — The **program** brings its own walks, and the game's first **write-walk**
+
+**Status:** **BUILT AND PROVED** — the guards are in the source, the tests are in the repo, and the
+rule-9 proof over the whole M9 file is **red on every mutation** · **Date:** 2026-11-14
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5 — M9-T25, the **program** as the fifth app
+that can be played) · **After:** D-112 (the helpdesk brings its own walks), D-111 (the desk brings
+its own walks), D-110 (the app brings its own plan, and the person names the app), D-085 (the app
+kind is a parameter), D-094 (a world is one app), D-072 (the level's two files, and the private
+face), D-041/D-045 (the strength is a property of the kind), D-047 (the method), D-036 (the typed
+text never reaches the evidence), D-035/D-051 (the gate and the read-only default)
+**Question it answers:** *the PM's scope said *"ยังไม่มี level ของโปรแกรมให้เล่น"* — "there is no
+level of the program to play yet" — and then lifted it ✅. **What does it take to make a program
+playable, and what does a walk that may change the target have to be that the other four apps'
+walks never had to be?**
+
+### 1. The gap, and what it was not
+
+The program was an **app** ✅ (D-094, D-107 — the store hosts it, the world's paths come from its
+own reach table, the grammar holds its four families ✅) and it was **not playable**: the plan module
+held the other four apps' walks ✅ and the program had none ✅.
+
+### 2. The rule — **a walk belongs to the app whose pages it reads**
+
+So the program's walks live in the program's module
+(`src/domain/rogue/level/ledger-walks.ts`), beside the other four, and the arena holds **its own
+copy of the program's selectors** (`src/domain/plans/ledger-pages.ts`) ✅. Its four walks are the
+program's own:
+
+- **LG-01 — the partial sum** (`amounts_match`, a **rule**): the statement's total against the
+  amounts of the lines printed above it — **both sides the program's own numbers**, so its failure
+  is a `confirmed_failure** ✅ (D-041, D-045);
+- **LG-02 — the silent prompt** (`text_contains`): the program must say when it does not know a
+  command ✅;
+- **LG-03 — the silent filter** (`text_contains`): the program must say when a statement has
+  nothing to show ✅;
+- **LG-04 — the quiet account** (`text_contains`): the program must warn when the balance is below
+  its minimum ✅.
+
+### 3. And this is the game's first **write-walk**
+
+The terminal is a **form**, not a shell ✅ (D-085 §3) ✅: the tester **types** a command with a
+`fill` ✅ and presses **Run** with a `click` ✅ — the actions the arena **already had** ✅, so **the
+permitted action set did not widen** ✅ (spec §9 rule 4) ✅. There is no "run a command" action ✅,
+and none will be added ✅: a program that could be given a shell command would be a different and
+much larger boundary ✅.
+
+**And the click is the one step that may change the target's state** ✅ — so it is a **write** ✅
+and it carries **why** ✅ (D-035 ✅) — and the plan-confirm gate is what stands in front of it ✅
+(D-035, D-051) ✅. What the program does with the command is **its own business** ✅: it **prints** ✅,
+and it does not change what it holds ✅.
+
+### 4. And the typed text must not reach the evidence — **not even in the reason**
+
+D-036 ✅: the text a plan types is replaced by a **length and a digest** ✅ in the evidence ✅.
+**The plan record writes the step's `why` whole** ✅ — so a reason that **repeated** the typed text
+would write it down ✅, in the one field the record keeps whole ✅.
+
+So the program's reasons say what the step is **for** ✅ and never repeat what was typed ✅ — and
+**a test holds that** ✅: the walk's reasons are read against the walk's own typed text ✅, and a
+reason that carries it is a **red test** ✅. The first form of the walk **did** repeat it (*"the
+statement of everything it holds"* ✗) — and the test caught it ✅, before the proof did ✅.
+
+### 5. And the **output block** is always there
+
+Every check that asks whether the program **said** something reads the **output block** ✅ — and
+the block is **always on the page** ✅, even when the program printed nothing ✅. So *"the program
+said nothing"* is an **empty answer the check can judge** ✅ and not a missing page ✅ — the same
+lesson as the helpdesk's ticket ✅ (D-112 §3) ✅, and here it is the program's own design ✅.
+
+### 6. And a walk that would fail for the wrong reason refuses to walk
+
+Two of the four ✅: the walk for the **empty statement** asks about the credits ✅ and refuses a
+level that **has** credits ✅ (the program would print entries ✅, and the check would fail for a
+reason that is not the fault ✅); the walk for the **balance warning** asks for the balance ✅ and
+refuses a level whose balance is **fine** ✅ (the program would print no warning ✅).
+
+### 7. The proof, and what it found
+
+**Eighteen new mutations** (M1504–M1521) cover the program's own guards — the four refusals of the
+plan ✅, the four walks ✅, the two refusals of the walks ✅, the scenario's two refusals ✅, the
+door's arming ✅, the table's row ✅, the catalogue's flag ✅, **the click's risk** ✅ and **the
+reason's text** ✅ — and **the whole M9 file is red on every one of them** ✅.
+
+**And the harness refused twice while it was being written** ✅ — once because a mutation's entry
+was **malformed** ✅ (the preflight said *"too many values to unpack"* ✅ and proved **nothing** ✅),
+and once because the proof's **own script did not parse** ✅ (a quote lost in an edit ✅ — the
+**SyntaxError** ✅, and the rule is the same one: **nothing was proved** ✅). Both times the harness
+**refused to read like a result** ✅ (D-104 ✅) ✅.
+
+**And the program's four bosses are found through the real thing** ✅ — the real orchestrator, the
+real store, a real browser and the real verifier ✅, **on → the check fails, off → it passes** ✅, on
+**the level's own scenario** ✅ — and this time the walk **presses Run** ✅, so the finding is
+produced by a run that **changed the target's state** ✅ and was **approved by a person** ✅.
+
+### 8. What this decision does **not** do
+
+- **It does not widen the permitted action set** (spec §9 rule 4) ✅. A `fill` and a `click` ✅.
+- **It does not let a browser choose a fault** ✅. The boss is still drawn, never sent ✅.
+- **It does not move the private face** ✅. The family id is still the boss's identity ✅.
+- **It does not change the shop's behaviour** ✅. The 34 seeded-defect probes pass unchanged ✅.
+- **It does not make the program a shell** ✅. It is a form with a prompt and a button ✅.
+
+**Related:** D-112, D-111, D-110, D-085, D-094, D-072, D-041/D-045, D-047, D-036, D-035, D-051,
+and the M9 entry in [`docs/PROGRESS.md`](PROGRESS.md).

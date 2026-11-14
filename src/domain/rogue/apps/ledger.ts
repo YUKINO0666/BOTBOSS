@@ -343,3 +343,66 @@ export function drawLedgerContent(request: ContentDrawRequest): ContentDrawResul
 
   return { ok: true, content: parsed.data }
 }
+
+/**
+ * What the program is asked for when a level is played in it (M9-T25).
+ *
+ * The same three things every app is asked for ✅ — the **shape** the boss
+ * needs ✅, the level's own **content** ✅ and the **faults** the program has
+ * switched on ✅ — and the app answers with **its own** scenario ✅.
+ */
+export type LedgerScenarioRequest = {
+  /** The scenario the program performs — the shape the boss needs. */
+  readonly shape: string
+  /** The level's own transactions — what the program holds. */
+  readonly content: readonly unknown[]
+  /** The faults this program has switched on. */
+  readonly armedFaults: readonly string[]
+}
+
+/** What the program answered. */
+export type LedgerScenarioResult =
+  | { ok: true; scenario: LedgerScenario }
+  | { ok: false; reason: string }
+
+/**
+ * Turn a level's content into the program's **scenario**.
+ *
+ * The program's rules are the program's own ✅: **the minimum balance** it
+ * warns about, and nothing else ✅. A program has no basket, no points and no
+ * day of appointments — those are other apps' ✅.
+ *
+ * The refusal is a refusal and not an exception ✅ — a level the program
+ * cannot serve is a thing the caller has to be told about, in words ✅.
+ */
+export function deriveLedgerScenario(request: LedgerScenarioRequest): LedgerScenarioResult {
+  const shape = LEDGER_SCENARIO_SHAPES.find((candidate) => candidate === request.shape)
+  if (shape === undefined) {
+    return { ok: false, reason: `the program does not perform a "${request.shape}" scenario` }
+  }
+
+  const content = LedgerLevelContentSchema.safeParse(request.content)
+  if (!content.success) {
+    const issues = content.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
+      .join('; ')
+    return { ok: false, reason: `the level's transactions are not the program's: ${issues}` }
+  }
+
+  const scenario = {
+    app: LEDGER_ID,
+    transactions: content.data.map((transaction) => ({ ...transaction })),
+    rules: { ...DEFAULT_LEDGER_RULES },
+    armedFaults: [...request.armedFaults],
+  }
+
+  const parsed = LedgerScenarioSchema.safeParse(scenario)
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
+      .join('; ')
+    return { ok: false, reason: `the program cannot serve this scenario: ${issues}` }
+  }
+
+  return { ok: true, scenario: parsed.data }
+}
