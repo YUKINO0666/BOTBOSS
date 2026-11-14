@@ -1,6 +1,7 @@
 import { faultFamily } from '@/domain/rogue/fault-grammar'
 import { deriveBookingScenario, BOOKING_ID } from '@/domain/rogue/apps/booking'
 import { deriveBoardScenario, BOARD_ID } from '@/domain/rogue/apps/task-board'
+import { deriveHelpdeskScenario, HELPDESK_ID } from '@/domain/rogue/apps/helpdesk'
 import { deriveShopScenario, SHOP_ID } from '@/domain/rogue/apps/shop'
 import type { Level } from '@/domain/rogue/level'
 import { parseScenario, type Scenario } from '@/domain/rogue/scenario'
@@ -95,13 +96,19 @@ export function levelScenario(level: Level): LevelScenarioResult {
       // door takes whichever scenario names its app ✅ (D-094).
       derived = deriveBookingScenario(request)
       break
+    case HELPDESK_ID:
+      // **The helpdesk is a project of its own** (M9-T24): its scenario is the
+      // helpdesk's own — its tickets and its limit ✅ — and the store's arming
+      // door takes whichever scenario names its app ✅ (D-094).
+      derived = deriveHelpdeskScenario(request)
+      break
     default:
-      // The helpdesk and the program have their own scenarios and their own
-      // faults, and the walks that would play them are not built — so the door
-      // says so rather than arming a shop for a helpdesk.
+      // The program has its own scenario and its own faults, and the walk that
+      // would play it is not built — so the door says so rather than arming a
+      // shop for a program.
       return {
         ok: false,
-        reason: `the ${level.app} cannot be armed yet — the door arms the shop, the board and the desk`,
+        reason: `the ${level.app} cannot be armed yet — the door arms the shop, the board, the desk and the helpdesk`,
       }
   }
 

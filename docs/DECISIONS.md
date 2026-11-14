@@ -7636,7 +7636,7 @@ was re-aimed, not weakened**, and the whole e2 proof ran again on the fixed tree
 proved over a **real socket** against a fake endpoint on the loopback, which proves the **path** —
 the part the extension owns.
 
-### 7. What this decision does **not** do
+### 8. What this decision does **not** do
 
 - **It does not make a hypothesis a defect.** There is no status, no severity and no classification,
   and nothing here can be filed.
@@ -10282,3 +10282,122 @@ the family id proved **absent from the screen** ✅.
 **Related:** D-110 (the app brings its own plan, and the person names the app), D-085, D-094,
 D-072, D-041/D-045, D-047, D-079, D-108, and the M9 entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-112 — The **helpdesk** brings its own walks, and the **helpdesk can be played**
+
+**Status:** **BUILT AND PROVED** — the guards are in the source, the tests are in the repo, and the
+rule-9 proof over the whole M9 file is **red on every mutation** · **Date:** 2026-11-14
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5 — M9-T24, the **helpdesk** as the fourth app
+that can be played) · **After:** D-111 (the desk brings its own walks), D-110 (the app brings its own
+plan, and the person names the app), D-085 (the app kind is a parameter), D-094 (a world is one
+app), D-072 (the level's two files, and the private face), D-041/D-045 (the strength is a property
+of the kind), D-047 (the method), D-079 (the world's name is a capability), D-108 (two lists are
+held together by a test)
+**Question it answers:** *the **desk** had its walks ✅; the **helpdesk** had none, and it said so in
+its own words ✅. **What does it take to make the helpdesk playable — and what does a helpdesk's walk
+have to read that the desk's did not have to?**
+
+### 1. The gap
+
+The helpdesk was an **app** ✅ (D-094 — the store hosts it, a world's paths come from its own reach
+table, the grammar holds its five families ✅) but not **playable**: the plan module held the
+shop's, the board's and the desk's walks, so `levelPlan` answered a helpdesk with a refusal that
+named **another app** — and a refusal that names the wrong app teaches the reader nothing.
+
+### 2. The rule — **a walk belongs to the app whose pages it reads**
+
+So the helpdesk's walks live in the helpdesk's module
+(`src/domain/rogue/level/helpdesk-walks.ts`), beside the board's, the desk's and the shop's, and the
+arena holds **its own copy of the helpdesk's selectors**
+(`src/domain/plans/helpdesk-pages.ts`). The helpdesk's five walks are the helpdesk's own:
+
+- **HD-01 — the quiet sum** (`amounts_match`, a **rule**): the queue's total against the counts of
+  the groups above it — **both sides the helpdesk's own numbers**, so a desk that leaves the last
+  group out **contradicts itself** ✅ and the finding is a `confirmed_failure` ✅ (D-041, D-045);
+- **HD-02 — the stubborn state** (`text_lacks`): the state the list prints beside a **closed**
+  ticket must not say *"Open"* ✅;
+- **HD-03 — the night shift** (`text_contains`): the ticket must say **who is handling it** ✅;
+- **HD-04 — the wordless morning** (`element_present`): the report's line of waiting tickets must be
+  **there** ✅;
+- **HD-05 — the silent desk** (`element_present`): the queue's notice that an agent is over the
+  limit must be **there** ✅.
+
+### 3. The finding — **a check that reads only the missing line can never fail**
+
+HD-03's fault removes the *"Handled by"* line from the ticket's page. A check that read **that line**
+would find **nothing** — and a check that found nothing is **inconclusive** ✅, never a failure ✅,
+so it could not see the fault **at all** ✅.
+
+So the walk reads **the ticket's card** ✅ — the whole ticket, as its own page prints it ✅ — and asks
+the question a person asks: *whose ticket is this?* ✅. The card is always there ✅, so the check is
+judged ✅, and the fault is seen ✅.
+
+### 4. And a walk that would fail for the **wrong reason** refuses to walk
+
+The card prints the **customer** too ✅. So a ticket whose customer carried the handler's **name**
+would still say the name with the fault armed ✅ — and the check could not fail ✅. So the walk picks
+a ticket whose customer is **not** its handler ✅, and refuses a level where every ticket is like
+that ✅.
+
+The same discipline is the reason the walk for HD-05 **counts the open tickets each handler holds**
+✅ and refuses a desk where nobody is over its limit ✅ — the desk prints that notice **only** when
+one is ✅, so a walk that looked for it on a desk that is not over would fail for a reason that is not
+the fault ✅.
+
+### 5. And the **drawer** could have drawn a level no walk could see — a real defect
+
+The walk picks a ticket whose **customer is not its handler** ✅ — because the card prints the
+customer too ✅, so a ticket whose customer carried the handler's name would say the name **whatever
+the page said** ✅, and the check could not fail ✅.
+
+But the **drawer** drew the customer and the handler **independently** ✅ — from the same six people,
+by different seeds ✅ — so **one level in six** would carry the same name in both columns ✅, and
+that level would be **unplayable** ✅: the walk would refuse it ✅, and a level the grammar offered
+and nobody could be sent to play ✅ is exactly the fault D-108 found in the app half ✅.
+
+**And the demo's own six tickets never name the same person twice** ✅ (`demo/helpdesk.mjs` ✅) — so
+the rule is the **desk's own** ✅, and the drawer now keeps it ✅: the customer is drawn from the
+people **without** the handler ✅. The fix is in the **drawer** ✅, not in the walk ✅ — a walk that
+compensated for a drawer that draws the wrong thing would judge the drawer's mistake as the
+desk's ✅.
+
+**And the proof found that the guard had no test that could see it break** ✅ — the two salts the
+drawer draws the customer and the handler with **agree in about one seed in a hundred** ✅, and the
+test swept **sixty** ✅. So the **test** was given a way to fail ✅ (a sweep of **three hundred**
+seeds ✅, which covers two collisions ✅) — **no test was weakened and no mutation was re-aimed** ✅.
+
+### 6. And the one thing a level's tickets may get wrong here
+
+**One** — and it is the only one there is. A ticket's id is a **closed shape** ✅ (lowercase letters,
+digits and dashes ✅), so it can carry no quote, no backslash and no control character ✅, and a
+check that looked for those would be a check that **could never fail** ✅. What the id can do is be
+**the same twice** ✅ — two tickets with one id are two rows with one id ✅, so a selector that names
+one of them would name two ✅. So a level whose tickets cannot be told apart is refused, in words
+✅.
+
+### 7. The proof, and what it found
+
+**Sixteen new mutations** (M1488–M1503) cover the helpdesk's own guards — the four refusals of the
+plan ✅, the five walks ✅, the night shift's choice of ticket ✅, the scenario's two refusals ✅, the
+door's arming ✅, the table's row ✅, the catalogue's flag ✅ and the **drawer's own rule** ✅ — and
+**the whole M9 file is red on every one of them** ✅.
+
+**And the helpdesk's five bosses are found through the real thing** ✅ — the real orchestrator, the
+real store, a real browser and the real verifier ✅, **on → the check fails, off → it passes** ✅, and
+on **the level's own scenario** ✅ (the earlier helpdesk proof used the demo's default desk ✅, which
+is a different day ✅). The **e2e** reads the journey through the room: the choice ✅, the door ✅,
+the run ✅, the finding ✅, the world's app read from the **store** ✅, and the family id proved
+**absent from the screen** ✅.
+
+### 7. What this decision does **not** do
+
+- **It does not widen the permitted action set** (spec §9 rule 4). The helpdesk's walks **read** ✅
+  — they navigate and they read text ✅. The desk's **Reply** button — the helpdesk's one operation —
+  is **not** pressed ✅, so nothing the walk does may change the desk's state ✅.
+- **It does not make the ledger playable.** The **program** keeps the PM's scope (*"ยังไม่มี level ของโปรแกรมให้เล่น"*) ✅, and it says so, in its own words ✅.
+- **It does not change the shop's behaviour.** The 34 seeded-defect probes pass unchanged ✅.
+- **It does not move the private face.** The family id is still the boss's identity ✅.
+- **It does not let a browser choose a fault.** The boss is still drawn, never sent ✅.
+
+**Related:** D-111, D-110, D-085, D-094, D-072, D-041/D-045, D-047, D-079, D-108, and the M9 entry
+in [`docs/PROGRESS.md`](PROGRESS.md).

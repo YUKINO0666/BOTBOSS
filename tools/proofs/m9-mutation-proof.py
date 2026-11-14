@@ -102,11 +102,14 @@ fail — and that is a finding, not a pass.
         src/domain/rogue/level/shop-walks.ts \
         src/domain/rogue/level/board-walks.ts \
         src/domain/rogue/level/booking-walks.ts \
+        src/domain/rogue/level/helpdesk-walks.ts \
         src/domain/rogue/level/app-plans.ts \
         src/domain/plans/board-pages.ts \
         src/domain/plans/booking-pages.ts \
+        src/domain/plans/helpdesk-pages.ts \
         tests/unit/rogue-level-author.test.ts \
         tests/unit/rogue-procedural-level.test.ts \
+        tests/unit/rogue-helpdesk-plan.test.ts \
         tests/unit/llm-level-prompt.test.ts \
         tests/unit/llm-model-level.test.ts \
         tests/unit/rogue-level-plan.test.ts \
@@ -788,6 +791,9 @@ BOARD_WALKS = "src/domain/rogue/level/board-walks.ts"
 BOOKING_PLAN_TEST = "tests/unit/rogue-booking-plan.test.ts"
 BOOKING_WALKS = "src/domain/rogue/level/booking-walks.ts"
 BOOKING_PAGES = "src/domain/plans/booking-pages.ts"
+HELPDESK_PLAN_TEST = "tests/unit/rogue-helpdesk-plan.test.ts"
+HELPDESK_WALKS = "src/domain/rogue/level/helpdesk-walks.ts"
+HELPDESK_PAGES = "src/domain/plans/helpdesk-pages.ts"
 APP_PLANS = "src/domain/rogue/level/app-plans.ts"
 LEVEL_SCENARIO = "src/domain/rogue/level/scenario.ts"
 
@@ -828,6 +834,9 @@ BOARD_WALKS = "src/domain/rogue/level/board-walks.ts"
 BOOKING_PLAN_TEST = "tests/unit/rogue-booking-plan.test.ts"
 BOOKING_WALKS = "src/domain/rogue/level/booking-walks.ts"
 BOOKING_PAGES = "src/domain/plans/booking-pages.ts"
+HELPDESK_PLAN_TEST = "tests/unit/rogue-helpdesk-plan.test.ts"
+HELPDESK_WALKS = "src/domain/rogue/level/helpdesk-walks.ts"
+HELPDESK_PAGES = "src/domain/plans/helpdesk-pages.ts"
 APP_PLANS = "src/domain/rogue/level/app-plans.ts"
 LEVEL_SCENARIO = "src/domain/rogue/level/scenario.ts"
 
@@ -3507,6 +3516,100 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
        """    id: BOOKING_ID,
     label: BOOKING_LABEL,
     playable: false,""")]),
+
+    ("M1488", HELPDESK_WALKS, HELPDESK_PLAN_TEST,
+     "the helpdesk's plan does not check that the tickets are the level's own",
+     [("""  if (levelIds.size !== contentIds.size || [...levelIds].some((id) => !contentIds.has(id))) {""",
+       """  if (false) {""")]),
+
+    ("M1489", HELPDESK_WALKS, HELPDESK_PLAN_TEST,
+     "the helpdesk's plan does not check the scenario it is armed with",
+     [("""  const scenario = HelpdeskScenarioSchema.safeParse(input.scenario)
+  if (!scenario.success) {""",
+       """  const scenario = HelpdeskScenarioSchema.safeParse(input.scenario)
+  if (false) {""")]),
+
+    ("M1490", HELPDESK_WALKS, HELPDESK_PLAN_TEST,
+     "the helpdesk's plan does not ask for the family's walk",
+     [("""  const build = table[input.family]
+  if (build === undefined) {""",
+       """  const build = table[input.family]
+  if (false) {""")]),
+
+    ("M1491", HELPDESK_WALKS, HELPDESK_PLAN_TEST,
+     "the helpdesk's plan does not check the tickets it cannot tell apart",
+     [("""  const idProblems = helpdeskTicketProblems(scenario.data.tickets)
+  if (idProblems.length > 0) {""",
+       """  const idProblems = helpdeskTicketProblems(scenario.data.tickets)
+  if (false) {""")]),
+
+    ("M1492", HELPDESK_WALKS, HELPDESK_PLAN_TEST,
+     "the quiet sum's walk reads something else than the groups it sums",
+     [("""    steps.push(readOf(queueCount(priority)))""",
+       """    steps.push(readOf(QUEUE_TOTAL))""")]),
+
+    ("M1493", HELPDESK_WALKS, HELPDESK_PLAN_TEST,
+     "the stubborn state's walk reads something else than the state it judges",
+     [("""    readOf(ticketStatus(closed.id)),""",
+       """    readOf(QUEUE_TOTAL),""")]),
+
+    ("M1494", HELPDESK_WALKS, HELPDESK_PLAN_TEST,
+     "the night shift's walk reads something else than the ticket it names",
+     [("""    readOf(ticketCard(ticket.id)),""",
+       """    readOf(QUEUE_TOTAL),""")]),
+
+    ("M1495", HELPDESK_WALKS, HELPDESK_PLAN_TEST,
+     "the wordless morning's walk reads something else than the line it asks for",
+     [("""    readOf(REPORT_WAITING),""",
+       """    readOf(QUEUE_TOTAL),""")]),
+
+    ("M1496", HELPDESK_WALKS, HELPDESK_PLAN_TEST,
+     "the silent desk's walk reads something else than the notice it asks for",
+     [("""    readOf(QUEUE_OVER_LIMIT),""",
+       """    readOf(QUEUE_TOTAL),""")]),
+
+    ("M1497", HELPDESK_WALKS, HELPDESK_PLAN_TEST,
+     "the night shift's walk takes a ticket whose customer carries the handler's name",
+     [("""  const ticket = context.tickets.find((candidate) => candidate.customer !== candidate.assignee)""",
+       """  const ticket = context.tickets.find(() => true)""")]),
+
+    ("M1498", HELPDESK_APP_KIND, HELPDESK_PLAN_TEST,
+     "the helpdesk's scenario accepts a shape it does not perform",
+     [("""  const shape = HELPDESK_SCENARIO_SHAPES.find((candidate) => candidate === request.shape)
+  if (shape === undefined) {""",
+       """  const shape = HELPDESK_SCENARIO_SHAPES.find((candidate) => candidate === request.shape)
+  if (false) {""")]),
+
+    ("M1499", HELPDESK_APP_KIND, HELPDESK_PLAN_TEST,
+     "the helpdesk's scenario accepts content that is not the helpdesk's",
+     [("""  const content = HelpdeskLevelContentSchema.safeParse(request.content)
+  if (!content.success) {""",
+       """  const content = HelpdeskLevelContentSchema.safeParse(request.content)
+  if (false) {""")]),
+
+    ("M1500", LEVEL_SCENARIO, HELPDESK_PLAN_TEST,
+     "the door cannot arm the helpdesk",
+     [("""    case HELPDESK_ID:""",
+       """    case HELPDESK_ID_DISABLED:""")]),
+
+    ("M1501", APP_PLANS, HELPDESK_PLAN_TEST,
+     "the helpdesk's plan is the refusal an app without walks answers with",
+     [("""  [HELPDESK_ID]: { builder: helpdeskPlanBuilder },""",
+       """  [HELPDESK_ID]: { withoutWalks: HELPDESK_ID },""")]),
+
+    ("M1502", APP_KINDS, APP_GUARDS_TEST,
+     "the catalogue says the helpdesk cannot be played, and the walks say otherwise",
+     [("""    id: HELPDESK_ID,
+    label: HELPDESK_LABEL,
+    playable: true,""",
+       """    id: HELPDESK_ID,
+    label: HELPDESK_LABEL,
+    playable: false,""")]),
+
+    ("M1503", HELPDESK_APP_KIND, HELPDESK_PLAN_TEST,
+     "the drawer names the handler as the customer",
+     [("""      HELPDESK_PEOPLE.filter((person) => person !== assignee),""",
+       """      HELPDESK_PEOPLE,""")]),
 
 ]
 

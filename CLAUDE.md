@@ -769,11 +769,37 @@ desk's. **Fourteen new mutations** (M1474–M1487) and the proof over the whole 
 mutations, 335 red**; **16 new unit tests** (the suite is green at **2214 unit (132 files)**) and
 the e2e at **97 passed**.
 
-**Not built, and said plainly:** the **helpdesk's and the ledger's walks** (M9-T20's scope was the
-app half only, and the PM's scope for the program stands — *"ยังไม่มี level ของโปรแกรมให้เล่น"*) —
-each of them **says so, in its own words** (`noWalksYet`). **That is the next step**, and with the
-door, the catalogue and the room's choice already the app's own, what each of them needs is **walk
-+ plan**. The **demo store on 3101 hosts the shop, the board, the desk and
+**M9-T24 — the helpdesk brings its own walks, and the helpdesk can be played — is built**
+(D-112), and it is the **next step** the sign-off named. The **helpdesk** was an app (D-094 — the
+store hosts it, a world's paths come from its own reach table, the grammar holds its five families)
+but not **playable**: the plan module held only the shop's, the board's and the desk's walks, so a
+helpdesk was answered with a refusal that named **another app**. **A walk belongs to the app whose
+pages it reads**: the helpdesk's walks live in the helpdesk's module
+(`src/domain/rogue/level/helpdesk-walks.ts`), and the arena holds **its own copy of the helpdesk's
+selectors** (`src/domain/plans/helpdesk-pages.ts`). The five walks are the queue's total against the
+groups above it (a **rule** — both sides the helpdesk's own numbers — so its failure is a
+`confirmed_failure`), the state a closed ticket is shown in, the ticket's handler, the report's
+waiting line, and the queue's notice that an agent is over the limit.
+
+**And the finding is worth keeping: a check that reads only the line the fault removes can never
+fail.** HD-03's fault removes the *"Handled by"* line, so a check that read **that line** would find
+**nothing** — and a check that found nothing is **inconclusive**, never a failure, so it could not
+see the fault at all. So the walk reads **the ticket's card** — the whole ticket, the way a person
+reads it — and a walk that would fail for the **wrong reason** refuses to walk: the card prints the
+**customer** too, so the walk picks a ticket whose customer is **not** its handler, and the walk for
+the over-limit notice counts the open tickets **each** handler holds and refuses a desk where nobody
+is over. **And the drawer could have drawn a level no walk could see** — it drew the customer and
+the handler **independently**, so **one level in a hundred** carried the same name in both columns
+(and the demo's own six tickets never do, so the rule is the **desk's own**) — and the drawer now
+keeps it: the customer is drawn from the people **without** the handler. **Sixteen new mutations**
+(M1488–M1503) and the proof over the whole M9 file is **351 mutations, 351 red**; **19 new unit
+tests** (the suite is green at **2233 unit (133 files)**) and the e2e at **99 passed**.
+
+**Not built, and said plainly:** the **ledger's walks** (M9-T20's scope was the app half only, and
+the PM's scope for the program stands — *"ยังไม่มี level ของโปรแกรมให้เล่น"*) — it **says so, in its
+own words** (`noWalksYet`), and it would be the first **write**-walk (it presses **Run**). **That is
+the next step**, and with the door, the catalogue and the room's choice already the app's own, what
+it needs is **walk + plan**. The **demo store on 3101 hosts the shop, the board, the desk and
 the helpdesk** — a world's own app decides which pages answer (D-094), so `/board` answers in a
 board's world and `/services` in a desk's, and each 404s in anybody else's — but it **predates the
 ledger**, so it refuses to arm one (*"ledger" is not an app this store hosts"*) and `/terminal` is

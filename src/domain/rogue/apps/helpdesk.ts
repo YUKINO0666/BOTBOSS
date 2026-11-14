@@ -370,17 +370,34 @@ export function drawHelpdeskContent(request: ContentDrawRequest): ContentDrawRes
 
   const words = seedPickMany(request.seed, 'helpdesk:catalogue', HELPDESK_TICKET_WORDS, plan.count)
   const agent = seedPickMany(request.seed, 'helpdesk:agent', HELPDESK_PEOPLE, 1)[0] as string
-  const tickets = words.map((word, index) => ({
-    id: word.id,
-    title: word.title,
-    titleTh: word.titleTh,
-    priority: plan.priorities[index] ?? 'normal',
-    status: plan.statuses[index] ?? 'open',
-    customer: seedPickMany(request.seed, `helpdesk:customer:${index}`, HELPDESK_PEOPLE, 1)[0] as string,
-    assignee: plan.oneAgent
+  const tickets = words.map((word, index) => {
+    const assignee = plan.oneAgent
       ? agent
-      : (seedPickMany(request.seed, `helpdesk:assignee:${index}`, HELPDESK_PEOPLE, 1)[0] as string),
-  }))
+      : (seedPickMany(request.seed, `helpdesk:assignee:${index}`, HELPDESK_PEOPLE, 1)[0] as string)
+
+    // **The customer is never the handler** ✅ — and that is the **desk's own
+    // rule** ✅: the six tickets the demo holds never name the same person
+    // twice ✅ (`demo/helpdesk.mjs`) ✅. It matters because the card prints
+    // the customer too ✅: a ticket whose customer carried the handler's name
+    // would say the name **whatever the page said** ✅, and the check that
+    // asks *whose ticket is this?* could not see the fault ✅.
+    const customer = seedPickMany(
+      request.seed,
+      `helpdesk:customer:${index}`,
+      HELPDESK_PEOPLE.filter((person) => person !== assignee),
+      1,
+    )[0] as string
+
+    return {
+      id: word.id,
+      title: word.title,
+      titleTh: word.titleTh,
+      priority: plan.priorities[index] ?? 'normal',
+      status: plan.statuses[index] ?? 'open',
+      customer,
+      assignee,
+    }
+  })
 
   const parsed = HelpdeskLevelContentSchema.safeParse(tickets)
   if (!parsed.success) {
@@ -391,4 +408,68 @@ export function drawHelpdeskContent(request: ContentDrawRequest): ContentDrawRes
   }
 
   return { ok: true, content: parsed.data }
+}
+
+/**
+ * What the helpdesk is asked for when a level is played in it (M9-T24).
+ *
+ * The same three things every app is asked for ✅ — the **shape** the boss
+ * needs ✅, the level's own **content** ✅ and the **faults** the desk has
+ * switched on ✅ — and the app answers with **its own** scenario ✅.
+ */
+export type HelpdeskScenarioRequest = {
+  /** The scenario the helpdesk performs — the shape the boss needs. */
+  readonly shape: string
+  /** The level's own tickets — what the desk holds. */
+  readonly content: readonly unknown[]
+  /** The faults this desk has switched on. */
+  readonly armedFaults: readonly string[]
+}
+
+/** What the helpdesk answered. */
+export type HelpdeskScenarioResult =
+  | { ok: true; scenario: HelpdeskScenario }
+  | { ok: false; reason: string }
+
+/**
+ * Turn a level's content into the helpdesk's **scenario**.
+ *
+ * The helpdesk's rules are the helpdesk's own ✅: **the limit** one agent may
+ * hold, and nothing else ✅. A helpdesk has no basket, no points and no day of
+ * appointments — those are other apps' ✅ — and a desk that carried them would
+ * be a shop with a different name ✅.
+ *
+ * The refusal is a refusal and not an exception ✅ — a level the helpdesk
+ * cannot serve is a thing the caller has to be told about, in words ✅.
+ */
+export function deriveHelpdeskScenario(request: HelpdeskScenarioRequest): HelpdeskScenarioResult {
+  const shape = HELPDESK_SCENARIO_SHAPES.find((candidate) => candidate === request.shape)
+  if (shape === undefined) {
+    return { ok: false, reason: `the helpdesk does not perform a "${request.shape}" scenario` }
+  }
+
+  const content = HelpdeskLevelContentSchema.safeParse(request.content)
+  if (!content.success) {
+    const issues = content.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
+      .join('; ')
+    return { ok: false, reason: `the level's tickets are not the helpdesk's: ${issues}` }
+  }
+
+  const scenario = {
+    app: HELPDESK_ID,
+    tickets: content.data.map((ticket) => ({ ...ticket })),
+    rules: { ...DEFAULT_HELPDESK_RULES },
+    armedFaults: [...request.armedFaults],
+  }
+
+  const parsed = HelpdeskScenarioSchema.safeParse(scenario)
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
+      .join('; ')
+    return { ok: false, reason: `the helpdesk cannot serve this scenario: ${issues}` }
+  }
+
+  return { ok: true, scenario: parsed.data }
 }

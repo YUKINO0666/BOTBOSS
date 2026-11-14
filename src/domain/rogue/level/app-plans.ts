@@ -12,6 +12,7 @@ import type {
 } from '@/domain/rogue/level/walk'
 import { boardPlanBuilder } from '@/domain/rogue/level/board-walks'
 import { bookingPlanBuilder } from '@/domain/rogue/level/booking-walks'
+import { helpdeskPlanBuilder } from '@/domain/rogue/level/helpdesk-walks'
 import { shopPlanBuilder } from '@/domain/rogue/level/shop-walks'
 
 /**
@@ -149,9 +150,9 @@ type AppPlanEntry =
  * **The apps' own plans**, by the app they belong to.
  *
  * The shop's walks are the shop's; the board's walks are the board's; the
- * **desk's** walks are the desk's; and the **helpdesk** and the **ledger**
- * have none yet — so they say so, in their own words, rather than the plan
- * pretending they are the shop.
+ * **desk's** walks are the desk's; the **helpdesk's** walks are the
+ * helpdesk's; and the **ledger** has none yet — so it says so, in its own
+ * words, rather than the plan pretending it is the shop.
  *
  * **One statement per app.** An entry either names the app's **own builder** or
  * says the app has **no walks** — so *"this app can be played"* and *"this app
@@ -164,7 +165,7 @@ const APP_PLANS: Readonly<Record<AppKindId, AppPlanEntry>> = {
   [SHOP_ID]: { builder: shopPlanBuilder },
   [BOARD_ID]: { builder: boardPlanBuilder },
   [BOOKING_ID]: { builder: bookingPlanBuilder },
-  [HELPDESK_ID]: { withoutWalks: HELPDESK_ID },
+  [HELPDESK_ID]: { builder: helpdeskPlanBuilder },
   [LEDGER_ID]: { withoutWalks: LEDGER_ID },
 }
 
@@ -182,7 +183,8 @@ export function appPlanFor(appId: AppKindId): AppPlanBuilder {
 }
 
 /**
- * The apps a **level of them can be played** today — the shop and the board.
+ * The apps a **level of them can be played** today — the shop, the board, the
+ * desk and the helpdesk.
  *
  * **The server's own answer**, read from the table above ✅, so the room's
  * choice of what to play cannot drift from the walks that exist ✅.

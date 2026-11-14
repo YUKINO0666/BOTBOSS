@@ -90,8 +90,8 @@ test.describe("the level's door — the desk", () => {
     await expect(page.getByTestId('level-app-shop')).toBeVisible()
     await expect(page.getByTestId('level-app-task-board')).toBeVisible()
     await expect(page.getByTestId('level-app-booking')).toBeVisible()
+    await expect(page.getByTestId('level-app-helpdesk')).toBeVisible()
     await expect(page.getByTestId('level-app-ledger')).toHaveCount(0)
-    await expect(page.getByTestId('level-app-helpdesk')).toHaveCount(0)
 
     // **And the app's own name**, in the room's two languages.
     await expect(page.getByTestId('level-app-booking')).toContainText('Booking desk')

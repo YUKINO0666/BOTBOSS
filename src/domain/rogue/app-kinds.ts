@@ -190,7 +190,7 @@ export const APP_KINDS: Readonly<Record<AppKindId, AppKind<AppKindId>>> = {
   helpdesk: {
     id: HELPDESK_ID,
     label: HELPDESK_LABEL,
-    playable: false,
+    playable: true,
     surfaces: HELPDESK_SURFACES,
     surfaceSchema: HelpdeskSurfaceSchema,
     reach: HELPDESK_REACH,
