@@ -31,9 +31,15 @@ import {
  *
  * Two things, and nothing else:
  *
- * - `prepare` — **no parameters at all**. A level is not chosen; it is drawn.
- *   A body that named a level would be a request trying to choose its own
- *   boss, and the boss is the private face (D-072 §5).
+ * - `prepare` — the **app** the level is a level of, and nothing more. The app
+ *   is the **project under test** (D-085), and it is **public**: the catalogue
+ *   is in the client's reach and the public level names its app, so a browser
+ *   that names an app is choosing *what to test* and not *what is wrong with
+ *   it*. **It is not the boss** — the private face (D-072 §5) does not move:
+ *   a `prepare` still names **no level**, so nobody chooses their own fault.
+ *   The name is checked against the **catalogue** before anything is drawn
+ *   (D-110), and a name nobody knows is refused with the catalogue's own
+ *   reason.
  * - `confirm` — the **id** of the plan and the **name** of the person who
  *   approves it. The plan itself is not sent: the digest is a hash and not a
  *   secret, so a client that could send a plan with a matching digest could
@@ -65,7 +71,7 @@ export const dynamic = 'force-dynamic'
 
 /** What the browser asked for. */
 type LevelRequestBody =
-  | { action: 'prepare' }
+  | { action: 'prepare'; app: string }
   | { action: 'confirm'; planId: string; by: string }
 
 /**
@@ -137,7 +143,7 @@ export function createLevelsHandler(
     }
 
     if (parsed.body.action === 'prepare') {
-      const outcome: LevelPrepareOutcome = await runs.prepare(scope)
+      const outcome: LevelPrepareOutcome = await runs.prepare(scope, parsed.body.app)
       if (!outcome.ok) {
         return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
       }
@@ -186,14 +192,26 @@ function parseBody(
   const raw = body as Record<string, unknown>
 
   if (raw.action === 'prepare') {
-    const extra = Object.keys(raw).filter((key) => key !== 'action')
+    const extra = Object.keys(raw).filter((key) => key !== 'action' && key !== 'app')
     if (extra.length > 0) {
       return {
         ok: false,
         reason: `the request carries ${extra.join(' and ')}, which a prepare request does not have`,
       }
     }
-    return { ok: true, body: { action: 'prepare' } }
+
+    // **The app the level is a level of** (D-110). It is the one thing a
+    // prepare request names, and it has to be there: a request that says
+    // nothing would leave the door to guess which project under test to send
+    // a person into, and a door that guesses is a door with two answers.
+    const app = raw.app
+    if (typeof app !== 'string' || app.trim() === '') {
+      return {
+        ok: false,
+        reason: 'the prepare request does not say which app to play',
+      }
+    }
+    return { ok: true, body: { action: 'prepare', app } }
   }
 
   if (raw.action === 'confirm') {

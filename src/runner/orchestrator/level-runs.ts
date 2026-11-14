@@ -9,8 +9,9 @@ import {
   type TestPlan,
 } from '@/domain/plans/plan'
 import { describePlanForApproval, type PreparedPlan, type RunSummary } from '@/domain/plans/plan-view'
-import { SHOP_ID, ShopScenarioSchema } from '@/domain/rogue/apps/shop'
+import { requireAppKind } from '@/domain/rogue/app-kinds'
 import { publicLevel, type Level } from '@/domain/rogue/level'
+import { parseScenario, type Scenario } from '@/domain/rogue/scenario'
 import type {
   LevelAuthor,
   LevelAuthorFailureCode,
@@ -165,6 +166,14 @@ export type LevelPrepareRefusalCode =
    * preparation here, with the shop untouched.
    */
   | 'NO_RECORD'
+  /**
+   * The **app** the person asked for is not one the arena knows.
+   *
+   * Its own code (D-110): the person names the project under test, and a name
+   * the catalogue does not hold is refused **before** anything is drawn — with
+   * the catalogue's own reason, which says what *is* known.
+   */
+  | 'NO_APP'
 
 /** What a preparation came to. */
 export type LevelPrepareOutcome =
@@ -206,9 +215,14 @@ export type LevelConfirmOutcome =
  *
  * Injected, so this module can be tested without a socket: a test hands in an
  * arming that answers what it wants to answer and watches the door refuse.
+ *
+ * **The scenario is the app's own** (M9-T22): it names the app it arms
+ * (D-085, D-094), so the same seam arms the shop and the board — a seam typed
+ * for the shop's shape alone would have refused the board's scenario before it
+ * reached the socket.
  */
 export type ArmScenario = (
-  scenario: ReturnType<typeof ShopScenarioSchema.parse>,
+  scenario: Scenario,
   worldId: string,
 ) => Promise<{ ok: true } | { ok: false; reason: string }>
 
@@ -328,27 +342,50 @@ export class LevelRuns {
    * **Nothing runs here.** The plan is built by pure code (M9-T11) and it is
    * the server's own copy; the browser is given its id and a description of it.
    *
+   * ## The app, and who names it
+   *
+   * **The person names the app** (D-110) — the project under test is a
+   * **parameter** of a level (D-085), and the room's choice is the only place
+   * it can be chosen from: the browser names the app, and the browser may
+   * name **any** app in the catalogue, because the app is **public** — the
+   * catalogue is in the client's reach and the public level names its app.
+   *
+   * **It is not the boss.** The boss is the private face (D-072 §5) and the
+   * door's contract about it does not move: a `prepare` still names **no
+   * level**, so nobody can choose their own fault. The app is the opposite of
+   * that: it is the project, and it is public.
+   *
    * ## The order, and why it is this order
    *
    * 1. **The level** is drawn, from a fresh seed. The seed is a uuid v4, so a
    *    record that names a seed means one level and not several (D-072 §3).
    * 2. **The scenario** is derived from the level — the boss says which fault
-   *    is switched on, and the level's catalogue and rules say what the shop
+   *    is switched on, and the level's catalogue and rules say what the app
    *    sells and what its quotes are computed from.
    * 3. **The plan** is derived from the level and the scenario — the walk of
    *    the level's family, and the one check that judge can make.
-   * 4. **The shop** is opened and armed — the world first, because the shop's
+   * 4. **The app** is opened and armed — the world first, because the app's
    *    arming door refuses a world it has never seen.
    * 5. **The rows** are written down: the level and its boss.
    * 6. **The plan** is kept, waiting for an approval.
    *
    * Every step before the fourth is pure, so a level that cannot be played is
-   * refused **without the shop being touched at all**.
+   * refused **without the app being touched at all**.
    */
-  async prepare(scope: PersonScope): Promise<LevelPrepareOutcome> {
+  async prepare(scope: PersonScope, app: string): Promise<LevelPrepareOutcome> {
+    // --- the app --------------------------------------------------------------
+    //
+    // **The catalogue's own answer** (D-110), and the first thing asked: a name
+    // the catalogue does not hold is refused before anything is drawn ✅, and
+    // the reason says what *is* known ✅.
+    const known = requireAppKind(app)
+    if (!known.ok) {
+      return { ok: false, code: 'NO_APP', reason: known.reason }
+    }
+
     // --- the level ------------------------------------------------------------
     const seed = this.#seed()
-    const authored = await this.#author.author({ seed, app: SHOP_ID })
+    const authored = await this.#author.author({ seed, app: known.app.id })
     if (!authored.ok) {
       // **The author's own reason, and its own code** (D-046): a model path
       // that could not write a level says why, and never draws one itself.
@@ -371,22 +408,27 @@ export class LevelRuns {
       return { ok: false, code: 'NO_SCENARIO', reason: scenario.reason }
     }
 
-    // The scenario the level produced is the **shop's** — the level's app is the
-    // shop, and the door arms the shop. The app's own schema is asked, so the
-    // narrowing is checked rather than assumed.
-    const shopScenario = ShopScenarioSchema.safeParse(scenario.scenario)
-    if (!shopScenario.success) {
+    // The scenario the level produced is **the app's own** — the level's app is
+    // the app, and the door arms **the app the level is a level of** (M9-T22).
+    //
+    // **The app's own schema is asked, so the narrowing is checked rather than
+    // assumed** — and it is the app's schema, not the shop's: a level of the
+    // board brings the board's scenario, and a door that narrowed it to the
+    // **shop's** shape would refuse a board before a browser was opened, and
+    // would say *"the shop"* about a board (M9-T22, D-094, D-085).
+    const appScenario = parseScenario(scenario.scenario)
+    if (!appScenario.ok) {
       return {
         ok: false,
         code: 'WRONG_SHAPE',
-        reason: 'the level’s scenario is not a scenario the shop can serve',
+        reason: `the level’s scenario is not a scenario this app can serve: ${appScenario.reason}`,
       }
     }
 
     // --- the plan -------------------------------------------------------------
     const account = levelAccount(seed)
     const built = levelPlan(level, this.#target, {
-      scenario: shopScenario.data,
+      scenario: appScenario.scenario,
       account,
       budget: this.#budget,
     })
@@ -439,7 +481,7 @@ export class LevelRuns {
       return { ok: false, code: 'SHOP_UNREACHABLE', reason: opened.reason }
     }
 
-    const armed = await this.#arm(shopScenario.data, worldId)
+    const armed = await this.#arm(appScenario.scenario, worldId)
     if (!armed.ok) {
       return { ok: false, code: 'SHOP_UNARMED', reason: armed.reason }
     }

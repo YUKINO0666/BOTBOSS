@@ -64,6 +64,15 @@ import { seedPickMany, seedRange } from '@/domain/rogue/seed'
 /** The app kind's id — how a level names the project under test. */
 export const BOOKING_ID = 'booking' as const
 
+/**
+ * What this app is called, in the room's two languages ✅.
+ *
+ * **The app's own name, and not a level's to write** ✅ — the words a level may
+ * write on the app's pages are the copy slots (M9-T4), and the name of the
+ * project under test is not one of them ✅ (D-110).
+ */
+export const BOOKING_LABEL = { en: 'Booking desk', th: 'ระบบจอง' } as const
+
 /** The kinds of page the desk renders — the desk's own closed list. */
 export const BOOKING_SURFACES = ['services', 'service', 'schedule', 'slots'] as const
 

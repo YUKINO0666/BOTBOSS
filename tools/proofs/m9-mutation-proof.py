@@ -84,7 +84,9 @@ fail — and that is a finding, not a pass.
         src/runner/orchestrator/shop-worlds.ts \
         src/runner/shop/open-world.ts \
         src/app/api/levels/route.ts \
+        src/app/level/level-panel.tsx \
         tests/unit/rogue-level-runs.test.ts \
+        tests/unit/rogue-level-panel.test.ts \
         tests/unit/levels-route.test.ts \
         tests/unit/open-world.test.ts \
         tests/unit/shop-worlds.test.ts \
@@ -98,11 +100,15 @@ fail — and that is a finding, not a pass.
         src/domain/rogue/level/plan.ts \
         src/domain/rogue/level/walk.ts \
         src/domain/rogue/level/shop-walks.ts \
+        src/domain/rogue/level/board-walks.ts \
+        src/domain/rogue/level/app-plans.ts \
+        src/domain/plans/board-pages.ts \
         tests/unit/rogue-level-author.test.ts \
         tests/unit/rogue-procedural-level.test.ts \
         tests/unit/llm-level-prompt.test.ts \
         tests/unit/llm-model-level.test.ts \
         tests/unit/rogue-level-plan.test.ts \
+        tests/unit/rogue-board-plan.test.ts \
         src/domain/reports/level-report.ts \
         src/domain/reports/build-report.ts \
         src/domain/reports/vocabulary.ts \
@@ -129,8 +135,10 @@ plan** (M9-T11), the **level's door** (M9-T10) with its own store of
 prepared plans, its own registry of worlds, its own arrival at the shop and
 its own route, and the **level's report** (M9-T12) — the report's own block,
 the builder that reads it, the table its sentences come from, the row it is
-read from, the panel that draws it and the two pages that show it — and the
-test files that guard them.
+read from, the panel that draws it and the two pages that show it — the
+**apps' own plans** (M9-T22 — the table that wires each app to the plan it
+brings, the board's own walks beside it, and the board's own selectors) — and
+the test files that guard them.
 
 **The list had drifted, and the drift was found on 2026-11-12** (M9-T10). The
 level's two authors and the level's plan were added to the proof as
@@ -772,6 +780,10 @@ LEDGER_CONTENT_FIXTURE = "tests/unit/fixtures/default-ledger-content.json"
 #   out of it;
 # - the **store** refuses the words of an app it does not host, by name.
 APP_GUARDS_TEST = "tests/unit/rogue-app-guards.test.ts"
+BOARD_PLAN_TEST = "tests/unit/rogue-board-plan.test.ts"
+BOARD_WALKS = "src/domain/rogue/level/board-walks.ts"
+APP_PLANS = "src/domain/rogue/level/app-plans.ts"
+LEVEL_SCENARIO = "src/domain/rogue/level/scenario.ts"
 
 # **The records** (M9-T6): the migration that gives the game its levels, the
 # runs that play them and the inventory — and the test that guards them.
@@ -805,6 +817,10 @@ HELPDESK_CONTENT_FIXTURE = "tests/unit/fixtures/default-helpdesk-content.json"
 # The test file is one file for all of them, because the guards are one family:
 # each app's own claims about itself.
 APP_GUARDS_TEST = "tests/unit/rogue-app-guards.test.ts"
+BOARD_PLAN_TEST = "tests/unit/rogue-board-plan.test.ts"
+BOARD_WALKS = "src/domain/rogue/level/board-walks.ts"
+APP_PLANS = "src/domain/rogue/level/app-plans.ts"
+LEVEL_SCENARIO = "src/domain/rogue/level/scenario.ts"
 
 # **The level's authors** (M9-T8, M9-T9): the model writes the level, and the
 # grammar's own draw writes it too — and the prompt that carries the model's
@@ -872,6 +888,11 @@ PENDING_PLANS = "src/runner/orchestrator/pending-plans.ts"
 SHOP_WORLDS = "src/runner/orchestrator/shop-worlds.ts"
 OPEN_WORLD = "src/runner/shop/open-world.ts"
 LEVELS_ROUTE = "src/app/api/levels/route.ts"
+
+# **The level's panel** (D-110) — the room's own page for the door, and the
+# place where the person **names the app** they want to play.
+LEVEL_PANEL = "src/app/level/level-panel.tsx"
+LEVEL_PANEL_TEST = "tests/unit/rogue-level-panel.test.ts"
 
 # The four test files that hold them.
 LEVEL_RUNS_TEST = "tests/unit/rogue-level-runs.test.ts"
@@ -2166,50 +2187,59 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
     }
   }""")]),
 
-    ("M1292", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1292", APP_PLANS, LEVEL_PLAN_TEST,
      "an app with no walks is walked anyway",
-     [("""  if (level.app !== SHOP_ID) {""",
-       """  if (level.app !== SHOP_ID && level.app !== 'task-board') {""")]),
+     [("""  return () => ({
+    ok: false,
+    reason: `the ${appId} has no walks yet — nothing can play a level of it yet`,
+  })""",
+       """  return () => ({
+    ok: true,
+    steps: [],
+    check: { kind: 'element_present', read: { selector: 'body' } },
+  })""")]),
 
-    ("M1293", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1293", SHOP_WALKS, LEVEL_PLAN_TEST,
      "a shop armed with a scenario it cannot serve is walked anyway",
-     [("""  const scenario = ShopScenarioSchema.safeParse(request.scenario)
+     [("""  const scenario = ShopScenarioSchema.safeParse(input.scenario)
   if (!scenario.success) {""",
-       """  const scenario = { success: true as const, data: request.scenario }
+       """  const scenario = { success: true as const, data: input.scenario as ShopScenario }
   if (!scenario.success) {""")]),
 
-    ("M1294", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1294", SHOP_WALKS, LEVEL_PLAN_TEST,
      "a family with no walk is walked anyway",
-     [("""  const build = table[family.id]
+     [("""  const build = table[input.family]
   if (build === undefined) {""",
-       """  const build = table[family.id] ?? shopWalkTable()[family.id]
+       """  const build = table[input.family] ?? shopWalkTable()[input.family]
   if (build === undefined) {""")]),
 
-    ("M1295", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1295", SHOP_WALKS, LEVEL_PLAN_TEST,
      "a shop armed with another level's catalogue is walked anyway",
      [("""  if (levelIds.size !== contentIds.size || [...levelIds].some((id) => !contentIds.has(id))) {""",
        """  if (levelIds.size !== contentIds.size && [...levelIds].some((id) => !contentIds.has(id))) {""")]),
 
-    ("M1296", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1296", SHOP_WALKS, LEVEL_PLAN_TEST,
      "a product name the shop could not read is walked anyway",
      [("""  const nameProblems = levelNameProblems(names, scenario.data.rules.vatRate)
   if (nameProblems.length > 0) {""",
        """  const nameProblems = levelNameProblems(names, scenario.data.rules.vatRate)
   if (nameProblems.length > 99) {""")]),
 
-    ("M1297", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1297", SHOP_WALKS, LEVEL_PLAN_TEST,
      "an account the shop would refuse is walked anyway",
-     [("""  const accountProblems = levelAccountProblems(request.account)
+     [("""  const accountProblems = levelAccountProblems(input.account)
   if (accountProblems.length > 0) {""",
-       """  const accountProblems = levelAccountProblems(request.account)
+       """  const accountProblems = levelAccountProblems(input.account)
   if (accountProblems.length > 99) {""")]),
 
-    ("M1298", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1298", SHOP_WALKS, LEVEL_PLAN_TEST,
      "a walk with no context is refused for another reason",
-     [("""  if (!context.ok) {
+     [("""  const context = shopWalkContext(input.origin, input.account, scenario.data, input.variant)
+  if (!context.ok) {
     return { ok: false, reason: context.reason }
   }""",
-       """  if (!context.ok) {
+       """  const context = shopWalkContext(input.origin, input.account, scenario.data, input.variant)
+  if (!context.ok) {
     return { ok: false, reason: 'the walk has no context' }
   }""")]),
 
@@ -2220,25 +2250,27 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
        """    const price = product.prices[LEVEL_WEIGHT_GRAMS] ?? 0
     if (price === undefined) {""")]),
 
-    ("M1300", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1300", SHOP_WALKS, LEVEL_PLAN_TEST,
      "a walk that refuses is refused for another reason",
-     [("""  if (!walked.ok) {
+     [("""  const walked = build(context.context)
+  if (!walked.ok) {
     return { ok: false, reason: walked.reason }
   }""",
-       """  if (!walked.ok) {
+       """  const walked = build(context.context)
+  if (!walked.ok) {
     return { ok: false, reason: 'the walk refused' }
   }""")]),
 
     ("M1301", SHOP_WALKS, LEVEL_PLAN_TEST,
      "a basket above the free-postage threshold is walked anyway",
-     [("""  if (!postageIsCharged(context, item.price)) {
+     [("""  if (!postageIsCharged(context, item.amount)) {
     return {
       ok: false,
       reason:
         'the basket is above the free-postage threshold, so the postage is nothing and a total that forgot it would still add up',
     }
   }""",
-       """  if (!postageIsCharged(context, item.price) && item.name.length > 99) {
+       """  if (!postageIsCharged(context, item.amount) && item.name.length > 99) {
     return {
       ok: false,
       reason:
@@ -2340,42 +2372,42 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
   return 'level'
 }""")]),
 
-    ("M1312", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1312", SHOP_WALKS, LEVEL_PLAN_TEST,
      "the tax line is named without the level's own rate",
      [("""  return [SUBTOTAL_LABEL, DISCOUNT_LABEL, SHIPPING_LABEL, `VAT ${Math.round(vatRate * 100)}%`]""",
        """  return [SUBTOTAL_LABEL, DISCOUNT_LABEL, SHIPPING_LABEL, 'VAT']""")]),
 
-    ("M1313", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1313", SHOP_WALKS, LEVEL_PLAN_TEST,
      "a name that carries a line of the shop's own summary is accepted",
      [("""      if (lower.includes(label.toLowerCase())) {""",
        """      if (lower.includes(label.toLowerCase()) && label.length > 99) {""")]),
 
-    ("M1314", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1314", SHOP_WALKS, LEVEL_PLAN_TEST,
      "a name that carries a quote or a backslash is accepted",
      [("""    if (name.includes('"') || name.includes('\\\\')) {""",
        """    if ((name.includes('"') || name.includes('\\\\')) && name.length > 99) {""")]),
 
-    ("M1315", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1315", SHOP_WALKS, LEVEL_PLAN_TEST,
      "a name that carries a control character is accepted",
      [("""    if (/[\\u0000-\\u001f]/.test(name)) {""",
        """    if (/[\\u0000-\\u001f]/.test(name) && name.length > 99) {""")]),
 
-    ("M1316", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1316", SHOP_WALKS, LEVEL_PLAN_TEST,
      "two names that are the same are accepted",
      [("""      if (lowerA === lowerB) {""",
        """      if (lowerA === lowerB && a.length > 99) {""")]),
 
-    ("M1317", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1317", SHOP_WALKS, LEVEL_PLAN_TEST,
      "two names that are alike are accepted",
      [("""      } else if (lowerA.includes(lowerB) || lowerB.includes(lowerA)) {""",
        """      } else if ((lowerA.includes(lowerB) || lowerB.includes(lowerA)) && a.length > 99) {""")]),
 
-    ("M1318", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1318", SHOP_WALKS, LEVEL_PLAN_TEST,
      "an address the shop would refuse is accepted",
      [("""  if (!SHOP_EMAIL_SHAPE.test(account.email)) {""",
        """  if (!SHOP_EMAIL_SHAPE.test(account.email) && account.email.length > 99) {""")]),
 
-    ("M1319", LEVEL_PLAN, LEVEL_PLAN_TEST,
+    ("M1319", SHOP_WALKS, LEVEL_PLAN_TEST,
      "a password shorter than the shop insists on is accepted",
      [("""  if (account.password.length < SHOP_MINIMUM_PASSWORD) {""",
        """  if (account.password.length < SHOP_MINIMUM_PASSWORD && account.password.length > 99) {""")]),
@@ -2487,11 +2519,11 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1332", LEVEL_RUNS, LEVEL_RUNS_TEST,
      "the shop is armed though the arming was refused",
-     [("""    const armed = await this.#arm(shopScenario.data, worldId)
+     [("""    const armed = await this.#arm(appScenario.scenario, worldId)
     if (!armed.ok) {
       return { ok: false, code: 'SHOP_UNARMED', reason: armed.reason }
     }""",
-       """    const armed = await this.#arm(shopScenario.data, worldId)
+       """    const armed = await this.#arm(appScenario.scenario, worldId)
     if (!armed.ok) {
       // **The mutation: the refusal is off.**
     }""")]),
@@ -2734,10 +2766,10 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1357", LEVELS_ROUTE, LEVELS_ROUTE_TEST,
      "a prepare that carries anything else is accepted",
-     [("""    const extra = Object.keys(raw).filter((key) => key !== 'action')
+     [("""    const extra = Object.keys(raw).filter((key) => key !== 'action' && key !== 'app')
     if (extra.length > 0) {""",
        """    const extra = Object.keys(raw).filter((key) => key !== 'action')
-    if (false) {""")]),
+    if (extra.length > 0) {""")]),
 
     ("M1358", LEVELS_ROUTE, LEVELS_ROUTE_TEST,
      "a confirm that carries anything else is accepted",
@@ -3220,6 +3252,149 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
        """  if (false) {
     throw new Error(`the world ${world.id} is not a ledger`)
   }""")]),
+
+    # --- the board is playable (M9-T22) ---------------------------------------
+    #
+    # **The app brings its own plan** (D-085's rule, one step further): the
+    # board's walks are the board's ✅, the board's refusals are the board's ✅,
+    # and the plan module holds nothing that is one app's ✅. These are the
+    # guards of that half — the board's walks ✅, the board's scenario ✅, the
+    # door's arming ✅ and the table that wires the apps to their plans ✅.
+    ("M1453", BOARD_WALKS, BOARD_PLAN_TEST,
+     "the board's plan does not check that the cards are the level's own",
+     [("""  if (levelIds.size !== contentIds.size || [...levelIds].some((id) => !contentIds.has(id))) {""",
+       """  if (false) {""")]),
+
+    ("M1454", BOARD_WALKS, BOARD_PLAN_TEST,
+     "the board's plan does not check the scenario it is armed with",
+     [("""  const scenario = BoardScenarioSchema.safeParse(input.scenario)
+  if (!scenario.success) {""",
+       """  const scenario = BoardScenarioSchema.safeParse(input.scenario)
+  if (false) {""")]),
+
+    ("M1455", BOARD_WALKS, BOARD_PLAN_TEST,
+     "the board's plan does not check the titles it cannot name",
+     [("""  const titleProblems = boardTitleProblems(titles)
+  if (titleProblems.length > 0) {""",
+       """  const titleProblems = boardTitleProblems(titles)
+  if (false) {""")]),
+
+    ("M1456", BOARD_WALKS, BOARD_PLAN_TEST,
+     "the board's plan does not ask for the family's walk",
+     [("""  const build = table[input.family]
+  if (build === undefined) {""",
+       """  const build = table[input.family]
+  if (false) {""")]),
+
+    ("M1457", BOARD_APP_KIND, BOARD_PLAN_TEST,
+     "the board's scenario accepts a shape it does not perform",
+     [("""  const shape = BOARD_SCENARIO_SHAPES.find((candidate) => candidate === request.shape)
+  if (shape === undefined) {""",
+       """  const shape = BOARD_SCENARIO_SHAPES.find((candidate) => candidate === request.shape)
+  if (false) {""")]),
+
+    ("M1458", BOARD_APP_KIND, BOARD_PLAN_TEST,
+     "the board's scenario accepts cards that are not the board's",
+     [("""  const content = BoardLevelContentSchema.safeParse(request.content)
+  if (!content.success) {""",
+       """  const content = BoardLevelContentSchema.safeParse(request.content)
+  if (false) {""")]),
+
+    ("M1459", BOARD_WALKS, BOARD_PLAN_TEST,
+     "the sprint's walk reads something else than the points it sums",
+     [("""    steps.push(readOf(sprintTaskPoints(item.id)))""",
+       """    steps.push(readOf(boardCardPoints(item.id)))""")]),
+
+    ("M1460", BOARD_WALKS, BOARD_PLAN_TEST,
+     "the filter's walk reads something else than the list it filters",
+     [("""    readOf(FILTER_LIST),""",
+       """    readOf(SPRINT_TOTAL),""")]),
+
+    ("M1461", BOARD_WALKS, BOARD_PLAN_TEST,
+     "the mover's walk reads something else than the control it names",
+     [("""  const steps = [goTo(`${context.origin}${BOARD_PATH}`), readOf(moveControl(task.title))]""",
+       """  const steps = [goTo(`${context.origin}${BOARD_PATH}`), readOf(boardCardPoints(task.id))]""")]),
+
+    ("M1462", BOARD_WALKS, BOARD_PLAN_TEST,
+     "the capacity's walk reads something else than the notice it asks for",
+     [("""  steps.push(readOf(SPRINT_OVER_CAPACITY))""",
+       """  steps.push(readOf(SPRINT_TOTAL))""")]),
+
+    ("M1463", LEVEL_SCENARIO, BOARD_PLAN_TEST,
+     "the door cannot arm the board",
+     [("""    case BOARD_ID:""",
+       """    case BOARD_ID_DISABLED:""")]),
+
+    ("M1464", APP_PLANS, BOARD_PLAN_TEST,
+     "the board's plan is the refusal an app without walks answers with",
+     [("""  [BOARD_ID]: { builder: boardPlanBuilder },""",
+       """  [BOARD_ID]: { withoutWalks: BOARD_ID },""")]),
+
+    # --- the door, and the app the person names (D-110) ----------------------
+    #
+    # The app is a **parameter** of a level (D-085), and **the person names
+    # it** (D-110): the door asks the **catalogue** what the name is ✅, asks
+    # the **author** for **that** app ✅, asks the **app's own** schema about
+    # the scenario ✅, and arms **the app the level is a level of** ✅.
+    #
+    # The room's **choice** is the catalogue's own public answer ✅, and it is
+    # held to the **server's** table by a test ✅ — two lists, one test (D-108).
+
+    ("M1465", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "an app nobody knows is played anyway",
+     [("""    const known = requireAppKind(app)
+    if (!known.ok) {""",
+       """    const known = requireAppKind(app)
+    if (false) {""")]),
+
+    ("M1466", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the author is asked for the shop, and not the app the person named",
+     [("""    const authored = await this.#author.author({ seed, app: known.app.id })""",
+       """    const authored = await this.#author.author({ seed, app: 'shop' })""")]),
+
+    ("M1467", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the scenario is checked as the shop's, and a board is refused",
+     [("""    const appScenario = parseScenario(scenario.scenario)""",
+       """    const appScenario = parseScenario({ ...(scenario.scenario as object), app: 'shop' })""")]),
+
+    ("M1468", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the shop is armed in place of the app the level is a level of",
+     [("""    const armed = await this.#arm(appScenario.scenario, worldId)""",
+       """    const armed = await this.#arm(
+      { ...appScenario.scenario, app: 'shop' } as unknown as Scenario,
+      worldId,
+    )""")]),
+
+    ("M1469", LEVELS_ROUTE, LEVELS_ROUTE_TEST,
+     "a prepare that does not say which app to play is accepted",
+     [("""    const app = raw.app
+    if (typeof app !== 'string' || app.trim() === '') {""",
+       """    const app = raw.app
+    if (false) {""")]),
+
+    ("M1470", APP_KINDS, APP_GUARDS_TEST,
+     "the catalogue says the shop cannot be played, and the walks say otherwise",
+     [("""    id: SHOP_ID,
+    label: SHOP_LABEL,
+    playable: true,""",
+       """    id: SHOP_ID,
+    label: SHOP_LABEL,
+    playable: false,""")]),
+
+    ("M1471", APP_PLANS, APP_GUARDS_TEST,
+     "the server says every app can be played",
+     [("""  return APP_KIND_IDS.filter((id) => APP_PLANS[id].builder !== undefined)""",
+       """  return APP_KIND_IDS.filter(() => true)""")]),
+
+    ("M1472", LEVEL_PANEL, LEVEL_PANEL_TEST,
+     "the panel does not send the app the person chose",
+     [("""        body: JSON.stringify({ action: 'prepare', app }),""",
+       """        body: JSON.stringify({ action: 'prepare' }),""")]),
+
+    ("M1473", SHOP_APP, APP_GUARDS_TEST,
+     "the shop has no name to show the person",
+     [("""export const SHOP_LABEL = { en: 'Coffee shop', th: 'ร้านกาแฟ' } as const""",
+       """export const SHOP_LABEL = { en: '', th: '' } as const""")]),
 
 ]
 

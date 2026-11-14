@@ -326,8 +326,9 @@ The **ledger** — the demo's fifth app, and the first that is not a website —
 store, its four families and its rule-9 proof. **No player can reach it**, and that is the PM's
 scope (*"ยังไม่มี level ของโปรแกรมให้เล่น"*):
 
-- **there is no level of the ledger to play** — the level's **door** arms the **shop** (M9-T10), and
-  a ledger's scenario is refused by that door, so there is no walk, no plan and no run for it;
+- **there is no level of the ledger to play** — the ledger has **no walks** (M9-T22 gave each app
+  the plan it brings, and the ledger brings none yet), so a level of it is refused by its **own**
+  plan, in its own words: *"the ledger has no walks yet — nothing can play a level of it yet"*;
 - **the terminal is not published in the room** — it belongs to the **store**, so a visitor of the
   arena cannot open it either;
 - **so it has no e2e of its own**, and the ledger's rule-9 proof is a **unit** proof: the real
@@ -351,6 +352,31 @@ edits, and the reason written down beside the mutation ([D-108 §3](DECISIONS.md
 
 The same is true of the **other** four apps' drawers, and of the shop's — so a reader who wants to
 know what the app half's guards really are should read that section rather than the mutation ids.
+
+### 4.8 · The **board** is playable, and three apps still are not — **a fact** *(M9-T22, D-110)*
+
+Each app brings **its own plan** (D-085's rule, one step further), and the board's four walks are
+the board's own — so a level of the board is drawn, **armed in a world of its own**, and run: the
+board's bosses are found through the real orchestrator, the real store, a real browser and the real
+verifier (**on → the check fails, off → it passes**).
+
+The **desk**, the **helpdesk** and the **ledger** still bring **no walks**, and they **say so, in
+their own words** — the refusal names the app the person is about to play, and the plan module says
+nothing that is one app's business.
+
+Two things are worth saying plainly:
+
+- **the board is playable through the door** — a `prepare` that names `task-board` arms the board
+  in a world of its own, and the run walks the board's pages. The **demo store on 3101 hosts the
+  board**: a world's own app decides which pages answer (D-094), so `/board` answers in a board's
+  world and **404s in anybody else's** — which is the rule working, not a stale store. What the
+  store on 3101 does **not** host is the **ledger** (it predates the program), so `/terminal` is
+  not served by it, and **restarting it is the PM's call**;
+- **the board is not published to the room** — a visitor of the arena cannot open a board in their
+  browser, exactly as they cannot open a terminal, so the board's **journey** is the one the e2e
+  walks (the arena, the route, the browser, the store and the database on disk) and the board's
+  **bosses** are proved by the unit proof (the real check, over the real executor's outcomes,
+  against the real pages of the real store in a real browser).
 
 ---
 

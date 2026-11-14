@@ -96,6 +96,19 @@ export type ContentDrawer = (request: ContentDrawRequest) => ContentDrawResult
 export const PageNameSchema = z.string().min(1).max(40)
 
 /**
+ * The **name of an app**, in the two languages the room speaks.
+ *
+ * **The app's own name, and not a level's to write.** A level may write the
+ * words on the app's pages (M9-T4), and the name of the project under test is
+ * not one of them — a level that could rename the board would make the room's
+ * own buttons lie about what they open.
+ */
+export type AppLabel = {
+  readonly en: string
+  readonly th: string
+}
+
+/**
  * What an app kind is.
  *
  * The id is a parameter so that the catalogue can be typed by it: the
@@ -105,6 +118,23 @@ export const PageNameSchema = z.string().min(1).max(40)
 export type AppKind<TId extends string = string> = {
   /** The app kind's id — how a level names the project under test. */
   readonly id: TId
+  /** What this app is called, in the room's two languages. */
+  readonly label: AppLabel
+  /**
+   * Whether a **level of this app can be played** today.
+   *
+   * **A public statement about the arena, not about the boss.** It says the
+   * desk has no walks yet — nothing about what is wrong with it, and nothing
+   * about any family. The room's own choice of what to play reads it (D-110),
+   * and the **walks themselves stay on the server**: the walks are keyed by the
+   * family's id, which is the boss's identity, so this flag is the only part of
+   * that answer that may reach the browser.
+   *
+   * **It is held to the server's own table by a test** — the flag and the
+   * walks are two lists, and the project holds two lists together with a test
+   * (D-108's rule), not with a comment.
+   */
+  readonly playable: boolean
   /** The kinds of page the app has. */
   readonly surfaces: readonly string[]
   /** The schema that accepts one of those kinds and nothing else. */

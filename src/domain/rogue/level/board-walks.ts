@@ -7,11 +7,9 @@ import {
   SPRINT_PATH,
   sprintTaskPoints,
   SPRINT_TOTAL,
-  boardCardPoints,
   moveControl,
 } from '@/domain/plans/board-pages'
 import {
-  BoardLevelContentSchema,
   BoardScenarioSchema,
   type BoardScenario,
   type BoardTask,
@@ -23,9 +21,7 @@ import {
   type LevelCheckDraft,
   type LevelItem,
   type LevelWalkBuilder,
-  type LevelWalkContext,
   type LevelWalkResult,
-  type LevelWalkTable,
 } from './walk'
 
 /**
@@ -285,7 +281,13 @@ export function boardPlanBuilder(input: AppPlanInput): AppPlanResult {
     return { ok: false, reason: titleProblems.join('; ') }
   }
 
-  const table = boardWalkTable()
+  // **The walks may be handed in** ✅ — the same parameter the shop's builder
+  // takes ✅ — so that the refusals here can be proved to fail ✅ (rule 9): a
+  // test hands in a table with no walk for this family ✅, or one whose walk
+  // reads something else ✅, and watches the plan be refused ✅.
+  const table = (input.table ?? boardWalkTable()) as Readonly<
+    Record<string, LevelWalkBuilder<BoardWalkContext>>
+  >
   const build = table[input.family]
   if (build === undefined) {
     return { ok: false, reason: `there is no walk for the fault family "${input.family}"` }

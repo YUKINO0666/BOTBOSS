@@ -1,5 +1,5 @@
 import type { PlanStep } from '@/domain/plans/plan'
-import type { AppKindId } from '@/domain/rogue/app-kinds'
+import { APP_KIND_IDS, type AppKindId } from '@/domain/rogue/app-kinds'
 import { BOARD_ID } from '@/domain/rogue/apps/task-board'
 import { BOOKING_ID } from '@/domain/rogue/apps/booking'
 import { HELPDESK_ID } from '@/domain/rogue/apps/helpdesk'
@@ -88,8 +88,13 @@ export type AppPlanInput = {
    * The walks, by family — a **parameter**, so that the refusals can be
    * proved to fail: a test hands in a walk that reads something else, and
    * watches the plan be refused (rule 9).
+   *
+   * **The context is `never`**, and that is the point: the plan module does
+   * not know what any app's walk reads, so a table of walks may hold walks of
+   * **any** app ✅, and the app's own builder is the one that knows what its
+   * walks take ✅.
    */
-  readonly table?: LevelWalkTable
+  readonly table?: LevelWalkTable<never>
 }
 
 /**
@@ -130,18 +135,35 @@ export function noWalksYet(appId: string): AppPlanBuilder {
 }
 
 /**
+ * What the catalogue holds for one app.
+ *
+ * **Either** the app brings its own plan ✅, **or** it brings none yet ✅ — and
+ * never both ✅, and never neither ✅.
+ */
+type AppPlanEntry =
+  | { readonly builder: AppPlanBuilder; readonly withoutWalks?: undefined }
+  | { readonly builder?: undefined; readonly withoutWalks: string }
+
+/**
  * **The apps' own plans**, by the app they belong to.
  *
  * The shop's walks are the shop's; the board's walks are the board's; and the
  * **desk**, the **helpdesk** and the **ledger** have none yet — so they say
  * so, in their own words, rather than the plan pretending they are the shop.
+ *
+ * **One statement per app.** An entry either names the app's **own builder** or
+ * says the app has **no walks** — so *"this app can be played"* and *"this app
+ * cannot"* cannot be two answers in the same place (D-110). The **public**
+ * catalogue says the same thing to the room's choice (`playable`), and a test
+ * holds the two together — the project's way of holding two lists together
+ * (D-108's rule).
  */
-const APP_PLANS: Readonly<Record<AppKindId, AppPlanBuilder>> = {
-  [SHOP_ID]: shopPlanBuilder,
-  [BOARD_ID]: boardPlanBuilder,
-  [BOOKING_ID]: noWalksYet(BOOKING_ID),
-  [HELPDESK_ID]: noWalksYet(HELPDESK_ID),
-  [LEDGER_ID]: noWalksYet(LEDGER_ID),
+const APP_PLANS: Readonly<Record<AppKindId, AppPlanEntry>> = {
+  [SHOP_ID]: { builder: shopPlanBuilder },
+  [BOARD_ID]: { builder: boardPlanBuilder },
+  [BOOKING_ID]: { withoutWalks: BOOKING_ID },
+  [HELPDESK_ID]: { withoutWalks: HELPDESK_ID },
+  [LEDGER_ID]: { withoutWalks: LEDGER_ID },
 }
 
 /**
@@ -152,5 +174,17 @@ const APP_PLANS: Readonly<Record<AppKindId, AppPlanBuilder>> = {
  * refusals, not the first.
  */
 export function appPlanFor(appId: AppKindId): AppPlanBuilder {
-  return APP_PLANS[appId]
+  const entry = APP_PLANS[appId]
+  if (entry.builder !== undefined) return entry.builder
+  return noWalksYet(entry.withoutWalks ?? appId)
+}
+
+/**
+ * The apps a **level of them can be played** today — the shop and the board.
+ *
+ * **The server's own answer**, read from the table above ✅, so the room's
+ * choice of what to play cannot drift from the walks that exist ✅.
+ */
+export function playableApps(): readonly AppKindId[] {
+  return APP_KIND_IDS.filter((id) => APP_PLANS[id].builder !== undefined)
 }

@@ -836,7 +836,9 @@ export function shopPlanBuilder(input: AppPlanInput): AppPlanResult {
   }
 
   // --- the walk of the family ----------------------------------------------
-  const table = input.table ?? shopWalkTable()
+  const table = (input.table ?? shopWalkTable()) as Readonly<
+    Record<string, LevelWalkBuilder>
+  >
   const build = table[input.family]
   if (build === undefined) {
     return { ok: false, reason: `there is no walk for the fault family "${input.family}"` }

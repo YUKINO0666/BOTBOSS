@@ -16,9 +16,11 @@ import { LevelPanel } from './level-panel'
  * The panel holds the whole exchange, and it holds it in the order the
  * exchange happens:
  *
+ * - the **app** to play (D-110) — the project under test, and the person's own
+ *   choice of it;
  * - a button that draws a level;
  * - the level's **public** face — the boss's name, its area, its difficulty and
- *   the promise the shop makes — and the plan that would walk it;
+ *   the promise the app makes — and the plan that would walk it;
  * - a name, and the button that approves the plan;
  * - what the run found.
  *
@@ -27,8 +29,8 @@ import { LevelPanel } from './level-panel'
  * - **The boss's family.** The name and the promise are public; the family is
  *   the answer to *"which fault is this?"* and it stays on the server
  *   (D-072 §5).
- * - **The world's name.** The shop the level is armed in lives in a world whose
- *   name is a capability: whoever holds it can read that shop's basket, its
+ * - **The world's name.** The app the level is armed in lives in a world whose
+ *   name is a capability: whoever holds it can read that world's basket, its
  *   accounts and its orders (D-079). It is held in the arena's process memory
  *   and it never reaches the browser, the plan, the evidence or the report.
  * - **The text a plan types.** The thing a plan types into a login form is a
@@ -47,8 +49,8 @@ export default function LevelPage() {
         <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">The roguelike</p>
         <h1 className="text-3xl font-bold">The level’s door</h1>
         <Bilingual
-          en="Every playthrough rolls a new level. The shop is armed for it, the plan is written down, and you read the plan before anything runs."
-          th="ทุกครั้งที่เล่นจะสุ่มด่านใหม่ ร้านจะถูกเตรียมไว้สำหรับด่านนั้น แผนจะถูกเขียนออกมา และคุณจะอ่านแผนนั้นก่อนมีอะไรถูกรัน"
+          en="Every playthrough rolls a new level. The app you choose is armed for it, the plan is written down, and you read the plan before anything runs."
+          th="ทุกครั้งที่เล่นจะสุ่มด่านใหม่ ระบบที่คุณเลือกจะถูกเตรียมไว้สำหรับด่านนั้น แผนจะถูกเขียนออกมา และคุณจะอ่านแผนนั้นก่อนมีอะไรถูกรัน"
           className="max-w-md text-sm text-slate-400"
         />
       </header>
@@ -57,9 +59,9 @@ export default function LevelPage() {
 
       <footer className="max-w-md border-t border-arena-border pt-6 text-sm text-slate-400">
         <p>
-          A level is a shop with one fault switched on. The plan is derived from the level by the
-          arena&rsquo;s own code, so what you approve is what runs — and the finding it produces is
-          a statement about the shop, not about the plan.
+          A level is a project under test with one fault switched on. The plan is derived from
+          the level by the arena&rsquo;s own code, so what you approve is what runs — and the
+          finding it produces is a statement about the app, not about the plan.
         </p>
       </footer>
 

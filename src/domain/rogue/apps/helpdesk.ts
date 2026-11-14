@@ -65,6 +65,15 @@ import { seedPickMany } from '@/domain/rogue/seed'
  */
 export const HELPDESK_ID = 'helpdesk' as const
 
+/**
+ * What this app is called, in the room's two languages ✅.
+ *
+ * **The app's own name, and not a level's to write** ✅ — the words a level may
+ * write on the app's pages are the copy slots (M9-T4), and the name of the
+ * project under test is not one of them ✅ (D-110).
+ */
+export const HELPDESK_LABEL = { en: 'Helpdesk', th: 'ฝ่ายช่วยเหลือ' } as const
+
 /** The kinds of page the helpdesk renders — the helpdesk's own closed list. */
 export const HELPDESK_SURFACES = ['tickets', 'ticket', 'queue', 'report'] as const
 

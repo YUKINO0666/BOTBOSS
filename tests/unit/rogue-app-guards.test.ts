@@ -13,7 +13,8 @@ import {
   defaultScenario,
 } from '../../demo/scenario.mjs'
 
-import { APP_KINDS, type AppKindId } from '@/domain/rogue/app-kinds'
+import { APP_KINDS, APP_KIND_IDS, type AppKindId } from '@/domain/rogue/app-kinds'
+import { playableApps } from '@/domain/rogue/level/app-plans'
 import { SHOP_SCENARIO_SHAPES } from '@/domain/rogue/apps/shop'
 import { BOARD_SCENARIO_SHAPES } from '@/domain/rogue/apps/task-board'
 import { BOOKING_SCENARIO_SHAPES } from '@/domain/rogue/apps/booking'
@@ -184,6 +185,35 @@ describe('the store refuses the words of an app it does not host', () => {
     // The canary: a store that refused every app would pass the test above.
     const result = validateContentForApp('shop', {})
     expect(result.ok, 'the store refused the shop’s own words').toBe(true)
+  })
+})
+
+describe('the catalogue and the walks say the same thing', () => {
+  /**
+   * **Two lists, and a test holds them together** (D-108's rule).
+   *
+   * The catalogue says, in the **public** half, whether an app can be played —
+   * that is what the room's own choice reads (D-110) — and the **server's**
+   * table says what walks actually exist. Two copies of one fact, and the
+   * project's way of holding two copies together is a test, not a comment.
+   */
+  it('agrees, app by app', () => {
+    const playable = playableApps()
+
+    for (const id of APP_KIND_IDS) {
+      expect(
+        APP_KINDS[id].playable,
+        `the catalogue says "${id}" is ${APP_KINDS[id].playable ? 'playable' : 'not playable'}, and the walks say otherwise`,
+      ).toBe(playable.includes(id))
+    }
+  })
+
+  it('names the app in both languages', () => {
+    for (const id of APP_KIND_IDS) {
+      const label = APP_KINDS[id].label
+      expect(label.en.length, `${id} has no English name`).toBeGreaterThan(0)
+      expect(label.th.length, `${id} has no Thai name`).toBeGreaterThan(0)
+    }
   })
 })
 

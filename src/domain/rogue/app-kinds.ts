@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { AppKind, AppKindLookup } from '@/domain/rogue/app-kind'
 import {
   SHOP_AREAS,
+  SHOP_LABEL,
   SHOP_COPY_BOUNDS,
   SHOP_COPY_GROUPS,
   SHOP_ID,
@@ -15,6 +16,7 @@ import {
 } from '@/domain/rogue/apps/shop'
 import {
   BOARD_AREAS,
+  BOARD_LABEL,
   BOARD_COPY_BOUNDS,
   BOARD_COPY_GROUPS,
   BOARD_ID,
@@ -27,6 +29,7 @@ import {
 } from '@/domain/rogue/apps/task-board'
 import {
   BOOKING_AREAS,
+  BOOKING_LABEL,
   BOOKING_COPY_BOUNDS,
   BOOKING_COPY_GROUPS,
   BOOKING_ID,
@@ -39,6 +42,7 @@ import {
 } from '@/domain/rogue/apps/booking'
 import {
   HELPDESK_AREAS,
+  HELPDESK_LABEL,
   HELPDESK_COPY_BOUNDS,
   HELPDESK_COPY_GROUPS,
   HELPDESK_ID,
@@ -51,6 +55,7 @@ import {
 } from '@/domain/rogue/apps/helpdesk'
 import {
   LEDGER_AREAS,
+  LEDGER_LABEL,
   LEDGER_COPY_BOUNDS,
   LEDGER_COPY_GROUPS,
   LEDGER_ID,
@@ -142,6 +147,8 @@ export const AppKindNameSchema = z
 export const APP_KINDS: Readonly<Record<AppKindId, AppKind<AppKindId>>> = {
   shop: {
     id: SHOP_ID,
+    label: SHOP_LABEL,
+    playable: true,
     surfaces: SHOP_SURFACES,
     surfaceSchema: ShopSurfaceSchema,
     reach: SHOP_REACH,
@@ -154,6 +161,8 @@ export const APP_KINDS: Readonly<Record<AppKindId, AppKind<AppKindId>>> = {
   },
   'task-board': {
     id: BOARD_ID,
+    label: BOARD_LABEL,
+    playable: true,
     surfaces: BOARD_SURFACES,
     surfaceSchema: BoardSurfaceSchema,
     reach: BOARD_REACH,
@@ -166,6 +175,8 @@ export const APP_KINDS: Readonly<Record<AppKindId, AppKind<AppKindId>>> = {
   },
   booking: {
     id: BOOKING_ID,
+    label: BOOKING_LABEL,
+    playable: false,
     surfaces: BOOKING_SURFACES,
     surfaceSchema: BookingSurfaceSchema,
     reach: BOOKING_REACH,
@@ -178,6 +189,8 @@ export const APP_KINDS: Readonly<Record<AppKindId, AppKind<AppKindId>>> = {
   },
   helpdesk: {
     id: HELPDESK_ID,
+    label: HELPDESK_LABEL,
+    playable: false,
     surfaces: HELPDESK_SURFACES,
     surfaceSchema: HelpdeskSurfaceSchema,
     reach: HELPDESK_REACH,
@@ -190,6 +203,8 @@ export const APP_KINDS: Readonly<Record<AppKindId, AppKind<AppKindId>>> = {
   },
   ledger: {
     id: LEDGER_ID,
+    label: LEDGER_LABEL,
+    playable: false,
     surfaces: LEDGER_SURFACES,
     surfaceSchema: LedgerSurfaceSchema,
     reach: LEDGER_REACH,
@@ -216,6 +231,17 @@ export function requireAppKind(id: string): AppKindLookup<AppKindId> {
     return { ok: false, reason: `"${id}" is not a kind of app the arena knows (${known})` }
   }
   return { ok: true, app }
+}
+
+/**
+ * The apps a level of them can be **played** today — the shop and the board.
+ *
+ * **A reader of the catalogue's own flags**, so the room's choice cannot drift
+ * from what the catalogue says ✅ — and the catalogue's flags are held to the
+ * **server's** walks by a test ✅ (D-110, D-108's rule).
+ */
+export function playableAppKinds(): readonly AppKindId[] {
+  return APP_KIND_IDS.filter((id) => APP_KINDS[id].playable)
 }
 
 /**

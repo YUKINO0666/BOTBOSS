@@ -71,6 +71,15 @@ import { seedPickMany, seedRange } from '@/domain/rogue/seed'
 /** The app kind's id — how a level names the project under test. */
 export const SHOP_ID = 'shop' as const
 
+/**
+ * What this app is called, in the room's two languages ✅.
+ *
+ * **The app's own name, and not a level's to write** ✅ — the words a level may
+ * write on the app's pages are the copy slots (M9-T4), and the name of the
+ * project under test is not one of them ✅ (D-110).
+ */
+export const SHOP_LABEL = { en: 'Coffee shop', th: 'ร้านกาแฟ' } as const
+
 /** The kinds of page the shop renders — the shop's own closed list. */
 export const SHOP_SURFACES = PAGE_ARCHETYPES
 

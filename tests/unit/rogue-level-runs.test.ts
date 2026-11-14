@@ -25,7 +25,7 @@ import { clearRunRecords, findRunRecord } from '@/runner/orchestrator/run-record
 import type { ExecutePlan, PersistRun } from '@/runner/orchestrator/arena-runs'
 import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
 import type { LevelBossRow, LevelRow } from '@/db/repositories/levels'
-import type { ShopScenario } from '@/domain/rogue/apps/shop'
+import type { Scenario } from '@/domain/rogue/scenario'
 
 /**
  * The **level's door** (M9-T10).
@@ -134,7 +134,7 @@ function authorWritingALevel(mode: 'procedural' | 'llm' = 'procedural'): LevelAu
 /** What the door did, as the test wants to see it. */
 type Door = {
   runs: LevelRuns
-  armed: { scenario: ShopScenario; worldId: string }[]
+  armed: { scenario: Scenario; worldId: string }[]
   opened: string[]
   saved: { level: LevelRow; boss: LevelBossRow }[]
   executed: Parameters<ExecutePlan>[0][]
@@ -150,7 +150,7 @@ type Door = {
 function doorFor(overrides: {
   author?: LevelAuthor
   execute?: ExecutePlan
-  arm?: (scenario: ShopScenario, worldId: string) => Promise<{ ok: true } | { ok: false; reason: string }>
+  arm?: (scenario: Scenario, worldId: string) => Promise<{ ok: true } | { ok: false; reason: string }>
   open?: (worldId: string) => Promise<{ ok: true } | { ok: false; reason: string }>
   saveLevel?: (level: LevelRow, boss: LevelBossRow) => { saved: boolean; reason?: string }
   scenario?: ScenarioBuilder
@@ -161,7 +161,7 @@ function doorFor(overrides: {
   runId?: () => string
   budget?: RunBudget
 } = {}): Door {
-  const armed: { scenario: ShopScenario; worldId: string }[] = []
+  const armed: { scenario: Scenario; worldId: string }[] = []
   const opened: string[] = []
   const saved: { level: LevelRow; boss: LevelBossRow }[] = []
   const executed: Parameters<ExecutePlan>[0][] = []
@@ -257,10 +257,98 @@ beforeEach(() => {
   clearRunRecords()
 })
 
+describe("the level's door — the app the person named (D-110)", () => {
+  /**
+   * The app is a **parameter** of a level (D-085), and **the person names it**
+   * (D-110): the browser says which project under test it wants to play, and
+   * the door plays **that** one — arms it, walks it, and shows its plan.
+   *
+   * The app is **public** — the catalogue is in the client's reach and the
+   * public level names its app — so naming it says nothing about the boss,
+   * which is the private face (D-072 §5) and does not move.
+   */
+
+  /** The board's own family — the sprint's total. */
+  function theBoardFamily(): FaultFamily {
+    const family = faultFamily('sprint-total-counts-finished-work')
+    if (family === undefined) throw new Error('the board has no such family')
+    return family
+  }
+
+  it('plays the board: it arms the board, and the plan walks the board', async () => {
+    const family = theBoardFamily()
+    const door = doorFor({
+      author: {
+        mode: 'procedural',
+        author: async ({ seed }) => ({
+          ok: true,
+          mode: 'procedural',
+          level: levelFor(family, seed),
+        }),
+      },
+    })
+
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'task-board')
+
+    expect(outcome.ok, outcome.ok ? '' : outcome.reason).toBe(true)
+    if (!outcome.ok) return
+
+    // **The board was armed**, and not the shop ✅ — the scenario the door
+    // armed is the board's own ✅.
+    const armed = door.armed[0]?.scenario
+    expect(armed !== undefined && 'tasks' in armed).toBe(true)
+    expect(armed?.armedFaults).toContain('sprint-total-counts-finished-work')
+    // **And it names the board** ✅ — the scenario says which app it arms ✅
+    // (D-085, D-094), and a scenario that named another app would arm another
+    // app ✅.
+    expect(armed !== undefined && 'app' in armed ? armed.app : undefined).toBe('task-board')
+
+    // **The plan walks the board** ✅ — and nothing the shop owns ✅.
+    const targets = outcome.prepared.steps.map((step) => step.target ?? '')
+    expect(targets.some((target) => target.endsWith('/board'))).toBe(true)
+    expect(targets.some((target) => target.endsWith('/sprint'))).toBe(true)
+    expect(targets.some((target) => target.includes('/cart'))).toBe(false)
+  })
+
+  it('asks the author for the app the person named', async () => {
+    const asked: string[] = []
+    const door = doorFor({
+      author: {
+        mode: 'procedural',
+        author: async ({ seed, app }) => {
+          asked.push(app)
+          const family = app === 'task-board' ? theBoardFamily() : theFamily()
+          return { ok: true, mode: 'procedural', level: levelFor(family, seed) }
+        },
+      },
+    })
+
+    await door.runs.prepare(scopeOf('ada'), 'task-board')
+
+    expect(asked).toEqual(['task-board'])
+  })
+
+  it('refuses an app nobody knows, and touches nothing', async () => {
+    const door = doorFor()
+
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'an-app-nobody-knows')
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('NO_APP')
+    // **The catalogue's own reason** ✅ — it says what *is* known ✅.
+    expect(outcome.reason).toContain('is not a kind of app the arena knows')
+
+    // **Nothing was touched** ✅: no world, no arming, no plan ✅.
+    expect(door.opened).toHaveLength(0)
+    expect(door.armed).toHaveLength(0)
+  })
+})
+
 describe("the level's door — preparing", () => {
   it('draws a level, arms the shop for it, and shows the plan without running it', async () => {
     const door = doorFor()
-    const outcome = await door.runs.prepare(scopeOf('ada'))
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop')
 
     expect(outcome.ok).toBe(true)
     if (!outcome.ok) return
@@ -280,7 +368,10 @@ describe("the level's door — preparing", () => {
     // switched on, and the level's own catalogue is what the shop sells.
     expect(door.armed).toHaveLength(1)
     expect(door.armed[0]?.scenario.armedFaults).toContain('cart-total-omits-shipping')
-    expect(door.armed[0]?.scenario.products.length).toBeGreaterThan(0)
+    const armedScenario = door.armed[0]?.scenario
+    expect(armedScenario && 'products' in armedScenario ? armedScenario.products.length : 0).toBeGreaterThan(
+      0,
+    )
 
     // The world was **opened before it was armed**: the shop refuses a world
     // it has never seen.
@@ -298,7 +389,7 @@ describe("the level's door — preparing", () => {
       },
     })
 
-    const outcome = await door.runs.prepare(scopeOf('ada'))
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop')
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -334,12 +425,17 @@ describe("the level's door — preparing", () => {
       scenario: () => ({ ok: true, scenario: { app: 'task-board' } as never }),
     })
 
-    const outcome = await door.runs.prepare(scopeOf('ada'))
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop')
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
     expect(outcome.code).toBe('WRONG_SHAPE')
-    expect(outcome.reason).toContain('the shop can serve')
+    // **The app's own words** (D-110): the door asks **the app's** schema ✅,
+    // so a scenario that is not the shop's shape is refused by the **board** ✅
+    // — and the door's own sentence says which app was meant ✅, without
+    // saying *"the shop"* about a board ✅.
+    expect(outcome.reason).toContain('this app can serve')
+    expect(outcome.reason).toContain('this is not a scenario')
 
     // **The shop was not touched.**
     expect(door.opened).toHaveLength(0)
@@ -362,7 +458,7 @@ describe("the level's door — preparing", () => {
       },
     })
 
-    const outcome = await door.runs.prepare(scopeOf('ada'))
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop')
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -378,7 +474,7 @@ describe("the level's door — preparing", () => {
     // shop armed for a level nobody can play is a fault nobody is testing.
     const door = doorFor({ budget: { maxActions: 1, maxDurationMs: 1_000 } })
 
-    const outcome = await door.runs.prepare(scopeOf('ada'))
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop')
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -395,7 +491,7 @@ describe("the level's door — preparing", () => {
       saveLevel: () => ({ saved: false, reason: 'the store would not take it' }),
     })
 
-    const outcome = await door.runs.prepare(scopeOf('ada'))
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop')
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -413,7 +509,7 @@ describe("the level's door — preparing", () => {
       open: async () => ({ ok: false, reason: 'the demo store did not answer' }),
     })
 
-    const outcome = await door.runs.prepare(scopeOf('ada'))
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop')
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -427,7 +523,7 @@ describe("the level's door — preparing", () => {
       arm: async () => ({ ok: false, reason: 'the demo store did not answer' }),
     })
 
-    const outcome = await door.runs.prepare(scopeOf('ada'))
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop')
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -437,7 +533,7 @@ describe("the level's door — preparing", () => {
 
   it('never carries the world’s name to the browser, the plan or the rows', async () => {
     const door = doorFor()
-    const outcome = await door.runs.prepare(scopeOf('ada'))
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop')
     expect(outcome.ok).toBe(true)
     if (!outcome.ok) return
 
@@ -462,7 +558,7 @@ describe("the level's door — preparing", () => {
 
   it('writes the level down as two rows — the level and the boss it hides', async () => {
     const door = doorFor()
-    const outcome = await door.runs.prepare(scopeOf('ada'))
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop')
     expect(outcome.ok).toBe(true)
     if (!outcome.ok) return
 
@@ -482,7 +578,7 @@ describe("the level's door — preparing", () => {
 
   it('shows the level’s public face and not the boss behind it', async () => {
     const door = doorFor()
-    const outcome = await door.runs.prepare(scopeOf('ada'))
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop')
     expect(outcome.ok).toBe(true)
     if (!outcome.ok) return
 
@@ -497,12 +593,12 @@ describe("the level's door — preparing", () => {
   })
 
   it('labels the plan by the author that wrote the level — and never lies about it', async () => {
-    const scripted = await doorFor().runs.prepare(scopeOf('ada'))
+    const scripted = await doorFor().runs.prepare(scopeOf('ada'), 'shop')
     expect(scripted.ok).toBe(true)
     if (!scripted.ok) return
     expect(scripted.prepared.plannerMode).toBe('scripted')
 
-    const written = await doorFor({ author: authorWritingALevel('llm') }).runs.prepare(scopeOf('ada'))
+    const written = await doorFor({ author: authorWritingALevel('llm') }).runs.prepare(scopeOf('ada'), 'shop')
     expect(written.ok).toBe(true)
     if (!written.ok) return
     expect(written.prepared.plannerMode).toBe('llm')
@@ -524,7 +620,7 @@ describe("the level's door — preparing", () => {
       },
     })
 
-    const outcome = await door.runs.prepare(scopeOf('ada'))
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop')
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -541,7 +637,7 @@ describe("the level's door — preparing", () => {
 describe("the level's door — confirming", () => {
   it('runs the server’s own plan, in the shop that was armed', async () => {
     const door = doorFor()
-    const prepared = await door.runs.prepare(scopeOf('ada'))
+    const prepared = await door.runs.prepare(scopeOf('ada'), 'shop')
     expect(prepared.ok).toBe(true)
     if (!prepared.ok) return
 
@@ -573,7 +669,7 @@ describe("the level's door — confirming", () => {
 
   it('refuses an approval that names nobody', async () => {
     const door = doorFor()
-    const prepared = await door.runs.prepare(scopeOf('ada'))
+    const prepared = await door.runs.prepare(scopeOf('ada'), 'shop')
     expect(prepared.ok).toBe(true)
     if (!prepared.ok) return
 
@@ -608,7 +704,7 @@ describe("the level's door — confirming", () => {
 
   it('refuses a plan that belongs to somebody else', async () => {
     const door = doorFor()
-    const prepared = await door.runs.prepare(scopeOf('ada'))
+    const prepared = await door.runs.prepare(scopeOf('ada'), 'shop')
     expect(prepared.ok).toBe(true)
     if (!prepared.ok) return
 
@@ -622,7 +718,7 @@ describe("the level's door — confirming", () => {
 
   it('refuses when the shop the level was armed in is no longer held', async () => {
     const door = doorFor()
-    const prepared = await door.runs.prepare(scopeOf('ada'))
+    const prepared = await door.runs.prepare(scopeOf('ada'), 'shop')
     expect(prepared.ok).toBe(true)
     if (!prepared.ok) return
 
@@ -650,7 +746,7 @@ describe("the level's door — confirming", () => {
       open: async () => ({ ok: true }),
     })
 
-    const prepared = await runs.prepare(scopeOf('ada'))
+    const prepared = await runs.prepare(scopeOf('ada'), 'shop')
     expect(prepared.ok).toBe(true)
     if (!prepared.ok) return
 
@@ -698,8 +794,8 @@ describe("the level's door — confirming", () => {
       },
     })
 
-    const first = await door.runs.prepare(scopeOf('ada'))
-    const second = await door.runs.prepare(scopeOf('ada'))
+    const first = await door.runs.prepare(scopeOf('ada'), 'shop')
+    const second = await door.runs.prepare(scopeOf('ada'), 'shop')
     expect(first.ok).toBe(true)
     expect(second.ok).toBe(true)
     if (!first.ok || !second.ok) return
@@ -733,7 +829,7 @@ describe("the level's door — confirming", () => {
       },
     })
 
-    const prepared = await door.runs.prepare(scopeOf('ada'))
+    const prepared = await door.runs.prepare(scopeOf('ada'), 'shop')
     expect(prepared.ok).toBe(true)
     if (!prepared.ok) return
 
@@ -748,7 +844,7 @@ describe("the level's door — confirming", () => {
 
   it('spends the plan when the run starts, and leaves it on the table when it refuses', async () => {
     const door = doorFor()
-    const prepared = await door.runs.prepare(scopeOf('ada'))
+    const prepared = await door.runs.prepare(scopeOf('ada'), 'shop')
     expect(prepared.ok).toBe(true)
     if (!prepared.ok) return
 
@@ -766,7 +862,7 @@ describe("the level's door — confirming", () => {
 
   it('records nothing for the suggestions — a level’s run is not a mission’s', async () => {
     const door = doorFor()
-    const prepared = await door.runs.prepare(scopeOf('ada'))
+    const prepared = await door.runs.prepare(scopeOf('ada'), 'shop')
     expect(prepared.ok).toBe(true)
     if (!prepared.ok) return
 

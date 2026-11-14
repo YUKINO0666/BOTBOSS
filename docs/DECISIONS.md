@@ -10017,3 +10017,149 @@ and watching the test's own record of the spawner stay empty.
 **Related:** D-068 (the consent boundary is two questions), D-064 (the schemas are applied), D-066
 (a fixture written from a guess is not a fixture), D-047 (the method), and the E3 entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-110 — The **app** brings its own plan, **the person names it**, and the **board** can be played
+
+**Status:** **BUILT AND PROVED** — the guards are in the source, the tests are in the repo, and the
+rule-9 proof over the whole M9 file is **red on every mutation** · **Date:** 2026-11-14
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5 — the level's plan, M9-T11, the level's door,
+M9-T10, and the app kinds, M9-T17 … T21) · **After:** D-085 (the app kind is a parameter), D-094 (a
+world is one app), D-072 (the level's two files, and the private face), D-041/D-045 (the strength is
+a property of the kind), D-047 (the method), D-079 (the world's name is a capability), D-108 (two
+lists are held together by a test)
+**Question it answers:** *the plan module held the **shop's** rules — its names, its account, its
+catalogue, its walks — and refused every other app with the same sentence.* So a board, a desk, a
+helpdesk and a program could not be played at all, and every new app would have meant another `if`
+in one module that was already the longest in the roguelike. **Who turns a level into a plan, and
+who says which app a level is a level of?**
+
+### 1. The gap
+
+The level is **data** (D-072) and a plan is **steps** — so something has to turn the one into the
+other, and the thing that did it was the **shop's** own rules, written into the plan module. The
+shop's names, the shop's account rule, the shop's catalogue rule, the shop's walks: all of them
+sat in `src/domain/rogue/level/plan.ts`, and the module's answer to a level of another app was
+*"the shop has no walks yet"* — a sentence about the shop, said to a person about to play a level of
+the **board**.
+
+And the **door** had the same shape one layer up: it asked the author for a level of the **shop**
+(`app: SHOP_ID`), narrowed the level's scenario to the **shop's** schema, and armed the **shop**.
+So a board was not "not playable yet" — it was **not reachable at all**: the plan half was missing
+**and** the door half was missing.
+
+### 2. The rule — **the app brings its own plan**
+
+Each app answers with **its own steps and its own check**, and the plan module is left with the
+parts that are **the same for every app**:
+
+- binding the check to the step it reads (**the walk's own binding**);
+- holding the plan to the **run's budget**;
+- asking the **catalogue** whether the check is the kind the family is judged by.
+
+So the shop's walks live in the shop's module (`src/domain/rogue/level/shop-walks.ts`), the board's
+walks live in the board's (`src/domain/rogue/level/board-walks.ts`), and the **table that wires an
+app to the plan it brings** lives beside them (`src/domain/rogue/level/app-plans.ts`). The plan
+module asks the app; it does not know what an app's pages are.
+
+### 3. The table is **server-side**, and the private-face guard said so
+
+The first form put the builder **on the app kind** — and `tests/unit/rogue-app-kinds.test.ts`
+fired, which is the private-face guard doing its job: the app kind's modules are **in the client's
+reach** (the public level names its app, so the catalogue is the client's business), and **a walk
+table is keyed by the family's own id** — the boss's identity. Putting it there would have put the
+answer in the wrong place.
+
+The guard was right, and the two faces have to be two faces: the app kind's **shape is unchanged**,
+and the table lives on the **server's** side. Nothing in the public half carries a family id.
+
+### 4. The **person names the app** — the PM's answer
+
+The app is a **parameter** of a level, so *something* has to choose it, and the three answers were
+put to the PM with their costs:
+
+- **(a) the person names the app** — the browser names the project under test in `prepare`;
+- **(b) the door draws the app** — the app is part of the roll, and the browser still sends nothing;
+- **(c) the deployment picks the app** — one app per deployment, chosen on the server.
+
+**The PM chose (a).** The reasoning that made it safe, and the reason it is not the same as D-103's
+rule: **the app is public**. The catalogue is in the client's reach, the public level names its
+app, and the app says what an app **is** — never what is wrong with it. D-103's rule was about a
+body that named a **level**, because that would be a request choosing its own **boss**, and the boss
+is the private face (D-072 §5). **That rule does not move**: a `prepare` still names no level, and
+nobody chooses their own fault.
+
+So the door's contract is now: **`prepare` carries the app, and nothing else**. The name is checked
+against the **catalogue** before anything is drawn (`NO_APP`, with the catalogue's own reason, which
+says what *is* known), the **author** is asked for that app, the **app's own schema** is asked about
+the scenario, and the door arms **the app the level is a level of**.
+
+### 5. The room's choice, and the two lists that hold it together
+
+The room's panel offers the apps that can be played, and it says so in **the app's own name** — so
+the app kind's public half gained two facts: **`label`** (the app's name, in the room's two
+languages) and **`playable`** (whether a level of it can be played today).
+
+**The app's name is not a level's to write.** A level may write the words on the app's pages
+(M9-T4), and the name of the project under test is not one of them — a level that could rename the
+board would make the room's own buttons lie about what they open.
+
+**`playable` is a public statement about the arena, not about the boss.** It says *"the desk has no
+walks yet"* and nothing about any family. The **walks themselves stay on the server** — they are
+keyed by the family's id, which is the boss's identity — so the flag is the only part of that
+answer that may reach the browser.
+
+And it is **two lists** — the catalogue's public flag and the server's own table — which the
+project holds together **with a test**, not with a comment (D-108's rule): a flag that said the
+shop cannot be played while the server had walks for it would put a button in the room that always
+refuses.
+
+### 6. And the board is **playable**
+
+The board's four walks are the board's own — the sprint's points against the total the sprint
+prints (a **rule**: both sides are the board's own numbers, so its failure is a
+`confirmed_failure`), the Done filter's list against an open task's title, the move control named
+by **what it announces**, and the notice a sprint over its capacity must print.
+
+**Every boss the board can offer is found** — through the real orchestrator, the real store, a real
+browser and the real verifier: **on → the check fails, off → it passes**, for all four families and
+all four variants. And the **door** now plays it: a `prepare` that names `task-board` arms the
+board in a world of its own and shows a plan that walks `/board` and `/sprint` — and nothing the
+shop owns.
+
+### 7. What moved, and what the proof did about it
+
+The shop's refusals moved with the shop's rules — its names, its account, its catalogue, its walks
+— so **sixteen of the proof's anchors named code that had moved** (M1292–M1298, M1300,
+M1312–M1319; and one mutation's *replacement* named a field that was gone). The
+proof **refused to run** and said which mutation had gone stale and in which file, which is the
+harness's own rule (D-104) doing what it is for. Each anchor was **re-aimed at its new home** —
+the shop's refusals in `shop-walks.ts`, the app's own refusal in `app-plans.ts` — and **no test was
+weakened**; a mutation that names code that is gone proves nothing, and a mutation that names the
+wrong code proves something else.
+
+**And the first full run found three guards that no test could fail.** M1460, M1461 and M1462
+break the board's **other three walks** — the filter's, the mover's and the capacity's — and the
+suite stayed green: the board's plan test played **one** family, so three walks were **never
+walked by a test**. The answer is the project's own: **the test was given a way to fail**, not the
+mutation taken away. The board's plan test now plays **every family and every variant the board
+offers**, and a walk that reads something other than what its check names has **no plan** — which
+is what the test sees. **No test was weakened and no mutation was re-aimed.**
+
+### 8. What this decision does **not** do
+
+- **It does not make every app playable.** The **desk**, the **helpdesk** and the **ledger** still
+  have no walks, and they **say so, in their own words** (`noWalksYet`) — the refusal is the app's
+  own, and it names the app the person is about to play. The PM's scope for the ledger stands: no
+  level of the program to play.
+- **It does not widen the permitted action set** (spec §9 rule 4). A board's walk reads text and
+  clicks nothing new; the terminal stays a form.
+- **It does not move the private face.** The family id is still the boss's identity and still never
+  reaches the public level, the report, the evidence or the client.
+- **It does not change the shop's behaviour.** The 34 seeded-defect probes pass unchanged, and the
+  shop's pages are byte for byte what they were.
+- **It does not let a browser choose a fault.** The boss is still drawn, never sent.
+
+**Related:** D-085 (the app kind is a parameter), D-094 (a world is one app), D-072 (the level's
+two files), D-041/D-045 (the strength is a property of the kind), D-047 (the method), D-104 (a
+red is a failed test), D-108 (two lists, one test), and the M9 entry in
+[`docs/PROGRESS.md`](PROGRESS.md).

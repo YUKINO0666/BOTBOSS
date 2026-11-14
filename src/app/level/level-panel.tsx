@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Bilingual } from '@/app/_components/bilingual'
 import { useLiveProgress } from '@/app/_components/live-progress'
 import type { PreparedPlan, RunSummary } from '@/domain/plans/plan-view'
+import { APP_KINDS, playableAppKinds, type AppKindId } from '@/domain/rogue/app-kinds'
 import type { PublicLevel } from '@/domain/rogue/public-level'
 
 /**
@@ -13,12 +14,12 @@ import type { PublicLevel } from '@/domain/rogue/public-level'
  *
  * Three steps, in the order D-035 puts them in:
  *
- * 1. **Prepare** — the server draws a level, arms the shop for it, and writes
- *    a plan down. The level and the plan come back here **to be read**.
+ * 1. **Prepare** — the server draws a level, arms the **app** for it, and
+ *    writes a plan down. The level and the plan come back here **to be read**.
  *    **Nothing runs.**
  * 2. **Confirm** — the browser names the plan it approves and the name of the
  *    person approving it. The server runs **its own copy** of that plan, in
- *    the shop it armed.
+ *    the app it armed.
  * 3. **The result** — what the run found, and what it checked.
  *
  * The browser never sends a plan: the digest is a hash and not a secret, so a
@@ -34,11 +35,22 @@ import type { PublicLevel } from '@/domain/rogue/public-level'
  * (D-079).
  */
 
+/**
+ * The apps a level of them can be **played** today.
+ *
+ * **The catalogue's own answer** (D-110) — the flag says the app has walks ✅,
+ * and a test holds that flag to the server's own table ✅, so the room's choice
+ * cannot drift from what can actually be played ✅. The apps with no walks yet
+ * are **not** offered: the door would refuse them, in their own words ✅, and a
+ * button that always refuses is a button that lies.
+ */
+const PLAYABLE_APPS = playableAppKinds()
+
 /** Where the level's door is. */
 type LevelPhase =
   /** Nothing has been asked for. */
   | { kind: 'idle' }
-  /** A level is being drawn and the shop is being armed. */
+  /** A level is being drawn and the app is being armed. */
   | { kind: 'preparing' }
   /** A level and its plan are on the table, waiting for an approval. */
   | { kind: 'prepared'; prepared: PreparedPlan; level: PublicLevel; levelId: string }
@@ -61,6 +73,9 @@ type PreparedAnswer = {
 export function LevelPanel() {
   const [phase, setPhase] = useState<LevelPhase>({ kind: 'idle' })
   const [name, setName] = useState('the tester')
+  // **The project under test** (D-110) — the person names the app ✅, and the
+  // door plays the app they named ✅.
+  const [app, setApp] = useState<AppKindId>(PLAYABLE_APPS[0] ?? 'shop')
 
   // The one watch on the run. It asks only while the run is happening, and it
   // stops when the run is over — the route answers 404 then.
@@ -74,7 +89,7 @@ export function LevelPanel() {
       const response = await fetch('/api/levels', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ action: 'prepare' }),
+        body: JSON.stringify({ action: 'prepare', app }),
       })
       const body = (await response.json().catch(() => null)) as PreparedAnswer | null
 
@@ -101,7 +116,7 @@ export function LevelPanel() {
     } catch {
       setPhase({ kind: 'failed', reason: 'the arena could not be reached' })
     }
-  }, [])
+  }, [app])
 
   const confirm = useCallback(
     async (prepared: PreparedPlan, level: PublicLevel, id: string): Promise<void> => {
@@ -155,6 +170,42 @@ export function LevelPanel() {
 
       {phase.kind === 'idle' || phase.kind === 'preparing' ? (
         <div className="space-y-3" data-testid="level-idle">
+          {/*
+            **The project under test** (D-110) — the person names the app ✅, and
+            only the apps that can be **played** are offered ✅.
+          */}
+          <div className="space-y-1" data-testid="level-apps">
+            <Bilingual
+              en="What are we testing?"
+              th="เรากำลังทดสอบอะไร"
+              className="text-xs text-slate-400"
+              wrapClassName="w-full"
+            />
+            <div className="flex flex-wrap gap-2">
+              {PLAYABLE_APPS.map((id) => {
+                const chosen = app === id
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    disabled={phase.kind === 'preparing'}
+                    aria-pressed={chosen}
+                    onClick={() => setApp(id)}
+                    className={
+                      chosen
+                        ? 'arena-action rounded-lg border border-arena-accent px-3 py-1 text-sm font-semibold text-arena-accent'
+                        : 'rounded-lg border border-arena-border px-3 py-1 text-sm text-slate-300 hover:border-arena-accent'
+                    }
+                    data-testid={`level-app-${id}`}
+                  >
+                    {APP_KINDS[id].label.en}
+                    <span className="ml-2 text-xs text-slate-400">{APP_KINDS[id].label.th}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
           <button
             type="button"
             disabled={phase.kind === 'preparing'}
@@ -162,11 +213,13 @@ export function LevelPanel() {
             className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent disabled:opacity-50"
             data-testid="level-prepare"
           >
-            {phase.kind === 'preparing' ? 'Drawing the level…' : 'Draw a level'}
+            {phase.kind === 'preparing'
+              ? 'Drawing the level…'
+              : `Draw a ${APP_KINDS[app].label.en.toLowerCase()} level`}
           </button>
           <Bilingual
-            en="Every playthrough rolls a new level: a shop with one fault switched on, and a promise the shop makes about itself. The level is drawn, the plan is written down, and you see it before anything runs."
-            th="ทุกครั้งที่เล่นจะสุ่มด่านใหม่: ร้านที่มีบั๊กหนึ่งถูกเปิดไว้ และคำสัญญาที่ร้านให้ไว้กับตัวเอง ด่านจะถูกสุ่ม แผนจะถูกเขียนออกมา และคุณจะเห็นมันก่อนมีอะไรถูกรัน"
+            en="Every playthrough rolls a new level: a project under test with one fault switched on, and a promise it makes about itself. The level is drawn, the plan is written down, and you see it before anything runs."
+            th="ทุกครั้งที่เล่นจะสุ่มด่านใหม่: ระบบที่กำลังทดสอบ ซึ่งมีบั๊กหนึ่งถูกเปิดไว้ และคำสัญญาที่มันให้ไว้กับตัวเอง ด่านจะถูกสุ่ม แผนจะถูกเขียนออกมา และคุณจะเห็นมันก่อนมีอะไรถูกรัน"
             className="max-w-md text-xs text-slate-400"
           />
         </div>
@@ -201,8 +254,8 @@ export function LevelPanel() {
           </div>
 
           <Bilingual
-            en="This plan has not run yet — confirm it first, and then a real browser opens and walks the shop this level armed."
-            th="แผนนี้ยังไม่ถูกรัน — ต้องกดยืนยันก่อน แล้วเบราว์เซอร์จริงจะเปิดขึ้นและเดินสำรวจร้านที่ด่านนี้เตรียมไว้"
+            en="This plan has not run yet — confirm it first, and then a real browser opens and walks the app this level armed."
+            th="แผนนี้ยังไม่ถูกรัน — ต้องกดยืนยันก่อน แล้วเบราว์เซอร์จริงจะเปิดขึ้นและเดินสำรวจระบบที่ด่านนี้เตรียมไว้"
             className="max-w-md text-xs text-slate-400"
           />
         </div>
@@ -211,7 +264,7 @@ export function LevelPanel() {
       {phase.kind === 'running' ? (
         <div className="mt-4 space-y-2" data-testid="level-running">
           <p className="text-sm font-semibold text-arena-accent" data-testid="level-running-text">
-            The Explorer is walking the level’s shop…
+            The Explorer is walking the level’s app…
           </p>
           <p className="max-w-md text-xs text-slate-400">
             A real browser is open against {phase.prepared.origin}

@@ -703,9 +703,53 @@ refusal is a **last line**. The mutations were **re-aimed**: each now brings the
 being (the plan draws an empty catalogue) **and** takes the **protection** away — one guard, two
 edits, and the reason is written down beside the mutation. **No test was weakened.**
 
-**Not built, and said plainly:** the **ledger's own walk, plan and door** (M9-T20's scope was the
-app half only), and **the demo store on 3101 is stale** — it predates the board and the ledger, so
-it answers `/board` and `/terminal` with a 404, and restarting it is the PM's call.
+**M9-T22 — the app brings its own plan, the person names it, and the board can be played — is
+built** (D-110). The plan module held the **shop's** rules — its names, its account, its
+catalogue, its walks — and refused every other app with one sentence about the shop, so a board, a
+desk, a helpdesk and a program could not be played at all, and every new app would have meant
+another `if` in the longest module of the roguelike. **The app brings its own plan** (D-085's rule,
+one step further): the shop answers with its own steps and its own check, the board answers with
+its own, and the plan module is left with what is the same for every app — binding the check to
+its step, the budget, and the catalogue's judge. **The table is server-side, and the private-face
+guard said so**: the first form put the builder on the app kind, and
+`tests/unit/rogue-app-kinds.test.ts` fired — the app kind's modules are **in the client's reach**
+(the public level names its app) and a walk table is keyed by the **family's own id**, which is the
+boss's identity. The guard was right, so the app kind's shape is unchanged and the table lives
+beside the level's plan (`src/domain/rogue/level/app-plans.ts`).
+
+**The person names the app** (the PM's answer, D-110 §4): `prepare` carries the app and **nothing
+else**, and the app is **public** — the catalogue is in the client's reach and the public level
+names its app — so naming it says *what to test* and not *what is wrong with it*. **D-103's rule
+does not move**: a `prepare` still names no **level**, so nobody chooses their own boss. The name
+is checked against the catalogue before anything is drawn (`NO_APP`, with the catalogue's own
+reason), the author is asked for **that** app, the **app's own** schema is asked about the
+scenario, and the door arms **the app the level is a level of**. The app kind's public half gained
+the app's **name** in two languages (not a level's to write — a level that could rename the board
+would make the room's own buttons lie) and **`playable`** — a public statement about the arena and
+not about the boss, held to the **server's** walks by a **test** (D-108's rule: two lists, one
+test).
+
+**The board is playable**: four walks — the sprint's points against the total the sprint prints (a
+**rule**, so its failure is a `confirmed_failure`), the Done filter's list against an open task's
+title, the move control named by what it announces, and the notice a sprint over its capacity must
+print. **Every boss the board can offer is found**, through the real orchestrator, the real store, a
+real browser and the real verifier: **on → the check fails, off → it passes**, for all four
+families and all four variants — and the **door** plays it: a `prepare` that names `task-board`
+arms the board in a world of its own and shows a plan that walks `/board` and `/sprint`, and
+nothing the shop owns. The shape of the walk's own item grew a field: `price` is now `amount` (a
+price, or a quantity of story points) and `state` carries the app's own state of a thing (a task's
+column). The shop's refusals moved with the shop's rules, so **sixteen of the proof's anchors named
+code that had moved** — the proof **refused to run** and said which mutation had gone stale and in
+which file (D-104's own rule), and each anchor was **re-aimed at its new home**. **No test was
+weakened.**
+
+**Not built, and said plainly:** the **desk's, the helpdesk's and the ledger's walks** (M9-T20's
+scope was the app half only, and the PM's scope for the program stands) — each of them **says so,
+in its own words** (`noWalksYet`). The **demo store on 3101 hosts the shop, the board, the desk and
+the helpdesk** — a world's own app decides which pages answer (D-094), so `/board` answers in a
+board's world and 404s in anybody else's — but it **predates the ledger**, so it refuses to arm
+one (*"ledger" is not an app this store hosts*) and `/terminal` is not served by it. **Restarting
+it is the PM's call.**
 
 **A second product — the VS Code extension** (approved as a separate product on 2026-10-29,
 D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`). **E0 is
@@ -849,6 +893,11 @@ runner's navigation allowlist: a test run may never navigate to a reset endpoint
 **The arena binds `127.0.0.1`, not `0.0.0.0`** (D-025). `tools/run.mjs` adds `--hostname
 127.0.0.1` to any Next server command it starts, so the app is not reachable from another
 machine; `BOT_BOSS_HOST` overrides it. Open the arena at `http://127.0.0.1:3066`.
+
+**A running arena serves the build it started with** — so a **build** under a running server
+breaks that server's assets (the old manifest names chunks the new build replaced, and they
+answer **500**), and the server must be **restarted** to serve the new build. The same is true of
+the demo store, which reads its registry and its pricing rules once at startup (see above).
 
 **The arena's port is a decision too, and it lives in the same place** — `tools/run.mjs`, beside
 the bind address. `BOT_BOSS_PORT` moves it (**3066 by default**): `BOT_BOSS_PORT=3067 npm run

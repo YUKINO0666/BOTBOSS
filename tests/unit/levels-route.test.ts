@@ -14,7 +14,7 @@ import { clearRuns } from '@/runner/orchestrator/run-progress'
 import { clearWorlds } from '@/runner/orchestrator/shop-worlds'
 import type { ExecutePlan } from '@/runner/orchestrator/arena-runs'
 import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
-import type { ShopScenario } from '@/domain/rogue/apps/shop'
+import type { Scenario } from '@/domain/rogue/scenario'
 
 /**
  * The **level's door**, as the route serves it (M9-T10).
@@ -158,10 +158,10 @@ function aRun(runId: string, missionId: string): OrchestratedRun {
 function aHandler(options: { signedIn?: boolean; execute?: ExecutePlan } = {}): {
   handle: (request: Request) => Promise<Response>
   executed: Parameters<ExecutePlan>[0][]
-  armed: { scenario: ShopScenario; worldId: string }[]
+  armed: { scenario: Scenario; worldId: string }[]
 } {
   const executed: Parameters<ExecutePlan>[0][] = []
-  const armed: { scenario: ShopScenario; worldId: string }[] = []
+  const armed: { scenario: Scenario; worldId: string }[] = []
 
   const inner: ExecutePlan = options.execute ?? (async (input) => aRun(input.runId, input.plan.missionId))
   const execute: ExecutePlan = async (input) => {
@@ -221,7 +221,7 @@ describe('the level’s door — who may call it', () => {
   it('refuses a request with no session — in the room, that is nobody', async () => {
     const { handle } = aHandler({ signedIn: false })
 
-    const response = await handle(browserRequest({ action: 'prepare' }))
+    const response = await handle(browserRequest({ action: 'prepare', app: 'shop' }))
 
     expect(response.status).toBe(401)
     const body = await bodyOf(response)
@@ -233,7 +233,7 @@ describe('the level’s door — what it accepts', () => {
   it('shows the plan and the level, and runs nothing', async () => {
     const { handle, executed } = aHandler()
 
-    const response = await handle(browserRequest({ action: 'prepare' }))
+    const response = await handle(browserRequest({ action: 'prepare', app: 'shop' }))
 
     expect(response.status).toBe(200)
     const body = await bodyOf(response)
@@ -249,7 +249,7 @@ describe('the level’s door — what it accepts', () => {
   it('runs the plan the server kept, when the person names it', async () => {
     const { handle, executed } = aHandler()
 
-    const prepared = await bodyOf(await handle(browserRequest({ action: 'prepare' })))
+    const prepared = await bodyOf(await handle(browserRequest({ action: 'prepare', app: 'shop' })))
     const planId = (prepared.prepared as { id: string }).id
 
     const response = await handle(browserRequest({ action: 'confirm', planId, by: 'Ada' }))
@@ -292,6 +292,53 @@ describe('the level’s door — what it accepts', () => {
     expect(response.status).toBe(400)
     const body = await bodyOf(response)
     expect(body.reason).toContain('this route knows only "prepare" and "confirm"')
+  })
+})
+
+describe('the level’s door — the app the person named (D-110)', () => {
+  it('refuses a prepare that does not say which app to play', async () => {
+    // **The app is the one thing a prepare names** ✅ (D-110), and a request
+    // that says nothing about it would leave the door to guess which project
+    // under test to send a person into ✅ — and a door that guesses is a door
+    // with two answers ✅.
+    const { handle } = aHandler()
+
+    const response = await handle(browserRequest({ action: 'prepare' }))
+
+    expect(response.status).toBe(400)
+    const body = await bodyOf(response)
+    expect(body.reason).toContain('does not say which app to play')
+  })
+
+  it('refuses an app nobody knows, before anything is drawn', async () => {
+    const { handle, armed, executed } = aHandler()
+
+    const response = await handle(
+      browserRequest({ action: 'prepare', app: 'an-app-nobody-knows' }),
+    )
+
+    expect(response.status).toBe(422)
+    const body = await bodyOf(response)
+    expect(body.code).toBe('NO_APP')
+    expect(body.reason).toContain('is not a kind of app the arena knows')
+
+    // **Nothing was armed and nothing ran** ✅.
+    expect(armed).toHaveLength(0)
+    expect(executed).toHaveLength(0)
+  })
+
+  it('plays the app the person named', async () => {
+    const { handle, armed } = aHandler()
+
+    const response = await handle(browserRequest({ action: 'prepare', app: 'shop' }))
+
+    expect(response.status).toBe(200)
+    const body = await bodyOf(response)
+    expect(body.ok).toBe(true)
+
+    // **The shop was armed** ✅ — the app the request named ✅.
+    const armedScenario = armed[0]?.scenario
+    expect(armedScenario !== undefined && 'products' in armedScenario).toBe(true)
   })
 })
 
