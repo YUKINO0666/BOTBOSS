@@ -744,14 +744,40 @@ code that had moved** — the proof **refused to run** and said which mutation h
 which file (D-104's own rule), and each anchor was **re-aimed at its new home**. **No test was
 weakened.**
 
-**Not built, and said plainly:** the **desk's, the helpdesk's and the ledger's walks** (M9-T20's
-scope was the app half only, and the PM's scope for the program stands) — each of them **says so,
-in its own words** (`noWalksYet`). **That is the next step**, and with the door, the catalogue and
-the room's choice already the app's own, what each of them needs is **walk + plan**. The **demo store on 3101 hosts the shop, the board, the desk and
+**M9-T23 — the desk brings its own walks, and the desk can be played — is built** (D-111), and it
+is the **next step** that the sign-off named. The **desk** was an app (D-094 — the store hosts it,
+a world's paths come from its own reach table, the grammar holds its four families) but not
+**playable**: the plan module held only the shop's and the board's walks and answered a desk with
+the **board's** sentence — *"the board has no walks yet"* — so a person who chose the desk was told
+about the board. **A walk belongs to the app whose pages it reads**: the desk's walks live in the
+desk's module (`src/domain/rogue/level/booking-walks.ts`), and the arena holds **its own copy of
+the desk's selectors** (`src/domain/plans/booking-pages.ts`) — a copy is a thing that can drift, so
+**a test holds the two to each other**. The desk's four walks are the day's total against the
+prices above it (a **rule**, so its failure is a `confirmed_failure`), the slot that is already
+gone, the control named by **what it announces**, and the notice a day over the desk's limit must
+print — and **a walk that would fail for the wrong reason refuses to walk**: the control is asked
+for by name only of a service that **can** be booked, and the notice is looked for only on a day
+that is **really over** the limit. **The desk has no basket, no shipping and no tax**, so its walks
+ask for no account and compare no money.
+
+**And the drawer was wrong — a real defect, found by the desk's own boss.** The desk's shapes were
+drawn with **one boolean** (*"this shape has a taken slot"*) while **BK-01's shape is a day with
+three bookings**, so the desk's own boss could not be put on the page. The field became a **count**
+(`takenSlot: boolean` → `takenBookings: number`) — in the **drawer**, not in the walk, because a
+walk that compensated for a drawer that draws the wrong thing would judge the shop's mistake as the
+desk's. **Fourteen new mutations** (M1474–M1487) and the proof over the whole M9 file is **335
+mutations, 335 red**; **16 new unit tests** (the suite is green at **2214 unit (132 files)**) and
+the e2e at **97 passed**.
+
+**Not built, and said plainly:** the **helpdesk's and the ledger's walks** (M9-T20's scope was the
+app half only, and the PM's scope for the program stands — *"ยังไม่มี level ของโปรแกรมให้เล่น"*) —
+each of them **says so, in its own words** (`noWalksYet`). **That is the next step**, and with the
+door, the catalogue and the room's choice already the app's own, what each of them needs is **walk
++ plan**. The **demo store on 3101 hosts the shop, the board, the desk and
 the helpdesk** — a world's own app decides which pages answer (D-094), so `/board` answers in a
-board's world and 404s in anybody else's — but it **predates the ledger**, so it refuses to arm
-one (*"ledger" is not an app this store hosts*) and `/terminal` is not served by it. **Restarting
-it is the PM's call.**
+board's world and `/services` in a desk's, and each 404s in anybody else's — but it **predates the
+ledger**, so it refuses to arm one (*"ledger" is not an app this store hosts"*) and `/terminal` is
+not served by it. **Restarting it is the PM's call.**
 
 **A second product — the VS Code extension** (approved as a separate product on 2026-10-29,
 D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`). **E0 is

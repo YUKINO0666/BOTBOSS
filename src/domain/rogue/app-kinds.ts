@@ -176,7 +176,7 @@ export const APP_KINDS: Readonly<Record<AppKindId, AppKind<AppKindId>>> = {
   booking: {
     id: BOOKING_ID,
     label: BOOKING_LABEL,
-    playable: false,
+    playable: true,
     surfaces: BOOKING_SURFACES,
     surfaceSchema: BookingSurfaceSchema,
     reach: BOOKING_REACH,

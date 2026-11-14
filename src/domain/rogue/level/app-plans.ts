@@ -11,6 +11,7 @@ import type {
   LevelWalkTable,
 } from '@/domain/rogue/level/walk'
 import { boardPlanBuilder } from '@/domain/rogue/level/board-walks'
+import { bookingPlanBuilder } from '@/domain/rogue/level/booking-walks'
 import { shopPlanBuilder } from '@/domain/rogue/level/shop-walks'
 
 /**
@@ -147,9 +148,10 @@ type AppPlanEntry =
 /**
  * **The apps' own plans**, by the app they belong to.
  *
- * The shop's walks are the shop's; the board's walks are the board's; and the
- * **desk**, the **helpdesk** and the **ledger** have none yet — so they say
- * so, in their own words, rather than the plan pretending they are the shop.
+ * The shop's walks are the shop's; the board's walks are the board's; the
+ * **desk's** walks are the desk's; and the **helpdesk** and the **ledger**
+ * have none yet — so they say so, in their own words, rather than the plan
+ * pretending they are the shop.
  *
  * **One statement per app.** An entry either names the app's **own builder** or
  * says the app has **no walks** — so *"this app can be played"* and *"this app
@@ -161,7 +163,7 @@ type AppPlanEntry =
 const APP_PLANS: Readonly<Record<AppKindId, AppPlanEntry>> = {
   [SHOP_ID]: { builder: shopPlanBuilder },
   [BOARD_ID]: { builder: boardPlanBuilder },
-  [BOOKING_ID]: { withoutWalks: BOOKING_ID },
+  [BOOKING_ID]: { builder: bookingPlanBuilder },
   [HELPDESK_ID]: { withoutWalks: HELPDESK_ID },
   [LEDGER_ID]: { withoutWalks: LEDGER_ID },
 }

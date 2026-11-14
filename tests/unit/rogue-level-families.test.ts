@@ -229,6 +229,7 @@ const SHOP_FAMILIES = offeredFamilies().filter((family) => family.app === 'shop'
  * on → the check fails ✅, off → it passes ✅.
  */
 const BOARD_FAMILIES = offeredFamilies().filter((family) => family.app === 'task-board')
+const BOOKING_FAMILIES = offeredFamilies().filter((family) => family.app === 'booking')
 
 describe('every boss the shop can offer is found', () => {
   it('has families to play', () => {
@@ -288,6 +289,58 @@ describe('every boss the shop can offer is found', () => {
   }
 })
 
+
+describe('every boss the desk can offer is found', () => {
+  it('has families to play', () => {
+    expect(BOOKING_FAMILIES.length).toBeGreaterThan(0)
+    for (const family of BOOKING_FAMILIES) {
+      expect(family.variants.length, `${family.id} has no variant`).toBeGreaterThan(0)
+    }
+  })
+
+  for (const family of BOOKING_FAMILIES) {
+    for (const variant of family.variants) {
+      it(`${family.id}/${variant.id}: the check fails with the fault on, and passes with it off`, async () => {
+        const seed = `lv-${family.id.slice(0, 14)}-${variant.id.slice(0, 14)}`
+        const level = levelFor(family, variant.id, seed)
+
+        // --- the fault on --------------------------------------------------
+        reset()
+        const onWorld = await armShop(scenarioFor(level, true))
+        const built = levelPlan(level, demoTarget(), {
+          scenario: scenarioFor(level, true),
+          account: levelAccount(seed),
+          budget: { maxActions: 30, maxDurationMs: 120_000 },
+        })
+        expect(built.ok, built.ok ? '' : built.reason).toBe(true)
+        if (!built.ok) return
+
+        const on = await play(built.plan, onWorld, `desk-on-${family.id}-${variant.id}`)
+        expect(
+          on.verdict,
+          `${family.id}/${variant.id}: the fault is armed but the check passes — the check cannot fail (${on.reason})`,
+        ).toBe('fail')
+
+        expect(on.strength, `${family.id}/${variant.id}: the check has no strength`).toMatch(
+          /^(rule|value)$/,
+        )
+        expect(
+          on.classification,
+          `${family.id}/${variant.id}: a ${on.strength} failure was classified wrongly`,
+        ).toBe(on.strength === 'rule' ? 'confirmed_failure' : 'suspected_defect')
+
+        // --- the fault off -------------------------------------------------
+        reset()
+        const offWorld = await armShop(scenarioFor(level, false))
+        const off = await play(built.plan, offWorld, `desk-off-${family.id}-${variant.id}`)
+        expect(
+          off.verdict,
+          `${family.id}/${variant.id}: the fault is off but the check still fails — the desk is wrong (${off.reason})`,
+        ).toBe('pass')
+      }, 120_000)
+    }
+  }
+})
 
 describe('every boss the board can offer is found', () => {
   it('has families to play', () => {

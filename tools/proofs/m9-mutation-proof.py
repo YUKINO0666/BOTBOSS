@@ -101,14 +101,17 @@ fail — and that is a finding, not a pass.
         src/domain/rogue/level/walk.ts \
         src/domain/rogue/level/shop-walks.ts \
         src/domain/rogue/level/board-walks.ts \
+        src/domain/rogue/level/booking-walks.ts \
         src/domain/rogue/level/app-plans.ts \
         src/domain/plans/board-pages.ts \
+        src/domain/plans/booking-pages.ts \
         tests/unit/rogue-level-author.test.ts \
         tests/unit/rogue-procedural-level.test.ts \
         tests/unit/llm-level-prompt.test.ts \
         tests/unit/llm-model-level.test.ts \
         tests/unit/rogue-level-plan.test.ts \
         tests/unit/rogue-board-plan.test.ts \
+        tests/unit/rogue-booking-plan.test.ts \
         src/domain/reports/level-report.ts \
         src/domain/reports/build-report.ts \
         src/domain/reports/vocabulary.ts \
@@ -782,6 +785,9 @@ LEDGER_CONTENT_FIXTURE = "tests/unit/fixtures/default-ledger-content.json"
 APP_GUARDS_TEST = "tests/unit/rogue-app-guards.test.ts"
 BOARD_PLAN_TEST = "tests/unit/rogue-board-plan.test.ts"
 BOARD_WALKS = "src/domain/rogue/level/board-walks.ts"
+BOOKING_PLAN_TEST = "tests/unit/rogue-booking-plan.test.ts"
+BOOKING_WALKS = "src/domain/rogue/level/booking-walks.ts"
+BOOKING_PAGES = "src/domain/plans/booking-pages.ts"
 APP_PLANS = "src/domain/rogue/level/app-plans.ts"
 LEVEL_SCENARIO = "src/domain/rogue/level/scenario.ts"
 
@@ -819,6 +825,9 @@ HELPDESK_CONTENT_FIXTURE = "tests/unit/fixtures/default-helpdesk-content.json"
 APP_GUARDS_TEST = "tests/unit/rogue-app-guards.test.ts"
 BOARD_PLAN_TEST = "tests/unit/rogue-board-plan.test.ts"
 BOARD_WALKS = "src/domain/rogue/level/board-walks.ts"
+BOOKING_PLAN_TEST = "tests/unit/rogue-booking-plan.test.ts"
+BOOKING_WALKS = "src/domain/rogue/level/booking-walks.ts"
+BOOKING_PAGES = "src/domain/plans/booking-pages.ts"
 APP_PLANS = "src/domain/rogue/level/app-plans.ts"
 LEVEL_SCENARIO = "src/domain/rogue/level/scenario.ts"
 
@@ -3185,7 +3194,9 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
     // More services than the desk takes in a day: the limit is two, and the
     // day has to be able to hold a third booking.
     count: 3,
-    takenSlot: false,
+    // **Three bookings** ✅ — against a limit of two ✅, so the day really is
+    // over it ✅ and the notice is there to be missing (BK-04).
+    takenBookings: 3,
     price: (seed, index) => seedRange(seed, `booking:price:${index}`, 450, 1_500),
   },
 """, "")]),
@@ -3395,6 +3406,107 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
      "the shop has no name to show the person",
      [("""export const SHOP_LABEL = { en: 'Coffee shop', th: 'ร้านกาแฟ' } as const""",
        """export const SHOP_LABEL = { en: '', th: '' } as const""")]),
+
+    # --- the desk, and its own plan (M9-T23) ---------------------------------
+    #
+    # The **third** app that can be played ✅ — the desk's walks are the desk's
+    # ✅, the desk's refusals are the desk's ✅, and the door arms **the app the
+    # level is a level of** ✅. The guards below are the ones that make that
+    # true ✅ — and the **drawer** is among them ✅, because a shape that did
+    # not make the bookings its own boss is about would be a boss the level
+    # could never find ✅.
+
+    ("M1474", BOOKING_WALKS, BOOKING_PLAN_TEST,
+     "the desk's plan does not check that the services are the level's own",
+     [("""  if (levelIds.size !== contentIds.size || [...levelIds].some((id) => !contentIds.has(id))) {""",
+       """  if (false) {""")]),
+
+    ("M1475", BOOKING_WALKS, BOOKING_PLAN_TEST,
+     "the desk's plan does not check the scenario it is armed with",
+     [("""  const scenario = BookingScenarioSchema.safeParse(input.scenario)
+  if (!scenario.success) {""",
+       """  const scenario = BookingScenarioSchema.safeParse(input.scenario)
+  if (false) {""")]),
+
+    ("M1476", BOOKING_WALKS, BOOKING_PLAN_TEST,
+     "the desk's plan does not ask for the family's walk",
+     [("""  const build = table[input.family]
+  if (build === undefined) {""",
+       """  const build = table[input.family]
+  if (false) {""")]),
+
+    ("M1477", BOOKING_WALKS, BOOKING_PLAN_TEST,
+     "the desk's plan does not check the names it cannot name",
+     [("""  const nameProblems = bookingNameProblems(scenario.data.services)
+  if (nameProblems.length > 0) {""",
+       """  const nameProblems = bookingNameProblems(scenario.data.services)
+  if (false) {""")]),
+
+    ("M1478", BOOKING_WALKS, BOOKING_PLAN_TEST,
+     "the short day's walk reads something else than the lines it sums",
+     [("""    steps.push(readOf(scheduleLinePrice(booking.service.id, booking.time)))""",
+       """    steps.push(readOf(SCHEDULE_TOTAL))""")]),
+
+    ("M1479", BOOKING_WALKS, BOOKING_PLAN_TEST,
+     "the slot's walk reads something else than the list it filters",
+     [("""    readOf(SERVICE_SLOTS),""",
+       """    readOf(SCHEDULE_TOTAL),""")]),
+
+    ("M1480", BOOKING_WALKS, BOOKING_PLAN_TEST,
+     "the book control's walk reads something else than the control it names",
+     [("""    readOf(bookControl(service.name)),""",
+       """    readOf(SCHEDULE_TOTAL),""")]),
+
+    ("M1481", BOOKING_WALKS, BOOKING_PLAN_TEST,
+     "the silent day's walk reads something else than the notice it asks for",
+     [("""    readOf(SCHEDULE_OVER_LIMIT),""",
+       """    readOf(SCHEDULE_TOTAL),""")]),
+
+    ("M1482", BOOKING_APP_KIND, BOOKING_PLAN_TEST,
+     "the desk's scenario accepts a shape it does not perform",
+     [("""  const shape = BOOKING_SCENARIO_SHAPES.find((candidate) => candidate === request.shape)
+  if (shape === undefined) {""",
+       """  const shape = BOOKING_SCENARIO_SHAPES.find((candidate) => candidate === request.shape)
+  if (false) {""")]),
+
+    ("M1483", BOOKING_APP_KIND, BOOKING_PLAN_TEST,
+     "the desk's scenario accepts content that is not the desk's",
+     [("""  const content = BookingLevelContentSchema.safeParse(request.content)
+  if (!content.success) {""",
+       """  const content = BookingLevelContentSchema.safeParse(request.content)
+  if (false) {""")]),
+
+    ("M1484", LEVEL_SCENARIO, BOOKING_PLAN_TEST,
+     "the door cannot arm the desk",
+     [("""    case BOOKING_ID:""",
+       """    case BOOKING_ID_DISABLED:""")]),
+
+    ("M1485", APP_PLANS, BOOKING_PLAN_TEST,
+     "the desk's plan is the refusal an app without walks answers with",
+     [("""  [BOOKING_ID]: { builder: bookingPlanBuilder },""",
+       """  [BOOKING_ID]: { withoutWalks: BOOKING_ID },""")]),
+
+    ("M1486", BOOKING_APP_KIND, BOOKING_PLAN_TEST,
+     "the desk's shape does not make the day's bookings",
+     [("""  'day-with-three-bookings': {
+    count: 3,
+    // **Three bookings** ✅ — the day holds three ✅, so the total has three
+    // lines above it and one price to leave out ✅ (BK-01).
+    takenBookings: 3,""",
+       """  'day-with-three-bookings': {
+    count: 3,
+    // **Three bookings** ✅ — the day holds three ✅, so the total has three
+    // lines above it and one price to leave out ✅ (BK-01).
+    takenBookings: 0,""")]),
+
+    ("M1487", APP_KINDS, APP_GUARDS_TEST,
+     "the catalogue says the desk cannot be played, and the walks say otherwise",
+     [("""    id: BOOKING_ID,
+    label: BOOKING_LABEL,
+    playable: true,""",
+       """    id: BOOKING_ID,
+    label: BOOKING_LABEL,
+    playable: false,""")]),
 
 ]
 

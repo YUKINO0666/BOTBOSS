@@ -301,15 +301,21 @@ const BOOKING_SLOT_TIMES = ['09:00', '10:30', '13:00', '15:30'] as const
 /**
  * What each shape needs from the desk.
  *
- * The **slots** are the shape's own requirement: a service whose slot is
- * already taken cannot show a slot that is offered twice, and a day that holds
- * fewer bookings than the desk takes cannot be over the limit.
+ * The **bookings** are the shape's own requirement ✅: a service whose slot is
+ * already taken cannot show a slot that is offered twice ✅, a day that holds
+ * fewer bookings than the desk takes cannot be over the limit ✅, and a day
+ * whose total is short by one price needs **more than one** booking to be
+ * short at all ✅.
+ *
+ * So the plan says **how many bookings the day holds** ✅ — and the drawer
+ * makes them ✅, so a shape that could not show its own boss cannot be drawn
+ * ✅ (M9-T23).
  */
 type BookingShapePlan = {
   /** How many services the level's desk holds. */
   readonly count: number
-  /** Whether one of the service's slots has already been taken. */
-  readonly takenSlot: boolean
+  /** How many of the day's services hold a slot that is already taken. */
+  readonly takenBookings: number
   /** The price of the service at this index. */
   readonly price: (seed: string, index: number) => number
 }
@@ -317,24 +323,32 @@ type BookingShapePlan = {
 const BOOKING_SHAPE_PLANS: Readonly<Record<BookingScenarioShape, BookingShapePlan>> = {
   'day-with-three-bookings': {
     count: 3,
-    takenSlot: false,
+    // **Three bookings** ✅ — the day holds three ✅, so the total has three
+    // lines above it and one price to leave out ✅ (BK-01).
+    takenBookings: 3,
     price: (seed, index) => seedRange(seed, `booking:price:${index}`, 450, 1_500),
   },
   'service-with-a-taken-slot': {
     count: 1,
-    takenSlot: true,
+    // **One booking** ✅ — the service has a slot that is already gone ✅, so
+    // the page's list can be asked whether it offers it (BK-02).
+    takenBookings: 1,
     price: (seed, index) => seedRange(seed, `booking:price:${index}`, 450, 1_500),
   },
   'day-over-the-limit': {
     // More services than the desk takes in a day: the limit is two, and the
     // day has to be able to hold a third booking.
     count: 3,
-    takenSlot: false,
+    // **Three bookings** ✅ — against a limit of two ✅, so the day really is
+    // over it ✅ and the notice is there to be missing (BK-04).
+    takenBookings: 3,
     price: (seed, index) => seedRange(seed, `booking:price:${index}`, 450, 1_500),
   },
   'two-services-on-offer': {
     count: 2,
-    takenSlot: false,
+    // **No bookings** ✅ — the two services are there to be **named** ✅, and
+    // a service with a free slot has a book control to name ✅ (BK-03).
+    takenBookings: 0,
     price: (seed, index) => seedRange(seed, `booking:price:${index}`, 450, 1_500),
   },
 }
@@ -363,11 +377,15 @@ export function drawBookingContent(request: ContentDrawRequest): ContentDrawResu
     )
     const slots = times.map((time, slotIndex) => ({
       time,
-      // The **first** slot of the first service is the taken one, when the
-      // shape asks for one: the scenario has to find a slot that is already
-      // gone, and it has to be the same slot every time the seed is drawn.
+      // The **day's bookings** are the slots that are already gone ✅, and the
+      // shape says **how many** of them the day holds ✅ — because a shape that
+      // did not make the bookings its own boss is about would be a boss the
+      // level could never find ✅ (M9-T23).
+      //
+      // The **first** slot of each of the first *n* services is the taken one
+      // ✅, so the day is the same every time the seed is drawn ✅.
       status:
-        plan.takenSlot && index === 0 && slotIndex === 0
+        plan.takenBookings > 0 && index < plan.takenBookings && slotIndex === 0
           ? ('taken' as const)
           : ('free' as const),
     }))
@@ -390,4 +408,69 @@ export function drawBookingContent(request: ContentDrawRequest): ContentDrawResu
   }
 
   return { ok: true, content: parsed.data }
+}
+
+/**
+ * What the desk needs to be turned into a scenario (M9-T23).
+ *
+ * The same shape the shop's and the board's are: **the scenario is a
+ * programme** — it says what the desk will serve — and the level is **data**.
+ * So something turns the one into the other, and it is the **app** that does
+ * it: the desk's rules are the desk's.
+ */
+export type BookingScenarioRequest = {
+  /** The scenario the desk performs — the shape the boss needs. */
+  readonly shape: string
+  /** The level's own services — what the desk books. */
+  readonly content: readonly unknown[]
+  /** The faults this desk has switched on. */
+  readonly armedFaults: readonly string[]
+}
+
+/** What the desk answered. */
+export type BookingScenarioResult =
+  | { ok: true; scenario: BookingScenario }
+  | { ok: false; reason: string }
+
+/**
+ * Turn a level's content into the desk's **scenario**.
+ *
+ * The desk's rules are the desk's own: **the limit** the day is judged
+ * against, and nothing else. A desk has no basket, no shipping and no tax —
+ * those are the shop's, and a desk that carried them would be a shop with a
+ * different name.
+ *
+ * The refusal is a refusal and not an exception — a level the desk cannot
+ * serve is a thing the caller has to be told about, in words.
+ */
+export function deriveBookingScenario(request: BookingScenarioRequest): BookingScenarioResult {
+  const shape = BOOKING_SCENARIO_SHAPES.find((candidate) => candidate === request.shape)
+  if (shape === undefined) {
+    return { ok: false, reason: `the desk does not perform a "${request.shape}" scenario` }
+  }
+
+  const content = BookingLevelContentSchema.safeParse(request.content)
+  if (!content.success) {
+    const issues = content.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
+      .join('; ')
+    return { ok: false, reason: `the level's services are not the desk's: ${issues}` }
+  }
+
+  const scenario = {
+    app: BOOKING_ID,
+    services: content.data.map((service) => ({ ...service })),
+    rules: { ...DEFAULT_BOOKING_RULES },
+    armedFaults: [...request.armedFaults],
+  }
+
+  const parsed = BookingScenarioSchema.safeParse(scenario)
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
+      .join('; ')
+    return { ok: false, reason: `the desk cannot serve this scenario: ${issues}` }
+  }
+
+  return { ok: true, scenario: parsed.data }
 }

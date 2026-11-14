@@ -353,30 +353,36 @@ edits, and the reason written down beside the mutation ([D-108 §3](DECISIONS.md
 The same is true of the **other** four apps' drawers, and of the shop's — so a reader who wants to
 know what the app half's guards really are should read that section rather than the mutation ids.
 
-### 4.8 · The **board** is playable, and three apps still are not — **a fact** *(M9-T22, D-110)*
+### 4.8 · The **board** and the **desk** are playable, and two apps still are not — **a fact** *(M9-T22, D-110; M9-T23, D-111)*
 
-Each app brings **its own plan** (D-085's rule, one step further), and the board's four walks are
-the board's own — so a level of the board is drawn, **armed in a world of its own**, and run: the
-board's bosses are found through the real orchestrator, the real store, a real browser and the real
-verifier (**on → the check fails, off → it passes**).
+Each app brings **its own plan** (D-085's rule, one step further), and the **board's** and the
+**desk's** walks are their own — so a level of either is drawn, **armed in a world of its own**, and
+run: their bosses are found through the real orchestrator, the real store, a real browser and the
+real verifier (**on → the check fails, off → it passes**).
 
-The **desk**, the **helpdesk** and the **ledger** still bring **no walks**, and they **say so, in
-their own words** — the refusal names the app the person is about to play, and the plan module says
-nothing that is one app's business.
+The **helpdesk** and the **ledger** still bring **no walks**, and they **say so, in their own
+words** — the refusal names the app the person is about to play, and the plan module says nothing
+that is one app's business.
 
-Two things are worth saying plainly:
+Three things are worth saying plainly:
 
-- **the board is playable through the door** — a `prepare` that names `task-board` arms the board
-  in a world of its own, and the run walks the board's pages. The **demo store on 3101 hosts the
-  board**: a world's own app decides which pages answer (D-094), so `/board` answers in a board's
-  world and **404s in anybody else's** — which is the rule working, not a stale store. What the
-  store on 3101 does **not** host is the **ledger** (it predates the program), so `/terminal` is
-  not served by it, and **restarting it is the PM's call**;
-- **the board is not published to the room** — a visitor of the arena cannot open a board in their
-  browser, exactly as they cannot open a terminal, so the board's **journey** is the one the e2e
-  walks (the arena, the route, the browser, the store and the database on disk) and the board's
-  **bosses** are proved by the unit proof (the real check, over the real executor's outcomes,
-  against the real pages of the real store in a real browser).
+- **the board and the desk are playable through the door** — a `prepare` that names `task-board`
+  or `booking` arms **that app** in a world of its own, and the run walks **that app's** pages. The
+  **demo store on 3101 hosts the board and the desk**: a world's own app decides which pages answer
+  (D-094), so `/board` answers in a board's world and `/services` answers in a desk's — and both
+  **404 in anybody else's** — which is the rule working, not a stale store. What the store on 3101
+  does **not** host is the **ledger** (it predates the program), so `/terminal` is not served by it,
+  and **restarting it is the PM's call**;
+- **neither the board nor the desk is published to the room** — a visitor of the arena cannot open
+  a board or a desk in their browser, exactly as they cannot open a terminal, so each app's
+  **journey** is the one the e2e walks (the arena, the route, the browser, the store and the
+  database on disk) and each app's **bosses** are proved by the unit proof (the real check, over
+  the real executor's outcomes, against the real pages of the real store in a real browser);
+- **the desk's walks are read-only** — they read the desk's pages and ask for no account and no
+  money, because a desk has no basket, no postage and no tax. A desk walk that changed the day's
+  bookings would be a **write**-walk, and a write-walk has its own questions (what may be changed,
+  and what a person must approve first) — the **ledger's** terminal is the first walk that would
+  press **Run**, and it has not been built.
 
 ---
 

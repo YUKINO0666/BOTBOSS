@@ -10163,3 +10163,122 @@ is what the test sees. **No test was weakened and no mutation was re-aimed.**
 two files), D-041/D-045 (the strength is a property of the kind), D-047 (the method), D-104 (a
 red is a failed test), D-108 (two lists, one test), and the M9 entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-111 — The **desk** brings its own walks, and the **desk can be played**
+
+**Status:** **BUILT AND PROVED** — the guards are in the source, the tests are in the repo, and the
+rule-9 proof over the whole M9 file is **red on every mutation** · **Date:** 2026-11-14
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5 — M9-T23, the **desk** as a second app that
+can be played) · **After:** D-110 (the app brings its own plan, and the person names the app),
+D-085 (the app kind is a parameter), D-094 (a world is one app), D-072 (the level's two files, and
+the private face), D-041/D-045 (the strength is a property of the kind), D-047 (the method),
+D-079 (the world's name is a capability), D-108 (two lists are held together by a test)
+**Question it answers:** *D-110 gave the door to every app and the board a plan. The **desk** still
+had no walks, so a person who chose it was told, in the desk's own words, that the desk has no
+walks yet — true, and the end of the story. **What does it take to make the desk playable, and what
+has to be true of a desk's walk that the board's did not have to be?**
+
+### 1. The gap, and what it was *not*
+
+The desk was **an app** ✅ (D-094) — the store hosted it, the world's paths came from its own reach
+table, the fault grammar held its four families ✅ — but it was not **playable**: the plan module
+held only the shop's and the board's walks, so `levelPlan` answered a desk with the board's
+sentence, *"the board has no walks yet"*.
+
+**The sentence was the bug.** It named the wrong app — a person who chose the desk was told about
+the board — and it was true in a way that made the product look finished. D-110's answer was the
+**table** (`src/domain/rogue/level/app-plans.ts`): each app answers with its own steps and its own
+check. The desk's row was `withoutWalks: 'booking'` — an app that is **known** and **cannot be
+played**, said plainly. That is honest, and it is not the end of the story.
+
+### 2. The rule — **a walk belongs to the app whose pages it reads**
+
+So the desk's walks live in the desk's module (`src/domain/rogue/level/booking-walks.ts`), beside
+the board's and the shop's, and they read **the desk's own pages** — and the arena holds **its own
+copy of the desk's selectors** (`src/domain/plans/booking-pages.ts`), the way it holds the shop's
+and the board's. A copy is a thing that can drift, so **a unit test holds the two to each other**,
+and a drift is a red test and not a walk that reads the wrong element.
+
+**What a desk's fault is.** A boss is a fault, and a fault is a story ✅ — the shop forgot the
+postage, the board's total left the open work out of it. The desk's stories are the desk's own:
+
+- **BK-01 — the unfinished total** (`amounts_match`, a **rule**): the day's total against the
+  prices of the bookings the day lists ✅ — **both sides the desk's own numbers**, so a desk that
+  adds up every booking but the last one **contradicts itself** ✅ and the finding is a
+  `confirmed_failure` ✅ (D-041, D-045 — the strength is a property of the **kind**, looked up in
+  code, so a plan cannot promote its own guess);
+- **BK-02 — the returning slot** (`text_lacks`, a **value**): the service's list of slots must not
+  carry a time that is already taken ✅;
+- **BK-03 — the anonymous booking** (`element_present`, a **value**): the control must be there
+  **by the name it announces** ✅ — the words painted on the button are *"Book"* in every state, so
+  what is asked for is the **announcement** ✅;
+- **BK-04 — the silent day** (`element_present`, a **value**): the notice a day over the desk's
+  limit must print ✅.
+
+**And a walk that would fail for the wrong reason refuses to walk.** Two of the four would have:
+BK-03 asks for a service's control by name, and a service with **no free slot** prints *"No free
+slot"* instead of a control ✅ — so the walk picks **a service that can be booked** ✅. BK-04 looks
+for the notice the desk prints **only when the day really is over its limit** ✅ — so the walk
+refuses a day that is not over ✅, because a check that failed on a notice the desk was not going
+to print would be a finding about the desk's state and not about its silence.
+
+### 3. What the desk does **not** have
+
+**No basket** ✅, **no shipping** ✅ and **no tax** ✅ — so the desk's walks ask for **no account**
+✅ and compare **no money** ✅ (the board's walks moved the same way: `price` became `amount`,
+because a quantity of story points is not a price ✅). A walk that signed up to a desk would be a
+walk of a shop.
+
+### 4. The refusals are the desk's own, and they are **before a browser is opened**
+
+- a scenario the desk is **not** armed with ✅ — *"the desk is not armed with a scenario it can
+  serve"* ✅;
+- services that are **not the level's own** ✅ — the armed scenario's service ids must be the
+  level's content's ids ✅;
+- names that **cannot be named** ✅ — a name carrying a quote or a backslash would break the
+  selector that names a control by the name it announces ✅; two services with the same name would
+  name two controls ✅; two slots at the same time would name two rows ✅;
+- a family it has **no walk** for ✅.
+
+### 5. And the **drawer** was wrong — a real defect, found by the desk's own boss
+
+The desk's shapes are drawn by the **app's own drawer** (`src/domain/rogue/apps/booking.ts`), and
+the drawer drew a shape with **one boolean** — *"this shape has a taken slot"* ✅. But **BK-01's
+shape is a day with three bookings** ✅, and BK-04's is a day **over the limit** ✅ — so the desk's
+own boss could not be put on the page ✅: the drawer had no way to say **three** ✅.
+
+**So the field became a count** ✅ (`takenSlot: boolean` → `takenBookings: number` ✅), and the
+shape plan says how many bookings each shape brings ✅. The fix is in the **drawer**, not in the
+walk ✅ — a walk that compensated for a drawer that draws the wrong thing would be a walk that
+judges the shop's mistake as the desk's ✅.
+
+### 6. The **proof**, and what it found
+
+**Fourteen new mutations** (M1474–M1487) cover the desk's own guards — the four walks ✅, the
+walk table's refusal ✅, the desk's context ✅, the name refusals ✅, the scenario's refusals ✅,
+the drawer's count ✅, the app's playable flag ✅ and the table's row ✅ — and **the first full run
+of the file is red on every one of them** ✅.
+
+**And the desk's four bosses are found through the real thing** ✅ — the real orchestrator, the real
+store, a real browser and the real verifier ✅, **on → the check fails, off → it passes** ✅, on
+**the level's own scenario** ✅ and not on the demo's default desk ✅ (the earlier desk proof used
+the demo's default, which is a different day). The **e2e** reads the journey through the room: the
+choice ✅, the door ✅, the run ✅, the finding ✅, the world's app read from the **store** ✅, and
+the family id proved **absent from the screen** ✅.
+
+### 7. What this decision does **not** do
+
+- **It does not widen the permitted action set** (spec §9 rule 4). The desk's walks **read** ✅ —
+  they navigate, they read text, and they read one element's presence ✅. Nothing new may be done
+  to a page ✅.
+- **It does not make every app playable.** The **helpdesk** still has no walks, and it says so, in
+  its own words ✅; the **ledger** keeps the PM's scope (*"ยังไม่มี level ของโปรแกรมให้เล่น"*) ✅.
+- **It does not change the shop's behaviour.** The 34 seeded-defect probes pass unchanged ✅, and
+  the shop's pages are byte for byte what they were ✅.
+- **It does not move the private face.** The family id is still the boss's identity ✅ and still
+  never reaches the public level, the report, the evidence or the client ✅.
+- **It does not let a browser choose a fault.** The boss is still drawn, never sent ✅.
+
+**Related:** D-110 (the app brings its own plan, and the person names the app), D-085, D-094,
+D-072, D-041/D-045, D-047, D-079, D-108, and the M9 entry in
+[`docs/PROGRESS.md`](PROGRESS.md).

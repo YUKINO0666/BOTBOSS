@@ -83,14 +83,14 @@ test.describe("the level's door — the app the person names", () => {
     await expect(page.getByTestId('level-door')).toBeVisible()
     await expect(page.getByTestId('level-idle')).toBeVisible()
 
-    // **The choice** (D-110): the shop and the board — the two apps that have
-    // walks today. An app with no walks is **not** offered: the door would
-    // refuse it, in its own words, and a button that always refuses is a
-    // button that lies.
+    // **The choice** (D-110): the apps that have walks today — the shop, the
+    // board and **the desk** (M9-T23). An app with no walks is **not**
+    // offered: the door would refuse it, in its own words, and a button that
+    // always refuses is a button that lies.
     await expect(page.getByTestId('level-app-shop')).toBeVisible()
     await expect(page.getByTestId('level-app-task-board')).toBeVisible()
+    await expect(page.getByTestId('level-app-booking')).toBeVisible()
     await expect(page.getByTestId('level-app-ledger')).toHaveCount(0)
-    await expect(page.getByTestId('level-app-booking')).toHaveCount(0)
     await expect(page.getByTestId('level-app-helpdesk')).toHaveCount(0)
 
     // **And the app's own name**, in the room's two languages.
