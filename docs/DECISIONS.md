@@ -9791,3 +9791,153 @@ page and §4 is where its name was written), D-094 (a world is one app), D-097 (
 helpdesk are apps like the board), D-072 §3 and D-041/D-045 (the strength of a finding), D-036 (the
 text a plan types never reaches the evidence), D-042 (a field's value cannot be read), D-047 (the
 method for proving a guard), and the M9 entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-108 — A shape an app names, its **own drawer** can draw — and the app half's **own guards** are proved
+
+**Status:** **BUILT AND PROVED** — the app half's own guards have a test that can fail, and the
+milestone's own proof over the app catalogue and the five apps reads **82 / 82 red** ·
+**Date:** 2026-11-14
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5, **M9-T21**) · **After:** D-085 (the app is a
+**parameter** of the level), D-094 (a world is **one** app), D-097 (the desk and the helpdesk are
+apps like the board), D-107 (the program is the ledger), D-047 (the method for proving a guard),
+D-104 and D-106 (what a red is)
+**Question it answers:** *M9's twenty tasks are built, and the last one is the milestone's **own
+proof** over the app half — the app catalogue and the five apps. The apps were proved **app by app**:
+each app's faults through the **real** check, each app's own task with its own mutations. What was
+left were the guards an app holds **about itself**, and they had **no test that could fail**. What
+are they, what happens when one of them breaks, and what did the audit find?*
+
+### 1. The finding — an app kind holds **two lists**, and nothing held them together
+
+Every app kind holds the shapes it **performs** (`*_SCENARIO_SHAPES`) and the **plans** its drawer
+draws those shapes with (`*_SHAPE_PLANS`). The two are **different lists**, and they are used by
+**different readers**:
+
+- the **fault grammar** checks a family's shape against the **first** list (M1429 proves that check),
+  so a family that names a shape its app does not perform is refused;
+- the **drawer** looks the shape up in the **second** list, and **refuses** a shape it has no plan
+  for.
+
+**Nothing held the two together.** A shape in the first list and not in the second is a shape the
+grammar accepts — the family is well formed, the boss is in the catalogue, the game can hand it to
+a player — and the drawer **refuses** it: *"the shop does not perform a 'X' scenario"*. The level's
+door then refuses the level, and the boss is **a boss nobody can be sent to play**.
+
+That is the milestone's own rule broken in the one place the milestone's own words warn about. The
+grammar's own comment says it: *"two lists would drift, and the drift would be a family performing a
+scenario its app never heard of."* The lists had not drifted — **yet** — and nothing would have said
+so until a player drew that boss and the door refused it.
+
+**The two lists stay two lists.** The plans are the app's own **numbers** and the shapes are the app's
+own **vocabulary**; one cannot be derived from the other. And the project's way of holding two copies
+of one thing together is **a test that says so** — the copy bounds are held exactly that way
+(`tests/unit/rogue-app-kinds.test.ts`). So the guard is a test: **every shape an app names, its own
+drawer can draw**, for all five apps. And the proof breaks each app's plan table in turn, so the test
+is shown to be able to fail (M1443–M1447).
+
+### 2. The five guards, and what each one is
+
+| the guard | where it lives | what breaks when it does |
+| --- | --- | --- |
+| **a shape an app names, its own drawer can draw** | the app kind's two lists | the boss exists and cannot be played — the door refuses it |
+| **the drawer refuses a shape it does not perform** | `src/domain/rogue/apps/*.ts` | a level is drawn for a scenario the app never agreed to perform |
+| **the drawer never serves what the app cannot serve** | the same | the arena holds content the app's own schema refuses |
+| **the store refuses the words of an app it does not host** | `demo/apps.mjs` | a board's words are checked against the shop's catalogue — refused for the wrong reason, or accepted and rendered as nothing |
+| **a world is one app** | `demo/board.mjs`, `demo/booking.mjs`, `demo/helpdesk.mjs`, `demo/ledger.mjs` | an app reads a **number** out of another app's world — a shop's postage rule read as a board's capacity |
+
+The fifth is the **second lock**: the store's **dispatch** is proved (M1214, M1431 — a board's
+request never reaches the shop's handler), and the **narrowing** is the lock inside the app, and it
+had no test of its own.
+
+**And each app has a canary.** The narrowing's test would pass against an app that refused **every**
+world, so each app's **own** world is read first: the app must read its own rules and refuse the
+others'. The same holds for the store's refusal — the store must accept the **shop's** words, or a
+store that refused everything would pass the test above it.
+
+### 3. The compound mutation, and why it had to be compound
+
+The guard *"the drawer never serves what the app cannot serve"* has a subject that **cannot arise
+from the drawer alone**: the drawer builds its content from the app's own plan, and the app's own
+schema accepts what that plan draws. So a mutation that removes the refusal **alone** changes
+**nothing observable** — and the first form of those five mutations came back **green**.
+
+**A green mutation is a finding, not a pass** (D-047), and this one says something true: *the
+drawer's refusal is a belt-and-braces check, and the thing it refuses cannot happen on its own.*
+
+So the mutation was **re-aimed**, and it is **compound on purpose**: it brings the **subject** into
+being (the plan draws an empty catalogue, which the app's schema cannot hold) **and** takes away the
+**protection** (the drawer serves what it drew instead of refusing). One guard, two edits — and the
+reason is written down in the proof beside the mutation, so the next reader does not have to rediscover
+it.
+
+**No test was weakened.** The test is the one that was there; the **mutation** was the thing that was
+wrong, and it was re-aimed.
+
+### 4. What was built
+
+| the part | where | what it is |
+| --- | --- | --- |
+| the app half's own guards | `tests/unit/rogue-app-guards.test.ts` | **new** — 29 tests: every shape an app names can be drawn; a drawer refuses another app's shape; a drawer serves only what the app can serve; the store refuses an app it does not host; and a world is one app, with a canary for each app |
+| the proof | `tools/proofs/m9-mutation-proof.py` | **twenty** new mutations (M1433–M1452), one guard each, and the file the proof may write now carries the app half's test file |
+
+**Nothing in the product changed.** The guards were already in the source; what was missing was the
+test that could see them break. So the shop's behaviour, the five apps' behaviour, the store's
+dispatch and the **34 seeded-defect probes** are all untouched.
+
+### 5. The proof
+
+The app half is **82 mutations** — M1201–M1247 (the catalogue, the board, the desk and the helpdesk)
+and M1418–M1452 (the program, and the twenty of this decision) — and the run over them reads:
+
+```
+=== SUMMARY ===
+mutations run:   82
+proved (red):    82
+NOT proved:      0
+broken / other:  0
+```
+
+The twenty new ids are **M1433 – M1452** — twenty mutations, one guard each:
+
+| the mutation | the guard it breaks |
+| --- | --- |
+| M1433 | the shop's drawer draws for a shape it does not perform |
+| M1434 | the board's drawer draws for a shape it does not perform |
+| M1435 | the desk's drawer draws for a shape it does not perform |
+| M1436 | the helpdesk's drawer draws for a shape it does not perform |
+| M1437 | the ledger's drawer draws for a shape it does not perform |
+| M1438 | the shop's drawer serves a catalogue it cannot serve |
+| M1439 | the board's drawer serves tasks it cannot serve |
+| M1440 | the desk's drawer serves services it cannot serve |
+| M1441 | the helpdesk's drawer serves tickets it cannot serve |
+| M1442 | the ledger's drawer serves transactions it cannot serve |
+| M1443 | the shop's drawer cannot draw a shape the shop performs |
+| M1444 | the board's drawer cannot draw a shape the board performs |
+| M1445 | the desk's drawer cannot draw a shape the desk performs |
+| M1446 | the helpdesk's drawer cannot draw a shape the helpdesk performs |
+| M1447 | the ledger's drawer cannot draw a shape the ledger performs |
+| M1448 | the store accepts the words of an app it does not host |
+| M1449 | the board reads a world that is not a board's |
+| M1450 | the desk reads a world that is not a desk's |
+| M1451 | the helpdesk reads a world that is not a help desk's |
+| M1452 | the ledger reads a world that is not a ledger's |
+
+### 6. What this decision does **not** do
+
+- **It does not make the other four apps playable.** The level's **door** arms the **shop**
+  (M9-T10), and a board's, a desk's, a helpdesk's and a ledger's scenario is refused by that door —
+  the PM's answer for the program was *"ยังไม่มี level ของโปรแกรมให้เล่น"*, and the same is true of
+  the other three.
+- **It does not change any app's behaviour**, and it does not touch the store on 3101.
+- **It does not close the whole file's proof** — and it does not need to: the M9 proof now holds
+  **300** mutations, and the **whole file** was run as well, on the **committed tree**, reading
+  **300 / 300 red** (the app half's eighty-two among them). What this decision covers is the app
+  half's **own** guards — the twenty new ones are M1433–M1452.
+- **No migration, no credential, no external service.**
+
+**Related:** D-085 (the app is a parameter of the level), D-094 (a world is one app), D-097 (the desk
+and the helpdesk are apps like the board), D-107 (the program is the ledger), D-047 (the method for
+proving a guard), D-104 and D-106 (what a red is), and the M9 entry in
+[`docs/PROGRESS.md`](PROGRESS.md).

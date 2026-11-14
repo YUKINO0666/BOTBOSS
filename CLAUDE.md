@@ -680,6 +680,29 @@ no test could see it fail**, so it was **given a way to fail** (a run-time refus
 `tests/unit/rogue-fault-grammar.test.ts`) and the mutation was **re-aimed** — **no test was
 weakened**.
 
+**M9-T21 — the app half's own guards — is built** (D-108). The five apps were proved **app by app**
+(M9-T17 … M9-T20: each app's faults through the **real** check, each app's own task with its own
+mutations), and what was left were the guards an app holds **about itself** — with **no test that
+could fail**. There are **five** families of them, and the first is a **finding**: every app kind
+holds **two lists** — the shapes it *performs* (`*_SCENARIO_SHAPES`) and the **plans** its drawer
+draws them with (`*_SHAPE_PLANS`) — the grammar checks a family's shape against the first and the
+drawer looks it up in the second, and **nothing held the two together**. A shape in the first and
+not the second is a boss the catalogue offers and **nobody can be sent to play**: the drawer
+refuses it and the level's door refuses the level. The two lists stay two lists — the plans are the
+app's own numbers and the shapes its own vocabulary — and a **test** holds them together, the way
+the copy bounds are held (D-085 §7's rule). The other four: the drawer **refuses a shape it does
+not perform**; the drawer **never serves what the app cannot serve**; the **store refuses the words
+of an app it does not host**; and **a world is one app** — the narrowing inside each app, which is
+the second lock beside the store's dispatch (D-094). Each app has a **canary** (it must read its
+own world and refuse the others'), so a narrowing that refused everything would not pass. **29 new
+unit tests** and **20 new mutations** (M1433–M1452), and the app half's proof reads **82 mutations,
+82 red** — and the **whole file**, run on the committed tree, reads **300 mutations, 300 red**. **One finding, fixed rather than left alone:** the five mutations that took the drawer's
+refusal away **stayed green** — the content the drawer cannot serve **cannot arise from the drawer
+alone** (the drawer builds it from the app's own plan, and the app's own schema accepts it), so the
+refusal is a **last line**. The mutations were **re-aimed**: each now brings the **subject** into
+being (the plan draws an empty catalogue) **and** takes the **protection** away — one guard, two
+edits, and the reason is written down beside the mutation. **No test was weakened.**
+
 **Not built, and said plainly:** the **ledger's own walk, plan and door** (M9-T20's scope was the
 app half only), and **the demo store on 3101 is stale** — it predates the board and the ledger, so
 it answers `/board` and `/terminal` with a 404, and restarting it is the PM's call.

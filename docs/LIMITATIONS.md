@@ -337,6 +337,21 @@ scope (*"ยังไม่มี level ของโปรแกรมให้�
 The ledger's four faults **ship off**, like the board's, the desk's and the helpdesk's: a program
 that shipped broken would be a defect nobody is looking for and everybody would trip over.
 
+### 4.7 · The drawer's refusal is a **last line**, and breaking it takes two edits — **a fact** *(M9-T21, D-108)*
+
+Each app's drawer refuses content the app **cannot serve** — and that content **cannot arise from
+the drawer alone**: the drawer builds its content from the app's own plan, and the app's own schema
+accepts what that plan draws. So the refusal is a **last line**, not a routine answer, and a
+mutation that takes the refusal away on its own changes **nothing observable**.
+
+The rule-9 proof therefore **brings the subject into being as well** — the plan draws an empty
+catalogue, which the app's schema cannot hold — **and** takes the protection away: one guard, two
+edits, and the reason written down beside the mutation ([D-108 §3](DECISIONS.md#d-108--a-shape-an-app-names-its-own-drawer-can-draw--and-the-app-halfs-own-guards-are-proved)).
+**No test was weakened**; the *mutation* was the thing that was wrong, and it was re-aimed.
+
+The same is true of the **other** four apps' drawers, and of the shop's — so a reader who wants to
+know what the app half's guards really are should read that section rather than the mutation ids.
+
 ---
 
 ## 5 · The machine and the deployment
@@ -403,6 +418,69 @@ revision (`chromium-1248` for Playwright 1.64.1). A machine with **no** cache ne
 `npx playwright install chromium` — a step the clean-checkout transcript **skipped on purpose**,
 and says so.
 
+### 5.7 · Auto Mode's safety check does not run on this machine — **a fact of this machine** *(measured 2026-11-14)*
+
+**What auto mode is.** Auto mode does **not** judge a tool call itself. The **API** must return a
+`safeguard_results` field on the assistant's message — asked for with the header
+`anthropic-beta: dangerous-tool-use-2026-09-03` — and Claude Code reads that field.
+
+**What this machine's API is.** `ANTHROPIC_BASE_URL=https://nrrai2-model.sit.kmutt.ac.th/api`,
+serving `minimax-m3`.
+
+**Measured on 2026-11-14, against the gateway directly:**
+
+| Call | Result |
+| --- | --- |
+| `POST /v1/messages` **with** `dangerous-tool-use-2026-09-03` | HTTP 200 — keys `base_resp, content, id, model, role, stop_reason, type, usage` — **no `safeguard_results`** |
+| the same **without** the beta header | HTTP 200 — the same keys, **no `safeguard_results`** |
+| `model=claude-sonnet-5-5`, `claude-haiku-5-5` | **HTTP 404** `model … is not available` |
+| `claude -p --model claude-sonnet-5-5` | *"may not exist or you may not have access"* |
+| `ANTHROPIC_BASE_URL` unset | *"Not logged in · Please run /login"* — there is no `~/.claude/.credentials.json` |
+
+The gateway answers, and answers the same way with or without the header — it accepts the beta and
+**drops the field the safety check lives in**. Claude Code says so itself, in the session log:
+`[server-classifier] Bash: the server-side classifier does not run for this session
+(server_no_result) and no local one judges in its place`.
+
+**There is no client-side switch that fixes it.** Three ways exist to have the check performed, and
+all three are closed here:
+
+1. **the server** — the gateway does not return the field;
+2. **a local classifier** — switched off by Anthropic's own remote flags (`tengu_bright_dragonfly`),
+   and Claude Code 2.1.323 carries **no** client-side override for a flag (its bundle has no
+   `gateOverrides`, `statsigOverride` or `overrideGate`);
+3. **a delegated check** — refused by the client *by design*: *"Your session can't run on this
+   machine: its requests must go to Anthropic's API … a gateway, a custom endpoint … aren't
+   allowed."*
+
+`CLAUDE_CODE_AUTO_MODE_SERVER=0` **does** make the call run — but **measured, no classifier of any
+kind runs** (there is no `tengu_auto_mode_local_classifier_call` in the log). That is auto mode with
+the check **removed**, not auto mode with a working check.
+
+**What it costs.** Every tool call that needs a judgement is denied, and after ten consecutive
+responses without a verdict Claude Code **stops the whole turn** (*"this turn has ended. Wait for
+the user's next message"*) — which is what stopped the commands in this session. **It did not leave
+the M9-T20 proof undone:** it was run on **2026-11-13** in another session — the whole M9 file reads
+**280 mutations, 280 red** — and the T20 half re-run on **2026-11-14** reads **15 mutations, 15
+proved (red), 0 not proved, 0 broken**. Calls an allow rule covers still run, so the project's own
+commands work; it is the **judgement** that is missing.
+
+**The PM's choice (2026-11-14): the sessions run in `bypassPermissions`** — the check is **off**, not
+replaced. `permissions.defaultMode` in `~/.claude/settings.json`, and
+`claudeCode.initialPermissionMode` + `claudeCode.allowDangerouslySkipPermissions` in the VS Code
+user settings.
+
+**What that costs, stated plainly.** Claude Code's own words: *"Recommended only for sandboxes with
+no internet access"* — and **this machine has internet**, and its model is served by a third party.
+The **project's** rules are unaffected: they are enforced in code (the action schema, the navigation
+guard, the plan gate, the secret-leak scan), not by this harness. **What is gone is the harness's**
+judgement of a tool call — the layer that would have stopped a destructive command before it ran.
+
+**To get the check back**, one of these has to happen: an **Anthropic credential**
+(`claude setup-token`, or an API key) and **no** `ANTHROPIC_BASE_URL`, so the requests reach
+`api.anthropic.com` — or the lab's gateway **forwards** the `dangerous-tool-use` beta and returns
+`safeguard_results`, which needs a Claude model on the gateway.
+
 ---
 
 ## 6 · The security review's own limits
@@ -449,4 +527,5 @@ being exact about what it is not:
 | the browser | needs `LD_LIBRARY_PATH` and `FONTCONFIG_FILE` | fact |
 | `middleware.ts` | closed — the guard is **`src/proxy.ts`** (D-074) | decision |
 | the lab credential | deliberately not in the repository | fact |
+| the auto mode check | does not run here — the lab's gateway never returns `safeguard_results`; the sessions run in `bypassPermissions` | fact |
 | the security review | proves enforcement, not perfection | — |

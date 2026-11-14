@@ -68,6 +68,7 @@ fail — and that is a finding, not a pass.
         tests/unit/rogue-page-content.test.ts \\
         tests/unit/rogue-level-allowlist.test.ts \\
         tests/unit/rogue-app-kinds.test.ts \\
+        tests/unit/rogue-app-guards.test.ts \\
         tests/unit/fixtures/default-page-words.json \\
         tests/unit/fixtures/default-board-words.json \\
         tests/unit/fixtures/default-board-pages.json \\
@@ -754,6 +755,24 @@ LEDGER_FAULTS = "tests/unit/helpers/ledger-faults.ts"
 LEDGER_WORDS_FIXTURE = "tests/unit/fixtures/default-ledger-words.json"
 LEDGER_CONTENT_FIXTURE = "tests/unit/fixtures/default-ledger-content.json"
 
+# **The app half's own guards** (M9-T21): the claims the apps hold **about
+# themselves** — the drawer, the world's narrowing, and the store's own refusal
+# of an app it does not host.
+#
+# Each app was proved app by app (its own faults, its own dispatch, its own
+# copy), and none of that proved the guards **the app keeps on itself**. So
+# they are proved here, one at a time, in one file:
+#
+# - the **drawer** refuses a shape its app does not perform, and never serves
+#   content its app cannot serve;
+# - a shape an app **names** is a shape its drawer can **draw** — the two lists
+#   are held to each other here, because two lists that drift is a boss nobody
+#   can be sent to play;
+# - a **world is one app**: each app narrows the world before it reads a rule
+#   out of it;
+# - the **store** refuses the words of an app it does not host, by name.
+APP_GUARDS_TEST = "tests/unit/rogue-app-guards.test.ts"
+
 # **The records** (M9-T6): the migration that gives the game its levels, the
 # runs that play them and the inventory — and the test that guards them.
 #
@@ -772,6 +791,20 @@ HELPDESK_TEST = "tests/unit/demo-helpdesk.test.ts"
 HELPDESK_FAULTS = "tests/unit/helpers/helpdesk-faults.ts"
 HELPDESK_WORDS_FIXTURE = "tests/unit/fixtures/default-helpdesk-words.json"
 HELPDESK_CONTENT_FIXTURE = "tests/unit/fixtures/default-helpdesk-content.json"
+
+# **The app half's own guards** (M9-T21).
+#
+# The five apps were proved app by app — each app's faults through the real
+# check, each app's own task with its own mutations. What was left unguarded
+# were the guards the apps hold **about themselves**: the drawer that refuses a
+# shape it does not perform, the drawer that never serves what the app cannot
+# serve, the shape an app names and its drawer cannot draw, the store that
+# refuses the words of an app it does not host, and the narrowing that makes a
+# world one app.
+#
+# The test file is one file for all of them, because the guards are one family:
+# each app's own claims about itself.
+APP_GUARDS_TEST = "tests/unit/rogue-app-guards.test.ts"
 
 # **The level's authors** (M9-T8, M9-T9): the model writes the level, and the
 # grammar's own draw writes it too — and the prompt that carries the model's
@@ -2975,6 +3008,218 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
   return entries.filter((entry) => entry.kind === filter)""",
        """  if (filter === null) return entries
   return entries""")]),
+
+    # --- the app half's own guards (M9-T21) ----------------------------------
+    #
+    # The five apps were proved **app by app**: each app's faults through the
+    # real check, and each app's own task with its own mutations. What was left
+    # unguarded were the guards an app holds **about itself** — and they are the
+    # app half's own claims:
+    #
+    # - **the drawer refuses a shape it does not perform** (M1433–M1437);
+    # - **the drawer never serves what the app cannot serve** (M1438–M1442);
+    # - **a shape an app names, its own drawer can draw** (M1443–M1447) — the
+    #   app kind holds two lists, the shapes it performs and the plans its
+    #   drawer draws them with, and **nothing held them together**: a shape in
+    #   the first and not the second is a boss the grammar accepts and the
+    #   drawer refuses, so nobody can be sent to play it;
+    # - **the store refuses the words of an app it does not host** (M1448);
+    # - **a world is one app** (M1449–M1452) — the dispatch is proved, and the
+    #   narrowing is the second lock: an app that read a shop's rules out of a
+    #   board's world would answer with a number that was never the board's.
+    #
+    # The first of those twenty is the finding: the two lists **could** drift,
+    # and a shape that drifts makes a boss that cannot be played — which is
+    # exactly what the milestone's own rule says may not happen ("every boss
+    # the grammar can produce must be shown to fail when it is on").
+    ("M1433", SHOP_APP, APP_GUARDS_TEST,
+     "the shop's drawer draws for a shape it does not perform",
+     [("""  const plan = SHOP_SHAPE_PLANS[request.shape as ShopScenarioShape]
+  if (plan === undefined) {""",
+       """  const plan = SHOP_SHAPE_PLANS[request.shape as ShopScenarioShape]
+  if (false) {""")]),
+
+    ("M1434", BOARD_APP_KIND, APP_GUARDS_TEST,
+     "the board's drawer draws for a shape it does not perform",
+     [("""  const plan = BOARD_SHAPE_PLANS[request.shape as BoardScenarioShape]
+  if (plan === undefined) {""",
+       """  const plan = BOARD_SHAPE_PLANS[request.shape as BoardScenarioShape]
+  if (false) {""")]),
+
+    ("M1435", BOOKING_APP_KIND, APP_GUARDS_TEST,
+     "the desk's drawer draws for a shape it does not perform",
+     [("""  const plan = BOOKING_SHAPE_PLANS[request.shape as BookingScenarioShape]
+  if (plan === undefined) {""",
+       """  const plan = BOOKING_SHAPE_PLANS[request.shape as BookingScenarioShape]
+  if (false) {""")]),
+
+    ("M1436", HELPDESK_APP_KIND, APP_GUARDS_TEST,
+     "the helpdesk's drawer draws for a shape it does not perform",
+     [("""  const plan = HELPDESK_SHAPE_PLANS[request.shape as HelpdeskScenarioShape]
+  if (plan === undefined) {""",
+       """  const plan = HELPDESK_SHAPE_PLANS[request.shape as HelpdeskScenarioShape]
+  if (false) {""")]),
+
+    ("M1437", LEDGER_APP_KIND, APP_GUARDS_TEST,
+     "the ledger's drawer draws for a shape it does not perform",
+     [("""  const plan = LEDGER_SHAPE_PLANS[request.shape as LedgerScenarioShape]
+  if (plan === undefined) {""",
+       """  const plan = LEDGER_SHAPE_PLANS[request.shape as LedgerScenarioShape]
+  if (false) {""")]),
+
+    # **M1438–M1442 are compound on purpose, and the reason is the finding.**
+    #
+    # The guard is *"the drawer never serves what the app cannot serve"*, and
+    # its **subject** — content the app cannot serve — **cannot arise from the
+    # drawer alone**: the drawer builds its content from the app's own plan,
+    # and the app's own schema accepts what that plan draws. So a mutation
+    # that removes the refusal *alone* changes **nothing observable** — the
+    # first form of these five came back **green**, and that is the finding,
+    # not a pass.
+    #
+    # So the mutation brings the **subject** into being as well — the plan
+    # draws an empty catalogue, which the app's schema cannot hold — and takes
+    # away the **protection**: the drawer serves what it drew instead of
+    # refusing. With the subject and no protection the guard's own test goes
+    # red. One guard, two edits, and the reason is written down here.
+    ("M1438", SHOP_APP, APP_GUARDS_TEST,
+     "the shop's drawer serves a catalogue it cannot serve",
+     [("""  'single-light-item': {
+    count: 1,""",
+       """  'single-light-item': {
+    count: 0,"""),
+      ("""  return { ok: true, content: parsed.data }""",
+       """  return { ok: true, content: products }""")]),
+
+    ("M1439", BOARD_APP_KIND, APP_GUARDS_TEST,
+     "the board's drawer serves tasks it cannot serve",
+     [("""  'sprint-with-open-work': {
+    count: 3,""",
+       """  'sprint-with-open-work': {
+    count: 0,"""),
+      ("""  return { ok: true, content: parsed.data }""",
+       """  return { ok: true, content: tasks }""")]),
+
+    ("M1440", BOOKING_APP_KIND, APP_GUARDS_TEST,
+     "the desk's drawer serves services it cannot serve",
+     [("""  'day-with-three-bookings': {
+    count: 3,""",
+       """  'day-with-three-bookings': {
+    count: 0,"""),
+      ("""  return { ok: true, content: parsed.data }""",
+       """  return { ok: true, content: services }""")]),
+
+    ("M1441", HELPDESK_APP_KIND, APP_GUARDS_TEST,
+     "the helpdesk's drawer serves tickets it cannot serve",
+     [("""  'queue-with-three-groups': {
+    count: 3,""",
+       """  'queue-with-three-groups': {
+    count: 0,"""),
+      ("""  return { ok: true, content: parsed.data }""",
+       """  return { ok: true, content: tickets }""")]),
+
+    ("M1442", LEDGER_APP_KIND, APP_GUARDS_TEST,
+     "the ledger's drawer serves transactions it cannot serve",
+     [("""  'a-ledger-with-three-transactions': {
+    count: 3,""",
+       """  'a-ledger-with-three-transactions': {
+    count: 0,"""),
+      ("""  return { ok: true, content: parsed.data }""",
+       """  return { ok: true, content: transactions }""")]),
+
+    ("M1443", SHOP_APP, APP_GUARDS_TEST,
+     "the shop's drawer cannot draw a shape the shop performs",
+     [("""  'one-more-than-stock': {
+    count: 1,
+    price: (seed, index) => seedRange(seed, `shop:price:${index}`, 400, 1_500),
+    stock: 2,
+  },
+""", "")]),
+
+    ("M1444", BOARD_APP_KIND, APP_GUARDS_TEST,
+     "the board's drawer cannot draw a shape the board performs",
+     [("""  'sprint-over-capacity': {
+    count: 3,
+    statuses: ['todo', 'todo', 'todo'],
+    // Every task is worth more than the board's own capacity on its own, so
+    // the sprint is over it however the capacity is derived.
+    points: (seed, index) => seedRange(seed, `board:points:${index}`, 4, 7),
+  },
+""", "")]),
+
+    ("M1445", BOOKING_APP_KIND, APP_GUARDS_TEST,
+     "the desk's drawer cannot draw a shape the desk performs",
+     [("""  'day-over-the-limit': {
+    // More services than the desk takes in a day: the limit is two, and the
+    // day has to be able to hold a third booking.
+    count: 3,
+    takenSlot: false,
+    price: (seed, index) => seedRange(seed, `booking:price:${index}`, 450, 1_500),
+  },
+""", "")]),
+
+    ("M1446", HELPDESK_APP_KIND, APP_GUARDS_TEST,
+     "the helpdesk's drawer cannot draw a shape the helpdesk performs",
+     [("""  'an-agent-over-the-limit': {
+    // Three open tickets on one person: the desk takes two, so the agent is
+    // over its limit however the limit is derived.
+    count: 3,
+    priorities: ['normal', 'normal', 'normal'],
+    statuses: ['open', 'open', 'open'],
+    oneAgent: true,
+  },
+""", "")]),
+
+    ("M1447", LEDGER_APP_KIND, APP_GUARDS_TEST,
+     "the ledger's drawer cannot draw a shape the ledger performs",
+     [("""  'a-ledger-below-the-minimum': {
+    count: 3,
+    kinds: ['debit', 'debit', 'debit'],
+  },
+""", "")]),
+
+    ("M1448", DEMO_APPS, APP_GUARDS_TEST,
+     "the store accepts the words of an app it does not host",
+     [("""  const pages = APP_PAGES[app]
+  if (pages === undefined) {""",
+       """  const pages = APP_PAGES[app]
+  if (false) {""")]),
+
+    ("M1449", DEMO_BOARD, APP_GUARDS_TEST,
+     "the board reads a world that is not a board's",
+     [("""  if (!('app' in scenario) || scenario.app !== 'task-board') {
+    throw new Error(`the world ${world.id} is not a task board`)
+  }""",
+       """  if (false) {
+    throw new Error(`the world ${world.id} is not a task board`)
+  }""")]),
+
+    ("M1450", DEMO_BOOKING, APP_GUARDS_TEST,
+     "the desk reads a world that is not a desk's",
+     [("""  if (!('app' in scenario) || scenario.app !== 'booking') {
+    throw new Error(`the world ${world.id} is not a booking desk`)
+  }""",
+       """  if (false) {
+    throw new Error(`the world ${world.id} is not a booking desk`)
+  }""")]),
+
+    ("M1451", DEMO_HELPDESK, APP_GUARDS_TEST,
+     "the helpdesk reads a world that is not a help desk's",
+     [("""  if (!('app' in scenario) || scenario.app !== 'helpdesk') {
+    throw new Error(`the world ${world.id} is not a help desk`)
+  }""",
+       """  if (false) {
+    throw new Error(`the world ${world.id} is not a help desk`)
+  }""")]),
+
+    ("M1452", DEMO_LEDGER, APP_GUARDS_TEST,
+     "the ledger reads a world that is not a ledger's",
+     [("""  if (!('app' in scenario) || scenario.app !== 'ledger') {
+    throw new Error(`the world ${world.id} is not a ledger`)
+  }""",
+       """  if (false) {
+    throw new Error(`the world ${world.id} is not a ledger`)
+  }""")]),
 
 ]
 
