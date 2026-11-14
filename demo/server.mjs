@@ -64,9 +64,15 @@ import {
   replyToTicket,
 } from './helpdesk.mjs'
 import {
+  parseLedgerCommand,
+  renderLedgerNotFound,
+  renderTerminal,
+} from './ledger.mjs'
+import {
   BOARD_APP,
   BOOKING_APP,
   HELPDESK_APP,
+  LEDGER_APP,
   appOfScenario,
   validateContentForApp,
 } from './apps.mjs'
@@ -120,6 +126,7 @@ const PORT = Number(process.env.DEMO_PORT ?? 3101)
  * @property {import('./scenario.mjs').BookingService[]} services  the desk's services
  * @property {import('./scenario.mjs').HelpdeskTicket[]} tickets  the helpdesk's tickets
  * @property {Record<string, number>} replies  how many replies each ticket has had
+ * @property {import('./scenario.mjs').LedgerTransaction[]} transactions  the ledger's transactions
  * @property {number} seq
  *
  * @typedef {Object} Shop
@@ -255,6 +262,12 @@ function freshWorld(id) {
     tickets:
       'app' in scenario && scenario.app === HELPDESK_APP
         ? scenario.tickets.map((ticket) => ({ ...ticket }))
+        : [],
+    // The ledger's transactions, and the ledger's own copy of the scenario's
+    // transactions: a ledger of a world is the ledger **that** world holds.
+    transactions:
+      'app' in scenario && scenario.app === LEDGER_APP
+        ? scenario.transactions.map((entry) => ({ ...entry }))
         : [],
     // How many replies each ticket has had — the desk's own count, and it
     // starts at nothing.
@@ -1339,6 +1352,49 @@ async function handleHelpdesk(shop, req, res, url) {
   sendHtml(shop, res, 404, renderHelpdeskNotFound(world))
 }
 
+/**
+ * The **ledger**'s handler (M9-T20).
+ *
+ * The ledger is the demo's **fifth** app and the first that is not a website: it
+ * is a **program**, so it has one page — the **terminal** — and one operation —
+ * running a command. The tester types into the prompt and presses **Run**, and
+ * the program answers on the same page.
+ *
+ * The handler is the ledger's own, and it is here for the same reason the
+ * helpdesk's is: a world is **one** app (M9-T18), so a ledger's request never
+ * reaches the shop's handlers and the shop's paths answer "not found" in a
+ * ledger's world. The program's own paths are `/terminal` (the page) and
+ * `/terminal/run` (the operation), and every other path is the ledger's honest
+ * "not found".
+ *
+ * @param {Shop} shop
+ * @param {Req} req
+ * @param {Res} res
+ * @param {URL} url
+ * @returns {Promise<void>}
+ */
+async function handleLedger(shop, req, res, url) {
+  const world = shop.world
+  const path = url.pathname
+
+  if (path === '/terminal' && req.method === 'GET') {
+    sendHtml(shop, res, 200, renderTerminal(world))
+    return
+  }
+
+  if (path === '/terminal/run' && req.method === 'POST') {
+    // The command the tester typed. The program reads it and prints what it
+    // holds — and the **output block is always there**, so "the program said
+    // nothing" is an answer and not a missing page.
+    const form = await readBody(req)
+    const command = parseLedgerCommand(form.get('command') ?? '')
+    sendHtml(shop, res, 200, renderTerminal(world, command))
+    return
+  }
+
+  sendHtml(shop, res, 404, renderLedgerNotFound(world))
+}
+
 // ---------------------------------------------------------------------------
 // Test hooks
 // ---------------------------------------------------------------------------
@@ -1549,6 +1605,10 @@ async function handleWorlds(req, res) {
     taskIds: 'tasks' in world.scenario ? world.scenario.tasks.map((task) => task.id) : [],
     serviceIds: 'services' in world.scenario ? world.scenario.services.map((service) => service.id) : [],
     ticketIds: 'tickets' in world.scenario ? world.scenario.tickets.map((ticket) => ticket.id) : [],
+    transactionIds:
+      'transactions' in world.scenario
+        ? world.scenario.transactions.map((entry) => entry.id)
+        : [],
     content: world.content,
     cart: world.cart.map((line) => ({ ...line })),
     promoCode: world.promoCode,
@@ -1578,7 +1638,8 @@ async function handleWorlds(req, res) {
  * A world is **one** app (D-085, M9-T18), so the dispatch is here, in one
  * place: a board's world never reaches the shop's handlers, a desk's world
  * never reaches the board's, a helpdesk's world never reaches either of them,
- * and each app's routes answer "not found" in the other's world.
+ * a **ledger's** world never reaches any of them — and each app's routes answer
+ * "not found" in the other's world.
  *
  * It is a **table**, not a chain of `if`s, because the chain grows a branch
  * for every app and the table grows a row — and a table cannot grow a branch
@@ -1592,6 +1653,7 @@ const APP_HANDLERS = {
   [BOARD_APP]: handleBoard,
   [BOOKING_APP]: handleBooking,
   [HELPDESK_APP]: handleHelpdesk,
+  [LEDGER_APP]: handleLedger,
 }
 
 const server = createServer(async (req, res) => {
@@ -1609,8 +1671,8 @@ const server = createServer(async (req, res) => {
   try {
     // **One world is one app** (D-085, M9-T18). The dispatch is here, in one
     // place, so a path cannot be answered by the wrong app: a board's world
-    // never reaches the shop's handlers, and a desk's world never reaches
-    // either of them.
+    // never reaches the shop's handlers, a desk's world never reaches
+    // either of them, and a ledger's world never reaches any of them.
     const handler = APP_HANDLERS[shop.world.app]
     if (handler !== undefined) return handler(shop, req, res, url)
 

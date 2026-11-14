@@ -49,6 +49,18 @@ import {
   HelpdeskSurfaceSchema,
   drawHelpdeskContent,
 } from '@/domain/rogue/apps/helpdesk'
+import {
+  LEDGER_AREAS,
+  LEDGER_COPY_BOUNDS,
+  LEDGER_COPY_GROUPS,
+  LEDGER_ID,
+  LEDGER_REACH,
+  LEDGER_SURFACES,
+  LedgerLevelContentSchema,
+  LedgerScenarioSchema,
+  LedgerSurfaceSchema,
+  drawLedgerContent,
+} from '@/domain/rogue/apps/ledger'
 
 /**
  * The **app kinds** — the catalogue of *projects under test* (D-085).
@@ -88,12 +100,13 @@ import {
  * A level naming an app kind nobody knows is **refused**, and an app kind that
  * is named but **not built** is not in the catalogue at all: a name that can
  * lie is worse than no name (rule 8). The shop is the first kind; the task
- * board (M9-T18), the booking desk and the helpdesk (M9-T19) follow; the
- * terminal program is not in the catalogue until it is built.
+ * board (M9-T18), the booking desk and the helpdesk (M9-T19) follow; and the
+ * **ledger** — the program with a command line (M9-T20) — is the fifth, and
+ * the first that is not a website.
  */
 
 /** The closed list of app kinds. */
-export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID, HELPDESK_ID] as const
+export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID, HELPDESK_ID, LEDGER_ID] as const
 
 export const AppKindIdSchema = z.enum(APP_KIND_IDS)
 
@@ -174,6 +187,18 @@ export const APP_KINDS: Readonly<Record<AppKindId, AppKind<AppKindId>>> = {
     copyGroups: HELPDESK_COPY_GROUPS,
     copyBounds: HELPDESK_COPY_BOUNDS,
     areas: HELPDESK_AREAS,
+  },
+  ledger: {
+    id: LEDGER_ID,
+    surfaces: LEDGER_SURFACES,
+    surfaceSchema: LedgerSurfaceSchema,
+    reach: LEDGER_REACH,
+    contentSchema: LedgerLevelContentSchema,
+    drawContent: drawLedgerContent,
+    scenarioSchema: LedgerScenarioSchema,
+    copyGroups: LEDGER_COPY_GROUPS,
+    copyBounds: LEDGER_COPY_BOUNDS,
+    areas: LEDGER_AREAS,
   },
 }
 

@@ -6,6 +6,7 @@ import { PAGE_CONTENT as SHOP_PAGE_CONTENT } from '../../demo/pages.mjs'
 import { BOARD_PAGE_CONTENT } from '../../demo/board-pages.mjs'
 import { BOOKING_PAGE_CONTENT } from '../../demo/booking-pages.mjs'
 import { HELPDESK_PAGE_CONTENT } from '../../demo/helpdesk-pages.mjs'
+import { LEDGER_PAGE_CONTENT } from '../../demo/ledger-pages.mjs'
 import { APP_KINDS, APP_KIND_IDS, hasSurface, requireAppKind, type AppKindId } from '@/domain/rogue/app-kinds'
 import { levelAppProblems, levelRouteOf } from '@/domain/rogue/level-app'
 import { parseLevel, publicLevel } from '@/domain/rogue/level'
@@ -16,6 +17,7 @@ import { SHOP_AREAS } from '@/domain/rogue/apps/shop'
 import { BOARD_ID } from '@/domain/rogue/apps/task-board'
 import { BOOKING_ID } from '@/domain/rogue/apps/booking'
 import { HELPDESK_ID } from '@/domain/rogue/apps/helpdesk'
+import { LEDGER_ID } from '@/domain/rogue/apps/ledger'
 import { PAGE_ARCHETYPES } from '@/domain/rogue/page-archetypes'
 
 /**
@@ -68,14 +70,18 @@ const BOOKING = BOOKING_ID
 /** The fourth app (M9-T19) — a helpdesk. */
 const HELPDESK = HELPDESK_ID
 
+/** The fifth app (M9-T20) — the program with a command line. */
+const LEDGER = LEDGER_ID
+
 /**
- * The app kind that is **named but not built** (D-085's table).
+ * A name the catalogue does **not** have.
  *
- * The terminal program is one of the PM's five kinds, and it is **not** in the
- * catalogue until M9-T20 builds it: a name that can lie is worse than no name
- * (rule 8). So this is the name the catalogue has to refuse.
+ * The program's **id** was refined from `terminal` to `ledger` (D-107), and
+ * `terminal` is now the name of its **page** — a *surface*, not an app. So the
+ * old name is still refused: a near miss is not a hit, and a name that can lie
+ * is worse than no name (rule 8).
  */
-const NOT_BUILT = 'terminal'
+const NOT_AN_APP = 'terminal'
 
 /** One item of the shop's content, valid in every shape the app accepts. */
 const PRODUCT = {
@@ -100,6 +106,7 @@ const CATALOGUES: Record<string, Record<string, Record<string, { value: string; 
   'task-board': BOARD_PAGE_CONTENT,
   booking: BOOKING_PAGE_CONTENT,
   helpdesk: HELPDESK_PAGE_CONTENT,
+  ledger: LEDGER_PAGE_CONTENT,
 }
 
 /** A level that is valid, so that each test may break exactly one thing. */
@@ -214,16 +221,37 @@ describe('the catalogue of apps', () => {
     expect(desk.areas.some((area) => !APP_KINDS[SHOP].areas.includes(area))).toBe(true)
   })
 
+  it('holds the ledger, and the program is nobody else’s project', () => {
+    // The ledger is a **fifth** project, and the first that is not a website:
+    // it is a program, so it has a **terminal** and none of the others' pages.
+    // Its **id** is `ledger` — `terminal` is the name of its page (D-107).
+    const program = APP_KINDS[LEDGER]
+    expect(program.id).toBe(LEDGER)
+    expect(hasSurface(program, 'terminal')).toBe(true)
+    expect(hasSurface(program, 'home')).toBe(false)
+    expect(hasSurface(program, 'basket')).toBe(false)
+    expect(hasSurface(program, 'board')).toBe(false)
+    expect(hasSurface(program, 'tickets')).toBe(false)
+
+    const others = [APP_KINDS[SHOP], APP_KINDS[BOARD], APP_KINDS[BOOKING], APP_KINDS[HELPDESK]]
+    for (const other of others) {
+      expect(program.surfaces.some((surface) => other.surfaces.includes(surface))).toBe(false)
+      expect(program.copyGroups.some((group) => other.copyGroups.includes(group))).toBe(false)
+    }
+    expect(program.areas.some((area) => !APP_KINDS[SHOP].areas.includes(area))).toBe(true)
+  })
+
   it('refuses an app nobody knows, and names the ones that are', () => {
     // The catalogue holds more than one kind now (D-085, M9-T18), so the name
-    // used here is one that is **not** in it — the terminal program, which is
-    // one of the PM's five kinds but is not built yet (M9-T20).
-    const found = requireAppKind(NOT_BUILT)
+    // used here is one that is **not** in it — and the program that M9-T20
+    // built is in it under another name (`ledger`, not `terminal`).
+    const found = requireAppKind(NOT_AN_APP)
 
     expect(found.ok).toBe(false)
     if (found.ok) return
-    expect(found.reason).toContain(NOT_BUILT)
+    expect(found.reason).toContain(NOT_AN_APP)
     expect(found.reason).toContain(SHOP)
+    expect(found.reason).toContain(LEDGER)
   })
 
   it('refuses an app that is named but not built', () => {
@@ -542,6 +570,7 @@ describe('the app kind’s own modules are in the client’s reach', () => {
       'src/domain/rogue/apps/task-board.ts',
       'src/domain/rogue/apps/booking.ts',
       'src/domain/rogue/apps/helpdesk.ts',
+      'src/domain/rogue/apps/ledger.ts',
       'src/domain/rogue/level-app.ts',
     ]
 

@@ -21,6 +21,11 @@ import {
   type HelpdeskScenarioShape,
 } from '@/domain/rogue/apps/helpdesk'
 import {
+  LEDGER_ID,
+  LEDGER_SCENARIO_SHAPES,
+  type LedgerScenarioShape,
+} from '@/domain/rogue/apps/ledger'
+import {
   SHOP_ID,
   SHOP_SCENARIO_SHAPES,
   type ShopScenarioShape,
@@ -161,12 +166,13 @@ const SHAPES_BY_APP: Readonly<Record<string, readonly string[]>> = {
   [BOARD_ID]: BOARD_SCENARIO_SHAPES,
   [BOOKING_ID]: BOOKING_SCENARIO_SHAPES,
   [HELPDESK_ID]: HELPDESK_SCENARIO_SHAPES,
+  [LEDGER_ID]: LEDGER_SCENARIO_SHAPES,
 }
 
 /**
  * The shape of a scenario — one of the shapes some app performs.
  *
- * The union of the four apps' shapes, so a level that names a shape is naming
+ * The union of the five apps' shapes, so a level that names a shape is naming
  * one the catalogue knows.
  */
 export type ScenarioShape =
@@ -174,6 +180,7 @@ export type ScenarioShape =
   | BoardScenarioShape
   | BookingScenarioShape
   | HelpdeskScenarioShape
+  | LedgerScenarioShape
 
 /**
  * The shape names, re-exported for the callers that used to read them here.
@@ -186,6 +193,7 @@ export {
   BOARD_SCENARIO_SHAPES,
   BOOKING_SCENARIO_SHAPES,
   HELPDESK_SCENARIO_SHAPES,
+  LEDGER_SCENARIO_SHAPES,
   SHOP_SCENARIO_SHAPES,
 }
 
@@ -1170,6 +1178,124 @@ const RAW_FAMILIES = [
           'คิวที่พนักงานคนหนึ่งถือใบงานเปิดมากกว่าที่โต๊ะรับได้ และคิวที่ไม่พูดอะไรเลย',
         shape: 'an-agent-over-the-limit',
         route: ['queue'],
+      },
+    ],
+  },
+
+  // -- The ledger (M9-T20) ---------------------------------------------------
+  //
+  // The ledger is the **fifth** app kind and the first that is not a website:
+  // it is a **program**, reached through a terminal. So its faults are its
+  // own — no basket, no sprint, no day of appointments and no queue of
+  // tickets — and every one of them is about what the program **printed**.
+  //
+  // One of the four is a **rule** — LG-01, the total of a statement against
+  // the entries printed above it — so its failure is a `confirmed_failure`:
+  // the program contradicts **itself**. The other three are values, and a
+  // value's failure says `suspected_defect` (D-041, D-045).
+  //
+  // All four are judged on the **one** page the ledger has, and that page is
+  // reached the way the tester reaches it: a `fill` into the prompt and a
+  // `click` on **Run**. The permitted action set is not widened (spec §9 rule
+  // 4) — the terminal is a form, not a shell.
+
+  {
+    id: 'statement-total-misses-the-last-line',
+    code: 'LG-01',
+    app: 'ledger',
+    area: 'amounts',
+    difficulty: 'medium',
+    titleEn: 'The Partial Sum',
+    titleTh: 'ยอดรวมที่ไม่ครบ',
+    guaranteeEn: 'The total of a statement equals the sum of the entries printed above it.',
+    guaranteeTh: 'ยอดรวมของรายการต้องเท่ากับผลรวมของรายการทั้งหมดที่แสดงอยู่เหนือมัน',
+    symptomEn: 'The total leaves the last entry out, so the statement is short by one line.',
+    symptomTh: 'ยอดรวมตัดรายการสุดท้ายออกไป รายการจึงขาดไปหนึ่งบรรทัด',
+    judge: { kind: 'amounts_match', sense: 'must_add_up' },
+    needs: ['terminal'],
+    offered: true,
+    variants: [
+      {
+        id: 'a-statement-with-three-entries',
+        note: 'A statement of three entries, and a total that leaves the last of them out.',
+        noteTh: 'รายการสามรายการ และยอดรวมที่ลืมรายการสุดท้ายไป',
+        shape: 'a-ledger-with-three-transactions',
+        route: ['terminal'],
+      },
+    ],
+  },
+  {
+    id: 'unknown-command-is-not-reported',
+    code: 'LG-02',
+    app: 'ledger',
+    area: 'commands',
+    difficulty: 'easy',
+    titleEn: 'The Silent Prompt',
+    titleTh: 'พรอมต์ที่ไม่พูด',
+    guaranteeEn: 'The program says when it does not know a command.',
+    guaranteeTh: 'โปรแกรมต้องบอกเมื่อคำสั่งที่พิมพ์มานั้นโปรแกรมไม่รู้จัก',
+    symptomEn: 'The program prints nothing for a command it has never heard of, so the tester is told nothing.',
+    symptomTh: 'โปรแกรมไม่พิมพ์อะไรเลยสำหรับคำสั่งที่ไม่เคยได้ยิน ผู้ทดสอบจึงไม่ได้รับการแจ้งใดๆ',
+    judge: { kind: 'text_contains', sense: 'must_say' },
+    needs: ['terminal'],
+    offered: true,
+    variants: [
+      {
+        id: 'an-unknown-command',
+        note: 'A command the program has never heard of, and an output that says nothing about it.',
+        noteTh: 'คำสั่งที่โปรแกรมไม่เคยได้ยิน และผลลัพธ์ที่ไม่พูดอะไรเกี่ยวกับเรื่องนั้นเลย',
+        shape: 'a-ledger-asked-an-unknown-command',
+        route: ['terminal'],
+      },
+    ],
+  },
+  {
+    id: 'empty-statement-is-not-reported',
+    code: 'LG-03',
+    app: 'ledger',
+    area: 'filtering',
+    difficulty: 'easy',
+    titleEn: 'The Silent Filter',
+    titleTh: 'ตัวกรองที่ไม่พูด',
+    guaranteeEn: 'The program says when a statement has no entries to show.',
+    guaranteeTh: 'โปรแกรมต้องบอกเมื่อรายการที่ถามมาไม่มีรายการให้แสดง',
+    symptomEn: 'The program prints nothing for a statement with no matching entries, so the tester sees no result.',
+    symptomTh: 'โปรแกรมไม่พิมพ์อะไรเลยสำหรับรายการที่ไม่มีรายการที่ตรงกัน ผู้ทดสอบจึงไม่เห็นผลลัพธ์',
+    judge: { kind: 'text_contains', sense: 'must_say' },
+    needs: ['terminal'],
+    offered: true,
+    variants: [
+      {
+        id: 'a-statement-with-no-credits',
+        note: 'A statement filtered to the one kind of movement the ledger does not hold, and an output that says nothing.',
+        noteTh: 'รายการที่กรองไว้เฉพาะชนิดเดียวที่บัญชีไม่มี และผลลัพธ์ที่ไม่พูดอะไรเลย',
+        shape: 'a-ledger-with-no-credits',
+        route: ['terminal'],
+      },
+    ],
+  },
+  {
+    id: 'negative-balance-is-not-warned',
+    code: 'LG-04',
+    app: 'ledger',
+    area: 'reporting',
+    difficulty: 'medium',
+    titleEn: 'The Quiet Account',
+    titleTh: 'บัญชีที่เงียบ',
+    guaranteeEn: 'The program warns when the balance is below the minimum.',
+    guaranteeTh: 'โปรแกรมต้องเตือนเมื่อยอดคงเหลือต่ำกว่ายอดขั้นต่ำ',
+    symptomEn: 'The balance is below the minimum and the program prints no warning about it.',
+    symptomTh: 'ยอดคงเหลือต่ำกว่ายอดขั้นต่ำ แต่โปรแกรมไม่พิมพ์คำเตือนเกี่ยวกับเรื่องนี้เลย',
+    judge: { kind: 'text_contains', sense: 'must_say' },
+    needs: ['terminal'],
+    offered: true,
+    variants: [
+      {
+        id: 'a-balance-below-the-minimum',
+        note: 'A ledger whose balance sits below the minimum, and an output that does not mention it.',
+        noteTh: 'บัญชีที่ยอดคงเหลือต่ำกว่ายอดขั้นต่ำ และผลลัพธ์ที่ไม่พูดถึงเรื่องนั้น',
+        shape: 'a-ledger-below-the-minimum',
+        route: ['terminal'],
       },
     ],
   },

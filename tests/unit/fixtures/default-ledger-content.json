@@ -1,0 +1,8 @@
+{
+  "rules": { "minBalance": 0 },
+  "transactions": [
+    { "id": "rent", "label": "Rent", "labelTh": "ค่าเช่า", "kind": "debit", "amount": 4500 },
+    { "id": "groceries", "label": "Groceries", "labelTh": "ค่าซื้อของ", "kind": "debit", "amount": 1250 },
+    { "id": "phone-bill", "label": "Phone bill", "labelTh": "ค่าโทรศัพท์", "kind": "debit", "amount": 300 }
+  ]
+}

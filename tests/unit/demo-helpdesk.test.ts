@@ -43,8 +43,9 @@ import {
  *    dispatch is in the store's router, and this is where it is proved.
  * 2. **The scenario names the app.** The desk's scenario is taken, the shop's
  *    shape under the desk's name is refused, and an app kind that is **named
- *    but not built** is refused — the terminal program is one of the PM's five
- *    kinds, and it is M9-T20's to build (D-085).
+ *    but not built** is refused — a name the store does not host is refused by
+ *    name, and the **terminal** is such a name: the program is built, but under
+ *    the name **ledger** (M9-T20, D-107).
  * 3. **Rule 9: on → the check fails, off → it passes.** For every family of the
  *    desk, the **real check** — the real verifier, over the real outcomes of
  *    the real executor, reading the **real pages** of the real store in a real
@@ -223,8 +224,10 @@ describe('the scenario names the app', () => {
   })
 
   it('refuses an app kind that is named but not built', () => {
-    // The terminal program is one of the PM's five kinds (D-085) and it is not
-    // built yet (M9-T20): a name that can lie is worse than no name (rule 8).
+    // The program is built, but under the name **ledger** (M9-T20, D-107) — the
+    // **terminal** is the name of its page, not of the app. So `terminal` is a
+    // name the store does not host, and a name that can lie is worse than no
+    // name (rule 8).
     const validated = validateScenario({
       app: 'terminal',
       tickets: HELPDESK_TICKETS,

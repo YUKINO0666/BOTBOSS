@@ -320,6 +320,23 @@ the hint both say so. It is still a harder thing to find than a wrong number.
 search only becomes visible once the product is actually sold out. The two are distinguishable in
 either order (measured — D-026).
 
+### 4.6 · The **program** is a project under test that nobody has been sent to yet — **a gap** *(M9-T20, D-107)*
+
+The **ledger** — the demo's fifth app, and the first that is not a website — is built: its kind, its
+store, its four families and its rule-9 proof. **No player can reach it**, and that is the PM's
+scope (*"ยังไม่มี level ของโปรแกรมให้เล่น"*):
+
+- **there is no level of the ledger to play** — the level's **door** arms the **shop** (M9-T10), and
+  a ledger's scenario is refused by that door, so there is no walk, no plan and no run for it;
+- **the terminal is not published in the room** — it belongs to the **store**, so a visitor of the
+  arena cannot open it either;
+- **so it has no e2e of its own**, and the ledger's rule-9 proof is a **unit** proof: the real
+  verifier, over the real executor's outcomes, against the real pages of the real store in a real
+  browser — but reached through the test, not through the room.
+
+The ledger's four faults **ship off**, like the board's, the desk's and the helpdesk's: a program
+that shipped broken would be a defect nobody is looking for and everybody would trip over.
+
 ---
 
 ## 5 · The machine and the deployment

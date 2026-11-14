@@ -1,0 +1,4 @@
+{
+  "ledger": { "name": "Ledger Terminal" },
+  "terminal": { "heading": "Terminal", "subtitle": "พิมพ์คำสั่งเพื่อดูยอดบัญชี" }
+}

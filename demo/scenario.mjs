@@ -51,7 +51,16 @@ import { BOOKING_DEFECTS } from './booking-defects.mjs'
 import { BOOKING_RULES, BOOKING_SERVICES } from './booking.mjs'
 import { HELPDESK_DEFECTS } from './helpdesk-defects.mjs'
 import { HELPDESK_RULES, HELPDESK_TICKETS } from './helpdesk.mjs'
-import { BOARD_APP, BOOKING_APP, HELPDESK_APP, SHOP_APP, appOfScenario } from './apps.mjs'
+import { LEDGER_DEFECTS } from './ledger-defects.mjs'
+import { LEDGER_RULES, LEDGER_TRANSACTIONS } from './ledger.mjs'
+import {
+  BOARD_APP,
+  BOOKING_APP,
+  HELPDESK_APP,
+  LEDGER_APP,
+  SHOP_APP,
+  appOfScenario,
+} from './apps.mjs'
 
 /**
  * @typedef {import('./data.mjs').Product} Product
@@ -119,7 +128,25 @@ import { BOARD_APP, BOOKING_APP, HELPDESK_APP, SHOP_APP, appOfScenario } from '.
  * @property {HelpdeskRules} rules      the desk's limit
  * @property {string[]} armedFaults      the faults this desk has switched on
  *
- * @typedef {ShopScenario|BoardScenario|BookingScenario|HelpdeskScenario} Scenario
+ * @typedef {'credit'|'debit'} LedgerTransactionKind
+ *
+ * @typedef {Object} LedgerTransaction
+ * @property {string} id
+ * @property {string} label
+ * @property {string} labelTh
+ * @property {LedgerTransactionKind} kind  whether the money came in or went out
+ * @property {number} amount  how much moved — always positive; the kind carries the sign
+ *
+ * @typedef {Object} LedgerRules
+ * @property {number} minBalance  the balance the program warns about
+ *
+ * @typedef {Object} LedgerScenario
+ * @property {'ledger'} app
+ * @property {LedgerTransaction[]} transactions  the transactions this ledger holds
+ * @property {LedgerRules} rules                the balance the program warns about
+ * @property {string[]} armedFaults             the faults this program has switched on
+ *
+ * @typedef {ShopScenario|BoardScenario|BookingScenario|HelpdeskScenario|LedgerScenario} Scenario
  */
 
 /** The fields a product carries — the ones the shop renders. */
@@ -389,12 +416,13 @@ function validateArmedFaults(value) {
  *
  * ## The app the scenario arms
  *
- * The scenario names the app it arms, and the store hosts **four** apps
- * (M9-T18, M9-T19): the shop of today, the task board, the booking desk and the
- * helpdesk. So the scenario is checked against **that app's** shape — the shop's
- * catalogue and rules, the board's tasks and capacity, the desk's services and
- * day's limit, or the helpdesk's tickets and limit — and a scenario whose words
- * do not match the app it names is refused here, before anything is armed.
+ * The scenario names the app it arms, and the store hosts **five** apps
+ * (M9-T18, M9-T19, M9-T20): the shop of today, the task board, the booking desk,
+ * the helpdesk and the ledger. So the scenario is checked against **that app's**
+ * shape — the shop's catalogue and rules, the board's tasks and capacity, the
+ * desk's services and day's limit, the helpdesk's tickets and limit, or the
+ * ledger's transactions and minimum balance — and a scenario whose words do not
+ * match the app it names is refused here, before anything is armed.
  *
  * The shop's scenario may name no app: absent means the shop, and the name is
  * **stripped** before the scenario is kept, so the world's scenario is the
@@ -411,6 +439,7 @@ export function validateScenario(input) {
   if (app === BOARD_APP) return validateBoardScenario(input)
   if (app === BOOKING_APP) return validateBookingScenario(input)
   if (app === HELPDESK_APP) return validateHelpdeskScenario(input)
+  if (app === LEDGER_APP) return validateLedgerScenario(input)
   if (app !== SHOP_APP_ID) {
     return { ok: false, reason: `"${String(app)}" is not an app this store hosts` }
   }
@@ -1037,6 +1066,208 @@ function validateHelpdeskScenario(input) {
   }
 }
 
+// --- the ledger's own scenario (M9-T20) --------------------------------------
+
+/** The fields a ledger scenario carries. */
+const LEDGER_SCENARIO_KEYS = ['app', 'transactions', 'rules', 'armedFaults']
+
+/** The fields a transaction carries — the ones the program prints. */
+const LEDGER_TRANSACTION_KEYS = ['id', 'label', 'labelTh', 'kind', 'amount']
+
+/** The fields the ledger's rules carry. */
+const LEDGER_RULE_KEYS = ['minBalance']
+
+/** The kinds of movement there are. */
+const LEDGER_TRANSACTION_KINDS = ['credit', 'debit']
+
+/**
+ * The bounds the arena's own schema holds the ledger to (M9-T20).
+ *
+ * The two checkers are one shape: `src/domain/rogue/apps/ledger.ts` refuses a
+ * ledger scenario outside these bounds, and so does the ledger.
+ */
+const MAX_LEDGER_ID = 40
+const MAX_LEDGER_LABEL = 80
+const MAX_LEDGER_AMOUNT = 1_000_000
+const MAX_LEDGER_BALANCE = 1_000_000
+const MAX_LEDGER_TRANSACTIONS = 12
+
+/**
+ * The ledger of today — derived, so it cannot drift from the code it came from.
+ *
+ * The armed faults are the ledger registry's **shipped** flags, and every one of
+ * them ships off: the ledger is a project under test, not a deployed mission, so
+ * a ledger nobody armed is a **correct** ledger.
+ *
+ * @returns {import('./scenario.mjs').LedgerScenario}
+ */
+export function defaultLedgerScenario() {
+  return {
+    app: LEDGER_APP,
+    transactions: LEDGER_TRANSACTIONS,
+    rules: LEDGER_RULES,
+    armedFaults: Object.keys(LEDGER_DEFECTS).filter((id) => LEDGER_DEFECTS[id]?.enabled === true),
+  }
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is number}
+ */
+function isSignedWholeNumber(value) {
+  return typeof value === 'number' && Number.isInteger(value)
+}
+
+/**
+ * @param {unknown} value
+ * @returns {{ok: true, transactions: import('./scenario.mjs').LedgerTransaction[]} | {ok: false, reason: string}}
+ */
+function validateLedgerTransactions(value) {
+  if (!Array.isArray(value)) return { ok: false, reason: 'the transactions are a list' }
+  if (value.length === 0) return { ok: false, reason: 'the ledger holds no transactions' }
+  if (value.length > MAX_LEDGER_TRANSACTIONS) {
+    return { ok: false, reason: `the ledger holds more than ${MAX_LEDGER_TRANSACTIONS} transactions` }
+  }
+
+  /** @type {import('./scenario.mjs').LedgerTransaction[]} */
+  const transactions = []
+  const ids = new Set()
+
+  for (const [index, candidate] of value.entries()) {
+    if (!isObject(candidate)) {
+      return { ok: false, reason: `transaction ${index} is not an object` }
+    }
+    if (!hasExactKeys(candidate, LEDGER_TRANSACTION_KEYS)) {
+      return {
+        ok: false,
+        reason: `transaction ${index} does not carry exactly ${LEDGER_TRANSACTION_KEYS.join(', ')}`,
+      }
+    }
+    const id = candidate.id
+    if (typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id) || id.length > MAX_LEDGER_ID) {
+      return { ok: false, reason: `transaction ${index} has no usable id` }
+    }
+    if (ids.has(id)) return { ok: false, reason: `two transactions share the id "${id}"` }
+    ids.add(id)
+
+    for (const field of ['label', 'labelTh']) {
+      const text = candidate[field]
+      if (typeof text !== 'string' || text.length === 0 || text.length > MAX_LEDGER_LABEL) {
+        return { ok: false, reason: `transaction "${id}" has no ${field}` }
+      }
+    }
+
+    if (
+      typeof candidate.kind !== 'string' ||
+      !LEDGER_TRANSACTION_KINDS.includes(candidate.kind)
+    ) {
+      return { ok: false, reason: `transaction "${id}" has a kind the ledger does not have` }
+    }
+
+    // The amount is **positive**: the kind of the transaction carries the sign,
+    // so a number that carried its own sign could say "-200 debit" and mean
+    // two different things.
+    if (!isWholeNumber(candidate.amount) || candidate.amount > MAX_LEDGER_AMOUNT) {
+      return { ok: false, reason: `transaction "${id}" has an amount that is not a whole number` }
+    }
+    if (candidate.amount < 1) {
+      return { ok: false, reason: `transaction "${id}" has an amount of nothing` }
+    }
+
+    transactions.push({
+      id,
+      label: /** @type {string} */ (candidate.label),
+      labelTh: /** @type {string} */ (candidate.labelTh),
+      kind: /** @type {'credit'|'debit'} */ (candidate.kind),
+      amount: /** @type {number} */ (candidate.amount),
+    })
+  }
+
+  return { ok: true, transactions }
+}
+
+/**
+ * @param {unknown} value
+ * @returns {{ok: true, rules: import('./scenario.mjs').LedgerRules} | {ok: false, reason: string}}
+ */
+function validateLedgerRules(value) {
+  if (!isObject(value)) return { ok: false, reason: "the ledger's rules are an object" }
+  if (!hasExactKeys(value, LEDGER_RULE_KEYS)) {
+    return { ok: false, reason: "the ledger's rules carry exactly minBalance" }
+  }
+  if (
+    !isSignedWholeNumber(value.minBalance) ||
+    Math.abs(value.minBalance) > MAX_LEDGER_BALANCE
+  ) {
+    return { ok: false, reason: 'the minimum balance is not a whole number of baht' }
+  }
+  return { ok: true, rules: { minBalance: /** @type {number} */ (value.minBalance) } }
+}
+
+/**
+ * @param {unknown} value
+ * @returns {{ok: true, armedFaults: string[]} | {ok: false, reason: string}}
+ */
+function validateLedgerArmedFaults(value) {
+  if (!Array.isArray(value)) return { ok: false, reason: 'the armed faults are a list' }
+  if (value.length > MAX_FAULTS) {
+    return { ok: false, reason: `the ledger has more than ${MAX_FAULTS} faults armed` }
+  }
+  /** @type {string[]} */
+  const armed = []
+  for (const id of value) {
+    if (typeof id !== 'string' || LEDGER_DEFECTS[id] === undefined) {
+      return { ok: false, reason: `"${String(id)}" is not a fault this ledger knows` }
+    }
+    if (armed.includes(id)) return { ok: false, reason: `"${id}" is armed twice` }
+    armed.push(id)
+  }
+  return { ok: true, armedFaults: armed }
+}
+
+/**
+ * Check a **ledger's** scenario, and say what is wrong with it.
+ *
+ * The shape is the ledger's own — its transactions, its minimum balance and its
+ * armed faults — and it is checked against the same bounds the arena's own
+ * schema holds the ledger to, so a scenario the arena thinks it may send is one
+ * the ledger takes.
+ *
+ * @param {Record<string, unknown>} input
+ * @returns {{ok: true, scenario: import('./scenario.mjs').LedgerScenario} | {ok: false, reason: string}}
+ */
+function validateLedgerScenario(input) {
+  const names = Object.keys(input)
+  if (
+    names.length !== LEDGER_SCENARIO_KEYS.length ||
+    !LEDGER_SCENARIO_KEYS.every((key) => names.includes(key))
+  ) {
+    return {
+      ok: false,
+      reason: `a ledger scenario carries exactly ${LEDGER_SCENARIO_KEYS.join(', ')}`,
+    }
+  }
+
+  const transactions = validateLedgerTransactions(input.transactions)
+  if (!transactions.ok) return transactions
+
+  const rules = validateLedgerRules(input.rules)
+  if (!rules.ok) return rules
+
+  const armed = validateLedgerArmedFaults(input.armedFaults)
+  if (!armed.ok) return armed
+
+  return {
+    ok: true,
+    scenario: {
+      app: LEDGER_APP,
+      transactions: transactions.transactions,
+      rules: rules.rules,
+      armedFaults: armed.armedFaults,
+    },
+  }
+}
+
 /**
  * Arm a world with a scenario.
  *
@@ -1056,10 +1287,11 @@ function validateHelpdeskScenario(input) {
  *
  * A world is **one** app (M9-T18): the scenario says which, and the world's
  * `app` is that answer — the shop's scenario names no app, so absent means
- * the shop, the board's names itself, the desk's names itself and the
- * helpdesk's names itself too. The board's world carries the board's **tasks**,
- * the desk's world the desk's **services** and the helpdesk's world the
- * helpdesk's **tickets**, instead of the shop's stock, and a world that changes
+ * the shop, the board's names itself, the desk's names itself, the helpdesk's
+ * names itself too and the **ledger's** names itself as well. The board's world
+ * carries the board's **tasks**, the desk's world the desk's **services**, the
+ * helpdesk's world the helpdesk's **tickets** and the ledger's world the
+ * ledger's **transactions**, instead of the shop's stock, and a world that changes
  * app is a world whose old state is meaningless, so the shop's basket, promotion
  * and search cache go with it.
  *
@@ -1075,13 +1307,14 @@ export function applyScenario(world, scenario) {
   // read from that app's scenario, with no cast that could be wrong.
   if ('app' in scenario) {
     // A world that changes app carries **nothing of the old app**: the board's
-    // cards, the desk's services and the helpdesk's tickets are different
-    // things, and a stale one would be a second answer to "what does this world
-    // hold?".
+    // cards, the desk's services, the helpdesk's tickets and the ledger's
+    // transactions are different things, and a stale one would be a second
+    // answer to "what does this world hold?".
     world.tasks = []
     world.services = []
     world.tickets = []
     world.replies = {}
+    world.transactions = []
     if (scenario.app === BOARD_APP) {
       world.tasks = scenario.tasks.map((task) => ({ ...task }))
     } else if (scenario.app === BOOKING_APP) {
@@ -1089,8 +1322,12 @@ export function applyScenario(world, scenario) {
         ...service,
         slots: service.slots.map((slot) => ({ ...slot })),
       }))
-    } else {
+    } else if (scenario.app === HELPDESK_APP) {
       world.tickets = scenario.tickets.map((ticket) => ({ ...ticket }))
+    } else {
+      // The ledger's scenario is the only one left, and it is the only one
+      // that names transactions — so the narrowing is a cast away.
+      world.transactions = scenario.transactions.map((entry) => ({ ...entry }))
     }
     world.cart = []
     world.promoCode = null

@@ -44,12 +44,17 @@ fail — and that is a finding, not a pass.
         demo/helpdesk.mjs \\
         demo/helpdesk-defects.mjs \\
         demo/helpdesk-pages.mjs \\
+        demo/ledger.mjs \\
+        demo/ledger-defects.mjs \\
+        demo/ledger-pages.mjs \\
+        src/domain/rogue/apps/ledger.ts \\
         src/db/migrations.ts \\
         tests/unit/db-migrations.test.ts \\
         tests/unit/helpers/demo-probes.ts \\
         tests/unit/helpers/board-faults.ts \\
         tests/unit/helpers/booking-faults.ts \\
         tests/unit/helpers/helpdesk-faults.ts \\
+        tests/unit/helpers/ledger-faults.ts \\
         tests/unit/rogue-fault-grammar.test.ts \\
         tests/unit/rogue-level.test.ts \\
         tests/unit/rogue-scenario.test.ts \\
@@ -57,6 +62,7 @@ fail — and that is a finding, not a pass.
         tests/unit/demo-board.test.ts \\
         tests/unit/demo-booking.test.ts \\
         tests/unit/demo-helpdesk.test.ts \\
+        tests/unit/demo-ledger.test.ts \\
         tests/unit/arm-scenario.test.ts \\
         tests/unit/demo-pages.test.ts \\
         tests/unit/rogue-page-content.test.ts \\
@@ -69,6 +75,8 @@ fail — and that is a finding, not a pass.
         tests/unit/fixtures/default-booking-content.json \\
         tests/unit/fixtures/default-helpdesk-words.json \\
         tests/unit/fixtures/default-helpdesk-content.json \
+        tests/unit/fixtures/default-ledger-words.json \
+        tests/unit/fixtures/default-ledger-content.json \
         src/runner/orchestrator/level-runs.ts \
         src/domain/rogue/level/scenario.ts \
         src/runner/orchestrator/pending-plans.ts \
@@ -107,14 +115,15 @@ fail — and that is a finding, not a pass.
 
 The list is **every file the proof may write and every file it needs to
 carry**: the app catalogue and the app kinds' own data (M9-T17, M9-T18,
-M9-T19), the grammar, the public brief, the archetype list, the private-face
+M9-T19, M9-T20), the grammar, the public brief, the archetype list, the private-face
 scanner, the wording rule, the public level, the level descriptor, the lint
 rule, the scenario's two checkers, the shop's seams, the door, the adapter,
 the probe, the page catalogue's two checkers, the level's own allowlist, the
 one place that names the shop's back door, the **second app** — its dispatch
 table, its behaviour, its own copy catalogue and its own answer key — the
 **third and fourth apps** — a booking desk and a helpdesk, each with its own
-behaviour, its own copy catalogue and its own answer key — the **level's
+behaviour, its own copy catalogue and its own answer key — the **fifth app**,
+the program with a command line, with the same three — the **level's
 plan** (M9-T11), the **level's door** (M9-T10) with its own store of
 prepared plans, its own registry of worlds, its own arrival at the shop and
 its own route, and the **level's report** (M9-T12) — the report's own block,
@@ -202,6 +211,15 @@ The tasks it covers (docs/IMPLEMENTATION_PLAN.md §5, **M9-T1**, **M9-T2**,
 > slots, rules and faults; the demo hosts them as apps of a world; each of
 > their families is proved on → the check fails, off → it passes; and their
 > default pages are proved against the apps of today.
+>
+> **M9-T20 — the fifth app, the program:** the **ledger**: a program with a
+> command line, and the first app that is not a website. It is reached with
+> the actions that already exist — a `fill` into its prompt and a `click` on
+> its **Run** button — so the permitted action set is not widened; it brings
+> its own surfaces, reach, content, rules, copy slots and faults; one of its
+> four families is a **rule** (the total of a statement against the entries
+> above it) and the other three are values; and each of its families is
+> proved on → the check fails, off → it passes.
 >
 > **M9-T10 — the level's door:** the third door, beside the mission's door and
 > the hunt's door: create a level, arm the shop for that person's session,
@@ -535,6 +553,28 @@ The tasks it covers (docs/IMPLEMENTATION_PLAN.md §5, **M9-T1**, **M9-T2**,
   title is **marked** (M1412).
 - **The two pages show it** (M1415, M1416, M1417): the run's page draws the
   level and shows the label, and the level's door links to the run's report.
+
+*The fifth app, the program (M9-T20, D-107).*
+
+- The **seams are the faults** (M1418, M1419, M1420, M1421): the statement's
+  total leaves the last line out, the program does not say that it does not
+  know a command, does not say that a statement has nothing to show, and does
+  not warn about a balance below the minimum — and each of the four is
+  **switched off** when the mutation takes the seam away.
+- The **program says what it means** (M1422, M1423, M1432): the output block
+  is **always** on the page, an amount carries the sign its kind gives it,
+  and a filter is the filter it says it is.
+- The **two copies do not drift** (M1424, M1425): the demo's own bound and
+  the arena's own bound are one bound, and a bound that moves on one side
+  only is caught by the other.
+- The **program is its own project** (M1426, M1428, M1429): a run of the
+  program is held to the terminal's own paths, the app a family is filed under
+  is consulted, and the program's one **rule** is still a rule.
+- The **two checkers agree** (M1427, M1430): the arena refuses a transaction
+  the program could not count, and the program refuses two entries with one
+  id.
+- The **router hands a world to one app** (M1431): a ledger's world never
+  reaches the shop's handlers.
 """
 
 import json
@@ -691,6 +731,28 @@ DEMO_HELPDESK = "demo/helpdesk.mjs"
 DEMO_HELPDESK_PAGES = "demo/helpdesk-pages.mjs"
 DEMO_HELPDESK_DEFECTS = "demo/helpdesk-defects.mjs"
 HELPDESK_APP_KIND = "src/domain/rogue/apps/helpdesk.ts"
+
+# **The fifth app — the program** (M9-T20, D-107): the demo's **ledger**, the
+# first app that is not a website. It is a program with a command line, and it
+# answers the same three questions the other four apps answered: is the app the
+# app it says it is, can each of its faults be **seen** by a check, and is the
+# app nobody armed the app of today?
+#
+# - `DEMO_LEDGER` is the program's **behaviour**, with every fault injected at
+#   a named seam — the rule-9 cases break exactly those seams;
+# - `DEMO_LEDGER_PAGES` is the program's **copy catalogue**, and the
+#   checked-in fixture holds it to the words it printed when it first shipped;
+# - `LEDGER_APP_KIND` is the program's own **app kind** — its kinds of page,
+#   what each may reach, its content, its scenario, its copy slots and its
+#   areas.
+DEMO_LEDGER = "demo/ledger.mjs"
+DEMO_LEDGER_PAGES = "demo/ledger-pages.mjs"
+DEMO_LEDGER_DEFECTS = "demo/ledger-defects.mjs"
+LEDGER_APP_KIND = "src/domain/rogue/apps/ledger.ts"
+LEDGER_TEST = "tests/unit/demo-ledger.test.ts"
+LEDGER_FAULTS = "tests/unit/helpers/ledger-faults.ts"
+LEDGER_WORDS_FIXTURE = "tests/unit/fixtures/default-ledger-words.json"
+LEDGER_CONTENT_FIXTURE = "tests/unit/fixtures/default-ledger-content.json"
 
 # **The records** (M9-T6): the migration that gives the game its levels, the
 # runs that play them and the inventory — and the test that guards them.
@@ -1626,8 +1688,8 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1223", APP_KINDS, APP_KINDS_TEST,
      "the catalogue does not hold the board",
-     [("""export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID, HELPDESK_ID] as const""",
-       """export const APP_KIND_IDS = [SHOP_ID, BOOKING_ID, HELPDESK_ID] as const""")]),
+     [("""export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID, HELPDESK_ID, LEDGER_ID] as const""",
+       """export const APP_KIND_IDS = [SHOP_ID, BOOKING_ID, HELPDESK_ID, LEDGER_ID] as const""")]),
 
     ("M1224", BOARD_APP_KIND, BOARD_TEST,
      "the board’s own reach table loses the sprint",
@@ -1759,13 +1821,13 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1246", APP_KINDS, APP_KINDS_TEST,
      "the catalogue does not hold the booking desk",
-     [("""export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID, HELPDESK_ID] as const""",
-       """export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, HELPDESK_ID] as const""")]),
+     [("""export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID, HELPDESK_ID, LEDGER_ID] as const""",
+       """export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, HELPDESK_ID, LEDGER_ID] as const""")]),
 
     ("M1247", APP_KINDS, APP_KINDS_TEST,
      "the catalogue does not hold the helpdesk",
-     [("""export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID, HELPDESK_ID] as const""",
-       """export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID] as const""")]),
+     [("""export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID, HELPDESK_ID, LEDGER_ID] as const""",
+       """export const APP_KIND_IDS = [SHOP_ID, BOARD_ID, BOOKING_ID, LEDGER_ID] as const""")]),
 
     # **M1248–M1257.** The **records** (M9-T6): migration v6, the levels, the
     # runs that play them, and the inventory.
@@ -2797,6 +2859,122 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
      "the level's door links somewhere other than the run's report",
      [("""              href={`/runs/${phase.run.runId}`}""",
        """              href={`/campaign`}""")]),
+
+    # --- the fifth app, the program (M9-T20) ----------------------------------
+    #
+    # The **ledger** is the demo's fifth app and the first that is not a
+    # website: it is a program, reached through a terminal. It is reached with
+    # the actions that already exist — a `fill` and a `click` — so the
+    # permitted action set is not widened, and it brings its own surfaces,
+    # reach, content, rules, copy slots and faults.
+    #
+    # One of its four families is a **rule** (the total of a statement against
+    # the entries printed above it), so its failure is a `confirmed_failure`;
+    # the other three are values (D-041, D-045).
+
+    ("M1418", DEMO_LEDGER, LEDGER_TEST,
+     "the statement's total leaves the last line out even with the fault off",
+     [("""  if (isLedgerDefectEnabled('statement-total-misses-the-last-line', world.scenario.armedFaults)) {""",
+       """  if (false) {""")]),
+
+    ("M1419", DEMO_LEDGER, LEDGER_TEST,
+     "the program says it does not know a command even with the fault on",
+     [("""  return !isLedgerDefectEnabled('unknown-command-is-not-reported', world.scenario.armedFaults)""",
+       """  return true""")]),
+
+    ("M1420", DEMO_LEDGER, LEDGER_TEST,
+     "the program says a statement has nothing to show even with the fault on",
+     [("""  return !isLedgerDefectEnabled('empty-statement-is-not-reported', world.scenario.armedFaults)""",
+       """  return true""")]),
+
+    ("M1421", DEMO_LEDGER, LEDGER_TEST,
+     "the program warns about a balance below the minimum even with the fault on",
+     [("""  return !isLedgerDefectEnabled('negative-balance-is-not-warned', world.scenario.armedFaults)""",
+       """  return true""")]),
+
+    ("M1422", DEMO_LEDGER, LEDGER_TEST,
+     "the output block is not always on the page",
+     [("""<div id="ledger-output">""",
+       """<div id="ledger-output-block">""")]),
+
+    ("M1423", DEMO_LEDGER, LEDGER_TEST,
+     "an amount is printed without the sign its kind gives it",
+     [("""  return entry.kind === 'credit' ? entry.amount : -entry.amount""",
+       """  return entry.amount""")]),
+
+    ("M1424", DEMO_LEDGER_PAGES, APP_KINDS_TEST,
+     "the demo's own copy bound drifts from the arena's",
+     [("""    name: { value: 'Ledger Terminal', max: 60 },""",
+       """    name: { value: 'Ledger Terminal', max: 600 },""")]),
+
+    ("M1425", LEDGER_APP_KIND, APP_KINDS_TEST,
+     "the arena's own copy bound drifts from the demo's",
+     [("""  ledger: { name: 60 },""",
+       """  ledger: { name: 600 },""")]),
+
+    ("M1426", LEDGER_APP_KIND, LEDGER_TEST,
+     "a run of the program may reach the shop's pages",
+     [("""  terminal: { paths: ['/terminal', '/terminal/run'] },""",
+       """  terminal: { paths: ['/terminal', '/terminal/run', '/cart'] },""")]),
+
+    ("M1427", LEDGER_APP_KIND, LEDGER_TEST,
+     "the arena takes a transaction the program could not count",
+     [("""    amount: z.number().int().min(1).max(1_000_000),""",
+       """    amount: z.number().int().min(0).max(1_000_000),""")]),
+
+    ("M1428", DEMO_SCENARIO, LEDGER_TEST,
+     "the program takes two transactions that share an id",
+     [("""    if (ids.has(id)) return { ok: false, reason: `two transactions share the id "${id}"` }""",
+       """    if (false) return { ok: false, reason: `two transactions share the id "${id}"` }""")]),
+
+    # **M1429 was re-aimed, and the reason is worth keeping.** Its first form
+    # filed the program's family under another app **in the source** — and the
+    # catalogue parses itself when the module is loaded, so the schema refused
+    # it at *import*: the file could not be collected, and the harness read
+    # that as `BROKE` rather than as the red it was (D-104, D-106). The guard
+    # was real, but it stood where no test could see it fail.
+    #
+    # So the guard was given a way to fail: `tests/unit/rogue-fault-grammar.test.ts`
+    # now files the family's app at **run time** and asks for the refusal. And
+    # this mutation is aimed at the **consultation** — the app a family is
+    # filed under is what decides the area it may live in, the pages it may
+    # need and the scenarios it may perform. Take the consultation away and
+    # every one of those checks goes with it, so a family filed under another
+    # project is accepted.
+    ("M1429", GRAMMAR, GRAMMAR_TEST,
+     "the app a family is filed under is never consulted",
+     [("""import { AppKindNameSchema, hasSurface } from '@/domain/rogue/app-kinds'""",
+       """import { APP_KINDS, AppKindNameSchema, hasSurface } from '@/domain/rogue/app-kinds'"""),
+      ("""    const kind = appOf(family.app)""",
+       """    const kind = {
+      ...appOf(family.app),
+      areas: Object.values(APP_KINDS).flatMap((app) => app.areas),
+      surfaces: Object.values(APP_KINDS).flatMap((app) => app.surfaces),
+    }"""),
+      ("""    const shapes = SHAPES_BY_APP[kind.id] ?? []""",
+       """    const shapes = Object.values(SHAPES_BY_APP).flat()""")]),
+
+    ("M1430", GRAMMAR, LEDGER_TEST,
+     "the program's one rule is no longer a rule",
+     [("""    symptomTh: 'ยอดรวมตัดรายการสุดท้ายออกไป รายการจึงขาดไปหนึ่งบรรทัด',
+    judge: { kind: 'amounts_match', sense: 'must_add_up' },""",
+       """    symptomTh: 'ยอดรวมตัดรายการสุดท้ายออกไป รายการจึงขาดไปหนึ่งบรรทัด',
+    judge: { kind: 'text_contains', sense: 'must_say' },""")]),
+
+    ("M1431", DEMO_SERVER, LEDGER_TEST,
+     "the store's router hands a ledger's world to the shop",
+     [("""  [HELPDESK_APP]: handleHelpdesk,
+  [LEDGER_APP]: handleLedger,
+}""",
+       """  [HELPDESK_APP]: handleHelpdesk,
+}""")]),
+
+    ("M1432", DEMO_LEDGER, LEDGER_TEST,
+     "a filter is not the filter it says it is",
+     [("""  if (filter === null) return entries
+  return entries.filter((entry) => entry.kind === filter)""",
+       """  if (filter === null) return entries
+  return entries""")]),
 
 ]
 

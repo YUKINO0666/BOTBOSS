@@ -648,9 +648,41 @@ stayed green the first time round**: the new test had wrapped the error in an as
 `SyntaxError` never reached the start of a line, and the test was **strengthened** to the shape
 M1408 really has. **No test was weakened.**
 
-**Not built, and said plainly:** the program's own loop is M9-T20, and **the
-demo store on 3101 is stale** — it predates the board, so it answers `/board` with a 404, and
-restarting it is the PM's call.
+**M9-T20 — the fifth app, the program — is built** (D-107). The program is the **ledger** and the
+**terminal** is its **page**: the PM's name correction is recorded, so the fifth app kind is
+`ledger` and `terminal` is the name of its **surface** — `app: 'terminal'` is **refused by name**,
+because a name that can lie is worse than no name (rule 8). The rule is **D-094's** rule applied a
+fifth time and **no second rule was invented**: the ledger's scenario says `app: 'ledger'`
+(**required**), one function (`appOfScenario`) is read by the store's **dispatcher**, the store's
+**scenario** and the store's **arming door** alike, the store **dispatches once** (each app's own
+paths 404 in the other's world), the words are checked against **that app's** catalogue, and the
+world's paths come from the app kind's **reach table** — **`/terminal` and `/terminal/run`**, and
+nothing else. **The terminal is a form, not a shell** (D-085 §3): the tester **types** with a
+`fill` and presses **Run** with a `click` — the actions that already existed — and reads the output
+with `read_text`, so **the permitted action set is not widened** (spec §9 rule 4); the `click` is
+the one step that may change the target's state, so it carries **why**, and the text the tester
+typed never reaches the evidence (D-036). The ledger holds **transactions** (the **kind** carries
+the sign, so a number can never mean two things at once), its own **rules** (the minimum balance),
+its own **words**, its own **faults** and **four named seams**. **One rule and three values**:
+`LG-01` (`amounts_match`, the statement's total against the entries printed above it — both sides
+the program's **own** numbers) is a `confirmed_failure`; `LG-02`, `LG-03` and `LG-04`
+(`text_contains`) are `suspected_defect`. The **output block is always on the page**, so *"the
+program said nothing"* is an answer the check can judge — an empty output is a **fail**, never an
+**inconclusive**. **The terminal is not published in the room** (the PM's answer) and **there is no
+level of the ledger to play** (*"ยังไม่มี level ของโปรแกรมให้เล่น"*), so the ledger is a project
+under test that nobody has been sent to yet. **Proved on 2026-11-13:** the **15 mutations** (M1418–M1432) are in the proof and the guards are in
+the tests — the proof over the whole file reads **280 mutations, 280 red**, and the suite is green
+at **2142 unit** and **93 e2e**. **One finding was fixed rather than left alone**: M1429's first
+form filed the program's family under another app **in the source**, where the catalogue's own
+parse refused it at *import* — so the test file could not be collected and the harness read that
+as `BROKE` rather than as the red it was (D-104, D-106). **The guard was real, but it stood where
+no test could see it fail**, so it was **given a way to fail** (a run-time refusal in
+`tests/unit/rogue-fault-grammar.test.ts`) and the mutation was **re-aimed** — **no test was
+weakened**.
+
+**Not built, and said plainly:** the **ledger's own walk, plan and door** (M9-T20's scope was the
+app half only), and **the demo store on 3101 is stale** — it predates the board and the ledger, so
+it answers `/board` and `/terminal` with a 404, and restarting it is the PM's call.
 
 **A second product — the VS Code extension** (approved as a separate product on 2026-10-29,
 D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`). **E0 is

@@ -107,6 +107,15 @@ const CONTENT_BY_APP: Record<string, unknown[]> = {
       assignee: 'Grace',
     },
   ],
+  ledger: [
+    {
+      id: 'rent',
+      label: 'Rent',
+      labelTh: 'ค่าเช่า',
+      kind: 'debit',
+      amount: 4500,
+    },
+  ],
 }
 
 /** A level of the app a boss belongs to — the boss, the app and the content. */

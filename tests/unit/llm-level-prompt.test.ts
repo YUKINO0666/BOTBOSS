@@ -54,7 +54,7 @@ import { latinTokens } from '@/domain/rogue/wording'
  * prompt that really would have leaked.
  */
 
-const APPS = ['shop', 'task-board', 'booking', 'helpdesk'] as const
+const APPS = ['shop', 'task-board', 'booking', 'helpdesk', 'ledger'] as const
 
 describe('the prompt for every app', () => {
   it('is built, and it carries no private thing', () => {

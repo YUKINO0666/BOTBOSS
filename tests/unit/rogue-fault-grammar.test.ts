@@ -8,6 +8,7 @@ import { DEFECTS } from '../../demo/defects.mjs'
 import { BOARD_DEFECTS } from '../../demo/board-defects.mjs'
 import { BOOKING_DEFECTS } from '../../demo/booking-defects.mjs'
 import { HELPDESK_DEFECTS } from '../../demo/helpdesk-defects.mjs'
+import { LEDGER_DEFECTS } from '../../demo/ledger-defects.mjs'
 import eslintConfig from '../../eslint.config.mjs'
 import {
   FAULT_FAMILIES,
@@ -77,14 +78,15 @@ type RegistryEntry = {
  * seeded-defect probes and the mission catalogue are held against — the
  * board's is `demo/board-defects.mjs` (M9-T18), the desk's is
  * `demo/booking-defects.mjs` and the helpdesk's is `demo/helpdesk-defects.mjs`
- * (both M9-T19). One table per project: the shop's answer must not be put in
- * two places.
+ * (both M9-T19), and the program's is `demo/ledger-defects.mjs` (M9-T20). One
+ * table per project: the shop's answer must not be put in two places.
  */
 const REGISTRIES: Record<string, Record<string, RegistryEntry>> = {
   shop: DEFECTS as unknown as Record<string, RegistryEntry>,
   'task-board': BOARD_DEFECTS as unknown as Record<string, RegistryEntry>,
   booking: BOOKING_DEFECTS as unknown as Record<string, RegistryEntry>,
   helpdesk: HELPDESK_DEFECTS as unknown as Record<string, RegistryEntry>,
+  ledger: LEDGER_DEFECTS as unknown as Record<string, RegistryEntry>,
 }
 
 /** The answer key of the app a family belongs to. */
@@ -120,12 +122,13 @@ describe('the fault grammar', () => {
     // against **that app's** answer key. The board's four families do not
     // make the shop's fourteen into eighteen: a boss belongs to one project.
     // The desk's four (M9-T19) are the third project's, and they do not move
-    // the other two either — and the helpdesk's five are the fourth's.
+    // the other two either — and the helpdesk's five are the fourth's, and the
+    // program's four (M9-T20) the fifth's.
     for (const [app, table] of Object.entries(REGISTRIES)) {
       const families = FAULT_FAMILIES.filter((family) => family.app === app)
       expect(families.length, `${app}'s families`).toBe(Object.keys(table).length)
     }
-    expect(FAULT_FAMILIES.length).toBe(27)
+    expect(FAULT_FAMILIES.length).toBe(31)
   })
 
   it('gives every family its own id and its own code', () => {
@@ -254,9 +257,10 @@ describe('the instance', () => {
     expect(enumerateFaultInstances().length).toBe(expected)
     // The number is written down: the shop's fourteen did not move, the
     // board's four were added to them (M9-T18), the desk's four were added
-    // to those (M9-T19) and the helpdesk's five to those. A boss belongs to
-    // one project, so the four sets do not fold into one another.
-    expect(enumerateFaultInstances().length).toBe(27)
+    // to those (M9-T19) and the helpdesk's five to those, and the program's
+    // four to those (M9-T20). A boss belongs to one project, so the five sets
+    // do not fold into one another.
+    expect(enumerateFaultInstances().length).toBe(31)
     const boardIds = new Set(
       FAULT_FAMILIES.filter((family) => family.app === 'task-board').map((family) => family.id),
     )
@@ -266,6 +270,9 @@ describe('the instance', () => {
     const helpdeskIds = new Set(
       FAULT_FAMILIES.filter((family) => family.app === 'helpdesk').map((family) => family.id),
     )
+    const ledgerIds = new Set(
+      FAULT_FAMILIES.filter((family) => family.app === 'ledger').map((family) => family.id),
+    )
     expect(enumerateFaultInstances().filter((instance) => boardIds.has(instance.familyId)).length).toBe(4)
     expect(
       enumerateFaultInstances().filter((instance) => bookingIds.has(instance.familyId)).length,
@@ -274,11 +281,15 @@ describe('the instance', () => {
       enumerateFaultInstances().filter((instance) => helpdeskIds.has(instance.familyId)).length,
     ).toBe(5)
     expect(
+      enumerateFaultInstances().filter((instance) => ledgerIds.has(instance.familyId)).length,
+    ).toBe(4)
+    expect(
       enumerateFaultInstances().filter(
         (instance) =>
           !boardIds.has(instance.familyId) &&
           !bookingIds.has(instance.familyId) &&
-          !helpdeskIds.has(instance.familyId),
+          !helpdeskIds.has(instance.familyId) &&
+          !ledgerIds.has(instance.familyId),
       ).length,
     ).toBe(14)
   })
@@ -540,6 +551,28 @@ describe('the catalogue’s own refusals', () => {
       })),
     }
     expect(FaultFamilySchema.safeParse(broken).success).toBe(false)
+  })
+
+  it('refuses a family of the program filed under another project', () => {
+    // The program's family is **the program's**: the area it lives in and the
+    // pages it needs are the program's, so filed under another app — here the
+    // shop's — it is refused.
+    //
+    // The refusal is asked for at **run time**, and that is the point: the
+    // catalogue parses itself when the module is loaded, so a family filed
+    // wrongly in the *source* breaks the file rather than failing a test —
+    // which is what the first form of this mutation found (M1429). Here the
+    // family is filed wrongly **by the test**, so the guard is walked where a
+    // test can see it, and a guard that no test can fail is not a guard.
+    const ledger = faultFamily('statement-total-misses-the-last-line')!
+    expect(ledger.app, 'the family under test is the program’s own').toBe('ledger')
+
+    const filed = { ...ledger, app: 'shop' }
+    expect(FaultFamilySchema.safeParse(filed).success).toBe(false)
+
+    // And the same family under **its own** app is fine — so what refused the
+    // one above is the filing, and nothing else about the family.
+    expect(FaultFamilySchema.safeParse(ledger).success).toBe(true)
   })
 })
 

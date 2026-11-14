@@ -192,6 +192,47 @@ ${body}
 }
 
 /**
+ * The ledger's frame: the header, the title, and the page's own body.
+ *
+ * The ledger is the demo's **fifth app** (D-085), and the first that is not a
+ * website: it is a **program**, so its frame carries a **terminal** and nothing
+ * else. The shop's frame carries a basket and an account; the board's carries a
+ * sprint; the booking desk's a schedule; the helpdesk's the tickets, the queue
+ * and the day's report. The ledger's carries the one page it has, and none of
+ * the others' links: a link to a basket would be a link to nothing, and the
+ * ledger has no basket.
+ *
+ * The ledger's **name** is a parameter (M9-T4), the same way the shop's, the
+ * board's, the desk's and the helpdesk's are, and it is escaped here like every
+ * other word that reaches the page.
+ *
+ * @param {{title: string, body: string, programName: string}} options
+ * @returns {string}
+ */
+export function ledgerLayout({ title, body, programName }) {
+  return `<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)} — ${esc(programName)}</title>
+<style>${STYLES}</style>
+</head>
+<body>
+<header>
+  <a href="/terminal"><strong>${esc(programName)}</strong></a>
+  <nav>
+    <a href="/terminal">Terminal</a>
+  </nav>
+</header>
+<main>
+${body}
+</main>
+</body>
+</html>`
+}
+
+/**
  * The helpdesk's frame: the header, the title, and the page's own body.
  *
  * The desk is the demo's **fourth app** (D-085), and it has its own frame — its

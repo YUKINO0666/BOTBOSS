@@ -9575,3 +9575,219 @@ the test**, not by removing the mutation.
 **Related:** D-047 (the method for proving a guard), D-093 (a mutation id names one guard in one
 proof), D-104 (a red is a failed test — this decision corrects the **order** its table asked for),
 D-105 (the level's report, where the finding was found).
+
+---
+
+## D-107 — The program is the **ledger**, and the **terminal** is its **page**
+
+**Status:** **BUILT AND PROVED** — the app, the store and the guards are written; the suite is green
+(**2142 unit + 93 e2e**) and the rule-9 proof is **280 / 280 red** · **Date:** 2026-11-13
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5, **M9-T20**) · **After:** D-085 (the app is
+a **parameter** of the level), D-094 (a world is **one** app), D-097 (the desk and the helpdesk are
+apps like the board), D-079 (the world's name is a capability), D-041 and D-045 (the strength of a
+finding is a property of its **kind**), D-047 (the method for proving a guard)
+**Question it answers:** *the PM's scope was **"เว็บหลายแอป + โปรแกรมผ่านเทอร์มินัล"** — several web
+apps and **a program through a terminal**. Four apps are built (the shop, the board, the booking
+desk, the helpdesk); the **fifth** is the program. **What is that program called, what is it, and how
+is it reached without moving the permitted action set?***
+
+### 1. The PM's four answers, and the name they correct
+
+> *"ledger (แนะนำ) … ส่วน 'terminal' จะกลายเป็นชื่อ **หน้า** (surface) แทน … ต้องบันทึกเป็น decision ว่าแก้ชื่อ
+> จาก D-094 §4"*
+> — *ledger (recommended) … and 'terminal' becomes the name of the **page** (a surface) instead … it
+> must be recorded as a decision that the name is corrected from D-094 §4.*
+
+> *"เฉพาะฝั่งแอป (แนะนำ) — เหมือน M9-T18/T19 พอดี: kind + ร้าน + families + rule-9 proof … แต่ **ยังไม่มี
+> level ของโปรแกรมให้เล่น**"*
+> — *the app half only (recommended) — the same as M9-T18/T19: kind + store + families + rule-9 proof
+> … but there is **no level of the program to play** yet.*
+
+| the question | the PM's answer | what it is in the code |
+| --- | --- | --- |
+| what is the program? | a **ledger** — a book of money in and money out | `LEDGER_ID = 'ledger'`, the fifth app kind |
+| how is a command run? | type it, press **Run** — the actions that already exist | a `fill` into `#terminal-command` and a `click` on `#terminal-run` |
+| is the terminal published in the room? | **no** — it belongs to the store | the terminal is not in the arena's published path list, and the proxy does not serve it |
+| what is the scope of this task? | **the app half only** | the kind, the store, the families and the rule-9 proof — no walk, no plan, no door |
+
+**The name the PM corrected, and where the name was written.** The table of app kinds is in
+**D-085 §4** ("The app kinds the PM chose"), and it named the fifth one **`terminal`** — *"a
+**program** with a command line — **เครื่องมือ CLI**"*. The PM cited **D-094 §4**, which is where
+the rule *"a world is one app"* is written; the **name** was in D-085's table. Both are recorded
+here rather than one of them being quietly changed: **the fifth kind is `ledger`**, and
+**`terminal` is the name of its page**.
+
+**And `terminal` is still not an app.** The catalogue is **closed** and a name that can lie is
+worse than no name (rule 8): a scenario that says `app: 'terminal'` is **refused by name**, and the
+store does not host it. The page is called `terminal`; the project is called `ledger`.
+
+### 2. The rule is **D-094's** rule — written once, applied a fifth time
+
+No second rule was invented. The four consequences of D-094 §2 are the same four, and they are the
+same **functions**:
+
+1. **The scenario names the app.** The ledger's scenario says `app: 'ledger'` — **required**, so a
+   ledger cannot be armed into the shop; the shop's scenario names nothing, and absent means the
+   shop. One function (`appOfScenario` in `demo/apps.mjs`), read by the store's dispatcher, the
+   store's scenario and the store's arming door alike.
+2. **The store dispatches once.** A ledger's request never reaches the shop's handler and the
+   shop's never reaches the ledger's: **each app's own paths 404 in the other's world**. `/cart` in
+   a ledger's world is the ledger's honest "not found".
+3. **The words are checked against that app's catalogue.** The arming door takes the scenario and
+   the words **together — both, or neither** (M9-T4's rule, now for five apps).
+4. **The world's own paths come from the app kind's reach table** (M9-T5), so a ledger's run reaches
+   the terminal and the operation that runs a command — **`/terminal` and `/terminal/run`** — and
+   nothing else. The shop's pages are another project's.
+
+### 3. The terminal is a **form**, not a shell
+
+This is the part the plan named and the part that must not move (spec §9 rule 4). The tester types
+a command into the program's prompt and presses **Run**, and reads what the program printed:
+
+```
+navigate   →  http://127.0.0.1:<port>/terminal
+fill       →  #terminal-command   "statement"
+click      →  #terminal-run       ← a **write**, and it says why
+read_text  →  #ledger-amount-rent, #ledger-amount-groceries, #ledger-amount-phone-bill, #ledger-total
+```
+
+**The permitted action set is unchanged.** There is no *"run a command"* action and none was added:
+a program that could be handed a shell command would be a different and much larger boundary, and
+D-085 §3 already settled it — *"the terminal is a form, not a shell"*.
+
+**The `click` is the one step that may change the target's state**, so it is the one step that
+carries **why** (`src/domain/plans/plan.ts`), and a check reads the **output** — never the field's
+value, which for a `<input>` is empty by construction (D-042). The text the tester typed is never
+written down (D-036).
+
+**The output block is always on the page**, even when the program printed nothing: *"the program
+said nothing"* is an answer the check can judge, and not a page that has gone missing. That is what
+makes the three value-families judgeable at all — an empty output is a **fail**, not an
+**inconclusive**.
+
+### 4. The ledger's numbers, and its **one** rule
+
+A ledger holds **transactions**: money in (**credit**) and money out (**debit**). Each one carries
+an **amount** — always positive, because the **kind** carries the sign, so a number can never mean
+two things at once — and the program prints it **signed**, because that is what a balance is made
+of.
+
+The ledger of today holds **three withdrawals and no credits**: rent 4,500, groceries 1,250 and a
+phone bill 300, so the balance is **-6,050**, **below** the minimum of zero. That is not an
+accident — it is what makes all four faults show themselves:
+
+| the family | the check | the words it reads | on | off |
+| --- | --- | --- | --- | --- |
+| `LG-01` statement-total-misses-the-last-line | **`amounts_match`** | the three amounts and the total | **fail** | **pass** |
+| `LG-02` unknown-command-is-not-reported | `text_contains` | "Unknown command" | **fail** | **pass** |
+| `LG-03` empty-statement-is-not-reported | `text_contains` | "No entries" | **fail** | **pass** |
+| `LG-04` negative-balance-is-not-warned | `text_contains` | "below the minimum" | **fail** | **pass** |
+
+**One rule and three values.** `LG-01` compares the total of a statement with the entries printed
+**above** it — both sides are the program's **own** numbers, so the program contradicts *itself* and
+the failure is a **`confirmed_failure`**. The other three compare what the program printed with a
+word the plan wrote down, so they are **values**: the failure is a **`suspected_defect`**, and only
+a person can say which of the two is wrong. The strength is a property of the **kind**, in code
+(`checkStrength`), so a plan cannot promote its own guess into a confirmed bug (D-041, D-045).
+
+**And the faults do not mask one another.** The broken total is -5,750 against a true -6,050, so a
+run that switches `LG-01` on still sees the balance **below** the minimum (LG-04), and a run that
+switches `LG-04` on still sees a total that does not add up (LG-01). The credits have nothing to
+show, so `LG-03` has a line to find; and `LG-02` needs nothing from the ledger at all.
+
+### 5. What was built
+
+| the part | where | what it is |
+| --- | --- | --- |
+| the app kind | `src/domain/rogue/apps/ledger.ts` | the terminal's surface, the reach table, the transaction and rules shapes, the scenario shape, the copy groups and bounds, its four areas |
+| the catalogue | `src/domain/rogue/app-kinds.ts` | **five** kinds now — `shop`, `task-board`, `booking`, `helpdesk`, `ledger` — and an app nobody knows is refused by name |
+| the families | `src/domain/rogue/fault-grammar.ts` | `LG-01` … `LG-04`, in the **private face**, with their judges |
+| the program's own behaviour | `demo/ledger.mjs` | the transactions, the balance, the three commands, the two filters and **four named seams** |
+| the app's own words | `demo/ledger-pages.mjs` | the ledger's copy catalogue, bounded and escaped, held to the arena's bounds by a unit test |
+| the app's own faults | `demo/ledger-defects.mjs` | the ledger's answer key, separate from the shop's — and every entry **ships off** |
+| the store | `demo/server.mjs`, `demo/apps.mjs`, `demo/scenario.mjs` | the dispatch, the world's app, the world's transactions, the arming door |
+
+**The shop's behaviour does not move.** The 34 seeded-defect probes still pass **unchanged**, the
+shop's default scenario's bytes do not move, and the shop's default pages are byte-for-byte what
+they were.
+
+### 6. The terminal is **not published in the room**
+
+The PM's answer: the terminal belongs to the **store**. The arena's proxy serves a **closed list**
+of paths (`src/domain/shop/store-paths.ts`), and the ledger's two paths are **not** in it — so a
+visitor of the room cannot walk into a program's terminal, and a level of the ledger is not a page
+the room can show. This is the same shape as the board, the desk and the helpdesk.
+
+### 7. How it is proved — **measured on 2026-11-13**
+
+The four commands, and what they answered:
+
+```
+npm run check                                       → lint clean, typecheck clean, 2142 unit (128 files)
+npm run test:unit -- tests/unit/demo-ledger.test.ts → 21 passed (21)
+npm run test:e2e                                    → 93 passed
+python3 tools/proofs/m9-mutation-proof.py <files>    → 280 mutations, 280 red
+```
+
+**The proof's own summary, as it printed it:**
+
+```
+=== SUMMARY ===
+mutations run:   280
+proved (red):    280
+NOT proved:      0
+broken / other:  0
+```
+
+The fifteen new ids are **M1418 – M1432** — fifteen mutations, one guard each:
+
+| the mutation | the guard it breaks |
+| --- | --- |
+| M1418 | the statement's total leaves the last line out even with the fault off |
+| M1419 | the program says it does not know a command even with the fault on |
+| M1420 | the program says a statement has nothing to show even with the fault on |
+| M1421 | the program warns about a balance below the minimum even with the fault on |
+| M1422 | the output block is not always on the page |
+| M1423 | an amount is printed without the sign its kind gives it |
+| M1424 | the demo's own copy bound drifts from the arena's |
+| M1425 | the arena's own copy bound drifts from the demo's |
+| M1426 | a run of the program may reach the shop's pages |
+| M1427 | the arena takes a transaction the program could not count |
+| M1428 | the program takes two transactions that share an id |
+| M1429 | the app a family is filed under is never consulted |
+| M1430 | the program's one rule is no longer a rule |
+| M1431 | the store's router hands a ledger's world to the shop |
+| M1432 | a filter is not the filter it says it is |
+
+**One finding, and it was fixed rather than left alone.** M1429's first form filed the program's
+family under another app **in the source** — and the catalogue parses itself when the module is
+loaded, so the schema refused it at **import**: the test file could not be collected, and the
+harness read that as `BROKE` rather than as the red it really was (D-104, D-106). **The guard was
+real, but it stood where no test could see it fail.** So it was **given a way to fail**:
+`tests/unit/rogue-fault-grammar.test.ts` now files the family's app at **run time** and asks for
+the refusal, and the mutation is aimed at the **consultation** — the app a family is filed under is
+what decides the area it may live in, the pages it may need and the scenarios it may perform. The
+mutation was **re-aimed** and **no test was weakened**, and the second run reads **280 / 280 red**.
+
+**No test was weakened**, and the ids are in the free band above **M1417** (D-093).
+
+### 8. What this decision does **not** do
+
+- **It does not make the program playable.** The level's **walk**, its **plan** and its **door** are
+  **not** here — the PM's answer was *"ยังไม่มี level ของโปรแกรมให้เล่น"*. The level's door arms the
+  **shop** (M9-T10), and a ledger's scenario is refused by that door, so the ledger is a project
+  under test that a player has not been sent to yet.
+- **It does not widen the permitted action set.** No new action kind, no second runner, no pty.
+- **It does not publish the terminal in the room** — the store-only answer.
+- **It does not change the shop.** The shop's behaviour, its defaults and its 34 probes are
+  untouched.
+- **It does not touch the demo store that is running.** The store on 3101 predates the ledger, so it
+  answers `/terminal` with a 404; restarting it is the PM's call.
+- **No migration, no credential, no external service.** The ledger's content lives in the world's
+  **scenario**, in the store's memory — exactly where the other apps' content lives.
+
+**Related:** D-085 (the app is a parameter of the level — §3 is where the terminal was settled as a
+page and §4 is where its name was written), D-094 (a world is one app), D-097 (the desk and the
+helpdesk are apps like the board), D-072 §3 and D-041/D-045 (the strength of a finding), D-036 (the
+text a plan types never reaches the evidence), D-042 (a field's value cannot be read), D-047 (the
+method for proving a guard), and the M9 entry in [`docs/PROGRESS.md`](PROGRESS.md).

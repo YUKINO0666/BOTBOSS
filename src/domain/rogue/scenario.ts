@@ -50,6 +50,16 @@ import {
   type HelpdeskScenario,
   type HelpdeskTicket,
 } from '@/domain/rogue/apps/helpdesk'
+import {
+  LEDGER_ID,
+  LedgerRulesSchema,
+  LedgerScenarioSchema,
+  LedgerTransactionSchema,
+  DEFAULT_LEDGER_RULES,
+  type LedgerRules,
+  type LedgerScenario,
+  type LedgerTransaction,
+} from '@/domain/rogue/apps/ledger'
 
 /**
  * The **scenario** — the app a level is played in (M9-T3).
@@ -150,6 +160,16 @@ export {
 }
 export type { HelpdeskRules, HelpdeskTicket }
 
+/** The ledger's own pieces — named so a caller can hold them to the shop's. */
+export {
+  LEDGER_ID,
+  LedgerRulesSchema,
+  LedgerScenarioSchema,
+  LedgerTransactionSchema,
+  DEFAULT_LEDGER_RULES,
+}
+export type { LedgerRules, LedgerTransaction }
+
 /**
  * The scenario of the **shop** — the app of today.
  *
@@ -165,10 +185,15 @@ export const ScenarioSchema = ShopScenarioSchema
  * The shop's scenario names no app (absent means the shop) and every other
  * app's names its own, so the union is closed on both sides: a scenario that
  * says `app: 'task-board'` is a board's, one that says `app: 'booking'` is the
- * desk's, one that says `app: 'helpdesk'` is the helpdesk's, and one that says
- * nothing is the shop's.
+ * desk's, one that says `app: 'helpdesk'` is the helpdesk's, one that says
+ * `app: 'ledger'` is the program's, and one that says nothing is the shop's.
  */
-export type Scenario = ShopScenario | BoardScenario | BookingScenario | HelpdeskScenario
+export type Scenario =
+  | ShopScenario
+  | BoardScenario
+  | BookingScenario
+  | HelpdeskScenario
+  | LedgerScenario
 
 export type ScenarioParseResult = { ok: true; scenario: Scenario } | { ok: false; reason: string }
 
