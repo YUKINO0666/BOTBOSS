@@ -503,7 +503,8 @@ which milestone it belongs to, and that **every file the sweep reads is readable
 
 **The same rehearsal turned up a second defect — the room's 404 answered about the wrong kind** (D-091, the PM's answer: *"แก้หน้า 404 เดียว ให้ครอบคลุมทั้งสอง"*). It said *"No mission is registered under that id"* — **true for a mission, false for a path, a hunt and a run** — and the case a **stranger** asks for is exactly a **hunt**: the second person, asking for the first person's hunt, was told about the **catalogue**. **One page now answers for all four with one true sentence** — *"There is nothing to show for that id here"* — which says nothing about **existence** and nothing about **ownership**, keeps the *"not a temporary outage"* reassurance and speaks **both** languages. The words live in the domain (`src/domain/arena/not-found.ts`), a pure judgement holds them to a **rulebook** (no claim about a *kind*, no claim about an *owner*, the reassurance present), and the page renders them and **adds none of its own** — the page's own copy would be a sentence no test could fail. **3 more mutations** (M1014–M1016), **+14 unit**, **+3 e2e**, and the stranger's e2e now reads the body.
 
-**M9 is in progress — the roguelike** (D-072, D-073, D-077, D-080, D-081). Every playthrough rolls a **new
+**M9 is built and signed off — the roguelike** (D-072, D-073, D-077, D-080, D-081; **the PM signed
+it off on 2026-11-14** — *"เซ็น m9 แล้วเริ่มขั้นตอนถัดไปได้เลย"*). Every playthrough rolls a **new
 level**: the model authors it, and the character carries **one item** whose benefit depends on a
 condition. **A boss is composed, not invented** — a **family** plus a **variant**, drawn from a
 closed catalogue (`src/domain/rogue/fault-grammar.ts`), so "every boss the game can make" is a
@@ -745,7 +746,8 @@ weakened.**
 
 **Not built, and said plainly:** the **desk's, the helpdesk's and the ledger's walks** (M9-T20's
 scope was the app half only, and the PM's scope for the program stands) — each of them **says so,
-in its own words** (`noWalksYet`). The **demo store on 3101 hosts the shop, the board, the desk and
+in its own words** (`noWalksYet`). **That is the next step**, and with the door, the catalogue and
+the room's choice already the app's own, what each of them needs is **walk + plan**. The **demo store on 3101 hosts the shop, the board, the desk and
 the helpdesk** — a world's own app decides which pages answer (D-094), so `/board` answers in a
 board's world and 404s in anybody else's — but it **predates the ledger**, so it refuses to arm
 one (*"ledger" is not an app this store hosts*) and `/terminal` is not served by it. **Restarting
