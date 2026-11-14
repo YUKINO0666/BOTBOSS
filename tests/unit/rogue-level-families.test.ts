@@ -16,11 +16,12 @@ import { fingerprint } from '@/runner/evidence/digest'
 import { RunOrchestrator } from '@/runner/orchestrator/run-orchestrator'
 import { levelAccount } from '@/runner/orchestrator/level-runs'
 import { offeredFamilies, type FaultFamily } from '@/domain/rogue/fault-grammar'
+import type { Scenario } from '@/domain/rogue/scenario'
 import { parseLevel, type Level } from '@/domain/rogue/level'
 import { appOf } from '@/domain/rogue/level-app'
 import { levelPlan } from '@/domain/rogue/level/plan'
 import { levelScenario } from '@/domain/rogue/level/scenario'
-import { ShopScenarioSchema, type ShopScenario } from '@/domain/rogue/apps/shop'
+
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 
 /**
@@ -132,18 +133,18 @@ function levelFor(family: FaultFamily, variantId: string, seed: string): Level {
  * the prices are the level's, so the "off" run walks the same shop the "on"
  * run walked, and the only difference is the boss.
  */
-function scenarioFor(level: Level, armed: boolean): ShopScenario {
+function scenarioFor(level: Level, armed: boolean): Scenario {
   const derived = levelScenario(level)
   if (!derived.ok) throw new Error(derived.reason)
 
-  const parsed = ShopScenarioSchema.safeParse(derived.scenario)
-  if (!parsed.success) throw new Error('the level’s scenario is not the shop’s')
-
-  return armed ? parsed.data : { ...parsed.data, armedFaults: [] }
+  // **The scenario is the app's own** ✅ — the shop's for a level of the shop
+  // ✅ and the board's for a level of the board ✅ (M9-T22) — and the level
+  // module has already parsed it with that app's own schema ✅.
+  return armed ? derived.scenario : { ...derived.scenario, armedFaults: [] }
 }
 
 /** Arm a shop, in a world of its own, the way the arena's door arms it. */
-async function armShop(scenario: ShopScenario): Promise<string> {
+async function armShop(scenario: Scenario): Promise<string> {
   const origin = `http://127.0.0.1:${demoPort}`
   const worldId = randomUUID()
 
@@ -220,6 +221,15 @@ async function play(plan: TestPlan, worldId: string, runId: string): Promise<Fou
 /** The shop's own families — the ones the game can draw a level of. */
 const SHOP_FAMILIES = offeredFamilies().filter((family) => family.app === 'shop')
 
+/**
+ * The **board's** own families (M9-T22).
+ *
+ * The board is the second app that can be played ✅ — the door arms the app the
+ * level is a level of ✅ — so its bosses are proved here in the same way ✅:
+ * on → the check fails ✅, off → it passes ✅.
+ */
+const BOARD_FAMILIES = offeredFamilies().filter((family) => family.app === 'task-board')
+
 describe('every boss the shop can offer is found', () => {
   it('has families to play', () => {
     // The catalogue is not empty, and the shop is not empty of families — a
@@ -272,6 +282,59 @@ describe('every boss the shop can offer is found', () => {
         expect(
           off.verdict,
           `${family.id}/${variant.id}: the fault is off but the check still fails — the shop is wrong (${off.reason})`,
+        ).toBe('pass')
+      }, 120_000)
+    }
+  }
+})
+
+
+describe('every boss the board can offer is found', () => {
+  it('has families to play', () => {
+    expect(BOARD_FAMILIES.length).toBeGreaterThan(0)
+    for (const family of BOARD_FAMILIES) {
+      expect(family.variants.length, `${family.id} has no variant`).toBeGreaterThan(0)
+    }
+  })
+
+  for (const family of BOARD_FAMILIES) {
+    for (const variant of family.variants) {
+      it(`${family.id}/${variant.id}: the check fails with the fault on, and passes with it off`, async () => {
+        const seed = `lv-${family.id.slice(0, 14)}-${variant.id.slice(0, 14)}`
+        const level = levelFor(family, variant.id, seed)
+
+        // --- the fault on --------------------------------------------------
+        reset()
+        const onWorld = await armShop(scenarioFor(level, true))
+        const built = levelPlan(level, demoTarget(), {
+          scenario: scenarioFor(level, true),
+          account: levelAccount(seed),
+          budget: { maxActions: 30, maxDurationMs: 120_000 },
+        })
+        expect(built.ok, built.ok ? '' : built.reason).toBe(true)
+        if (!built.ok) return
+
+        const on = await play(built.plan, onWorld, `board-on-${family.id}-${variant.id}`)
+        expect(
+          on.verdict,
+          `${family.id}/${variant.id}: the fault is armed but the check passes — the check cannot fail (${on.reason})`,
+        ).toBe('fail')
+
+        expect(on.strength, `${family.id}/${variant.id}: the check has no strength`).toMatch(
+          /^(rule|value)$/,
+        )
+        expect(
+          on.classification,
+          `${family.id}/${variant.id}: a ${on.strength} failure was classified wrongly`,
+        ).toBe(on.strength === 'rule' ? 'confirmed_failure' : 'suspected_defect')
+
+        // --- the fault off -------------------------------------------------
+        reset()
+        const offWorld = await armShop(scenarioFor(level, false))
+        const off = await play(built.plan, offWorld, `board-off-${family.id}-${variant.id}`)
+        expect(
+          off.verdict,
+          `${family.id}/${variant.id}: the fault is off but the check still fails — the board is wrong (${off.reason})`,
         ).toBe('pass')
       }, 120_000)
     }

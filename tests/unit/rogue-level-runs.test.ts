@@ -307,7 +307,12 @@ describe("the level's door — preparing", () => {
     // **The level's own reason**, in the level's own words — not the door's.
     // A refusal that replaces the reason with a sentence of its own tells the
     // person nothing about the level they drew.
-    expect(outcome.reason).toContain('cannot be armed yet')
+    //
+    // **The board's own words** ✅: the level is a level of the board (M9-T22)
+    // and it hides a **shop's** family ✅ — and the board says what it cannot
+    // perform ✅, which is the truer refusal ✅ than the door's *"cannot be
+    // armed yet"* ✅.
+    expect(outcome.reason).toContain('the board does not perform')
 
     // **The shop was not touched.** A fault armed in a shop nobody holds the
     // plan for is a fault nobody is testing.

@@ -60,22 +60,28 @@ export type LevelAccount = {
 }
 
 /**
- * One thing the level's app sells — a product, a card, a booking.
+ * One thing the level's app serves — a product, a card, a booking.
  *
  * The shape is **structural**, so this module never has to know what a product
- * is: the app knows, and the app hands over the four numbers a walk needs —
- * the id (which control to press), the name (which text to look for), the
- * price and the stock (what the walk expects to happen).
+ * is: the app knows, and the app hands over the numbers a walk needs — the id
+ * (which control to press), the name (which text to look for), **the amount**
+ * (the number a check compares — a price, a quantity of story points) and
+ * **the stock** (how many of it there are).
+ *
+ * **And the app's own state of it** (`state` ✅) — a task's column ✅ — for
+ * the app whose things have one ✅ and for no other ✅.
  */
 export type LevelItem = {
   /** The id the app finds the thing by. */
   readonly id: string
   /** The name the app prints. */
   readonly name: string
-  /** What one of it costs. */
-  readonly price: number
-  /** How many of it there are. */
+  /** The number a walk compares — a price, a quantity of story points. */
+  readonly amount: number
+  /** How many of it there are — the shop's stock. */
   readonly stock: number
+  /** The app's own state of it — a task's column. */
+  readonly state?: string
 }
 
 /** One promotion the app honours. */
@@ -198,8 +204,14 @@ export type LevelWalkResult =
   | { readonly ok: true; readonly walk: LevelWalk }
   | { readonly ok: false; readonly reason: string }
 
-/** A walk of one family. */
-export type LevelWalkBuilder = (context: LevelWalkContext) => LevelWalkResult
+/**
+ * A walk of one family.
+ *
+ * **The context is the app's own** ✅ — the shop's walks read the shop's
+ * context ✅ and the board's walks read the board's ✅ — so the type is
+ * **generic** ✅, and the table below is the table of the app that owns it ✅.
+ */
+export type LevelWalkBuilder<TContext = LevelWalkContext> = (context: TContext) => LevelWalkResult
 
 /**
  * The walks, by the **family** they judge.
@@ -207,7 +219,9 @@ export type LevelWalkBuilder = (context: LevelWalkContext) => LevelWalkResult
  * Keyed by the family's own id — the demo registry's id for the same fault —
  * because the family is what the level's boss names.
  */
-export type LevelWalkTable = Readonly<Record<string, LevelWalkBuilder>>
+export type LevelWalkTable<TContext = LevelWalkContext> = Readonly<
+  Record<string, LevelWalkBuilder<TContext>>
+>
 
 /** What `resolveCheck` decided. */
 export type LevelCheckResolution =

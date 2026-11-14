@@ -344,10 +344,14 @@ describe("a level's plan", () => {
   })
 
   it('refuses an app that has no walks yet', () => {
-    const family = faultFamily('sprint-total-counts-finished-work')
+    // **The ledger** — the program (M9-T20) — is the app that still has no
+    // walks ✅, so it is the one this test names ✅. The board has walks of its
+    // own now ✅ (M9-T22), and a test that still used the board would be
+    // testing a truth that has stopped being true ✅.
+    const family = faultFamily('statement-total-misses-the-last-line')
     expect(family).toBeDefined()
     if (family === undefined) return
-    const variant = family.variants.find((candidate) => candidate.id === 'sprint-with-pending-tasks')
+    const variant = family.variants.find((candidate) => candidate.id === 'a-statement-with-three-entries')
     expect(variant).toBeDefined()
     if (variant === undefined) return
 

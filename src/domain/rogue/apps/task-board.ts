@@ -363,3 +363,68 @@ export function drawBoardContent(request: ContentDrawRequest): ContentDrawResult
 
   return { ok: true, content: parsed.data }
 }
+
+/**
+ * What the board needs to be turned into a scenario (M9-T22).
+ *
+ * The same shape the shop's is: **the scenario is a programme** — it says what
+ * the board will serve — and the level is **data**. So something turns the one
+ * into the other, and it is the **app** that does it: the board's rules are the
+ * board's.
+ */
+export type BoardScenarioRequest = {
+  /** The scenario the board performs — the shape the boss needs. */
+  readonly shape: string
+  /** The level's own cards — its tasks. */
+  readonly content: readonly unknown[]
+  /** The faults this board has switched on. */
+  readonly armedFaults: readonly string[]
+}
+
+/** What the board answered. */
+export type BoardScenarioResult =
+  | { ok: true; scenario: BoardScenario }
+  | { ok: false; reason: string }
+
+/**
+ * Turn a level's content into the board's **scenario**.
+ *
+ * The board's rules are the board's own: **the capacity** of the sprint, and
+ * nothing else. A board has no postage, no tax and no promotion codes — those
+ * are the shop's, and a board that carried them would be a shop with a
+ * different name.
+ *
+ * The refusal is a refusal and not an exception — a level the board cannot
+ * serve is a thing the caller has to be told about, in words.
+ */
+export function deriveBoardScenario(request: BoardScenarioRequest): BoardScenarioResult {
+  const shape = BOARD_SCENARIO_SHAPES.find((candidate) => candidate === request.shape)
+  if (shape === undefined) {
+    return { ok: false, reason: `the board does not perform a "${request.shape}" scenario` }
+  }
+
+  const content = BoardLevelContentSchema.safeParse(request.content)
+  if (!content.success) {
+    const issues = content.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
+      .join('; ')
+    return { ok: false, reason: `the level's cards are not the board's: ${issues}` }
+  }
+
+  const scenario = {
+    app: BOARD_ID,
+    tasks: content.data.map((task) => ({ ...task })),
+    rules: { ...DEFAULT_BOARD_RULES },
+    armedFaults: [...request.armedFaults],
+  }
+
+  const parsed = BoardScenarioSchema.safeParse(scenario)
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'} ${issue.message}`)
+      .join('; ')
+    return { ok: false, reason: `the board cannot serve this scenario: ${issues}` }
+  }
+
+  return { ok: true, scenario: parsed.data }
+}
