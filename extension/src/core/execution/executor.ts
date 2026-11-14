@@ -3,6 +3,11 @@ import path from 'node:path'
 
 import { judgeApproval, judgeScriptBinding, type Approval, type Proposal } from '../planning/gate'
 import {
+  judgeCommand,
+  type Command,
+  type PermittedCommand,
+} from '../planning/command-policy'
+import {
   digestOfScript,
   pointerFor,
   scriptTextIn,
@@ -31,6 +36,16 @@ import {
  * approved?* That question needs the file system, and **this is the last
  * moment it can be asked** — so the script is read again, right here, and a
  * script that changed is refused **before anything is spawned**.
+ *
+ * **And the policy is asked a fourth question here** (P0). The gate asks
+ * *did a person approve this command*; the **policy** asks *may this command
+ * be run at all* — is it a shape the extension knows, did the project declare
+ * it, does it run inside the workspace, does its risk fit under the
+ * approval. **It is the same policy the plan was judged with**
+ * (`../planning/command-policy.ts`), asked again here **in the moment before
+ * the spawn**, because **a caller that reaches this module directly must gain
+ * nothing by doing so**: the executor is the thing that actually touches the
+ * machine, and it asks the policy for itself.
  *
  * **Two things are spawned, and they are not the same thing:**
  *
@@ -98,6 +113,23 @@ export type ExecutorCode =
   | 'SCRIPT_CHANGED'
   /** The project's script could not be read, so nothing was confirmed (E3-T8). */
   | 'SCRIPT_UNREADABLE'
+  /**
+   * **The policy refuses this command** (P0).
+   *
+   * **It is the policy's own answer**, carried across unchanged: a command
+   * that is not declared, not a shape the extension knows, destructive, or
+   * outside the workspace is refused here — **and nothing is spawned**.
+   */
+  | 'POLICY_REFUSED'
+  /**
+   * **The approval does not cover what the policy says this command may do**
+   * (P0).
+   *
+   * **The proposal's claim is not the policy's answer.** A proposal that calls
+   * a command `read` when the policy says it may `write` is refused, and the
+   * refusal is the gate's own reason.
+   */
+  | 'RISK_NOT_COVERED'
 
 /** What the executor did. */
 export type ExecutorOutcome =
@@ -238,6 +270,76 @@ async function currentBinding(
 }
 
 /**
+ * **What the policy says about this exact command** (P0).
+ *
+ * **The refusal is the policy's own** — `judgeCommand` is the same function
+ * that judged the plan, and its reason is carried across unchanged. Nothing
+ * is written here that the policy does not already say.
+ *
+ * **And the approval is measured against the policy's risk, not the
+ * proposal's claim.** A proposal may call a command `read`; the policy says
+ * what that command may really do, and the gate is asked about *that*.
+ */
+function policyRefusal(input: {
+  /** The command that is about to be spawned. */
+  command: Command
+  /** The root of the workspace — nothing outside it may be touched. */
+  workspaceRoot: string | undefined
+  /** The commands the project itself declared, as they are declared now. */
+  permitted: readonly PermittedCommand[] | undefined
+  /** What the person was shown. */
+  proposal: Proposal
+  /** What the person said. */
+  approval: Approval | undefined
+}): { code: ExecutorCode; reason: string } | undefined {
+  // **Fail closed when the policy cannot be asked.**
+  //
+  // **The extension ships JavaScript**, so the types that say these two
+  // arguments are required are not the only guard — a caller that leaves them
+  // out is refused here, rather than run unchecked.
+  if (typeof input.workspaceRoot !== 'string' || input.workspaceRoot.trim() === '') {
+    return {
+      code: 'POLICY_REFUSED',
+      reason:
+        'no workspace root was given, and the extension runs nothing it cannot place inside the workspace',
+    }
+  }
+  if (!Array.isArray(input.permitted)) {
+    return {
+      code: 'POLICY_REFUSED',
+      reason:
+        "the project's own list of commands was not given, and the extension runs nothing the project did not declare",
+    }
+  }
+
+  const verdict = judgeCommand({
+    command: input.command,
+    workspaceRoot: input.workspaceRoot,
+    permitted: input.permitted,
+  })
+  if (!verdict.ok) {
+    return { code: 'POLICY_REFUSED', reason: verdict.reason }
+  }
+
+  // **The gate is asked about the policy's risk.**
+  //
+  // **This is not the same question the first gate call asked.** The first
+  // call measured the approval against the *proposal's* claim; this one
+  // measures it against the *policy's* answer for this exact command — so it
+  // can fail on its own, and a proposal that understates what a command may
+  // do is refused here rather than run.
+  const risk = judgeApproval({ ...input.proposal, risk: verdict.risk }, input.approval)
+  if (!risk.ok) {
+    return {
+      code: risk.code === 'RISK_NOT_COVERED' ? 'RISK_NOT_COVERED' : 'NOT_APPROVED',
+      reason: risk.reason,
+    }
+  }
+
+  return undefined
+}
+
+/**
  * Run the command **the gate approved**.
  *
  * The approval is judged here, again, and a refusal is returned rather than
@@ -250,12 +352,35 @@ async function currentBinding(
  * this command runs still the script that was approved?* — needs the file
  * system, and **this is the last moment it can be asked**. A script that
  * changed is refused with that reason, and **nothing is spawned**.
+ *
+ * **And the policy is asked last of all** (P0), in the moment before the
+ * spawn: *may this command be run at all?* — is it a shape the extension
+ * knows, did the project declare it, does it run inside the workspace, does
+ * its risk fit under the approval. **The policy is asked here because the
+ * executor is the thing that touches the machine**: a caller that reached
+ * this module directly, with an approval of its own making, gains nothing by
+ * doing so.
  */
 export async function executeApproved(input: {
   /** What the person was shown. */
   proposal: Proposal
   /** What the person said. */
   approval: Approval | undefined
+  /**
+   * **The root of the workspace** — nothing outside it may be touched.
+   *
+   * **Required, and the check survives JavaScript**: a caller that leaves it
+   * out is refused (P0), because the extension runs nothing it cannot place.
+   */
+  workspaceRoot: string
+  /**
+   * **The commands the project itself declared** — the policy's own list.
+   *
+   * **It is read at the moment of the spawn** (P0), so a project that
+   * withdrew a command after the approval was given has its withdrawal
+   * honoured: the policy is asked about the project as it is now.
+   */
+  permitted: readonly PermittedCommand[]
   /** How the process is spawned. */
   spawn?: SpawnRunner
   /** How a file is read — needed to re-check the project's script. */
@@ -283,6 +408,21 @@ export async function executeApproved(input: {
         : 'NOT_APPROVED',
       reason: binding.reason,
     }
+  }
+
+  // **The policy, asked now** (P0) — the last question before the spawn.
+  //
+  // **The command judged here is the command that is about to be spawned**,
+  // not a copy of it: the proposal's own argv and working directory.
+  const refusal = policyRefusal({
+    command: input.proposal.command,
+    workspaceRoot: input.workspaceRoot,
+    permitted: input.permitted,
+    proposal: input.proposal,
+    approval: input.approval,
+  })
+  if (refusal !== undefined) {
+    return { status: 'refused', code: refusal.code, reason: refusal.reason }
   }
 
   const spawn = input.spawn ?? spawnWithExecFile

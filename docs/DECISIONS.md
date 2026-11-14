@@ -9941,3 +9941,79 @@ The twenty new ids are **M1433 – M1452** — twenty mutations, one guard each:
 and the helpdesk are apps like the board), D-107 (the program is the ledger), D-047 (the method for
 proving a guard), D-104 and D-106 (what a red is), and the M9 entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-109 — The **executor** asks the **policy** for itself, in the moment before the spawn
+
+**Status:** **BUILT AND PROVED** — the guard is in the source, the tests are in the extension, and
+the rule-9 proof over the consent boundary reads **35 / 35 red** · **Date:** 2026-11-14
+**Milestone:** **E3** (`docs/EXTENSION_PLAN.md` §5 — the boundary E1 opened and E3-T8's script
+binding narrowed) · **After:** D-068 (the consent boundary is two questions, not one, and each of
+them must be able to fail), D-064 (the extension's schemas are applied, not merely written down),
+D-066 (a fixture written from a guess is not a fixture), D-047 (the method for proving a guard)
+**Question it answers:** *the extension's **executor** asked the **gate** (*is this approval of this
+command?*) and the **script binding** (*is the script still the one that was shown?*) — and it did
+**not** ask the **policy** (*may this command be run at all?*). So a caller that built a proposal
+**by hand**, with a matching digest and an approval that covered `destructive`, got the command
+spawned. **Who asks the policy, and when?***
+
+### 1. The gap
+
+D-068 settled that the consent boundary is **two questions**, and the extension answers both before
+it runs anything:
+
+1. **did a person approve this command** — the gate; and
+2. **is the command still the one that was shown** — the script binding (E3-T8, D-068 §6).
+
+The **third** question was never asked by the thing that actually touches the machine: **may this
+command be run at all?** — is it a shape the extension knows, did the project declare it, does it run
+inside the workspace, does its risk fit under the approval. That is the **policy**
+(`judgeCommand`, `extension/src/core/planning/command-policy.ts`) — the same function that judged
+the plan — and only the **planner** asked it.
+
+So the boundary was: *a proposal the extension itself made* was checked against the policy, and a
+proposal **a caller made** was not. The executor is the module that spawns the process; a caller
+that reached it directly, with a digest of its own making and an approval of its own making, got the
+command run.
+
+### 2. The rule — **the executor asks the policy for itself, in the moment before the spawn**
+
+The policy's question is now asked **at the executor**, about **the exact argv and working
+directory that are about to run**:
+
+- **the refusal is the policy's own** — `judgeCommand` is called and its **reason** is carried
+  across unchanged. Nothing is written at the executor that the policy does not already say;
+- **the approval is measured against the policy's risk, not the proposal's claim** — a proposal may
+  call a command `read`, and the policy says what that command may really do; the gate is asked
+  about **that**, so a proposal that understates what a command may do is refused;
+- **the policy is asked *now*** — the project's own list of commands is read **at the spawn**, so a
+  project that **withdrew** a command after the approval was given has its withdrawal honoured, and a
+  declaration whose **risk rose** after the approval has the stronger answer;
+- **it fails closed when it cannot be asked** — the extension ships **JavaScript**, so the types
+  that say the workspace root and the project's list are required are not the only guard: a caller
+  that leaves either of them out is **refused**, with the reason saying which one was missing.
+
+**Two new refusal codes**, both of them the executor's own: `POLICY_REFUSED` (the policy refused
+this command, or could not be asked) and `RISK_NOT_COVERED` (the approval does not cover what the
+policy says the command may do).
+
+**Nothing is spawned** in any of those cases, and the proof shows it by breaking each guard in turn
+and watching the test's own record of the spawner stay empty.
+
+### 3. What this decision does **not** do
+
+- **It does not widen what may be run.** The policy's list of shapes and destructive commands is
+  untouched; the executor asks the **same** function the planner asked.
+- **It does not replace the gate.** The approval is still required — the policy is **not** a
+  substitute for a person, and the file's first case says so (*"an approved, policy-compliant
+  command still runs"*).
+- **It does not change the extension's public shape beyond one argument.** `executeApproved` now
+  takes the workspace root and the project's own commands; the two callers (`analyze.ts`,
+  `plan-runner.ts`) pass the ones they already hold.
+- **It does not touch the arena.** The extension has its own `node_modules` and its own manifest,
+  and nothing here reaches the arena's code.
+
+**Related:** D-068 (the consent boundary is two questions), D-064 (the schemas are applied), D-066
+(a fixture written from a guess is not a fixture), D-047 (the method), and the E3 entry in
+[`docs/PROGRESS.md`](PROGRESS.md).

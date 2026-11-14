@@ -87,6 +87,14 @@ export async function runPlan(input: {
   readonly plan: TestPlan
   /** The project the plan is for. */
   readonly project: ProjectProfile
+  /**
+   * **The root of the workspace** — nothing outside it may be touched.
+   *
+   * **The executor asks the policy about it at the moment of the spawn**
+   * (P0), and it is the same root the plan was validated against: a command
+   * that would run outside it is refused there, and refused again here.
+   */
+  readonly workspaceRoot: string
   /** The approval for each step, by step id. A step with no approval is declined. */
   readonly approvals: ReadonlyMap<string, Approval | undefined>
   /** How a process is spawned. */
@@ -225,6 +233,11 @@ export async function runPlan(input: {
     const outcome = await executeApproved({
       proposal,
       approval,
+      // **The policy, asked at the spawn** (P0): the workspace root the plan
+      // was judged against, and the project's own list of commands as it
+      // stands now.
+      workspaceRoot: input.workspaceRoot,
+      permitted: project.testCommands,
       ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
       ...(input.readFile === undefined ? {} : { readFile: input.readFile }),
     })

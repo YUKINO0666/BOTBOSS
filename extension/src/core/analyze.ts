@@ -8,7 +8,7 @@ import {
   type Approval,
   type Proposal,
 } from './planning/gate'
-import { judgeCommand, type PolicyCode } from './planning/command-policy'
+import { judgeCommand, type PermittedCommand, type PolicyCode } from './planning/command-policy'
 import { memoryRunLog, type RunLogWriter } from './run-log'
 
 /**
@@ -109,6 +109,26 @@ export class AnalysisSession {
    */
   #readFile: FileReader | undefined
 
+  /**
+   * **The root of the workspace** (P0).
+   *
+   * **It is kept because the executor asks the policy about it at the moment
+   * of the spawn** — the same root the proposals were judged against, so a
+   * command that would run outside it is refused again there. A session that
+   * never analysed anything has no root, and the executor refuses a command
+   * with no root rather than running it.
+   */
+  #workspaceRoot: string | undefined
+
+  /**
+   * **The commands the project declared** (P0).
+   *
+   * **They are kept for the same reason**: the policy is asked about the
+   * project **as it is at the spawn**, so a project that withdrew a command
+   * after it was proposed has its withdrawal honoured.
+   */
+  #permitted: readonly PermittedCommand[] | undefined
+
   /** How many proposals have been made — the ids are countable. */
   #counter = 0
 
@@ -155,6 +175,11 @@ export class AnalysisSession {
 
     // **The reader is kept** (E3-T8): the script is read again at the spawn.
     this.#readFile = input.readFile
+
+    // **The workspace root and the project's own commands are kept** (P0):
+    // the executor asks the policy about them at the moment of the spawn.
+    this.#workspaceRoot = input.cwd
+    this.#permitted = project.testCommands
 
     const proposals: Proposal[] = []
     const refused: { label: string; code: PolicyCode; reason: string }[] = []
@@ -313,6 +338,12 @@ export class AnalysisSession {
     const outcome = await executeApproved({
       proposal,
       approval: input.approval,
+      // **The policy, asked at the spawn** (P0) — the root the proposals were
+      // judged against, and the project's own commands as they stand now. A
+      // session that never analysed a project has neither, and an empty root
+      // is refused by the executor rather than run.
+      workspaceRoot: this.#workspaceRoot ?? '',
+      permitted: this.#permitted ?? [],
       ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
       // **The reader, so the script can be re-checked** (E3-T8). Without it a
       // script-bound command is refused rather than run unchecked.

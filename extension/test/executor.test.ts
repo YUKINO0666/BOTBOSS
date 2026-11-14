@@ -10,6 +10,7 @@ import {
   type SpawnRunner,
 } from '../src/core/execution/executor'
 import { digestOf, type Approval, type Proposal } from '../src/core/planning/gate'
+import { type PermittedCommand } from '../src/core/planning/command-policy'
 import { aReader, aScriptBinding, packageJsonWith } from './fixtures/script-binding'
 
 /**
@@ -54,6 +55,35 @@ const TEST_SCRIPT = 'vitest run'
 
 /** The binding of that script. */
 const TEST_BINDING = aScriptBinding('package.json', 'test', TEST_SCRIPT)
+
+/** The workspace the project lives in. */
+const WORKSPACE = '/workspace/project'
+
+/**
+ * **The project's own list of commands** (P0).
+ *
+ * **It is the policy's list**, and the executor asks about it in the moment
+ * before the spawn — so it is here exactly as the detector hands it over:
+ * the commands the project declared, each with the script it is bound to.
+ */
+const PERMITTED: readonly PermittedCommand[] = [
+  {
+    id: 'npm-test',
+    command: { argv: ['npm', 'test'], cwd: WORKSPACE },
+    risk: 'write',
+    kind: 'test',
+    source: 'package.json#scripts.test',
+    binding: TEST_BINDING,
+  },
+  {
+    id: 'vitest-run',
+    command: { argv: ['vitest', 'run'], cwd: WORKSPACE },
+    risk: 'write',
+    kind: 'test',
+    source: 'package.json#devDependencies.vitest',
+    binding: { kind: 'argv' },
+  },
+]
 
 /**
  * A reader over the fixture project.
@@ -120,7 +150,7 @@ describe('only read-only git may be run', () => {
 describe('nothing runs without an approval that holds', () => {
   it('refuses when there is no approval', async () => {
     const { calls, spawn } = recordingSpawn()
-    const outcome = await executeApproved({ proposal: aProposal(), approval: undefined, spawn, readFile })
+    const outcome = await executeApproved({ proposal: aProposal(), approval: undefined, workspaceRoot: WORKSPACE, permitted: PERMITTED, spawn, readFile })
     expect(outcome.status).toBe('refused')
     if (outcome.status !== 'refused') return
     expect(outcome.code).toBe('NOT_APPROVED')
@@ -130,7 +160,7 @@ describe('nothing runs without an approval that holds', () => {
   it('refuses an approval of another command', async () => {
     const { calls, spawn } = recordingSpawn()
     const other: Approval = { digest: digestOf({ argv: ['npm', 'run', 'lint'], cwd: '/workspace/project' }), name: 'Ploy', covers: 'write' }
-    const outcome = await executeApproved({ proposal: aProposal(), approval: other, spawn, readFile })
+    const outcome = await executeApproved({ proposal: aProposal(), approval: other, workspaceRoot: WORKSPACE, permitted: PERMITTED, spawn, readFile })
     expect(outcome.status).toBe('refused')
     expect(calls).toHaveLength(0)
   })
@@ -138,14 +168,14 @@ describe('nothing runs without an approval that holds', () => {
   it('refuses an approval that does not cover the risk', async () => {
     const { calls, spawn } = recordingSpawn()
     const narrow: Approval = { ...anApproval(), covers: 'read' }
-    const outcome = await executeApproved({ proposal: aProposal(), approval: narrow, spawn, readFile })
+    const outcome = await executeApproved({ proposal: aProposal(), approval: narrow, workspaceRoot: WORKSPACE, permitted: PERMITTED, spawn, readFile })
     expect(outcome.status).toBe('refused')
     expect(calls).toHaveLength(0)
   })
 
   it('runs the command the approval was given for', async () => {
     const { calls, spawn } = recordingSpawn({ stdout: '2 passed', code: 0 })
-    const outcome = await executeApproved({ proposal: aProposal(), approval: anApproval(), spawn, readFile })
+    const outcome = await executeApproved({ proposal: aProposal(), approval: anApproval(), workspaceRoot: WORKSPACE, permitted: PERMITTED, spawn, readFile })
     expect(outcome.status).toBe('ran')
     expect(calls).toHaveLength(1)
     expect(calls[0]?.argv).toEqual(['npm', 'test'])
@@ -156,7 +186,7 @@ describe('nothing runs without an approval that holds', () => {
 
   it('passes a failing command\'s exit code through, rather than hiding it', async () => {
     const { spawn } = recordingSpawn({ code: 1, stdout: '1 failed' })
-    const outcome = await executeApproved({ proposal: aProposal(), approval: anApproval(), spawn, readFile })
+    const outcome = await executeApproved({ proposal: aProposal(), approval: anApproval(), workspaceRoot: WORKSPACE, permitted: PERMITTED, spawn, readFile })
     expect(outcome.status).toBe('ran')
     if (outcome.status !== 'ran') return
     expect(outcome.result.code).toBe(1)
@@ -187,6 +217,8 @@ describe('the project script is checked again at the spawn', () => {
     const outcome = await executeApproved({
       proposal: aProposal(),
       approval: anApproval(),
+      workspaceRoot: WORKSPACE,
+      permitted: PERMITTED,
       spawn,
       readFile: changed,
     })
@@ -203,6 +235,8 @@ describe('the project script is checked again at the spawn', () => {
     const outcome = await executeApproved({
       proposal: aProposal(),
       approval: anApproval(),
+      workspaceRoot: WORKSPACE,
+      permitted: PERMITTED,
       spawn,
       readFile: aReader({}),
     })
@@ -223,6 +257,8 @@ describe('the project script is checked again at the spawn', () => {
     const outcome = await executeApproved({
       proposal: aProposal(),
       approval: anApproval(),
+      workspaceRoot: WORKSPACE,
+      permitted: PERMITTED,
       spawn,
       readFile: withoutTheScript,
     })
@@ -239,6 +275,8 @@ describe('the project script is checked again at the spawn', () => {
     const outcome = await executeApproved({
       proposal: aProposal(),
       approval: anApproval(),
+      workspaceRoot: WORKSPACE,
+      permitted: PERMITTED,
       spawn,
     })
     expect(outcome.status).toBe('refused')
@@ -260,6 +298,8 @@ describe('the project script is checked again at the spawn', () => {
     const outcome = await executeApproved({
       proposal: aProposal(),
       approval: withoutScript,
+      workspaceRoot: WORKSPACE,
+      permitted: PERMITTED,
       spawn,
       readFile,
     })
@@ -279,6 +319,8 @@ describe('the project script is checked again at the spawn', () => {
     const outcome = await executeApproved({
       proposal: lying,
       approval: anApproval(),
+      workspaceRoot: WORKSPACE,
+      permitted: PERMITTED,
       spawn,
       readFile,
     })
@@ -306,7 +348,7 @@ describe('the project script is checked again at the spawn', () => {
       name: 'Ploy',
       covers: 'write',
     }
-    const outcome = await executeApproved({ proposal, approval, spawn, readFile })
+    const outcome = await executeApproved({ proposal, approval, workspaceRoot: WORKSPACE, permitted: PERMITTED, spawn, readFile })
     expect(outcome.status).toBe('ran')
     expect(calls).toHaveLength(1)
   })
@@ -329,7 +371,7 @@ describe('the project script is checked again at the spawn', () => {
       covers: 'write',
       scriptDigest: TEST_BINDING.digest,
     }
-    const outcome = await executeApproved({ proposal, approval, spawn, readFile })
+    const outcome = await executeApproved({ proposal, approval, workspaceRoot: WORKSPACE, permitted: PERMITTED, spawn, readFile })
     expect(outcome.status).toBe('refused')
     if (outcome.status !== 'refused') return
     expect(outcome.code).toBe('NOT_APPROVED')
@@ -346,6 +388,8 @@ describe('the project script is checked again at the spawn', () => {
     await executeApproved({
       proposal: aProposal(),
       approval: anApproval(),
+      workspaceRoot: WORKSPACE,
+      permitted: PERMITTED,
       spawn,
       readFile: watching,
     })
@@ -356,7 +400,7 @@ describe('the project script is checked again at the spawn', () => {
 describe('the output is bounded, and says so', () => {
   it('keeps the whole of a small output', async () => {
     const { spawn } = recordingSpawn({ stdout: 'small' })
-    const outcome = await executeApproved({ proposal: aProposal(), approval: anApproval(), spawn, readFile })
+    const outcome = await executeApproved({ proposal: aProposal(), approval: anApproval(), workspaceRoot: WORKSPACE, permitted: PERMITTED, spawn, readFile })
     if (outcome.status !== 'ran') throw new Error('it did not run')
     expect(outcome.result.stdout).toBe('small')
   })
@@ -364,7 +408,7 @@ describe('the output is bounded, and says so', () => {
   it('cuts a huge output and says that it cut it', async () => {
     const huge = 'x'.repeat(MAX_OUTPUT_CHARS + 500)
     const { spawn } = recordingSpawn({ stdout: huge })
-    const outcome = await executeApproved({ proposal: aProposal(), approval: anApproval(), spawn, readFile })
+    const outcome = await executeApproved({ proposal: aProposal(), approval: anApproval(), workspaceRoot: WORKSPACE, permitted: PERMITTED, spawn, readFile })
     if (outcome.status !== 'ran') throw new Error('it did not run')
     expect(outcome.result.stdout.length).toBeLessThan(huge.length)
     expect(outcome.result.stdout).toContain('the output was cut here')

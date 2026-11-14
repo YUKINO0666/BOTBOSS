@@ -28,6 +28,7 @@ fail — and that is a finding, not a pass.
         extension/test/diff-reader.test.ts \\
         extension/test/e1-exit-criterion.test.ts \\
         extension/test/executor.test.ts \\
+        extension/test/executor-policy.test.ts \\
         extension/test/file-reader.test.ts \\
         extension/test/fixtures \\
         extension/test/gate.test.ts \\
@@ -126,6 +127,7 @@ PRISTINE = {}
 GATE_TEST = "extension/test/gate.test.ts"
 POLICY_TEST = "extension/test/command-policy.test.ts"
 EXECUTOR_TEST = "extension/test/executor.test.ts"
+EXECUTOR_POLICY_TEST = "extension/test/executor-policy.test.ts"
 DIFF_TEST = "extension/test/diff-reader.test.ts"
 DIFF_REAL_TEST = "extension/test/diff-reader-real-git.test.ts"
 RUNNER_TEST = "extension/test/git-runner.test.ts"
@@ -210,10 +212,15 @@ MUTATIONS = [
 
     ("E128", "extension/src/core/planning/gate.ts", GATE_TEST,
      "the approval's schema lost its strictness",
-     [("""    covers: z.enum(['read', 'write', 'destructive']),
+     # **Re-aimed** (2026-11-14): the anchor named the approval's `covers`
+     # field and the `.strict()` that followed it — and E3-T8 put the script
+     # digest between them, so the anchor matched nothing and the mutation read
+     # as `ANCHOR` rather than as a red. The **guard** is the same one: the
+     # approval's schema is strict, so a field nobody wrote is refused.
+     [("""    scriptDigest: z.string().min(1).optional(),
   })
   .strict()""",
-       """    covers: z.enum(['read', 'write', 'destructive']),
+       """    scriptDigest: z.string().min(1).optional(),
   })""")]),
 
     ("E129", "extension/src/core/planning/gate.ts", GATE_TEST,
@@ -265,11 +272,25 @@ MUTATIONS = [
     # --- the executor: only what the gate approved ----------------------------
     ("E108", "extension/src/core/execution/executor.ts", EXECUTOR_TEST,
      "the executor runs without asking the gate",
+     # **Both** calls are broken, and that is the finding from the first run:
+     # the executor asks the gate **twice** — once against the proposal's own
+     # claim of the risk, and once (the policy's call, P0) against the risk the
+     # policy says the command may really do. Breaking only the first left the
+     # second one to catch the command, so the mutation **stayed green** while
+     # the guard it named was gone. One guard, both of the places that hold it.
      [("""  const verdict = judgeApproval(input.proposal, input.approval)
   if (!verdict.ok) {
     return { status: 'refused', code: 'NOT_APPROVED', reason: verdict.reason }
   }""",
-       """  // the gate is not asked""")]),
+       """  // the gate is not asked"""),
+      ("""  const risk = judgeApproval({ ...input.proposal, risk: verdict.risk }, input.approval)
+  if (!risk.ok) {
+    return {
+      code: risk.code === 'RISK_NOT_COVERED' ? 'RISK_NOT_COVERED' : 'NOT_APPROVED',
+      reason: risk.reason,
+    }
+  }""",
+       """  // the gate is not asked here either""")]),
 
     ("E109", "extension/src/core/execution/executor.ts", EXECUTOR_TEST,
      "git may run any subcommand, including one that talks to a remote",
@@ -324,9 +345,15 @@ MUTATIONS = [
 
     ("E114", "extension/src/core/project/detector.ts", DETECTOR_TEST,
      "a script the extension cannot read is offered anyway",
-     [("""      const risk = riskOfScript(name)
-      if (risk === null) continue""",
-       """      const risk = riskOfScript(name) ?? 'write'""")]),
+     # **Re-aimed** (2026-11-14): the detector's `riskOfScript` became
+     # `familyOfScript` — the family carries the risk **and** the kind — so the
+     # old anchor matched nothing and the mutation read as `ANCHOR`. The
+     # **guard** is the same one: a script the extension cannot read is not
+     # offered at all.
+     [("""      const family = familyOfScript(name)
+      if (family === null) continue""",
+       """      const family = familyOfScript(name) ?? { risk: 'write', kind: 'test' }
+      if (false) continue""")]),
 
     # --- the headless path ----------------------------------------------------
     ("E115", "extension/src/core/headless.ts", HEADLESS_TEST,
@@ -440,6 +467,59 @@ MUTATIONS = [
     // path field is empty and the two paths follow as records of their own.
     if (hasTwoPaths[entry] === true) index += 2""",
        """    index += hasTwoPaths[entry] === true ? 2 : 1""")]),
+
+    # --- the executor asks the policy for itself (P0) --------------------------
+    #
+    # **The executor is the thing that touches the machine.** It asked the
+    # **gate** (*is this approval of this command?*) and the **script binding**
+    # (*is the script still the one that was shown?*) — and it did **not** ask
+    # the **policy** (*may this command be run at all?*). So a caller that
+    # built a proposal **by hand**, with a matching digest and an approval that
+    # covered `destructive`, got the command spawned.
+    #
+    # These four are the guard the executor now holds over itself, and the
+    # fifth is the **timing**: the policy is asked **now**, so a project that
+    # withdrew a command after the approval was given has its withdrawal
+    # honoured.
+    ("E131", "extension/src/core/execution/executor.ts", EXECUTOR_POLICY_TEST,
+     "the executor does not ask the policy at all",
+     [("""  const refusal = policyRefusal({
+    command: input.proposal.command,
+    workspaceRoot: input.workspaceRoot,
+    permitted: input.permitted,
+    proposal: input.proposal,
+    approval: input.approval,
+  })
+  if (refusal !== undefined) {
+    return { status: 'refused', code: refusal.code, reason: refusal.reason }
+  }""",
+       """  // the policy is not asked""")]),
+
+    ("E132", "extension/src/core/execution/executor.ts", EXECUTOR_POLICY_TEST,
+     "a caller that leaves the workspace root out is not refused for it",
+     [("""  if (typeof input.workspaceRoot !== 'string' || input.workspaceRoot.trim() === '') {""",
+       """  if (false) {""")]),
+
+    ("E133", "extension/src/core/execution/executor.ts", EXECUTOR_POLICY_TEST,
+     "a caller that leaves the project's own commands out is not refused for it",
+     [("""  if (!Array.isArray(input.permitted)) {""",
+       """  if (false) {""")]),
+
+    ("E134", "extension/src/core/execution/executor.ts", EXECUTOR_POLICY_TEST,
+     "the approval is measured against the proposal's own claim of the risk",
+     [("""  const risk = judgeApproval({ ...input.proposal, risk: verdict.risk }, input.approval)""",
+       """  const risk = judgeApproval(input.proposal, input.approval)""")]),
+
+    ("E135", "extension/src/core/execution/executor.ts", EXECUTOR_POLICY_TEST,
+     "the policy is asked about a list of commands that is not the project's own",
+     [("""    permitted: input.permitted,
+    proposal: input.proposal,
+    approval: input.approval,
+  })""",
+       """    permitted: [],
+    proposal: input.proposal,
+    approval: input.approval,
+  })""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

@@ -263,6 +263,9 @@ export async function verifyProject(input: {
     runId: input.runId,
     plan: wholePlan,
     project: input.project,
+    // **The same root the plan was validated against** (P0) — so the policy
+    // the executor asks at the spawn is the policy the plan was judged by.
+    workspaceRoot: input.workspaceRoot,
     approvals,
     ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
     ...(input.readFile === undefined
