@@ -6,13 +6,9 @@ import { Bilingual } from '@/app/_components/bilingual'
 import { findMission, MISSIONS, isLiveMission } from '@/domain/missions/catalog'
 import { deploymentNotice, type NoticeParagraph } from '@/domain/missions/deployment-notice'
 import type { Mission } from '@/domain/missions/mission'
+import { webWorldState } from '@/domain/missions/web-world'
 import { DEMO_ORIGIN } from '@/domain/targets/allowlist'
-import {
-  PROBE_TIMEOUT_MS,
-  classifyProbeFailure,
-  webWorldState,
-  type DemoProbe,
-} from '@/domain/missions/web-world'
+import { probeStore } from '@/runner/shop/probe-store'
 import { RefreshButton } from './RefreshButton'
 import { ResetDemoButton } from './ResetDemoButton'
 import { CommandRegion, EvidenceRegion, SquadRegion } from './arena-regions'
@@ -73,28 +69,6 @@ function emphasise(paragraph: NoticeParagraph): ReactElement {
 }
 
 /**
- * Is the demo store actually up, and if not, why not?
- *
- * The distinction matters: a refused connection means "you have not started
- * it", a timeout means "it is up but not answering", and a 500 means "it is up
- * and broken". All three are reported as-is rather than collapsed into one
- * vague error.
- *
- * Runs on the server. The demo store sends no CORS headers, so probing from
- * the browser would report unreachable even when the store is healthy.
- */
-async function probeDemo(): Promise<DemoProbe> {
-  try {
-    const response = await fetch(DEMO_ORIGIN, { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) })
-    return response.ok
-      ? { up: true, status: response.status }
-      : { up: false, reason: 'bad-status', status: response.status }
-  } catch (error) {
-    return { up: false, reason: classifyProbeFailure(error) }
-  }
-}
-
-/**
  * The Web World's waiting state: the store has not answered yet, and nothing
  * is known about it.
  *
@@ -120,7 +94,16 @@ function WebWorldPending() {
 }
 
 async function WebWorld({ mission }: { mission: Mission }): Promise<ReactElement> {
-  const state = webWorldState(await probeDemo(), DEMO_ORIGIN, mission.targetPath)
+  // **The probe runs on the server.** The demo store sends no CORS headers, so
+  // probing from the browser would report unreachable even when the store is
+  // healthy. The distinction the probe keeps — a refused connection, a
+  // timeout, a 500 — is the difference between "you have not started it", "it
+  // is up but not answering" and "it is up and broken".
+  //
+  // The probe carries the **world's cookie**, so it stands in one world
+  // instead of minting a throwaway world on every page render — see
+  // `src/runner/shop/probe-store.ts`.
+  const state = webWorldState(await probeStore(), DEMO_ORIGIN, mission.targetPath)
 
   if (state.kind === 'frame') {
     // The frame is drawn by the browser, and the browser is the only party

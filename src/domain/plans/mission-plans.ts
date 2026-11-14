@@ -1,6 +1,28 @@
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
-import type { PlanStep, TestPlan } from '@/domain/plans/plan'
+import { findReadStep, type PlanStep, type TestPlan } from '@/domain/plans/plan'
 import type { PlanCheck } from '@/domain/verification/checks'
+import {
+  ACCOUNT_IN_HEADER,
+  ALREADY_REGISTERED_TEXT,
+  BASKET_ROWS,
+  CHECKOUT_SUBMIT,
+  DEMO_VAT_RATE,
+  DISCOUNT_LABEL,
+  FIRST_ORDER_CARD,
+  LOGIN_SUBMIT,
+  REFUSAL,
+  SEARCH_RESULTS,
+  SHIPPING_LABEL,
+  SIGNED_IN_TEXT,
+  SIGNUP_SUBMIT,
+  STOCK_LINE,
+  SUBTOTAL_LABEL,
+  TOTAL_LINE,
+  addToCart,
+  removeButtonNaming,
+  summaryLine,
+  vatLine,
+} from '@/domain/plans/shop-pages'
 
 /**
  * The plans the project ships.
@@ -81,110 +103,6 @@ export function missionPlan(
 // --- the shop's own words -------------------------------------------------
 
 /**
- * The shop's own card: the form that puts one product in the basket.
- *
- * The selector names the product by the id the shop itself renders into the
- * form, so a plan that says "add the ฿420 coffee" says which coffee. The
- * `:has()` is what makes it one button rather than every button on the page.
- */
-function addToCart(productId: string): string {
-  return `form[action="/cart/add"]:has(input[name="productId"][value="${productId}"]) button`
-}
-
-/**
- * One line of the order summary.
- *
- * `:has-text()` matches the row that carries the label, and `.num` is the
- * money cell in it. The plan reads **every** line, because the mission says to
- * compare every line and not just the bottom one — and because the seeded
- * defect is only visible when the shipping line is compared with the total.
- */
-function summaryLine(label: string): string {
-  return `tr:has-text("${label}") td.num`
-}
-
-/**
- * The total row.
- *
- * Not `summaryLine('Total')`: `:has-text()` matches a *substring*, and
- * "Subtotal" contains "Total" — so that selector would match two rows and
- * the read would fail on a page that is perfectly correct. The total row is
- * the one the shop marks with a class.
- */
-const TOTAL_LINE = 'tr.total td.num'
-
-/** The button that submits the signup form. */
-const SIGNUP_SUBMIT = 'form[action="/signup"] button'
-
-/** The button that submits the sign-in form. */
-const LOGIN_SUBMIT = 'form[action="/login"] button'
-
-/** The button that submits the checkout form. */
-const CHECKOUT_SUBMIT = 'form[action="/checkout"] button'
-
-/**
- * The shop's refusal notice.
- *
- * One element, when there is one: the pages that show it show a single
- * message, so a read of this selector is judgeable in both directions — it
- * finds the notice when the shop refused, and finds nothing when it did not.
- */
-const REFUSAL = '.err'
-
-/**
- * The header's account area — who the shop thinks you are.
- *
- * The one piece of the shop that says, in one place, whether a session was
- * issued. "Signed in as" is the shop's own wording; a correct shop does not
- * say it, and a broken one does.
- */
-const ACCOUNT_IN_HEADER = 'header > div'
-
-/**
- * The rows of the basket's own table.
- *
- * `thead + tbody` and not `tbody`: the cart page carries **two** tables — the
- * basket and the order summary — and a read that matched both would fail on a
- * page that is perfectly correct. The basket's table is the one with a
- * header, and the summary's is not.
- */
-const BASKET_ROWS = 'thead + tbody'
-
-/** The search results, as the shop renders them. */
-const SEARCH_RESULTS = 'div.grid'
-
-/**
- * The stock line on a product card.
- *
- * `:has-text("In stock")` because a card carries two muted lines — the notes
- * and the stock — and the plan wants the stock.
- */
-const STOCK_LINE = 'div.card p.muted:has-text("In stock")'
-
-/**
- * The first order on the orders page.
- *
- * `:first-of-type` because a second run of the same mission finds a second
- * order: the shop's orders are the customer's, and the customer's account
- * lives until the store is reset. A read that matched both orders would fail
- * on a page that is perfectly correct — and the order the plan is looking for
- * is the one it just placed, which is the first.
- */
-const FIRST_ORDER_CARD = 'main > div.card:first-of-type'
-
-/**
- * The Remove control that names a product.
- *
- * The mission asks about **the name a control announces**, not the words
- * painted on it — the words are "Remove" whether the shop is broken or not.
- * The accessible name is an attribute, so this selector is how a plan asks
- * the shop for a control that names what it acts on.
- */
-function removeButtonNaming(productName: string): string {
-  return `button[aria-label*="${productName}"]`
-}
-
-/**
  * The index of the step that reads the given selector.
  *
  * **Found, not counted.** A check that names a step by number is a check that
@@ -200,21 +118,16 @@ function removeButtonNaming(productName: string): string {
  * the same thing twice — the header before and after a sign-in — needs to say
  * which of the two a check is about, and counting from the start is the only
  * way to say it without pinning a number that a later step would move.
+ *
+ * The lookup itself lives in `plan.ts` — the level's plan needs the same one,
+ * and two lookups would be two answers.
  */
 function indexOfRead(steps: readonly PlanStep[], selector: string, occurrence = 0): number {
-  const indices = steps
-    .map((step, index) => ({ step, index }))
-    .filter(
-      ({ step }) => step.action.type === 'read_text' && step.action.selector === selector,
-    )
-    .map(({ index }) => index)
+  const index = findReadStep(steps, selector, occurrence)
+  if (index !== undefined) return index
 
-  const index = indices[occurrence]
-  if (index === undefined) {
-    const which = occurrence === 0 ? 'a step' : `step number ${occurrence + 1}`
-    throw new Error(`the plan has no ${which} that reads ${selector}`)
-  }
-  return index
+  const which = occurrence === 0 ? 'a step' : `step number ${occurrence + 1}`
+  throw new Error(`the plan has no ${which} that reads ${selector}`)
 }
 
 // --- the price mission ----------------------------------------------------
@@ -267,10 +180,10 @@ function priceCheckPlan(missionId: string, target: TargetDeclaration): TestPlan 
       why: 'put a second product in the basket, because the mission asks for two of them',
     },
     { action: { type: 'navigate', url: `${origin}/cart` }, risk: 'read' },
-    { action: { type: 'read_text', selector: summaryLine('Subtotal') }, risk: 'read' },
-    { action: { type: 'read_text', selector: summaryLine('Discount') }, risk: 'read' },
-    { action: { type: 'read_text', selector: summaryLine('Shipping') }, risk: 'read' },
-    { action: { type: 'read_text', selector: summaryLine('VAT 7%') }, risk: 'read' },
+    { action: { type: 'read_text', selector: summaryLine(SUBTOTAL_LABEL) }, risk: 'read' },
+    { action: { type: 'read_text', selector: summaryLine(DISCOUNT_LABEL) }, risk: 'read' },
+    { action: { type: 'read_text', selector: summaryLine(SHIPPING_LABEL) }, risk: 'read' },
+    { action: { type: 'read_text', selector: vatLine(DEMO_VAT_RATE) }, risk: 'read' },
     { action: { type: 'read_text', selector: TOTAL_LINE }, risk: 'read' },
     { action: { type: 'screenshot', label: 'the order summary' }, risk: 'read' },
   ]
@@ -279,10 +192,10 @@ function priceCheckPlan(missionId: string, target: TargetDeclaration): TestPlan 
     {
       kind: 'amounts_match',
       terms: [
-        { step: indexOfRead(steps, summaryLine('Subtotal')), sign: 1 },
-        { step: indexOfRead(steps, summaryLine('Discount')), sign: -1 },
-        { step: indexOfRead(steps, summaryLine('Shipping')), sign: 1 },
-        { step: indexOfRead(steps, summaryLine('VAT 7%')), sign: 1 },
+        { step: indexOfRead(steps, summaryLine(SUBTOTAL_LABEL)), sign: 1 },
+        { step: indexOfRead(steps, summaryLine(DISCOUNT_LABEL)), sign: -1 },
+        { step: indexOfRead(steps, summaryLine(SHIPPING_LABEL)), sign: 1 },
+        { step: indexOfRead(steps, vatLine(DEMO_VAT_RATE)), sign: 1 },
       ],
       total: indexOfRead(steps, TOTAL_LINE),
       // A cent. The shop rounds every line to two decimals and rounds the
@@ -408,12 +321,12 @@ function guardTheGatePlan(missionId: string, target: TargetDeclaration): TestPla
     // The malformed address was refused, and the shop said so.
     { kind: 'element_present', step: indexOfRead(steps, REFUSAL, 0) },
     // No session was issued for it.
-    { kind: 'text_lacks', step: indexOfRead(steps, ACCOUNT_IN_HEADER, 0), text: 'Signed in as' },
+    { kind: 'text_lacks', step: indexOfRead(steps, ACCOUNT_IN_HEADER, 0), text: SIGNED_IN_TEXT },
     // No session was issued for the wrong password either.
-    { kind: 'text_lacks', step: indexOfRead(steps, ACCOUNT_IN_HEADER, 1), text: 'Signed in as' },
+    { kind: 'text_lacks', step: indexOfRead(steps, ACCOUNT_IN_HEADER, 1), text: SIGNED_IN_TEXT },
     // And the refusal for an address that already has an account does not say
     // that the address is registered.
-    { kind: 'text_lacks', step: indexOfRead(steps, REFUSAL, 1), text: 'already registered' },
+    { kind: 'text_lacks', step: indexOfRead(steps, REFUSAL, 1), text: ALREADY_REGISTERED_TEXT },
   ]
 
   return { missionId, target, steps, checks }
@@ -493,7 +406,7 @@ function doubleChargePlan(missionId: string, target: TargetDeclaration): TestPla
       why: 'put the ฿420 coffee in the basket, because the mission is about what happens to a basket that goes through to an order',
     },
     { action: { type: 'navigate', url: `${origin}/cart` }, risk: 'read' },
-    { action: { type: 'read_text', selector: summaryLine('Subtotal') }, risk: 'read' },
+    { action: { type: 'read_text', selector: summaryLine(SUBTOTAL_LABEL) }, risk: 'read' },
     { action: { type: 'read_text', selector: TOTAL_LINE }, risk: 'read' },
 
     // The order.
