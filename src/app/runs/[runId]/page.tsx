@@ -110,6 +110,28 @@ export default async function RunReportPage({
         <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-summary">
           {report.resultSummary}
         </p>
+
+        {/*
+          The export (M9-T26, D-114) — the same report, as a file. The links
+          name the run and the format, and the route reads the report through
+          the caller's own scope, so the file is the reader's own rows.
+        */}
+        <p className="mt-3 flex flex-wrap gap-4 text-xs" data-testid="report-export">
+          <a
+            href={`/api/runs/${runId}/export/markdown`}
+            className="text-arena-accent hover:underline"
+            data-testid="report-export-markdown"
+          >
+            Export as Markdown
+          </a>
+          <a
+            href={`/api/runs/${runId}/export/json`}
+            className="text-arena-accent hover:underline"
+            data-testid="report-export-json"
+          >
+            Export as JSON
+          </a>
+        </p>
       </header>
 
       {report.level === undefined ? null : <RunLevel level={report.level} />}

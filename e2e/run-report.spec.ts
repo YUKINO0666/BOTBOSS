@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
 /**
@@ -106,6 +108,61 @@ test.describe('the run report', () => {
     // **The next step**, and why the run stopped.
     await expect(page.getByTestId('report-next-step')).toContainText('ready to file')
     await expect(page.getByTestId('report-stop')).toContainText('plan_complete')
+  })
+
+  test('the report leaves the arena as a file (M9-T26)', async ({ page }) => {
+    await page.goto('/arena/m1-price-check')
+
+    await page.getByTestId('run-prepare').click()
+    await expect(page.getByTestId('run-plan')).toBeVisible()
+    await page.getByTestId('run-confirm').click()
+    await expect(page.getByTestId('run-done')).toBeVisible({ timeout: RUN_TIMEOUT })
+
+    await page.getByTestId('run-report-link').click()
+    await expect(page.getByTestId('report')).toBeVisible()
+
+    // The run's own id, from the page's own URL.
+    const runId = page.url().split('/').pop() ?? ''
+    expect(runId).toMatch(/^run-/)
+
+    // **The links are on the report page** — the export is a thing a reader
+    // can take, not a thing they must ask the server for by hand.
+    await expect(page.getByTestId('report-export-markdown')).toBeVisible()
+    await expect(page.getByTestId('report-export-json')).toBeVisible()
+
+    // **The Markdown is the report, in words.** The reader clicks the link and
+    // the file arrives — the same status, the same sentence about what it
+    // means, and the finding the page showed.
+    const [markdown] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('report-export-markdown').click(),
+    ])
+    expect(markdown.suggestedFilename()).toBe(`run-${runId}-report.md`)
+    const asMarkdown = fs.readFileSync(await markdown.path(), 'utf8')
+    expect(asMarkdown).toContain('# BOT BOSS ARENA — run report')
+    expect(asMarkdown).toContain('confirmed_failure')
+    expect(asMarkdown).toContain('contradicts itself')
+
+    // **The JSON is the report, as data** — the same fields, the same words.
+    const [json] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('report-export-json').click(),
+    ])
+    expect(json.suggestedFilename()).toBe(`run-${runId}-report.json`)
+    const asJson = JSON.parse(fs.readFileSync(await json.path(), 'utf8')) as {
+      runId: string
+      status: string
+      plannerMode: string
+      finding?: { classification: string }
+      checks: { verdict: string }[]
+    }
+    expect(asJson.runId).toBe(runId)
+    expect(asJson.status).toBe('confirmed_failure')
+    expect(asJson.plannerMode).toBe('scripted')
+    expect(asJson.finding?.classification).toBe('confirmed_failure')
+    // **The checks keep their verdicts** — a check that could not be judged
+    // must not arrive as one that passed.
+    expect(asJson.checks.every((check) => check.verdict !== undefined)).toBe(true)
   })
 
   test('a rerun makes a new run and leaves the old one intact (M5-T5)', async ({ page, request }) => {

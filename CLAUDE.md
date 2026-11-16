@@ -832,6 +832,27 @@ played ✅ (the **shop's** row ✅ — the one app whose row had **no mutation a
 was weakened** ✅ — the guard that fires is the same one **M1470** fires from the catalogue's half
 ✅ — and the whole M9 file reads **369 mutations, 369 red** ✅.
 
+**M9-T26 — the **export**: the report, leaving the arena as a file — is built** (D-114). The PM
+chose **A1** ✅ — the **run's report** ✅, the page D-105 named ✅ — so the report now leaves the
+arena as **JSON** ✅ (the machine's copy ✅) and **Markdown** ✅ (the person's copy ✅). **The export
+is a view of the report, never a second builder** ✅: the **JSON is the report, as data** ✅ (the
+same fields ✅, the same words ✅, the same statuses ✅, and **no second copy** of the report's
+fields ✅), and the **Markdown is the report, written out** ✅ — every word it writes is a
+**label** ✅, one of the export's **own words** ✅, or a **string the report holds** ✅. **Nothing is
+softened** ✅: a run that found **nothing** carries **no finding** ✅, a check that could **not** be
+judged arrives as **inconclusive** ✅ and never as *pass* ✅, and a finding that was **never
+established** arrives with **no confidence** ✅. **Nothing private leaves** ✅ — no boss's family ✅
+(D-072 §5 ✅), no world's name ✅ (D-079 ✅), no typed text ✅ (D-036 ✅) — and the **file name** is
+built from the run's id with only the characters a file name may hold ✅. The **route** asks **four
+things, in order** ✅: the **shared guard** ✅, the **room's door** ✅ (**401** ✅), the **format**
+✅ (**400** ✅), and **whose run** ✅ (**404** ✅ — the report is read **through the caller's scope**
+✅, M8-T2 ✅). **The hunt's report is not in this export** ✅ (the PM's scope ✅) — it is a different
+shape ✅ and would be a second renderer ✅ — and the **item in the level's report** ✅ is still open
+✅ (a **data model** question ✅). **Eleven new mutations** (M1522–M1532 ✅) and the whole M9 file
+reads **380 mutations, 380 red** ✅ — and **two of the export's own guards came back green first**
+✅ (they asserted a word appeared **somewhere** ✅ in a document that says a lot ✅), so they were
+**made exact** ✅ and **no test was weakened** ✅.
+
 **A second product — the VS Code extension** (approved as a separate product on 2026-10-29,
 D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`). **E0 is
 closed** (2026-11-01): the disk cleanup, the three approved dependencies in the extension's own

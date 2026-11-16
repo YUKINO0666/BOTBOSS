@@ -380,6 +380,30 @@ Three things are worth saying plainly:
   account and compare no money ✅, and the helpdesk's own **Reply** — the one operation it has — is
   **not** pressed ✅.
 
+### 4.9 · The **export** is the **run's report only** — **a fact** *(M9-T26, D-114)*
+
+The report leaves the arena as a **file** ✅ — JSON for a machine ✅, Markdown for a person ✅ — and
+it is the **run's report** ✅, the page `/runs/[runId]` ✅. Three things are true about it, and
+they are worth saying plainly:
+
+- **it is a view of the report, not a second report** ✅ — the same builder ✅, the same rows ✅,
+  the same words ✅. A reader who opens the database finds the same thing the file says ✅, and a
+  check that could not be judged arrives as **inconclusive** ✅ and never as *pass* ✅;
+- **it carries nothing private** ✅ — no boss's **family** ✅ (D-072 §5 ✅), no **world's name** ✅
+  (D-079 ✅), no **typed text** ✅ (D-036 ✅);
+- **it is the run's report and not the hunt's** ✅ — the **hunt's report** ✅
+  (`/campaigns/[campaignId]` ✅) is a **different shape** ✅ (a budget ✅, a boss ✅, shields ✅,
+  waves ✅, findings ✅, clues ✅) ✅ and would be a **second renderer** ✅. The PM chose the run's
+  report for this task ✅, and the hunt's export is written down as the next step ✅ rather than
+  quietly left out ✅.
+
+### 4.10 · The **item** is not in the level's report — **a fact** *(M9-T12, D-105)*
+
+The inventory exists ✅ (a run that filed a finding earns an item ✅, and the server keeps whose it
+is ✅), but a level's run is **not** in the inventory's reach ✅ — so the report says nothing about
+an item it cannot see ✅. This is a **data model** question ✅, not a missing feature ✅, and it is
+written down as the next step ✅.
+
 ---
 
 ## 5 · The machine and the deployment

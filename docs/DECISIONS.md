@@ -10506,3 +10506,94 @@ produced by a run that **changed the target's state** ✅ and was **approved by 
 
 **Related:** D-112, D-111, D-110, D-085, D-094, D-072, D-041/D-045, D-047, D-036, D-035, D-051,
 and the M9 entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-114 — The **export**: the report, leaving the arena as a file
+
+**Status:** **BUILT AND PROVED** — the export is in the source, the guards are in the tests, and
+the rule-9 proof is **red on every one of them** · **Date:** 2026-11-17
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5 — M9-T26, the **export**, the last P1 item
+of the roguelike) · **After:** D-113 (the program brings its own walks), D-110 (the app brings its
+own plan), D-105 (the level's report and the label that had to survive the export), D-071/D-084
+(the room, and whose rows a reader may see), D-041/D-045 (rule against value), D-047 (the method),
+D-036 (the typed text never reaches the evidence), D-079 (the world's name is a capability)
+**Question it answers:** *D-105 put the `levelMode` label in the builder's output "so that a label
+that only existed in a page would be lost the moment the report was exported" — **so what is the
+export, and what may it say?***
+
+### 1. The gap
+
+The arena had **one report surface**: the page at `/runs/[runId]` ✅. A reader could read the
+report there ✅ and could **take nothing away** ✅ — and the report is the thing a tester pastes
+into a ticket ✅, and a ticket is read by somebody who cannot run the arena ✅.
+
+### 2. The rule — **the export says exactly what the report says**
+
+The extension's export already keeps this rule ✅ ("the export is a function of the report and not
+of the rows" ✅), and the arena's export keeps the same one ✅ — in the arena's own words:
+
+- **The JSON is the report, as data** ✅ — the **same fields** ✅, the same words ✅, the same
+  statuses ✅. There is **no second copy** of the report's fields ✅ and no second list to hold
+  against the first ✅ (the project's own rule ✅: two copies of one fact are held together by a
+  **test** ✅, not by a comment ✅).
+- **The Markdown is the report, written out** ✅ — and **every word it writes** is either a
+  **label** ✅ (a word that says what kind of thing it is ✅), one of the export's **own words**
+  ✅, or a **string the report holds** ✅. A sentence of the export's own would be a word about
+  the run that the run never said ✅, and a **test** holds that ✅.
+
+### 3. What it will not soften
+
+- A run that found **nothing** carries **no finding** ✅ — not a finding with nothing in it ✅,
+  because a machine reading the file must not see a defect where the run saw none ✅.
+- A check that could **not** be judged arrives as **inconclusive** ✅ and never as *pass* ✅ — the
+  extension's own rule ✅, and the reason the export exists as a separate thing from the page ✅.
+- A finding that was **never established** arrives with **no confidence** ✅ (zero ✅), because the
+  run could not establish that the target is wrong ✅.
+- **Nothing private leaves** ✅: no boss's **family** ✅ (D-072 §5 ✅), no **world's name** ✅
+  (D-079 ✅), no **typed text** ✅ (D-036 ✅) — and the **file name** is built from the run's id
+  with only the characters a file name may hold ✅, because a name that could walk out of the
+  download folder must never be built from a row ✅.
+
+### 4. The route's four locks, in the order they are asked
+
+1. **The shared guard** ✅ (`src/runner/http/same-origin.ts` ✅) — another site's request is
+   refused ✅.
+2. **The room's door** ✅ (D-071 ✅) — a request with no session belongs to **nobody** ✅, and
+   nobody exports a run's report ✅ (**401** ✅).
+3. **The format** ✅ — a format nobody wrote is **refused** ✅, not guessed at ✅ (**400** ✅).
+4. **Whose run** ✅ (M8-T2 ✅) — the report is read **through the caller's scope** ✅, so another
+   person's run is **not there** ✅ (**404** ✅) — the same answer the report page gives ✅, because
+   *the id is not the question, the owner is* ✅.
+
+### 5. The scope — **the run's report** (the PM's answer)
+
+The PM chose **A1** ✅: the **run's report** ✅ — the page D-105 named ✅ ("the only report surface
+today is the page `/runs/[runId]`" ✅). **The hunt's report** ✅ (`/campaigns/[campaignId]` ✅) is
+**not** in this export ✅ — it is a **different shape** ✅ (a budget ✅, a boss ✅, shields ✅, waves
+✅, findings ✅, clues ✅) ✅ and it would be a **second renderer** ✅. It is written down as the
+next step ✅, not silently left out ✅.
+
+### 6. The proof, and the finding it produced
+
+**Eleven new mutations** (M1522–M1532 ✅) cover the export's own guards ✅ — the one list ✅, the
+verdicts ✅, the finding that is not there ✅, the classification ✅, the file name ✅, the private
+face ✅ — and the route's four locks ✅.
+
+**And two of them came back green the first time round** ✅, and the finding is worth keeping ✅:
+the guards were **too broad** ✅ — they asserted that a word appeared **somewhere** in the document
+✅, and the document says a lot ✅, so a mutation that put the **wrong word** in one place was
+invisible ✅. So the guards were **made exact** ✅ — the finding's **own block** ✅ is compared on
+its own ✅, and the export's words are checked **word by word** ✅ against what the report holds ✅
+— and **no test was weakened** ✅.
+
+### 7. What this decision does **not** do
+
+- **It does not add a second builder** ✅. The report is built by `buildRunReport` ✅ and the
+  export is a **view** of it ✅.
+- **It does not widen what a reader may see** ✅. The scope is the caller's ✅.
+- **It does not carry the hunt's report** ✅ (§5 ✅).
+- **It does not add a migration** ✅ and **no dependency** ✅.
+- **It does not put the export on the page as free text** ✅ — the page's two links are links ✅,
+  and the file's words are the export's ✅.
+
+**Related:** D-113, D-110, D-105, D-084, D-071, D-041/D-045, D-047, D-036, D-079, D-104/D-106,
+and the M9 entry in [`docs/PROGRESS.md`](PROGRESS.md).

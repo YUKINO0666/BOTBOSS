@@ -956,6 +956,20 @@ LEVEL_DOOR = "src/app/level/level-panel.tsx"
 LEVEL_REPORT_TEST = "tests/unit/rogue-level-report.test.ts"
 DESIGN_SYSTEM_TEST = "tests/unit/design-system.test.ts"
 
+# **The export** (M9-T26, D-114). The report, leaving the arena as a file —
+# the machine's copy as JSON ✅ and the person's copy as Markdown ✅.
+#
+# - `EXPORT` is the export itself: a **view** of the report ✅, never a second
+#   builder ✅, and the file name it is offered under ✅;
+# - `EXPORT_ROUTE` is the seam between the browser and the report ✅: the
+#   shared guard ✅, the room's door ✅, the format ✅ and **whose run** ✅;
+# - the two test files hold the export's own guards ✅ and the route's four
+#   locks ✅.
+EXPORT = "src/domain/reports/export.ts"
+EXPORT_ROUTE = "src/app/api/runs/[runId]/export/[format]/route.ts"
+EXPORT_TEST = "tests/unit/report-export.test.ts"
+EXPORT_ROUTE_TEST = "tests/unit/report-export-route.test.ts"
+
 MUTATIONS = [
     # --- the judge has to be expressible --------------------------------------
     ("M901", GRAMMAR, GRAMMAR_TEST,
@@ -3752,6 +3766,74 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
      "the refusal an app without walks answers with names another app",
      [("""    reason: `the ${appId} has no walks yet — nothing can play a level of it yet`,""",
        """    reason: `the app has no walks yet — nothing can play a level of it yet`,""")]),
+
+    # --- the export (M9-T26, D-114) -------------------------------------------
+    #
+    # The report **leaving the arena as a file** ✅ — and the file is the thing
+    # that leaves ✅, so it is the place where a word could turn a check that
+    # could not be judged into a check that passed ✅. The export is a **view**
+    # of the report ✅, never a second builder ✅, and the route that serves it
+    # asks **whose run** it is ✅ before it says anything ✅.
+    #
+    # The guards below are the export's own ✅ — one list ✅, nothing invented
+    # ✅, nothing private ✅, a name that cannot walk out of a folder ✅ — and
+    # the route's four locks ✅: the shared guard ✅, the room's door ✅, the
+    # format ✅ and the caller's scope ✅.
+
+    ("M1522", EXPORT, EXPORT_TEST,
+     "the JSON does not carry the report's fields",
+     [("""JSON.stringify(report, null, 2)""",
+       """JSON.stringify({ runId: report.runId }, null, 2)""")]),
+
+    ("M1523", EXPORT, EXPORT_TEST,
+     "a check that could not be judged arrives as one that passed",
+     [("""**${escapeCell(check.verdict)}**""",
+       """**pass**""")]),
+
+    ("M1524", EXPORT, EXPORT_TEST,
+     "a run that found nothing arrives with a finding in it",
+     [("""    lines.push(oneLine(report.statusPhrase))""",
+       """    lines.push('a finding was established about the target')""")]),
+
+    ("M1525", EXPORT, EXPORT_TEST,
+     "the file name keeps the characters that could name a path",
+     [("""  const cleaned = text.replace(/[^A-Za-z0-9._-]/g, '-')""",
+       """  const cleaned = text""")]),
+
+    ("M1526", EXPORT, EXPORT_TEST,
+     "the export carries the family the boss belongs to",
+     [("""JSON.stringify(report, null, 2)""",
+       """JSON.stringify({ ...report, familyId: 'cart-total-omits-shipping' }, null, 2)""")]),
+
+    ("M1527", EXPORT, EXPORT_TEST,
+     "the Markdown does not copy the finding's classification",
+     [("""oneLine(finding.classification)""",
+       """'confirmed_failure'""")]),
+
+    ("M1528", EXPORT_ROUTE, EXPORT_ROUTE_TEST,
+     "the route reads the report through a scope that is not the caller's",
+     [("""    const report = read(params.runId, scopeOf(caller))""",
+       """    const report = read(params.runId, { personId: caller.id, includesUnowned: true })""")]),
+
+    ("M1529", EXPORT_ROUTE, EXPORT_ROUTE_TEST,
+     "the route accepts a format nobody wrote",
+     [("""    if (!isExportFormat(params.format)) {""",
+       """    if (false) {""")]),
+
+    ("M1530", EXPORT_ROUTE, EXPORT_ROUTE_TEST,
+     "the route answers a request that came from another site",
+     [("""    if (!guard.ok) {""",
+       """    if (false) {""")]),
+
+    ("M1531", EXPORT_ROUTE, EXPORT_ROUTE_TEST,
+     "the route answers a request that belongs to nobody",
+     [("""      return json({ ok: false, reason: 'sign in first' }, 401)""",
+       """      return json({ ok: false, reason: 'sign in first' }, 200)""")]),
+
+    ("M1532", EXPORT_ROUTE, EXPORT_ROUTE_TEST,
+     "the route serves the file as the wrong kind of file",
+     [("""        'content-type': exported.contentType,""",
+       """        'content-type': 'text/plain',""")]),
 
 ]
 
