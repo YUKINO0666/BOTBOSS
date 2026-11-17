@@ -41,11 +41,13 @@ import { EFFECT_KINDS, effectAvailability, type EffectKind } from '@/domain/rogu
 import {
   conditionNotMetSentence,
   effectRefusedSentence,
+  earnedItemSentence,
   firedSentence,
   unknownEffectSentence,
+  unknownEarnedItemSentence,
   unknownItemSentence,
 } from '@/domain/rogue/item/wording'
-import type { ReportItem } from '@/domain/reports/report'
+import type { ReportItem, ReportEarnedItem } from '@/domain/reports/report'
 
 /**
  * The report, built from the records.
@@ -112,6 +114,21 @@ export type ReportInput = {
     /** Who decided, when the rows hold a name. */
     by?: string
   }
+  /**
+   * The item this run **earned** (M9-T27, D-115).
+   *
+   * **The id, and nothing else** ✅ — the fact itself ✅, and the reader is
+   * the one that looks it up ✅ (the same shape as the level ✅ and the review
+   * ✅: a row's own columns ✅, and the builder decides what they mean ✅).
+   *
+   * It is **absent** when the run earned nothing ✅ — and when the item was
+   * already earned by an earlier run ✅, because the inventory's row names the
+   * first run ✅ and does not rewrite the story ✅.
+   */
+  earnedItem?: {
+    /** The item's id, as the inventory's row holds it. */
+    id: string
+  }
 }
 
 /** Build the report for a run. */
@@ -130,6 +147,7 @@ export function buildRunReport(input: ReportInput): RunReport {
   // mission" would be true of nothing.
   const objective = mission?.objective ?? level?.objective ?? NO_OBJECTIVE
   const item = buildItem(run)
+  const earnedItem = input.earnedItem === undefined ? undefined : buildEarnedItem(input.earnedItem)
 
   return {
     runId: run.id,
@@ -146,6 +164,7 @@ export function buildRunReport(input: ReportInput): RunReport {
     stopDetail: run.stopDetail,
     ...(finding === undefined ? {} : { finding }),
     ...(item === undefined ? {} : { item }),
+    ...(earnedItem === undefined ? {} : { earnedItem }),
     steps: steps.map(describeStoredStep),
     checks: checks.map(describeStoredCheck),
     evidence: evidence.map(describeStoredEvidence),
@@ -221,6 +240,35 @@ function buildItem(run: StoredRun): ReportItem | undefined {
 /** Is this the name of an effect this build knows? */
 function isEffectKind(value: string): value is EffectKind {
   return (EFFECT_KINDS as readonly string[]).includes(value)
+}
+
+/**
+ * The item the run **earned** (M9-T27).
+ *
+ * The same shape as the **carried** item ✅ and the same rules ✅:
+ *
+ * - an item this build **does not know** is shown by its id ✅, and the report
+ *   says so ✅ — a reader that hid it would be a reader that hides history ✅;
+ * - the **boundary** is the item's own ✅ — what it does *not* cross ✅ ✅;
+ * - the **sentence** is looked up ✅ — the item's name is the only word in it
+ *   that is not the report's own ✅ ✅.
+ */
+function buildEarnedItem(earned: { id: string }): ReportEarnedItem {
+  const known = publicItem(earned.id)
+  if (known === undefined) {
+    return {
+      id: earned.id,
+      name: earned.id,
+      sentence: capitalise(unknownEarnedItemSentence(earned.id)),
+    }
+  }
+
+  return {
+    id: known.id,
+    name: known.nameEn,
+    sentence: capitalise(earnedItemSentence(known.nameEn)),
+    boundary: known.boundary.en,
+  }
 }
 
 /**

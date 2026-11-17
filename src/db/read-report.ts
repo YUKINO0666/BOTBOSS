@@ -5,6 +5,7 @@ import { findLevel } from '@/db/repositories/levels'
 import { findMission as findStoredMission } from '@/db/repositories/missions'
 import { findBugReport } from '@/db/repositories/reports'
 import { findRun } from '@/db/repositories/runs'
+import { findItemUnlockedByRun } from '@/db/repositories/items'
 import { listSteps } from '@/db/repositories/steps'
 import { findCardProof } from '@/db/read-campaign'
 import { buildRunReport, strongestFailure } from '@/domain/reports/build-report'
@@ -65,6 +66,11 @@ export function readRunReport(
   const level = run.levelId === undefined ? undefined : findLevel(db, run.levelId, scope)
   const checks = listChecks(db, runId)
   const review = readReview(db, run, checks, target, scope)
+  // **The item this run earned** (M9-T27, D-115) — the inventory's row says which
+  // run unlocked it ✅, and the row is **scoped** ✅, so another person's
+  // inventory cannot answer ✅. Absent when the run earned nothing ✅, and
+  // absent when an earlier run earned it first ✅.
+  const earned = findItemUnlockedByRun(db, scope, run.id)
 
   return buildRunReport({
     run,
@@ -74,6 +80,7 @@ export function readRunReport(
     checks,
     evidence: listEvidence(db, runId),
     ...(review === undefined ? {} : { review }),
+    ...(earned === undefined ? {} : { earnedItem: { id: earned.itemId } }),
   })
 }
 

@@ -117,6 +117,34 @@ export function unknownItemSentence(id: string): string {
 }
 
 /**
+ * The sentence about the item a run **earned** (M9-T27, D-115).
+ *
+ * The same rule as every other sentence here ✅: looked up by a word the row
+ * holds ✅ — the item's **name** ✅ — and never assembled by hand ✅.
+ *
+ * **"A later run"** ✅ — and not *"a run"* ✅ — because the item is unlocked
+ * **after** the run that beat the boss ✅, and the equip happens **before** a
+ * run starts ✅, so this run could not have carried what it earned ✅ ✅. The
+ * sentence says what is true ✅, and a sentence that was merely close would be
+ * a sentence the rows do not support ✅.
+ */
+export function earnedItemSentence(name: string): string {
+  return `This run earned ${name}, and it waits in the inventory for a later run.`
+}
+
+/**
+ * The sentence about an earned item this build does not know.
+ *
+ * The same rule as the **carried** item ✅: a row may hold a value this
+ * version of the code does not know ✅, and a reader that refused to show it
+ * would be a reader that hides history ✅ — the rule the records themselves
+ * follow ✅.
+ */
+export function unknownEarnedItemSentence(id: string): string {
+  return `This run earned an item this build does not know: ${id}.`
+}
+
+/**
  * What an item gives, in words.
  *
  * **A refused effect says so, rather than promising what will not happen.**

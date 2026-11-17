@@ -970,6 +970,18 @@ EXPORT_ROUTE = "src/app/api/runs/[runId]/export/[format]/route.ts"
 EXPORT_TEST = "tests/unit/report-export.test.ts"
 EXPORT_ROUTE_TEST = "tests/unit/report-export-route.test.ts"
 
+# **The item a run earned** (M9-T27). The inventory's row says which run
+# unlocked the item ✅, and the report now says it ✅ — so a reader of a
+# level's report sees **what the run won** ✅, not only what it carried ✅.
+#
+# - `ITEMS_REPO` holds the inventory's rows ✅ — the read ✅ and the write ✅;
+# - `ITEM_WORDING` holds the sentences ✅;
+# - `EARNED_ITEM` is the panel the page draws ✅.
+ITEMS_REPO = "src/db/repositories/items.ts"
+ITEM_WORDING = "src/domain/rogue/item/wording.ts"
+EARNED_ITEM = "src/app/_components/run-earned-item.tsx"
+EARNED_ITEM_TEST = "tests/unit/report-earned-item.test.ts"
+
 MUTATIONS = [
     # --- the judge has to be expressible --------------------------------------
     ("M901", GRAMMAR, GRAMMAR_TEST,
@@ -3834,6 +3846,88 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
      "the route serves the file as the wrong kind of file",
      [("""        'content-type': exported.contentType,""",
        """        'content-type': 'text/plain',""")]),
+
+    # --- the item a run earned (M9-T27) ----------------------------------------
+    #
+    # The inventory's row says **which run unlocked the item** ✅, and the
+    # report now says it ✅ — so a reader of a level's report sees **what the
+    # run won** ✅. The guards below are the four that make it true ✅: the
+    # report carries it ✅, the sentence is **looked up** ✅ and says a **later
+    # run** ✅, the read is **scoped** ✅, and the write says what it did ✅.
+
+    ("M1533", BUILD_REPORT, EARNED_ITEM_TEST,
+     "the report does not carry the item the run earned",
+     [("""    ...(earnedItem === undefined ? {} : { earnedItem }),""",
+       """    ...(earnedItem === undefined ? {} : { earnedItem: undefined }),""")]),
+
+    ("M1534", BUILD_REPORT, EARNED_ITEM_TEST,
+     "the sentence about the earned item is assembled by hand",
+     [("""    sentence: capitalise(earnedItemSentence(known.nameEn)),""",
+       """    sentence: capitalise(`This run earned ${known.nameEn}.`),""")]),
+
+    ("M1535", ITEM_WORDING, EARNED_ITEM_TEST,
+     "the sentence says a run, and not a later run",
+     [("""  return `This run earned ${name}, and it waits in the inventory for a later run.`""",
+       """  return `This run earned ${name}, and it waits in the inventory for a run.`""")]),
+
+    ("M1536", READ_REPORT, EARNED_ITEM_TEST,
+     "the report never asks the inventory what the run earned",
+     [("""    ...(earned === undefined ? {} : { earnedItem: { id: earned.itemId } }),""",
+       """    ...(earned === undefined ? {} : {}),""")]),
+
+    ("M1537", ITEMS_REPO, EARNED_ITEM_TEST,
+     "the read lets any run's row answer, whoever owns it",
+     [("""      WHERE unlocked_by_run_id = ? AND ${where.sql}`,""",
+       """      WHERE unlocked_by_run_id = ? OR ${where.sql}`,""")]),
+
+    ("M1538", ITEMS_REPO, EARNED_ITEM_TEST,
+     "the unlock says it saved a row it did not write",
+     [("""  if (written.changes === 0) {""",
+       """  if (false) {""")]),
+
+    ("M1539", EARNED_ITEM, EARNED_ITEM_TEST,
+     "the panel writes a sentence of its own about the item",
+     [("""        {earned.sentence}""",
+       """        This run won something.""")]),
+
+    ("M1540", EXPORT, EXPORT_TEST,
+     "the export does not carry the item the run earned",
+     [("""  if (report.earnedItem !== undefined) {""",
+       """  if (false) {""")]),
+
+    ("M1541", EXPORT, EXPORT_TEST,
+     "the export writes a sentence of its own about the earned item",
+     [("""    lines.push(oneLine(report.earnedItem.sentence))""",
+       """    lines.push('This run won something.')""")]),
+
+    # --- three guards that had no mutation of their own (M9-T27) -------------
+    #
+    # **Found by an adversarial review** ✅ — three of the new guards were
+    # **true** ✅ and **never broken** ✅, and a guard that cannot fail is not
+    # a check ✅ (rule 9 ✅). Each of them now has a mutation ✅ that breaks
+    # **that** guard ✅ — and the mutation ids are named in the test's own
+    # comment ✅, so a reader of the test can find the proof ✅ ✅.
+
+    ("M1542", BUILD_REPORT, EARNED_ITEM_TEST,
+     "the report invents an earned item when the run earned nothing",
+     [("""  const earnedItem = input.earnedItem === undefined ? undefined : buildEarnedItem(input.earnedItem)""",
+       """  const earnedItem = buildEarnedItem(input.earnedItem ?? { id: 'invented' })""")]),
+
+    ("M1543", ITEMS_REPO, EARNED_ITEM_TEST,
+     "the read asks for the person's whole inventory, and not for this run's",
+     [("""      WHERE unlocked_by_run_id = ? AND ${where.sql}`,""",
+       """      WHERE ${where.sql}`,"""),
+      ("""    [runId, ...where.params],""",
+       """    [...where.params],""")]),
+
+    ("M1544", BUILD_REPORT, EARNED_ITEM_TEST,
+     "the report hides an item this build does not know",
+     [("""  if (known === undefined) {
+    return {
+      id: earned.id,""",
+       """  if (known === undefined) {
+    return {
+      id: '',""")]),
 
 ]
 

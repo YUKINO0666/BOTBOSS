@@ -100,6 +100,7 @@ export const EXPORT_LABELS = {
   itemName: 'Item',
   whatHappened: 'What happened',
   boundary: 'What it does not do',
+  earnedItem: 'The item this run earned',
   steps: 'The steps',
   checks: 'The checks',
   evidence: 'The evidence',
@@ -300,6 +301,18 @@ export function toExportedMarkdown(report: RunReport): string {
     lines.push(`- **${EXPORT_LABELS.whatHappened}:** ${oneLine(report.item.sentence)}`)
     if (report.item.boundary !== undefined) {
       lines.push(`- **${EXPORT_LABELS.boundary}:** ${oneLine(report.item.boundary)}`)
+    }
+    lines.push('')
+  }
+
+  // **The item the run earned** ✅ — a section of its own ✅, because it is a
+  // different thing from the item it carried ✅ (a reward ✅, not a tool ✅).
+  if (report.earnedItem !== undefined) {
+    lines.push(`## ${EXPORT_LABELS.earnedItem}`)
+    lines.push('')
+    lines.push(oneLine(report.earnedItem.sentence))
+    if (report.earnedItem.boundary !== undefined) {
+      lines.push(`- **${EXPORT_LABELS.boundary}:** ${oneLine(report.earnedItem.boundary)}`)
     }
     lines.push('')
   }

@@ -10597,3 +10597,112 @@ its own ✅, and the export's words are checked **word by word** ✅ against wha
 
 **Related:** D-113, D-110, D-105, D-084, D-071, D-041/D-045, D-047, D-036, D-079, D-104/D-106,
 and the M9 entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-115 — The **item a run earned** is in the run's report
+
+**Status:** **BUILT AND PROVED** — the report says what the run won ✅, the guards are in the
+tests ✅, and the rule-9 proof is **red on every one of them** ✅ · **Date:** 2026-11-18
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5 — M9-T27, **the item in the report** — the
+last of the two things D-105 left open) · **After:** D-114 (the export — the file carries the
+reward too ✅), D-105 (the level's report, which wrote the item down as *"a data model question,
+not a missing feature"* ✅), D-098/D-073/D-100 (the inventory and the unlock rule ✅), D-072 §5
+(the private face ✅), D-071/D-084 (whose rows a reader may see ✅), D-047 (the method ✅)
+**Question it answers:** *D-105 wrote the item out of the level's report and called it **a data
+model question** — so what **is** the data model, and does the report now say what the run won?*
+
+### 1. The gap
+
+The report carried the item a run **held** ✅ — the tool in its hand ✅, and whether it fired ✅ —
+and said nothing about the item the run **won** ✅. A reader of a level's report saw what the
+run took into the shop ✅ and not what it brought back ✅.
+
+### 2. The measurement — **there was no migration to make**
+
+The question looked like a schema question ✅ and was not ✅. The inventory's row **already**
+named the run that unlocked the item ✅ — `person_items.unlocked_by_run_id` ✅ (migration v6 ✅,
+D-098 ✅) — so the story was already written down ✅. What was missing was a **read** ✅ and a
+place to show it ✅.
+
+**So: no migration** ✅, no change to the data model ✅, and nothing written down twice ✅.
+
+### 3. The rule — **the report says what the run won, and says nothing else**
+
+- The report carries the item's **id** ✅ — the fact ✅ — and the **builder** looks the rest up ✅:
+  the item's name ✅, its **boundary** ✅ (what it does *not* do ✅), and a **sentence** that is
+  **looked up** ✅, never assembled by hand ✅ (D-041/D-045's rule ✅: every sentence in a report
+  is a word the records hold ✅).
+- **An item this build does not know is shown by its id** ✅ — the same rule the **carried** item
+  follows ✅ — because a reader that hid it would be a reader that hides history ✅.
+- The **family** never leaves the server ✅ (D-072 §5 ✅): the boss that dropped the item is the
+  answer to *"which fault is this?"* ✅, and the report names the item ✅, not the boss ✅.
+- The **read is scoped** ✅ — the run's id **and** the owner are asked **in one statement** ✅
+  (M8-T2 ✅) — so another person's inventory cannot answer ✅.
+
+### 4. Two items are two things
+
+The item a run **carried** ✅ is the tool it had in its hand ✅; the item it **earned** ✅ is the
+reward ✅. A run may carry an item it earned earlier ✅ and earn another ✅, and a run may earn an
+item it never carried ✅ — so they are **two panels** ✅, each with its own heading ✅, and neither
+borrows the other's words ✅.
+
+### 5. The sentence says **a later run** — and the rows back it up
+
+The sentence says the item *"waits in the inventory for a later run"* ✅ — and not *"for a run"* ✅
+— because the item is unlocked **after** the run that beat the boss ✅ and an item is equipped
+**before** a run starts ✅, so **this run could not have carried what it earned** ✅ ✅. A sentence
+that was merely close would be a sentence the rows do not support ✅.
+
+### 6. The first unlock stands — and the write now says what it did
+
+The inventory's write does **not** overwrite ✅, so a second run that earns the same item finds
+**nothing** ✅, and its report says **nothing** ✅ about a reward it did not win ✅ ✅.
+
+**And a finding came out of it** ✅: the write answered **`saved: true`** ✅ even when the row
+was **not** written ✅ — because the statement's row count was never read ✅. That is a **label
+that can lie** ✅ (rule 8 ✅), and it is fixed ✅: the answer now carries **`saved: false`** ✅ and
+the reason ✅, and the **first** run stays the one the row names ✅ ✅.
+
+### 7. The proof
+
+**Twelve new mutations** (M1533–M1544 ✅) cover the guards ✅: the report carrying the item ✅,
+the sentence being **looked up** ✅ and saying a **later run** ✅, the read being **scoped** ✅,
+the write **saying what it did** ✅, the panel writing **no words of its own** ✅, the export
+carrying the reward ✅ — and the three that say **what must not happen** ✅: the report inventing a
+reward ✅, the report hiding one ✅, and the read asking for the person's **whole** inventory ✅
+✅.
+
+**Two things were found by an adversarial review** ✅ — a review that tried to **break** the change
+✅ rather than to praise it ✅ ✅ — and both were **fixed rather than left alone** ✅:
+
+1. **The export's no free text guard had a blind spot** ✅ — it checked every word the export
+   writes ✅ against the labels ✅, the export's own words ✅ and the report's own strings ✅, but
+   it had **not been pointed at the reward's section** ✅ ✅. So the guard was **made to cover it**
+   ✅ (a **test** was strengthened ✅ — never weakened ✅) and **M1541** was **added** ✅ to watch
+   the new words ✅ ✅.
+2. **Three of the new guards had no mutation of their own** ✅ — they were **true** ✅ and **never
+   broken** ✅, which is a check that cannot fail ✅ (rule 9 ✅). So **M1542–M1544** were **added**
+   ✅ ✅ — and **M1537** was **re-aimed** ✅: it had been going red through a **parameter mismatch**
+   ✅ rather than through the **scope** it names ✅, so it now breaks the **scope** ✅ ✅.
+
+**And every mutation whose file the later edits touched was re-proved against the final tree** ✅
+✅ — because a mutation number covers the copy it ran on ✅ ✅.
+
+**The e2e** reads the inventory's row with **raw SQL** ✅ and holds the page to it ✅ — **both
+ways** ✅: a row means the panel is drawn ✅, and no row means it is not ✅. A panel without a row
+would be a reward the run did not win ✅, and a row without a panel would be a win the reader
+cannot see ✅ ✅.
+
+### 8. What this decision does **not** do
+
+- **It does not add a migration** ✅ (§2 ✅) and **no dependency** ✅.
+- **It does not widen the permitted actions** ✅ — nothing here touches what a run may do ✅.
+- **It does not give the item to a run that earned nothing** ✅ — the unlock rule is D-073's ✅
+  and it did not move ✅.
+- **It does not build the inventory's own screen** ✅ — a person still cannot **browse** what they
+  hold ✅; they can read **what a run won** ✅. That is written down as a limitation ✅, not
+  quietly left out ✅.
+- **It does not let the export say anything new** ✅ — the export carries the report ✅ and the
+  report now holds the reward ✅ (D-114's rule ✅: the export says exactly what the report says ✅).
+
+**Related:** D-114, D-105, D-098, D-073, D-100, D-084, D-071, D-072, D-041/D-045, D-047,
+and the M9 entry in [`docs/PROGRESS.md`](PROGRESS.md).

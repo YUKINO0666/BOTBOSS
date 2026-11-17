@@ -853,6 +853,34 @@ reads **380 mutations, 380 red** ✅ — and **two of the export's own guards ca
 ✅ (they asserted a word appeared **somewhere** ✅ in a document that says a lot ✅), so they were
 **made exact** ✅ and **no test was weakened** ✅.
 
+**M9-T27 — the **item the run won** is in the report — is built** (D-115). D-105 wrote the item out
+of the level's report and called it **a data model question** ✅ — and the **measurement** answered
+it ✅: the inventory's row **already** named the run that unlocked the item ✅
+(`person_items.unlocked_by_run_id` ✅, migration v6 ✅), so the story was **already written down**
+✅ and what was missing was a **read** ✅ and a place to show it ✅ — **no migration** ✅, no change
+to the model ✅, and nothing written down twice ✅. So the report now says what the run **earned**
+✅ and not only what it **carried** ✅: the item's **id** ✅ (the fact ✅) and the **builder** looks
+the rest up ✅ — the name ✅, the **boundary** ✅ (what it does *not* do ✅), and a sentence that is
+**looked up** ✅, never assembled by hand ✅. **An item this build does not know is shown by its id**
+✅ (the same rule the carried item follows ✅), and the boss's **family** never leaves the server
+✅ (D-072 §5 ✅). The **read is scoped** ✅ — the run's id **and** the owner are asked **in one
+statement** ✅ (M8-T2 ✅). **Two items are two things** ✅ — the tool in the hand ✅ and the reward
+✅ — so they are **two panels** ✅ and neither borrows the other's words ✅. The sentence says **a
+later run** ✅ and the rows back it up ✅: the item is unlocked **after** the run ✅ and equipped
+**before** one ✅, so this run could not have carried what it earned ✅ ✅. **And the first unlock
+stands** ✅ — a later run that earns the same item finds **nothing** ✅, so its report says
+**nothing** ✅ about a reward it did not win ✅ ✅. **One finding came out of it** ✅: the write
+answered **`saved: true`** ✅ even when the row was **not** written ✅ — a **label that can lie**
+✅ (rule 8 ✅) — and it is fixed ✅ (`saved: false` ✅ and the reason ✅, with the first run still
+the one the row names ✅ ✅). **Twelve new mutations** (M1533–M1544 ✅) and the whole M9 file reads
+**392 mutations, 392 red** ✅; **no test was weakened** ✅. **And an adversarial review found
+three of the new guards had no mutation of their own** ✅ — they were true ✅ and never broken ✅,
+which is a check that cannot fail ✅ (rule 9 ✅) — so **three mutations were added** ✅ (M1542–M1544
+✅) and **one was re-aimed** ✅ (M1537 ✅: it had been going red through a **parameter mismatch**
+✅ rather than through the **scope** ✅ it names ✅). **The inventory still has no screen of
+its own** ✅ — a person can read **what a run won** ✅ but cannot **browse** what they hold ✅ —
+and that is written down in `docs/LIMITATIONS.md` ✅ rather than quietly left out ✅.
+
 **A second product — the VS Code extension** (approved as a separate product on 2026-10-29,
 D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`). **E0 is
 closed** (2026-11-01): the disk cleanup, the three approved dependencies in the extension's own

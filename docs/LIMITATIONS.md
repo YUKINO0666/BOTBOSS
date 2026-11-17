@@ -397,12 +397,32 @@ they are worth saying plainly:
   report for this task ✅, and the hunt's export is written down as the next step ✅ rather than
   quietly left out ✅.
 
-### 4.10 · The **item** is not in the level's report — **a fact** *(M9-T12, D-105)*
+### 4.10 · The **item** the run won is in the report — **a fact** *(M9-T27, D-115)*
 
-The inventory exists ✅ (a run that filed a finding earns an item ✅, and the server keeps whose it
-is ✅), but a level's run is **not** in the inventory's reach ✅ — so the report says nothing about
-an item it cannot see ✅. This is a **data model** question ✅, not a missing feature ✅, and it is
-written down as the next step ✅.
+D-105 wrote the item out of the level's report and called it **a data model question** ✅ — and
+the measurement answered it ✅: the inventory's row **already** named the run that unlocked the
+item ✅, so **no migration** was needed ✅ and what was missing was a **read** ✅ and a place to
+show it ✅. **The report now says what the run won** ✅ — the item's name ✅, a **looked-up**
+sentence ✅ and the item's **boundary** ✅ (what it does *not* do ✅) — and the **export** carries
+it too ✅ (D-114 ✅).
+
+Three things are still worth saying plainly:
+
+- **the first unlock stands** ✅ — a later run that earns the same item finds **nothing** ✅, so
+  its report says **nothing** ✅ about a reward it did not win ✅ ✅;
+- **the item could not have been carried by the run that earned it** ✅ — it is unlocked
+  **after** the run ✅ and equipped **before** one ✅, so the sentence says **a later run** ✅ and
+  the rows back that up ✅ ✅;
+- **the inventory has no screen of its own** ✅ — a person can read **what a run won** ✅ but
+  cannot **browse** what they hold ✅. That is the next thing the roguelike wants, and it is
+  written down here rather than quietly left out ✅;
+- **the earned panel shows the item's boundary, not its refusal** ✅ — and for the **one** item
+  whose effect the arena refuses as a kind ✅ (the **purse** ✅ — *six more actions* ✅, a bound
+  change the PM has not approved ✅ ✅) that means the panel does not repeat the refusal ✅ ✅.
+  **It is not silent** ✅: the boundary itself says the bound is **the PM's word to give** ✅ ✅,
+  and the refusal is said where the effect would matter ✅ — in the **approval view** ✅ and in
+  the **carried** item's panel ✅ ✅. It is a **redundancy** gap and not a false statement ✅ ✅,
+  and an adversarial review of M9-T27 found it ✅ ✅.
 
 ---
 

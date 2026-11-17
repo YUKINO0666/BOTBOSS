@@ -157,6 +157,32 @@ export type ReportItem = {
 }
 
 /**
+ * The item a run **earned**, when it earned one (M9-T27, D-115).
+ *
+ * ## The difference from the item it carried
+ *
+ * The report's **carried** item (`ReportItem`) is the tool the run had in its
+ * hand — and it says whether it fired. The **earned** item is the **reward**:
+ * the one its boss's family drops — and it says that the run earned it.
+ *
+ * They are two things: a run may carry an item it earned earlier and earn
+ * another, and a run may earn an item it never carried.
+ *
+ * **The family is not here** — the boss that dropped the item is the answer
+ * to *"which fault is this?"*, and that stays on the server (D-072 §5).
+ */
+export type ReportEarnedItem = {
+  /** The item's id — the name the catalogue holds it under. */
+  id: string
+  /** The item's name, as the catalogue holds it. */
+  name: string
+  /** The sentence about what happened. */
+  sentence: string
+  /** What the item does **not** do. */
+  boundary?: string
+}
+
+/**
  * The boss a level hides, in its **public** face (M9-T12, D-105).
  *
  * The **family id is not here**, and that is the point (D-072 §5): the family
@@ -276,6 +302,15 @@ export type RunReport = {
    * **did not fire**, because an item that does not fire says so.
    */
   item?: ReportItem
+  /**
+   * The item the run **earned**, when it earned one (M9-T27).
+   *
+   * Absent on a run that earned nothing ✅ — and absent on a run that earned
+   * an item **somebody else had already earned** ✅, because the inventory's
+   * row names the **first** run that earned it ✅ and does not rewrite the
+   * story ✅.
+   */
+  earnedItem?: ReportEarnedItem
   /** The steps, in the order they happened. */
   steps: readonly ReportStep[]
   /** The checks, and what came of them. */

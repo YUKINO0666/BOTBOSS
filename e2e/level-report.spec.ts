@@ -3,6 +3,9 @@ import path from 'node:path'
 
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
+import { LOCAL_PERSON_ID } from '../src/domain/people/account'
+import { publicItem } from '../src/domain/rogue/item/public-item'
+
 /**
  * The **level's report** (M9-T12).
  *
@@ -20,6 +23,10 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
  * - **The boss's code** — the public face of the boss (D-072 §5).
  * - **The author** — the `levelMode` label, which is on the page and in the
  *   report's own output (rule 8: a label that can lie is worse than no label).
+ * - **The item the run earned** — the inventory's row says which run unlocked
+ *   it (M9-T27), and the report says what the run won. Both ways: a row
+ *   without a panel is a win the reader cannot see, and a panel without a row
+ *   is a reward the run did not win.
  *
  * ## And what is **not** on the page
  *
@@ -136,6 +143,84 @@ test.describe("the level's report", () => {
         .get(run?.level_id ?? '') as { family_id: string } | undefined
       expect(boss?.family_id.length).toBeGreaterThan(0)
       expect(await page.content()).not.toContain(boss?.family_id ?? 'nothing-at-all')
+
+      // --- the item the run earned --------------------------------------------
+      //
+      // **The page and the rows must say the same thing** (M9-T27) — and here
+      // the rows are the truth, because the inventory is what the run wrote:
+      // `person_items.unlocked_by_run_id` says **which run** unlocked the item.
+      //
+      // **Both ways**, and that is the point:
+      //
+      // - a row means the panel is drawn — a win the reader cannot see would
+      //   be a win the report does not report;
+      // - no row means the panel is not drawn — a panel without a row would be
+      //   a reward the run did not win, and the report would be claiming
+      //   something the records do not support.
+      //
+      // **A run may well have earned nothing**: the boss's family may drop no
+      // item, and the walk may have found nothing it could file. So the
+      // assertion follows the rows rather than assuming an outcome.
+      //
+      // **And the rows are the local operator's** ✅ — the same scope the
+      // arena's own read uses ✅ (M8-T2 ✅): the machine is the perimeter
+      // (D-025 ✅), so the operator sees its own rows ✅ and the rows that
+      // belong to nobody ✅ — and **nobody else's** ✅ ✅. A query without that
+      // would read a stranger's inventory ✅ and then ask for a report the
+      // operator may not see ✅.
+      const earned = db
+        .prepare(
+          `SELECT item_id FROM person_items
+            WHERE unlocked_by_run_id = ? AND (person_id = ? OR person_id IS NULL)`,
+        )
+        .get(runId, LOCAL_PERSON_ID) as { item_id: string } | undefined
+
+      if (earned === undefined) {
+        await expect(page.getByTestId('report-earned-item')).toHaveCount(0)
+      } else {
+        await expect(page.getByTestId('report-earned-item')).toBeVisible()
+        // The item's **name** is the catalogue's — the public face, which a
+        // client may hold — and the sentence says the run earned it and that
+        // it waits for a later run (it cannot have carried what it earned).
+        const name = publicItem(earned.item_id)?.nameEn ?? earned.item_id
+        const sentence = page.getByTestId('report-earned-item-sentence')
+        await expect(sentence).toContainText(name)
+        await expect(sentence).toContainText('earned')
+        await expect(sentence).toContainText('later run')
+      }
+
+      // --- and the run the inventory names ---------------------------------------
+      //
+      // The row names **the run that unlocked the item** ✅, so **that** run's
+      // report is the one that shows it ✅ — and that is the **earned** half of
+      // the journey ✅ ✅.
+      //
+      // **The run just played may not be that run** ✅, and it is not the
+      // browser's to make it so ✅: the level's door draws a **new** level every
+      // time ✅ (D-103 ✅ — a `prepare` names no level ✅), the family the boss
+      // hides may drop **no item** ✅, and the **first unlock stands** ✅ — so a
+      // later run that beats the same boss earns **nothing new** ✅ ✅.
+      //
+      // So the row is read, and **the page of the run it names** is opened ✅ —
+      // which is the one that must carry the panel ✅.
+      //
+      // **The local operator's rows again** ✅ — the same scope ✅ — so the run
+      // opened here is one the operator may read ✅ ✅.
+      const first = db
+        .prepare(
+          `SELECT item_id, unlocked_by_run_id FROM person_items
+            WHERE person_id = ? OR person_id IS NULL
+            ORDER BY unlocked_at, item_id LIMIT 1`,
+        )
+        .get(LOCAL_PERSON_ID) as { item_id: string; unlocked_by_run_id: string | null } | undefined
+
+      if (first !== undefined && first.unlocked_by_run_id !== null) {
+        await page.goto(`/runs/${first.unlocked_by_run_id}`)
+        await expect(page.getByTestId('report')).toBeVisible()
+        const name = publicItem(first.item_id)?.nameEn ?? first.item_id
+        await expect(page.getByTestId('report-earned-item')).toBeVisible()
+        await expect(page.getByTestId('report-earned-item-sentence')).toContainText(name)
+      }
     } finally {
       db.close()
     }

@@ -14,6 +14,7 @@ import {
 } from '@/domain/reports/vocabulary'
 import { DEMO_TARGET } from '@/runner/target/target-url'
 import { RunItem } from '../../_components/run-item'
+import { RunEarnedItem } from '../../_components/run-earned-item'
 import { RunLevel } from '../../_components/run-level'
 import { pageScope } from '../../_lib/scope'
 
@@ -137,6 +138,8 @@ export default async function RunReportPage({
       {report.level === undefined ? null : <RunLevel level={report.level} />}
 
       {report.item === undefined ? null : <RunItem item={report.item} />}
+
+      {report.earnedItem === undefined ? null : <RunEarnedItem earned={report.earnedItem} />}
 
       {team !== undefined && team.members.length > 1 ? <TeamView team={team} /> : null}
 

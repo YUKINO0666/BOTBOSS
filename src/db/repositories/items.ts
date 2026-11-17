@@ -109,6 +109,11 @@ export function findOwnedItem(
  *
  * The write does **not** overwrite an item the person already holds: the
  * first run that earned it is the one the row names.
+ *
+ * **And the answer says what happened** ✅: a write that was **not** made ✅
+ * (the item was already there ✅) answers **`saved: false`** ✅ with the reason
+ * ✅ — a flag that said *"saved"* when nothing was written ✅ would be a label
+ * that can lie ✅ (rule 8 ✅) ✅.
  */
 export function unlockItem(db: Db, input: UnlockItemInput): UnlockItemResult {
   if (input.scope.personId === '') {
@@ -118,7 +123,7 @@ export function unlockItem(db: Db, input: UnlockItemInput): UnlockItemResult {
     }
   }
 
-  db.run(
+  const written = db.run(
     `INSERT INTO person_items (person_id, item_id, unlocked_by_run_id, unlocked_at)
      VALUES (?, ?, ?, ?)
      ON CONFLICT(person_id, item_id) DO NOTHING`,
@@ -130,7 +135,42 @@ export function unlockItem(db: Db, input: UnlockItemInput): UnlockItemResult {
     ],
   )
 
+  // **Nothing was written** ✅ — the item was already in the inventory ✅, and
+  // the row still names the **first** run that earned it ✅.
+  if (written.changes === 0) {
+    return {
+      saved: false,
+      reason: 'the item was already earned, and the first run that earned it is the one the row names',
+    }
+  }
+
   return { saved: true }
+}
+
+/**
+ * The item a **run** earned, when this run earned it (M9-T27, D-115).
+ *
+ * **The run and the owner are asked in the same statement** ✅ — the run's id
+ * ✅ and the scope ✅ — so a row that belongs to somebody else cannot answer
+ * ✅, and a run that earned nothing finds nothing ✅.
+ *
+ * **The first run that earned an item is the one the row names** ✅ — the
+ * write does not overwrite ✅ — so a later run that earned the same item finds
+ * **nothing** ✅, and the report says nothing about an item this run did not
+ * earn ✅ ✅.
+ */
+export function findItemUnlockedByRun(
+  db: Db,
+  scope: PersonScope,
+  runId: string,
+): OwnedItem | undefined {
+  const where = personPredicate(scope)
+  const row = db.get<OwnedItemRow>(
+    `SELECT item_id, unlocked_at, unlocked_by_run_id FROM person_items
+      WHERE unlocked_by_run_id = ? AND ${where.sql}`,
+    [runId, ...where.params],
+  )
+  return row === undefined ? undefined : toOwnedItem(row)
 }
 
 type OwnedItemRow = {

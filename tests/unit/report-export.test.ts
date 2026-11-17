@@ -377,10 +377,14 @@ describe('the export invents nothing', () => {
     // words** ✅, or a **string the report holds** ✅ — and a sentence of the
     // export's own is a word about the run that the run never said ✅.
     //
-    // **Two reports** ✅ — one with no finding at all ✅ and one whose finding
-    // was never established ✅ — because the export writes different lines for
-    // them ✅, and a guard that only looked at one of them would only be
-    // looking at half ✅.
+    // **Three reports** ✅ — one with no finding at all ✅, one whose finding
+    // was never established ✅, and one that **won an item** ✅ — because the
+    // export writes different lines for them ✅, and a guard that only looked
+    // at one of them would only be looking at half ✅.
+    //
+    // The third one matters ✅: the **earned item's section** ✅ is words too
+    // ✅ — the sentence ✅ and the boundary ✅ — and they must be the
+    // **report's** ✅ and not the export's ✅ ✅.
     const reports = [
       buildRunReport({ run, mission, steps, checks: [unjudgedCheck], evidence }),
       buildRunReport({
@@ -389,6 +393,14 @@ describe('the export invents nothing', () => {
         steps,
         checks: [{ ...ruleCheck, evidenceCount: 0 }],
         evidence: [],
+      }),
+      buildRunReport({
+        run: { ...run, missionId: undefined },
+        level,
+        steps,
+        checks: [ruleCheck],
+        evidence,
+        earnedItem: { id: 'accountants-eye' },
       }),
     ]
 
@@ -448,6 +460,29 @@ describe('nothing private leaves with the export', () => {
     const parsed = JSON.parse(toExportedJson(report)) as { levelMode?: string }
     expect(parsed.levelMode).toBe('procedural')
     expect(toExportedMarkdown(report)).toContain('procedural')
+  })
+
+  it('carries the item the run earned, when it earned one', () => {
+    // **The export carries the report** ✅ — and the earned item ✅ is part of
+    // the report ✅ (M9-T27 ✅), so the file carries it ✅ ✅.
+    const report = buildRunReport({
+      run: { ...run, missionId: undefined },
+      level,
+      steps,
+      checks: [ruleCheck],
+      evidence,
+      earnedItem: { id: 'accountants-eye' },
+    })
+
+    const parsed = JSON.parse(toExportedJson(report)) as {
+      earnedItem?: { id: string; sentence: string }
+    }
+    expect(parsed.earnedItem?.id).toBe('accountants-eye')
+    expect(parsed.earnedItem?.sentence).toBe(report.earnedItem?.sentence)
+
+    const markdown = toExportedMarkdown(report)
+    expect(markdown).toContain(EXPORT_LABELS.earnedItem)
+    expect(markdown).toContain(report.earnedItem?.sentence ?? '')
   })
 
   it('carries no typed text', () => {

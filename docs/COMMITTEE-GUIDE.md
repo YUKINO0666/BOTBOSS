@@ -250,17 +250,17 @@ nothing ran: this mode only reads and proposes.
 
 ## 5. ตัวเลขที่ตรวจสอบได้
 
-*วัดใหม่เมื่อ 2026-11-17 (หลัง M9-T26 เสร็จ) — ทุกตัวเลขในตารางนี้มาจากการรันจริงบนเครื่องนี้ (ตัวเลขเดิมวัดเมื่อ 2026-11-06 เวลา 21:09)*
+*วัดใหม่เมื่อ 2026-11-18 (หลัง M9-T27 เสร็จ) — ทุกตัวเลขในตารางนี้มาจากการรันจริงบนเครื่องนี้ (ตัวเลขเดิมวัดเมื่อ 2026-11-06 เวลา 21:09)*
 
 | หัวข้อ | ตัวเลข | ที่มา |
 | --- | --- | --- |
-| unit tests ของ arena | **2,277** (136 ไฟล์) | `npm run check` |
+| unit tests ของ arena | **2,287** (137 ไฟล์) | `npm run check` |
 | e2e tests (Chromium จริง) | **102** | `PLAYWRIGHT_PORT=3015 npm run test:e2e` |
 | เทสต์ของส่วนขยาย | **663** (35 ไฟล์) | `cd extension && npm run check` |
 | mutation proof ของ M8 (ห้องสาธารณะ) | **107 mutation, 107 แดง** | `tools/proofs/m8-mutation-proof.py` |
 | mutation proof ของส่วนขยาย (E1) | **30 mutation, 30 แดง** | `tools/proofs/e1-mutation-proof.py` |
 | mutation proof ของ M4 (การล่า) | **163 mutation, 163 แดง** | `tools/proofs/m4-mutation-proof.py` |
-| mutation proof ของ M9 (roguelike) | **380 mutation, 380 แดง** | `tools/proofs/m9-mutation-proof.py` |
+| mutation proof ของ M9 (roguelike) | **392 mutation, 392 แดง** | `tools/proofs/m9-mutation-proof.py` |
 | การตรวจแพ็กเกจ | **21 เช็ค ผ่านทั้งหมด** | `node tools/package-extension.mjs` |
 | ภารกิจที่ deploy แล้ว | **5 / 5** | `src/domain/missions/catalog.ts` |
 | บั๊กฝังในร้านตัวอย่าง | **14** (เปิดใช้ **9**) | `demo/defects.md` (สร้างอัตโนมัติ) |
