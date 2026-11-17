@@ -10706,3 +10706,46 @@ cannot see ✅ ✅.
 
 **Related:** D-114, D-105, D-098, D-073, D-100, D-084, D-071, D-072, D-041/D-045, D-047,
 and the M9 entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-116 — The **Next.js security advisory** is **held**, not ignored
+
+**Status:** **DECIDED** — the advisory is **recorded** ✅, the build's **nudge** is understood ✅,
+and the upgrade is **deferred** ✅ · **Date:** 2026-11-18
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5 — the work in flight when the advisory
+appeared ✅) · **After:** D-114/D-115 (the work that was in flight ✅), D-025 (the arena binds
+`127.0.0.1` ✅ ✅), D-013 (the disk and the shared volume ✅ ✅)
+**Question it answers:** *the build stopped with Next.js's own `SecurityFatalError` — *"your version
+of Next.js is affected by a known security vulnerability"* ✅ — so **do we upgrade now?** ✅*
+
+### 1. What actually happened
+
+The build **compiles** ✅ and then **stops with exit code 1** ✅, printing Next.js's advisory ✅
+and the line *"Retry the same command to continue the original task"* ✅ ✅. **Running the same
+command again** ✅ compiles, builds and finishes ✅ ✅ — so it is a **nudge** ✅, not a defect in the
+code ✅ ✅.
+
+### 2. The PM's answer — **not now**
+
+The upgrade was offered in two shapes ✅ — in a **separate worktree** ✅ (the advisory's own offer
+✅) or in **this checkout** ✅ — and the PM chose **neither yet** ✅ ✅: *"ยังไม่อัปเกรดตอนนี้"* ✅
+✅.
+
+**Why that is a sound answer here** ✅:
+
+- **an upgrade is a dependency change** ✅ ✅, and the project's rule is that a dependency does not
+  move without the PM's word ✅ ✅ — and the word has **not** been given ✅ ✅;
+- **the arena binds `127.0.0.1`** ✅ (D-025 ✅ ✅), so it is not reachable from another machine ✅
+  ✅, and the **shop** and the **extension** are the same story ✅ ✅;
+- **the build is not broken** ✅ ✅ — the retry works ✅ ✅, so nothing is blocked ✅ ✅ ✅.
+
+### 3. What this decision does **not** do
+
+- It does **not** silence the advisory ✅ ✅ — the build still prints it ✅ ✅, and the project's
+  own log records it ✅ ✅.
+- It does **not** freeze the version forever ✅ ✅ — the next upgrade is a **decision** ✅ ✅, and
+  this one says only *"not now"* ✅ ✅ ✅.
+- It does **not** touch the other session's work ✅ ✅ — the extension's files ✅ ✅ and the shared
+  `package-lock.json` ✅ ✅ were left alone ✅ ✅ ✅.
+
+**Related:** D-114, D-115, D-025, D-013, and the M9 entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
