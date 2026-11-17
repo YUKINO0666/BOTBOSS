@@ -3929,6 +3929,24 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
     return {
       id: '',""")]),
 
+    # --- two guards the adversarial review found (M9-T27's follow-up) ---------
+    #
+    # **Found by the review** ✅ — a review that tried to break the change ✅
+    # rather than to praise it ✅ ✅ — and both were **fixed rather than left
+    # alone** ✅ ✅.
+
+    ("M1545", RUN_PAGE, EARNED_ITEM_TEST,
+     "the report page does not draw the item the run earned",
+     [("""import { RunEarnedItem } from '../../_components/run-earned-item'""",
+       """import { RunEarnedItemUnused } from '../../_components/run-earned-item'"""),
+      ("""      {report.earnedItem === undefined ? null : <RunEarnedItem earned={report.earnedItem} />}""",
+       """      {report.earnedItem === undefined ? null : null}""")]),
+
+    ("M1546", BUILD_REPORT, EARNED_ITEM_TEST,
+     "the earned item shows a promise the arena will not keep",
+     [("""    boundary: availability.available ? known.boundary.en : itemGives(known),""",
+       """    boundary: known.boundary.en,""")]),
+
 ]
 
 # **The state a run earned is decided in `proof_rules`, once.** The markers

@@ -239,14 +239,18 @@ function writesOnlyAllowedWords(line: string, allowed: readonly string[]): boole
   const words = [...allowed].sort((a, b) => b.length - a.length)
   let index = 0
   while (index < line.length) {
-    const character = line.charAt(index)
-    if (!/[A-Za-z]/.test(character)) {
-      index += 1
+    // **Every position is tried** ✅ — and not only the letters ✅ ✅ — because a
+    // sentence the report holds may **begin with a number** ✅ ("130 of 150
+    // actions were never spent" ✅), and a matcher that stepped over the
+    // digits would never find it ✅ ✅. The guard is about **words** ✅, and
+    // this sentence **is** a string the report holds ✅ ✅.
+    const matched = words.find((word) => line.startsWith(word, index))
+    if (matched !== undefined) {
+      index += matched.length
       continue
     }
-    const matched = words.find((word) => line.startsWith(word, index))
-    if (matched === undefined) return false
-    index += matched.length
+    if (/[A-Za-z]/.test(line.charAt(index))) return false
+    index += 1
   }
   return true
 }

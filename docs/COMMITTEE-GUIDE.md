@@ -260,7 +260,7 @@ nothing ran: this mode only reads and proposes.
 | mutation proof ของ M8 (ห้องสาธารณะ) | **107 mutation, 107 แดง** | `tools/proofs/m8-mutation-proof.py` |
 | mutation proof ของส่วนขยาย (E1) | **30 mutation, 30 แดง** | `tools/proofs/e1-mutation-proof.py` |
 | mutation proof ของ M4 (การล่า) | **163 mutation, 163 แดง** | `tools/proofs/m4-mutation-proof.py` |
-| mutation proof ของ M9 (roguelike) | **392 mutation, 392 แดง** | `tools/proofs/m9-mutation-proof.py` |
+| mutation proof ของ M9 (roguelike) | **394 mutation, 394 แดง** | `tools/proofs/m9-mutation-proof.py` |
 | การตรวจแพ็กเกจ | **21 เช็ค ผ่านทั้งหมด** | `node tools/package-extension.mjs` |
 | ภารกิจที่ deploy แล้ว | **5 / 5** | `src/domain/missions/catalog.ts` |
 | บั๊กฝังในร้านตัวอย่าง | **14** (เปิดใช้ **9**) | `demo/defects.md` (สร้างอัตโนมัติ) |

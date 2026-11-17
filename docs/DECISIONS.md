@@ -10664,12 +10664,13 @@ the reason ✅, and the **first** run stays the one the row names ✅ ✅.
 
 ### 7. The proof
 
-**Twelve new mutations** (M1533–M1544 ✅) cover the guards ✅: the report carrying the item ✅,
+**Fourteen new mutations** (M1533–M1546 ✅) cover the guards ✅: the report carrying the item ✅,
 the sentence being **looked up** ✅ and saying a **later run** ✅, the read being **scoped** ✅,
 the write **saying what it did** ✅, the panel writing **no words of its own** ✅, the export
-carrying the reward ✅ — and the three that say **what must not happen** ✅: the report inventing a
-reward ✅, the report hiding one ✅, and the read asking for the person's **whole** inventory ✅
-✅.
+carrying the reward ✅ — and the ones that say **what must not happen** ✅: the report inventing a
+reward ✅, the report hiding one ✅, the read asking for the person's **whole** inventory ✅, the
+**page** not drawing the panel ✅ ✅, and the earned item **promising** what the arena will not do
+✅ ✅.
 
 **Two things were found by an adversarial review** ✅ — a review that tried to **break** the change
 ✅ rather than to praise it ✅ ✅ — and both were **fixed rather than left alone** ✅:

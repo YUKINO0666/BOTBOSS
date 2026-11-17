@@ -416,13 +416,13 @@ Three things are still worth saying plainly:
 - **the inventory has no screen of its own** ✅ — a person can read **what a run won** ✅ but
   cannot **browse** what they hold ✅. That is the next thing the roguelike wants, and it is
   written down here rather than quietly left out ✅;
-- **the earned panel shows the item's boundary, not its refusal** ✅ — and for the **one** item
-  whose effect the arena refuses as a kind ✅ (the **purse** ✅ — *six more actions* ✅, a bound
-  change the PM has not approved ✅ ✅) that means the panel does not repeat the refusal ✅ ✅.
-  **It is not silent** ✅: the boundary itself says the bound is **the PM's word to give** ✅ ✅,
-  and the refusal is said where the effect would matter ✅ — in the **approval view** ✅ and in
-  the **carried** item's panel ✅ ✅. It is a **redundancy** gap and not a false statement ✅ ✅,
-  and an adversarial review of M9-T27 found it ✅ ✅.
+- **the earned panel says when the arena will not use the item's effect** ✅ — and this was
+  **closed** ✅ ✅: the catalogue's own boundary for the **one** item whose effect the arena
+  refuses as a kind ✅ (the **purse** ✅ — *six more actions* ✅, a bound change the PM has not
+  approved ✅ ✅) **promised** what will not happen ✅ ✅, so the earned panel now carries the
+  **refusal** instead ✅ ✅ — the same words the **approval view** ✅ and the **carried** panel
+  use ✅ ✅ ✅. An adversarial review of M9-T27 found it ✅ ✅ and it was **fixed rather than left
+  alone** ✅ ✅.
 
 ---
 

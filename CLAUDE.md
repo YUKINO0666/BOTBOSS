@@ -872,8 +872,13 @@ stands** ✅ — a later run that earns the same item finds **nothing** ✅, so 
 **nothing** ✅ about a reward it did not win ✅ ✅. **One finding came out of it** ✅: the write
 answered **`saved: true`** ✅ even when the row was **not** written ✅ — a **label that can lie**
 ✅ (rule 8 ✅) — and it is fixed ✅ (`saved: false` ✅ and the reason ✅, with the first run still
-the one the row names ✅ ✅). **Twelve new mutations** (M1533–M1544 ✅) and the whole M9 file reads
-**392 mutations, 392 red** ✅; **no test was weakened** ✅. **And an adversarial review found
+the one the row names ✅ ✅). **An adversarial review found two more gaps** ✅ — the **page
+wiring** had no check that could fail ✅ (the e2e's positive branch needs an item to have been
+earned ✅, and only some bosses drop one ✅), so the page's own source is now read and held ✅
+✅ (M1545 ✅ ✅) — and the earned panel **promised** what the arena would not do ✅ (the
+**purse** ✅ — *six more actions* ✅, a refused effect ✅ ✅), so its boundary now carries the
+**refusal** ✅ ✅ instead ✅ ✅ (M1546 ✅ ✅). **Fourteen new mutations** (M1533–M1546 ✅) and the
+whole M9 file reads **394 mutations, 394 red** ✅; **no test was weakened** ✅. **And an adversarial review found
 three of the new guards had no mutation of their own** ✅ — they were true ✅ and never broken ✅,
 which is a check that cannot fail ✅ (rule 9 ✅) — so **three mutations were added** ✅ (M1542–M1544
 ✅) and **one was re-aimed** ✅ (M1537 ✅: it had been going red through a **parameter mismatch**

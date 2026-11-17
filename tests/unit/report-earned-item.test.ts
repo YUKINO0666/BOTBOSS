@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import path from 'node:path'
+import path, { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -56,6 +58,9 @@ const LEVEL_ID = 'level:seed-0001'
 
 /** The family the boss hides — the private face, and the answer. */
 const FAMILY_ID = 'cart-total-omits-shipping'
+
+/** The repository's root — where the pages live. */
+const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 
 /** The boss's public face. */
 const BRIEF = {
@@ -181,6 +186,26 @@ describe('the item a run earned, in the report', () => {
     // and a sentence that said "a run" would be a sentence the rows do not
     // support ✅.
     expect(earnedItemSentence('the item')).toContain('later run')
+  })
+
+  it('says so when the arena will not use the item’s effect', () => {
+    // Mutation: **M1546** — the earned item showing the catalogue's own
+    // boundary makes this red ✅ — and the catalogue's boundary **promises**
+    // what will not happen ✅ ("It gives six more actions" ✅ ✅), and the arena
+    // refuses that effect **as a kind** ✅ (D-073 §3's rule 1 ✅ ✅).
+    const report = buildRunReport({
+      run: aRun(),
+      steps: [],
+      checks: [],
+      evidence: [],
+      earnedItem: { id: 'purse' },
+    })
+
+    // **The refusal is the boundary** ✅ — the same words the approval view ✅
+    // and the carried item's panel ✅ use ✅ ✅ — so a reader is never told
+    // that a promise the arena cannot keep is waiting for them ✅ ✅.
+    expect(report.earnedItem?.boundary).toContain('the arena will not use this one yet')
+    expect(report.earnedItem?.boundary).not.toContain('It gives six more actions')
   })
 
   it('shows an item this build does not know, rather than hiding it', () => {
@@ -352,5 +377,21 @@ describe('the item a run earned, on the page', () => {
     expect(html).toContain(earned.sentence)
     expect(html).toContain(earned.boundary ?? '')
     expect(html).toContain('The item this run earned')
+  })
+
+  it('is drawn by the report page, and only when the report carries one', () => {
+    // Mutation: **M1545** — the page not drawing the panel makes this red ✅.
+    //
+    // **The page's own source** ✅ — the first layer ✅ — because a rendered
+    // panel ✅ is not the page ✅: a panel that is right ✅ and a page that
+    // never draws it ✅ look the same to every test but this one ✅ ✅. The
+    // sibling panel ✅ (the level's ✅) is held the same way ✅ ✅.
+    const source = readFileSync(join(ROOT, 'src', 'app', 'runs', '[runId]', 'page.tsx'), 'utf-8')
+
+    expect(source).toContain("from '../../_components/run-earned-item'")
+    expect(source).toMatch(/<RunEarnedItem\s+earned=\{report\.earnedItem\}/)
+    // **And only when the report carries one** ✅ — a panel drawn for a run
+    // that earned nothing ✅ would be a reward the run did not win ✅ ✅.
+    expect(source).toContain('report.earnedItem === undefined ? null')
   })
 })

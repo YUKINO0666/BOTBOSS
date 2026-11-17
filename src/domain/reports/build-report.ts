@@ -43,6 +43,7 @@ import {
   effectRefusedSentence,
   earnedItemSentence,
   firedSentence,
+  itemGives,
   unknownEffectSentence,
   unknownEarnedItemSentence,
   unknownItemSentence,
@@ -263,11 +264,20 @@ function buildEarnedItem(earned: { id: string }): ReportEarnedItem {
     }
   }
 
+  // **The boundary is the item's own** ✅ — and for the **one** item whose
+  // effect the arena refuses as a kind ✅ (the **purse** ✅ — *six more
+  // actions* ✅, a bound change the PM has not approved ✅ ✅) the catalogue's
+  // own boundary **promises** what will not happen ✅ ✅. So the refusal is
+  // what the boundary says ✅ ✅ — the same words the **approval view** ✅ and
+  // the **carried** item's panel ✅ use ✅ ✅ — and a reader is never told
+  // that a promise the arena cannot keep is waiting for them ✅ ✅.
+  const availability = effectAvailability(known.effect)
+
   return {
     id: known.id,
     name: known.nameEn,
     sentence: capitalise(earnedItemSentence(known.nameEn)),
-    boundary: known.boundary.en,
+    boundary: availability.available ? known.boundary.en : itemGives(known),
   }
 }
 
