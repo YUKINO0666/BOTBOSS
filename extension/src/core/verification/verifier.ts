@@ -1,6 +1,6 @@
 import type { CollectedArtefact } from '../evidence/collector'
 import { producedOutput } from '../evidence/collector'
-import type { PlannedStep } from '../planning/scripted-planner'
+import type { PlannedStep } from '../planning/plan'
 
 import { describeOutcome, judgeStatus, type CheckOutcome, type Status } from './status'
 

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { DiffSummary } from '../git/diff-reader'
 import type { ImpactAnalysis } from '../impact/radius'
 
-import type { TestPlan } from './scripted-planner'
+import type { TestPlan } from './plan'
 
 /**
  * The risk hypotheses (E3-T3), and how a model's answer becomes them.

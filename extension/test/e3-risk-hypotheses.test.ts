@@ -24,7 +24,7 @@ import type { SecretFileReader } from '../src/core/project/env-secrets'
 import { buildRunReport } from '../src/core/reports/build-report'
 import { toJson, toMarkdown } from '../src/core/reports/export'
 import { hypothesisRows } from '../src/core/run/hypothesis-rows'
-import type { TestPlan } from '../src/core/planning/scripted-planner'
+import type { TestPlan } from '../src/core/planning/plan'
 import { openExtensionDatabase } from '../src/store/database'
 import {
   readHypotheses,

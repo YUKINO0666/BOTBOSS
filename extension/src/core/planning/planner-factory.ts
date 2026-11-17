@@ -4,9 +4,11 @@ import type { ProjectProfile } from '../project/detector'
 import { chooseModel, watchedSecretsFromEnvironment } from './llm-provider'
 import { modelHypothesisPlanner } from './model-hypothesis-planner'
 import type { RiskHypothesis } from './model-hypothesis-schema'
-import { modelPlanner, type ChangeReader } from './model-planner'
+import type { ChangeReader } from './change-reader'
+import { modelPlanner } from './model-planner'
 import { planForApproval } from './plan-for-approval'
-import { buildScriptedPlan, type TestPlan } from './scripted-planner'
+import type { TestPlan } from './plan'
+import { buildScriptedPlan } from './scripted-planner'
 
 /**
  * The planner factory (E3-T1, E3-T2, E3-T3).

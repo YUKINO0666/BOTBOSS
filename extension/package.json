@@ -25,6 +25,11 @@
         "command": "botBossArena.analyzeChange",
         "title": "Analyze Change",
         "category": "BOT BOSS ARENA"
+      },
+      {
+        "command": "botBossArena.openPanel",
+        "title": "Open the Arena Panel",
+        "category": "BOT BOSS ARENA"
       }
     ]
   },

@@ -380,6 +380,9 @@ HYPOTHESIS_TEST = "extension/test/e3-risk-hypotheses.test.ts"
 VALIDATOR_TEST = "extension/test/e3-plan-validator.test.ts"
 POLICY_TEST = "extension/test/command-policy.test.ts"
 LINT_TEST = "tests/unit/extension-lint-rules.test.ts"
+NO_FALLBACK_TEST = "extension/test/e3-no-fallback.test.ts"
+FIX_PROMPT_TEST = "extension/test/e3-fix-prompt.test.ts"
+PANEL_TEST = "extension/test/e3-panel.test.ts"
 
 MUTATIONS = [
     # --- the script a command runs, derived from the argv --------------------
@@ -981,11 +984,11 @@ import {
      [("""    return { exitCode: HEADLESS_EXIT.refused, lines }
   }
 
-  const plan = choice.plan""",
+  const plan = prepared.plan""",
        """    return { exitCode: HEADLESS_EXIT.analysisFailed, lines }
   }
 
-  const plan = choice.plan""")]),
+  const plan = prepared.plan""")]),
 
     ("E444", "extension/src/core/headless.ts", FACTORY_TEST,
      "the refusal is not written into the log",
@@ -994,7 +997,7 @@ import {
         at: new Date().toISOString(),
         kind: 'refused',
         label: 'the plan',
-        reason: choice.reason,
+        reason: prepared.reason,
       })
     }
 """,
@@ -1002,7 +1005,7 @@ import {
 
     ("E445", "extension/src/core/headless.ts", FACTORY_TEST,
      "the refusal's reason is dropped on the way to the log",
-     [("""        reason: choice.reason,""",
+     [("""        reason: prepared.reason,""",
        """        reason: 'refused',""")]),
 
     # --- the AI Planner Adapter: the run (E3-T1) -----------------------------
@@ -1214,7 +1217,7 @@ import {
     # --- the prompt and the answer schema: the journey (E3-T2) ---------------
     ("E475", "extension/src/core/headless.ts", FACTORY_TEST,
      "a repair is not shown to the person",
-     [("""  for (const repair of choice.repaired) {
+     [("""  for (const repair of prepared.repaired) {
     lines.push(`  repaired: ${repair}`)
   }""",
        "")]),
@@ -1222,11 +1225,11 @@ import {
     ("E476", "extension/src/core/headless.ts", FACTORY_TEST,
      "which planner made the plan is not said",
      [("""  lines.push(
-    choice.mode === 'scripted'
-      ? `the model path is off — ${choice.reason}`
-      : `the model path is on — ${choice.reason}`,
+    prepared.mode === 'scripted'
+      ? `the model path is off — ${prepared.reason}`
+      : `the model path is on — ${prepared.reason}`,
   )""",
-       """  lines.push(`the model path is off — ${choice.reason}`)""")]),
+       """  lines.push(`the model path is off — ${prepared.reason}`)""")]),
 
     # --- the prompt and the answer schema: the scripted plan (E3-T2) ----------
     ("E477", "extension/src/core/planning/scripted-planner.ts", PLANNER_TEST,
@@ -1979,6 +1982,195 @@ import {
       entry.command.argv.length === command.argv.length &&
       entry.command.argv.every((argument, index) => argument === command.argv[index]),
   ) ?? permitted[0]""")]),
+
+    # --- the no-fallback rule (E3-T7) ----------------------------------------
+    #
+    # The rule is: **a model path that cannot produce a plan refuses**, and
+    # it never quietly produces the scripted plan and calls itself `llm`.
+    #
+    # The factory's own guards were proved in E3-T1 (E438). **These are the
+    # journey's** — the one door both the headless entry and the editor's
+    # panel come through — and the **structure** that makes the rule
+    # possible: only the factory may build a plan at all.
+    #
+    # - the journey's refusal (E601–E603) — it carries the factory's own
+    #   code and reason, and it carries **no plan**;
+    # - the ceiling (E604–E606) — the one a person states, the one that is
+    #   not a risk class, and the default that must never claim it was
+    #   stated;
+    # - the runner's own door (E607) — the extension ships JavaScript, so
+    #   the runner judges the ceiling again;
+    # - the rule as a **lint rule** (E608) — a second place that builds a
+    #   plan is a second place a fallback could hide.
+
+    ("E601", "extension/src/core/run/journey.ts", NO_FALLBACK_TEST,
+     "the journey answers a refusal with a plan it was never given",
+     [("""  if (!choice.ok) {""",
+       """  if (false) {""")]),
+
+    ("E602", "extension/src/core/run/journey.ts", NO_FALLBACK_TEST,
+     "the refusal's code is renamed on the way through the journey",
+     [("""    return { ok: false, code: choice.code, reason: choice.reason }""",
+       """    return { ok: false, code: 'NO_MODEL', reason: choice.reason }""")]),
+
+    ("E603", "extension/src/core/run/journey.ts", NO_FALLBACK_TEST,
+     "the refusal's reason is dropped on the way through the journey",
+     [("""    return { ok: false, code: choice.code, reason: choice.reason }""",
+       """    return { ok: false, code: choice.code, reason: '' }""")]),
+
+    ("E604", "extension/src/core/run/journey.ts", NO_FALLBACK_TEST,
+     "the ceiling the person states is ignored",
+     [("""  return { ok: true, ceiling: stated, stated: true }""",
+       """  return { ok: true, ceiling: strongestRiskIn(plan), stated: true }""")]),
+
+    ("E605", "extension/src/core/run/journey.ts", NO_FALLBACK_TEST,
+     "a ceiling that is not a risk class is accepted",
+     [("""  if (!CEILINGS.includes(stated)) {""",
+       """  if (false) {""")]),
+
+    ("E606", "extension/src/core/run/journey.ts", NO_FALLBACK_TEST,
+     "the default says the person stated it",
+     [("""    return { ok: true, ceiling: strongestRiskIn(plan), stated: false }""",
+       """    return { ok: true, ceiling: strongestRiskIn(plan), stated: true }""")]),
+
+    ("E607", "extension/src/core/run/verification-run.ts", NO_FALLBACK_TEST,
+     "the runner accepts a ceiling that is not a risk class",
+     [("""  if (!chosen.ok) {
+    throw new InvalidCeilingError(chosen.reason)
+  }""",
+       """  if (false) {
+    throw new InvalidCeilingError(chosen.reason)
+  }""")]),
+
+    ("E608", "eslint.config.mjs", LINT_TEST,
+     "a second place may build a plan",
+     [("""            NO_SECOND_PLAN_MAKER,
+""", "")]),
+
+    # --- the fix prompt (E3-T5) ----------------------------------------------
+    #
+    # FR-08: for a failed check, a prompt the developer can hand to an AI
+    # coding agent — the failing check, the evidence, the diff context, the
+    # reason.
+    #
+    # - the reason (E611, E612) — a prompt with no reason is refused, and the
+    #   reason is in the prompt;
+    # - the evidence (E613) — carried by reference, never as text;
+    # - the change (E614) — carried as its shape, and the prompt says when
+    #   there was none;
+    # - the report (E615, E616) — only a failed check gets a prompt, and a
+    #   refusal is carried rather than hidden;
+    # - the export (E617, E618) — the same prompt leaves the arena.
+
+    ("E611", "extension/src/core/reports/fix-prompt.ts", FIX_PROMPT_TEST,
+     "a prompt with no reason is accepted",
+     [("""  if (reason === '') {""",
+       """  if (false) {""")]),
+
+    ("E612", "extension/src/core/reports/fix-prompt.ts", FIX_PROMPT_TEST,
+     "the reason is dropped from the prompt",
+     [("""  lines.push(reason)""",
+       """  lines.push('the reason')""")]),
+
+    ("E613", "extension/src/core/reports/fix-prompt.ts", FIX_PROMPT_TEST,
+     "the evidence is not carried by reference",
+     [(r"""        `- ${item.kind} — \`${item.reference}\` (${item.bytes} bytes, digest \`${item.digest}\`${cut})`,""",
+       r"""        `- ${item.kind} — (${item.bytes} bytes)`,""")]),
+
+    ("E614", "extension/src/core/reports/fix-prompt.ts", FIX_PROMPT_TEST,
+     "the change's shape is dropped from the prompt",
+     [("""  if (input.change === undefined || input.change.files.length === 0) {""",
+       """  if (true) {""")]),
+
+    ("E615", "extension/src/core/reports/build-report.ts", FIX_PROMPT_TEST,
+     "a check that did not fail gets a prompt",
+     [("""    if (step.status !== 'failed') continue""",
+       """    if (false) continue""")]),
+
+    ("E616", "extension/src/core/reports/build-report.ts", FIX_PROMPT_TEST,
+     "the refusal is not carried by the report",
+     [("""    refusals.push({ stepId: step.id, label: step.label, reason: built.reason })""",
+       """    refusals.length = 0""")]),
+
+    ("E617", "extension/src/core/reports/export.ts", FIX_PROMPT_TEST,
+     "the export does not carry the fix prompt",
+     [("""  if (report.fixPrompts.length === 0) {""",
+       """  if (true) {""")]),
+
+    ("E618", "extension/src/core/reports/export.ts", FIX_PROMPT_TEST,
+     "the exported json drops the fix prompt",
+     [("""    fixPrompts: report.fixPrompts.map((prompt) => ({
+      stepId: prompt.stepId,
+      label: prompt.label,
+      text: prompt.text,
+    })),""",
+       """    fixPrompts: [],""")]),
+
+    # --- the arena panel (E3-T6) ---------------------------------------------
+    #
+    # The panel shows the plan, the person states the risk ceiling and says
+    # a name, and only then does anything run.
+    #
+    # - the plan is shown (E621, E627) — before anything runs, and with the
+    #   ceiling the plan carries by default;
+    # - the approval (E622, E623, E624) — it is the person's own name, it
+    #   is under the ceiling they stated, and a ceiling that is not a risk
+    #   class is refused;
+    # - the surface (E625, E626) — the data is text and never markup, and a
+    #   message the panel did not send is dropped;
+    # - the report (E628) — the fix prompt reaches the panel;
+    # - the boundary (E629) — the panel does not know the core.
+
+    ("E621", "extension/src/commands/panel.ts", PANEL_TEST,
+     "the plan is not shown before anything runs",
+     [("""  input.panel.post({
+    type: 'plan',""",
+       """  input.panel.post({
+    type: 'not-a-plan',""")]),
+
+    ("E622", "extension/src/commands/panel.ts", PANEL_TEST,
+     "the approval is made by somebody else",
+     [("""    approve: approved.name,""",
+       """    approve: 'somebody',""")]),
+
+    ("E623", "extension/src/commands/panel.ts", PANEL_TEST,
+     "the ceiling the person stated is ignored",
+     [("""    covers: chosen.ceiling,""",
+       """    covers: 'destructive',""")]),
+
+    ("E624", "extension/src/commands/panel.ts", PANEL_TEST,
+     "a ceiling that is not a risk class is accepted",
+     [("""  if (!chosen.ok) {""",
+       """  if (false) {""")]),
+
+    ("E625", "extension/src/ui/panel-document.ts", PANEL_TEST,
+     "the document builds markup out of the data",
+     [("""    if (value !== undefined) node.appendChild(text(value));""",
+       """    if (value !== undefined) node.innerHTML = String(value);""")]),
+
+    ("E626", "extension/src/ui/panel.ts", PANEL_TEST,
+     "a message the panel did not send is acted upon",
+     [("""    message.type === 'approve' &&""",
+       """    message.type !== undefined &&""")]),
+
+    ("E627", "extension/src/commands/panel.ts", PANEL_TEST,
+     "the ceiling the plan carries by default is not shown",
+     [("""    defaultCeiling: defaultCeiling.ok ? defaultCeiling.ceiling : 'read',""",
+       """    defaultCeiling: 'read',""")]),
+
+    ("E628", "extension/src/commands/panel.ts", PANEL_TEST,
+     "the fix prompt does not reach the panel",
+     [("""    fixPrompts: report.fixPrompts.map((prompt) => ({
+      stepId: prompt.stepId,
+      label: prompt.label,
+      text: prompt.text,
+    })),""",
+       """    fixPrompts: [],""")]),
+
+    ("E629", "eslint.config.mjs", LINT_TEST,
+     "the panel may reach the core",
+     [("""            EXTENSION_NO_CORE_IN_UI,
+""", "")]),
 ]
 # **The state a run earned is decided in `proof_rules`, once.** The markers
 # that tell a failed *test* from a file that never ran are not written here

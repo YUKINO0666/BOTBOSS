@@ -136,6 +136,18 @@ export function toPlain(report: RunReport): {
   hypotheses: readonly ExportedHypothesis[]
   /** Why there are no hypotheses, when there are none. */
   hypothesesReason?: string
+  /** The fix prompts — one for each check that failed (E3-T5). */
+  fixPrompts: readonly {
+    stepId: string
+    label: string
+    text: string
+  }[]
+  /** The fix prompts that could not be built, with the reason (E3-T5). */
+  fixPromptRefusals: readonly {
+    stepId: string
+    label: string
+    reason: string
+  }[]
   nextStep: string
 } {
   return {
@@ -209,6 +221,19 @@ export function toPlain(report: RunReport): {
     ...(report.hypothesesReason === undefined
       ? {}
       : { hypothesesReason: report.hypothesesReason }),
+    // **The fix prompts travel with the report** (E3-T5) — the same text
+    // the panel shows, so a file that leaves the arena carries the same
+    // prompt the reader saw.
+    fixPrompts: report.fixPrompts.map((prompt) => ({
+      stepId: prompt.stepId,
+      label: prompt.label,
+      text: prompt.text,
+    })),
+    fixPromptRefusals: report.fixPromptRefusals.map((refusal) => ({
+      stepId: refusal.stepId,
+      label: refusal.label,
+      reason: refusal.reason,
+    })),
     nextStep: report.nextStep,
   }
 }
@@ -326,6 +351,34 @@ export function toMarkdown(report: RunReport): string {
     }
     lines.push('')
   }
+
+  // --- the fix prompts (E3-T5) ----------------------------------------------
+  //
+  // **Their own section, and their own heading** — a fix prompt is a thing
+  // a developer hands to their own agent, and a reader who met it inside a
+  // table would not know it was meant to be copied out.
+  lines.push('## The fix prompts')
+  lines.push('')
+
+  if (report.fixPrompts.length === 0) {
+    lines.push('There are none — no check failed, so there is nothing to fix.')
+  } else {
+    for (const prompt of report.fixPrompts) {
+      lines.push(`### ${prompt.label}`)
+      lines.push('')
+      lines.push('```markdown')
+      lines.push(prompt.text)
+      lines.push('```')
+      lines.push('')
+    }
+  }
+
+  // **A refusal is shown, not hidden** — a prompt that is quietly missing is
+  // a prompt a reader cannot ask about.
+  for (const refusal of report.fixPromptRefusals) {
+    lines.push(`- **${refusal.label}** — no fix prompt could be built: ${refusal.reason}`)
+  }
+  if (report.fixPromptRefusals.length > 0) lines.push('')
 
   lines.push('## What to do next')
   lines.push('')

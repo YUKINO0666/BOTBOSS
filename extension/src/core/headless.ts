@@ -7,7 +7,7 @@ import type { SecretFileReader } from './project/env-secrets'
 import type { FileReader } from './project/detector'
 import { detectProject } from './project/detector'
 import type { RiskClass } from './planning/command-policy'
-import { choosePlanner } from './planning/planner-factory'
+import { ceilingFor, prepareJourney } from './run/journey'
 import { toJson, toMarkdown } from './reports/export'
 import type { RunReport } from './reports/build-report'
 import { verifyProject, NotWholePlanError, type VerificationRun } from './run/verification-run'
@@ -336,7 +336,7 @@ async function runVerification(input: {
   // a repository at all — and the seam is called by the model planner, not
   // here. A change that cannot be read makes the model path refuse, with the
   // reason, and leaves the scripted path exactly as it was.
-  const choice = await choosePlanner({
+  const prepared = await prepareJourney({
     project,
     workspaceRoot: options.cwd,
     ...(options.env === undefined ? {} : { env: options.env }),
@@ -359,8 +359,8 @@ async function runVerification(input: {
     },
   })
 
-  if (!choice.ok) {
-    lines.push(`refused: ${choice.reason}`)
+  if (!prepared.ok) {
+    lines.push(`refused: ${prepared.reason}`)
     // **The refusal is recorded with its reason** (E1's promise), so it is
     // not only on the screen: a refusal that was written nowhere is a
     // refusal nobody can read.
@@ -369,28 +369,40 @@ async function runVerification(input: {
         at: new Date().toISOString(),
         kind: 'refused',
         label: 'the plan',
-        reason: choice.reason,
+        reason: prepared.reason,
       })
     }
     return { exitCode: HEADLESS_EXIT.refused, lines }
   }
 
-  const plan = choice.plan
+  const plan = prepared.plan
 
   lines.push(`plan: ${plan.steps.length} step(s), made by the ${plan.plannerMode} planner`)
   // **Which path this is, in the reader's own words** — so a typo in the
   // operator's environment is visible in the output and not only in the
   // refusal nobody saw.
   lines.push(
-    choice.mode === 'scripted'
-      ? `the model path is off — ${choice.reason}`
-      : `the model path is on — ${choice.reason}`,
+    prepared.mode === 'scripted'
+      ? `the model path is off — ${prepared.reason}`
+      : `the model path is on — ${prepared.reason}`,
   )
   // **Every repair is shown.** A repair a person cannot see is a change to
   // the plan that nobody approved.
-  for (const repair of choice.repaired) {
+  for (const repair of prepared.repaired) {
     lines.push(`  repaired: ${repair}`)
   }
+
+  // **The ceiling is shown** (D-068 §7) — the one the plan carries by
+  // default, or the one the person stated with `--covers`. **A ceiling a
+  // person cannot see is not a ceiling**, and the default can never be
+  // raised silently: it is the plan's own strongest risk unless somebody
+  // says otherwise.
+  const ceiling = ceilingFor(plan, options.covers)
+  lines.push(
+    ceiling.ok
+      ? `risk ceiling: ${ceiling.ceiling}${ceiling.stated ? ' — stated by the person' : ' — the plan\'s own strongest risk'}`
+      : `risk ceiling: refused — ${ceiling.reason}`,
+  )
 
   if (plan.steps.length === 0) {
     lines.push('the project declared no command the extension may run, so there is nothing to verify.')
@@ -424,16 +436,16 @@ async function runVerification(input: {
   // wrong".
   const runId = `run-${Date.now()}`
 
-  const hypotheses: readonly StoredHypothesis[] = choice.hypotheses.ok
-    ? hypothesisRows(runId, choice.hypotheses.hypotheses)
+  const hypotheses: readonly StoredHypothesis[] = prepared.hypotheses.ok
+    ? hypothesisRows(runId, prepared.hypotheses.hypotheses)
     : []
-  const hypothesesReason = choice.hypotheses.ok ? undefined : choice.hypotheses.reason
+  const hypothesesReason = prepared.hypotheses.ok ? undefined : prepared.hypotheses.reason
 
-  if (choice.hypotheses.ok) {
+  if (prepared.hypotheses.ok) {
     lines.push(
-      `risk hypotheses: ${choice.hypotheses.hypotheses.length}, ranked — they are guesses about what could break, and they are not findings`,
+      `risk hypotheses: ${prepared.hypotheses.hypotheses.length}, ranked — they are guesses about what could break, and they are not findings`,
     )
-    for (const hypothesis of choice.hypotheses.hypotheses) {
+    for (const hypothesis of prepared.hypotheses.hypotheses) {
       const where =
         hypothesis.evidenceSymbol === undefined
           ? hypothesis.evidencePath
@@ -448,7 +460,7 @@ async function runVerification(input: {
       }
     }
   } else {
-    lines.push(`risk hypotheses: none — ${choice.hypotheses.reason}`)
+    lines.push(`risk hypotheses: none — ${prepared.hypotheses.reason}`)
   }
 
   if (options.approve === undefined || options.approve.trim() === '') {
@@ -472,7 +484,7 @@ async function runVerification(input: {
       project,
       workspaceRoot: options.cwd,
       approve: options.approve,
-      ...(options.covers === undefined ? {} : { covers: options.covers }),
+      ...(ceiling.ok ? { covers: ceiling.ceiling } : {}),
       plan,
       ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
       // **The reader, so the project's script can be re-checked at the spawn**

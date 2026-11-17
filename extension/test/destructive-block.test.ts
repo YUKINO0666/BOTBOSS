@@ -10,7 +10,7 @@ import {
   type PermittedCommand,
 } from '../src/core/planning/command-policy'
 import { digestOf, type Approval, type Proposal } from '../src/core/planning/gate'
-import type { TestPlan } from '../src/core/planning/scripted-planner'
+import type { TestPlan } from '../src/core/planning/plan'
 import {
   NotWholePlanError,
   verifyProject,

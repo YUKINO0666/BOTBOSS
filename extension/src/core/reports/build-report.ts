@@ -11,6 +11,11 @@ import type {
 } from '../../store/records'
 
 import {
+  buildFixPrompt,
+  type ChangeShape,
+} from './fix-prompt'
+
+import {
   NEXT_STEPS,
   STATUS_LABELS,
   STATUS_PHRASES,
@@ -184,6 +189,39 @@ export type ReportHypothesis = {
   readonly basis: string
 }
 
+/**
+ * One fix prompt, in the report (E3-T5).
+ *
+ * **It is a prompt, and it is about one failed check.** The text is the
+ * builder's — the failing check, the evidence by reference, the change's
+ * shape and the reason — and it is the thing a developer hands to **their
+ * own** agent.
+ */
+export type ReportFixPrompt = {
+  /** Which step it is about. */
+  readonly stepId: string
+  /** The step's label — so a reader can tell the prompts apart. */
+  readonly label: string
+  /** The prompt itself. */
+  readonly text: string
+}
+
+/**
+ * A fix prompt that could not be built (E3-T5).
+ *
+ * **The refusal is carried, not hidden.** A step with no reason cannot carry
+ * a prompt, and a reader who cannot see the refusal would think there was
+ * nothing to fix.
+ */
+export type ReportFixPromptRefusal = {
+  /** Which step it was for. */
+  readonly stepId: string
+  /** The step's label. */
+  readonly label: string
+  /** Why no prompt could be built. */
+  readonly reason: string
+}
+
 /** The whole report. */
 export type RunReport = {
   /** The run's own id. */
@@ -231,6 +269,21 @@ export type RunReport = {
    * never put.
    */
   readonly hypothesesReason?: string
+  /**
+   * The **fix prompts** (E3-T5) — one for each check that failed.
+   *
+   * **Empty on a run that found nothing**, and empty on a run whose checks
+   * did not fail — a prompt about a check that passed would invite a change
+   * nobody chose.
+   */
+  readonly fixPrompts: readonly ReportFixPrompt[]
+  /**
+   * The fix prompts that **could not be built** (E3-T5).
+   *
+   * **The refusals are carried**, because a prompt that is quietly missing is
+   * a prompt a reader cannot ask about.
+   */
+  readonly fixPromptRefusals: readonly ReportFixPromptRefusal[]
   /** What to do next, in words. */
   readonly nextStep: string
 }
@@ -409,6 +462,16 @@ export function buildRunReport(input: {
    * hypothesis the database does not hold.
    */
   readonly hypotheses?: readonly StoredHypothesis[]
+  /**
+   * The change's **shape** (E3-T5) — when the run read one.
+   *
+   * **It is the caller's**, exactly as the hypotheses are: the rows do not
+   * hold a diff, and a report that invented one would be a report about a
+   * change nobody read. When it is absent, the fix prompt **says so** — a
+   * prompt that quietly carried no diff context would look like a prompt
+   * about a change that was not there.
+   */
+  readonly change?: ChangeShape
 }): RunReport {
   const { run, steps, evidence } = input
   const hypotheses = input.hypotheses ?? []
@@ -437,8 +500,74 @@ export function buildRunReport(input: {
     // never mixed into the steps.
     hypotheses: hypotheses.map(describeStoredHypothesis),
     ...(run.hypothesesReason === undefined ? {} : { hypothesesReason: run.hypothesesReason }),
+    // **The fix prompts** (E3-T5) — one for each check that **failed**, and
+    // only for those: a check that was never established has nothing to
+    // fix, and a prompt about one would invite a change nobody chose.
+    ...fixPromptsFor(steps, evidence, input.change),
     nextStep: NEXT_STEPS[status],
   }
+}
+
+/**
+ * The fix prompts, and the refusals (E3-T5).
+ *
+ * **Only a failed check gets one.** A check that was skipped, that could not
+ * be judged, or that the machine failed on says nothing about the project —
+ * and a prompt about one of those would ask a developer to fix something
+ * that was never established.
+ *
+ * **A refusal is shown, not hidden.** A step with no reason cannot carry a
+ * prompt, and the report says which step could not have one and why — a
+ * prompt that is quietly missing is a prompt a reader cannot ask about.
+ */
+function fixPromptsFor(
+  steps: readonly StoredStep[],
+  evidence: readonly StoredEvidence[],
+  change: ChangeShape | undefined,
+): {
+  fixPrompts: readonly ReportFixPrompt[]
+  fixPromptRefusals: readonly ReportFixPromptRefusal[]
+} {
+  const prompts: ReportFixPrompt[] = []
+  const refusals: ReportFixPromptRefusal[] = []
+
+  for (const step of steps) {
+    if (step.status !== 'failed') continue
+
+    const built = buildFixPrompt({
+      step: {
+        id: step.id,
+        label: step.label,
+        kind: step.kind,
+        reason: step.reason,
+        detail: step.detail,
+        statusLabel: STATUS_LABELS[step.status as Status] ?? step.status,
+      },
+      evidence: evidence
+        .filter((item) => item.stepId === step.id)
+        .map((item) => ({
+          kind: item.kind,
+          reference: item.reference,
+          bytes: item.bytes,
+          digest: item.digest,
+          truncated: item.truncated,
+        })),
+      ...(change === undefined ? {} : { change }),
+    })
+
+    if (built.ok) {
+      prompts.push({
+        stepId: built.prompt.stepId,
+        label: built.prompt.label,
+        text: built.prompt.text,
+      })
+      continue
+    }
+
+    refusals.push({ stepId: step.id, label: step.label, reason: built.reason })
+  }
+
+  return { fixPrompts: prompts, fixPromptRefusals: refusals }
 }
 
 /**

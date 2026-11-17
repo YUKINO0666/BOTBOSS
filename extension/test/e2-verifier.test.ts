@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { PlannedStep } from '../src/core/planning/scripted-planner'
+import type { PlannedStep } from '../src/core/planning/plan'
 import { verifyStep, type ExecutionResult } from '../src/core/verification/verifier'
 
 /**

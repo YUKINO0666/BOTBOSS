@@ -10,7 +10,7 @@ import {
   type CommandStep,
   type PlannedStep,
   type TestPlan,
-} from './scripted-planner'
+} from './plan'
 
 /**
  * The shape of a model's answer, and how it becomes a plan (E3-T2).

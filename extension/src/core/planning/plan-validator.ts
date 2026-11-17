@@ -11,7 +11,7 @@ import {
   type Expectation,
   type PlannedStep,
   type TestPlan,
-} from './scripted-planner'
+} from './plan'
 
 /**
  * The plan validator (E3-T4).

@@ -1,7 +1,7 @@
 import type { ProjectProfile } from '../project/detector'
 
 import { validatePlan } from './plan-validator'
-import type { TestPlan } from './scripted-planner'
+import type { TestPlan } from './plan'
 
 /**
  * The door a plan comes through before a person is asked about it (E3-T4).

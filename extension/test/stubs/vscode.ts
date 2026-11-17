@@ -55,6 +55,39 @@ export const workspaceFolders: { uri: { fsPath: string } }[] = []
 /** The names of the output channels the extension opened, in order. */
 export const channels: string[] = []
 
+/**
+ * A webview panel the stub remembers.
+ *
+ * **It only remembers.** The real panel is the editor's, and a stub that
+ * grew a rendering of its own would be a second implementation of the
+ * editor — a test against that proves nothing about the real thing.
+ *
+ * So the stub keeps the HTML, the messages the extension posted, and a way
+ * for the test to **send** a message the way the webview would.
+ */
+export type StubPanel = {
+  /** The view type the panel was opened with. */
+  readonly viewType: string
+  /** The title the tab shows. */
+  readonly title: string
+  /** The document the extension handed the webview. */
+  html: string
+  /** The messages the extension posted to the webview, in order. */
+  readonly posted: unknown[]
+  /** How many times the panel was revealed. */
+  revealed: number
+  /** Whether the panel was disposed. */
+  disposed: boolean
+  /** Send a message from the webview to the extension. */
+  send(message: unknown): void
+}
+
+/** The panels the extension opened, in the order it opened them. */
+export const panels: StubPanel[] = []
+
+/** The handlers a panel's `onDidReceiveMessage` registered. */
+const panelHandlers: ((message: unknown) => void)[] = []
+
 /** Forget everything — a test that wants a clean record calls this first. */
 export function reset(): void {
   registeredCommands.length = 0
@@ -67,6 +100,8 @@ export function reset(): void {
   names.length = 0
   workspaceFolders.length = 0
   channels.length = 0
+  panels.length = 0
+  panelHandlers.length = 0
 }
 
 /** The editor's command registry, as far as this extension uses it. */
@@ -112,6 +147,61 @@ export const window = {
     if (names.length > 0) return Promise.resolve(names.shift())
     return Promise.resolve(undefined)
   },
+  createWebviewPanel(
+    viewType: string,
+    title: string,
+    _column: number,
+    _options?: { enableScripts?: boolean },
+  ): {
+    webview: {
+      html: string
+      postMessage(message: unknown): Promise<boolean>
+      onDidReceiveMessage(handler: (message: unknown) => void): { dispose(): void }
+    }
+    onDidDispose(handler: () => void): { dispose(): void }
+    reveal(column?: number): void
+    dispose(): void
+  } {
+    const panel: StubPanel = {
+      viewType,
+      title,
+      html: '',
+      posted: [],
+      revealed: 0,
+      disposed: false,
+      send(message: unknown) {
+        for (const handler of panelHandlers) handler(message)
+      },
+    }
+    panels.push(panel)
+    return {
+      webview: {
+        get html() {
+          return panel.html
+        },
+        set html(value: string) {
+          panel.html = value
+        },
+        postMessage(message: unknown) {
+          panel.posted.push(message)
+          return Promise.resolve(true)
+        },
+        onDidReceiveMessage(handler: (message: unknown) => void) {
+          panelHandlers.push(handler)
+          return { dispose() {} }
+        },
+      },
+      onDidDispose(_handler: () => void) {
+        return { dispose() {} }
+      },
+      reveal() {
+        panel.revealed += 1
+      },
+      dispose() {
+        panel.disposed = true
+      },
+    }
+  },
   createOutputChannel(name: string): {
     appendLine(text: string): void
     show(): void
@@ -131,6 +221,15 @@ export const window = {
     }
   },
 }
+
+/** The editor's columns, as far as this extension uses them. */
+export const ViewColumn = {
+  Active: -1,
+  Beside: -2,
+  One: 1,
+  Two: 2,
+  Three: 3,
+} as const
 
 /** The editor's workspace, as far as this extension uses it. */
 export const workspace = {

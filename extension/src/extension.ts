@@ -2,20 +2,30 @@ import * as vscode from 'vscode'
 import path from 'node:path'
 
 import { analyzeChange, type EditorPort, type ProposalChoice } from './commands/analyze-change'
+import { runPanelBridge } from './commands/panel'
 import { EXTENSION_COMMANDS } from './commands/ids'
 import { AnalysisSession } from './core/analyze'
 import { gitRunner } from './core/git/git-runner'
-import { fileReader } from './core/project/file-reader'
+import { fileReader, secretFileReader } from './core/project/file-reader'
 import { fileRunLog } from './core/run-log'
+import { openExtensionDatabase } from './store/database'
+import { writeRunRecords } from './store/records'
+import { fileProbe } from './store/file-probe'
+import { EXTENSION_EVIDENCE_ROOT, writeEvidenceFile } from './store/evidence-files'
+import { openArenaPanel } from './ui/panel'
 
 /**
  * The extension's entry point.
  *
- * **This is the only file in the extension that imports `vscode`.** The
+ * **It and the panel are the only places that touch the editor.** The
  * boundary is enforced by a lint rule, not by this comment
  * (`eslint.config.mjs`, `extension/no-vscode-in-core`): nothing under
  * `src/core/**` may import the editor's API, because the core is the part a
- * hook outside the editor would call.
+ * hook outside the editor would call. **The panel** (`src/ui/**`) is the
+ * surface that shows things to a person, so it reaches the editor — and it
+ * reaches **nothing else**: it may not import the core (the lint rule
+ * `extension/ui-does-not-know-the-core`), so the plan and the report come
+ * through the bridge in `src/commands/**`.
  *
  * **What the command does, in one line:** it reads the change, it proposes
  * what the project itself declared, and it asks — by name — before anything
@@ -105,6 +115,60 @@ async function runCommand(context: vscode.ExtensionContext): Promise<void> {
 }
 
 /**
+ * The panel's command (E3-T6).
+ *
+ * **It opens the panel and hands it to the bridge** — and the bridge is the
+ * only place the two meet: the panel shows, the core judges, and neither
+ * knows the other.
+ */
+async function runPanelCommand(context: vscode.ExtensionContext): Promise<void> {
+  const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
+  if (cwd === undefined) {
+    void vscode.window.showWarningMessage(
+      'BOT BOSS ARENA: open a folder first — there is no project to analyse without one.',
+    )
+    return
+  }
+
+  const panel = openArenaPanel()
+
+  try {
+    await runPanelBridge({
+      panel,
+      workspaceRoot: cwd,
+      readFile: fileReader(cwd),
+      git: gitRunner(),
+      // **The project's own secret files** — read so the prompt can be
+      // checked against them before it is sent (D-090).
+      readSecretFile: secretFileReader(cwd),
+      probe: fileProbe,
+      writeOutput: async (output) =>
+        writeEvidenceFile({
+          root: path.join(context.globalStorageUri.fsPath, EXTENSION_EVIDENCE_ROOT),
+          runId: output.runId,
+          name: output.name,
+          text: output.text,
+        }),
+      // **The run's records go to the extension's own database** — so the
+      // panel's run is in the history, and the report on the screen is the
+      // report the rows hold.
+      records: async (rows) => {
+        const db = openExtensionDatabase()
+        try {
+          writeRunRecords(db, rows)
+        } finally {
+          db.close()
+        }
+      },
+      log: fileRunLog(path.join(context.globalStorageUri.fsPath, 'runs')),
+    })
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    void vscode.window.showErrorMessage(`BOT BOSS ARENA: the panel failed — ${reason}`)
+  }
+}
+
+/**
  * VS Code calls this when the extension is activated.
  *
  * The handler of every contributed command is registered here, and each
@@ -117,8 +181,9 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(output)
 
   for (const command of EXTENSION_COMMANDS) {
+    const handler = command.id === 'botBossArena.openPanel' ? runPanelCommand : runCommand
     context.subscriptions.push(
-      vscode.commands.registerCommand(command.id, () => runCommand(context)),
+      vscode.commands.registerCommand(command.id, () => handler(context)),
     )
   }
 }

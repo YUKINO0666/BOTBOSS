@@ -1,5 +1,3 @@
-import { createServer, type Server } from 'node:http'
-
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { runHeadless, HEADLESS_EXIT } from '../src/core/headless'
@@ -13,6 +11,7 @@ import { choosePlanner } from '../src/core/planning/planner-factory'
 import type { ProjectProfile } from '../src/core/project/detector'
 import { memoryRunLog } from '../src/core/run-log'
 import { NoPlanError, verifyProject } from '../src/core/run/verification-run'
+import { closeFakeEndpoints, fakeEndpoint } from './fixtures/fake-endpoint'
 import { aScriptBinding } from './fixtures/script-binding'
 
 /**
@@ -153,65 +152,9 @@ const readFile: FileReader = async (file) => files[file] ?? null
  */
 const readSecretFile: SecretFileReader = async () => null
 
-/** The endpoints this file opened. */
-const open: Server[] = []
-
 afterEach(async () => {
-  while (open.length > 0) {
-    const server = open.pop()
-    if (server === undefined) continue
-    await new Promise<void>((resolve) => server.close(() => resolve()))
-  }
+  await closeFakeEndpoints()
 })
-
-/** A message the API would answer with. */
-function messageResponse(text: string): string {
-  return JSON.stringify({
-    id: 'msg_test',
-    type: 'message',
-    role: 'assistant',
-    model: 'claude-sonnet-5-5',
-    content: [{ type: 'text', text }],
-    stop_reason: 'end_turn',
-    stop_sequence: null,
-    usage: { input_tokens: 11, output_tokens: 22 },
-  })
-}
-
-/**
- * A fake endpoint on the loopback.
- *
- * It answers **every** path, because the SDK appends `/v1/messages` to the
- * base URL and the extension has no business knowing that.
- */
-async function fakeEndpoint(reply: (attempt: number) => string): Promise<{
-  readonly baseUrl: string
-  /** How many requests the endpoint was asked for — zero means nothing was sent. */
-  readonly calls: { count: number }
-}> {
-  let attempt = 0
-  const calls = { count: 0 }
-
-  const server = createServer((request, response) => {
-    request.on('data', () => {
-      /* the body is read so the request completes */
-    })
-    request.on('end', () => {
-      const answer = reply(attempt)
-      attempt += 1
-      calls.count += 1
-      response.writeHead(200, { 'content-type': 'application/json' })
-      response.end(messageResponse(answer))
-    })
-  })
-
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-  open.push(server)
-
-  const address = server.address()
-  const port = typeof address === 'object' && address !== null ? address.port : 0
-  return { baseUrl: `http://127.0.0.1:${port}`, calls }
-}
 
 /** A plan the model wrote, as the API would answer with it. */
 const aModelAnswer = JSON.stringify({

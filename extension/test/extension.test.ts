@@ -102,10 +102,15 @@ describe('activate registers the command', () => {
     )
   })
 
-  it('registers exactly one command', () => {
+  it('registers exactly the commands it contributes — two, and no more', () => {
     reset()
     activate(aContext(os.tmpdir()))
-    expect(registeredCommands).toHaveLength(1)
+    // **The number is stated here, once.** E0 built one command; E3-T6
+    // added the panel, and the extension still contributes **only** what
+    // the manifest says — so the count is a fact about the product, not a
+    // number that drifts with the tests.
+    expect(EXTENSION_COMMANDS).toHaveLength(2)
+    expect(registeredCommands).toHaveLength(EXTENSION_COMMANDS.length)
   })
 
   it('leaves nothing behind when it is deactivated', () => {

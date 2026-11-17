@@ -160,6 +160,55 @@ const NO_RAW_CHILD_PROCESS_IN_CORE = {
 }
 
 /**
+ * **One place makes a plan** (E3-T7).
+ *
+ * The extension has **two** plan-makers — the scripted one and the model one
+ * — and **one** place that may reach either of them: the planner factory.
+ * That is the no-fallback rule (D-046) written down: a model path that
+ * cannot produce a plan **refuses**, and it can only refuse if there is
+ * nowhere else for it to get a plan.
+ *
+ * So the rule is **a lint rule**, not a comment. A second module that
+ * imported a maker could build a plan of its own — and a plan built beside
+ * the factory is a plan that never went through the door that checks the
+ * label, so it could say `llm` when nobody asked a model.
+ *
+ * **A label that can lie is worse than no label** (rule 8), and this is the
+ * rule that keeps the label honest.
+ *
+ * The pattern matches the **module**, not one of its names, so a namespace
+ * import cannot slip past it — and the shapes a plan is made of live in
+ * `plan.ts`, which is not a maker and is not restricted.
+ */
+const NO_SECOND_PLAN_MAKER = {
+  group: ['**/scripted-planner', '**/model-planner'],
+  message:
+    'Only extension/src/core/planning/planner-factory.ts may build a plan. A second place that makes one is a second place a fallback could hide, and a fallback that hides is a label that can lie (rule 8).',
+}
+
+/**
+ * **The panel does not know the core** (E3-T6).
+ *
+ * The panel is a **surface**: it shows what it is given and it sends back
+ * what the person did. The core is the **brain**: it builds the plan, judges
+ * the gate and writes the report. If the panel could reach the core, the
+ * surface would be able to decide — and a surface that decides is a second
+ * implementation of the journey, and the second one is the one nobody
+ * audits.
+ *
+ * So the two are kept apart by a **lint rule**, and the bridge in
+ * `extension/src/commands/**` moves plain data between them.
+ *
+ * The pattern matches any path into `core/`, from wherever it is written
+ * from — so a UI file two folders down cannot reach it either.
+ */
+const EXTENSION_NO_CORE_IN_UI = {
+  group: ['**/core/**'],
+  message:
+    'The panel is a surface: it shows what it is given and it sends back what the person did. The core is the brain, and the two meet in extension/src/commands/** — never here.',
+}
+
+/**
  * Reading the tooling credential's file, by any route.
  *
  * `no-restricted-imports` catches an **import** of `.claude/settings.json`.
@@ -339,6 +388,67 @@ const config = [
         'error',
         {
           patterns: [
+            EXTENSION_NO_VSCODE_IN_CORE,
+            EXTENSION_NO_PLAYWRIGHT,
+            EXTENSION_NO_NEXT,
+            NO_TOOLING_SECRETS,
+            NO_SQLITE_OUTSIDE_STORES,
+            NO_RAW_CHILD_PROCESS_IN_CORE,
+          ],
+        },
+      ],
+      'no-restricted-syntax': ['error', ...TOOLING_SECRET_READ],
+    },
+  },
+  {
+    // **The panel does not know the core** (E3-T6) — the surface and the
+    // brain are kept apart, and the bridge in `src/commands/**` is where
+    // they meet.
+    //
+    // The patterns are **repeated**, not inherited, for the reason the block
+    // below says: in flat config the last matching block wins for a rule,
+    // and a block that listed only what it wanted to lift would **weaken**
+    // every rule it omitted.
+    name: 'extension/ui-does-not-know-the-core',
+    files: ['extension/src/ui/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            EXTENSION_NO_CORE_IN_UI,
+            EXTENSION_NO_LLM_IN_UI,
+            EXTENSION_NO_PLAYWRIGHT,
+            EXTENSION_NO_NEXT,
+            NO_TOOLING_SECRETS,
+            NO_SQLITE_OUTSIDE_STORES,
+          ],
+        },
+      ],
+      'no-restricted-syntax': ['error', ...TOOLING_SECRET_READ],
+    },
+  },
+  {
+    // **One place makes a plan** (E3-T7) — the no-fallback rule as a lint
+    // rule.
+    //
+    // The **factory is exempt**, because choosing between the two makers is
+    // its whole job — and the exemption repeats every other pattern the core
+    // block carries, so the exemption cannot weaken the rules around it.
+    //
+    // The patterns are **repeated** rather than inherited, for the reason the
+    // block above says: in flat config the last matching block wins for a
+    // rule, and a block that listed only what it wanted to lift would
+    // **weaken** every rule it omitted.
+    name: 'extension/one-plan-maker',
+    files: ['extension/src/core/**/*.{ts,tsx}'],
+    ignores: ['extension/src/core/planning/planner-factory.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            NO_SECOND_PLAN_MAKER,
             EXTENSION_NO_VSCODE_IN_CORE,
             EXTENSION_NO_PLAYWRIGHT,
             EXTENSION_NO_NEXT,

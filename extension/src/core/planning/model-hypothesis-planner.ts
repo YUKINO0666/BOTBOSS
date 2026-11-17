@@ -12,7 +12,7 @@ import {
   type RiskHypothesis,
 } from './model-hypothesis-schema'
 import { describeFindings, scanPrompt } from './prompt-secret-scan'
-import type { TestPlan } from './scripted-planner'
+import type { TestPlan } from './plan'
 
 /**
  * The risk hypotheses' own ask (E3-T3).

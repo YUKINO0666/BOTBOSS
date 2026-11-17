@@ -46,4 +46,10 @@ export const EXTENSION_COMMANDS: readonly ExtensionCommand[] = [
     title: 'Analyze Change',
     promise: 'BOT BOSS ARENA: nothing runs without a name.',
   },
+  {
+    id: 'botBossArena.openPanel',
+    title: 'Open the Arena Panel',
+    promise:
+      'BOT BOSS ARENA: the plan is shown before anything runs, the risk ceiling is the person\'s to state, and nothing runs without a name.',
+  },
 ]

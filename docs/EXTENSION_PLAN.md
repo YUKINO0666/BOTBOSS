@@ -1000,6 +1000,85 @@ but **no test reached it** — the validator fixed the label on the way out, so 
 artefact"*), **not one weakened**, and the mutation is red. **No test was weakened anywhere in this
 task.**
 
+### 6.10 What E3-T7 became — 2026-11-18
+
+**The no-fallback rule, made structural.** The rule was already true in the factory (E3-T1's E438);
+what E3-T7 added is the **structure** that makes it impossible to break quietly, and the **one
+journey** both doors come through.
+
+| the thing | the one place | how it is held |
+| --- | --- | --- |
+| the **plan-maker** | `core/planning/planner-factory.ts` | a **lint rule** (`extension/one-plan-maker`): no other module in the core may import a maker |
+| the **plan's shapes** | `core/planning/plan.ts` | moved out of the scripted planner, so importing the shape and importing the maker are no longer the same import |
+| the **journey** | `core/run/journey.ts` | the headless entry and the panel both come through it |
+| the **risk ceiling** | `ceilingFor` in the journey | **two doors into it** — `--covers` and the panel's control (D-068 §7) |
+
+**A journey is a door, not a judge.** `prepareJourney` carries the factory's refusal **untouched**
+— the same code and the same words — and it carries **no plan** when it refuses. **The ceiling's
+default is the plan's own strongest risk**, and it can only be **stated** by a person; a ceiling
+that is not a risk class is **refused with its reason**, by the journey and again by the runner
+(the extension ships JavaScript, so the type is a hint and not a guard).
+
+**The proof:** `tools/proofs/e3-mutation-proof.py` — **eight new mutations** (E601–E608): the
+journey's three refusals, the ceiling's three, the runner's own door, and the lint rule itself.
+**Red on every one.**
+
+### 6.11 What E3-T5 became — 2026-11-18
+
+**The fix prompt is a report field, not a command.** FR-08 asks for a prompt a developer can hand
+to their own agent; the PM's answer (2026-11-18) was that it lives **in the report and in the
+export** — one builder, two views, and no third renderer.
+
+**What it carries**: the failing check, the reason, the evidence **by reference**, and the
+change's **shape**. **What it does not**: **no source code** (the extension's own rule for the
+model path — E3-T2 — is that no source leaves the machine, and this prompt is handed to something
+else entirely), and **no output text** (a command's stdout can hold a credential).
+
+**One refusal**: a prompt with **no reason** is refused — and the refusal is **carried by the
+report**, because a prompt that is quietly missing is a prompt a reader cannot ask about. **Only a
+failed check gets one**: a check that was skipped, that could not be judged, or that the machine
+failed on says nothing about the project.
+
+**The proof:** **eight new mutations** (E611–E618) — the reason, the evidence, the change's
+shape, the report's refusals and the export. **Red on every one.**
+
+### 6.12 What E3-T6 became — 2026-11-18
+
+**The arena panel** — a **webview** (the PM's answer, 2026-11-18), and a **second command**
+(*"Open the Arena Panel"*) beside *"Analyze Change"*, which stays exactly what it was.
+
+**The surface and the brain are apart, and the toolchain says so**: a **lint rule**
+(`extension/ui-does-not-know-the-core`) keeps the panel out of the core, and the bridge in
+`extension/src/commands/panel.ts` moves plain data between them. The panel **writes no words of
+its own** about a finding, and it renders the data as **text, never as markup**.
+
+**The person states the ceiling**, and the panel **shows the plan's own strongest risk** before it
+asks — a ceiling nobody can see is not a ceiling (D-068 §7).
+
+**The price, measured at one path**: the **editor bundle** 830,230 → 2,158,764 bytes and the
+**`.vsix`** 492,309 → 718,835 bytes, because **the SDK is in the editor bundle for the first time**
+— D-069 §6 said this would happen *"when E3-T2/E3-T6 give the editor a plan"*, and this is that
+promise, paid. The packaging proof reads the archive back: **21/21 checks passed**, five entries,
+no sources, no tooling credential.
+
+**The proof found a shadow, and the shadow was removed.** **E626** ("a message the panel did not
+send is acted upon") **stayed green** the first time: the panel judged the message's shape **and**
+the bridge judged its kind again. The fix was **not** a weaker test — the panel now judges an
+approval **once** (and the bridge does not ask again), and the test was **strengthened** to send a
+message that **would** have been acted upon. **No test was weakened.**
+
+**The proof:** **nine new mutations** (E621–E629) — the plan, the approval, the ceiling, the
+document, the boundary and the rule as a lint rule. **Red on every one.**
+
+### 6.13 Where E3 stands — 2026-11-18
+
+**All nine tasks are built.** T8, T3b, T1, T2, T3, T4, T7, T5, T6 — and the milestone's **gate**
+(the plan is shown before it is approved; the run produces the six statuses; the report says what
+was verified and what was not) is met by the panel.
+
+**The PM's sign-off is not recorded.** And the next milestone is **E4** (§7) — the context and the
+history — which the panel is the first step towards.
+
 ---
 
 ## 7. E4 — The context

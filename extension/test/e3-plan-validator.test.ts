@@ -5,7 +5,7 @@ import type { PermittedCommand } from '../src/core/planning/command-policy'
 import { choosePlanner } from '../src/core/planning/planner-factory'
 import { planForApproval } from '../src/core/planning/plan-for-approval'
 import { validatePlan } from '../src/core/planning/plan-validator'
-import type { PlannedStep, TestPlan } from '../src/core/planning/scripted-planner'
+import type { PlannedStep, TestPlan } from '../src/core/planning/plan'
 import { NotWholePlanError, verifyProject } from '../src/core/run/verification-run'
 import { aReader, aScriptBinding, packageJsonWith } from './fixtures/script-binding'
 

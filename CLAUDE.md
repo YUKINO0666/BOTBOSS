@@ -993,6 +993,37 @@ planner's judgement loop into the shared file left the **E2** proof's E226 point
 had moved, so the working tree was green and the **commit** was red — the **committed tree** is
 the one that counts, and it is checked in a throwaway worktree every time.
 
+**E3's last three tasks are built — T7, T5 and T6 (D-117, 2026-11-18).** The **PM's three
+answers** (2026-11-18): the arena panel is a **webview**, the command *"Analyze Change"* **stays**
+and the panel is a **second** command, and the **fix prompt** lives **in the report and in the
+export**. **E3-T7 — the no-fallback rule** is now **structural**: a **lint rule**
+(`extension/one-plan-maker`) says that **only the factory may build a plan**, and the plan's
+**shapes** moved into `core/planning/plan.ts` so importing the shape and importing the maker are
+no longer the same import; the **journey** (`core/run/journey.ts`) is the one door the headless
+entry and the panel both come through, and it carries the factory's refusal **untouched** and
+**no plan** when it refuses; the **ceiling** is chosen in **one place** (`ceilingFor`) with **two
+doors into it** — the headless's `--covers` and the panel's control (D-068 §7) — and the default
+(the plan's own strongest risk) can only be **stated** by a person, never raised silently.
+**E3-T5 — the fix prompt** carries the failing check, the reason, the evidence **by reference**
+and the change's **shape** — and **no source code** and **no output text** (the extension's own
+rule for the model path is that no source leaves the machine, and a prompt that travels is a place
+a credential travels to); a prompt with **no reason** is **refused**, and the refusal is carried
+by the report. **E3-T6 — the arena panel** is a webview that shows the plan, the ceiling control,
+the six statuses, the evidence and the fix prompt; **the surface and the brain are apart** — a
+**lint rule** (`extension/ui-does-not-know-the-core`) keeps the panel out of the core, and the
+bridge in `extension/src/commands/panel.ts` moves plain data between them; the panel writes **no
+words of its own** and renders the data as **text, never as markup**. **The price, measured at one
+path**: the **editor bundle 830,230 → 2,158,764 bytes** and the **`.vsix` 492,309 → 718,835 bytes**,
+because **the SDK is in the editor bundle for the first time** — D-069 §6 said it would be *"when
+E3-T2/E3-T6 give the editor a plan"*, and this is that promise, paid; the packaging proof reads
+the archive back: **21/21 checks passed**. **Twenty-five new mutations** (E601–E608, E611–E618,
+E621–E629) and the **whole E3 proof is red on every one of them**. **And the proof found a
+shadow**: **E626** — *"a message the panel did not send is acted upon"* — **stayed green** the
+first time, because the panel judged the message's shape **and** the bridge judged its kind again;
+the fix was **not** a weaker test — the shadow was **removed** (the panel judges an approval,
+**once**) and the test was **strengthened** to send a message that **would** have been acted upon.
+**No test was weakened.**
+
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once
 produced three unrelated-looking failures from one stale build (D-030), and

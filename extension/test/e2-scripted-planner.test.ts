@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import type { PermittedCommand } from '../src/core/planning/command-policy'
 import {
   artefactAskedForBy,
-  buildScriptedPlan,
   type CommandStep,
-} from '../src/core/planning/scripted-planner'
+} from '../src/core/planning/plan'
+import { buildScriptedPlan } from '../src/core/planning/scripted-planner'
 import type { ProjectProfile } from '../src/core/project/detector'
 import { aScriptBinding } from './fixtures/script-binding'
 

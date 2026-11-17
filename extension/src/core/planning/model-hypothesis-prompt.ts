@@ -2,7 +2,7 @@ import type { DiffSummary } from '../git/diff-reader'
 import type { ImpactAnalysis } from '../impact/radius'
 import type { ProjectProfile } from '../project/detector'
 
-import type { TestPlan } from './scripted-planner'
+import type { TestPlan } from './plan'
 
 /**
  * The prompt the model is asked about the risk (E3-T3).

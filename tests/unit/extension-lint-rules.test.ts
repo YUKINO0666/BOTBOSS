@@ -43,6 +43,8 @@ const EXTENSION_BLOCKS = [
   'extension/boundaries',
   'extension/no-llm-in-ui',
   'extension/no-vscode-in-core',
+  'extension/ui-does-not-know-the-core',
+  'extension/one-plan-maker',
   'extension/headless-has-no-editor',
   'extension/the-executor-may-spawn',
   'extension/store-is-the-store',
@@ -171,6 +173,35 @@ const CASES: Case[] = [
     clean: 'export function main() {\n  return 0\n}\n',
     ruleId: 'no-restricted-imports',
     says: 'answer to a caller outside the editor',
+  },
+  {
+    what: 'the panel does not know the core — the surface and the brain are apart',
+    file: 'extension/src/ui/panel.ts',
+    breaks:
+      "import { plan } from '../core/planning/plan'\nexport const shown = plan\n",
+    clean: "export function panel() {\n  return null\n}\n",
+    ruleId: 'no-restricted-imports',
+    says: 'The panel is a surface',
+  },
+  {
+    what: 'NO_SECOND_PLAN_MAKER — only the factory may build a plan',
+    file: 'extension/src/core/run/journey.ts',
+    breaks:
+      "import { buildScriptedPlan } from '../planning/scripted-planner'\nexport const plan = buildScriptedPlan\n",
+    clean:
+      "import { type TestPlan } from '../planning/plan'\nexport const plan = undefined as unknown as TestPlan\n",
+    ruleId: 'no-restricted-imports',
+    says: 'may build a plan',
+  },
+  {
+    what: 'NO_SECOND_PLAN_MAKER — a namespace import cannot slip past it either',
+    file: 'extension/src/core/run/journey.ts',
+    breaks:
+      "import * as maker from '../planning/model-planner'\nexport const plan = maker.modelPlanner\n",
+    clean:
+      "import { type TestPlan } from '../planning/plan'\nexport const plan = undefined as unknown as TestPlan\n",
+    ruleId: 'no-restricted-imports',
+    says: 'may build a plan',
   },
 ]
 

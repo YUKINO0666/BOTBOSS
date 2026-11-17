@@ -10749,3 +10749,128 @@ The upgrade was offered in two shapes ✅ — in a **separate worktree** ✅ (th
 
 **Related:** D-114, D-115, D-025, D-013, and the M9 entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-117 — The **arena panel** is a webview, and the **fix prompt** is in the report
+
+**Status:** **BUILT AND PROVED** — the three last tasks of E3 are built ✅, the guards are in the
+tests ✅, and the rule-9 proof is **red on every one of them** ✅ · **Date:** 2026-11-18
+**Milestone:** **E3** (`docs/EXTENSION_PLAN.md` §6 — **E3-T7** the no-fallback rule, **E3-T5** the
+fix prompt, **E3-T6** the arena panel — the last three of the milestone's nine) · **After:**
+D-114/D-105 (the arena's export and its report — the same shape, transplanted), D-113/D-110/D-109
+(the three apps' walks — the plan the panel shows), D-092 (the two asks, kept apart), D-090 (the
+prompt is checked before it is sent), D-068 §6–§7 (the approval binds the script, and the person
+states the ceiling), D-069 (the SDK is bundled), D-069's own §6 (the SDK was to reach the **editor**
+bundle only when the editor had a plan), D-046 (no fallback), D-047 (the method), D-041/D-045 (the
+strength is a property of the kind), D-036/D-050 (no text, no credential, travels), D-056 (one
+store, one vocabulary, no third copy of a rule), D-035 (the plan-confirm gate, transplanted)
+**Question it answers:** *E3's last three tasks were undecided in three places — what the panel
+**is**, what happens to the command that already exists, and where the **fix prompt** lives. What
+are the answers, and what do they cost?*
+
+### 1. The three questions, and the PM's answers (2026-11-18)
+
+| the question | the answer |
+| --- | --- |
+| what **is** the arena panel? | **A webview** — one HTML document in the editor, showing the plan, the ceiling control, the statuses, the evidence and the fix prompt. Not a sequence of dialogs. |
+| what happens to **"Analyze Change"**, the command that already exists? | **It stays** — and the panel is a **second** command, *"Open the Arena Panel"*. E1's promise (*"nothing runs without a name"*) is proved and stays true, and the old tests do not move. |
+| where does the **fix prompt** (FR-08) live? | **In the report, and in the export** — one builder, two views. Not a command of its own, and not a third renderer. |
+
+**Why the panel is a webview and not a sequence of dialogs.** The panel has to show a **plan**, a
+**ceiling control**, **six statuses**, the **evidence** and a **fix prompt** — and the person has
+to be able to *see* all of it before answering. A dialog can hold one question at a time, and the
+plan the person is answering about would be in a different window from the evidence they are asked
+to read. **The one thing the panel must not do is ask about a plan the person cannot see.**
+
+### 2. The rule — **the surface and the brain are apart**
+
+The panel is a **surface**: it shows what it is given and it sends back what the person did. The
+core is the **brain**: it builds the plan, judges the gate and writes the report.
+
+**Neither may know the other**, and the toolchain says so:
+
+- **a lint rule** (`extension/ui-does-not-know-the-core`) — no module under
+  `extension/src/ui/**` may import the core. The **bridge** in `extension/src/commands/**` moves
+  plain data between them, and it is the only place the two meet.
+- **the panel writes no words of its own** about a finding — the report's words are the panel's
+  words, because a second explanation is a second answer (D-091).
+- **the data is text, never markup** — every value that arrives is written with `textContent`, so
+  a command that failed and was named `<script>` is shown as the five characters it is.
+
+### 3. The rule — **one plan-maker, one journey, one ceiling**
+
+Three "one place"s, each made structural rather than promised:
+
+| the thing | the one place | how it is held |
+| --- | --- | --- |
+| **the plan-maker** | `core/planning/planner-factory.ts` | a **lint rule** (`extension/one-plan-maker`): no other module in the core may import a maker. The plan's **shapes** moved into `core/planning/plan.ts`, so importing the shape and importing the maker are no longer the same import. |
+| **the journey** | `core/run/journey.ts` | the headless entry and the panel **both** come through it, so both get the same refusals and the same words. |
+| **the risk ceiling** | `ceilingFor` in the journey | **two doors into it** — the headless's `--covers` and the panel's control (D-068 §7). The panel **shows** the plan's own strongest risk before it asks, and the default can only be **stated** by a person, never raised silently. |
+
+**And the no-fallback rule (E3-T7) is now structural**: a model path that cannot produce a plan
+**refuses** — with the factory's own code and reason, carried through the journey untouched — and
+there is nowhere else for it to get a plan, because only the factory may build one.
+
+### 4. The fix prompt — **what it carries, and what it does not**
+
+**FR-08**: for a failed check, a prompt the developer can hand to an AI coding agent — the failing
+check, the evidence, the diff context, the reason.
+
+- **No source code.** The extension's own rule for the model path (E3-T2) is that no source leaves
+  the machine, and this prompt is meant to be handed to **something else entirely**. The change is
+  carried as its **shape** — the files, the kinds, the counts, the declarations among the changed
+  lines — and the prompt says so.
+- **No output text.** The evidence is carried **by reference** (kind, where it is, how big, its
+  digest). A command's stdout can hold a credential, and a prompt that travels is a place a
+  credential travels to.
+- **One refusal**: **a prompt with no reason is refused.** A prompt that says *"this failed"* and
+  gives nobody a reason to act on it invites a change nobody chose. **And the refusal is carried
+  by the report** — a prompt that is quietly missing is a prompt a reader cannot ask about.
+- **Only a failed check gets one.** A check that was skipped, that could not be judged, or that the
+  machine failed on says nothing about the project.
+
+### 5. The price, **measured** (2026-11-18, at one path — the same worktree for both ends)
+
+| | before | after | the price |
+| --- | --- | --- | --- |
+| the **editor** bundle (`dist/extension.js`) | 830,230 B | 2,158,764 B | **+1,328,534 B** |
+| the **headless** bundle (`dist/headless.js`) | 2,146,705 B | 2,153,645 B | +6,940 B |
+| the **`.vsix`** | 492,309 B (480.77 KB) | 718,835 B (701.99 KB) | **+226,526 B** |
+
+**Why the editor bundle grows by 1.3 MB.** The panel gives the editor a **plan**, and a plan may
+come from a model — so the **SDK** (`@anthropic-ai/sdk`, D-069) is in the editor bundle for the
+first time. D-069 §6 said exactly this: *"the SDK lands in the headless bundle and **not** in the
+editor bundle until E3-T2/E3-T6 give the editor a plan"*. **This is that promise, paid.** The
+`.vsix` carries **five entries**, **no sources** and **no tooling credential**, and
+`node tools/package-extension.mjs` reads the archive back: **21/21 checks passed**.
+
+### 6. How it is proved
+
+**`tools/proofs/e3-mutation-proof.py` — twenty-five new mutations** (E601–E608, E611–E618,
+E621–E629) cover the journey's refusals, the ceiling, the fix prompt's four refusals, the panel's
+plan, approval, ceiling, document and boundary — and the whole file is **red on every one of them**.
+
+**And the proof found a real thing — a shadow.** **E626** ("a message the panel did not send is
+acted upon") **stayed green** the first time: the panel judged the message's shape **and** the
+bridge judged its kind again, so two layers asked one question and the second one stood in for the
+first. The fix was **not** a weaker test — the shadow was **removed** (the panel judges an
+approval, once; the bridge does not ask again) and the test was **strengthened** to send a message
+that **would** have been acted upon. **No test was weakened.**
+
+### 7. What this decision does **not** do
+
+- **It does not add a dependency** — the SDK was already bundled (D-069); the price is the bundle,
+  and it is measured above.
+- **It does not widen the permitted actions** — the panel runs the project's own commands through
+  the executor, which asks the gate again before it spawns.
+- **It does not write to the user's repository** — the fix prompt is **text a person copies**; the
+  extension does not apply a fix (the spec's Q2).
+- **It does not change "Analyze Change"** — the old command is exactly what it was, and its promise
+  and its tests are untouched.
+- **It does not give the panel the model's key** — the webview is untrusted surface
+  (`extension/no-llm-in-ui`), and the panel may not import the core (`extension/ui-does-not-know-the-core`).
+- **It does not close E3.** The milestone's **sign-off is not recorded** — the nine tasks are
+  built, and the PM's mark has not been given.
+
+**Related:** D-116, D-115, D-114, D-113, D-110, D-092, D-090, D-069, D-068, D-056, D-050, D-047,
+D-046, D-045, D-041, D-036, D-035, and the extension's plan in
+[`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md).

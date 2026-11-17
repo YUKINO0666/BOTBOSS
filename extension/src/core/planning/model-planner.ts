@@ -3,13 +3,15 @@ import type { LlmProvider } from '@/llm/provider'
 
 import type { DiffSummary } from '../git/diff-reader'
 import type { ImpactAnalysis } from '../impact/radius'
+
+import type { ChangeReader } from './change-reader'
 import type { ProjectProfile } from '../project/detector'
 
 import { judgeDeclaredCommands } from './judged-commands'
 import { buildModelPlanPrompt } from './model-prompt'
 import { modelPlanToPlan, ModelPlanWireSchema } from './model-plan-schema'
 import { describeFindings, scanPrompt } from './prompt-secret-scan'
-import type { TestPlan } from './scripted-planner'
+import type { TestPlan } from './plan'
 
 /**
  * The model planner (E3-T2).
@@ -76,12 +78,6 @@ import type { TestPlan } from './scripted-planner'
  * `llm` (D-046). The choice between the two planners is made in
  * `./planner-factory.ts`, from the environment, before anything runs.
  */
-
-/** How the change is read. Injected, so this module needs no git and no disk. */
-export type ChangeReader = () => Promise<{
-  readonly diff: DiffSummary
-  readonly impact: ImpactAnalysis
-}>
 
 /** What the model planner was given. */
 export type ModelPlannerOptions = {

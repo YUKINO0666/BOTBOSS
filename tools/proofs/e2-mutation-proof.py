@@ -709,23 +709,13 @@ MUTATIONS = [
 
     ("E257", "extension/src/core/run/verification-run.ts", CRITERION_TEST,
      "the approval does not cover the risk the plan may reach",
-     [("""  const ceiling = covers ?? strongestRiskIn(plan)""",
-       """  const ceiling = covers ?? 'read'""")]),
+     [("""  const ceiling = chosen.ceiling""",
+       """  const ceiling = 'read'""")]),
 
     ("E258", "extension/src/core/run/verification-run.ts", CRITERION_TEST,
      "the report is built from something other than the rows the run produced",
-     [("""    report: buildRunReport({
-      run: result.run,
-      steps: result.steps,
-      evidence: result.evidence,
-      hypotheses,
-    }),""",
-       """    report: buildRunReport({
-      run: result.run,
-      steps: [],
-      evidence: result.evidence,
-      hypotheses,
-    }),""")]),
+     [("""      steps: result.steps,""",
+       """      steps: [],""")]),
 
     ("E259", "extension/src/store/report.ts", CRITERION_TEST,
      "the report read out of the database drops the steps",

@@ -5,8 +5,9 @@ import { fileReader } from '../project/file-reader'
 import type { RiskClass } from '../planning/command-policy'
 import { digestOf, type Approval } from '../planning/gate'
 import { validatePlan } from '../planning/plan-validator'
-import type { TestPlan } from '../planning/scripted-planner'
+import type { TestPlan } from '../planning/plan'
 import { buildRunReport, type RunReport } from '../reports/build-report'
+import type { ChangeShape } from '../reports/fix-prompt'
 import type {
   StoredEvidence,
   StoredHypothesis,
@@ -14,6 +15,7 @@ import type {
   StoredStep,
 } from '../../store/records'
 
+import { ceilingFor } from './journey'
 import { runPlan, type OutputWriter } from './plan-runner'
 
 /**
@@ -64,23 +66,6 @@ export type VerificationRun = {
 }
 
 /**
- * The strongest risk in a plan.
- *
- * **The approval covers the plan, and the plan's own risk is the ceiling** —
- * so a person who approves a plan of `write` commands is never taken to have
- * approved a `destructive` one that was quietly added to it.
- */
-export function strongestRiskIn(plan: TestPlan): RiskClass {
-  const order: readonly RiskClass[] = ['read', 'write', 'destructive']
-  let strongest: RiskClass = 'read'
-  for (const step of plan.steps) {
-    if (step.kind !== 'command') continue
-    if (order.indexOf(step.risk) > order.indexOf(strongest)) strongest = step.risk
-  }
-  return strongest
-}
-
-/**
  * The approvals of a plan, one per command step.
  *
  * **Each approval is bound to its own command** — the exact argv and the
@@ -99,7 +84,17 @@ export function approvalsForPlan(
   const approvals = new Map<string, Approval>()
   if (name === undefined || name.trim() === '') return approvals
 
-  const ceiling = covers ?? strongestRiskIn(plan)
+  // **The ceiling is chosen in one place** (D-068 §7) — `ceilingFor`, which
+  // the headless's `--covers` and the panel's control both come through.
+  // The default is the plan's own strongest risk, and it can only be
+  // **stated** by a person, never raised silently.
+  //
+  // **A ceiling that is not a risk class builds no approvals at all** — so
+  // nothing runs under it. The runner refuses such a ceiling earlier, with
+  // the reason; this is the last line, and it fails closed.
+  const chosen = ceilingFor(plan, covers)
+  if (!chosen.ok) return approvals
+  const ceiling = chosen.ceiling
   for (const step of plan.steps) {
     if (step.kind !== 'command') continue
     approvals.set(step.id, {
@@ -148,6 +143,21 @@ export class NotWholePlanError extends Error {
   constructor(reason: string) {
     super(reason)
     this.name = 'NotWholePlanError'
+  }
+}
+
+/**
+ * The ceiling that is not a risk class (E3-T7).
+ *
+ * **A refusal, with the reason** — because the extension ships JavaScript,
+ * so the type that says the ceiling is a risk class is a hint and not a
+ * guard. A ceiling nobody can read is not a ceiling, and a plan approved
+ * under one is a plan approved under nothing.
+ */
+export class InvalidCeilingError extends Error {
+  constructor(reason: string) {
+    super(reason)
+    this.name = 'InvalidCeilingError'
   }
 }
 
@@ -209,6 +219,15 @@ export async function verifyProject(input: {
   readonly hypotheses?: readonly StoredHypothesis[]
   /** Why there are no hypotheses, when there are none. */
   readonly hypothesesReason?: string
+  /**
+   * The change's **shape** (E3-T5) — when the caller read one.
+   *
+   * **It is the caller's**, as the hypotheses are: the rows do not hold a
+   * diff. It is here so the report's **fix prompt** can carry the change the
+   * run was about — and when it is absent, the prompt **says so** rather
+   * than carrying nothing quietly.
+   */
+  readonly change?: ChangeShape
 }): Promise<VerificationRun> {
   const plan = input.plan
 
@@ -251,10 +270,18 @@ export async function verifyProject(input: {
 
   const wholePlan = validation.plan
 
+  // **The ceiling is judged before the approvals are built** (D-068 §7) — a
+  // ceiling that is not a risk class is refused **with its reason**, and
+  // nothing runs under it.
+  const chosen = ceilingFor(wholePlan, input.covers)
+  if (!chosen.ok) {
+    throw new InvalidCeilingError(chosen.reason)
+  }
+
   const approvals = approvalsForPlan(
     wholePlan,
     input.approve,
-    input.covers,
+    chosen.ceiling,
   )
 
   const hypotheses = input.hypotheses ?? []
@@ -292,6 +319,7 @@ export async function verifyProject(input: {
       steps: result.steps,
       evidence: result.evidence,
       hypotheses,
+      ...(input.change === undefined ? {} : { change: input.change }),
     }),
     approved: input.approve !== undefined && input.approve.trim() !== '',
   }
