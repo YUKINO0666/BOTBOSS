@@ -52,4 +52,10 @@ export const EXTENSION_COMMANDS: readonly ExtensionCommand[] = [
     promise:
       'BOT BOSS ARENA: the plan is shown before anything runs, the risk ceiling is the person\'s to state, and nothing runs without a name.',
   },
+  {
+    id: 'botBossArena.compareRuns',
+    title: 'Compare Runs',
+    promise:
+      'BOT BOSS ARENA: two runs of this project, side by side — what changed in the statuses, not just in the output.',
+  },
 ]

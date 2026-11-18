@@ -2,14 +2,16 @@ import * as vscode from 'vscode'
 import path from 'node:path'
 
 import { analyzeChange, type EditorPort, type ProposalChoice } from './commands/analyze-change'
+import { compareRunsCommand, type CompareEditorPort, type RunChoice } from './commands/compare'
 import { runPanelBridge } from './commands/panel'
 import { EXTENSION_COMMANDS } from './commands/ids'
 import { AnalysisSession } from './core/analyze'
 import { gitRunner } from './core/git/git-runner'
-import { fileReader, secretFileReader } from './core/project/file-reader'
+import { fileReader, secretFileReader, workspaceReaders } from './core/project/file-reader'
+import type { PackageChoice } from './core/project/context'
 import { fileRunLog } from './core/run-log'
 import { openExtensionDatabase } from './store/database'
-import { writeRunRecords } from './store/records'
+import { listRunsForProject, readSteps, writeRunRecords } from './store/records'
 import { fileProbe } from './store/file-probe'
 import { EXTENSION_EVIDENCE_ROOT, writeEvidenceFile } from './store/evidence-files'
 import { openArenaPanel } from './ui/panel'
@@ -86,6 +88,52 @@ function editorPort(): EditorPort {
 }
 
 /**
+ * The **package picker** (E4-T1).
+ *
+ * **The change decides, and the person may say otherwise** — so the picker
+ * opens on the package the change is in ✅, and the person may choose another
+ * ✅. Choosing nothing keeps the change's answer ✅ — a refusal is not a
+ * choice, and the plan was never going to run without an approval anyway ✅.
+ */
+async function choosePackage(input: {
+  readonly packages: readonly PackageChoice[]
+  readonly defaultRoot: string | undefined
+}): Promise<string | undefined> {
+  if (input.packages.length === 0) return undefined
+
+  const picked = await vscode.window.showQuickPick(
+    input.packages.map((entry) => ({
+      label: entry.name ?? entry.root,
+      description: entry.root,
+      detail: entry.root === input.defaultRoot ? 'the change is in this one' : undefined,
+      root: entry.root,
+    })),
+    { placeHolder: 'Which package is this change in?' },
+  )
+
+  return picked?.root
+}
+
+/**
+ * The **run picker** for the comparison (E4-T4).
+ *
+ * **Two runs, chosen together** ✅ — the editor's own multi-select ✅ — and
+ * the comparison puts them in order by the time they started ✅.
+ */
+async function chooseRuns(choices: readonly RunChoice[]): Promise<readonly string[]> {
+  const picked = await vscode.window.showQuickPick(
+    choices.map((choice) => ({
+      label: choice.label,
+      detail: choice.detail,
+      id: choice.id,
+    })),
+    { placeHolder: 'Which two runs do you want to compare?', canPickMany: true },
+  )
+
+  return picked?.map((choice) => choice.id) ?? []
+}
+
+/**
  * Run the command.
  *
  * **The session is per run**, so the proposals of one analysis are the
@@ -122,7 +170,8 @@ async function runCommand(context: vscode.ExtensionContext): Promise<void> {
  * knows the other.
  */
 async function runPanelCommand(context: vscode.ExtensionContext): Promise<void> {
-  const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
+  const folders = vscode.workspace.workspaceFolders ?? []
+  const cwd = folders[0]?.uri.fsPath
   if (cwd === undefined) {
     void vscode.window.showWarningMessage(
       'BOT BOSS ARENA: open a folder first — there is no project to analyse without one.',
@@ -131,12 +180,18 @@ async function runPanelCommand(context: vscode.ExtensionContext): Promise<void> 
   }
 
   const panel = openArenaPanel()
+  // **The readers span every folder the editor has open** (E4-T1) — and
+  // each folder keeps its own boundary ✅.
+  const readers = workspaceReaders(folders.map((folder) => folder.uri.fsPath))
 
   try {
     await runPanelBridge({
       panel,
       workspaceRoot: cwd,
-      readFile: fileReader(cwd),
+      workspaceRoots: folders.map((folder) => folder.uri.fsPath),
+      readFile: readers.readFile,
+      listDirectory: readers.listDirectory,
+      choosePackage,
       git: gitRunner(),
       // **The project's own secret files** — read so the prompt can be
       // checked against them before it is sent (D-090).
@@ -169,6 +224,53 @@ async function runPanelCommand(context: vscode.ExtensionContext): Promise<void> 
 }
 
 /**
+ * The **comparison** command (E4-T4).
+ *
+ * **The history is the project's own** ✅ — every run this extension has
+ * recorded for this checkout ✅ — and the person chooses two of them ✅.
+ */
+async function runCompareCommand(): Promise<void> {
+  const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
+  if (cwd === undefined) {
+    void vscode.window.showWarningMessage(
+      'BOT BOSS ARENA: open a folder first — there is no project to compare without one.',
+    )
+    return
+  }
+
+  const db = openExtensionDatabase()
+  let history
+  try {
+    history = listRunsForProject(db, cwd).map((run) => ({
+      run,
+      steps: readSteps(db, run.id),
+    }))
+  } finally {
+    db.close()
+  }
+
+  const editor: CompareEditorPort = {
+    showInformation: (message) => {
+      void vscode.window.showInformationMessage(message)
+    },
+    showWarning: (message) => {
+      void vscode.window.showWarningMessage(message)
+    },
+    showError: (message) => {
+      void vscode.window.showErrorMessage(message)
+    },
+    chooseRuns,
+  }
+
+  await compareRunsCommand({
+    editor,
+    panel: openArenaPanel(),
+    workspaceRoot: cwd,
+    history,
+  })
+}
+
+/**
  * VS Code calls this when the extension is activated.
  *
  * The handler of every contributed command is registered here, and each
@@ -181,7 +283,12 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(output)
 
   for (const command of EXTENSION_COMMANDS) {
-    const handler = command.id === 'botBossArena.openPanel' ? runPanelCommand : runCommand
+    const handler =
+      command.id === 'botBossArena.openPanel'
+        ? runPanelCommand
+        : command.id === 'botBossArena.compareRuns'
+          ? runCompareCommand
+          : runCommand
     context.subscriptions.push(
       vscode.commands.registerCommand(command.id, () => handler(context)),
     )

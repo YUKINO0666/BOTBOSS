@@ -33,6 +33,11 @@ fail — and that is a finding, not a pass.
         extension/src/core/project/file-reader.ts \\
         extension/src/core/reports/build-report.ts \\
         extension/src/core/reports/export.ts \\
+        extension/src/commands/panel.ts \\
+        extension/src/core/reports/fix-prompt.ts \\
+        extension/src/core/run/journey.ts \\
+        extension/src/ui/panel-document.ts \\
+        extension/src/ui/panel.ts \\
         extension/src/core/run/hypothesis-rows.ts \\
         extension/src/core/run/plan-runner.ts \\
         extension/src/core/run/verification-run.ts \\
@@ -48,6 +53,10 @@ fail — and that is a finding, not a pass.
         extension/src/core/impact/import-edges.ts \\
         extension/src/core/impact/resolve.ts \\
         extension/src/core/impact/radius.ts \\
+        extension/src/core/impact/dependents.ts \\
+        extension/src/core/project/context.ts \\
+        extension/src/core/project/test-files.ts \\
+        extension/src/core/project/workspace.ts \\
         extension/test/analyze.test.ts \\
         extension/test/command-policy.test.ts \
         extension/test/detector.test.ts \\
@@ -648,8 +657,8 @@ MUTATIONS = [
 
     ("E345", "extension/src/core/reports/export.ts", REPORT_TEST,
      "the exported table has no column for the binding",
-     [("""  lines.push('| # | Step | Status | Why it was chosen | Bound by | What came of it |')""",
-       """  lines.push('| # | Step | Status | Why it was chosen | What came of it |')""")]),
+     [("""  lines.push('| # | Step | Status | Why it was chosen | Bound by | Ran in | What came of it |')""",
+       """  lines.push('| # | Step | Status | Why it was chosen | Ran in | What came of it |')""")]),
 
     ("E346", "extension/src/core/reports/export.ts", REPORT_TEST,
      "the exported JSON drops the binding",

@@ -30,6 +30,11 @@
         "command": "botBossArena.openPanel",
         "title": "Open the Arena Panel",
         "category": "BOT BOSS ARENA"
+      },
+      {
+        "command": "botBossArena.compareRuns",
+        "title": "Compare Runs",
+        "category": "BOT BOSS ARENA"
       }
     ]
   },

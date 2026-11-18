@@ -15,6 +15,8 @@ import {
   type ChangeShape,
 } from './fix-prompt'
 
+import { describeDiscovery } from '../impact/dependents'
+
 import {
   NEXT_STEPS,
   STATUS_LABELS,
@@ -106,6 +108,17 @@ export type ReportStep = {
   readonly binding?: string
   /** **Which** script, when there was one — `package.json#test`. */
   readonly bindingRef?: string
+  /**
+   * **The directory the command ran in** (E4-T1).
+   *
+   * **It is the package's own root**, and it is here because a monorepo's
+   * packages can run the very same command — so a report that named the
+   * command without its directory would not say *which* package's tests ran.
+   *
+   * **`undefined` for a step that runs nothing** — an artefact check runs no
+   * command, so it ran in no directory.
+   */
+  readonly cwd?: string
   /** The exit code, when the command ran. */
   readonly exitCode?: number
   /** How long it took, when it ran. */
@@ -284,8 +297,34 @@ export type RunReport = {
    * a prompt a reader cannot ask about.
    */
   readonly fixPromptRefusals: readonly ReportFixPromptRefusal[]
+  /**
+   * **The tests that read this change** (E4-T2) — when the discovery ran.
+   *
+   * **Absent when nobody looked** ✅ — and absent is not "none" ✅: a report
+   * that said "no test reads this change" when no discovery ran would be a
+   * claim nobody checked ✅.
+   */
+  readonly discovery?: ReportDiscovery
   /** What to do next, in words. */
   readonly nextStep: string
+}
+
+/**
+ * What the discovery found, as the report shows it (E4-T2).
+ *
+ * **The facts and the sentence** ✅ — the sentence is the discovery's own
+ * words (`describeDiscovery`), so the panel, the report and the export all
+ * say the same thing ✅.
+ */
+export type ReportDiscovery = {
+  /** The test files that read the change. */
+  readonly tests: readonly string[]
+  /** Whether the answer may be short — the index's bound was reached. */
+  readonly complete: boolean
+  /** Whether this build cannot say which files are tests. */
+  readonly unknown: boolean
+  /** The discovery in one sentence. */
+  readonly phrase: string
 }
 
 /**
@@ -504,6 +543,18 @@ export function buildRunReport(input: {
     // only for those: a check that was never established has nothing to
     // fix, and a prompt about one would invite a change nobody chose.
     ...fixPromptsFor(steps, evidence, input.change),
+    // **The discovery** (E4-T2) — it came with the change's shape ✅, and
+    // when it did not come, the report says nothing about tests ✅.
+    ...(input.change?.discovery === undefined
+      ? {}
+      : {
+          discovery: {
+            tests: input.change.discovery.tests,
+            complete: input.change.discovery.complete,
+            unknown: input.change.discovery.unknown,
+            phrase: describeDiscovery(input.change.discovery),
+          },
+        }),
     nextStep: NEXT_STEPS[status],
   }
 }
@@ -610,6 +661,7 @@ function describeStoredStep(step: StoredStep): ReportStep {
     verificationStatus: verificationStatusFor(status, strength),
     ...(step.bindingKind === undefined ? {} : { binding: step.bindingKind }),
     ...(step.bindingRef === undefined ? {} : { bindingRef: step.bindingRef }),
+    ...(step.cwd === undefined ? {} : { cwd: step.cwd }),
     ...(step.exitCode === undefined ? {} : { exitCode: step.exitCode }),
     ...(step.durationMs === undefined ? {} : { durationMs: step.durationMs }),
   }

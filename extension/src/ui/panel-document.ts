@@ -377,12 +377,49 @@ const SCRIPT = `
     refusal.appendChild(el('div', 'note', 'Nothing ran, and nothing was approved.'));
   }
 
+  // **The comparison** (E4-T4) — **two columns**, the earlier run and the
+  // later one, and **what changed in the statuses** between them.
+  //
+  // **The panel writes no words of its own** ✅ — every sentence here is the
+  // comparison's own ✅ (the phrase ✅, the statuses ✅, the summaries ✅).
+  function showComparison(message) {
+    const root = document.getElementById('root');
+    clear(root);
+    document.getElementById('controls').style.display = 'none';
+
+    root.appendChild(el('h1', '', 'BOT BOSS ARENA'));
+
+    const sides = section(root, 'The two runs');
+    rows(sides, [
+      ['Before', message.before.runId + ' — ' + message.before.status],
+      ['After', message.after.runId + ' — ' + message.after.status],
+      ['Changed', String(message.changed) + ' step(s)'],
+    ]);
+    sides.appendChild(el('div', 'note', message.phrase));
+
+    const table = section(root, 'The steps');
+    const head = el('div', 'row');
+    head.appendChild(el('span', 'label', 'Step'));
+    head.appendChild(el('span', 'label', 'Before'));
+    head.appendChild(el('span', 'label', 'After'));
+    table.appendChild(head);
+
+    for (const step of message.steps) {
+      const line = el('div', 'row');
+      line.appendChild(el('span', 'value', step.label + (step.cwd ? ' — ' + step.cwd : '')));
+      line.appendChild(el('span', 'value', step.before || '—'));
+      line.appendChild(el('span', 'value', step.after || '—'));
+      table.appendChild(line);
+    }
+  }
+
   window.addEventListener('message', (event) => {
     const message = event.data;
     if (!message || typeof message !== 'object') return;
     if (message.type === 'plan') showPlan(message);
     if (message.type === 'result') showResult(message);
     if (message.type === 'refusal') showRefusal(message);
+    if (message.type === 'comparison') showComparison(message);
   });
 `
 

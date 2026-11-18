@@ -1,9 +1,10 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 
 import { isInside } from '../planning/command-policy'
 import type { FileReader } from './detector'
 import type { SecretFileReader } from './env-secrets'
+import type { DirectoryReader } from './workspace'
 
 /**
  * The real file reader.
@@ -32,6 +33,83 @@ export function fileReader(root: string): FileReader {
       // detector is concerned. The reason is not the detector's business.
       return null
     }
+  }
+}
+
+/**
+ * The real **directory** reader (E4-T1).
+ *
+ * > a workspace with several packages; each package's own commands
+ *
+ * **The detector reads files; the workspace needs to see the directories.**
+ * A monorepo's packages are found by *listing* the shapes the project
+ * declared — `packages/*` means the directories inside `packages` — and a
+ * file reader cannot list anything.
+ *
+ * **It refuses to list outside the workspace**, with the same rule the file
+ * reader has: a path outside the root is **not read**, and a directory that
+ * cannot be listed answers with **nothing** — which is honest, because the
+ * packages it could not see are not claimed.
+ *
+ * **Only the names** are answered — a directory's entries, not their
+ * contents. The workspace then asks for the files it wants by name, through
+ * the file reader ✅.
+ */
+export function directoryReader(root: string): DirectoryReader {
+  const base = path.resolve(root)
+  return async (directory) => {
+    if (!isInside(base, directory)) return []
+    try {
+      const entries = await readdir(directory, { withFileTypes: true })
+      return entries.map((entry) => ({
+        name: entry.name,
+        kind: entry.isDirectory() ? ('directory' as const) : ('file' as const),
+      }))
+    } catch {
+      // **A directory that cannot be listed answers with nothing.** The
+      // reason is not the workspace's business, and the packages that are not
+      // there are not claimed.
+      return []
+    }
+  }
+}
+
+/**
+ * The readers over a **workspace with several roots** (E4-T1).
+ *
+ * > **Multi-root and monorepo** — a workspace with several packages; each
+ * > package's own commands.
+ *
+ * **Each root keeps its own boundary** ✅ — the file reader of one root
+ * refuses a path outside that root ✅, and this is the composition of those
+ * readers ✅ rather than a reader with a wider boundary ✅. So a path in the
+ * second folder is read by the second folder's reader ✅, and a path outside
+ * every folder is read by none of them ✅.
+ */
+export function workspaceReaders(roots: readonly string[]): {
+  readFile: FileReader
+  listDirectory: DirectoryReader
+} {
+  const readers = roots.map((root) => ({
+    file: fileReader(root),
+    directory: directoryReader(root),
+  }))
+
+  return {
+    readFile: async (file) => {
+      for (const reader of readers) {
+        const text = await reader.file(file)
+        if (text !== null) return text
+      }
+      return null
+    },
+    listDirectory: async (directory) => {
+      for (const reader of readers) {
+        const entries = await reader.directory(directory)
+        if (entries.length > 0) return entries
+      }
+      return []
+    },
   }
 }
 

@@ -48,6 +48,22 @@ built**, and **E4, E5 and E6** have **not started**.)* It was **queued behind** 
 remaining work (D-058) — and the PM then **set the game work aside** (*"ข้ามส่วนของเกมไปก่อน"*),
 so the extension was **free to move**.
 
+*(Corrected 2026-11-18: **E3 is built** — all nine tasks, D-117 — and **E4 is built** — all five
+tasks, D-120. **E5 and E6 have not started**, and the PM's sign-off on **E3** and **E4** is **not
+recorded**.)*
+
+**And two of the extension's own boundaries are worth saying out loud:**
+
+- **The discovered tests are not a row.** The discovery — *which tests read this change* (E4-T2,
+  D-120) — is carried by the **panel** and by the **run's report**, and it is **not** stored ✅. So
+  a report **read back from the database** carries **no discovery** ✅, exactly as E3-T5's fix
+  prompt does not (it needs the change it was about ✅, and a diff is not a row ✅). Storing it
+  would be a **migration** ✅ — and a migration is the PM's decision ✅, so it was not made
+  quietly ✅.
+- **The index's bound is a bound.** The dependents index reads the workspace, and a workspace can
+  be bigger than the walk's bound ✅ — so the answer says **it may be short** ✅, and the extension
+  never claims more than it read ✅.
+
 The extension's goals are **ranked by the importance of the objective, not by duration** (D-057):
 🥇 nothing runs without a person saying yes · 🥈 nothing is claimed that was not verified ·
 🥉 every claim carries its reason · 4 the change and the project are known · 5 the unknown stays
@@ -426,9 +442,11 @@ Three things are still worth saying plainly:
 - **the item could not have been carried by the run that earned it** ✅ — it is unlocked
   **after** the run ✅ and equipped **before** one ✅, so the sentence says **a later run** ✅ and
   the rows back that up ✅ ✅;
-- **the inventory has no screen of its own** ✅ — a person can read **what a run won** ✅ but
-  cannot **browse** what they hold ✅. That is the next thing the roguelike wants, and it is
-  written down here rather than quietly left out ✅;
+- **the inventory has no screen of its own** ✅ — **closed** ✅ ✅ ✅ ✅ (M9-T29 ✅ ✅, D-119 ✅ ✅):
+  a person can now **browse what they hold** ✅ ✅ ✅ ✅ — the screen at `/inventory` ✅ ✅ ✅ ✅ shows
+  every item they earned ✅ ✅ ✅ ✅ with **when it fires** ✅ ✅ ✅ ✅, **what it gives** ✅ ✅ ✅ ✅
+  and **what it does not do** ✅ ✅ ✅ ✅ ✅ ✅ — and the **level's door** ✅ ✅ ✅ ✅ offers the same
+  items ✅ ✅ ✅ ✅ to carry into the next level ✅ ✅ ✅ ✅ ✅ ✅;
 - **the earned panel says when the arena will not use the item's effect** ✅ — and this was
   **closed** ✅ ✅: the catalogue's own boundary for the **one** item whose effect the arena
   refuses as a kind ✅ (the **purse** ✅ — *six more actions* ✅, a bound change the PM has not
@@ -590,7 +608,7 @@ being exact about what it is not:
 
 | Area | The boundary | Kind |
 | --- | --- | --- |
-| the extension | built through **E3** (seven of nine tasks); **E4–E6** not started; its own §9 boundary never reviewed | gap |
+| the extension | built through **E4** (**E5–E6** not started; **E3** and **E4** unsigned); its own §9 boundary never reviewed | gap |
 | the game's UX | three real defects and seven UX problems, all unbuilt | gap |
 | the live model call | no key here; proved over a real socket against a fake endpoint | gap |
 | a target of your own | `/target` stays blocked | decision |

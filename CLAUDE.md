@@ -914,6 +914,26 @@ red** ✅ and the M8 file **112 mutations, 112 red** ✅ ✅; **no test was weak
 report still carries no item** ✅ — a hunt is not a run ✅ — and that is the report's own shape
 ✅ ✅ rather than a thing the export left out ✅ ✅.
 
+**M9-T29 — the **inventory's screen**, and the level's door **carries an item** — is built**
+(D-119). The PM chose **A** ✅ ✅ — the screen **and** the door ✅ ✅ ✅ ✅ ✅ ✅. **The screen of
+its own** ✅ ✅ (`/inventory` ✅ ✅ ✅ ✅) reads the **person's own rows** ✅ ✅ ✅ ✅ through the
+caller's scope ✅ ✅ ✅ ✅ (M8-T2 ✅ ✅ ✅ ✅) ✅ ✅, and shows the item's **name** ✅ ✅ ✅ ✅, **when
+it fires** ✅ ✅ ✅ ✅ (the condition ✅ ✅ ✅ ✅ — **every word looked up** ✅ ✅ ✅ ✅, comparison
+and number ✅ ✅ ✅ ✅), **what it gives** ✅ ✅ ✅ ✅ and **what it does not do** ✅ ✅ ✅ ✅ (the
+boundary ✅ ✅ ✅ ✅ — and the **one** item whose effect the arena will not use ✅ ✅ ✅ ✅ says so
+✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅. **And the level's door carries it** ✅ ✅ ✅ ✅: the `prepare` ✅ ✅
+names the **app** ✅ ✅ ✅ ✅ (D-110 ✅ ✅ ✅ ✅) **and** the **item** ✅ ✅ ✅ ✅ — and **nothing
+else** ✅ ✅ ✅ ✅ ✅ ✅, so a request naming a **level** ✅ ✅ ✅ ✅ is still refused ✅ ✅ ✅ ✅ ✅ ✅
+(the boss is the private face ✅ ✅ ✅ ✅ — D-072 §5 ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅. **The
+item's id is public** ✅ ✅ ✅ ✅ (the catalogue's ✅ ✅ ✅ ✅ — *what to carry* ✅ ✅ ✅ ✅, not *what
+is wrong* ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅, and **the server checks it** ✅ ✅ ✅ ✅ ✅ ✅ (D-073 §3's
+rule 2 ✅ ✅ ✅ ✅ ✅ ✅): the person must **hold** it ✅ ✅ ✅ ✅ ✅ ✅, and the two refusals say
+different things ✅ ✅ ✅ ✅ ✅ ✅ (`NOT_OWNED` ✅ ✅ ✅ ✅ / `UNKNOWN_ITEM` ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅
+✅ ✅ ✅ ✅. **Thirteen new mutations** (M1559–M1571 ✅ ✅) and the whole M9 file reads **419
+mutations, 419 red** ✅ ✅; **two anchors were re-aimed** ✅ ✅ ✅ ✅ (M1357 ✅ ✅ ✅ ✅ and M1472 ✅
+✅ ✅ ✅ ✅ — the door's body changed ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ and **no test was weakened** ✅ ✅ ✅ ✅ ✅
+✅ ✅ ✅ ✅ ✅ ✅.
+
 **A second product — the VS Code extension** (approved as a separate product on 2026-10-29,
 D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`). **E0 is
 closed** (2026-11-01): the disk cleanup, the three approved dependencies in the extension's own
@@ -1055,6 +1075,34 @@ shadow**: **E626** — *"a message the panel did not send is acted upon"* — **
 first time, because the panel judged the message's shape **and** the bridge judged its kind again;
 the fix was **not** a weaker test — the shadow was **removed** (the panel judges an approval,
 **once**) and the test was **strengthened** to send a message that **would** have been acted upon.
+**No test was weakened.**
+
+**E4 is built — all five tasks (D-120, 2026-11-18).** The **PM's three answers** (2026-11-18): in a
+multi-root/monorepo workspace **the change decides the package** (nearest package, person may
+change it); the dependents index covers **only "the test files that read the files that changed"**;
+and the **comparison** is **a new command + a two-column panel**. **E4-T1 — the workspace**
+(`extension/src/core/project/workspace.ts`): a workspace is a checkout and the packages its **own
+files** declare, and **each package is its own project** with **its own commands**; the **change
+decides** the package — the **deepest** one that holds it ✅ — and **the person may change it** ✅,
+and a choice that is **not among the packages** is **refused with the reason** ✅ (never quietly
+replaced by the default ✅); a workspace shape this build does not read is **said, not skipped** ✅.
+**E4-T2 — the discovery** (`extension/src/core/impact/dependents.ts`): the **dependents index** is
+the forward radius's **other direction**, inverted — a test is found by **what it reads** ✅, a
+module that reads the change is **not** a test ✅, the **bound is reported** ✅, and a framework this
+build does not read is **said** ✅. **E4-T3 — the history**: keyed by the **workspace root** (the
+spec's Q4 ✅) — **no migration** ✅, because for every row written before this work the project
+root *was* the checkout's root ✅; the **package** is said by the step's own working directory ✅.
+**E4-T4 — the comparison** (`extension/src/core/reports/compare.ts`): a **pure** function over two
+runs' rows — **what changed in the statuses** ✅; a step is matched by **what it is** (its command
+**and** the directory it ran in ✅) and **never by its number** ✅; the earlier run is the *before*
+column ✅; two different projects, a run with itself, anything but two runs, and a run that is not
+in this project's history are all **refused** ✅. **E4-T5 — the honest answer**: *"no test reads
+this change"* is said **only when the extension may say it** ✅ — never when the answer may be
+short ✅ and never when this build cannot say which files are tests ✅. **Thirty-one new mutations**
+(E701–E706, E710–E715, E720–E722, E730–E732, E740–E746, E750–E752, E760–E761, E770) and the
+**whole E4 proof is red on every one of them**. **And the proof found a test that could not fail**:
+**E714** (the closed list of directories) **stayed green** because the fixture's skipped directory
+held no listing of its own — the **fixture was made whole** and the same mutation went red.
 **No test was weakened.**
 
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;

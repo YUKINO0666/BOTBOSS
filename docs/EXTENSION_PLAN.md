@@ -1096,6 +1096,30 @@ history — which the panel is the first step towards.
 **E4's exit criterion:** a monorepo is analysed correctly; a project with no test suite is
 reported honestly.
 
+### 7.1 What E4 became — 2026-11-18
+
+**All five tasks are built**, and the milestone's own decision is **D-120**. The PM's three
+answers (2026-11-18) were: **the change decides the package** (nearest package, person may change
+it); the **dependents index** covers **only the test files that read the files that changed**; and
+the **comparison** is **a new command and a two-column panel**.
+
+| the task | what it became |
+| --- | --- |
+| **E4-T1** | `core/project/workspace.ts` — a workspace is a checkout and the packages its own files declare; **each package is its own project**, with its own commands. `core/project/context.ts` — **the change decides** the package (the **deepest** one that holds it), and **the person may change it**; a choice that is not among the packages is **refused with the reason**. `core/git/diff-reader.ts` — the **repository's own root** is asked for, so a folder inside a repository is read right. |
+| **E4-T2** | `core/impact/dependents.ts` — the **dependents index**, the forward radius's other direction, inverted. A test is found by **what it reads**; a module that reads the change is **not** a test; the **bound is reported**; a framework this build does not read is **said**. `core/project/test-files.ts` — the project's own convention says what a test file is called. |
+| **E4-T3** | `store/records.ts` — `listRunsForProject`, **scoped in the statement** and keyed by the **workspace root** (the spec's Q4). **No migration**: for every row written before this work the project root *was* the checkout's root, so the column's meaning was refined and its data was not rewritten. The **package** is said by the step's own working directory. |
+| **E4-T4** | `core/reports/compare.ts` — a **pure** function over two runs' rows: what changed in the **statuses**. A step is matched by **what it is** (its command **and** the directory it ran in), never by its number. `commands/compare.ts` — the **new command**; the **two-column panel** is the arena panel, with the comparison's own words. |
+| **E4-T5** | `describeDiscovery` — three answers, told apart: **which tests**; *"no test reads this change"* **only when the extension may say it**; and **"this build cannot say"** when the answer may be short or the framework is not one this build reads. |
+
+**The proof:** `tools/proofs/e4-mutation-proof.py` — **thirty-one mutations** (E701–E706,
+E710–E715, E720–E722, E730–E732, E740–E746, E750–E752, E760–E761, E770). **31 mutations, 31
+red.** And the proof found a **test that could not fail** (E714: the fixture's skipped directory
+held no listing of its own) — the **fixture was made whole** and the same mutation went red.
+**No test was weakened.**
+
+**Where E4 stands:** the five tasks are built ✅ and **the PM's sign-off is not recorded** ✅. The
+next milestone is **E5** (§8) — the unknown.
+
 ---
 
 ## 8. E5 — The unknown

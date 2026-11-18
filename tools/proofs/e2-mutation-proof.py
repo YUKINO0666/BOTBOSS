@@ -16,6 +16,10 @@ fail — and that is a finding, not a pass.
         extension/src/core/headless.ts \
         extension/src/core/impact/import-edges.ts \
         extension/src/core/impact/radius.ts \
+        extension/src/core/impact/dependents.ts \
+        extension/src/core/project/context.ts \
+        extension/src/core/project/test-files.ts \
+        extension/src/core/project/workspace.ts \
         extension/src/core/impact/resolve.ts \
         extension/src/core/planning/command-policy.ts \
         extension/src/core/planning/gate.ts \
@@ -567,8 +571,8 @@ MUTATIONS = [
 
     ("E241", "extension/src/core/reports/export.ts", EXPORT_TEST,
      "a check that never ran is written as a check that passed",
-     [("""      `| ${step.sequence} | \\`${escapeCell(step.label)}\\` | **${step.statusLabel}** | ${escapeCell(step.reason)} | ${escapeCell(bindingPhrase(step))} | ${escapeCell(step.detail)} |`,""",
-       """      `| ${step.sequence} | \\`${escapeCell(step.label)}\\` | **Passed** | ${escapeCell(step.reason)} | ${escapeCell(bindingPhrase(step))} | ${escapeCell(step.detail)} |`,""")]),
+     [("""      `| ${step.sequence} | \\`${escapeCell(step.label)}\\` | **${step.statusLabel}** | ${escapeCell(step.reason)} | ${escapeCell(bindingPhrase(step))} | ${step.cwd === undefined ? '—' : `\\`${escapeCell(step.cwd)}\\``} | ${escapeCell(step.detail)} |`,""",
+       """      `| ${step.sequence} | \\`${escapeCell(step.label)}\\` | **Passed** | ${escapeCell(step.reason)} | ${escapeCell(bindingPhrase(step))} | ${step.cwd === undefined ? '—' : `\\`${escapeCell(step.cwd)}\\``} | ${escapeCell(step.detail)} |`,""")]),
 
     # --- the store -----------------------------------------------------------
     ("E242", "extension/src/store/records.ts", STORE_TEST,

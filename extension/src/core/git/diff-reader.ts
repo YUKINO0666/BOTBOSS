@@ -255,6 +255,41 @@ function kindOf(status: string): ChangeKind {
 }
 
 /**
+ * The **repository's own root** (E4-T1).
+ *
+ * > **Multi-root and monorepo** — a workspace with several packages; each
+ * > package's own commands.
+ *
+ * ## Why the paths need it
+ *
+ * **Git prints the changed paths relative to the repository's root** — not to
+ * the directory the command ran in. So a person who opened
+ * `packages/api` in the editor would be handed paths like
+ * `packages/api/src/orders.ts`, and the extension would look for them under
+ * `packages/api` and find nothing ⚠️ — **a change that reads as no change**,
+ * which is the worst kind of wrong ✅.
+ *
+ * So the repository's root is asked for, once ✅, and the changed paths are
+ * made absolute against it ✅.
+ *
+ * **It fails soft.** A git that cannot answer — a folder that is not a
+ * repository, a git that is not installed — gives `undefined` ✅, and the
+ * caller falls back to the folder it asked about ✅. A missing answer is not
+ * a wrong answer ✅.
+ */
+export async function readRepositoryRoot(input: {
+  /** Where to ask from. */
+  readonly cwd: string
+  /** How git is run. */
+  readonly runner: GitRunner
+}): Promise<string | undefined> {
+  const result = await input.runner(['rev-parse', '--show-toplevel'], input.cwd)
+  if (result.code !== 0) return undefined
+  const root = result.stdout.trim()
+  return root === '' ? undefined : root
+}
+
+/**
  * Read a diff.
  *
  * **Three git calls, all read-only**: the file list, the line counts, and the

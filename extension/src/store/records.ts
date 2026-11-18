@@ -33,7 +33,14 @@ import type { Db } from '@/db/database'
 export type StoredRun = {
   /** The run's own id. */
   readonly id: string
-  /** The root of the project the run was for. */
+  /**
+   * The root of the workspace the run was for.
+   *
+   * **The checkout's identity**, not the package's (E4-T3, the spec's Q4):
+   * the history is keyed by the workspace root, so two checkouts of one
+   * repository have separate histories — and the **package** a run was for
+   * is said by the steps' own working directory.
+   */
   readonly projectRoot: string
   /** How the plan was made — `scripted` in E2. */
   readonly plannerMode: string
@@ -444,5 +451,27 @@ export function listRuns(db: Db): StoredRun[] {  return db
       const run = readRun(db, String(row.id))
       return run
     })
+    .filter((run): run is StoredRun => run !== undefined)
+}
+
+/**
+ * The runs of **one project**, newest first (E4-T3).
+ *
+ * **The key is the workspace root** (the spec's Q4): two checkouts of one
+ * repository have separate histories, and a comparison across two checkouts
+ * would compare two different projects.
+ *
+ * **The read is scoped in the statement** — the project is in the `WHERE`,
+ * not filtered afterwards, so a row that is not the caller's is never read
+ * at all (the arena's rule: the bound and the owner are checked in the same
+ * statement).
+ */
+export function listRunsForProject(db: Db, projectRoot: string): StoredRun[] {
+  return db
+    .all<Record<string, unknown>>(
+      'SELECT * FROM runs WHERE project_root = ? ORDER BY started_at DESC',
+      [projectRoot],
+    )
+    .map((row) => readRun(db, String(row.id)))
     .filter((run): run is StoredRun => run !== undefined)
 }

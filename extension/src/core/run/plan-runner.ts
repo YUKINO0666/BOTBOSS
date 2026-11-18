@@ -330,7 +330,11 @@ export async function runPlan(input: {
 
   const run: StoredRun = {
     id: runId,
-    projectRoot: project.root,
+    // **The workspace root, not the package's** (E4-T3, the spec's Q4): the
+    // history is keyed by the checkout, so two checkouts of one repository
+    // have separate histories — and the **package** a run was for is said by
+    // the steps' own working directory, which is a row of its own.
+    projectRoot: input.workspaceRoot,
     plannerMode: plan.plannerMode,
     // **One place decides the run's status** — the report's own rule, so the
     // row and the report cannot disagree about it.

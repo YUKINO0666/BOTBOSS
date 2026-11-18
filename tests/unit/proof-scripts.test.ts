@@ -45,10 +45,15 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const PROOFS = join(ROOT, 'tools', 'proofs')
 
 /**
- * The scripts that carry the rules. **All three** are checked by the same
- * tests — the arena's, the extension's, and the room's (M8).
+ * The scripts that carry the rules. **All of them** are checked by the same
+ * tests — the arena's, the extension's (E2, E3 and E4), and the room's (M8).
  */
-const SCRIPTS = ['e2-mutation-proof.py', 'e3-mutation-proof.py', 'm8-mutation-proof.py'] as const
+const SCRIPTS = [
+  'e2-mutation-proof.py',
+  'e3-mutation-proof.py',
+  'e4-mutation-proof.py',
+  'm8-mutation-proof.py',
+] as const
 
 /** The python the proofs are run with. */
 const PYTHON = process.env.BOT_BOSS_PYTHON ?? 'python3'

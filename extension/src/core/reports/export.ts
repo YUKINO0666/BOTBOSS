@@ -60,6 +60,11 @@ export type ExportedStep = {
   readonly binding?: string
   /** Which script, when there was one — `package.json#test`. */
   readonly bindingRef?: string
+  /**
+   * **The directory the command ran in** (E4-T1) — the package's own root,
+   * when the project has more than one.
+   */
+  readonly cwd?: string
   readonly exitCode?: number
   readonly durationMs?: number
 }
@@ -148,6 +153,13 @@ export function toPlain(report: RunReport): {
     label: string
     reason: string
   }[]
+  /** The tests that read this change, when the discovery ran (E4-T2). */
+  discovery?: {
+    tests: readonly string[]
+    complete: boolean
+    unknown: boolean
+    phrase: string
+  }
   nextStep: string
 } {
   return {
@@ -174,6 +186,7 @@ export function toPlain(report: RunReport): {
       verificationStatus: step.verificationStatus,
       ...(step.binding === undefined ? {} : { binding: step.binding }),
       ...(step.bindingRef === undefined ? {} : { bindingRef: step.bindingRef }),
+      ...(step.cwd === undefined ? {} : { cwd: step.cwd }),
       ...(step.exitCode === undefined ? {} : { exitCode: step.exitCode }),
       ...(step.durationMs === undefined ? {} : { durationMs: step.durationMs }),
     })),
@@ -234,6 +247,18 @@ export function toPlain(report: RunReport): {
       label: refusal.label,
       reason: refusal.reason,
     })),
+    // **The discovery** (E4-T2) — and its absence is absence ✅, never "no
+    // tests" ✅.
+    ...(report.discovery === undefined
+      ? {}
+      : {
+          discovery: {
+            tests: report.discovery.tests,
+            complete: report.discovery.complete,
+            unknown: report.discovery.unknown,
+            phrase: report.discovery.phrase,
+          },
+        }),
     nextStep: report.nextStep,
   }
 }
@@ -292,14 +317,27 @@ export function toMarkdown(report: RunReport): string {
 
   lines.push('## The steps')
   lines.push('')
-  lines.push('| # | Step | Status | Why it was chosen | Bound by | What came of it |')
-  lines.push('| --- | --- | --- | --- | --- | --- |')
+  lines.push('| # | Step | Status | Why it was chosen | Bound by | Ran in | What came of it |')
+  lines.push('| --- | --- | --- | --- | --- | --- | --- |')
   for (const step of report.steps) {
     lines.push(
-      `| ${step.sequence} | \`${escapeCell(step.label)}\` | **${step.statusLabel}** | ${escapeCell(step.reason)} | ${escapeCell(bindingPhrase(step))} | ${escapeCell(step.detail)} |`,
+      `| ${step.sequence} | \`${escapeCell(step.label)}\` | **${step.statusLabel}** | ${escapeCell(step.reason)} | ${escapeCell(bindingPhrase(step))} | ${step.cwd === undefined ? '—' : `\`${escapeCell(step.cwd)}\``} | ${escapeCell(step.detail)} |`,
     )
   }
   lines.push('')
+
+  // --- the discovery (E4-T2) ------------------------------------------------
+  //
+  // **Its own section, and its own words.** The discovery says which tests
+  // read this change — and when it did not run, the section is **absent**,
+  // because a file that said "no test reads this change" when nobody looked
+  // would be a claim the extension did not earn.
+  if (report.discovery !== undefined) {
+    lines.push('## The tests that read this change')
+    lines.push('')
+    lines.push(escapeCell(report.discovery.phrase))
+    lines.push('')
+  }
 
   if (report.evidence.length > 0) {
     lines.push('## The evidence')

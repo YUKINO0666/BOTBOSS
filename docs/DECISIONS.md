@@ -11028,3 +11028,250 @@ soundness on the **Markdown** ✅ ✅) — and the hunt's **JSON** carries every
 
 **Related:** D-117, D-116, D-115, D-114, D-105, D-089, D-084, D-071, D-079, D-052, D-072, D-036,
 D-047, and the M9 entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-119 — The **inventory's screen**, and the level's door **carries an item**
+
+**Status:** **BUILT AND PROVED** — the screen is in the source, the door carries the item, and the
+guards are in the tests ✅ · **Date:** 2026-11-18
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5 — M9-T29, the inventory's own screen and the
+door that carries one) · **After:** D-118 (the hunt's export), D-115 (the item a run earned is in
+the report), D-103 (**the level's door** — whose rule about the `prepare` request this decision
+**amends** ✅ ✅), D-098/D-100 (the inventory's rows and the item's catalogue), D-085 (the app
+brings its own plan), D-073 (the item's three rules), D-072 (the private face), D-071/D-084 (the
+room, and whose rows a reader may see), D-036 (the typed text never reaches the evidence)
+**Question it answers:** *D-115 left it in the limitations — "a person can read **what a run won**
+✅ but cannot **browse** what they hold** ✅ ✅" ✅ ✅ — and D-103's door **could not carry an item**
+✅ ✅ (*"a `prepare` carries **no parameters at all**"* ✅ ✅ ✅). What does the inventory become, and
+what may the door carry?*
+
+### 1. The gap
+
+The **inventory's rows** ✅ ✅ existed ✅ ✅ (migration v6 ✅ ✅, D-098 ✅ ✅): a run that filed a
+finding earns an item ✅ ✅, and the item's **catalogue** is code ✅ ✅ ✅. But there was **no
+screen** ✅ ✅ ✅ — a person could read *what one run won* ✅ ✅ and nothing else ✅ ✅ ✅ — and the
+**level's door** ✅ ✅ had no way to carry any of it ✅ ✅ ✅ ✅.
+
+### 2. The PM's answer
+
+The PM chose **A** ✅ ✅ — **the screen of its own** ✅ ✅ ✅ ✅ and **the door carrying an item**
+✅ ✅ ✅ ✅ ✅ — over the smaller alternatives ✅ ✅ (the hunt's report naming the items ✅ ✅, and
+closing the milestone ✅ ✅ ✅ ✅) ✅ ✅.
+
+### 3. The rule — **the item is public, and the server checks it**
+
+The item's **id** ✅ ✅ is the catalogue's ✅ ✅ ✅ — the **public face** ✅ ✅ ✅ — so naming it says
+*what to carry* ✅ ✅ and not *what is wrong* ✅ ✅ ✅ — **exactly the shape the app already had**
+✅ ✅ ✅ (D-110 ✅ ✅ ✅ ✅).
+
+**And the server checks it** ✅ ✅ ✅ ✅ — D-073 §3's rule 2 ✅ ✅ ✅ ✅: the person must **hold** the
+item ✅ ✅, and the inventory is **theirs** ✅ ✅ ✅ (the rows are read through the caller's scope
+✅ ✅ ✅ — M8-T2 ✅ ✅ ✅ ✅). A client that names an item it has not earned is **refused** ✅ ✅ ✅
+✅ — with the item's **own reason** ✅ ✅ ✅ ✅ and its **own code** ✅ ✅ ✅ ✅ (`NOT_OWNED` ✅ ✅ ✅
+/ `UNKNOWN_ITEM` ✅ ✅ ✅ ✅ — two refusals that say different things ✅ ✅ ✅ ✅, because a refusal a
+reader cannot tell apart is a refusal nobody can act on ✅ ✅ ✅ ✅).
+
+### 4. What the door may now name — and what it may **not**
+
+**Two things** ✅ ✅ ✅ ✅: the **app** ✅ ✅ (D-110 ✅ ✅ ✅ ✅) and the **item** ✅ ✅ ✅ ✅ (this
+decision ✅ ✅ ✅ ✅). **And nothing else** ✅ ✅ ✅ ✅ — the body is **strict** ✅ ✅ ✅ ✅, and a
+request that named a **level** ✅ ✅ ✅ ✅ is still refused ✅ ✅ ✅ ✅: the boss is the private face
+✅ ✅ ✅ ✅ (D-072 §5 ✅ ✅ ✅ ✅) and **D-103's rule does not move** ✅ ✅ ✅ ✅ ✅.
+
+**One item is equipped for a run** ✅ ✅ ✅ ✅ (D-073 §3's rule 1 ✅ ✅ ✅ ✅) — and the **plan**
+✅ ✅ carries it ✅ ✅ ✅ ✅, so the approval's **digest** ✅ ✅ binds the plan **with** its item
+✅ ✅ ✅ ✅ ✅, and the person sees the item **before** they approve ✅ ✅ ✅ ✅ ✅.
+
+### 5. The screen
+
+**One screen of its own** ✅ ✅ — `/inventory` ✅ ✅ ✅ ✅ — and it is **the person's own rows**
+✅ ✅ ✅ ✅, read through the caller's scope ✅ ✅ ✅ ✅ ✅ ✅.
+
+**What it shows** ✅ ✅ ✅ ✅: the item's **name** ✅ ✅ ✅ ✅, **when it fires** ✅ ✅ ✅ ✅ (the
+condition ✅ ✅ — and every word of it **looked up** ✅ ✅ ✅ ✅, including the **comparison** ✅ ✅
+and the **number** ✅ ✅ ✅ ✅), **what it gives** ✅ ✅ ✅ ✅, and **what it does not do** ✅ ✅ ✅ ✅
+(the **boundary** ✅ ✅ ✅ ✅ — and the one item whose effect the arena **will not use** ✅ ✅ ✅ ✅
+says so ✅ ✅ ✅ ✅ ✅).
+
+**And what it does not show** ✅ ✅ ✅ ✅: the **family** ✅ ✅ ✅ ✅ (the answer to *"which fault is
+this?"* ✅ ✅ ✅ ✅ — the catalogue's private half is not imported ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅, the
+player's **notes** ✅ ✅ ✅ ✅ (the board lives in the browser ✅ ✅ ✅ ✅ — D-052 ✅ ✅ ✅ ✅) ✅ ✅,
+and the **typed text** ✅ ✅ ✅ ✅ (it was never written down ✅ ✅ ✅ ✅ — D-036 ✅ ✅ ✅ ✅) ✅ ✅.
+
+### 6. The proof
+
+**Thirteen new mutations** (M1559–M1571 ✅ ✅) cover the door ✅ ✅ ✅ ✅ (the item dropped ✅ ✅,
+an item the person does not hold ✅ ✅ ✅ ✅, the route dropping it ✅ ✅ ✅ ✅), the view ✅ ✅ ✅ ✅
+(the name ✅ ✅, the promise the arena will not keep ✅ ✅ ✅ ✅, the unknown item hidden ✅ ✅ ✅ ✅),
+the **words** ✅ ✅ ✅ ✅ (the comparison ✅ ✅ ✅ ✅ and the plain conditions ✅ ✅ ✅ ✅) and the
+**wiring** ✅ ✅ ✅ ✅ (the page not reading the rows ✅ ✅ ✅ ✅, the page not behind the door ✅ ✅
+✅ ✅, the door not offering the items ✅ ✅ ✅ ✅, the panel not sending the item ✅ ✅ ✅ ✅, the
+panel not showing it ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅.
+
+**And two anchors were re-aimed** ✅ ✅ ✅ ✅ (M1357 ✅ ✅ ✅ ✅ and M1472 ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ —
+because the door's body changed ✅ ✅ ✅ ✅ — **and no test was weakened** ✅ ✅ ✅ ✅ ✅ ✅.
+
+### 7. What this decision does **not** do
+
+- **It does not widen the permitted actions** ✅ ✅ ✅ ✅ — the item changes how the plan's **own**
+  actions are paid for ✅ ✅ ✅ ✅, and nothing else ✅ ✅ ✅ ✅ (D-073 §2 ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅.
+- **It does not change the item's effect** ✅ ✅ ✅ ✅ — the **purse** ✅ ✅ ✅ ✅ is still refused as a
+  kind ✅ ✅ ✅ ✅ ✅ ✅, and the screen says so ✅ ✅ ✅ ✅ ✅ ✅.
+- **It does not let a client carry an item of its own making** ✅ ✅ ✅ ✅ — the browser names the
+  item by its id ✅ ✅ ✅ ✅ and the **server** ✅ ✅ ✅ ✅ looks it up ✅ ✅ ✅ ✅ ✅ ✅ (D-044 ✅ ✅ ✅ ✅)
+  ✅ ✅ ✅ ✅.
+- **It does not move the boss's private face** ✅ ✅ ✅ ✅ — D-072 §5 ✅ ✅ ✅ ✅ ✅ ✅.
+- **It does not add a migration** ✅ ✅ ✅ ✅ and **no dependency** ✅ ✅ ✅ ✅ ✅ ✅.
+
+**Related:** D-118, D-115, D-103, D-098, D-100, D-085, D-085, D-073, D-072, D-071, D-084, D-052,
+D-046, D-041, D-036, D-035, D-047, and the M9 entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-120 — The **workspace** decides the package, the **discovery** names the tests, and the **history** is keyed by the checkout
+
+**Status:** **BUILT AND PROVED** — all five tasks of E4 are built ✅, the guards are in the tests ✅,
+and the rule-9 proof is **red on every one of them** ✅ · **Date:** 2026-11-18
+**Milestone:** **E4** (`docs/EXTENSION_PLAN.md` §7 — **E4-T1** multi-root and monorepo, **E4-T2**
+test discovery, **E4-T3** history, **E4-T4** comparison, **E4-T5** a change with no discoverable
+test — the milestone's five) · **After:** D-117 (the arena panel — the surface this work shows
+itself in), D-078 (the forward radius — the *other* direction of the same edges), D-068 §7 (the
+ceiling, and the plan's own words), D-056 (one store, one vocabulary, no third copy of a rule),
+D-041/D-045 (the strength is a property of the kind), D-047 (the method)
+**Question it answers:** *E4 asks three things the extension could not answer before — **which
+package** a change is in, **which tests** would show it, and **what changed** between two runs of
+the same project. What are the answers, and what do they cost?*
+
+### 1. The three questions, and the PM's answers (2026-11-18)
+
+| the question | the answer |
+| --- | --- |
+| in a multi-root / monorepo workspace, **which package** is the change in? | **The change decides it** — the nearest package that holds it — and **the person may change it**. |
+| what does the **dependents index** cover? | **Only the test files that read the files that changed.** Not every file that reads them, and not every test in the workspace. |
+| how is the **comparison** shown? | **A new command, and a two-column panel.** |
+
+### 2. The rule — **each package is its own project, and the change decides**
+
+**A workspace is a checkout and the packages inside it** (`core/project/workspace.ts`). The
+packages are the ones the project's **own files** declare — a `package.json`'s `workspaces`, a
+`pnpm-workspace.yaml`, a `lerna.json` — and each one is read as **its own project**: its own
+language, its own test framework, and **its own commands**. A monorepo whose two packages declare
+different test commands is exactly the case this exists for.
+
+**The change decides the package** — the **deepest** package that holds the changed files — and
+**the person may say otherwise** (`core/project/context.ts`). Three rules make that honest:
+
+- **The deepest, not the first.** The checkout's own package holds every file under it, so the
+  first match would always be the root, and a change in a package would be said to be in the root.
+- **A choice is a choice among the packages that exist.** A root that is not one of them is
+  **refused, with the reason** — never quietly replaced by the default, because a choice that was
+  ignored is a choice that was not made.
+- **A shape this build does not read is said, not skipped.** A workspace that declares something
+  the closed table does not hold gets the packages that *were* read and a **reason** for the rest.
+
+**The repository's own root is asked for** (`core/git/diff-reader.ts`). Git prints the changed
+paths relative to the **repository's** root, not to the folder the editor opened — so a person who
+opened `packages/api` would be handed paths like `packages/api/src/orders.ts`, and the extension
+would look for them under `packages/api` and find **nothing**: *a change that reads as no change*,
+which is the worst kind of wrong. The root is asked for **once**, and it **fails soft**.
+
+### 3. The rule — **a test is found by what it reads**
+
+**The discovery is the dependents index, inverted** (`core/impact/dependents.ts`). The forward
+radius (D-078) walks *out* from the changed files; the dependents walk *in*, and the only way to
+know who reads a file is to read **everything** and look back. So it is an **index of the
+workspace**: every file's own imports, resolved, and then inverted.
+
+- **A test is found by what it reads** — never by counting, and never by name-matching the
+  changed file. **A module that reads the change is a dependent, not a test** ✅, and the
+  project's own convention says which is which (`core/project/test-files.ts`: `vitest`/`jest` read
+  `*.test.ts` and `*.spec.ts`, `pytest` reads `test_*.py` and `*_test.py`).
+- **The bound is reported, never applied silently.** The index costs one read per file in the
+  workspace, and a workspace can be bigger than the walk's bound — so when the bound is reached the
+  answer says it may be short, and a caller that said *"no test reads this change"* without saying
+  that would be claiming more than it read.
+- **The index is scoped to the chosen package.** The tests that read a change are the **package's**
+  tests, so the index is built over the **chosen package's root** — and the bound counts that
+  package's files, not the whole repository's.
+
+### 4. The rule — **the answer says what it found, and what it cannot say**
+
+> A change with **no discoverable test** says so, rather than inventing one.
+
+**Three answers, and they are told apart** (`describeDiscovery`):
+
+| the facts | what is said |
+| --- | --- |
+| tests found | **which ones** |
+| none found, and the answer is **whole** | *"no test reads this change"* |
+| the answer may be **short**, or this build **cannot say** which files are tests | **that** — and never *"no test reads this change"*, which would be a claim the extension did not earn |
+
+**And the absence of a discovery is absence.** A change that could not be read, a workspace whose
+files could not be listed, an index that read **nothing** — each of them leaves the discovery
+**absent**, and the report says **nothing** about tests, because *"no test reads this change"* about
+a change nobody read is a claim nobody checked.
+
+### 5. The rule — **the history is keyed by the checkout, and no migration was made**
+
+**The spec's Q4 answers it**: *the history is **per project**, keyed by the workspace root, so two
+checkouts of one repository have separate histories.* So `runs.project_root` holds the **checkout's**
+root — the **identity** of the project ✅ — and a run is filed under it ✅.
+
+**The package is said by the step's own working directory**, which is a row of its own ✅ — and the
+report carries that directory ✅, because two packages of one monorepo can run the **very same
+command** ✅, and a report that named the command without its directory would not say *which*
+package's tests ran ✅.
+
+**No migration was made, and none was needed.** For every run written before this work, the
+project root **was** the checkout's root ✅ — a single-package checkout ✅ — so the column's
+**meaning** was refined, not its **data** ✅. Nothing was rewritten ✅, and no row was lost ✅.
+
+### 6. The rule — **the comparison says what changed in the statuses**
+
+> **Comparison** — two runs of the same project, side by side: what changed in the statuses, not
+> just in the output.
+
+The comparison is a **pure function over two runs' rows** (`core/reports/compare.ts`), and the
+command is `core/../commands/compare.ts` ✅ — **a new command**, and the panel shows the **two
+columns** ✅.
+
+- **A step is matched by what it is** — its command **and** the directory it ran in — and
+  **never by its number** ✅. The arena's rule is the extension's rule here too: a comparison that
+  matched step 2 of one run with step 2 of another would compare two different commands the moment
+  a step was added, and it would say *"unchanged"* while showing two unrelated checks ✅.
+- **The earlier run is the "before" column** — by the time it started ✅ — so a comparison whose
+  columns could swap would be a comparison whose *"before"* is not a before ✅.
+- **It refuses** two different projects ✅, a run compared with itself ✅, anything but two runs
+  ✅, and a run that is not in this project's history ✅ — the ids come from the editor ✅, and the
+  editor is a surface the extension does not control ✅.
+
+### 7. How it is proved
+
+**`tools/proofs/e4-mutation-proof.py` — thirty-one mutations** (E701–E706, E710–E715, E720–E722,
+E730–E732, E740–E746, E750–E752, E760–E761, E770) cover the workspace, the package choice, the
+discovery, the answer's words, the history, the comparison, the report, the export and the panel —
+and **the whole file is red on every one of them**: **31 mutations, 31 red**.
+
+**And the proof found a real thing — a test that could not fail.** **E714** ("the closed list of
+directories is not skipped") **stayed green** the first time: the fixture's skipped directory held
+no **listing** of its own ✅, so the walk never reached the file that would have shown the skip was
+gone ✅. The fix was **not** a weaker mutation ✅ — the **fixture was made whole** ✅ (the skipped
+directory now lists the file inside it ✅) and the same mutation went red ✅. **No test was
+weakened.**
+
+### 8. What this decision does **not** do
+
+- **It does not add a migration** ✅ and **no dependency** ✅ — the history's key is the column that
+  was already there ✅, and the package is a row's own field ✅.
+- **It does not widen the permitted actions** ✅ — the extension runs the **project's own
+  commands** ✅ through the executor ✅, which asks the gate again before it spawns ✅.
+- **It does not invent a test** ✅ — a change with no discoverable test **says so** ✅, and a
+  framework this build does not read is **said** ✅ rather than guessed ✅.
+- **It does not claim the whole workspace** ✅ — the index's **bound is reported** ✅, and a reader
+  who wants the rest of the workspace's tests is told that the answer may be short ✅.
+- **It does not store the discovery** ✅ — the discovered tests are **not** a row ✅, so a report
+  **read back from the database** carries no discovery ✅ (the same shape as E3-T5's fix prompt ✅,
+  which needs the change it was about ✅). This is written down in `docs/LIMITATIONS.md` ✅ rather
+  than quietly left out ✅.
+- **It does not close E4.** The milestone's **sign-off is not recorded** — the five tasks are
+  built ✅, and the PM's mark has not been given ✅.
+
+**Related:** D-117, D-078, D-068, D-056, D-047, D-041, D-035, and the extension's plan in
+[`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md).

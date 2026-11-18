@@ -1,3 +1,5 @@
+import type { Discovery } from '../impact/dependents'
+
 /**
  * The fix prompt (E3-T5, FR-08).
  *
@@ -61,6 +63,16 @@ export type ChangedFile = {
 export type ChangeShape = {
   /** The files that changed, in the order the reader gave them. */
   readonly files: readonly ChangedFile[]
+  /**
+   * **The tests that read this change** (E4-T2) — when the discovery ran.
+   *
+   * **Paths, never text** ✅ — the same rule the files follow ✅.
+   *
+   * **Absent when the discovery did not run** ✅ — and then the report says
+   * nothing about tests, because a report that said "no test reads this
+   * change" when nobody looked would be claiming something nobody checked.
+   */
+  readonly discovery?: Discovery
 }
 
 /** One piece of evidence, as the prompt may carry it. */

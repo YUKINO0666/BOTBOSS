@@ -1,12 +1,20 @@
+import path from 'node:path'
+
 import type { DiffScope, GitRunner } from '../core/git/diff-reader'
-import { readDiff } from '../core/git/diff-reader'
+import { readDiff, readRepositoryRoot } from '../core/git/diff-reader'
 import { analyzeImpact } from '../core/impact/radius'
+import { describeDiscovery, type Discovery } from '../core/impact/dependents'
 import type { FileProbe } from '../core/evidence/collector'
 import type { SpawnRunner } from '../core/execution/executor'
 import type { RiskClass } from '../core/planning/command-policy'
 import type { SecretFileReader } from '../core/project/env-secrets'
 import type { FileReader, ProjectProfile } from '../core/project/detector'
-import { detectProject } from '../core/project/detector'
+import { analyseWorkspace, type PackageChoice } from '../core/project/context'
+import {
+  detectWorkspace,
+  packageForChange,
+  type DirectoryReader,
+} from '../core/project/workspace'
 import type { ChangeShape } from '../core/reports/fix-prompt'
 import type { RunLogWriter } from '../core/run-log'
 import { ceilingFor, prepareJourney } from '../core/run/journey'
@@ -63,6 +71,28 @@ import type { ArenaPanel, PanelApproval } from '../ui/panel'
 export type PlanMessage = {
   readonly type: 'plan'
   readonly projectRoot: string
+  /**
+   * **The packages this workspace has** (E4-T1) — each with its own root.
+   *
+   * **They are listed so a reader can see which one the plan is for** ✅ —
+   * and the chosen one is named beside them ✅.
+   */
+  readonly packages: readonly { readonly root: string; readonly name?: string }[]
+  /** The package the plan is for — the change's, unless the person chose. */
+  readonly packageRoot?: string
+  /**
+   * **The tests that read this change** (E4-T2) — and the sentence that says
+   * what the discovery found ✅.
+   *
+   * **Absent when the discovery did not run** ✅ — and then the panel says
+   * nothing about tests ✅.
+   */
+  readonly discovery?: {
+    readonly tests: readonly string[]
+    readonly complete: boolean
+    readonly unknown: boolean
+    readonly phrase: string
+  }
   readonly plannerMode: string
   readonly reason: string
   readonly repaired: readonly string[]
@@ -103,6 +133,8 @@ export type ResultMessage = {
     readonly statusLabel: string
     readonly reason: string
     readonly detail: string
+    /** The directory the command ran in — the package it belongs to (E4-T1). */
+    readonly cwd?: string
   }[]
   readonly evidence: readonly {
     readonly kind: string
@@ -128,6 +160,13 @@ export type ResultMessage = {
     readonly label: string
     readonly reason: string
   }[]
+  /** The tests that read this change, when the discovery ran (E4-T2). */
+  readonly discovery?: {
+    readonly tests: readonly string[]
+    readonly complete: boolean
+    readonly unknown: boolean
+    readonly phrase: string
+  }
 }
 
 /** What the panel is told when nothing may run. */
@@ -140,10 +179,30 @@ export type RefusalMessage = {
 export type PanelBridgeInput = {
   /** The panel to talk to. */
   readonly panel: ArenaPanel
-  /** The project's root. */
+  /** The project's root — the checkout's identity, and the history's key. */
   readonly workspaceRoot: string
+  /**
+   * **The other roots**, when the editor opened several folders (E4-T1).
+   *
+   * **Each root is a workspace of its own** ✅ — and each may hold packages
+   * ✅. The first root is the checkout the run belongs to ✅.
+   */
+  readonly workspaceRoots?: readonly string[]
   /** How a file is read. */
   readonly readFile: FileReader
+  /** How a directory is listed — how the workspace's packages are found. */
+  readonly listDirectory?: DirectoryReader
+  /**
+   * **How the person chooses the package** (E4-T1).
+   *
+   * **The change decides, and the person may say otherwise** ✅ — so the
+   * picker is given the packages and the one the change chose ✅, and
+   * choosing nothing keeps the change's answer ✅.
+   */
+  readonly choosePackage?: (input: {
+    readonly packages: readonly PackageChoice[]
+    readonly defaultRoot: string | undefined
+  }) => Promise<string | undefined>
   /** How git is run. */
   readonly git: GitRunner
   /** How the change is read — the model's and the fix prompt's. */
@@ -176,10 +235,24 @@ export type PanelBridgeInput = {
  * drives it, and the bridge keeps the plan in its hand until they answer.
  */
 export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
-  const project: ProjectProfile = await detectProject({
-    root: input.workspaceRoot,
+  const roots = input.workspaceRoots ?? [input.workspaceRoot]
+  const listDirectory: DirectoryReader = input.listDirectory ?? (async () => [])
+
+  // **The workspace, and the packages in it** (E4-T1) — each package is its
+  // own project, with its own commands.
+  const workspace = await detectWorkspace({
+    roots,
     readFile: input.readFile,
+    listDirectory,
   })
+
+  // **The repository's own root** — so the changed paths are right even when
+  // the folder the editor opened is a subdirectory of the repository (E4-T1).
+  const repositoryRoot = await readRepositoryRoot({
+    cwd: input.workspaceRoot,
+    runner: input.git,
+  })
+  const base = repositoryRoot ?? input.workspaceRoot
 
   // **One reading of the change**, for the model path and for the fix
   // prompt's shape — and a working tree can move between two readings, so
@@ -194,12 +267,72 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
       })
       const impact = await analyzeImpact({
         root: input.workspaceRoot,
-        changed: diff.files.map((file) => file.path),
+        changed: diff.files.map((file) =>
+          path.relative(input.workspaceRoot, path.join(base, file.path)),
+        ),
         readFile: input.readFile,
       })
       reading = { diff, impact }
     }
     return reading
+  }
+
+  // **The changed files, absolute** — the packages' roots are absolute, and a
+  // path that could be two different things cannot be compared.
+  //
+  // **A change that could not be read is no change, not a wrong one** — the
+  // model path asks again later and refuses in its own words ✅.
+  const changedFilesOf = async (): Promise<readonly string[]> => {
+    try {
+      const { diff } = await readChange()
+      return diff.files.map((file) => path.join(base, file.path))
+    } catch {
+      return []
+    }
+  }
+  const changedFiles = await changedFilesOf()
+
+  // **The change decides the package** (E4-T1) — the nearest package that
+  // holds it — and the person may say otherwise ✅.
+  const primary = packageForChange(workspace, changedFiles)
+  const choices: PackageChoice[] = workspace.packages.map((entry) => ({
+    root: entry.root,
+    name: entry.name,
+  }))
+
+  let chosenRoot: string | undefined
+  if (choices.length > 1 && input.choosePackage !== undefined) {
+    chosenRoot = await input.choosePackage({
+      packages: choices,
+      defaultRoot: primary?.root,
+    })
+  }
+
+  const context = await analyseWorkspace({
+    workspace,
+    changedFiles,
+    ...(chosenRoot === undefined ? {} : { chosenPackageRoot: chosenRoot }),
+    readFile: input.readFile,
+    listDirectory,
+  })
+
+  const project: ProjectProfile | undefined = context.chosen?.project
+
+  if (project === undefined) {
+    // **No package, no plan** — and the reason is the core's own words ✅.
+    const reason =
+      context.refusal ??
+      'this workspace has no package the extension could read, and there is nothing to run for'
+    input.panel.post({ type: 'refusal', reason } satisfies RefusalMessage)
+    if (input.log !== undefined) {
+      await input.log({
+        at: new Date().toISOString(),
+        kind: 'refused',
+        label: 'the plan',
+        reason,
+      })
+    }
+    return
   }
 
   const prepared = await prepareJourney({
@@ -233,6 +366,17 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
   input.panel.post({
     type: 'plan',
     projectRoot: project.root,
+    // **The packages, and the one this plan is for** (E4-T1) — so a reader
+    // sees which package's commands are about to run ✅.
+    packages: context.packages.map((entry) => ({
+      root: entry.root,
+      ...(entry.name === undefined ? {} : { name: entry.name }),
+    })),
+    packageRoot: context.chosen?.root,
+    // **The discovery** (E4-T2) — and its absence is absence ✅.
+    ...(context.discovery === undefined
+      ? {}
+      : { discovery: describeDiscoveryShape(context.discovery) }),
     plannerMode: plan.plannerMode,
     reason: prepared.reason,
     repaired: prepared.repaired,
@@ -290,8 +434,8 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
     ...(input.writeOutput === undefined ? {} : { writeOutput: input.writeOutput }),
     // **The change's shape**, for the fix prompt — when the change could be
     // read at all. A change that could not be read leaves the prompt saying
-    // so, which is the honest answer.
-    ...(await changeShape(readChange)),
+    // so, which is the honest answer. **The discovery rides with it** (E4-T2).
+    ...(await changeShape(readChange, context.discovery)),
     ...(prepared.hypotheses.ok
       ? {}
       : { hypothesesReason: prepared.hypotheses.reason }),
@@ -328,6 +472,7 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
       statusLabel: step.statusLabel,
       reason: step.reason,
       detail: step.detail,
+      ...(step.cwd === undefined ? {} : { cwd: step.cwd }),
     })),
     evidence: report.evidence.map((item) => ({
       kind: item.kind,
@@ -357,6 +502,8 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
       label: refusal.label,
       reason: refusal.reason,
     })),
+    // **The discovery** (E4-T2) — the report's own words ✅.
+    ...(report.discovery === undefined ? {} : { discovery: report.discovery }),
   } satisfies ResultMessage)
 }
 
@@ -366,12 +513,17 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
  * **Absent when it could not be read** — and then the fix prompt says so,
  * which is the honest answer. A prompt that quietly carried no diff context
  * would look like a prompt about a change that was not there.
+ *
+ * **The discovery rides with it** (E4-T2) — because *"the tests that read this
+ * change"* is a fact **about the change** ✅, and it is absent when the
+ * discovery did not run ✅.
  */
 async function changeShape(
   readChange: () => Promise<{
     readonly diff: Awaited<ReturnType<typeof readDiff>>
     readonly impact: Awaited<ReturnType<typeof analyzeImpact>>
   }>,
+  discovery: Discovery | undefined,
 ): Promise<{ change?: ChangeShape }> {
   try {
     const { diff } = await readChange()
@@ -384,9 +536,30 @@ async function changeShape(
           deletions: file.deletions,
           symbols: file.symbols,
         })),
+        ...(discovery === undefined ? {} : { discovery }),
       },
     }
   } catch {
     return {}
+  }
+}
+
+/**
+ * The discovery, as the panel and the report show it.
+ *
+ * **The facts and the sentence** ✅ — and the sentence is the discovery's
+ * own words ✅, so the panel, the report and the export cannot disagree ✅.
+ */
+function describeDiscoveryShape(discovery: Discovery): {
+  readonly tests: readonly string[]
+  readonly complete: boolean
+  readonly unknown: boolean
+  readonly phrase: string
+} {
+  return {
+    tests: discovery.tests,
+    complete: discovery.complete,
+    unknown: discovery.unknown,
+    phrase: describeDiscovery(discovery),
   }
 }

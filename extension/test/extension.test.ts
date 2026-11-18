@@ -81,15 +81,31 @@ describe('the manifest and the code agree on the commands', () => {
    * itself**, and the test holds it to *that* instead: nothing runs without a
    * name. A promise that drifts into a claim the command does not keep is the
    * E0 failure all over again, so the word is pinned here.
+   *
+   * **And the command that runs nothing does not claim to** (E4-T4) — the
+   * comparison shows two runs side by side ✅, and it **runs nothing** ✅, so
+   * a promise that said otherwise would be a promise it does not keep ✅.
    */
   it('promises only what it does — nothing runs without a name', () => {
     for (const command of EXTENSION_COMMANDS) {
       expect(command.promise, `the command ${command.id} promises nothing`).toBeTruthy()
+    }
+
+    for (const command of EXTENSION_COMMANDS.filter(
+      (entry) => entry.id !== 'botBossArena.compareRuns',
+    )) {
       expect(
         command.promise,
         `the command ${command.id} promises more than it does`,
       ).toContain('nothing runs without a name')
     }
+
+    // **The comparison runs nothing** — so it does not promise the
+    // consent boundary, and it does not claim to.
+    const comparison = EXTENSION_COMMANDS.find(
+      (command) => command.id === 'botBossArena.compareRuns',
+    )
+    expect(comparison?.promise).not.toContain('nothing runs without a name')
   })
 })
 
@@ -102,14 +118,14 @@ describe('activate registers the command', () => {
     )
   })
 
-  it('registers exactly the commands it contributes — two, and no more', () => {
+  it('registers exactly the commands it contributes — three, and no more', () => {
     reset()
     activate(aContext(os.tmpdir()))
     // **The number is stated here, once.** E0 built one command; E3-T6
-    // added the panel, and the extension still contributes **only** what
-    // the manifest says — so the count is a fact about the product, not a
-    // number that drifts with the tests.
-    expect(EXTENSION_COMMANDS).toHaveLength(2)
+    // added the panel; E4-T4 added the comparison — and the extension still
+    // contributes **only** what the manifest says — so the count is a fact
+    // about the product, not a number that drifts with the tests.
+    expect(EXTENSION_COMMANDS).toHaveLength(3)
     expect(registeredCommands).toHaveLength(EXTENSION_COMMANDS.length)
   })
 
