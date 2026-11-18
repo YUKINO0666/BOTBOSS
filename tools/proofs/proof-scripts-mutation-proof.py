@@ -18,6 +18,7 @@ turn the suite red.
         tools/proofs/proof_rules.py \\
         tools/proofs/e2-mutation-proof.py \\
         tools/proofs/e3-mutation-proof.py \\
+        tools/proofs/e4-mutation-proof.py \\
         tests/unit/proof-scripts.test.ts
 
 The list is **every file the proof may write and every file it needs to carry
@@ -67,6 +68,7 @@ MAIN = os.environ.get("BOT_BOSS_PROOF_MAIN") or os.path.dirname(
 RULES = "tools/proofs/proof_rules.py"
 E2 = "tools/proofs/e2-mutation-proof.py"
 E3 = "tools/proofs/e3-mutation-proof.py"
+E4 = "tools/proofs/e4-mutation-proof.py"
 
 # **The test file that holds the guards.** Every mutation names it, because
 # every guard lives in one file: the standing guard, the stale refusal and
@@ -238,6 +240,11 @@ def verdict_of(path):''')]),
     # *"broken / other"*. The failed test is the evidence, and it is asked
     # for first; a file that does not parse never ran, and a file that never
     # ran cannot have a failed test.
+    mutation("P120", E4,
+     "a proof's own command does not name every file its mutations name",
+     [('''        extension/src/core/project/test-files.ts \\\\''',
+       '''        # the file is not named''')]),
+
     mutation("P119", RULES,
      "a test that threw a SyntaxError at run time is no longer a red",
      [('''    if FAILED_TEST_SECTION.search(output):
