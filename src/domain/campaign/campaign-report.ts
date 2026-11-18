@@ -232,10 +232,21 @@ export function buildCampaignReport(input: CampaignReportInput): CampaignReport 
   // a wave" and this section would say "every wave found something" — a
   // reader would be told the hunt was thorough when the truth was that it
   // never started. So the note is a function of the rows.
+  //
+  // **And there is a third fact** ✅ — a hunt that ran a wave ✅ and another
+  // that found nothing ✅. There the truth is *"some waves found nothing"* ✅
+  // ✅, and the sentence that said *"every wave found something"* would
+  // **contradict the list right above it** ✅ ✅ ✅ — which is the same defect
+  // D-089 fixed for the empty hunt ✅ ✅, one state further on ✅ ✅.
+  //
+  // **Three facts, three sentences** ✅ ✅ — and every one of them is
+  // **looked up** ✅, never composed ✅ ✅.
   const emptyWavesSentence =
     state.waves.length === 0
       ? 'No wave ran, so there was nothing to find.'
-      : 'Every wave found something.'
+      : emptyWaves.length === 0
+        ? 'Every wave found something.'
+        : 'Some waves found nothing.'
 
   const left = state.budget.remaining
 

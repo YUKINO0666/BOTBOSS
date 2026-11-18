@@ -982,6 +982,15 @@ ITEM_WORDING = "src/domain/rogue/item/wording.ts"
 EARNED_ITEM = "src/app/_components/run-earned-item.tsx"
 EARNED_ITEM_TEST = "tests/unit/report-earned-item.test.ts"
 
+# **The hunt's export** (M9-T28 — D-114's second half ✅). The hunt's report
+# leaving the arena as a file ✅: the same report, as **JSON** ✅ (the machine's
+# copy ✅) and as **Markdown** ✅ (the person's copy ✅).
+CAMPAIGN_EXPORT = "src/domain/campaign/campaign-export.ts"
+CAMPAIGN_EXPORT_TEST = "tests/unit/report-campaign-export.test.ts"
+CAMPAIGN_EXPORT_ROUTE = "src/app/api/campaigns/[campaignId]/export/[format]/route.ts"
+CAMPAIGN_EXPORT_ROUTE_TEST = "tests/unit/report-campaign-export-route.test.ts"
+CAMPAIGN_PAGE = "src/app/campaigns/[campaignId]/page.tsx"
+
 MUTATIONS = [
     # --- the judge has to be expressible --------------------------------------
     ("M901", GRAMMAR, GRAMMAR_TEST,
@@ -3946,6 +3955,72 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
      "the earned item shows a promise the arena will not keep",
      [("""    boundary: availability.available ? known.boundary.en : itemGives(known),""",
        """    boundary: known.boundary.en,""")]),
+
+    # --- the hunt's export (M9-T28 — D-114's second half) ---------------------
+    #
+    # The hunt's report leaves the arena as a file ✅ — the same report the page
+    # shows ✅ — and the rule it keeps is D-114's ✅: **the export says exactly
+    # what the report says** ✅ ✅.
+
+    ("M1547", CAMPAIGN_EXPORT, CAMPAIGN_EXPORT_TEST,
+     "the JSON does not carry the hunt's fields",
+     [("""  return `${JSON.stringify(report, null, 2)}\\n`""",
+       """  return `${JSON.stringify({ id: report.id }, null, 2)}\\n`""")]),
+
+    ("M1548", CAMPAIGN_EXPORT, CAMPAIGN_EXPORT_TEST,
+     "the Markdown writes a sentence of its own",
+     [("""  lines.push(`- ${oneLine(report.poolLeft)}`)""",
+       """  lines.push('- The hunt was thorough.')""")]),
+
+    ("M1549", CAMPAIGN_EXPORT, CAMPAIGN_EXPORT_TEST,
+     "the export says a hunt that is not over was won",
+     [("""  lines.push(`- **${CAMPAIGN_EXPORT_LABELS.won}:** ${yesNo(report.won)}`)""",
+       """  lines.push(`- **${CAMPAIGN_EXPORT_LABELS.won}:** ${CAMPAIGN_EXPORT_WORDS.yes}`)""")]),
+
+    ("M1550", CAMPAIGN_EXPORT, CAMPAIGN_EXPORT_TEST,
+     "the export says every wave found something",
+     [("""  lines.push(oneLine(report.emptyWavesSentence))""",
+       """  lines.push('Every wave found something.')""")]),
+
+    ("M1557", CAMPAIGN_EXPORT, CAMPAIGN_EXPORT_TEST,
+     "the export says no wave ran",
+     [("""  lines.push(oneLine(report.emptyWavesSentence))""",
+       """  lines.push('No wave ran, so there was nothing to find.')""")]),
+
+    ("M1558", CAMPAIGN_EXPORT, CAMPAIGN_EXPORT_TEST,
+     "the export says the boss in an order that reads backwards",
+     [("""    `- **${CAMPAIGN_EXPORT_LABELS.boss}:** ${report.boss.broken} ${CAMPAIGN_EXPORT_WORDS.of} ${report.boss.shields} ${CAMPAIGN_EXPORT_WORDS.shieldsBroken}`""",
+       """    `- **${CAMPAIGN_EXPORT_LABELS.boss}:** ${report.boss.shields} ${CAMPAIGN_EXPORT_LABELS.shields} ${CAMPAIGN_EXPORT_LABELS.broken} ${report.boss.broken}`""")]),
+
+    ("M1551", CAMPAIGN_EXPORT_ROUTE, CAMPAIGN_EXPORT_ROUTE_TEST,
+     "the route answers a request that came from another site",
+     [("""    if (!guard.ok) {""",
+       """    if (false) {""")]),
+
+    ("M1552", CAMPAIGN_EXPORT_ROUTE, CAMPAIGN_EXPORT_ROUTE_TEST,
+     "the route answers a request that belongs to nobody",
+     [("""      return json({ ok: false, reason: 'sign in first' }, 401)""",
+       """      return json({ ok: false, reason: 'sign in first' }, 200)""")]),
+
+    ("M1553", CAMPAIGN_EXPORT_ROUTE, CAMPAIGN_EXPORT_ROUTE_TEST,
+     "the route accepts a format nobody wrote",
+     [("""    if (!isExportFormat(params.format)) {""",
+       """    if (false) {""")]),
+
+    ("M1554", CAMPAIGN_EXPORT_ROUTE, CAMPAIGN_EXPORT_ROUTE_TEST,
+     "the route reads the hunt through a scope that is not the caller's",
+     [("""    const report = read(params.campaignId, scopeOf(caller))""",
+       """    const report = read(params.campaignId, { personId: caller.id, includesUnowned: true })""")]),
+
+    ("M1555", CAMPAIGN_EXPORT_ROUTE, CAMPAIGN_EXPORT_ROUTE_TEST,
+     "the route serves the file as the wrong kind of file",
+     [("""        'content-type': exported.contentType,""",
+       """        'content-type': 'text/plain',""")]),
+
+    ("M1556", CAMPAIGN_PAGE, CAMPAIGN_EXPORT_TEST,
+     "the hunt's report page does not offer the export",
+     [("""            href={`/api/campaigns/${campaignId}/export/markdown`}""",
+       """            href={`/api/campaigns/${campaignId}/export/nothing`}""")]),
 
 ]
 

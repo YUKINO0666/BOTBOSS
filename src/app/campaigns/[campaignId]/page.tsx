@@ -91,6 +91,29 @@ export default async function CampaignReportPage({
         <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-pool-left">
           {report.poolLeft}
         </p>
+
+        {/*
+          The export (M9-T28 — D-114's second half) — the same report, as a
+          file. The links name the hunt and the format, and the route reads the
+          report through the caller's own scope, so the file is the reader's own
+          rows.
+        */}
+        <p className="mt-3 flex flex-wrap gap-4 text-xs" data-testid="campaign-report-export">
+          <a
+            href={`/api/campaigns/${campaignId}/export/markdown`}
+            className="text-arena-accent hover:underline"
+            data-testid="campaign-report-export-markdown"
+          >
+            Export as Markdown
+          </a>
+          <a
+            href={`/api/campaigns/${campaignId}/export/json`}
+            className="text-arena-accent hover:underline"
+            data-testid="campaign-report-export-json"
+          >
+            Export as JSON
+          </a>
+        </p>
       </header>
 
       <section className="arena-panel p-4" data-testid="report-shield-section">

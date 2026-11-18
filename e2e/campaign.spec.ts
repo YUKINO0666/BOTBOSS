@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+
 import { expect, test, type Page } from '@playwright/test'
 
 /**
@@ -326,6 +328,104 @@ test.describe('the hunt', () => {
     await expect(page.getByTestId('report-empty-wave-note')).not.toContainText(
       'Every wave found something',
     )
+  })
+
+  test('the hunt’s report leaves the arena as a file (M9-T28)', async ({ page }) => {
+    await openTheHunt(page)
+
+    // The hunt's own report.
+    const id = await huntId(page)
+    expect(id, 'the hunt has no report of its own').not.toBe('')
+    await page.goto(`/campaigns/${id}`)
+    await expect(page.getByTestId('campaign-report')).toBeVisible()
+
+    // **The links are on the hunt's report page** ✅ ✅ — the export is a
+    // thing a reader can take ✅, not a thing they must ask the server for by
+    // hand ✅ ✅.
+    await expect(page.getByTestId('campaign-report-export-markdown')).toBeVisible()
+    await expect(page.getByTestId('campaign-report-export-json')).toBeVisible()
+
+    // **The Markdown is the report, in words** ✅ ✅ — the reader clicks the
+    // link ✅ and the file arrives ✅ ✅.
+    const [markdown] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('campaign-report-export-markdown').click(),
+    ])
+    expect(markdown.suggestedFilename()).toBe(`hunt-${id}-report.md`)
+    const asMarkdown = fs.readFileSync(await markdown.path(), 'utf8')
+    expect(asMarkdown).toContain('# BOT BOSS ARENA — hunt report')
+    expect(asMarkdown).toContain(id)
+    // **The hunt's own numbers** ✅ ✅ — five shields ✅ ✅ — and its own
+    // sentence about the waves that found nothing ✅ ✅.
+    expect(asMarkdown).toContain('## Shields')
+    expect(asMarkdown).toContain('No wave ran, so there was nothing to find.')
+
+    // **The JSON is the report, as data** ✅ ✅ — the same fields ✅, the same
+    // words ✅ ✅.
+    const [json] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('campaign-report-export-json').click(),
+    ])
+    expect(json.suggestedFilename()).toBe(`hunt-${id}-report.json`)
+    const asJson = JSON.parse(fs.readFileSync(await json.path(), 'utf8')) as {
+      id: string
+      shields: { raidId: string }[]
+      findings: unknown[]
+      emptyWavesSentence: string
+      won: boolean
+    }
+    expect(asJson.id).toBe(id)
+    expect(asJson.shields.length).toBe(5)
+    // **A hunt that ran no wave found nothing** ✅ ✅ — and the file says so ✅
+    // ✅ — it does not carry a finding ✅ ✅.
+    expect(asJson.findings).toEqual([])
+    expect(asJson.emptyWavesSentence).toBe('No wave ran, so there was nothing to find.')
+    expect(asJson.won).toBe(false)
+  })
+
+  test('the hunt’s report leaves the arena as a file after a wave found something (M9-T28)', async ({ page }) => {
+    await openTheHunt(page)
+    await buyProbe(page, PRICE_PROBE)
+    await runProbe(page)
+
+    // **The hunt that found something** ✅ ✅ — the case a committee reads ✅
+    // ✅, and the one the empty hunt could not show ✅ ✅.
+    const id = await huntId(page)
+    await page.goto(`/campaigns/${id}`)
+
+    const [markdown] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('campaign-report-export-markdown').click(),
+    ])
+    const asMarkdown = fs.readFileSync(await markdown.path(), 'utf8')
+
+    // **The finding is in the file** ✅ ✅ — its kind ✅, its strength ✅ and
+    // its classification ✅ ✅.
+    expect(asMarkdown).toContain('## What was found')
+    expect(asMarkdown).toContain('amounts_match')
+    expect(asMarkdown).toContain('rule')
+    expect(asMarkdown).toContain('confirmed_failure')
+    // **And the boss line reads in the page's order** ✅ ✅ — *"1 of 5
+    // shields broken"* ✅ ✅ — so no reader can take *"5 shields broken"* off
+    // it ✅ ✅ ✅.
+    expect(asMarkdown).toContain('1 of 5 shields broken')
+
+    const [json] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('campaign-report-export-json').click(),
+    ])
+    const asJson = JSON.parse(fs.readFileSync(await json.path(), 'utf8')) as {
+      findings: { kind: string; classification: string }[]
+      boss: { broken: number; shields: number }
+      won: boolean
+    }
+
+    expect(asJson.findings.length).toBe(1)
+    expect(asJson.findings[0]?.kind).toBe('amounts_match')
+    expect(asJson.findings[0]?.classification).toBe('confirmed_failure')
+    expect(asJson.boss.broken).toBe(1)
+    expect(asJson.boss.shields).toBe(5)
+    expect(asJson.won).toBe(false)
   })
 
   test('the squad and the evidence panel follow the wave (M4-T1, M4-T3)', async ({ page }) => {

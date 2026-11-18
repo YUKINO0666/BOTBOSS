@@ -501,4 +501,32 @@ describe('the note under the waves that found nothing', () => {
     // not say every wave found something.
     expect(report.emptyWavesSentence).not.toBe('Every wave found something.')
   })
+
+  it('says some waves found nothing when one of them found nothing', () => {
+    // Mutation: **M1017** — the note claiming every wave found something
+    // when one of them found nothing makes this red ✅ ✅.
+    //
+    // **The third fact** ✅ ✅ — the one D-089's two sentences did not cover
+    // ✅ ✅: a hunt that ran a wave ✅ and another that found nothing ✅. The
+    // note there must say **"some waves found nothing"** ✅ ✅ — the sentence
+    // that said *"every wave found something"* would **contradict the list
+    // right above it** ✅ ✅ ✅, which is D-089's own defect one state
+    // further on ✅ ✅.
+    const report = buildCampaignReport({
+      campaign: CAMPAIGN,
+      runs: [
+        aRun({ id: 'run-1', campaignId: 'campaign-1', missionId: 'm1-price-check' }),
+        aRun({ id: 'run-2', campaignId: 'campaign-1', missionId: 'm1-price-check' }),
+      ],
+      checks: [aCheck({ id: 'check-1', runId: 'run-1', strength: 'rule', verdict: 'fail' })],
+      reports: [],
+    })
+
+    expect(report.waves).toHaveLength(2)
+    expect(report.emptyWaves).toHaveLength(1)
+    expect(report.emptyWavesSentence).toBe('Some waves found nothing.')
+    // **And it does not say the other thing** ✅ ✅ — the sentence that would
+    // contradict the list ✅ ✅.
+    expect(report.emptyWavesSentence).not.toBe('Every wave found something.')
+  })
 })

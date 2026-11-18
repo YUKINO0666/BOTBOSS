@@ -10875,3 +10875,156 @@ that **would** have been acted upon. **No test was weakened.**
 **Related:** D-116, D-115, D-114, D-113, D-110, D-092, D-090, D-069, D-068, D-056, D-050, D-047,
 D-046, D-045, D-041, D-036, D-035, and the extension's plan in
 [`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md).
+
+## D-118 — The **hunt's export**: the hunt's report, leaving the arena as a file
+
+**Status:** **BUILT AND PROVED** — the export is in the source, the guards are in the tests, and
+the rule-9 proof is **red on every one of them** · **Date:** 2026-11-18
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5 — M9-T28, the **hunt's export**, the second
+half of D-114) · **After:** D-117 (the extension's arena panel), D-116 (the Next.js advisory is
+held), D-115 (the item a run earned is in the report), D-114 (the export), D-105 (the level's
+report and the `levelMode` label), D-089 (the hunt that never ran a wave), D-084/D-071 (the room,
+and whose rows a reader may see), D-079 (the world's name is a capability), D-052 (the board lives
+in the browser), D-036 (the typed text never reaches the evidence), D-047 (the method)
+**Question it answers:** *D-114 §5 wrote the hunt's export down as the next step — "the hunt's
+report is a different shape and would be a **second renderer**". So what is the hunt's export, and
+how does it avoid being a second answer?*
+
+### 1. The gap
+
+D-114 built the **run's report** leaving the arena as a file ✅ — and it wrote the **hunt's report**
+down as the next step ✅ rather than quietly leaving it out ✅. The hunt's report is the page a
+player shows a **committee** ✅ — a hunt is what a tester hands to the people who are not here ✅
+✅ — and until now it could only be **read on a screen** ✅.
+
+### 2. The rule — **the export says exactly what the report says** (D-114's rule, again)
+
+The hunt's export is a **view of the hunt's report** ✅, not a second report ✅:
+
+- **The JSON is the report, as data** ✅ — the **same fields** ✅, the same words ✅, the same
+  statuses ✅. There is **no second copy** of the report's fields ✅ (the project's own rule ✅:
+  two copies of one fact are held together by a **test** ✅, not by a comment ✅).
+- **The Markdown is the report, written out** ✅ — and **every word it writes** is either a
+  **label** ✅, one of the export's **own words** ✅, or a **string the report holds** ✅ ✅ ✅.
+
+**One builder** ✅ — `buildCampaignReport` ✅ — and the page and the file both ask it ✅ ✅, so the
+file and the screen cannot disagree ✅.
+
+### 3. The hunt's own shape, and the sentence that must not be softened
+
+The hunt's report is not the run's report ✅ — it carries a **pool** ✅, a **boss** ✅, **shields**
+✅, **waves** ✅, **findings** ✅, **clues** ✅ and the raids the hunt **did not reach** ✅. Every
+sentence about those is **the report's own** ✅ ✅.
+
+**And the empty waves' sentence is the one that matters most** ✅ — D-089's own lesson ✅ ✅: a
+hunt that ran **no wave at all** has not found something in every wave ✅, and an export that said
+*"Every wave found something."* for a hunt that never started would be **the defect D-089 found,
+carried out of the room** ✅ ✅ ✅.
+
+### 3a. **The third sentence** — the PM's answer (2026-11-18)
+
+**The adversarial review found the defect D-089 fixed, one state further on** ✅ ✅ — and it
+**measured** it ✅ ✅: a hunt that ran a wave which found something ✅ and another that found
+**nothing** ✅ — the report's own list holds that wave ✅ ✅, and the sentence said *"Every wave
+found something."* ✅ ✅ — so the **file** ✅ (the Markdown ✅ writes the report's sentence ✅ ✅,
+and the JSON ✅ is the report ✅ ✅) **contradicted itself** ✅ ✅ ✅. The **page** never showed that
+sentence in that state ✅ ✅ — it shows the list ✅ ✅ — so the file said something the screen did
+not ✅ ✅ ✅.
+
+**The PM chose the third sentence** ✅ ✅ — **not** a fix in the export ✅ ✅ (which would have left
+the **JSON** ✅ ✅ carrying the false sentence ✅ ✅) and **not** an optional field ✅ ✅ (which
+would have changed the report's **shape** ✅ ✅ for no gain ✅ ✅). The report now has **three
+facts and three sentences** ✅ ✅ ✅:
+
+| the rows say | the report says |
+| --- | --- |
+| the hunt ran **no wave** ✅ | *"No wave ran, so there was nothing to find."* ✅ ✅ |
+| **every** wave found something ✅ | *"Every wave found something."* ✅ ✅ |
+| **some** wave found nothing ✅ | *"Some waves found nothing."* ✅ ✅ ✅ |
+
+**Three facts, three sentences** ✅ ✅ — every one of them **looked up** ✅ ✅, never composed
+✅ ✅, and the sentence is now **true in every state** ✅ ✅ — so the file cannot contradict the
+table it writes above it ✅ ✅ ✅, and the **page** is **unchanged** ✅ ✅ (it shows the list in the
+mixed state ✅ ✅, exactly as it does today ✅ ✅).
+
+### 4. The route's four locks, in the order they are asked
+
+**One rule, two routes** ✅ ✅ — the run's export asks them in this order ✅, and so does this one
+✅ ✅. A second order would be a **second answer** ✅ ✅ — and a guard a test cannot tell apart is
+a guard no test can fail ✅ (rule 9 ✅ ✅).
+
+1. **The shared guard** ✅ (`src/runner/http/same-origin.ts` ✅) — another site's request is
+   refused ✅ (**403** ✅).
+2. **The room's door** ✅ (D-071 ✅) — a request with no session belongs to **nobody** ✅, and
+   nobody exports a hunt's report ✅ (**401** ✅).
+3. **The format** ✅ — a format nobody wrote is **refused** ✅, not guessed at ✅ (**400** ✅).
+4. **Whose hunt** ✅ (M8-T2 ✅) — the report is read **through the caller's scope** ✅, so another
+   person's hunt is **not there** ✅ (**404** ✅) — the same answer the hunt's report page gives
+   ✅, because *the id is not the question, the owner is* ✅ ✅.
+
+### 5. What it will not soften
+
+- A hunt that found **nothing** carries **no findings** ✅ ✅ — not a finding with nothing in it
+  ✅, because a machine reading the file must not see a defect where the hunt saw none ✅ ✅.
+- A hunt that is **not over** says it was **not won** ✅ ✅ — and the export copies the report's
+  own `won` ✅ rather than deciding it ✅ ✅.
+- **Nothing private leaves** ✅: no player's **notes** ✅ — the detective's board lives in the
+  **browser** ✅ (D-052's second rule ✅ ✅) — no boss's **family** ✅ (D-072 §5 ✅), no **typed
+  text** ✅ (D-036 ✅ ✅) — and the **file name** is built from the hunt's id with only the
+  characters a file name may hold ✅ ✅.
+
+### 6. The proof, and the finding it produced
+
+**Thirteen new mutations** (M1547–M1558 ✅ and **M1017** ✅ ✅) cover the export's own guards ✅ —
+the one list ✅, the words ✅, the won ✅, the empty waves' sentence ✅, the boss's order ✅, the
+page's links ✅ — and the route's four locks ✅ ✅.
+
+**And one of them came back green the first time round** ✅, and the finding is worth keeping ✅:
+the guard for the empty waves' sentence looked at **the hunt that had run a wave** ✅ — and that
+hunt's own sentence **is** *"Every wave found something."* ✅, so a mutation that hard-coded that
+sentence was **invisible** ✅ ✅. So the guard was **strengthened** ✅ — a hunt that **never ran a
+wave** was added to the fixtures ✅ ✅ — and the **mirror** mutation (**M1557** ✅ ✅) was added so
+that **both** directions are proved ✅ ✅ ✅: the export may not say *"Every wave found something"*
+about a hunt that never started ✅, and it may not say *"No wave ran"* about a hunt that did ✅ ✅.
+
+**No test was weakened** ✅.
+
+### 6a. The adversarial review, and what it found
+
+**Six lenses** ✅ ✅ (the rule ✅, the route ✅, the privacy ✅, the tests ✅, the two facts ✅, the
+wiring ✅) and then **two skeptics per finding** ✅ ✅, each told to **refute** it ✅ ✅. **Three
+findings survived** ✅ ✅ ✅:
+
+1. **The file contradicted itself** ✅ ✅ (the third sentence ✅ — §3a ✅ ✅) — **three** lenses found
+   it ✅ ✅ and **two** skeptics confirmed it ✅ ✅, one of them by **adding the fix in a throwaway
+   worktree and running the whole suite** ✅ ✅ — **2314 tests, all green** ✅ ✅, which is the
+   proof that the guard did not exist ✅ ✅ ✅.
+2. **No guard covered the mixed state** ✅ ✅ — the fixture that shows the contradiction was in the
+   test file ✅ ✅ and was never asserted on ✅ ✅. It is asserted on now ✅ ✅, and **M1017** ✅ ✅
+   watches the report's own sentence ✅ ✅ (the M8 proof's home for it ✅ ✅ — the hunt's report is
+   an M8 guard ✅ ✅, D-089 ✅ ✅).
+3. **The boss line read backwards** ✅ ✅ — *"0 / 5 Shields Broken"* ✅ ✅ could be read as *"5
+   shields broken"* ✅ ✅ ❌. The file now says it in the **page's own order** ✅ ✅ — *"1 of 5
+   shields broken"* ✅ ✅ — and **M1558** ✅ ✅ watches it ✅ ✅.
+
+**And three findings were refuted** ✅ ✅ — and one of them left a **narrower** truth ✅ ✅: the
+Markdown does not carry every field the JSON carries ✅ ✅ (`waves[].parentRunId` ✅,
+`findings[].checkIndex` ✅) — which is the **house style** ✅ ✅ (the signed-off run's export ✅ ✅
+drops fields of its own ✅ ✅, and D-114 §2 ✅ ✅ puts completeness on the **JSON** ✅ ✅ and
+soundness on the **Markdown** ✅ ✅) — and the hunt's **JSON** carries every field ✅ ✅ ✅.
+
+### 7. What this decision does **not** do
+
+- **It does not add a second builder** ✅ — the hunt's report is built by `buildCampaignReport` ✅
+  and the export is a **view** of it ✅.
+- **It does not widen what a reader may see** ✅ — the scope is the caller's ✅, and the hunt's
+  rows are read **through** it ✅ ✅.
+- **It does not merge the two reports** ✅ — the run's report and the hunt's report are **two
+  shapes** ✅ and stay two ✅ ✅.
+- **It does not carry the hunt's item** ✅ — a hunt is not a run ✅, and the inventory's rows are
+  a run's ✅ ✅, so the hunt's report says nothing about an item ✅ ✅.
+- **It does not add a migration** ✅ and **no dependency** ✅.
+- **It does not close the roguelike** ✅ — the sign-off is the PM's ✅ ✅.
+
+**Related:** D-117, D-116, D-115, D-114, D-105, D-089, D-084, D-071, D-079, D-052, D-072, D-036,
+D-047, and the M9 entry in [`docs/PROGRESS.md`](PROGRESS.md).

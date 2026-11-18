@@ -886,6 +886,34 @@ which is a check that cannot fail ✅ (rule 9 ✅) — so **three mutations were
 its own** ✅ — a person can read **what a run won** ✅ but cannot **browse** what they hold ✅ —
 and that is written down in `docs/LIMITATIONS.md` ✅ rather than quietly left out ✅.
 
+**M9-T28 — the **hunt's export**: the hunt's report, leaving the arena as a file — is built**
+(D-118). The PM chose **A** ✅ — the **hunt's report** ✅, the other half of D-114 ✅ ✅. **The
+export is a view of the report, never a second builder** ✅: **one builder** ✅
+(`buildCampaignReport` ✅) that the **page** renders ✅ and the **file** is a view of ✅ ✅, so the
+file and the screen cannot disagree ✅ ✅. The **JSON is the report, as data** ✅ (the same fields
+✅, the same words ✅, **no second copy** ✅), and the **Markdown is the report, written out** ✅ —
+every word it writes is a **label** ✅, one of the export's **own words** ✅, or a **string the
+report holds** ✅ ✅ ✅. **Nothing is softened** ✅: a hunt that found **nothing** carries **no
+findings** ✅ ✅, a hunt that is **not over** says it was **not won** ✅ ✅, and the sentence under
+*"the waves that found nothing"* ✅ ✅ is **the report's own** ✅ ✅ — and **true in every state**
+✅ ✅: *"No wave ran…"* ✅ ✅, *"Every wave found something."* ✅ ✅, and — **the PM's third
+sentence** ✅ ✅ (2026-11-18 ✅ ✅) — *"Some waves found nothing."* ✅ ✅ ✅, so a file cannot
+contradict the table it writes above it ✅ ✅ ✅ (D-089's own lesson ✅ ✅, one state further on
+✅ ✅). **Nothing private leaves** ✅ — no player's **notes** ✅ (the board lives in the **browser**
+✅, D-052's second rule ✅ ✅), no boss's **family** ✅ (D-072 §5 ✅), no typed text ✅ (D-036 ✅) —
+and the **file name** is built from the hunt's id with only the characters a file name may hold
+✅ ✅. The **route** asks **four things, in order** ✅ ✅ — **one rule, two routes** ✅ ✅ (a second
+order would be a second answer ✅): the **shared guard** ✅ (**403** ✅), the **room's door** ✅
+(**401** ✅), the **format** ✅ (**400** ✅), and **whose hunt** ✅ (**404** ✅ — the report is read
+**through the caller's scope** ✅, M8-T2 ✅). **An adversarial review** ✅ ✅ — six lenses ✅ ✅ and
+two skeptics per finding ✅ ✅ — found **three** ✅ ✅ ✅: the file contradicting itself ✅ ✅ (the
+third sentence ✅ ✅ ✅), no guard for the mixed state ✅ ✅ (**M1017** ✅ ✅), and the boss line
+reading backwards ✅ ✅ (*"1 of 5 shields broken"* ✅ ✅ — **M1558** ✅ ✅). **Thirteen new
+mutations** (M1547–M1558 ✅ and **M1017** ✅ ✅) and the whole M9 file reads **406 mutations, 406
+red** ✅ and the M8 file **112 mutations, 112 red** ✅ ✅; **no test was weakened** ✅. **The hunt's
+report still carries no item** ✅ — a hunt is not a run ✅ — and that is the report's own shape
+✅ ✅ rather than a thing the export left out ✅ ✅.
+
 **A second product — the VS Code extension** (approved as a separate product on 2026-10-29,
 D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`). **E0 is
 closed** (2026-11-01): the disk cleanup, the three approved dependencies in the extension's own

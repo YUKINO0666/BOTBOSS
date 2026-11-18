@@ -186,8 +186,12 @@ export function exportFilename(report: RunReport, format: ExportFormat): string 
  *
  * The separators go ✅ — a `/` or a `\` in a name would name a folder ✅ — and
  * so does anything else that is not a letter, a digit, a dot or a dash ✅.
+ *
+ * **Exported** ✅ — the hunt's export ✅ (M9-T28 ✅) writes a file name too ✅,
+ * and the rule is **one** ✅ ✅ (two copies of one fact are held together by a
+ * **test** ✅, not by a comment ✅).
  */
-function safeFilePart(text: string): string {
+export function safeFilePart(text: string): string {
   const cleaned = text.replace(/[^A-Za-z0-9._-]/g, '-')
   return cleaned === '' ? 'unknown' : cleaned
 }
@@ -372,7 +376,7 @@ export function toExportedMarkdown(report: RunReport): string {
  * not have ✅. So a line break becomes a space ✅, and nothing else changes
  * ✅.
  */
-function oneLine(text: string): string {
+export function oneLine(text: string): string {
   return text.replace(/\r?\n/g, ' ')
 }
 
@@ -381,7 +385,10 @@ function oneLine(text: string): string {
  *
  * **A pipe in a word would make a new column** ✅, and a report whose table
  * was quietly wrong is worse than no report ✅.
+ *
+ * **Exported** ✅ — the hunt's export ✅ (M9-T28 ✅) writes tables too ✅, and
+ * the rule is **one** ✅ ✅.
  */
-function escapeCell(text: string): string {
+export function escapeCell(text: string): string {
   return oneLine(text).replace(/\|/g, '\\|')
 }

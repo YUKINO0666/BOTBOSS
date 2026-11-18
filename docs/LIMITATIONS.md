@@ -263,15 +263,20 @@ The **Thai** half is not in the row, so it is not in the report.
 column that already exists. The objective is the one field that would need a **new** one, and the
 arena does not add a column on its own.
 
-### 3.10 · There is no export yet, so the `levelMode` label travels in the report itself — **a gap** *(M9-T12, D-105)*
+### 3.10 · The `levelMode` label travels in the report — **a fact** *(M9-T12, D-105 — closed by M9-T26, D-114)*
 
-The plan's row for M9-T12 asks for the `levelMode` label *"on the page and in the export"*. **The
-arena has no export** — JSON and Markdown are **P1, explicitly deferred**
-(`docs/IMPLEMENTATION_PLAN.md` §7) — so there is no export to carry it.
+The plan's row for M9-T12 asks for the `levelMode` label *"on the page and in the export"*. **This
+said the arena had no export** — JSON and Markdown were **P1, explicitly deferred**
+(`docs/IMPLEMENTATION_PLAN.md` §7) — and that is **no longer true**: the export is built ✅
+(**M9-T26** ✅, D-114 ✅), and the **hunt's export** with it ✅ (**M9-T28** ✅, D-118 ✅).
 
-What is built instead: the label is at the **root of the report object**, beside `plannerMode`, so
-**whatever reads the report next carries it** — and the export will inherit it when the export
-comes, with no second answer to give. The page shows it beside the plan's own label.
+What is true now: the label is at the **root of the report object**, beside `plannerMode` ✅, so
+**whatever reads the report next carries it** ✅ — and the export inherits it ✅, with no second
+answer to give ✅. The page shows it beside the plan's own label ✅, and the **run's export** carries
+it ✅ ✅ — the JSON as a field ✅ and the Markdown as the report's own word ✅ ✅. The **hunt's**
+report has **no** `levelMode` ✅ ✅ — a hunt is a hunt ✅, not a level's run ✅ — so the hunt's export
+carries none ✅ ✅, and that is the report's own shape ✅ ✅ rather than a thing the export left out
+✅ ✅.
 
 ---
 
@@ -380,22 +385,30 @@ Three things are worth saying plainly:
   account and compare no money ✅, and the helpdesk's own **Reply** — the one operation it has — is
   **not** pressed ✅.
 
-### 4.9 · The **export** is the **run's report only** — **a fact** *(M9-T26, D-114)*
+### 4.9 · The **export** carries the **run's report** and the **hunt's report** — **a fact** *(M9-T26, D-114 — extended by M9-T28, D-118)*
 
 The report leaves the arena as a **file** ✅ — JSON for a machine ✅, Markdown for a person ✅ — and
-it is the **run's report** ✅, the page `/runs/[runId]` ✅. Three things are true about it, and
-they are worth saying plainly:
+it is the **run's report** ✅, the page `/runs/[runId]` ✅, **and** the **hunt's report** ✅, the
+page `/campaigns/[campaignId]` ✅. Four things are true about it, and they are worth saying
+plainly:
 
 - **it is a view of the report, not a second report** ✅ — the same builder ✅, the same rows ✅,
   the same words ✅. A reader who opens the database finds the same thing the file says ✅, and a
   check that could not be judged arrives as **inconclusive** ✅ and never as *pass* ✅;
 - **it carries nothing private** ✅ — no boss's **family** ✅ (D-072 §5 ✅), no **world's name** ✅
-  (D-079 ✅), no **typed text** ✅ (D-036 ✅);
-- **it is the run's report and not the hunt's** ✅ — the **hunt's report** ✅
-  (`/campaigns/[campaignId]` ✅) is a **different shape** ✅ (a budget ✅, a boss ✅, shields ✅,
-  waves ✅, findings ✅, clues ✅) ✅ and would be a **second renderer** ✅. The PM chose the run's
-  report for this task ✅, and the hunt's export is written down as the next step ✅ rather than
-  quietly left out ✅.
+  (D-079 ✅), no **typed text** ✅ (D-036 ✅), and no player's **notes** ✅ — the detective's board
+  lives in the **browser** ✅ (D-052's second rule ✅ ✅);
+- **it says what the report says, and nothing softer** ✅ — a hunt that found **nothing** carries
+  **no findings** ✅ ✅, a hunt that is **not over** says it was **not won** ✅ ✅, and the sentence
+  under *"the waves that found nothing"* ✅ ✅ is **the report's own** ✅ ✅ — and it is **true in
+  every state** ✅ ✅: *"No wave ran…"* ✅ ✅ when the hunt never started ✅ ✅, *"Every wave found
+  something."* ✅ ✅ when they all did ✅ ✅, and *"Some waves found nothing."* ✅ ✅ ✅ when some of
+  them did not ✅ ✅ — so a file cannot contradict the table it writes above it ✅ ✅ ✅;
+- **the two reports stay two shapes** ✅ — the run's report and the hunt's report are **different**
+  ✅ (a budget ✅, a boss ✅, shields ✅, waves ✅, findings ✅, clues ✅) ✅, and each has **its own**
+  renderer ✅ ✅ — a hunt is **not** a run ✅, so the hunt's report carries **no item** ✅ ✅ (the
+  inventory's rows are a run's ✅ ✅), and that is the report's own shape ✅ ✅ rather than a thing
+  the export left out ✅ ✅.
 
 ### 4.10 · The **item** the run won is in the report — **a fact** *(M9-T27, D-115)*
 
