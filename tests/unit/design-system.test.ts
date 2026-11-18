@@ -341,6 +341,7 @@ describe('the console on a phone', () => {
     ).toEqual({
       'src/app/arena/[missionId]/page.tsx': 1,
       'src/app/campaign/page.tsx': 2,
+      'src/app/inventory/page.tsx': 1,
       'src/app/level/page.tsx': 1,
     })
   })

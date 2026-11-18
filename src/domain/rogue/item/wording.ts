@@ -1,5 +1,6 @@
 import { effectAvailability, type EffectKind, type EffectRefusal } from '@/domain/rogue/item/effect'
 import type { PublicItem } from '@/domain/rogue/item/public-item'
+import type { ComparisonOp, Condition } from '@/domain/rogue/item/condition'
 
 /**
  * The sentences the report shows about an item.
@@ -24,7 +25,9 @@ import type { PublicItem } from '@/domain/rogue/item/public-item'
  * an item would let a reader believe the item had helped.
  */
 
-/** What an effect did, in words. */
+/**
+ * What an effect did, in words.
+ */
 export type EffectPhrase = {
   /** What it did, when it was once. */
   one: string
@@ -65,6 +68,105 @@ export const EFFECT_PHRASES: Readonly<Record<EffectKind, EffectPhrase>> = {
     many: 'one inconclusive check is forgiven',
   },
 }
+
+/**
+ * The words a **comparison** reads in.
+ *
+ * **A table**, like every other word this project writes ✅ — the operator is
+ * looked up ✅ ✅ and the **number** is the condition's own ✅ ✅, so a phrase
+ * never assembles a number of its own ✅ ✅ ✅.
+ */
+const COMPARISON_PHRASES: Readonly<Record<ComparisonOp, string>> = {
+  '<': 'fewer than {n}',
+  '<=': 'at most {n}',
+  '>': 'more than {n}',
+  '>=': '{n} or more',
+  '===': 'exactly {n}',
+}
+
+/**
+ * What each **counted** condition counts, in words.
+ *
+ * **The subject** ✅ — what the run did ✅ ✅ — and the **noun** ✅ — what it
+ * did it to ✅ ✅ — are two tables ✅ ✅, because one condition kind counts
+ * something else in each ✅ ✅: the run **spent** actions ✅ ✅, and the run
+ * **found** findings ✅ ✅.
+ */
+const COUNTED_SUBJECTS: Readonly<
+  Record<'actionsUsed' | 'budgetLeft' | 'findings' | 'checksPassed', string>
+> = {
+  actionsUsed: 'the run spent',
+  budgetLeft: 'the run had left',
+  findings: 'the run found',
+  checksPassed: 'the run passed',
+}
+
+const COUNTED_NOUNS: Readonly<
+  Record<'actionsUsed' | 'budgetLeft' | 'findings' | 'checksPassed', string>
+> = {
+  actionsUsed: 'actions',
+  budgetLeft: 'actions',
+  findings: 'findings',
+  checksPassed: 'checks',
+}
+
+/**
+ * The words the conditions that are **not** comparisons read in.
+ *
+ * **A table per kind** ✅ ✅ — so a kind nobody wrote has no words ✅ ✅ and
+ * the compiler says so ✅ ✅ rather than a reader finding an empty one ✅ ✅.
+ */
+const PLAIN_CONDITION_PHRASES: Readonly<
+  Record<'afterAFailedAction' | 'runBlocked' | 'levelDifficulty', string>
+> = {
+  afterAFailedAction: 'an action failed',
+  runBlocked: 'the run was blocked',
+  levelDifficulty: 'the level is at least {difficulty}',
+}
+
+/**
+ * What a condition says, in words.
+ *
+ * **When the item fires** ✅ ✅ — the condition is the item's own ✅ ✅, and
+ * this is the sentence a reader is shown before they carry it ✅ ✅.
+ *
+ * **Every part is looked up** ✅ ✅ — the subject ✅ ✅, the noun ✅ ✅, the
+ * operator ✅ ✅ — and the **numbers** ✅ ✅ are the condition's own ✅ ✅
+ * ✅ ✅. Nothing here is assembled by hand ✅ ✅ ✅.
+ */
+export function conditionPhrase(condition: Condition): string {
+  if (condition.kind === 'levelDifficulty') {
+    return PLAIN_CONDITION_PHRASES.levelDifficulty.replace(
+      '{difficulty}',
+      condition.atLeast,
+    )
+  }
+  if (condition.kind === 'firstNActions') {
+    return `the run's first ${condition.n} actions`
+  }
+  if (condition.kind === 'afterAFailedAction') {
+    return PLAIN_CONDITION_PHRASES.afterAFailedAction
+  }
+  if (condition.kind === 'runBlocked') {
+    return PLAIN_CONDITION_PHRASES.runBlocked
+  }
+  return countedPhrase(condition)
+}
+
+/**
+ * One counted condition, in words.
+ *
+ * **The count is the condition's own** ✅ ✅ — and the comparison ✅ ✅ is
+ * looked up ✅ ✅, so *"the run spent 12 or more actions"* ✅ ✅ says exactly
+ * what the item's condition says ✅ ✅.
+ */
+function countedPhrase(
+  condition: Extract<Condition, { op: ComparisonOp }>,
+): string {
+  const comparison = COMPARISON_PHRASES[condition.op].replace('{n}', String(condition.n))
+  return `${COUNTED_SUBJECTS[condition.kind]} ${comparison} ${COUNTED_NOUNS[condition.kind]}`
+}
+
 
 /**
  * What an effect did, in words.
@@ -114,6 +216,18 @@ export function refusalPhrase(refusal: EffectRefusal): string {
 /** The sentence about an item this build does not know. */
 export function unknownItemSentence(id: string): string {
   return `This run carried an item this build does not know: ${id}.`
+}
+
+/**
+ * The sentence about an item a person **holds** that this build does not
+ * know (M9-T29).
+ *
+ * The same rule as the run's own ✅ ✅: the item is **shown by its id** ✅ ✅
+ * — a reader that hid history would be a reader that lies ✅ ✅ ✅ — and the
+ * one sentence about it says what the arena knows ✅ ✅ ✅.
+ */
+export function unknownHeldItemSentence(id: string): string {
+  return `This inventory holds an item this build does not know: ${id}.`
 }
 
 /**

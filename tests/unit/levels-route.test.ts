@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { createLevelsHandler } from '../../src/app/api/levels/route'
 import { DEFAULT_RUN_BUDGET } from '@/domain/runs/budget'
+import type { PersonScope } from '@/domain/people/scope'
 import { DEMO_ORIGIN, DEMO_PATH_POLICY } from '@/domain/targets/allowlist'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import { faultFamily, type FaultFamily } from '@/domain/rogue/fault-grammar'
@@ -155,7 +156,11 @@ function aRun(runId: string, missionId: string): OrchestratedRun {
 }
 
 /** The route, over a door that never opens a browser. */
-function aHandler(options: { signedIn?: boolean; execute?: ExecutePlan } = {}): {
+function aHandler(options: {
+  signedIn?: boolean
+  execute?: ExecutePlan
+  ownedItems?: (scope: PersonScope) => string[]
+} = {}): {
   handle: (request: Request) => Promise<Response>
   executed: Parameters<ExecutePlan>[0][]
   armed: { scenario: Scenario; worldId: string }[]
@@ -184,6 +189,7 @@ function aHandler(options: { signedIn?: boolean; execute?: ExecutePlan } = {}): 
       return { ok: true }
     },
     open: async () => ({ ok: true }),
+    ownedItems: options.ownedItems ?? (() => []),
   })
 
   const signedIn = options.signedIn ?? true
@@ -339,6 +345,84 @@ describe('the level’s door — the app the person named (D-110)', () => {
     // **The shop was armed** ✅ — the app the request named ✅.
     const armedScenario = armed[0]?.scenario
     expect(armedScenario !== undefined && 'products' in armedScenario).toBe(true)
+  })
+})
+
+describe('the level’s door — the item the run carries (M9-T29)', () => {
+  it('carries the item the person named', async () => {
+    // Mutation: **M1559** — the door dropping the item makes this red ✅ ✅.
+    //
+    // **The item is the second thing a prepare request may name** ✅ ✅ (the
+    // app is the first ✅ ✅ ✅) — and it is **public** ✅ ✅: the catalogue's
+    // id ✅ ✅, which says *what to carry* ✅ ✅ and not *what is wrong* ✅ ✅
+    // ✅ ✅.
+    const { handle } = aHandler({ ownedItems: () => ['accountants-eye'] })
+
+    const response = await handle(
+      browserRequest({ action: 'prepare', app: 'shop', itemId: 'accountants-eye' }),
+    )
+
+    expect(response.status).toBe(200)
+    const body = await bodyOf(response)
+    expect(body.ok).toBe(true)
+    const prepared = body.prepared as { item?: { id: string } }
+    expect(prepared.item?.id).toBe('accountants-eye')
+  })
+
+  it('refuses an item the person has not earned, and says which refusal it was', async () => {
+    // Mutation: **M1560** — the route carrying an item nobody holds makes
+    // this red ✅ ✅.
+    const { handle } = aHandler({ ownedItems: () => [] })
+
+    const response = await handle(
+      browserRequest({ action: 'prepare', app: 'shop', itemId: 'accountants-eye' }),
+    )
+
+    expect(response.status).toBe(422)
+    const body = await bodyOf(response)
+    expect(body.ok).toBe(false)
+    expect(body.code).toBe('NOT_OWNED')
+  })
+
+  it('refuses an item that is not an item', async () => {
+    // Mutation: **M1561** — the route carrying an item the catalogue does not
+    // hold makes this red ✅ ✅.
+    const { handle } = aHandler({ ownedItems: () => ['an-item-nobody-wrote'] })
+
+    const response = await handle(
+      browserRequest({ action: 'prepare', app: 'shop', itemId: 'an-item-nobody-wrote' }),
+    )
+
+    expect(response.status).toBe(422)
+    const body = await bodyOf(response)
+    expect(body.code).toBe('UNKNOWN_ITEM')
+  })
+
+  it('refuses an item it cannot read', async () => {
+    const { handle } = aHandler()
+
+    const response = await handle(
+      browserRequest({ action: 'prepare', app: 'shop', itemId: 42 }),
+    )
+
+    expect(response.status).toBe(400)
+    const body = await bodyOf(response)
+    expect(body.reason).toContain('item')
+  })
+
+  it('still refuses a prepare that carries anything else', async () => {
+    // **The body is strict** ✅ ✅ — and the item does **not** open the door
+    // to anything else ✅ ✅: a body that named a level ✅ ✅ is still refused
+    // ✅ ✅ (the boss is the private face ✅ ✅ — D-072 §5 ✅ ✅).
+    const { handle } = aHandler()
+
+    const response = await handle(
+      browserRequest({ action: 'prepare', app: 'shop', itemId: 'accountants-eye', levelId: 'level:other' }),
+    )
+
+    expect(response.status).toBe(400)
+    const body = await bodyOf(response)
+    expect(body.reason).toContain('levelId')
   })
 })
 

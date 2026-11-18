@@ -71,7 +71,7 @@ export const dynamic = 'force-dynamic'
 
 /** What the browser asked for. */
 type LevelRequestBody =
-  | { action: 'prepare'; app: string }
+  | { action: 'prepare'; app: string; itemId?: string }
   | { action: 'confirm'; planId: string; by: string }
 
 /**
@@ -143,7 +143,11 @@ export function createLevelsHandler(
     }
 
     if (parsed.body.action === 'prepare') {
-      const outcome: LevelPrepareOutcome = await runs.prepare(scope, parsed.body.app)
+      const outcome: LevelPrepareOutcome = await runs.prepare(
+        scope,
+        parsed.body.app,
+        parsed.body.itemId,
+      )
       if (!outcome.ok) {
         return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
       }
@@ -192,7 +196,9 @@ function parseBody(
   const raw = body as Record<string, unknown>
 
   if (raw.action === 'prepare') {
-    const extra = Object.keys(raw).filter((key) => key !== 'action' && key !== 'app')
+    const extra = Object.keys(raw).filter(
+      (key) => key !== 'action' && key !== 'app' && key !== 'itemId',
+    )
     if (extra.length > 0) {
       return {
         ok: false,
@@ -211,7 +217,32 @@ function parseBody(
         reason: 'the prepare request does not say which app to play',
       }
     }
-    return { ok: true, body: { action: 'prepare', app } }
+
+    // **The item the run will carry** (M9-T29) — **optional** ✅ ✅, and it is
+    // the **second** thing a prepare request may name ✅ ✅.
+    //
+    // **It is public** ✅ ✅ — the item's id is the catalogue's ✅ ✅, and it
+    // says *what to carry* ✅ ✅ and not *what is wrong* ✅ ✅ ✅ — the same
+    // shape as the app ✅ ✅ ✅. **The server checks it** ✅ ✅: the person
+    // must **hold** the item ✅ ✅ (D-073 §3's rule 2 ✅ ✅), and a client that
+    // names an item it has not earned is refused ✅ ✅ ✅.
+    const rawItemId = raw.itemId
+    if (rawItemId !== undefined && (typeof rawItemId !== 'string' || rawItemId.trim() === '')) {
+      return {
+        ok: false,
+        reason: 'the request names an item, but not one the arena could read',
+      }
+    }
+    const itemId = typeof rawItemId === 'string' ? rawItemId.trim() : undefined
+
+    return {
+      ok: true,
+      body: {
+        action: 'prepare',
+        app,
+        ...(itemId === undefined ? {} : { itemId }),
+      },
+    }
   }
 
   if (raw.action === 'confirm') {

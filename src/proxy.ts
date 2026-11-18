@@ -167,5 +167,12 @@ export const config = {
     '/target',
     '/signin',
     '/shop/:path*',
+    // **The level's door** ✅ ✅ — it shows the person's own items ✅ ✅ ✅,
+    // so it is a page that reads rows ✅ ✅ ✅ and it belongs behind the
+    // door ✅ ✅ ✅.
+    '/level',
+    // **The inventory** ✅ ✅ — the screen of its own ✅ ✅ ✅ — and it is
+    // nothing but the person's own rows ✅ ✅ ✅.
+    '/inventory',
   ],
 }

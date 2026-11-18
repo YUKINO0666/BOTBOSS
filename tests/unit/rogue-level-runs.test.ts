@@ -160,6 +160,7 @@ function doorFor(overrides: {
   world?: () => string
   runId?: () => string
   budget?: RunBudget
+  ownedItems?: (scope: PersonScope) => string[]
 } = {}): Door {
   const armed: { scenario: Scenario; worldId: string }[] = []
   const opened: string[] = []
@@ -211,6 +212,7 @@ function doorFor(overrides: {
         opened.push(worldId)
         return { ok: true }
       }),
+    ownedItems: overrides.ownedItems ?? (() => []),
   })
 
   return { runs, armed, opened, saved, executed, persisted }
@@ -341,6 +343,75 @@ describe("the level's door — the app the person named (D-110)", () => {
 
     // **Nothing was touched** ✅: no world, no arming, no plan ✅.
     expect(door.opened).toHaveLength(0)
+    expect(door.armed).toHaveLength(0)
+  })
+})
+
+describe("the level's door — the item the run carries (M9-T29)", () => {
+  it('carries the item the person named, and the plan says so', async () => {
+    // Mutation: **M1559** — the door dropping the item makes this red ✅ ✅.
+    //
+    // **One item is equipped for a run** (D-073 §3's rule 1 ✅ ✅), and the
+    // **plan** carries it ✅ ✅ — so the approval's digest ✅ ✅ binds the plan
+    // **with** its item ✅ ✅ ✅ ✅.
+    const door = doorFor({ ownedItems: () => ['accountants-eye'] })
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop', 'accountants-eye')
+
+    expect(outcome.ok).toBe(true)
+    if (!outcome.ok) return
+
+    // **The plan carries it** ✅ ✅ — and the approval view ✅ ✅ says what it
+    // is ✅ ✅.
+    expect(outcome.prepared.item?.id).toBe('accountants-eye')
+    expect(outcome.prepared.item?.name).toBe('the accountant’s eye')
+  })
+
+  it('carries nothing when the person names nothing', async () => {
+    const door = doorFor({ ownedItems: () => ['accountants-eye'] })
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop')
+
+    expect(outcome.ok).toBe(true)
+    if (!outcome.ok) return
+    expect(outcome.prepared.item).toBeUndefined()
+  })
+
+  it('refuses an item the person has not earned, and touches nothing', async () => {
+    // Mutation: **M1560** — the door carrying an item the person does not
+    // hold makes this red ✅ ✅.
+    //
+    // **The inventory is the person's own** (D-073 §3's rule 2 ✅ ✅): a run
+    // may carry only what they have earned ✅ ✅ ✅ — and the refusal costs
+    // **no level** ✅ ✅ ✅.
+    const door = doorFor({ ownedItems: () => [] })
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop', 'accountants-eye')
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('NOT_OWNED')
+    expect(outcome.reason).toContain('accountants-eye')
+
+    // **Nothing was touched** ✅ ✅ — no level drawn ✅ ✅, no shop opened ✅ ✅,
+    // no shop armed ✅ ✅ ✅ ✅.
+    expect(door.armed).toHaveLength(0)
+    expect(door.opened).toHaveLength(0)
+    expect(door.saved).toHaveLength(0)
+  })
+
+  it('refuses an item nobody wrote, and says which refusal it was', async () => {
+    // Mutation: **M1561** — the door carrying an item the catalogue does not
+    // hold makes this red ✅ ✅.
+    //
+    // **Two refusals, and they say different things** ✅ ✅: an item nobody
+    // wrote ✅ ✅ is not an item ✅ ✅, and an item the person has not earned
+    // ✅ ✅ is not theirs ✅ ✅ — a reader who cannot tell them apart is a
+    // reader who cannot act ✅ ✅ ✅ ✅.
+    const door = doorFor({ ownedItems: () => ['an-item-nobody-wrote'] })
+    const outcome = await door.runs.prepare(scopeOf('ada'), 'shop', 'an-item-nobody-wrote')
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('UNKNOWN_ITEM')
+    expect(outcome.reason).toContain('an-item-nobody-wrote')
     expect(door.armed).toHaveLength(0)
   })
 })

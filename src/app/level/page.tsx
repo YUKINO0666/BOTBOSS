@@ -1,6 +1,10 @@
 import Link from 'next/link'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { arenaDatabase } from '@/db/database'
+import { listOwnedItems } from '@/db/repositories/items'
+import { describeInventory } from '@/domain/rogue/item/inventory-view'
+import { pageScope } from '../_lib/scope'
 import { LevelPanel } from './level-panel'
 
 /**
@@ -36,7 +40,18 @@ import { LevelPanel } from './level-panel'
  * - **The text a plan types.** The thing a plan types into a login form is a
  *   password (D-036).
  */
-export default function LevelPage() {
+export default async function LevelPage() {
+  // **The item the run may carry** (M9-T29) ✅ — the person's own ✅ ✅, read
+  // through the caller's scope ✅ ✅ (M8-T2 ✅ ✅), so the choice offers only
+  // what they have earned ✅ ✅ ✅. The **door** checks it ✅ ✅ ✅ — this list
+  // is a convenience ✅ ✅ and not the permission ✅ ✅ ✅ ✅.
+  const scope = await pageScope()
+  const owned = scope === null ? [] : listOwnedItems(arenaDatabase(), scope)
+  const carryable = describeInventory(owned).map((item) => ({
+    id: item.id,
+    name: item.name,
+  }))
+
   return (
     <main
       id="main"
@@ -55,13 +70,18 @@ export default function LevelPage() {
         />
       </header>
 
-      <LevelPanel />
+      <LevelPanel carryable={carryable} />
 
       <footer className="max-w-md border-t border-arena-border pt-6 text-sm text-slate-400">
         <p>
           A level is a project under test with one fault switched on. The plan is derived from
           the level by the arena&rsquo;s own code, so what you approve is what runs — and the
           finding it produces is a statement about the app, not about the plan.
+        </p>
+        <p className="mt-3">
+          <Link href="/inventory" className="text-arena-accent hover:underline">
+            See what you hold →
+          </Link>
         </p>
       </footer>
 

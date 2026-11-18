@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import type { PersonScope } from '@/domain/people/scope'
+import { equipItem } from '@/domain/rogue/item/inventory'
 import {
   confirmPlan,
   planDigest,
@@ -24,6 +25,8 @@ import type { PublicLevel } from '@/domain/rogue/public-level'
 import { DEFAULT_RUN_BUDGET, type RunBudget } from '@/domain/runs/budget'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import type { LevelBossRow, LevelRow } from '@/db/repositories/levels'
+import { listOwnedItemIds } from '@/db/repositories/items'
+import { arenaDatabase } from '@/db/database'
 import { fingerprint } from '@/runner/evidence/digest'
 import {
   summariseRun,
@@ -174,6 +177,21 @@ export type LevelPrepareRefusalCode =
    * the catalogue's own reason, which says what *is* known.
    */
   | 'NO_APP'
+  /**
+   * The **item** the person named is not one the arena knows.
+   *
+   * Its own code (D-073 §3's rule 2 ✅ ✅): an item nobody wrote is not an
+   * item ✅ ✅, and carrying it would put a name in the plan that means
+   * nothing ✅ ✅ ✅.
+   */
+  | 'UNKNOWN_ITEM'
+  /**
+   * The **item** the person named is not theirs.
+   *
+   * Its own code ✅ ✅: the inventory is the person's own ✅ ✅ ✅, and a run
+   * may carry only what they have earned ✅ ✅ ✅.
+   */
+  | 'NOT_OWNED'
 
 /** What a preparation came to. */
 export type LevelPrepareOutcome =
@@ -290,6 +308,18 @@ export type LevelRunsOptions = {
   open?: OpenWorld
   /** The budget a level's run works inside. */
   budget?: RunBudget
+  /**
+   * The items a person holds, in ids.
+   *
+   * **Injected**, for the same reason as the arming and the opening ✅ ✅:
+   * the door's rule about an item ✅ ✅ — *"the person must hold it"* ✅ ✅
+   * (D-073 §3's rule 2 ✅ ✅) — is testable on its own ✅ ✅ ✅.
+   *
+   * **The default reads the person's own rows** ✅ ✅ — through the scope ✅
+   * ✅ — so the door cannot be tricked into carrying an item the caller has
+   * not earned ✅ ✅ ✅.
+   */
+  ownedItems?: (scope: PersonScope) => string[]
 }
 
 /**
@@ -315,6 +345,7 @@ export class LevelRuns {
   readonly #arm: ArmScenario
   readonly #open: OpenWorld
   readonly #budget: RunBudget
+  readonly #ownedItems: (scope: PersonScope) => string[]
 
   constructor(options: LevelRunsOptions) {
     this.#target = options.target
@@ -334,6 +365,7 @@ export class LevelRuns {
       (async (scenario, worldId) => armDemoScenario(scenario, { worldId }))
     this.#open = options.open ?? (async (worldId) => openShopWorld(worldId))
     this.#budget = options.budget ?? DEFAULT_RUN_BUDGET
+    this.#ownedItems = options.ownedItems ?? ((scope) => listOwnedItemIds(arenaDatabase(), scope))
   }
 
   /**
@@ -372,7 +404,11 @@ export class LevelRuns {
    * Every step before the fourth is pure, so a level that cannot be played is
    * refused **without the app being touched at all**.
    */
-  async prepare(scope: PersonScope, app: string): Promise<LevelPrepareOutcome> {
+  async prepare(
+    scope: PersonScope,
+    app: string,
+    itemId?: string,
+  ): Promise<LevelPrepareOutcome> {
     // --- the app --------------------------------------------------------------
     //
     // **The catalogue's own answer** (D-110), and the first thing asked: a name
@@ -381,6 +417,27 @@ export class LevelRuns {
     const known = requireAppKind(app)
     if (!known.ok) {
       return { ok: false, code: 'NO_APP', reason: known.reason }
+    }
+
+    // --- the item -------------------------------------------------------------
+    //
+    // **The item the run will carry** (M9-T29, D-073 §3's rule 2 ✅ ✅) — and
+    // it is asked **before** the level is drawn ✅ ✅, because a refusal that
+    // needs no level should not cost a level ✅ ✅ ✅ (the same rule as the
+    // one about the app ✅ ✅).
+    //
+    // **Two questions, and both must be answered yes** ✅ ✅: the catalogue
+    // must have an item with that id ✅ ✅, and the person must **hold** it ✅
+    // ✅ — the inventory is theirs ✅ ✅ ✅, and a client that names an item
+    // it has not earned is refused ✅ ✅ ✅ ✅.
+    let carriedItemId: string | undefined
+    if (itemId !== undefined) {
+      const owned = this.#ownedItems(scope)
+      const equipped = equipItem(itemId, owned)
+      if (!equipped.ok) {
+        return { ok: false, code: equipped.code, reason: equipped.reason }
+      }
+      carriedItemId = equipped.itemId
     }
 
     // --- the level ------------------------------------------------------------
@@ -431,6 +488,10 @@ export class LevelRuns {
       scenario: appScenario.scenario,
       account,
       budget: this.#budget,
+      // **The item the run will carry** ✅ ✅ — the plan's own field ✅ ✅,
+      // and the **digest** ✅ ✅ binds it ✅ ✅ (so an approval is bound to
+      // the plan **with** its item ✅ ✅ ✅ ✅).
+      ...(carriedItemId === undefined ? {} : { itemId: carriedItemId }),
     })
     if (!built.ok) {
       return { ok: false, code: 'NO_PLAN', reason: built.reason }

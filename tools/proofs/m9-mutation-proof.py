@@ -991,6 +991,22 @@ CAMPAIGN_EXPORT_ROUTE = "src/app/api/campaigns/[campaignId]/export/[format]/rout
 CAMPAIGN_EXPORT_ROUTE_TEST = "tests/unit/report-campaign-export-route.test.ts"
 CAMPAIGN_PAGE = "src/app/campaigns/[campaignId]/page.tsx"
 
+# **The inventory's screen** (M9-T29 ✅): the screen of its own ✅ ✅ — what a
+# person holds ✅ ✅ ✅ — and the **level's door** ✅ ✅ carrying the item the
+# person named ✅ ✅ ✅.
+LEVEL_RUNS = "src/runner/orchestrator/level-runs.ts"
+LEVEL_RUNS_TEST = "tests/unit/rogue-level-runs.test.ts"
+LEVELS_ROUTE = "src/app/api/levels/route.ts"
+LEVELS_ROUTE_TEST = "tests/unit/levels-route.test.ts"
+ITEM_VIEW = "src/domain/rogue/item/inventory-view.ts"
+ITEM_VIEW_TEST = "tests/unit/rogue-inventory-view.test.ts"
+ITEM_WORDING = "src/domain/rogue/item/wording.ts"
+INVENTORY_PAGE = "src/app/inventory/page.tsx"
+INVENTORY_SCREEN_TEST = "tests/unit/rogue-inventory-screen.test.ts"
+PROXY = "src/proxy.ts"
+LEVEL_PAGE = "src/app/level/page.tsx"
+LEVEL_PANEL = "src/app/level/level-panel.tsx"
+
 MUTATIONS = [
     # --- the judge has to be expressible --------------------------------------
     ("M901", GRAMMAR, GRAMMAR_TEST,
@@ -2828,7 +2844,9 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1357", LEVELS_ROUTE, LEVELS_ROUTE_TEST,
      "a prepare that carries anything else is accepted",
-     [("""    const extra = Object.keys(raw).filter((key) => key !== 'action' && key !== 'app')
+     [("""    const extra = Object.keys(raw).filter(
+      (key) => key !== 'action' && key !== 'app' && key !== 'itemId',
+    )
     if (extra.length > 0) {""",
        """    const extra = Object.keys(raw).filter((key) => key !== 'action')
     if (extra.length > 0) {""")]),
@@ -3473,8 +3491,11 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1472", LEVEL_PANEL, LEVEL_PANEL_TEST,
      "the panel does not send the app the person chose",
-     [("""        body: JSON.stringify({ action: 'prepare', app }),""",
-       """        body: JSON.stringify({ action: 'prepare' }),""")]),
+     [("""        body: JSON.stringify({
+          action: 'prepare',
+          app,""",
+       """        body: JSON.stringify({
+          action: 'prepare',""")]),
 
     ("M1473", SHOP_APP, APP_GUARDS_TEST,
      "the shop has no name to show the person",
@@ -4021,6 +4042,78 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
      "the hunt's report page does not offer the export",
      [("""            href={`/api/campaigns/${campaignId}/export/markdown`}""",
        """            href={`/api/campaigns/${campaignId}/export/nothing`}""")]),
+
+    # --- the inventory's screen, and the door carrying an item (M9-T29) ------
+    #
+    # **The screen of its own** ✅ ✅ — what a person holds ✅ ✅ ✅ — and the
+    # **level's door** ✅ ✅ taking the item the person named ✅ ✅ ✅ ✅.
+
+    ("M1559", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the level's door drops the item the person named",
+     [("""      carriedItemId = equipped.itemId""",
+       """      carriedItemId = undefined""")]),
+
+    ("M1560", LEVEL_RUNS, LEVEL_RUNS_TEST,
+     "the level's door accepts an item the person does not hold",
+     [("""      const owned = this.#ownedItems(scope)""",
+       """      const owned = this.#ownedItems(scope).concat(itemId)""")]),
+
+    ("M1561", LEVELS_ROUTE, LEVELS_ROUTE_TEST,
+     "the level's door's route drops the item the person named",
+     [("""        parsed.body.itemId,""",
+       """        undefined,""")]),
+
+    ("M1562", ITEM_VIEW, ITEM_VIEW_TEST,
+     "the inventory's view drops the item's name",
+     [("""      name: known.nameEn,""",
+       """      name: known.id,""")]),
+
+    ("M1563", ITEM_VIEW, ITEM_VIEW_TEST,
+     "the inventory's view shows a promise the arena will not keep",
+     [("""      gives: itemGives(known),""",
+       """      gives: known.boundary.en,""")]),
+
+    ("M1564", ITEM_VIEW, ITEM_VIEW_TEST,
+     "the inventory's view hides an item this build does not know",
+     [("""        name: entry.itemId,
+        when: unknownHeldItemSentence(entry.itemId),""",
+       """        name: 'unknown',
+        when: unknownHeldItemSentence(entry.itemId),""")]),
+
+    ("M1565", ITEM_WORDING, ITEM_VIEW_TEST,
+     "the condition's words come from anywhere but the table",
+     [("""  '>=': '{n} or more',""",
+       """  '>=': '{n}',""")]),
+
+    ("M1566", ITEM_WORDING, ITEM_VIEW_TEST,
+     "the plain conditions' words come from anywhere but the table",
+     [("""  afterAFailedAction: 'an action failed',""",
+       """  afterAFailedAction: 'something happened',""")]),
+
+    ("M1567", INVENTORY_PAGE, INVENTORY_SCREEN_TEST,
+     "the inventory's page does not read the person's own rows",
+     [("""  const owned = listOwnedItems(arenaDatabase(), scope)""",
+       """  const owned: ReturnType<typeof listOwnedItems> = []""")]),
+
+    ("M1568", PROXY, INVENTORY_SCREEN_TEST,
+     "the inventory's page is not behind the room's door",
+     [("""    '/inventory',""",
+       """    '/inventory-not-a-page',""")]),
+
+    ("M1569", LEVEL_PAGE, INVENTORY_SCREEN_TEST,
+     "the level's door does not offer the items the person holds",
+     [("""      <LevelPanel carryable={carryable} />""",
+       """      <LevelPanel carryable={[]} />""")]),
+
+    ("M1570", LEVEL_PANEL, INVENTORY_SCREEN_TEST,
+     "the level's door does not send the item the person picked",
+     [("""          ...(itemId === '' ? {} : { itemId }),""",
+       """          ...(itemId === '' ? {} : {}),""")]),
+
+    ("M1571", LEVEL_PANEL, INVENTORY_SCREEN_TEST,
+     "the level's door does not show what the plan carries",
+     [("""                The run carries {phase.prepared.item.name}.""",
+       """                The run carries {phase.prepared.item.id}.""")]),
 
 ]
 

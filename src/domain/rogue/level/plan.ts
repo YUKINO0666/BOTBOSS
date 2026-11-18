@@ -110,6 +110,14 @@ export type LevelPlanRequest = {
   readonly table?: LevelWalkTable
   /** The budget the run will have. The plan has to fit inside it. */
   readonly budget?: RunBudget
+  /**
+   * The **item** the run will carry (M9-T29).
+   *
+   * **Optional** ✅ ✅ — a run may carry no item ✅ ✅ ✅ — and it is the
+   * **plan's own field** ✅ ✅, so the approval's digest ✅ ✅ binds the plan
+   * **with** its item ✅ ✅ ✅ ✅.
+   */
+  readonly itemId?: string
 }
 
 /** What the level's plan turned out to be. */
@@ -231,6 +239,9 @@ export function levelPlan(
     steps,
     checks: [check],
     authorisesDestructive: false,
+    // **The item the run carries** ✅ ✅ — the plan's own field ✅ ✅, and the
+    // **digest** ✅ ✅ binds it ✅ ✅ ✅ ✅.
+    ...(request.itemId === undefined ? {} : { itemId: request.itemId }),
   })
   if (!validated.ok) {
     return { ok: false, reason: validated.reason }

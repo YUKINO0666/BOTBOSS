@@ -57,7 +57,17 @@ describe('the level’s panel — the app the person names', () => {
   it('sends the app the person chose', () => {
     // **The one thing the prepare request names** ✅ (D-110) — without it the
     // door refuses, because a door that guesses is a door with two answers ✅.
-    expect(panel).toContain("JSON.stringify({ action: 'prepare', app })")
+    //
+    // **And the item** ✅ ✅ ✅ ✅ (M9-T29 ✅ ✅) — the second thing the
+    // request may name ✅ ✅ ✅ ✅ — and **nothing else** ✅ ✅ ✅ ✅.
+    //
+    // **The app is held *in the request's body*** ✅ ✅ ✅ — and the assertion
+    // is **exact** ✅ ✅: `toContain('app,')` would also be satisfied by
+    // `const [app, setApp] = useState(...)` ✅ ✅ and by the dependency list
+    // ✅ ✅, so it stayed green when the panel stopped sending the app
+    // ✅ ✅ (**M1472** ✅ ✅ — a guard that cannot fail is not a guard ✅ ✅).
+    expect(panel).toMatch(/action: 'prepare',\s*\n\s*app,/)
+    expect(panel).toContain("...(itemId === '' ? {} : { itemId }),")
   })
 
   it('shows the app’s own name, in the room’s two languages', () => {

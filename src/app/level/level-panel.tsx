@@ -36,6 +36,18 @@ import type { PublicLevel } from '@/domain/rogue/public-level'
  */
 
 /**
+ * One item the person may carry into the next level (M9-T29).
+ *
+ * **A plain shape** ✅ ✅ — the id ✅ ✅ and the name ✅ ✅ — and **only** the
+ * items the person has earned ✅ ✅ ✅. The door **checks** it ✅ ✅ ✅, so
+ * this list is a convenience ✅ ✅ and not the permission ✅ ✅ ✅ ✅.
+ */
+type CarryableItem = {
+  id: string
+  name: string
+}
+
+/**
  * The apps a level of them can be **played** today.
  *
  * **The catalogue's own answer** (D-110) — the flag says the app has walks ✅,
@@ -70,12 +82,16 @@ type PreparedAnswer = {
   levelId?: string
 }
 
-export function LevelPanel() {
+export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] }) {
   const [phase, setPhase] = useState<LevelPhase>({ kind: 'idle' })
   const [name, setName] = useState('the tester')
   // **The project under test** (D-110) — the person names the app ✅, and the
   // door plays the app they named ✅.
   const [app, setApp] = useState<AppKindId>(PLAYABLE_APPS[0] ?? 'shop')
+  // **The item the run will carry** (M9-T29) ✅ — the person's own ✅ ✅, and
+  // the door **checks** it ✅ ✅ (a client that names an item it has not
+  // earned is refused ✅ ✅ ✅ ✅).
+  const [itemId, setItemId] = useState('')
 
   // The one watch on the run. It asks only while the run is happening, and it
   // stops when the run is over — the route answers 404 then.
@@ -89,7 +105,13 @@ export function LevelPanel() {
       const response = await fetch('/api/levels', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ action: 'prepare', app }),
+        body: JSON.stringify({
+          action: 'prepare',
+          app,
+          // **The item** ✅ ✅ — and **nothing** when there is none ✅ ✅: the
+          // request says what it means ✅ ✅ ✅.
+          ...(itemId === '' ? {} : { itemId }),
+        }),
       })
       const body = (await response.json().catch(() => null)) as PreparedAnswer | null
 
@@ -116,7 +138,7 @@ export function LevelPanel() {
     } catch {
       setPhase({ kind: 'failed', reason: 'the arena could not be reached' })
     }
-  }, [app])
+  }, [app, itemId])
 
   const confirm = useCallback(
     async (prepared: PreparedPlan, level: PublicLevel, id: string): Promise<void> => {
@@ -206,6 +228,35 @@ export function LevelPanel() {
             </div>
           </div>
 
+          {/*
+            **The item the run will carry** (M9-T29) ✅ — the person's own ✅
+            ✅, and **only** what they have earned ✅ ✅ ✅. The door checks it
+            ✅ ✅ — a name the person does not hold is refused ✅ ✅ ✅ ✅.
+          */}
+          <div className="space-y-1" data-testid="level-items">
+            <Bilingual
+              en="What do you carry?"
+              th="คุณถืออะไร"
+              className="text-xs text-slate-400"
+              wrapClassName="w-full"
+            />
+            <select
+              value={itemId}
+              onChange={(event) => setItemId(event.target.value)}
+              disabled={phase.kind === 'preparing'}
+              className="w-full max-w-sm rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
+              data-testid="level-item-choice"
+              aria-label="The item the run carries"
+            >
+              <option value="">Carry nothing</option>
+              {carryable.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <button
             type="button"
             disabled={phase.kind === 'preparing'}
@@ -230,6 +281,29 @@ export function LevelPanel() {
       {phase.kind === 'prepared' ? (
         <div className="mt-4 space-y-3" data-testid="level-prepared">
           <LevelPlanView prepared={phase.prepared} />
+
+          {/*
+            **The item the plan carries** ✅ ✅ — and the person approves the
+            plan **with** it ✅ ✅ (D-073 §3's rule 1 ✅ ✅: one item is
+            equipped for a run ✅ ✅). The words are the **view's** ✅ ✅ — the
+            item's name ✅ ✅, what it gives ✅ ✅ and its boundary ✅ ✅ ✅ ✅.
+          */}
+          {phase.prepared.item === undefined ? null : (
+            <div className="space-y-1" data-testid="level-prepared-item">
+              <p className="text-xs font-semibold text-slate-200">
+                The run carries {phase.prepared.item.name}.
+              </p>
+              <p className="max-w-md text-xs text-slate-400" data-testid="level-prepared-item-gives">
+                It gives {phase.prepared.item.gives}.
+              </p>
+              <p
+                className="max-w-md text-xs text-slate-400"
+                data-testid="level-prepared-item-boundary"
+              >
+                {phase.prepared.item.boundary}
+              </p>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex-1 max-w-sm text-xs text-slate-400">
