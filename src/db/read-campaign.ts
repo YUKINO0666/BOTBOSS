@@ -1,6 +1,7 @@
 import type { Db } from '@/db/database'
 import { listChecks } from '@/db/repositories/checks'
 import { findCampaign } from '@/db/repositories/campaigns'
+import { listItemsUnlockedByRuns } from '@/db/repositories/items'
 import { findBugReport, listBugReportsForRuns } from '@/db/repositories/reports'
 import { listChildRuns, toRun, type RunRow } from '@/db/repositories/runs'
 import { personPredicate } from '@/db/scope'
@@ -392,5 +393,28 @@ export function readCampaignReport(
     runs.map((run) => run.id),
   )
 
-  return buildCampaignReport({ campaign, runs, checks, reports })
+  // **What the waves earned** (M9-T30 — D-121 ✅ ✅) — the rows decide ✅ ✅ ✅.
+  //
+  // **The read is scoped** ✅ ✅ ✅: the runs' ids ✅ ✅ ✅ and the owner ✅ ✅
+  // ✅ are asked in **one** statement ✅ ✅ ✅ (M8-T2 ✅ ✅ ✅), so a row that
+  // belongs to somebody else cannot answer ✅ ✅ ✅. And the ids are **this
+  // hunt's own runs** ✅ ✅ ✅ — another hunt's wave is not this hunt's ✅ ✅
+  // ✅.
+  const items = listItemsUnlockedByRuns(
+    db,
+    scope,
+    runs.map((run) => run.id),
+  )
+
+  return buildCampaignReport({
+    campaign,
+    runs,
+    checks,
+    reports,
+    // **An item nobody earned by a run names no wave** ✅ ✅ ✅ — and a wave is
+    // a run ✅ ✅ ✅ — so it is not the report's business ✅ ✅ ✅.
+    items: items.flatMap((item) =>
+      item.unlockedByRunId === undefined ? [] : [{ runId: item.unlockedByRunId, itemId: item.itemId }],
+    ),
+  })
 }

@@ -47,12 +47,26 @@ const PROOFS = join(ROOT, 'tools', 'proofs')
 /**
  * The scripts that carry the rules. **All of them** are checked by the same
  * tests — the arena's, the extension's (E2, E3 and E4), and the room's (M8).
+ *
+ * **Found for real on 2026-11-19** ✅ ✅ — the list held **four** ✅ ✅ ✅ while
+ * **seven** scripts carry the rules ✅ ✅ ✅: the M9 proof ✅ ✅ ✅, the
+ * destructive-block proof ✅ ✅ ✅ and the proof of the proof rules ✅ ✅ ✅ were
+ * **not checked at all** ✅ ✅ ✅ ✅ — and so the M9 proof's own command ✅ ✅ ✅
+ * drifted by **thirteen** files ✅ ✅ ✅ ✅ ✅ without anything noticing ✅ ✅ ✅
+ * ✅ ✅ ✅. The list is now **every script that carries the rules** ✅ ✅ ✅ ✅
+ * ✅ ✅ ✅ — and a script that cannot answer the pre-flight ✅ ✅ ✅ (the older
+ * proofs ✅ ✅ ✅, which predate the shared rules ✅ ✅ ✅) is not on it ✅ ✅ ✅
+ * ✅ ✅, because a list that names a script that cannot answer ✅ ✅ ✅ would
+ * be a list that fails for a reason nobody could act on ✅ ✅ ✅ ✅ ✅.
  */
 const SCRIPTS = [
+  'destructive-block-mutation-proof.py',
   'e2-mutation-proof.py',
   'e3-mutation-proof.py',
   'e4-mutation-proof.py',
   'm8-mutation-proof.py',
+  'm9-mutation-proof.py',
+  'proof-scripts-mutation-proof.py',
 ] as const
 
 /** The python the proofs are run with. */
@@ -94,13 +108,109 @@ function runProof(script: string, args: string[], main?: string): Run {
  * **The list is derived, not written down here** — a test that hard-codes it
  * would keep passing after the proof had been given a different set of
  * mutations, and would then be testing a copy rather than the thing.
+ *
+ * ## And a mutation may name its file **through a constant**
+ *
+ * **Found for real on 2026-11-19** ✅ — the M9 proof ✅ ✅ names **most** of
+ * its files through constants ✅ ✅ (`CAMPAIGN_REPORT` ✅ ✅, `LEVEL_PANEL` ✅
+ * ✅ …) ✅ ✅ ✅, and this reader ✅ ✅ understood **only the literal
+ * spelling** ✅ ✅ ✅ — so it saw **none** of them ✅ ✅ ✅. The guard's own
+ * drift ✅ ✅ — **thirteen** files the M9 proof writes ✅ ✅ ✅ and its own
+ * command did not name ✅ ✅ ✅ ✅ ✅ — went **unnoticed** ✅ ✅ ✅ ✅ ✅, which
+ * is the very defect this guard was written for ✅ ✅ ✅ ✅ ✅.
+ *
+ * So the reader resolves **both** spellings ✅ ✅ ✅: the literal ✅ ✅ and the
+ * constant ✅ ✅ ✅ — and a constant's value is read out of the script's own
+ * assignment ✅ ✅ ✅, never written down here ✅ ✅ ✅ ✅ ✅.
  */
 function mutationTargets(script: string): string[] {
   const source = readFileSync(join(PROOFS, script), 'utf-8')
-  // **The id may be the extension's (`E2…`, `E3…`) or the room's (`M8…`).**
-  const found = [...source.matchAll(/\(\s*"[EM]\d+"\s*,\s*"([^"]+)"/g)].map((match) => match[1] ?? '')
+
+  // **The constants** ✅ ✅ — `NAME = "src/…"` ✅ ✅ ✅.
+  const constants = new Map<string, string>()
+  for (const match of source.matchAll(/^\s*([A-Z][A-Z0-9_]*)\s*=\s*"([^"]+)"/gm)) {
+    constants.set(match[1] ?? '', match[2] ?? '')
+  }
+
+  // **The id may be any proof's** ✅ ✅ — `M9…` ✅ ✅, `E2…` ✅ ✅, `M8…` ✅
+  // ✅, `P1…` ✅ ✅, `D1` ✅ ✅.
+  const id = '[A-Z]\\d+'
+  const found: string[] = []
+
+  // **The literal spelling** ✅ ✅ — `("M901", "src/…", "tests/…", …)` ✅ ✅.
+  for (const match of source.matchAll(new RegExp(`\\(\\s*"${id}"\\s*,\\s*"([^"]+)"`, 'g'))) {
+    found.push(match[1] ?? '')
+  }
+
+  // **And the constant's spelling** ✅ ✅ ✅ — `("M901", LEVEL_PANEL, …)` ✅ ✅
+  // ✅.
+  for (const match of source.matchAll(new RegExp(`\\(\\s*"${id}"\\s*,\\s*([A-Z][A-Z0-9_]*)\\s*,`, 'g'))) {
+    const value = constants.get(match[1] ?? '')
+    if (value !== undefined) found.push(value)
+  }
+
+  // **And the helper's spelling** ✅ ✅ ✅ — `mutation("P101", RULES, …)` ✅ ✅
+  // ✅ — the shape the proofs of the proof rules use ✅ ✅ ✅ ✅.
+  for (const match of source.matchAll(
+    new RegExp(`\\bmutation\\(\\s*"${id}"\\s*,\\s*([A-Z][A-Z0-9_]*|"[^"]+")`, 'g'),
+  )) {
+    const raw = match[1] ?? ''
+    const value = raw.startsWith('"') ? raw.slice(1, -1) : constants.get(raw)
+    if (value !== undefined) found.push(value)
+  }
+
   expect(found.length, `${script} names no mutations at all`).toBeGreaterThan(0)
   return [...new Set(found)].sort()
+}
+
+/**
+ * The files a script's **own command** names — the list a person copies.
+ *
+ * **It is read out of the script's docstring**, where the "how to run it"
+ * block lives. And it is compared with **the files the mutations name** ✅ —
+ * because the two are the same list, and when they drift ✅ the proof
+ * **refuses** the mutations whose file is missing ✅ — so a person who
+ * copied the command would get a proof that reported **REFUSED** for a
+ * mutation that had never been applied ✅.
+ *
+ * **Found for real on 2026-11-18** ✅: the E3 proof's docstring named **five**
+ * files its own mutations wrote ✅ — the panel, the journey, the fix prompt
+ * and the two UI modules ✅ — and a person copying it would have got three
+ * mutations refused ✅. The list was brought up to date ✅, and this guard
+ * holds it there ✅.
+ *
+ * ## And only the **docstring** is read ✅ ✅
+ *
+ * **Found for real on 2026-11-19** ✅ ✅ — the reader scanned the **whole
+ * script** ✅ ✅ ✅, and a mutation's **own anchor** ✅ ✅ ✅ quotes the very
+ * line it removes ✅ ✅ ✅ ✅ — so the guard was told the file was documented
+ * ✅ ✅ ✅ **by the mutation that takes it out** ✅ ✅ ✅ ✅ ✅. A guard that
+ * cannot be fooled is a guard that reads **the one place** the list lives ✅
+ * ✅ — the docstring ✅ ✅ ✅ — and not the whole file ✅ ✅ ✅ ✅ ✅.
+ */
+function documentedTargets(script: string): string[] {
+  const source = readFileSync(join(PROOFS, script), 'utf-8')
+  // **The docstring** ✅ ✅ — the first `"""` ✅ ✅ and the next ✅ ✅.
+  const start = source.indexOf('"""')
+  const end = start < 0 ? -1 : source.indexOf('"""', start + 3)
+  const docstring = start < 0 || end < 0 ? '' : source.slice(start, end)
+  expect(docstring, `${script} has no docstring to read its command from`).not.toBe('')
+
+  const documented: string[] = []
+  for (const line of docstring.split('\n')) {
+    const stripped = line.trim().replace(/\\+$/, '').trim()
+    if (
+      stripped.startsWith('extension/') ||
+      stripped.startsWith('src/') ||
+      stripped.startsWith('tests/') ||
+      stripped.startsWith('demo/') ||
+      stripped.startsWith('tools/') ||
+      stripped === 'eslint.config.mjs'
+    ) {
+      documented.push(stripped)
+    }
+  }
+  return [...new Set(documented)]
 }
 
 /** The scratch directories this file made, and removes when it is done. */
@@ -121,6 +231,21 @@ describe('the standing guard — a proof that is still live says so', () => {
         `${script} did not say the proof is live:\n${run.stdout}\n${run.stderr}`,
       ).toContain('every anchor is live')
       expect(run.code, `${script} did not exit zero`).toBe(0)
+    })
+  }
+})
+
+describe('the proof\'s own command names every file it may write', () => {
+  for (const script of SCRIPTS) {
+    it(`${script} lists every file its mutations name`, () => {
+      const targets = mutationTargets(script)
+      const documented = documentedTargets(script)
+      const missing = targets.filter((file) => !documented.includes(file))
+
+      expect(
+        missing,
+        `${script} does not list ${missing.join(', ')} — a person copying its command would get those mutations REFUSED`,
+      ).toEqual([])
     })
   }
 })

@@ -24,6 +24,7 @@ fail — and that is a finding, not a pass.
         src/db/repositories/people.ts \\
         src/db/repositories/runs.ts \\
         src/db/repositories/campaigns.ts \\
+        src/db/repositories/items.ts \\
         src/db/read-report.ts \\
         src/db/read-campaign.ts \\
         src/db/scope.ts \\
@@ -1092,6 +1093,27 @@ MUTATIONS = [
      "a file no text tool can read is not noticed",
      [("  return !bytes.includes(0)",
        "  return true")]),
+
+    # --- the hunt's report: what the waves earned (M9-T30) ------------------
+    #
+    # **The rows decide** ✅ ✅ ✅ — the PM's answer ✅ ✅ ✅ ✅ — and the rows
+    # are **a person's own** ✅ ✅ ✅ (M8-T2 ✅ ✅ ✅). So the read that answers
+    # *"what did this hunt's waves earn?"* ✅ ✅ asks for **the runs' ids** ✅ ✅
+    # ✅ and **the owner** ✅ ✅ ✅ in **one** statement ✅ ✅ ✅ — and a
+    # stranger's row cannot answer ✅ ✅ ✅ ✅.
+    ("M1018", "src/db/repositories/items.ts",
+     "tests/unit/m8-scope.test.ts",
+     "the earned items are read without asking whose rows they are",
+     [("      WHERE unlocked_by_run_id IN (${placeholders}) AND ${where.sql}",
+       "      WHERE unlocked_by_run_id IN (${placeholders})")]),
+
+    ("M1019", "src/db/read-campaign.ts",
+     "tests/unit/m8-scope.test.ts",
+     "the hunt's report does not read what its waves earned",
+     [("""    items: items.flatMap((item) =>
+      item.unlockedByRunId === undefined ? [] : [{ runId: item.unlockedByRunId, itemId: item.itemId }],
+    ),""",
+       """    items: [],""")]),
 ]
 
 

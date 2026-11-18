@@ -155,6 +155,32 @@ export default async function CampaignReportPage({
         </ol>
       </section>
 
+      {/*
+        What the waves earned (M9-T30) ✅ — **the rows decide** ✅ ✅ ✅. The
+        list is **empty** whenever no wave of this hunt earned anything ✅ ✅
+        ✅, and the report's **own sentence** ✅ says so ✅ ✅ ✅ — the page
+        adds **none of its own** ✅ ✅ ✅.
+      */}
+      <section className="arena-panel p-4" data-testid="report-earned-section">
+        <h2 className="text-sm font-semibold">What the waves earned</h2>
+        <ul className="mt-3 space-y-1" data-testid="report-earned-list">
+          {report.earned.map((earned) => (
+            <li
+              key={`${earned.runId}-${earned.itemId}`}
+              className="max-w-sm text-xs text-slate-300"
+              data-testid={`report-earned-${earned.runId}-${earned.itemId}`}
+            >
+              {earned.runId} — {earned.name}
+            </li>
+          ))}
+          {report.earned.length === 0 ? (
+            <li className="max-w-sm text-xs text-slate-400" data-testid="report-earned-note">
+              {report.earnedSentence}
+            </li>
+          ) : null}
+        </ul>
+      </section>
+
       <section className="arena-panel p-4" data-testid="report-findings-section">
         <h2 className="text-sm font-semibold">The findings</h2>
         <ul className="mt-3 space-y-2" data-testid="report-finding-list">

@@ -270,6 +270,26 @@ function writesOnlyAllowedWords(line: string, allowed: readonly string[]): boole
   return true
 }
 
+/**
+ * A hunt whose **wave earned an item** (M9-T30).
+ *
+ * **The rows decide** ✅ ✅ ✅ — so the fixture puts an item row on the hunt's
+ * wave ✅ ✅ ✅, and the report names it ✅ ✅ ✅. A hunt's wave earns nothing
+ * **in the arena today** ✅ ✅ ✅ ✅ (only a **level** run earns an item ✅ ✅
+ * ✅ ✅) ✅ ✅ ✅ — and the report says so truthfully ✅ ✅ ✅ ✅.
+ */
+function aHuntWhoseWaveEarnedSomething() {
+  const report = buildCampaignReport({
+    campaign,
+    runs: [run],
+    checks: [ruleCheck],
+    reports: [filedReport],
+    items: [{ runId: 'run-1', itemId: 'compass' }],
+  })
+  expect(report.earned.length, 'the fixture earned nothing').toBe(1)
+  return report
+}
+
 describe('the hunt’s export is a function of the report', () => {
   it('the JSON is the report, field for field', () => {
     const report = aHuntThatFoundSomething()
@@ -337,6 +357,53 @@ describe('the hunt’s export is a function of the report', () => {
     expect(markdown).toContain(run.id)
     expect(markdown).toContain(ruleCheck.kind)
     expect(markdown).toContain(ruleCheck.verdict)
+  })
+
+  it('the Markdown writes what the waves earned', () => {
+    // Mutation: **M1576** — the export dropping the earned section makes this
+    // red ✅ ✅.
+    const report = aHuntWhoseWaveEarnedSomething()
+    const markdown = toExportedCampaignMarkdown(report)
+
+    // **The section** ✅ ✅.
+    expect(markdown).toContain(CAMPAIGN_EXPORT_LABELS.earned)
+    // **The wave and the item** ✅ ✅ ✅ — the run ✅ ✅ and the item's **name**
+    // ✅ ✅ ✅ (looked up ✅ ✅ ✅, never written by hand ✅ ✅ ✅).
+    const section = sectionOf(markdown, CAMPAIGN_EXPORT_LABELS.earned)
+    expect(section.join('\n')).toContain('run-1')
+    expect(section.join('\n')).toContain('the compass')
+    // **And the report's own sentence** ✅ ✅ ✅ — below the table ✅ ✅ ✅.
+    expect(section.join('\n')).toContain(report.earnedSentence)
+  })
+
+  it('the JSON carries the earned items exactly as the report holds them', () => {
+    // Mutation: **M1577** — the report dropping the item's id makes this red
+    // ✅ ✅ — and the JSON is the report ✅ ✅ ✅, so a fact the report dropped
+    // is a fact the file dropped ✅ ✅ ✅.
+    const report = aHuntWhoseWaveEarnedSomething()
+    const parsed = JSON.parse(toExportedCampaignJson(report)) as {
+      earned?: Record<string, unknown>[]
+    }
+
+    expect(parsed.earned).toEqual([
+      { runId: 'run-1', itemId: 'compass', name: 'the compass' },
+    ])
+  })
+
+  it('says that no wave earned anything, and does not contradict its table', () => {
+    // Mutation: **M1578** — the export writing **another report's** sentence
+    // under the earned items makes this red ✅ ✅ ✅.
+    //
+    // **The empty state** ✅ ✅ — and the sentence under the table is **the
+    // report's own** ✅ ✅ ✅, so the file cannot say one thing in its table
+    // and another in its sentence ✅ ✅ ✅ (D-089's lesson ✅ ✅ ✅).
+    const report = aHuntThatFoundSomething()
+    const markdown = toExportedCampaignMarkdown(report)
+
+    const section = sectionOf(markdown, CAMPAIGN_EXPORT_LABELS.earned)
+    expect(section.join('\n')).toContain(report.earnedSentence)
+    expect(section.join('\n')).toContain('No wave of this hunt earned an item.')
+    expect(section.join('\n')).not.toContain('the compass')
   })
 })
 
@@ -442,6 +509,9 @@ describe('the hunt’s export invents nothing', () => {
       aHuntThatFoundNothing(),
       aHuntThatNeverRan(),
       aHuntWithAMixedWave(),
+      // **A hunt whose wave earned something** ✅ ✅ ✅ — so the guard walks the
+      // earned section's lines ✅ ✅ ✅ and not only the empty ones ✅ ✅ ✅.
+      aHuntWhoseWaveEarnedSomething(),
     ]
 
     for (const report of reports) {
@@ -524,6 +594,24 @@ describe('the hunt’s export is offered on the hunt’s report page', () => {
     expect(source).toContain('campaign-report-export-json')
     expect(source).toContain('/export/markdown')
     expect(source).toContain('/export/json')
+  })
+})
+
+describe('the hunt’s report page says what the waves earned', () => {
+  it('shows the section, and the report’s own sentence when nothing was earned', () => {
+    // Mutation: **M1579** — the page not showing the section makes this red
+    // ✅ ✅ — and the page's own **source** ✅ is the first layer ✅ ✅: the e2e
+    // walks the journey ✅ ✅, but a journey that cannot be started is a
+    // journey nobody walked ✅ ✅ ✅.
+    const source = readFileSync(join(ROOT, 'src', 'app', 'campaigns', '[campaignId]', 'page.tsx'), 'utf-8')
+
+    expect(source).toContain('data-testid="report-earned-section"')
+    expect(source).toContain('report.earned.map')
+    // **And the report's own sentence** ✅ ✅ ✅ — the page writes **none of
+    // its own** ✅ ✅ ✅, so a sentence the rows do not support cannot appear
+    // here ✅ ✅ ✅.
+    expect(source).toContain('report.earnedSentence')
+    expect(source).not.toContain('No wave of this hunt earned an item')
   })
 })
 

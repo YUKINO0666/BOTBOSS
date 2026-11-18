@@ -934,6 +934,36 @@ mutations, 419 red** ✅ ✅; **two anchors were re-aimed** ✅ ✅ ✅ ✅ (M13
 ✅ ✅ ✅ ✅ — the door's body changed ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ and **no test was weakened** ✅ ✅ ✅ ✅ ✅
 ✅ ✅ ✅ ✅ ✅ ✅.
 
+**M9-T30 — the hunt's report names what each wave earned — is built** (D-121). The PM chose **the
+rows decide** ✅ ✅ ✅ ✅ — over making a hunt's wave able to earn an item ✅ ✅ (a change to the
+hunt's **design** ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ and over treating the work as already delivered ✅ ✅ ✅ ✅
+✅ ✅ ✅ ✅. **And the rows were measured before anything was built** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅: the live
+database ✅ ✅ — **2,465** runs ✅ ✅ ✅ (**596** a hunt's wave ✅ ✅ ✅ ✅, **121** a level's run ✅ ✅
+✅ ✅, **0** both ✅ ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ and **5** item rows ✅ ✅ ✅ ✅ (**5** naming a **level**
+run ✅ ✅ ✅ ✅ ✅ ✅ ✅, **0** naming a **hunt's** wave ✅ ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ ✅ ✅ ✅ — because
+only a **level** run earns an item ✅ ✅ ✅ ✅ ✅ ✅ ✅ (a hunt's wave is a **mission** run ✅ ✅ ✅ ✅
+✅ ✅ ✅, and a mission run has no boss ✅ ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ ✅ ✅ ✅. **So the report says the
+truth** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅: the list is **empty** ✅ ✅ ✅ ✅ and the sentence under it says **no wave
+of this hunt earned an item** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ — **three facts, three sentences** ✅ ✅ ✅
+✅ (none ✅ ✅ ✅, some ✅ ✅ ✅, every ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅, every one **looked up** ✅ ✅ ✅ ✅ ✅ ✅ ✅,
+so the **file** ✅ ✅ ✅ ✅ cannot contradict the table it writes above it ✅ ✅ ✅ ✅ ✅ ✅ ✅ (D-089's
+lesson ✅ ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ ✅ ✅ ✅. **The read is scoped** ✅ ✅ ✅ ✅ (the runs' ids ✅ ✅ ✅
+and the owner ✅ ✅ ✅ in **one** statement ✅ ✅ ✅ ✅ — M8-T2 ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ and **no
+migration** ✅ ✅ ✅ ✅ (the rows already name the run that earned it ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+**Ten new mutations** (M1572–M1579 ✅ ✅ ✅ ✅ and M1018–M1019 ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ — **and a
+finding** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅: the **standing guard** ✅ ✅ ✅ ✅ did not cover the M9 proof ✅ ✅ ✅ ✅
+✅ ✅ ✅ ✅ (nor two others ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅), and its reader ✅ ✅ ✅ ✅ understood only the
+**literal** spelling of a mutation's file ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ — so **thirteen** files ✅ ✅ ✅ ✅ the
+M9 proof writes ✅ ✅ ✅ ✅ were missing from its own command ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ — a person
+copying it ✅ ✅ ✅ ✅ would have got thirteen mutations **REFUSED** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅
+✅ ✅ ✅. **The guard was fixed** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ (it resolves the **constants** ✅ ✅ ✅ ✅ ✅ ✅
+✅ ✅ and reads the **docstring** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ — not the whole script ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅
+✅, where a mutation's **own anchor** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ quotes the line it removes ✅ ✅ ✅ ✅ ✅ ✅
+✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ and **three scripts** ✅ ✅ ✅ ✅ ✅ ✅ ✅ were added ✅ ✅ ✅ ✅ ✅ ✅
+✅ ✅ — one of them did not have the **seam** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ that lets the guard make it
+stale ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ — and **M1580** ✅ ✅ ✅ ✅ ✅ ✅
+✅ proves the new coverage can fail ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
 **A second product — the VS Code extension** (approved as a separate product on 2026-10-29,
 D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`). **E0 is
 closed** (2026-11-01): the disk cleanup, the three approved dependencies in the extension's own

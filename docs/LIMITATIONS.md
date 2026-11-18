@@ -341,15 +341,16 @@ the hint both say so. It is still a harder thing to find than a wrong number.
 search only becomes visible once the product is actually sold out. The two are distinguishable in
 either order (measured — D-026).
 
-### 4.6 · The **program** is a project under test that nobody has been sent to yet — **a gap** *(M9-T20, D-107)*
+### 4.6 · The **program** is a project under test — **a gap, narrowed** *(M9-T20, D-107 — narrowed by M9-T25, D-113)*
 
 The **ledger** — the demo's fifth app, and the first that is not a website — is built: its kind, its
-store, its four families and its rule-9 proof. **No player can reach it**, and that is the PM's
-scope (*"ยังไม่มี level ของโปรแกรมให้เล่น"*):
+store, its four families and its rule-9 proof. **The PM lifted the scope** (*"โปรแกรม (ledger) —
+ปลดขอบเขตเดิม"*) and **M9-T25** (D-113) gave it **its own walks**, so a level of the program **is**
+playable — and the game has its **first write-walk**: the tester types a command and presses **Run**
+(the `fill` and the `click` the arena already had — **the permitted action set did not widen**).
 
-- **there is no level of the ledger to play** — the ledger has **no walks** (M9-T22 gave each app
-  the plan it brings, and the ledger brings none yet), so a level of it is refused by its **own**
-  plan, in its own words: *"the ledger has no walks yet — nothing can play a level of it yet"*;
+What is still true:
+
 - **the terminal is not published in the room** — it belongs to the **store**, so a visitor of the
   arena cannot open it either;
 - **so it has no e2e of its own**, and the ledger's rule-9 proof is a **unit** proof: the real
@@ -454,6 +455,39 @@ Three things are still worth saying plainly:
   **refusal** instead ✅ ✅ — the same words the **approval view** ✅ and the **carried** panel
   use ✅ ✅ ✅. An adversarial review of M9-T27 found it ✅ ✅ and it was **fixed rather than left
   alone** ✅ ✅.
+
+### 4.11 · A hunt's wave earns **nothing** today — **a fact** *(M9-T30, D-121)*
+
+The hunt's report now names what each wave earned ✅ ✅ — **the rows decide** ✅ ✅ ✅ (the PM's
+answer ✅ ✅ ✅ ✅) ✅ ✅ ✅ — and **the rows say a hunt's wave earns nothing** ✅ ✅ ✅ ✅ ✅ ✅ ✅:
+
+- only a **level** run earns an item ✅ ✅ ✅ ✅ ✅ ✅ ✅ — the rule is *"a run that filed a finding
+  earns the item its **boss's family** drops"* ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅;
+- a hunt's wave is a **mission** run ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ — the hunt is over **raids** ✅ ✅ ✅ ✅ ✅
+  ✅ ✅ — and a mission run has **no boss** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅, so it beats nothing ✅ ✅ ✅ ✅ ✅
+  ✅ ✅ and earns nothing ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅;
+- **measured on the live database** ✅ ✅ ✅ (2026-11-19 ✅ ✅ ✅): **2,465** runs ✅ ✅ ✅ ✅ — **596**
+  a hunt's wave ✅ ✅ ✅ ✅, **121** a level's run ✅ ✅ ✅ ✅, **0** both ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ — and
+  **5** item rows ✅ ✅ ✅ ✅, **5** naming a **level** run ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ and **0** naming a
+  **hunt's** wave ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
+So the section is **empty** in every state the arena can reach today ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ — and it
+says so ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅: *"No wave of this hunt earned an item."* ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅
+✅ — which is **true** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ and claims **nothing** about how thorough the hunt was
+✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
+**What it is not** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅: it is **not** a section that can never fire ✅ ✅ ✅ ✅ ✅ ✅
+✅ ✅ — the read is a real ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ **scoped** read ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ of the rows ✅ ✅
+✅ ✅ ✅ ✅ ✅, and the day a hunt's wave is a **level** run ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ the same rows ✅ ✅ ✅
+✅ ✅ ✅ ✅ say what it earned ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ — with **no second builder** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅
+✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ and **no migration** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅
+✅ ✅ ✅ ✅ ✅.
+
+**And the other half is honest too** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅: the **first unlock stands** ✅ ✅ ✅ ✅ ✅
+✅ ✅ ✅ — the item's row names the **first** run that earned it ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ — so a wave
+that earned an item somebody else had earned already ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ is **not** in the list ✅
+✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅, and the report **does not guess** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅
+✅ ✅ ✅ ✅.
 
 ---
 

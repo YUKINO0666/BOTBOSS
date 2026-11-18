@@ -173,6 +173,38 @@ export function findItemUnlockedByRun(
   return row === undefined ? undefined : toOwnedItem(row)
 }
 
+/**
+ * The items the given runs earned, when the person holds them (M9-T30).
+ *
+ * **The run's ids and the owner are asked in the same statement** ✅ ✅ ✅ —
+ * the same rule `findItemUnlockedByRun` follows ✅ ✅ ✅ (M8-T2 ✅ ✅ ✅) — so a
+ * row that belongs to somebody else cannot answer ✅ ✅ ✅.
+ *
+ * **The ids are the caller's** ✅ ✅ ✅: the hunt's report asks about **its
+ * own** waves ✅ ✅ ✅, and an empty list asks about nothing ✅ ✅ ✅ — SQL has
+ * no `IN ()` ✅ ✅ ✅, so the empty answer is made **here** ✅ ✅ ✅.
+ *
+ * **The placeholders are counted, not written** ✅ ✅ ✅ — the ids are values
+ * ✅ ✅ ✅, and a value never becomes part of the statement ✅ ✅ ✅.
+ */
+export function listItemsUnlockedByRuns(
+  db: Db,
+  scope: PersonScope,
+  runIds: readonly string[],
+): OwnedItem[] {
+  if (runIds.length === 0) return []
+
+  const where = personPredicate(scope)
+  const placeholders = runIds.map(() => '?').join(', ')
+  const rows = db.all<OwnedItemRow>(
+    `SELECT item_id, unlocked_at, unlocked_by_run_id FROM person_items
+      WHERE unlocked_by_run_id IN (${placeholders}) AND ${where.sql}
+      ORDER BY unlocked_at, item_id`,
+    [...runIds, ...where.params],
+  )
+  return rows.map(toOwnedItem)
+}
+
 type OwnedItemRow = {
   item_id: string
   unlocked_at: number

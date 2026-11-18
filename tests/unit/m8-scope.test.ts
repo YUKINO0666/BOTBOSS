@@ -19,6 +19,7 @@ import {
   settleCampaignActions,
 } from '@/db/repositories/campaigns'
 import { saveMission } from '@/db/repositories/missions'
+import { listItemsUnlockedByRuns, unlockItem } from '@/db/repositories/items'
 import { createPerson } from '@/db/repositories/people'
 import { countRuns, findRun, listChildRuns, listRuns, saveRun } from '@/db/repositories/runs'
 import { saveChecks } from '@/db/repositories/checks'
@@ -325,6 +326,41 @@ describe('a person’s hunt', () => {
 
     expect(readCampaignState(db, 'campaign-ada', grace.scope)).toBeUndefined()
     expect(readCampaignCards(db, 'campaign-ada', grace.scope)).toEqual([])
+  })
+
+  it('does not show a stranger the items its waves earned', () => {
+    // Mutation: `listItemsUnlockedByRuns` dropping the predicate makes this
+    // red — the item rows are **a person's own** ✅ ✅ (M8-T2 ✅ ✅), and the
+    // hunt's report reads them through the caller's scope ✅ ✅ ✅.
+    const ada = aPerson('Ada')
+    const grace = aPerson('Grace')
+
+    saveCampaign(db, aCampaign('campaign-ada', { personId: ada.id }))
+    saveRun(
+      db,
+      aRun('run-ada', {
+        personId: ada.id,
+        campaignId: 'campaign-ada',
+        missionId: 'm1-price-check',
+      }),
+    )
+    unlockItem(db, {
+      scope: ada.scope,
+      itemId: 'compass',
+      unlockedByRunId: 'run-ada',
+      now: 1_700_000_000_000,
+    })
+
+    // **Ada's own** ✅ ✅ — the wave earned it ✅ ✅ and the report names it ✅
+    // ✅ ✅.
+    expect(listItemsUnlockedByRuns(db, ada.scope, ['run-ada'])).toHaveLength(1)
+    expect(readCampaignReport(db, 'campaign-ada', ada.scope)?.earned).toEqual([
+      { runId: 'run-ada', itemId: 'compass', name: 'the compass' },
+    ])
+
+    // **Grace's** ✅ ✅ — and the row is not hers ✅ ✅ ✅, so the read finds
+    // nothing ✅ ✅ ✅ even though she names the run ✅ ✅ ✅.
+    expect(listItemsUnlockedByRuns(db, grace.scope, ['run-ada'])).toEqual([])
   })
 
   it('does not show a run that crossed into somebody else’s hunt', () => {

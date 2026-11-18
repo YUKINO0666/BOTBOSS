@@ -126,8 +126,24 @@ fail — and that is a finding, not a pass.
         src/app/_components/run-level.tsx \
         src/app/runs/[runId]/page.tsx \
         src/app/level/level-panel.tsx \
+        src/app/level/page.tsx \
+        src/app/inventory/page.tsx \
+        src/app/campaigns/[campaignId]/page.tsx \
+        src/app/_components/run-earned-item.tsx \
+        src/app/api/runs/[runId]/export/[format]/route.ts \
+        src/app/api/campaigns/[campaignId]/export/[format]/route.ts \
+        src/domain/campaign/campaign-report.ts \
+        src/domain/campaign/campaign-export.ts \
+        src/domain/reports/export.ts \
+        src/domain/rogue/item/inventory-view.ts \
+        src/domain/rogue/item/wording.ts \
+        src/db/repositories/items.ts \
+        src/proxy.ts \
+        tests/unit/campaign-earned.test.ts \
+        tests/unit/report-campaign-export.test.ts \
         tests/unit/rogue-level-report.test.ts \
-        tests/unit/design-system.test.ts
+        tests/unit/design-system.test.ts \
+        tools/proofs/m9-mutation-proof.py
 
 The list is **every file the proof may write and every file it needs to
 carry**: the app catalogue and the app kinds' own data (M9-T17, M9-T18,
@@ -1006,6 +1022,15 @@ INVENTORY_SCREEN_TEST = "tests/unit/rogue-inventory-screen.test.ts"
 PROXY = "src/proxy.ts"
 LEVEL_PAGE = "src/app/level/page.tsx"
 LEVEL_PANEL = "src/app/level/level-panel.tsx"
+
+# **The hunt's report: what the waves earned** (M9-T30 ✅): the PM's answer ✅
+# ✅ — **the rows decide** ✅ ✅ ✅. The hunt's report names what each wave
+# earned ✅ ✅, and when no wave of the hunt earned anything ✅ ✅ the list is
+# **empty** ✅ ✅ ✅ and the report **says so** ✅ ✅ ✅ ✅ — because a report
+# that hid the empty state would read as *"the hunt was thorough"* ✅ ✅ ✅
+# (D-089's own lesson ✅ ✅ ✅).
+CAMPAIGN_REPORT = "src/domain/campaign/campaign-report.ts"
+CAMPAIGN_EARNED_TEST = "tests/unit/campaign-earned.test.ts"
 
 MUTATIONS = [
     # --- the judge has to be expressible --------------------------------------
@@ -4114,6 +4139,75 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
      "the level's door does not show what the plan carries",
      [("""                The run carries {phase.prepared.item.name}.""",
        """                The run carries {phase.prepared.item.id}.""")]),
+
+    # --- the hunt's report: what the waves earned (M9-T30) ------------------
+    #
+    # **The rows decide** ✅ ✅ ✅ — the PM's answer ✅ ✅ ✅ ✅ — and the guards
+    # below hold that answer in place ✅ ✅ ✅ ✅: the list is **the rows'** ✅
+    # ✅ ✅, the name is **looked up** ✅ ✅ ✅, another hunt's wave is not this
+    # hunt's ✅ ✅ ✅, the sentence is **true in every state** ✅ ✅ ✅ ✅, the
+    # export carries the section ✅ ✅ ✅, and the page shows it ✅ ✅ ✅ ✅.
+    ("M1572", CAMPAIGN_REPORT, CAMPAIGN_EARNED_TEST,
+     "the report drops what the waves earned",
+     [("""  const earned: CampaignEarned[] = (input.items ?? [])
+    .filter((fact) => waveRunIds.has(fact.runId))""",
+       """  const earned: CampaignEarned[] = (input.items ?? [])
+    .filter(() => false)""")]),
+
+    ("M1573", CAMPAIGN_REPORT, CAMPAIGN_EARNED_TEST,
+     "the report hides an item this build does not know",
+     [("""        name: known === undefined ? fact.itemId : known.nameEn,""",
+       """        name: known === undefined ? 'unknown' : known.nameEn,""")]),
+
+    ("M1574", CAMPAIGN_REPORT, CAMPAIGN_EARNED_TEST,
+     "the report counts another hunt's wave",
+     [("""    .filter((fact) => waveRunIds.has(fact.runId))""",
+       """    .filter(() => true)""")]),
+
+    ("M1575", CAMPAIGN_REPORT, CAMPAIGN_EARNED_TEST,
+     "the report's sentence is hard-coded to one state",
+     [("""  const earnedSentence =
+    wavesThatEarned === 0
+      ? EARNED_SENTENCES.none
+      : wavesThatEarned === state.waves.length
+        ? EARNED_SENTENCES.every
+        : EARNED_SENTENCES.some""",
+       """  const earnedSentence = EARNED_SENTENCES.none""")]),
+
+    ("M1576", CAMPAIGN_EXPORT, CAMPAIGN_EXPORT_TEST,
+     "the export drops the section that says what the waves earned",
+     [("""  lines.push(`## ${CAMPAIGN_EXPORT_LABELS.earned}`)""",
+       """  lines.push(`## ${CAMPAIGN_EXPORT_LABELS.findings}`)""")]),
+
+    ("M1577", CAMPAIGN_REPORT, CAMPAIGN_EXPORT_TEST,
+     "the report drops the item's id",
+     [("""        itemId: fact.itemId,""",
+       """        itemId: '',""")]),
+
+    ("M1578", CAMPAIGN_EXPORT, CAMPAIGN_EXPORT_TEST,
+     "the export writes another report's sentence under the earned items",
+     [("""  lines.push(oneLine(report.earnedSentence))""",
+       """  lines.push(oneLine(report.emptyWavesSentence))""")]),
+
+    ("M1579", CAMPAIGN_PAGE, CAMPAIGN_EXPORT_TEST,
+     "the page does not show what the waves earned",
+     [("""          {report.earned.map((earned) => (""",
+       """          {report.emptyWaves.map((earned) => (""")]),
+
+    # --- the proof's own command names every file it writes ------------------
+    #
+    # **Found for real on 2026-11-19** ✅ — the M9 proof ✅ ✅ names **most** of
+    # its files through constants ✅ ✅ ✅, and the standing guard ✅ ✅
+    # understood **only the literal spelling** ✅ ✅ ✅ — so it saw **none** of
+    # them ✅ ✅ ✅, and the guard's own drift ✅ ✅ (thirteen files ✅ ✅ ✅) went
+    # unnoticed ✅ ✅ ✅ ✅ ✅. The reader was fixed ✅ ✅ ✅, the list was brought
+    # up to date ✅ ✅ ✅ — and this mutation holds it there ✅ ✅ ✅ ✅.
+    ("M1580", "tools/proofs/m9-mutation-proof.py",
+     "tests/unit/proof-scripts.test.ts",
+     "the proof's own command stops naming a file its mutations write",
+     [("""        src/domain/campaign/campaign-report.ts \\
+""",
+       "")]),
 
 ]
 

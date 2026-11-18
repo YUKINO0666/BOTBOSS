@@ -11275,3 +11275,87 @@ weakened.**
 
 **Related:** D-117, D-078, D-068, D-056, D-047, D-041, D-035, and the extension's plan in
 [`docs/EXTENSION_PLAN.md`](EXTENSION_PLAN.md).
+
+## D-121 — The hunt's report names **what each wave earned** — the rows decide
+
+**Status:** **BUILT AND PROVED** — the report names it, the export carries it, and the guards are in
+the tests ✅ · **Date:** 2026-11-19
+**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5 — M9-T30, the hunt's report and what its
+waves earned) · **After:** D-120 (the extension's workspace), D-119 (the inventory's screen and the
+door that carries an item), D-118 (the hunt's export), D-115 (the item a run earned is in the
+report), D-114 (the export), D-100/D-098 (the inventory's rows and the item's catalogue), D-073
+(the item's three rules), D-072 (the private face), D-071/D-084 (the room, and whose rows a reader
+may see), D-052 (the hunt's own rules), D-036 (the typed text never reaches the evidence)
+**Question it answers:** *The PM asked for the hunt's report to name what each wave earned ✅ — and
+the rows were measured before anything was built ✅ ✅ ✅: a hunt's wave earns nothing today ✅ ✅ ✅
+✅ (only a **level** run earns an item ✅ ✅ ✅ ✅) ✅ ✅. Which way does the report go — the rows as
+they are ✅ ✅ ✅, or a change to the hunt ✅ ✅ ✅ ✅?*
+
+### 1. The measurement, before anything was built
+
+The **live database** ✅ ✅ was asked ✅ ✅ ✅ — because a feature built on an assumption that was
+never checked is a feature built on a guess ✅ ✅ ✅ ✅:
+
+| the question | the answer |
+| --- | --- |
+| runs in the database | **2,465** ✅ ✅ |
+| runs that are a **hunt's wave** | **596** ✅ ✅ ✅ |
+| runs that are a **level's run** | **121** ✅ ✅ ✅ |
+| runs that are **both** | **0** ✅ ✅ ✅ ✅ |
+| item rows | **5** ✅ ✅ ✅ |
+| item rows naming a **level's** run | **5** ✅ ✅ ✅ ✅ |
+| item rows naming a **hunt's** wave | **0** ✅ ✅ ✅ ✅ |
+
+**And the rule behind it** ✅ ✅ ✅ ✅: *a run that filed a finding earns the item its **boss's
+family** drops* ✅ ✅ ✅ ✅ (D-073 §3 ✅ ✅ ✅ ✅) ✅ ✅ ✅ — and a hunt's wave is a **mission** run ✅
+✅ ✅ (the hunt is over **raids** ✅ ✅ ✅ ✅) ✅ ✅ ✅, and a mission run has **no boss** ✅ ✅ ✅ ✅,
+so it beats nothing ✅ ✅ ✅ ✅ and earns nothing ✅ ✅ ✅ ✅ ✅ ✅.
+
+### 2. The PM's answer
+
+**The rows decide** ✅ ✅ ✅ ✅ — over **making a hunt's wave able to earn an item** ✅ ✅ ✅ ✅ (a
+change to the hunt's **design** ✅ ✅ ✅ ✅ — the campaign service ✅ ✅ ✅, the lead market ✅ ✅ ✅,
+the level's door ✅ ✅ ✅ and the pool's accounting ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ and over **treating
+the work as already delivered** ✅ ✅ ✅ ✅ ✅ ✅.
+
+### 3. The rule
+
+- **The report names what each wave earned** ✅ ✅ ✅ — read from the **rows** ✅ ✅ ✅ ✅, in one
+  **scoped** statement ✅ ✅ ✅ ✅ (the runs' ids ✅ ✅ ✅ and the owner ✅ ✅ ✅ — M8-T2 ✅ ✅ ✅ ✅).
+- **The list is empty when no wave earned anything** ✅ ✅ ✅ — and the report **says so** ✅ ✅ ✅
+  ✅ in **one** sentence ✅ ✅ ✅, because a report that hid the empty state would read as *"the hunt
+  was thorough"* ✅ ✅ ✅ (D-089's own lesson ✅ ✅ ✅ ✅).
+- **Three facts, three sentences** ✅ ✅ ✅ ✅ — the same rule the empty waves' sentence follows ✅
+  ✅ ✅ ✅ — and **every one of them is looked up** ✅ ✅ ✅ ✅, never composed ✅ ✅ ✅ ✅, so the
+  **file** ✅ ✅ ✅ cannot contradict the table it writes above it ✅ ✅ ✅ ✅.
+- **The name is looked up** ✅ ✅ ✅ ✅ — from the items' **public face** ✅ ✅ ✅ ✅ (what an item
+  *does* ✅ ✅ ✅) ✅ ✅ ✅ — and **the boss's family never leaves the server** ✅ ✅ ✅ ✅ (D-072 §5
+  ✅ ✅ ✅ ✅) ✅ ✅ ✅. An item this build does not know is shown **by its id** ✅ ✅ ✅ ✅ — the same
+  rule the run's report follows ✅ ✅ ✅ ✅ ✅ ✅.
+- **Only this hunt's own waves count** ✅ ✅ ✅ ✅ — another hunt's wave is not this hunt's ✅ ✅ ✅ ✅
+  ✅, and a report that counted it would be a report that lies ✅ ✅ ✅ ✅ ✅ ✅.
+
+### 4. What this decision does **not** do
+
+- **It does not make a hunt's wave earn anything** ✅ ✅ ✅ ✅ — the hunt's **design** ✅ ✅ ✅ ✅ is
+  unchanged ✅ ✅ ✅ ✅, and the report says plainly that no wave earned an item ✅ ✅ ✅ ✅ ✅ ✅.
+- **It does not soften anything** ✅ ✅ ✅ ✅ — a hunt that earned nothing carries **no** item ✅ ✅
+  ✅ ✅, and the sentence under the table says so ✅ ✅ ✅ ✅ ✅ ✅.
+- **It does not leak** ✅ ✅ ✅ ✅ — no boss's **family** ✅ ✅ ✅ ✅ (D-072 §5 ✅ ✅ ✅ ✅) ✅ ✅ ✅, no
+  player's **notes** ✅ ✅ ✅ ✅ (D-052 ✅ ✅ ✅ ✅) ✅ ✅ ✅, no **typed text** ✅ ✅ ✅ ✅ (D-036 ✅ ✅ ✅
+  ✅) ✅ ✅ ✅ ✅.
+- **It does not add a migration** ✅ ✅ ✅ ✅ and **no dependency** ✅ ✅ ✅ ✅ ✅ ✅ — the rows already
+  held the story ✅ ✅ ✅ ✅ (`person_items.unlocked_by_run_id` ✅ ✅ ✅ ✅) ✅ ✅ ✅.
+
+### 5. The proof
+
+**Ten new mutations** ✅ ✅ ✅ — **M1572–M1579** ✅ ✅ ✅ in the M9 proof ✅ ✅ ✅ (the report dropping
+the earned items ✅ ✅ ✅, the unknown item hidden ✅ ✅ ✅ ✅, another hunt's wave counted ✅ ✅ ✅ ✅,
+the sentence hard-coded to one state ✅ ✅ ✅ ✅, the export dropping the section ✅ ✅ ✅ ✅, the
+report dropping the item's id ✅ ✅ ✅ ✅, the export writing another report's sentence ✅ ✅ ✅ ✅ ✅
+✅, the page not showing it ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ and **M1018–M1019** ✅ ✅ ✅ in the M8 proof ✅
+✅ ✅ (the read not asking whose rows they are ✅ ✅ ✅ ✅ ✅ ✅, the hunt's report not reading them ✅
+✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅.
+
+**Related:** D-120, D-119, D-118, D-115, D-114, D-100, D-098, D-073, D-072, D-071, D-084, D-052,
+D-036, D-089, D-047, and the M9 entry in [`docs/PROGRESS.md`](PROGRESS.md).

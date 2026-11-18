@@ -359,6 +359,12 @@ test.describe('the hunt', () => {
     // sentence about the waves that found nothing ✅ ✅.
     expect(asMarkdown).toContain('## Shields')
     expect(asMarkdown).toContain('No wave ran, so there was nothing to find.')
+    // **And what the waves earned** ✅ ✅ ✅ (M9-T30 ✅ ✅) — the section ✅ ✅
+    // and the **report's own** sentence ✅ ✅ ✅, because a hunt's wave earns
+    // nothing **today** ✅ ✅ ✅ ✅ (only a **level** run earns an item ✅ ✅ ✅
+    // ✅) ✅ ✅ ✅.
+    expect(asMarkdown).toContain('## What the waves earned')
+    expect(asMarkdown).toContain('No wave of this hunt earned an item.')
 
     // **The JSON is the report, as data** ✅ ✅ — the same fields ✅, the same
     // words ✅ ✅.
@@ -372,6 +378,8 @@ test.describe('the hunt', () => {
       shields: { raidId: string }[]
       findings: unknown[]
       emptyWavesSentence: string
+      earned: unknown[]
+      earnedSentence: string
       won: boolean
     }
     expect(asJson.id).toBe(id)
@@ -380,7 +388,33 @@ test.describe('the hunt', () => {
     // ✅ — it does not carry a finding ✅ ✅.
     expect(asJson.findings).toEqual([])
     expect(asJson.emptyWavesSentence).toBe('No wave ran, so there was nothing to find.')
+    // **And it earned nothing** ✅ ✅ ✅ — the list is **empty** ✅ ✅ ✅, not
+    // a finding with nothing in it ✅ ✅ ✅.
+    expect(asJson.earned).toEqual([])
+    expect(asJson.earnedSentence).toBe('No wave of this hunt earned an item.')
     expect(asJson.won).toBe(false)
+  })
+
+  test('the hunt’s report says what the waves earned (M9-T30)', async ({ page }) => {
+    await openTheHunt(page)
+
+    // The hunt's own report.
+    const id = await huntId(page)
+    expect(id, 'the hunt has no report of its own').not.toBe('')
+    await page.goto(`/campaigns/${id}`)
+
+    // **The section is on the report** ✅ ✅ ✅.
+    await expect(page.getByTestId('report-earned-section')).toBeVisible()
+    // **And the report's own sentence** ✅ ✅ ✅ — the page adds **none of its
+    // own** ✅ ✅ ✅, so a sentence the rows do not support cannot appear here
+    // ✅ ✅ ✅ ✅.
+    await expect(page.getByTestId('report-earned-note')).toContainText(
+      'No wave of this hunt earned an item.',
+    )
+    // **And it does not claim the hunt earned something** ✅ ✅ ✅ — a hunt's
+    // wave earns nothing today ✅ ✅ ✅ ✅, and the report must not dress an
+    // empty list up as a reward ✅ ✅ ✅ ✅.
+    await expect(page.getByTestId('report-earned-list')).not.toContainText('the compass')
   })
 
   test('the hunt’s report leaves the arena as a file after a wave found something (M9-T28)', async ({ page }) => {

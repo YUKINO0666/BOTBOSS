@@ -250,17 +250,17 @@ nothing ran: this mode only reads and proposes.
 
 ## 5. ตัวเลขที่ตรวจสอบได้
 
-*วัดใหม่เมื่อ 2026-11-18 (หลัง M9-T28 เสร็จ) — ทุกตัวเลขในตารางนี้มาจากการรันจริงบนเครื่องนี้ (ตัวเลขเดิมวัดเมื่อ 2026-11-06 เวลา 21:09)*
+*วัดใหม่เมื่อ 2026-11-19 (หลัง M9-T30 เสร็จ) — ทุกตัวเลขในตารางนี้มาจากการรันจริงบนเครื่องนี้ (ตัวเลขเดิมวัดเมื่อ 2026-11-06 เวลา 21:09)*
 
 | หัวข้อ | ตัวเลข | ที่มา |
 | --- | --- | --- |
-| unit tests ของ arena | **2,317** (139 ไฟล์) | `npm run check` |
-| e2e tests (Chromium จริง) | **104** | `PLAYWRIGHT_PORT=3015 npm run test:e2e` |
-| เทสต์ของส่วนขยาย | **734** (41 ไฟล์) | `cd extension && npm run check` |
-| mutation proof ของ M8 (ห้องสาธารณะ) | **112 mutation, 112 แดง** | `tools/proofs/m8-mutation-proof.py` |
+| unit tests ของ arena | **2,369** (142 ไฟล์) | `npm run check` |
+| e2e tests (Chromium จริง) | **106** | `PLAYWRIGHT_PORT=3015 npm run test:e2e` |
+| เทสต์ของส่วนขยาย | **789** (48 ไฟล์) | `cd extension && npm run check` |
+| mutation proof ของ M8 (ห้องสาธารณะ) | **114 mutation, 114 แดง** | `tools/proofs/m8-mutation-proof.py` |
 | mutation proof ของส่วนขยาย (E1) | **30 mutation, 30 แดง** | `tools/proofs/e1-mutation-proof.py` |
 | mutation proof ของ M4 (การล่า) | **163 mutation, 163 แดง** | `tools/proofs/m4-mutation-proof.py` |
-| mutation proof ของ M9 (roguelike) | **406 mutation, 406 แดง** | `tools/proofs/m9-mutation-proof.py` |
+| mutation proof ของ M9 (roguelike) | **428 mutation, 428 แดง** | `tools/proofs/m9-mutation-proof.py` |
 | การตรวจแพ็กเกจ | **21 เช็ค ผ่านทั้งหมด** | `node tools/package-extension.mjs` |
 | ภารกิจที่ deploy แล้ว | **5 / 5** | `src/domain/missions/catalog.ts` |
 | บั๊กฝังในร้านตัวอย่าง | **14** (เปิดใช้ **9**) | `demo/defects.md` (สร้างอัตโนมัติ) |
@@ -273,9 +273,9 @@ nothing ran: this mode only reads and proposes.
 เป็น 1,704 เมื่อ 21:09) **สิ่งที่นิ่งคือคำสั่งที่อยู่ในคอลัมน์ "ที่มา"** — คณะกรรมการรันคำสั่งนั้น
 เองแล้วจะได้ตัวเลขของตอนนั้น ถ้าต่างจากตาราง แปลว่ามีงานใหม่เข้ามา ไม่ใช่แปลว่าตัวเลขเพี้ยน
 
-**หมายเหตุเรื่อง mutation proof:** โปรเจกต์นี้มี **สคริปต์พิสูจน์ 17 สคริปต์** รวม **1,313 mutation**
-(นับจากรายการของแต่ละสคริปต์เอง วัดเมื่อ 2026-11-18 — เพิ่มจาก 746 ที่เคยเขียนไว้ เพราะงาน E3
-กับงานช่วงหลังเพิ่มสคริปต์และ mutation ของตัวเองเข้ามา)
+**หมายเหตุเรื่อง mutation proof:** โปรเจกต์นี้มี **สคริปต์พิสูจน์ 18 สคริปต์** รวม **1,368 mutation**
+(นับจากรายการของแต่ละสคริปต์เอง วัดเมื่อ 2026-11-19 — เพิ่มจาก 746 ที่เคยเขียนไว้ เพราะงาน E3,
+E4 กับงานช่วงหลังเพิ่มสคริปต์และ mutation ของตัวเองเข้ามา)
 แต่ละสคริปต์มี **บันทึกการรันที่แดงทั้งหมด** ใน `docs/PROGRESS.md` — ตัวเลขรวมจะขยับไปเรื่อย ๆ
 เพราะงานแต่ละ milestone เพิ่มการ์ดใหม่เข้าไป ตัวเลขที่ตรวจสอบง่ายที่สุดคือ **สคริปต์ของ milestone ที่กำลังอ่านอยู่**
 

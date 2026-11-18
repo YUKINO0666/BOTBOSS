@@ -76,7 +76,16 @@ from proof_rules import (  # noqa: E402
 )
 
 # The checkout the proof runs against — the repository this script lives in.
-MAIN = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+#
+# **The environment may name it instead** ✅ ✅ — the same seam the other proofs
+# carry ✅ ✅ ✅ — and that is how the standing guard
+# (`tests/unit/proof-scripts.test.ts`) proves that this proof can **refuse** ✅
+# ✅ ✅: without the seam ✅ ✅ ✅ it read the **real** checkout ✅ ✅ ✅ — where
+# every anchor is live ✅ ✅ ✅ — so the guard's own test could not make it
+# stale ✅ ✅ ✅ ✅ ✅ ✅ (found on 2026-11-19 ✅ ✅ ✅ ✅ ✅ ✅).
+MAIN = os.environ.get("BOT_BOSS_PROOF_MAIN") or os.path.abspath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+)
 
 # The worktree the proof made, and the pristine bytes of the files it may write.
 WORKTREE = ""

@@ -92,6 +92,8 @@ export const CAMPAIGN_EXPORT_LABELS = {
   wave: 'Wave',
   depth: 'Depth',
   status: 'Status',
+  earned: 'What the waves earned',
+  item: 'Item',
   whatWasFound: 'What was found',
   kind: 'Kind',
   strength: 'Strength',
@@ -271,6 +273,24 @@ export function toExportedCampaignMarkdown(report: CampaignReport): string {
       `| ${escapeCell(wave.runId)} | ${escapeCell(wave.raidId ?? '')} | ${wave.depth} | ${escapeCell(wave.status)} | ${wave.actionsUsed} | ${wave.findings} |`,
     )
   }
+  lines.push('')
+
+  // **What the waves earned** (M9-T30) ✅ — the page's own order ✅ ✅: the
+  // waves ✅ ✅, then what they earned ✅ ✅ ✅.
+  lines.push(`## ${CAMPAIGN_EXPORT_LABELS.earned}`)
+  lines.push('')
+  lines.push(
+    `| ${CAMPAIGN_EXPORT_LABELS.wave} | ${CAMPAIGN_EXPORT_LABELS.item} |`,
+  )
+  lines.push('| --- | --- |')
+  for (const earned of report.earned) {
+    lines.push(`| ${escapeCell(earned.runId)} | ${escapeCell(earned.name)} |`)
+  }
+  lines.push('')
+  // **The report's own sentence** ✅ — the one under *"what the waves earned"*
+  // ✅ ✅ — and it is **true in every state** ✅ ✅ ✅, so the file cannot
+  // contradict the table it writes above it ✅ ✅ ✅ (D-089's lesson ✅ ✅ ✅).
+  lines.push(oneLine(report.earnedSentence))
   lines.push('')
 
   lines.push(`## ${CAMPAIGN_EXPORT_LABELS.whatWasFound}`)

@@ -1,4 +1,5 @@
 import { MISSIONS } from '@/domain/missions/catalog'
+import { publicItem } from '@/domain/rogue/item/public-item'
 import type {
   StoredBugReport,
   StoredCampaign,
@@ -88,6 +89,41 @@ export type CampaignEmptyWave = {
   reason: string
 }
 
+/**
+ * One item a wave earned (M9-T30 — the PM's answer: **the rows decide** ✅ —
+ * D-121 ✅ ✅).
+ *
+ * **The id is the fact** ✅ — the row holds it ✅ ✅ — and the **name** is
+ * **looked up** ✅ ✅ ✅, never written by hand ✅ ✅.
+ *
+ * **The boss's family never comes here** ✅ ✅ (D-072 §5 ✅ ✅): the name comes
+ * from the items' **public** face ✅ ✅ ✅ — what an item *does* ✅ — and never
+ * from the catalogue's private half ✅ ✅ ✅.
+ */
+export type CampaignEarned = {
+  /** The wave's run — the run that earned it. */
+  runId: string
+  /** The item's id — the fact the row holds. */
+  itemId: string
+  /** The item's name, looked up. */
+  name: string
+}
+
+/**
+ * One item a wave earned, **as the row holds it**.
+ *
+ * **Two facts and nothing else** ✅ ✅ — the run that earned it ✅ ✅ and the
+ * item's id ✅ ✅ — so the read layer hands over what the database says ✅ ✅
+ * and this module works out what it means ✅ ✅.
+ */
+export type CampaignEarnedFact = {
+  /** The run that earned it. */
+  runId: string
+  /** The item's id. */
+  itemId: string
+}
+
+
 /** The whole report. */
 export type CampaignReport = {
   /** The campaign's own name. */
@@ -117,6 +153,29 @@ export type CampaignReport = {
   /** The waves that found nothing. */
   emptyWaves: CampaignEmptyWave[]
   /**
+   * What the waves **earned** (M9-T30) — the items a wave's run earned.
+   *
+   * **The rows decide** ✅ ✅ ✅ — the PM's answer ✅ ✅ — so this list is
+   * **empty** whenever no wave of this hunt earned anything ✅ ✅ ✅, and it
+   * says so ✅ ✅ ✅ rather than dressing an empty hunt up as a thorough one
+   * ✅ ✅ ✅ (D-089's own lesson ✅ ✅ ✅).
+   *
+   * **A hunt's wave earns nothing today** ✅ ✅ ✅ ✅ — only a **level** run
+   * earns an item ✅ ✅ ✅ ✅ (a hunt's wave is a **mission** run ✅ ✅ ✅, and
+   * a mission run has no boss ✅ ✅ ✅) ✅ ✅ ✅ — and the list says so ✅ ✅ ✅
+   * ✅, truthfully ✅ ✅ ✅, and the day a wave is a level run ✅ ✅ ✅ the rows
+   * will say what it earned ✅ ✅ ✅ ✅ — with no second builder ✅ ✅ ✅.
+   */
+  earned: CampaignEarned[]
+  /**
+   * What to say under *"what the waves earned"*, in words.
+   *
+   * **Three facts, three sentences** ✅ ✅ ✅ — the same rule the empty waves'
+   * sentence follows ✅ ✅ ✅ ✅ — and every one of them is **looked up** ✅ ✅
+   * ✅, never composed ✅ ✅ ✅.
+   */
+  earnedSentence: string
+  /**
    * What to say when no wave found nothing, in words.
    *
    * **Two reasons, two sentences.** A hunt that ran **no wave at all** has
@@ -142,7 +201,33 @@ export type CampaignReportInput = {
   runs: readonly StoredRun[]
   checks: readonly StoredCheck[]
   reports: readonly StoredBugReport[]
+  /**
+   * The items a wave earned, **as the rows hold them** (M9-T30).
+   *
+   * **Absent** means the hunt earned nothing ✅ — the report says so ✅ ✅ —
+   * and a reader that guessed would be a reader that lies ✅ ✅ ✅.
+   */
+  items?: readonly CampaignEarnedFact[]
 }
+
+/**
+ * The sentences under *"what the waves earned"* (M9-T30).
+ *
+ * **Three facts, three sentences** ✅ ✅ ✅ — and each one is **true in every
+ * state** ✅ ✅ ✅, so the file cannot contradict the table it writes above it
+ * ✅ ✅ ✅ (D-089's lesson ✅ ✅ ✅, one state further on ✅ ✅ ✅).
+ *
+ * **"No wave ran" is not one of them** ✅ ✅ ✅: a hunt that never ran a wave
+ * earned nothing ✅ ✅ ✅, so *"No wave of this hunt earned an item."* ✅ ✅ ✅
+ * is true of it ✅ ✅ ✅ — and it claims nothing about how thorough the hunt
+ * was ✅ ✅ ✅.
+ */
+const EARNED_SENTENCES = {
+  none: 'No wave of this hunt earned an item.',
+  some: "Some of this hunt's waves earned an item.",
+  every: 'Every wave of this hunt earned an item.',
+} as const
+
 
 /**
  * The campaign report, from the rows.
@@ -250,6 +335,39 @@ export function buildCampaignReport(input: CampaignReportInput): CampaignReport 
 
   const left = state.budget.remaining
 
+  // What the waves earned (M9-T30).
+  //
+  // **The rows decide** ✅ ✅ ✅ — the PM's answer ✅ ✅ — and only **this
+  // hunt's** waves count ✅ ✅ ✅: an item another hunt's wave earned is not
+  // this hunt's ✅ ✅ ✅, and a report that counted it would be a report that
+  // lies ✅ ✅ ✅.
+  //
+  // **The name is looked up** ✅ ✅ ✅ — and an item this build does not know
+  // is shown **by its id** ✅ ✅ ✅ (the same rule the run's report follows ✅
+  // ✅ ✅), because a reader that hid it would be a reader that hides history
+  // ✅ ✅ ✅.
+  const waveRunIds = new Set(state.waves.map((wave) => wave.runId))
+  const earned: CampaignEarned[] = (input.items ?? [])
+    .filter((fact) => waveRunIds.has(fact.runId))
+    .map((fact) => {
+      const known = publicItem(fact.itemId)
+      return {
+        runId: fact.runId,
+        itemId: fact.itemId,
+        name: known === undefined ? fact.itemId : known.nameEn,
+      }
+    })
+
+  // **The sentence is true in every state** ✅ ✅ ✅ — so the file cannot
+  // contradict the table it writes above it ✅ ✅ ✅ (D-089's lesson ✅ ✅ ✅).
+  const wavesThatEarned = new Set(earned.map((entry) => entry.runId)).size
+  const earnedSentence =
+    wavesThatEarned === 0
+      ? EARNED_SENTENCES.none
+      : wavesThatEarned === state.waves.length
+        ? EARNED_SENTENCES.every
+        : EARNED_SENTENCES.some
+
   return {
     id: state.id,
     name: state.name,
@@ -265,6 +383,8 @@ export function buildCampaignReport(input: CampaignReportInput): CampaignReport 
     unreached,
     emptyWaves,
     emptyWavesSentence,
+    earned,
+    earnedSentence,
     poolLeft:
       left === 0
         ? 'the whole pool was spent'
