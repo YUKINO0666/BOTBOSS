@@ -964,6 +964,8 @@ copying it ✅ ✅ ✅ ✅ would have got thirteen mutations **REFUSED** ✅ ✅
 stale ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ — and **M1580** ✅ ✅ ✅ ✅ ✅ ✅
 ✅ proves the new coverage can fail ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
 
+**The PM marked everything that is finished — 2026-11-19** (D-122) ✅ ✅ ✅. *"เซ็นผ่านทั้งหมดที่ทำเสร็จ แล้วทำขั้นตอนถัดไป"* — *"sign off on everything that is finished, then do the next step"* ✅ ✅ ✅. **The mark covers** ✅ ✅ ✅: the **eight tasks built after the 2026-11-14 sign-off** ✅ ✅ ✅ (M9-T23 … M9-T30 ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅) and the milestones whose **gate** was met but whose **own mark** was never recorded ✅ ✅ ✅ — the arena's **M2**, **M3**, **M4**, **M5**, **M6** ✅ ✅ ✅ ✅ ✅ ✅ and the extension's **E1**, **E3**, **E4** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅. **It is a decision, not work** ✅ ✅ ✅ — no line of code, no migration and no rule changed because of it ✅ ✅ ✅ ✅ — and it does **not** reach the extension's **E5** and **E6** ✅ ✅ ✅, which are **not finished** ✅ ✅ ✅.
+
 **A second product — the VS Code extension** (approved as a separate product on 2026-10-29,
 D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`). **E0 is
 closed** (2026-11-01): the disk cleanup, the three approved dependencies in the extension's own

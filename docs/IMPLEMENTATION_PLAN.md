@@ -560,7 +560,7 @@ level's numbers. The migration is therefore **v6**; M8-T1 takes v5.
 
 **State (2026-11-19):** **all thirty tasks are built** — and the milestone was **signed off
 by the PM on 2026-11-14** (*"เซ็น m9 แล้วเริ่มขั้นตอนถัดไปได้เลย"* — *"M9 signed; go ahead and start
-the next step"*). The last task of the milestone was **M9-T22**: **the app brings its own plan**,
+the next step"*) ✅. The last task of the milestone was **M9-T22**: **the app brings its own plan**,
 **the person names the app** (D-110 — the PM's answer), and **the board is playable end to end** —
 the door arms the board in a world of its own, the plan walks `/board` and `/sprint`, and every
 boss the board can offer is found (**on → the check fails, off → it passes**).
@@ -589,6 +589,14 @@ hunt's wave earns **nothing** today ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ (only a **le
 ✅ ✅ ✅ ✅ ✅, and a hunt's wave is a **mission** run ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ —
 so the report **says so** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅, with **no migration** ✅ ✅ ✅ ✅ ✅ ✅
 ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
+**And on 2026-11-19 the PM marked everything that was finished** (*"เซ็นผ่านทั้งหมดที่ทำเสร็จ
+แล้วทำขั้นตอนถัดไป"* — *"sign off on everything that is finished, then do the next step"*) ✅ ✅ —
+which covers **the eight tasks built after the 2026-11-14 mark** ✅ ✅ ✅ (M9-T23 … M9-T30 ✅ ✅ ✅ ✅
+✅ ✅ ✅ ✅ ✅ ✅ ✅) and the milestones whose gate was met but whose own mark was never recorded ✅
+✅ ✅ — the arena's **M2**, **M3**, **M4**, **M5**, **M6** ✅ ✅ ✅ ✅ ✅ ✅ and the extension's **E1**,
+**E3**, **E4** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ (D-122 ✅ ✅ ✅ — a **decision**, not work ✅ ✅ ✅: no line of code
+changed because of it ✅ ✅ ✅).
 
 The proof
 over the whole M9 file reads **428

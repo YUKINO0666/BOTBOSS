@@ -103,19 +103,28 @@ a plan **refuses** (`NO_MODEL`) rather than quietly producing the scripted one a
 built** and stays disabled (D-005). The **navigation guard** for the demo store exists and is
 proved; the guard for an *arbitrary* URL a person supplies does not.
 
-### 1.5 · The PM's sign-off on several milestones — **a gap**
+### 1.5 · The PM's sign-off on several milestones — **closed on 2026-11-19**
 
 **Signed off:** M0, M1 (2026-10-24), M7 (2026-11-02), M8 (2026-11-07); the extension's E0
 (closed 2026-11-01) and E2 (signed off 2026-11-04).
 
-**Built but not signed off:** **M2**, **M3**, **M4**, **M5**, **M6** and **M9** on the arena's side,
-and **E1** and **E3** on the extension's. Each of those milestones' own gate is met by the e2e
-and the work is done — **the PM's sign-off is not recorded**, and that is all that is missing.
-It is not work; it is a decision.
+**And on 2026-11-19 the PM marked everything that was finished** (*"เซ็นผ่านทั้งหมดที่ทำเสร็จ
+แล้วทำขั้นตอนถัดไป"* — *"sign off on everything that is finished, then do the next step"*) ✅ —
+which closes the list that used to stand here: **M2**, **M3**, **M4**, **M5**, **M6** and **M9**
+on the arena's side (M9's first twenty-two tasks were marked on 2026-11-14 and the remaining
+eight on 2026-11-19), and **E1**, **E3** and **E4** on the extension's ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅
+✅ ✅.
 
-*(Corrected 2026-11-13 — the list was written when only M4 and M5 were unsigned. M6's entry in
-`docs/PROGRESS.md` says its commit was PM-approved on 2026-10-29, but the milestone's own
-sign-off is still not recorded there, so M6 stays on this list.)*
+**What the mark is** ✅ — a **decision**, not work ✅ ✅: no line of code, no migration and no rule
+changed because of it ✅ ✅ ✅, and the gates that were met stay met ✅ ✅ ✅.
+
+**What the mark does not reach** ✅ ✅ — the extension's **E5** and **E6** ✅ ✅ carry **no** mark ✅
+✅ ✅, and a mark says nothing about work that is not built ✅ ✅ ✅.
+
+**Recorded in** [`docs/DECISIONS.md`](DECISIONS.md) **D-122** ✅ ✅.
+
+*(Corrected 2026-11-19 — the gap this section carried is closed; the list above is the record of
+the marks, not of work still to do.)*
 
 ---
 

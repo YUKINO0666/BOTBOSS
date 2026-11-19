@@ -11359,3 +11359,78 @@ report dropping the item's id ✅ ✅ ✅ ✅, the export writing another report
 
 **Related:** D-120, D-119, D-118, D-115, D-114, D-100, D-098, D-073, D-072, D-071, D-084, D-052,
 D-036, D-089, D-047, and the M9 entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-122 — The PM's mark: **everything that is finished is signed off**
+
+**Status:** **SIGNED OFF** by the PM ✅ · **Date:** 2026-11-19
+**Milestone:** **M9** (M9-T23 … M9-T30 — the eight tasks built after the 2026-11-14 mark) — and
+the earlier gates the same mark closes: the arena's **M2**, **M3**, **M4**, **M5**, **M6**, and the
+extension's **E1**, **E3**, **E4**
+**Question it answers:** *The sign-off on the work that is finished was asked for ✅ — and the
+answer came as a mark on **everything that is done** ✅ ✅, not a mark on one milestone at a time
+✅ ✅. What does that mark cover ✅, and what does it **not** cover ✅?*
+
+### 1. The PM's words
+
+> *"เซ็นผ่านทั้งหมดที่ทำเสร็จ แล้วทำขั้นตอนถัดไป"*
+>
+> — *"Sign off on everything that is finished, then do the next step."* (2026-11-19)
+
+**And the mark is a decision, not work** ✅ — no line of code changes because of it ✅, no
+migration ✅, no rule moves ✅. It records that the **gate** of each of those milestones is met ✅
+and that the PM has seen the work ✅ — which is the one thing that was missing ✅.
+
+### 2. What the mark covers — the list, read from the record
+
+| the milestone | before this mark | after it |
+| --- | --- | --- |
+| **M2** — the browser runner | built; the gate met by the e2e; **no mark recorded** | **signed off** 2026-11-19 |
+| **M3** — the AI testing workflow | built; the gate met; **no mark recorded** | **signed off** 2026-11-19 |
+| **M4** — the hunt | built; **163 mutations, 163 red**; **no mark recorded** | **signed off** 2026-11-19 |
+| **M5** — the records and the report | built; **36 mutations, 36 red**; **no mark recorded** | **signed off** 2026-11-19 |
+| **M6** — stabilization | the **commit** was approved on 2026-10-29; the **milestone's own mark** was not recorded | **signed off** 2026-11-19 |
+| **M9** — the roguelike | marked on 2026-11-14 for **T1 … T22**; **T23 … T30** were built after it | **signed off in full** 2026-11-19 |
+| **E1** — the extension's consent boundary | built; **30 mutations, 30 red**; **no mark recorded** | **signed off** 2026-11-19 |
+| **E3** — the extension's evidence spine | built (D-117); **no mark recorded** | **signed off** 2026-11-19 |
+| **E4** — the extension's workspace | built (D-120); **no mark recorded** | **signed off** 2026-11-19 |
+
+**Already marked, and left alone** ✅ — **M0**, **M1** (2026-10-24) ✅, **M7** (2026-11-02) ✅,
+**M8** (2026-11-07) ✅, the extension's **E0** (closed 2026-11-01) ✅ and **E2** (2026-11-04) ✅.
+
+### 3. What the mark does **not** cover
+
+- **It does not sign the work that is not finished** ✅ — the extension's **E5** and **E6** ✅ ✅
+  carry **no** mark ✅ ✅, and E5 is being built right now ✅ ✅.
+- **It does not change a single behaviour** ✅ — no action, no schema, no plan, no report and no
+  screen changes because of a mark ✅ ✅. The mark is **about** the work, not **in** it ✅ ✅.
+- **It does not lower a bar** ✅ ✅ — the gates that were met stay met ✅ ✅, and the guards stay
+  green ✅ ✅. A mark is a **decision**, and rule 9 is about **work** ✅ ✅ ✅.
+- **It does not reach forward** ✅ — a mark on the work as built says nothing about work that is
+  not built ✅ ✅ ✅.
+
+### 4. Why it is written down at all
+
+**Because a mark that is not written down is a mark nobody can find** ✅ ✅ — and the gap had its
+own entry: `docs/LIMITATIONS.md` §1.5 carried **"the PM's sign-off on several milestones — a
+gap"** ✅ ✅, listing **M2**, **M3**, **M4**, **M5**, **M6**, **M9** and **E1**, **E3** ✅ ✅ ✅. That
+entry said, in the project's own words, that the work was done, the e2e held the gate ✅ ✅, and
+*"the PM's sign-off is not recorded, and that is all that is missing — it is not work; it is a
+decision"* ✅ ✅ ✅ ✅.
+
+**This decision closes it** ✅ ✅ — and the limitation's own text says what happened ✅ ✅.
+
+### 5. What the machine still holds
+
+- **One number, one decision** ✅ — **D-122** is this decision ✅ ✅, and the guard that holds it
+  (`tests/unit/decision-citations.test.ts` ✅ — D-093 ✅, D-095 ✅) reads the decisions file ✅ ✅ ✅
+  and **refuses** a number that names two decisions ✅ ✅ ✅.
+- **A decision says where it belongs** ✅ ✅ — this one names **M9** ✅ and the gates it closes ✅ ✅
+  ✅, so a later reader can ask whether a citation points at this decision ✅ ✅ ✅.
+- **The list in §2 was read, not guessed** ✅ — it comes from the two records that held the gap ✅
+  ✅: `docs/LIMITATIONS.md` §1.5 ✅ ✅ and the milestone entries in `docs/PROGRESS.md` ✅ ✅ ✅.
+
+**Related:** D-121 (the hunt's report and what its waves earned), D-120 (the extension's
+workspace), D-117 (the extension's panel and its fix prompt), D-095 and D-093 (the decision
+number's guard), and the **M9** and **E4** entries in [`docs/PROGRESS.md`](PROGRESS.md).
