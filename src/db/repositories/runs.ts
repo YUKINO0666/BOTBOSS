@@ -33,17 +33,18 @@ import type { StoredRun } from '@/domain/reports/records'
 export function saveRun(db: Db, run: StoredRun): void {
   db.run(
     `INSERT INTO test_runs (
-       id, person_id, mission_id, campaign_id, parent_run_id, lead_id, agent_role, team_id,
-       level_id, item_id, item_effect, item_effect_count,
+       id, person_id, mission_id, campaign_id, parent_run_id, lead_id, look_id, agent_role,
+       team_id, level_id, item_id, item_effect, item_effect_count,
        target_url, status, started_at, completed_at, action_count, result_summary,
        planner_mode, stop_reason, stop_detail, max_actions, elapsed_ms, confirmed_by
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
        person_id = excluded.person_id,
        mission_id = excluded.mission_id,
        campaign_id = excluded.campaign_id,
        parent_run_id = excluded.parent_run_id,
        lead_id = excluded.lead_id,
+       look_id = excluded.look_id,
        agent_role = excluded.agent_role,
        team_id = excluded.team_id,
        level_id = excluded.level_id,
@@ -69,6 +70,9 @@ export function saveRun(db: Db, run: StoredRun): void {
       run.campaignId ?? null,
       run.parentRunId ?? null,
       run.leadId ?? null,
+      // **A look is written down apart from a probe** (D-125) - the row names
+      // the kind of thing that was bought, and never the other one.
+      run.lookId ?? null,
       run.agentRole ?? null,
       run.teamId ?? null,
       run.levelId ?? null,
@@ -184,6 +188,8 @@ export type RunRow = {
   campaign_id: string | null
   parent_run_id: string | null
   lead_id: string | null
+  /** The quick look the run was bought with (D-125). Null when it was not. */
+  look_id: string | null
   agent_role: string | null
   team_id: string | null
   /** The level the run played. Null when it played no level. */
@@ -221,6 +227,7 @@ export function toRun(row: RunRow): StoredRun {
     ...(row.campaign_id === null ? {} : { campaignId: row.campaign_id }),
     ...(row.parent_run_id === null ? {} : { parentRunId: row.parent_run_id }),
     ...(row.lead_id === null ? {} : { leadId: row.lead_id }),
+    ...(row.look_id === null ? {} : { lookId: row.look_id }),
     ...(row.agent_role === null ? {} : { agentRole: row.agent_role }),
     ...(row.team_id === null ? {} : { teamId: row.team_id }),
     ...(row.level_id === null ? {} : { levelId: row.level_id }),

@@ -40,6 +40,15 @@ const PRICE_PROBE = 'price-one-line-total'
 const GATE_PROBE = 'gate-malformed-address-refused'
 
 /**
+ * The price raid's quick look (M10-T1, D-125).
+ *
+ * A look was on sale with a price and **no way to buy it** — the market
+ * showed five things that looked like goods and pressing one did nothing.
+ * This is the browser's own proof that it is bought now.
+ */
+const PRICE_LOOK = 'look-price-summary'
+
+/**
  * The hunt's own name, as the page knows it.
  *
  * The hunt's live scope is published under its id, and the page's own link to
@@ -303,6 +312,62 @@ test.describe('the hunt', () => {
     await page.getByTestId('command-end-raid').click()
     await expect(page.getByTestId('campaign-report')).toBeVisible()
     await expect(page).toHaveURL(/\/campaigns\/campaign-/)
+  })
+
+  test('a quick look can be bought, and nothing runs until a person approves it (M10-T1)', async ({
+    page,
+  }) => {
+    await openTheHunt(page)
+
+    // **The market shows the look with a button** — this is the defect this
+    // task fixes: five things with a price and nothing to buy them with.
+    await expect(page.getByTestId('campaign-looks')).toBeVisible()
+    await expect(page.getByTestId(`look-buy-${PRICE_LOOK}`)).toBeVisible()
+
+    // Pressing it brings the plan back and runs nothing (D-035) — a look
+    // walks the real shop, so a person approves it like any other plan.
+    await page.getByTestId(`look-buy-${PRICE_LOOK}`).click()
+    await expect(page.getByTestId('campaign-prepared')).toBeVisible()
+    await expect(page.getByTestId('campaign-plan-steps')).toContainText('navigate')
+    // **A look claims nothing** — so the plan says so, in as many words.
+    await expect(page.getByTestId('campaign-plan-checks')).toContainText('claims nothing')
+    // The price is real, and what is left after it is said out loud.
+    await expect(page.getByTestId('campaign-prepared')).toContainText('left after')
+
+    // **Nothing has run.** The shop is checked over HTTP, not on the screen:
+    // the screen could be showing a picture of a shop.
+    const cart = await (await page.request.get(`${DEMO_ORIGIN}/cart`)).text()
+    expect(cart).toContain('Your cart is empty')
+
+    // And the pool has not been charged for a plan that never ran.
+    await expect(page.getByTestId('campaign-pool-numbers')).toContainText('0 spent')
+  })
+
+  test('a quick look enters no raid, and the hunt gives up no clue (M10-T1)', async ({ page }) => {
+    await openTheHunt(page)
+
+    await page.getByTestId(`look-buy-${PRICE_LOOK}`).click()
+    await expect(page.getByTestId('campaign-prepared')).toBeVisible()
+    await page.getByTestId('campaign-confirm').click()
+    await expect(page.getByTestId('campaign-run-result')).toBeVisible({ timeout: RUN_TIMEOUT })
+
+    // **A look claims nothing, so nothing was found** — the run says plainly
+    // that it could not verify anything, and no finding was filed: a peek
+    // must never be dressed up as a bug.
+    await expect(page.getByTestId('campaign-run-result')).toContainText('inconclusive')
+    await expect(page.getByTestId('campaign-run-result')).not.toContainText('confirmed_failure')
+    await expect(page.getByTestId('campaign-run-result')).not.toContainText('suspected_defect')
+    await expect(page.getByTestId('campaign-findings')).toHaveText('0')
+    await expect(page.getByTestId('shield-m1-price-check')).toHaveAttribute('data-broken', 'no')
+    await expect(page.getByTestId('campaign-shields')).toHaveText('0 / 5')
+
+    // **The raid was never entered** — the wave names the look and names no
+    // raid, and the hunt gives up no clue for a raid that was only peeked at.
+    await expect(page.getByTestId('campaign-wave-list')).toContainText('a quick look')
+    await expect(page.getByTestId('campaign-clue-empty')).toBeVisible()
+
+    // **And the pool paid for what the look really cost** — two actions.
+    await expect(page.getByTestId('campaign-pool-numbers')).toContainText('148 left of 150')
   })
 
   test('a hunt that ran no wave does not claim every wave found something', async ({ page }) => {

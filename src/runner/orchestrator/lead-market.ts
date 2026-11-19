@@ -1,4 +1,4 @@
-import { findLead, type Lead } from '@/domain/campaign/leads'
+import { findLead, findLook, type Lead } from '@/domain/campaign/leads'
 import type { ActionLogEntry } from '@/domain/evidence/action-log'
 import { shopStateBefore } from '@/domain/campaign/shop-state'
 import { compareVerdicts, type ReverifyComparison } from '@/domain/campaign/reverify'
@@ -101,6 +101,8 @@ export type ExecutePlan = (input: {
 export type MarketRefusalCode =
   /** The market sells no probe under that name. */
   | 'UNKNOWN_LEAD'
+  /** The market sells no quick look under that name (D-125). */
+  | 'UNKNOWN_LOOK'
   /** There is no hunt to spend the pool on. */
   | 'NO_CAMPAIGN'
   /** The probe's plan is not a plan the runner can run. */
@@ -120,16 +122,70 @@ export type MarketRefusalCode =
 export type PrepareOutcome =
   | {
       ok: true
-      /** The probe that was bought. */
-      lead: { id: string; missionId: string; titleEn: string; titleTh: string; saysEn: string; saysTh: string }
-      /** How many actions the probe costs. */
+      /**
+       * What the player bought.
+       *
+       * **The market sells two kinds of thing** (D-125): a **probe**, which
+       * claims something about the shop, and a **look**, which claims nothing
+       * and shows what the shop said. So the answer says which kind it was —
+       * a market that sold a probe when the player asked for a look would be
+       * selling something else than what was asked for.
+       */
+      item: {
+        id: string
+        /** Which kind of thing this is. */
+        kind: 'probe' | 'look'
+        missionId: string
+        titleEn: string
+        titleTh: string
+        saysEn: string
+        saysTh: string
+      }
+      /** How many actions it costs. */
       cost: number
-      /** What is left in the pool after this probe. */
+      /** What is left in the pool after this. */
       remainingAfter: number
       /** The plan, as the player approves it. */
       prepared: PreparedPlan
     }
   | { ok: false; code: MarketRefusalCode; reason: string }
+
+/**
+ * What the market sells, in the two kinds it sells it (D-125).
+ *
+ * **One shape for both kinds**, so the path that prices a thing, checks it
+ * against the pool and reserves the actions is written once and cannot drift
+ * between a probe and a look.
+ */
+type MarketEntry = {
+  /** Which kind of thing this is. */
+  kind: 'probe' | 'look'
+  /** The catalogue's own name for it. */
+  id: string
+  /** The raid it belongs to. */
+  missionId: string
+  /** What it is called, in English. */
+  titleEn: string
+  /** What it is called, in Thai. */
+  titleTh: string
+  /** What it does, in English. */
+  saysEn: string
+  /** What it does, in Thai. */
+  saysTh: string
+  /** The plan it walks, for a target. */
+  build: (target: TargetDeclaration) => TestPlan
+}
+
+/**
+ * What to call the thing the market sells, in a sentence (D-125).
+ *
+ * **A word, looked up** — never a sentence assembled by hand — so a refusal
+ * about a look says *"the look"* and a refusal about a probe says *"the
+ * probe"*, and neither can borrow the other's name.
+ */
+function kindWord(kind: 'probe' | 'look'): string {
+  return kind === 'look' ? 'the look' : 'the probe'
+}
 
 /** What a confirmation came to. */
 export type ConfirmOutcome =
@@ -203,7 +259,66 @@ export class LeadMarket {
         reason: `the market sells no probe called "${leadId}"`,
       }
     }
+    return this.#prepareEntry(
+      {
+        kind: 'probe',
+        id: lead.id,
+        missionId: lead.missionId,
+        titleEn: lead.titleEn,
+        titleTh: lead.titleTh,
+        saysEn: lead.saysEn,
+        saysTh: lead.saysTh,
+        build: lead.build,
+      },
+      scope,
+    )
+  }
 
+  /**
+   * Show a quick look to the player, with its price (D-125).
+   *
+   * **A look is bought the way a probe is bought** — it is priced, it is
+   * reserved from the pool, and a person approves its plan before it runs
+   * (D-035). What is different is what it *claims*: nothing at all, so it
+   * can never break a shield and can never become a finding.
+   *
+   * **And a look enters no raid** — it is a peek, not an attempt, so the
+   * raid it looks at is not entered and does not give up its clue.
+   */
+  prepareLook(lookId: string, scope?: PersonScope): PrepareOutcome {
+    const look = findLook(lookId)
+    if (look === undefined) {
+      return {
+        ok: false,
+        code: 'UNKNOWN_LOOK',
+        reason: `the market sells no quick look called "${lookId}"`,
+      }
+    }
+    return this.#prepareEntry(
+      {
+        kind: 'look',
+        id: look.id,
+        missionId: look.missionId,
+        titleEn: look.titleEn,
+        titleTh: look.titleTh,
+        saysEn: look.saysEn,
+        saysTh: look.saysTh,
+        build: look.build,
+      },
+      scope,
+    )
+  }
+
+  /**
+   * The one path both kinds take.
+   *
+   * **One rule, one place** (D-125): the thing is looked up, the plan is
+   * built and validated, the price is checked against the pool, the actions
+   * are reserved, and the plan comes back as the player will see it. A probe
+   * and a look are priced and approved the same way, so the path is written
+   * once — and a look cannot slip through a rule a probe has to keep.
+   */
+  #prepareEntry(entry: MarketEntry, scope?: PersonScope): PrepareOutcome {
     const campaign = this.#campaigns.current(scope ?? unownedScope())
     if (campaign === undefined) {
       return {
@@ -213,20 +328,20 @@ export class LeadMarket {
       }
     }
 
-    const plan = lead.build(this.#target)
+    const plan = entry.build(this.#target)
     const validation = parseTestPlan(plan)
     if (!validation.ok) {
       return {
         ok: false,
         code: 'INVALID_PLAN',
-        reason: `the probe's plan is not a plan the runner can run: ${validation.reason}`,
+        reason: `${kindWord(entry.kind)}'s plan is not a plan the runner can run: ${validation.reason}`,
       }
     }
     if (validation.repaired.length > 0) {
       return {
         ok: false,
         code: 'INVALID_PLAN',
-        reason: `the probe's plan is not whole: ${validation.repaired.join('; ')}`,
+        reason: `${kindWord(entry.kind)}'s plan is not whole: ${validation.repaired.join('; ')}`,
       }
     }
 
@@ -256,21 +371,24 @@ export class LeadMarket {
       plannerMode: 'scripted',
       digest,
       preparedAt,
-      source: 'lead',
-      leadId: lead.id,
+      source: entry.kind === 'look' ? 'look' : 'lead',
+      // **A look is recorded apart from a probe** (D-125) — a row that names
+      // one names the other not at all.
+      ...(entry.kind === 'look' ? { lookId: entry.id } : { leadId: entry.id }),
       campaignId: campaign.id,
       claimedActions: cost,
     })
 
     return {
       ok: true,
-      lead: {
-        id: lead.id,
-        missionId: lead.missionId,
-        titleEn: lead.titleEn,
-        titleTh: lead.titleTh,
-        saysEn: lead.saysEn,
-        saysTh: lead.saysTh,
+      item: {
+        id: entry.id,
+        kind: entry.kind,
+        missionId: entry.missionId,
+        titleEn: entry.titleEn,
+        titleTh: entry.titleTh,
+        saysEn: entry.saysEn,
+        saysTh: entry.saysTh,
       },
       cost,
       remainingAfter: pool.remaining - cost,
@@ -316,7 +434,14 @@ export class LeadMarket {
           'no prepared probe has that id — it may have expired, or the page may be showing a probe from another session',
       }
     }
-    if (pending.source !== 'lead' || pending.leadId === undefined || pending.campaignId === undefined) {
+    // **A look is approved here too** (D-125): it is bought from the market
+    // and it is approved by a person, exactly like a probe (D-035). What it
+    // cannot do is claim anything — but it still walks the real shop, so it
+    // still has to be approved.
+    const boughtFromTheMarket =
+      (pending.source === 'lead' && pending.leadId !== undefined) ||
+      (pending.source === 'look' && pending.lookId !== undefined)
+    if (!boughtFromTheMarket || pending.campaignId === undefined) {
       return {
         ok: false,
         code: 'UNKNOWN_PLAN',
@@ -420,7 +545,10 @@ export class LeadMarket {
         campaignId: campaign.id,
         ...(scope === undefined ? {} : { personId: scope.personId }),
         ...(parentRunId === undefined ? {} : { parentRunId }),
+        // **A look is written down apart from a probe** (D-125): the row
+        // names the kind of thing that was bought, and never the other one.
         ...(pending.leadId === undefined ? {} : { leadId: pending.leadId }),
+        ...(pending.lookId === undefined ? {} : { lookId: pending.lookId }),
       }
 
       // **The row is written before the live entry is released** (M8-T5), for
@@ -748,6 +876,8 @@ export class LeadMarket {
       raidId: pending.missionId,
       raidHasRunBefore,
       isReverify: pending.source === 'reverify',
+      // **A look is a peek** (D-125): it does not wipe the shop.
+      isLook: pending.source === 'look',
     })
 
     if (!decision.reset) return { ok: true }

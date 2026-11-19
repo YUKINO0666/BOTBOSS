@@ -93,6 +93,15 @@ export type PersistRunInput = {
   /** The lead the run was bought with, when it was bought with one. */
   leadId?: string
   /**
+   * The quick look the run was bought with, when it was bought with one
+   * (D-125).
+   *
+   * **A look is not a lead** — a row that names one names the other not at
+   * all, because a column named `lead_id` holding a look's id would be a
+   * label that lies about what was bought.
+   */
+  lookId?: string
+  /**
    * Which agent the run belongs to (D-061, M7).
    *
    * The run itself does not know: the agent is the arena's bookkeeping, and
@@ -174,6 +183,7 @@ export function persistRun(input: PersistRunInput): PersistRunResult {
     ...(input.campaignId === undefined ? {} : { campaignId: input.campaignId }),
     ...(input.parentRunId === undefined ? {} : { parentRunId: input.parentRunId }),
     ...(input.leadId === undefined ? {} : { leadId: input.leadId }),
+    ...(input.lookId === undefined ? {} : { lookId: input.lookId }),
     ...(input.agentRole === undefined ? {} : { agentRole: input.agentRole }),
     ...(input.teamId === undefined ? {} : { teamId: input.teamId }),
     ...(input.levelId === undefined ? {} : { levelId: input.levelId }),
@@ -298,6 +308,8 @@ function buildRunRow(
     campaignId?: string
     parentRunId?: string
     leadId?: string
+    /** The quick look the run was bought with (D-125). */
+    lookId?: string
     agentRole?: string
     teamId?: string
     levelId?: string
@@ -315,6 +327,9 @@ function buildRunRow(
     ...(bookkeeping.campaignId === undefined ? {} : { campaignId: bookkeeping.campaignId }),
     ...(bookkeeping.parentRunId === undefined ? {} : { parentRunId: bookkeeping.parentRunId }),
     ...(bookkeeping.leadId === undefined ? {} : { leadId: bookkeeping.leadId }),
+    // **A look is written down apart from a probe** (D-125) — the row names
+    // the kind of thing that was bought, and never the other one.
+    ...(bookkeeping.lookId === undefined ? {} : { lookId: bookkeeping.lookId }),
     ...(bookkeeping.agentRole === undefined ? {} : { agentRole: bookkeeping.agentRole }),
     ...(bookkeeping.teamId === undefined ? {} : { teamId: bookkeeping.teamId }),
     ...(bookkeeping.levelId === undefined ? {} : { levelId: bookkeeping.levelId }),

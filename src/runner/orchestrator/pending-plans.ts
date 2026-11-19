@@ -57,7 +57,7 @@ export type PendingPlan = {
   /** When the plan was prepared. */
   preparedAt: number
   /** Where the plan was issued: the mission's own door, the market, or the level's door (M9-T10). */
-  source: 'mission' | 'lead' | 'reverify' | 'level'
+  source: 'mission' | 'lead' | 'look' | 'reverify' | 'level'
   /**
    * The level the plan is for, when it came from the level's door (M9-T10).
    *
@@ -75,6 +75,15 @@ export type PendingPlan = {
    * Absent for a mission's own plan and for a re-verification.
    */
   leadId?: string
+  /**
+   * The look that was bought, when the plan came from the market's **quick
+   * looks** (D-125).
+   *
+   * **A look is not a lead** — it claims nothing, it enters no raid, and it
+   * has a column of its own in the rows (`test_runs.look_id`). So it is
+   * recorded apart, and a row that names one names the other not at all.
+   */
+  lookId?: string
   /** The campaign the run belongs to, when it belongs to one. */
   campaignId?: string
   /** The run this one follows, when it follows one. */

@@ -640,6 +640,51 @@ never destructive; and the level's author is chosen **once**, labelled, with no 
 
 ---
 
+### M10 — **The game's layer**: the UX the PM asked for (`docs/GAME.md` §7–§8)
+
+**The PM's own critique**, written on 2026-10-28 with evidence from four real screenshots —
+*"มันไม่เป็นเกมเลย UX งงมาก ไม่สนุก"* ("it isn't a game at all, the UX is very confusing, it isn't
+fun") — and **deferred twice** (2026-10-29 and 2026-11-01, *"ข้ามส่วนของเกมไปก่อน"*) while the
+arena's back-office work was done. **The back-office work is done**, so this is the next step.
+
+**What was measured before anything was built** (2026-11-19, against the tree as it stood): the
+critique was **still true** — all **three real defects** of §7.8 were open, and of the eleven UX
+proposals only **B's pool bar** had been built (it already shrinks) and **C** and **I** were half
+there (`strength` reaches the screen; the command area is now first on both screens). The
+**screenshots the critique rests on are three weeks old**, so a fresh set was taken
+(`screenshots/play-2026-11-19/`) before any of it was built.
+
+**The PM's four answers** (2026-11-19): **ข้อ 0 first** — the three real defects, then the UX ✅ ·
+**the looks become really purchasable** ✅ · **the game is both** — win/lose with a boss HP bar
+**and** a thinking game with a recommended lead, starting with **A + C + F** ✅ · and **sound and
+animation are added**, with an off switch and without making the e2e flaky ✅.
+
+| Task | What it does | As built |
+| --- | --- | --- |
+| **M10-T1** | **ข้อ 0.1 — the quick look can be bought** ✅ — the market's five looks get a button, a route action and a plan of their own ✅ | **built** ✅ — a look is priced, reserved from the pool and **approved by a person** ✅ ✅ (D-125 ✅ ✅); it claims nothing ✅ ✅, so it can never break a shield ✅ ✅; it enters **no raid** ✅ ✅ (the PM's answer ✅ ✅ — *"มองไว้คือการแอบดู"*), so the raid gives up **no clue** ✅ ✅; it never wipes the shop ✅ ✅; and the row names **the look** in a column of its own ✅ ✅ (**migration v7**, additive ✅ ✅) |
+| **M10-T2** | **ข้อ 0.2 — the command buys the lead the player chose** ✅ | not built |
+| **M10-T3** | **ข้อ 0.3 — the command area confirms before a buy** ✅ | not built |
+| **M10-T4** | **ข้อ A — the "Next move" card** ✅ — one place on every screen that says the one thing to do now ✅ | not built |
+| **M10-T5** | **ข้อ C — rule against value** ✅ — the word *verified* goes, and a rule says *"the target contradicts itself"* where a value says *"still a suspicion"* ✅ | not built |
+| **M10-T6** | **ข้อ F — the win panel** ✅ — the broken shields, the filed reports as loot, and the numbers ✅ | not built |
+| **M10-T7** | **ข้อ B — the boss HP bar** ✅ — five cells in the order the raids come, broken / playing / not yet ✅ | not built |
+| **M10-T8** | **ข้อ J — the market recommends one lead** ✅ — computed only from data that really exists, never from `defectIds` ✅ | not built |
+| **M10-T9** | **เสียง / ภาพเคลื่อนไหว** ✅ — added with an off switch and `prefers-reduced-motion` respected ✅ | not built |
+
+**The rules this milestone may not break.** D-035 — nothing runs without a person ✅ ✅; D-036 — what
+a plan typed never reaches the evidence ✅ ✅; D-023 rule 3 — the browser never sees the defect ids
+✅ ✅; D-041 — the strength of a finding stays a property of its **kind** ✅ ✅; D-052 — the pool is
+a hard bound, and the market's scarcity is the game ✅ ✅; and **the report is a function of the
+stored rows** ✅ ✅ — a screen may not say what the rows do not say ✅ ✅ ✅.
+
+**The cut lines.** After **T3** the three real defects are gone ✅ — the game's foundations hold
+✅ — and the rest is presentation ✅ ✅. **T1 comes first on purpose**: the PM's own note says so ✅
+✅ — *"ถ้าแก้ UI ก่อน อินเทอร์เฟซใหม่จะซ่อนข้อบกพร่องเหล่านี้ไว้ใต้เลเยอร์ใหม่"* ✅ ✅ — a new
+interface would **hide** the defects under a new layer ✅ ✅, and that is worse than the defects ✅
+✅ ✅.
+
+---
+
 ## 6. Risks and mitigations
 
 Ordered by exposure. **R1 and R2 are blocking** — no code can compensate for them.

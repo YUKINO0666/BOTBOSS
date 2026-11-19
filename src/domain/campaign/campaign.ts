@@ -115,8 +115,20 @@ export type CampaignShield = {
 export type CampaignWave = {
   /** The run's own name. */
   runId: string
-  /** The raid the wave belongs to. */
+  /**
+   * The raid the wave belongs to.
+   *
+   * **Absent when the wave was a quick look** (D-125): a look is a peek, not
+   * an attempt, so it belongs to no raid.
+   */
   raidId?: string
+  /**
+   * The quick look the wave was, when it was one (D-125).
+   *
+   * Absent for every other wave — a probe's wave names its raid, and a look's
+   * wave names the look.
+   */
+  lookId?: string
   /** The wave this one follows. */
   parentRunId?: string
   /** How deep in the chain this wave is. The first is 1. */
@@ -231,7 +243,14 @@ export function buildCampaignState(input: CampaignInput): CampaignState {
 
       return {
         runId: run.id,
-        ...(run.missionId === undefined ? {} : { raidId: run.missionId }),
+        // **A look enters no raid** (D-125): it is a peek, not an attempt,
+        // so its wave names the look it was and not a raid — and a reader can
+        // see at once that the raid was never entered.
+        ...(run.lookId === undefined
+          ? run.missionId === undefined
+            ? {}
+            : { raidId: run.missionId }
+          : { lookId: run.lookId }),
         ...(run.parentRunId === undefined ? {} : { parentRunId: run.parentRunId }),
         depth,
         actionsUsed: run.actionCount,
@@ -311,6 +330,11 @@ function extraLeadRaids(runs: readonly StoredRun[]): string[] {
  * machinery fell over, or whose check could not be judged, says that nothing
  * was established, and a shield that broke on those would be a shield that
  * breaks when the tester cannot reach the shop.
+ *
+ * **A quick look is not one of the raid's runs** (D-125). A look is a peek,
+ * not an attempt: it claims nothing, it enters no raid, and a raid that was
+ * only peeked at has not been entered — so it gives up no clue and its
+ * shield still stands.
  */
 function buildShield(
   raidId: string,
@@ -318,7 +342,7 @@ function buildShield(
   findingsByRun: ReadonlyMap<string, number>,
 ): CampaignShield {
   const mission = MISSIONS.find((candidate) => candidate.id === raidId)
-  const own = runs.filter((run) => run.missionId === raidId)
+  const own = runs.filter((run) => run.missionId === raidId && run.lookId === undefined)
   const findings = own.reduce((sum, run) => sum + (findingsByRun.get(run.id) ?? 0), 0)
 
   return {

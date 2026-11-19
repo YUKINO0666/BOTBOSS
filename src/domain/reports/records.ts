@@ -110,6 +110,15 @@ export type StoredRun = {
    */
   leadId?: string
   /**
+   * The quick look the run was bought with, when it was bought with one
+   * (D-125).
+   *
+   * **A look is not a lead** — it claims nothing and it enters no raid — so
+   * it is recorded apart from the lead, and a run names one or the other and
+   * never both.
+   */
+  lookId?: string
+  /**
    * The run this one follows.
    *
    * A wave follows the wave before it: the first wave of a raid follows

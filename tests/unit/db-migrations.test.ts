@@ -41,6 +41,21 @@ function migration(version: number): Migration {
   return found
 }
 
+/**
+ * The version the code knows about — the last migration in the list.
+ *
+ * **Read, not written down** (D-123): a test that said *"6"* would go red
+ * every time a migration was added, and a person would learn to change the
+ * number without reading what changed. So the number comes from the list —
+ * and the list's own shape is asserted in one place, so a migration that was
+ * **removed** is still caught.
+ */
+function latestVersion(): number {
+  const last = MIGRATIONS[MIGRATIONS.length - 1]
+  if (last === undefined) throw new Error('there are no migrations')
+  return last.version
+}
+
 async function aDatabase(): Promise<{ db: Db; file: string }> {
   root = await mkdtemp(path.join(tmpdir(), 'bot-boss-db-'))
   const file = path.join(root, 'arena.db')
@@ -48,12 +63,19 @@ async function aDatabase(): Promise<{ db: Db; file: string }> {
 }
 
 describe('the migrations', () => {
+  it('numbers its migrations from one, without a gap', () => {
+    // **One place names the versions** (D-123): everything else reads the
+    // list. So a migration that was removed is caught here, and a migration
+    // that was added does not make the other tests stale.
+    expect(MIGRATIONS.map((candidate) => candidate.version)).toEqual([1, 2, 3, 4, 5, 6, 7])
+  })
+
   it(
     'brings a fresh database to the latest version',
     async () => {
       const { db } = await aDatabase()
 
-      expect(currentVersion(db)).toBe(6)
+      expect(currentVersion(db)).toBe(latestVersion())
       const tables = db
         .all<{ name: string }>(
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
@@ -128,7 +150,7 @@ describe('the migrations', () => {
 
       // And then v3, the campaign, v4, the team, v5, the room, and v6, the game.
       applyMigrations(db)
-      expect(currentVersion(db)).toBe(6)
+      expect(currentVersion(db)).toBe(latestVersion())
 
       // The rows are still there, byte for byte.
       const run = db.get<{ id: string; result_summary: string; action_count: number }>(
@@ -206,14 +228,14 @@ describe('the migrations', () => {
       const after = db.get<{ count: number }>('SELECT COUNT(*) AS count FROM schema_migrations')
 
       expect(after?.count).toBe(before?.count)
-      expect(currentVersion(db)).toBe(6)
+      expect(currentVersion(db)).toBe(latestVersion())
       expect(db.all('SELECT id FROM missions')).toHaveLength(1)
 
       // And opening the same file again is the same story: the migrations are
       // already applied, so nothing runs.
       db.close()
       const reopened = openDatabase(file)
-      expect(currentVersion(reopened)).toBe(6)
+      expect(currentVersion(reopened)).toBe(latestVersion())
       expect(reopened.all('SELECT id FROM missions')).toHaveLength(1)
       reopened.close()
     },
@@ -239,7 +261,7 @@ describe('the migrations', () => {
       expect(() => applyMigrations(db, [...MIGRATIONS, destructive])).toThrow(
         /would destroy data/,
       )
-      expect(currentVersion(db)).toBe(6)
+      expect(currentVersion(db)).toBe(latestVersion())
       expect(
         db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE name = 'bug_reports'"),
       ).toHaveLength(1)
@@ -291,7 +313,7 @@ describe('the migrations', () => {
       // The failed migration's first statement is not there either: the whole
       // migration is one transaction.
       expect(db.all("SELECT name FROM sqlite_master WHERE name = 'ok_table'")).toHaveLength(0)
-      expect(currentVersion(db)).toBe(6)
+      expect(currentVersion(db)).toBe(latestVersion())
 
       db.close()
     },

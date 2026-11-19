@@ -199,6 +199,7 @@ describe('the shop-state policy', () => {
       raidId: 'm1-price-check',
       raidHasRunBefore: false,
       isReverify: false,
+      isLook: false,
     })
 
     expect(decision.reset).toBe(true)
@@ -209,6 +210,7 @@ describe('the shop-state policy', () => {
       raidId: 'm1-price-check',
       raidHasRunBefore: true,
       isReverify: true,
+      isLook: false,
     })
 
     expect(decision.reset).toBe(true)
@@ -219,6 +221,7 @@ describe('the shop-state policy', () => {
       raidId: 'm1-price-check',
       raidHasRunBefore: true,
       isReverify: false,
+      isLook: false,
     })
 
     expect(decision.reset).toBe(false)

@@ -59,7 +59,7 @@ type MarketPhase =
   /** A probe is on the table, waiting for an approval. */
   | {
       kind: 'prepared'
-      lead: MarketLeadSummary
+      item: MarketItemSummary
       cost: number
       remainingAfter: number
       prepared: PreparedPlan
@@ -71,9 +71,14 @@ type MarketPhase =
   /** Something was refused, and it is said in words. */
   | { kind: 'failed'; reason: string }
 
-/** What the market says about the probe it is selling. */
-type MarketLeadSummary = {
+/** What the market says about the thing it is selling. */
+type MarketItemSummary = {
   id: string
+  /**
+   * Which kind of thing this is — a **probe**, which claims something about
+   * the shop, or a **quick look**, which claims nothing (D-125).
+   */
+  kind: 'probe' | 'look'
   titleEn: string
   titleTh: string
   saysEn: string
@@ -160,19 +165,25 @@ export function CampaignClient({
     }
   }, [router])
 
-  const buy = useCallback(async (leadId: string): Promise<void> => {
+  const buy = useCallback(async (item: { id: string; kind: 'probe' | 'look' }): Promise<void> => {
     setMarket({ kind: 'buying' })
     try {
       const response = await fetch('/api/campaigns', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ action: 'buy', leadId }),
+        // **The market has two kinds of goods** (D-125) and the browser says
+        // which one it wants: a probe is bought, a look is peeked at.
+        body: JSON.stringify(
+          item.kind === 'look'
+            ? { action: 'peek', lookId: item.id }
+            : { action: 'buy', leadId: item.id },
+        ),
       })
       const body = (await response.json().catch(() => null)) as
         | {
             ok?: boolean
             reason?: string
-            lead?: MarketLeadSummary
+            item?: MarketItemSummary
             cost?: number
             remainingAfter?: number
             prepared?: PreparedPlan
@@ -186,9 +197,10 @@ export function CampaignClient({
 
       setMarket({
         kind: 'prepared',
-        lead: body.lead ?? {
-          id: leadId,
-          titleEn: leadId,
+        item: body.item ?? {
+          id: item.id,
+          kind: item.kind,
+          titleEn: item.id,
           titleTh: '',
           saysEn: '',
           saysTh: '',
@@ -449,10 +461,10 @@ export function CampaignClient({
             // is the same workflow under another name. It is bound anyway,
             // so that no command can ever be a button with nothing behind it.
             'prepare-plan': () => {
-              void buy(view.market[0]?.id ?? '')
+              void buy({ id: view.market[0]?.id ?? '', kind: 'probe' })
             },
             'buy-probe': () => {
-              void buy(view.market[0]?.id ?? '')
+              void buy({ id: view.market[0]?.id ?? '', kind: 'probe' })
             },
             // The Explorer and the Chaos Tester speak on the mission door,
             // and the hunt has no such workflow — so the command area keeps
@@ -558,7 +570,7 @@ export function CampaignClient({
               <h3 className="mt-4 text-xs font-semibold text-slate-300">Quick looks</h3>
               <ul className="mt-1 grid gap-2 sm:grid-cols-2" data-testid="campaign-looks">
                 {view.looks.map((look) => (
-                  <LookCard key={look.id} look={look} />
+                  <LookCard key={look.id} look={look} phase={market} onBuy={buy} />
                 ))}
               </ul>
             </>
@@ -680,7 +692,10 @@ export function CampaignClient({
             {view.waves.map((wave) => (
               <li key={wave.runId} className="max-w-sm text-xs text-slate-300">
                 <span className="text-slate-400">#{wave.depth}</span>{' '}
-                {wave.raidId ?? 'the hunt'} — {wave.actionsUsed} actions, {wave.findings} finding
+                {/* **A look names itself, and names no raid** (D-125): it was a
+                    peek, so the raid was never entered. */}
+                {wave.lookId !== undefined ? 'a quick look' : (wave.raidId ?? 'the hunt')} —{' '}
+                {wave.actionsUsed} actions, {wave.findings} finding
                 {wave.findings === 1 ? '' : 's'}
               </li>
             ))}
@@ -752,7 +767,7 @@ function MarketLeadCard({
 }: {
   lead: CampaignMarketLead
   phase: MarketPhase
-  onBuy: (leadId: string) => Promise<void>
+  onBuy: (item: { id: string; kind: 'probe' | 'look' }) => Promise<void>
 }) {
   const busy = phase.kind === 'buying' || phase.kind === 'running'
 
@@ -790,7 +805,7 @@ function MarketLeadCard({
 
       <button
         type="button"
-        onClick={() => void onBuy(lead.id)}
+        onClick={() => void onBuy({ id: lead.id, kind: 'probe' })}
         disabled={busy}
         className="arena-action mt-2 rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
         data-testid={`lead-buy-${lead.id}`}
@@ -801,8 +816,25 @@ function MarketLeadCard({
   )
 }
 
-/** One quick look. */
-function LookCard({ look }: { look: CampaignLookView }) {
+/**
+ * One quick look.
+ *
+ * **It has a button** (D-125): a look was on sale with a price and nothing
+ * to buy it with, so the market showed five things that looked like goods and
+ * were not. Now it is bought the way a probe is bought — priced, reserved
+ * from the pool, and approved by a person before it walks the shop.
+ */
+function LookCard({
+  look,
+  phase,
+  onBuy,
+}: {
+  look: CampaignLookView
+  phase: MarketPhase
+  onBuy: (item: { id: string; kind: 'probe' | 'look' }) => Promise<void>
+}) {
+  const busy = phase.kind === 'buying' || phase.kind === 'running'
+
   return (
     <li className="rounded-lg border border-arena-border p-2">
       <Bilingual
@@ -815,6 +847,15 @@ function LookCard({ look }: { look: CampaignLookView }) {
         {look.cost} action{look.cost === 1 ? '' : 's'} ·{' '}
         {look.readOnly ? 'this one only looks' : 'this one may change the shop'}
       </p>
+      <button
+        type="button"
+        onClick={() => void onBuy({ id: look.id, kind: 'look' })}
+        disabled={busy}
+        className="arena-action mt-2 rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
+        data-testid={`look-buy-${look.id}`}
+      >
+        Peek at this
+      </button>
     </li>
   )
 }
@@ -886,7 +927,7 @@ function MarketPhaseView({
     <div className="mt-3 space-y-3" data-testid="campaign-prepared">
       <div className="rounded-lg border border-arena-border p-3">
         <p className="text-xs font-semibold text-slate-200">
-          {phase.lead.titleEn} · {phase.cost} action{phase.cost === 1 ? '' : 's'} ·{' '}
+          {phase.item.titleEn} · {phase.cost} action{phase.cost === 1 ? '' : 's'} ·{' '}
           {phase.remainingAfter} left after
         </p>
         <p className="mt-1 max-w-sm text-xs text-slate-400">

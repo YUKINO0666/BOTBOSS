@@ -158,6 +158,23 @@ export type Migration = {
  * A later migration is **added**, never edited. Editing a migration that has
  * already run means a database in the world has a shape that the file does
  * not describe.
+ *
+ * **v7** adds **the quick look** (D-125): one column on `test_runs`, and
+ * nothing else.
+ *
+ * `test_runs.lead_id` names **the lead** the run was bought with, and it is
+ * a plain text column with no foreign key - the leads live in the source, not
+ * in the database. A **look** is a different thing: it claims nothing, it
+ * enters no raid, and it is not a lead. So it gets a column of its own,
+ * `look_id`, and **a row names one or the other and never both** - a column
+ * named `lead_id` holding a look's id would be a label that lies about what
+ * was bought.
+ *
+ * The column is **nullable**, and that is the point: a run written before
+ * this migration was bought with a probe, or was not bought at all, and a
+ * reader must be able to say so rather than guess. The rows are not rewritten
+ * - a migration that changed old rows would be a migration that could lose
+ * them.
  */
 export const MIGRATIONS: readonly Migration[] = [
   {
@@ -323,6 +340,11 @@ export const MIGRATIONS: readonly Migration[] = [
       `ALTER TABLE test_runs ADD COLUMN item_effect TEXT`,
       `ALTER TABLE test_runs ADD COLUMN item_effect_count INTEGER`,
     ],
+  },
+  {
+    version: 7,
+    name: 'the quick look: a run that was a peek, and not a probe',
+    statements: [`ALTER TABLE test_runs ADD COLUMN look_id TEXT`],
   },
 ]
 

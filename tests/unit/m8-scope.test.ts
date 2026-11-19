@@ -567,6 +567,21 @@ describe('the empty owner', () => {
 
 describe('the migration that brought the room', () => {
   /** One migration, by its version. */
+/**
+ * The version the code knows about — the last migration in the list.
+ *
+ * **Read, not written down** (D-123): a test that said *"6"* would go red
+ * every time a migration was added, and a person would learn to change the
+ * number without reading what changed. So the number comes from the list —
+ * and the list's own shape is asserted in one place, so a migration that was
+ * **removed** is still caught.
+ */
+function latestVersion(): number {
+  const last = MIGRATIONS[MIGRATIONS.length - 1]
+  if (last === undefined) throw new Error('there are no migrations')
+  return last.version
+}
+
   function migration(version: number): Migration {
     const found = MIGRATIONS.find((candidate) => candidate.version === version)
     if (found === undefined) throw new Error(`there is no migration ${version}`)
@@ -607,7 +622,7 @@ describe('the migration that brought the room', () => {
     applyMigrations(old, [migration(1), migration(2)])
     applyMigrations(old, [migration(1), migration(2), migration(3)])
     applyMigrations(old)
-    expect(currentVersion(old)).toBe(6)
+    expect(currentVersion(old)).toBe(latestVersion())
 
     // The row is still there, with every value it had.
     const run = old.get<{ result_summary: string; action_count: number; person_id: string | null }>(
@@ -667,7 +682,7 @@ describe('the migration that brought the room', () => {
     const after = second.get<{ count: number }>('SELECT COUNT(*) AS count FROM schema_migrations')
 
     expect(after?.count).toBe(before?.count)
-    expect(currentVersion(second)).toBe(6)
+    expect(currentVersion(second)).toBe(latestVersion())
     expect(second.all('SELECT id FROM test_runs')).toHaveLength(1)
     expect(
       second.get<{ person_id: string | null }>('SELECT person_id FROM test_runs WHERE id = ?', [

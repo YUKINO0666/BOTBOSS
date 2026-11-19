@@ -1351,6 +1351,7 @@ describe('one mapper reads a run\'s row', () => {
       campaign_id: 'campaign-1',
       parent_run_id: null,
       lead_id: null,
+      look_id: null,
       agent_role: null,
       team_id: null,
       level_id: null,

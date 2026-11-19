@@ -18,12 +18,16 @@ import { DEMO_TARGET } from '@/runner/target/target-url'
  * shield; a finding is a shield broken; and a raid that finishes without a
  * finding gives up a clue."*
  *
- * ## Four actions
+ * ## Seven actions
  *
  * - **`start`** — open a hunt. The pool is 150 actions and there are five
  *   raids.
  * - **`buy`** — show a probe from the market, with its price. **Nothing
  *   runs.** The plan comes back as the player will see it before approving it.
+ * - **`peek`** — the same, for a **quick look** (D-125): a two-action peek
+ *   that claims nothing, so it can never break a shield and can never become
+ *   a finding. It is still approved by a person, because it still walks the
+ *   real shop.
  * - **`confirm`** — the player names the probe they approve, and it runs.
  *   The pool is claimed before the run and settled after it.
  * - **`reverify`** — take a failed check and **prove it again**, from a clean
@@ -58,6 +62,7 @@ export const dynamic = 'force-dynamic'
 type CampaignRequestBody =
   | { action: 'start'; name: string }
   | { action: 'buy'; leadId: string }
+  | { action: 'peek'; lookId: string }
   | { action: 'confirm'; planId: string; by: string }
   | { action: 'reverify'; runId: string; checkIndex: number; by: string }
   | { action: 'accept'; runId: string; checkIndex: number; by: string }
@@ -161,7 +166,28 @@ export function createCampaignsHandler(
       return json(
         {
           ok: true,
-          lead: outcome.lead,
+          item: outcome.item,
+          cost: outcome.cost,
+          remainingAfter: outcome.remainingAfter,
+          prepared: outcome.prepared,
+        },
+        200,
+      )
+    }
+
+    // **A quick look is bought the way a probe is** (D-125): it is priced,
+    // it is reserved from the pool, and **nothing runs** — the plan comes back
+    // as the player will see it before approving it. What it claims is
+    // nothing at all, so it can never become a finding.
+    if (parsed.body.action === 'peek') {
+      const outcome = theMarket.prepareLook(parsed.body.lookId, scope)
+      if (!outcome.ok) {
+        return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
+      }
+      return json(
+        {
+          ok: true,
+          item: outcome.item,
           cost: outcome.cost,
           remainingAfter: outcome.remainingAfter,
           prepared: outcome.prepared,
@@ -303,6 +329,22 @@ function parseBody(body: unknown): { ok: true; body: CampaignRequestBody } | { o
     return { ok: true, body: { action: 'buy', leadId } }
   }
 
+  if (raw.action === 'peek') {
+    const extra = Object.keys(raw).filter((key) => key !== 'action' && key !== 'lookId')
+    if (extra.length > 0) {
+      return {
+        ok: false,
+        reason: `the request carries ${extra.join(' and ')}, which a peek request does not have`,
+      }
+    }
+
+    const lookId = raw.lookId
+    if (typeof lookId !== 'string' || lookId.trim() === '') {
+      return { ok: false, reason: 'the request does not say which quick look it wants' }
+    }
+    return { ok: true, body: { action: 'peek', lookId } }
+  }
+
   if (raw.action === 'confirm') {
     const extra = Object.keys(
       raw,
@@ -357,6 +399,6 @@ function parseBody(body: unknown): { ok: true; body: CampaignRequestBody } | { o
 
   return {
     ok: false,
-    reason: `the request asks for ${JSON.stringify(raw.action ?? null)}, and this route knows only "start", "buy", "confirm", "reverify", "accept" and "reject"`,
+    reason: `the request asks for ${JSON.stringify(raw.action ?? null)}, and this route knows only "start", "buy", "peek", "confirm", "reverify", "accept" and "reject"`,
   }
 }

@@ -11667,3 +11667,129 @@ at the code that moved ✅ ✅.
 [`docs/PROGRESS.md`](PROGRESS.md).
 
 ---
+
+## D-125 — The **quick look** can be bought, and a look is a **peek**, not an attempt
+
+**Status:** **BUILT AND PROVED** — the look is on sale with a button, it is
+bought through the market's own path, and every guard around it is in the
+tests ✅ · **Date:** 2026-11-19
+**Milestone:** **M10** (`docs/IMPLEMENTATION_PLAN.md` §5 — M10-T1, the quick
+look) · **After:** D-122 (the PM's mark), D-121 (the hunt's report and what
+its waves earned), D-120 (the extension's workspace), D-119 (the inventory's
+screen), D-116 (the Next.js advisory), D-115, D-114, D-052 (the hunt's own
+rules — the pool, the shields and the clues), D-035 (the plan is confirmed
+before it runs), D-023 rule 3 (the browser never sees the defect ids)
+**Question it answers:** *The market showed five **quick looks** with a price
+and **no way to buy them** ✅ — the PM's own finding, written up in
+`docs/GAME.md` §7.8 ✅. What is a look ✅, and when it is bought ✅, does it
+enter its raid ✅?*
+
+### 1. What was wrong, and it was the PM's own finding
+
+`docs/GAME.md` §7.8 item 1, written on 2026-10-28 and **still true when the
+work was measured** (2026-11-19): the market's looks were a catalogue with
+nothing to buy them with —
+
+- `src/domain/campaign/leads.ts` held `LOOKS` beside `LEADS`, and there was no
+  `findLook` at all;
+- `src/runner/orchestrator/lead-market.ts` resolved **leads only**, so a look
+  was refused with `UNKNOWN_LEAD`;
+- `src/app/api/campaigns/route.ts` knew six actions and none of them was a
+  look;
+- and the look's card in the browser had **no button** — a price with nothing
+  to press beside it.
+
+**And the looks list had no test at all**: `data-testid="campaign-looks"`
+appeared in exactly one place in the whole repository — the component that
+drew it.
+
+### 2. The measurement, before anything was built
+
+| the question | the answer |
+| --- | --- |
+| the look's price | **2 actions** (`look.build(target).steps.length`) |
+| a probe's price | **6–17 actions** |
+| the pool | **150 actions** |
+| the whole market | **320 actions** (the PM's own numbers, `docs/GAME.md` §4.3) |
+| a look's plan | **no checks at all** — it claims nothing |
+| what the verifier says about it | *"the plan declared no checks, so nothing was verified"* (`src/domain/verification/verifier.ts`) |
+
+**And the rule that decides the rest** — the clue: `cluesFor()` gives a raid
+its hint when the raid has a run and no finding. **So a look that counted as
+a wave of its raid would hand the player the raid's clue for two actions** —
+a reward that otherwise costs six to seventeen.
+
+### 3. The PM's answer
+
+**A look does not enter its raid** ✅ — *"มองไว้คือการแอบดู"* ✅ ✅ ✅ — a look
+is a peek, not an attempt ✅. So:
+
+- the **shield** does not count it, and the raid it looked at stays **not
+  entered** ✅;
+- the raid gives up **no clue** because of it ✅;
+- the **wave** names the look and **names no raid** ✅ — a reader sees at once
+  that the raid was never entered ✅.
+
+**And the records had to be able to say so** ✅ — which is why this decision
+carries a **migration** ✅ (v7, one additive column ✅), because a row that
+names a look in a column called `lead_id` would be a label that lies ✅.
+
+### 4. The rules
+
+- **A look is bought the way a probe is bought** ✅ — priced ✅, reserved from
+  the pool ✅, and **approved by a person** before it walks the shop ✅ (D-035:
+  it still walks the real web, so the gate still applies ✅ ✅).
+- **A look claims nothing** ✅ — it has no check ✅, so it can never break a
+  shield ✅, can never become a card ✅ and can never become a finding ✅.
+- **The two catalogues answer for themselves** ✅ — a request for a look is
+  never answered with a probe ✅, and the other way round ✅.
+- **A look never wipes the shop** ✅ — a two-action peek that emptied the
+  basket the player had been building would cost more than it says ✅ ✅.
+- **The row names the look and not a lead** ✅ — `test_runs.look_id` is a
+  column of its own ✅, nullable ✅, and a row names one or the other and
+  never both ✅.
+- **The browser says which kind it wants** ✅ — `buy` for a probe and `peek`
+  for a look ✅ — and the request body stays **strict** ✅: nothing rides
+  along with an otherwise-valid request ✅ ✅.
+
+### 5. What this decision does **not** do
+
+- **It does not make a look one click** ✅ — that is GAME.md §8's **G** ✅, a
+  task of its own ✅, and it is the one that shows the player what the shop
+  said ✅ ✅.
+- **It does not change the pool** ✅ — a look costs its two actions like any
+  other purchase ✅ ✅, and the market's total is still **320** against a pool
+  of **150** ✅ ✅.
+- **It does not widen the permitted action set** ✅ — the look's plan is built
+  from the same `navigate` and `read_text` the arena already had ✅ ✅ ✅.
+- **It does not leak** ✅ — the looks carry no defect id ✅ (D-023 rule 3 ✅ ✅)
+  and the row carries a name, not the text a plan typed ✅ (D-036 ✅ ✅).
+
+### 6. The proof
+
+**Nineteen mutations** ✅ — **M1601–M1619** ✅ — in `tools/proofs/m10-mutation-proof.py` ✅,
+one guard each ✅: the two catalogues answering for each other ✅ ✅, the
+market selling a probe for a look ✅ ✅, the market no longer refusing a look
+it does not sell ✅ ✅, the plan of a look not approved by a person ✅ ✅, the
+plan of a look recorded as a probe's ✅ ✅, the plan of a look forgotten as a
+look's ✅ ✅, a look wiping the shop ✅ ✅, the market asking the shop the
+wrong question ✅ ✅, the shield counting a look as one of its own runs ✅ ✅,
+the wave naming the raid instead of the look ✅ ✅, the row not naming the
+look ✅ ✅ ✅ ✅, the database having no column for the look ✅ ✅, the route
+buying a probe when a look is asked for ✅ ✅, the route letting a field ride
+along ✅ ✅, the look having no button ✅ ✅, and the browser buying a look as
+if it were a probe ✅ ✅.
+
+**And one mutation that was dropped, with its reason written down** ✅ ✅ —
+**M1620** removed `'look'` from a **type** union (`source` in
+`src/runner/orchestrator/pending-plans.ts` ✅), and a type changes nothing at
+run time ✅ ✅, so the mutation **stayed green** ✅ ✅ — which is a **finding**,
+not a pass ✅ ✅ (rule 9 ✅). The house's own answer is the one the M4 proof
+used: **the mutation was dropped** ✅ ✅ and the reason was written in the
+proof's own docstring ✅ ✅ — *"The one guard this proof does not claim"* ✅ ✅
+— and the **runtime** guards are named in its place ✅ ✅ (**M1605** ✅ ✅,
+**M1607** ✅ ✅, **M1609** ✅ ✅). **No test was weakened** ✅ ✅.
+
+**Related:** D-122 (the PM's mark), D-121, D-120, D-119, D-115, D-114, D-052,
+D-041, D-035, D-036, D-023 rule 3, D-047 (rule 9's method), and the **M10**
+entry in [`docs/PROGRESS.md`](PROGRESS.md).

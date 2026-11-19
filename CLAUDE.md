@@ -966,6 +966,32 @@ stale ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ �
 
 **The PM marked everything that is finished — 2026-11-19** (D-122) ✅ ✅ ✅. *"เซ็นผ่านทั้งหมดที่ทำเสร็จ แล้วทำขั้นตอนถัดไป"* — *"sign off on everything that is finished, then do the next step"* ✅ ✅ ✅. **The mark covers** ✅ ✅ ✅: the **eight tasks built after the 2026-11-14 sign-off** ✅ ✅ ✅ (M9-T23 … M9-T30 ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅) and the milestones whose **gate** was met but whose **own mark** was never recorded ✅ ✅ ✅ — the arena's **M2**, **M3**, **M4**, **M5**, **M6** ✅ ✅ ✅ ✅ ✅ ✅ and the extension's **E1**, **E3**, **E4** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅. **It is a decision, not work** ✅ ✅ ✅ — no line of code, no migration and no rule changed because of it ✅ ✅ ✅ ✅ — and it does **not** reach the extension's **E5** and **E6** ✅ ✅ ✅, which are **not finished** ✅ ✅ ✅.
 
+**M10 — the game's layer — has started, and its first task is built** (D-125 ✅ ✅ ✅). It is the
+UX the PM asked for in `docs/GAME.md` §7–§8 ✅ ✅ ✅ — *"มันไม่เป็นเกมเลย UX งงมาก ไม่สนุก"* ✅ ✅
+✅ — and **the PM chose the order** ✅ ✅ ✅ (2026-11-19 ✅ ✅ ✅): *"ข้อ 0 ก่อน — บั๊กจริง 3 ข้อ แล้วค่อย
+UX"* ✅ ✅ ✅ (the three **real** defects of §7.8 ✅ ✅ ✅, then the UX ✅ ✅ ✅), *"ทั้งสองอย่าง — เริ่ม
+A + C + F"* ✅ ✅ ✅ (a win/lose game **and** a thinking game ✅ ✅ ✅), and *"เพิ่ม แต่มีทางปิดและไม่ทำ
+e2e เปราะ"* ✅ ✅ ✅ (sound and animation, with an off switch ✅ ✅ ✅). **M10-T1 — the quick look can
+be bought** ✅ ✅ ✅ — the market's five looks had a **price and no way to buy them** ✅ ✅ ✅ (the
+PM's own finding ✅ ✅ ✅, §7.8 item 1 ✅ ✅ ✅), and now they are bought **the way a probe is
+bought** ✅ ✅ ✅ — priced ✅ ✅ ✅, reserved from the pool ✅ ✅ ✅, and **approved by a person**
+✅ ✅ ✅ (D-035 ✅ ✅ ✅). **A look claims nothing** ✅ ✅ ✅ (no check ✅ ✅ ✅), so it can never break a
+shield ✅ ✅ ✅ and can never become a finding ✅ ✅ ✅; and — **the PM's answer** ✅ ✅ ✅, *"ไม่เข้า raid
+— มองไว้คือการแอบดู"* ✅ ✅ ✅ — it **enters no raid** ✅ ✅ ✅, so the raid it looked at gives up
+**no clue** ✅ ✅ ✅ and the wave names the look and **names no raid** ✅ ✅ ✅ ✅ ✅. The row records
+it in a **column of its own** ✅ ✅ ✅ (`test_runs.look_id` ✅ ✅ ✅ — migration **v7** ✅ ✅ ✅,
+additive ✅ ✅ ✅ — because a row that names a look in a column called `lead_id` would be a **label
+that lies** ✅ ✅ ✅). **The proof is 19 mutations, 19 red** ✅ ✅ ✅ (`tools/proofs/m10-mutation-proof.py`
+✅ ✅ ✅) and the **e2e walks the journey** ✅ ✅ ✅ — the button ✅ ✅ ✅, the plan ✅ ✅ ✅, **nothing
+runs** ✅ ✅ ✅, and after the approval the raid's shield is **exactly as it was** ✅ ✅ ✅ ✅ ✅.
+**One mutation stayed green and was dropped with its reason written down** ✅ ✅ ✅ — it removed a
+word from a **type** union ✅ ✅ ✅, and a type changes nothing at run time ✅ ✅ ✅ — and the
+**runtime** guards were named in its place ✅ ✅ ✅ (M1605 ✅ ✅ ✅, M1607 ✅ ✅ ✅, M1609 ✅ ✅ ✅).
+**No test was weakened** ✅ ✅ ✅. **The next step** ✅ ✅ ✅ is **M10-T2** ✅ ✅ ✅ (ข้อ 0.2 ✅ ✅ ✅ — the
+command buys the lead the player chose ✅ ✅ ✅) and **M10-T3** ✅ ✅ ✅ (ข้อ 0.3 ✅ ✅ ✅ — the command
+area confirms ✅ ✅ ✅), and after those the **rest is presentation** ✅ ✅ ✅ — **A** ✅ ✅ ✅, **C** ✅ ✅
+✅ and **F** ✅ ✅ ✅.
+
 **A second product — the VS Code extension** (approved as a separate product on 2026-10-29,
 D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`). **E0 is
 closed** (2026-11-01): the disk cleanup, the three approved dependencies in the extension's own

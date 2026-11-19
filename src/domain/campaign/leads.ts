@@ -1478,3 +1478,17 @@ export const LOOKS: readonly Look[] = [
 export function looksForMission(missionId: string): readonly Look[] {
   return LOOKS.filter((look) => look.missionId === missionId)
 }
+
+/**
+ * A look by its own name.
+ *
+ * **A look and a probe are two different things** (D-125): a probe claims
+ * something about the shop and a look claims **nothing** — it shows the
+ * player what the shop said. So they are two catalogues with two lookups, and
+ * a request for the other kind is **not** answered with this one. A market
+ * that sold a probe when the player asked for a look would be selling
+ * something else than what was asked for.
+ */
+export function findLook(id: string): Look | undefined {
+  return LOOKS.find((look) => look.id === id)
+}

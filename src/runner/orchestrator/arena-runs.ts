@@ -156,6 +156,8 @@ export type PersistRun = (
     campaignId?: string
     parentRunId?: string
     leadId?: string
+    /** The quick look the run was bought with (D-125). */
+    lookId?: string
     /** Which agent the run belongs to (D-061, M7). */
     agentRole?: AgentRole
     /** Which team the run is in (D-061, M7). */

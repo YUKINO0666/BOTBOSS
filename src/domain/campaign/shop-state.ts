@@ -40,6 +40,15 @@ export type WaveContext = {
   raidHasRunBefore: boolean
   /** Is this wave a re-verification of an earlier finding? */
   isReverify: boolean
+  /**
+   * Is this wave a **quick look**?
+   *
+   * A look is a peek, not an attempt (D-125): it claims nothing, it enters no
+   * raid, and it costs two actions. It is asked about here because a peek
+   * must **not** wipe the shop — a two-action look that emptied the basket
+   * the player had been building would cost more than it says.
+   */
+  isLook: boolean
 }
 
 /**
@@ -53,6 +62,17 @@ export function shopStateBefore(wave: WaveContext): ShopStateDecision {
     return {
       reset: true,
       reason: 'a re-verification runs from a clean shop, so that what it finds is the shop and not what the last run left behind',
+    }
+  }
+
+  // **A quick look never wipes the shop** (D-125). It is a peek: it shows
+  // the shop as it is now, and it does not cost the player the basket they
+  // have been building. A look that wiped the shop would be a raid's
+  // first wave wearing a look's name.
+  if (wave.isLook) {
+    return {
+      reset: false,
+      reason: 'a quick look shows the shop as it is now — it does not wipe what you have built',
     }
   }
 
