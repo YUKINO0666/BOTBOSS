@@ -1248,8 +1248,8 @@ run's row by **two** paths ✅ ✅ and a fallback the code never takes ✅ ✅ �
 ✅ — and the **older** proofs were **re-aimed too** ✅ ✅: E6 moved the code that **ten** mutations
 in the E2, E3 and E4 proofs named ✅ ✅, and each was re-aimed at its new home ✅ ✅ ✅.
 
-**The extension has been rehearsed in the real editor, and it found two real defects** (D-126,
-2026-11-19). **`tools/extension-rehearsal.mjs`** starts the **VS Code Server** on loopback, opens
+**The extension has been rehearsed in the real editor, and it found three real defects** (D-126
+and D-127, 2026-11-19). **`tools/extension-rehearsal.mjs`** starts the **VS Code Server** on loopback, opens
 the workbench in a real browser, and walks the journey — the **panel** (the plan, the approval by
 name, the run, the report, and **the panel reused**), **"Analyze Change"**, and **"Compare
 Runs"** — and photographs every step. **It found two things** ✅ ✅: the **second** run of the same
@@ -1257,8 +1257,12 @@ project could not write its own steps (**the row's id was the plan's step id, an
 the table's primary key** ✅ ✅ — so the row's id now **carries the run with it** ✅ ✅, and **no
 migration** was needed ✅ ✅), and **the panel said nothing when the journey broke** ✅ ✅ (the
 console had the reason ✅ ✅ and the **screen had nothing** ✅ ✅ — so the bridge now **posts the
-refusal to the panel** ✅ ✅). **Three mutations, three red** ✅ ✅
-(`tools/proofs/extension-rehearsal-mutation-proof.py` ✅, **E920–E922** ✅) and **no test was
+refusal to the panel** ✅ ✅) — and **a third** ✅ ✅ (D-127 ✅ ✅): only the **model** path has risk
+hypotheses ✅ ✅, and the model's hypothesis named the **plan's** step ✅ ✅ while the step's own
+row carries the run with it ✅ ✅ — so the limitations looked for a row that was not there ✅ ⚠️
+✅, and a hypothesis that named a step which **ran** was reported as one that **never ran** ✅ ⚠️
+✅; the hypothesis's row now names the step by the **row's** id ✅ ✅. **Four mutations, four red**
+✅ ✅ (`tools/proofs/extension-rehearsal-mutation-proof.py` ✅, **E920–E923** ✅) and **no test was
 weakened** ✅ ✅ — when the first half of the fix landed, **three existing tests went red** ✅ ✅
 and the **lookup was fixed** ✅ ✅ rather than the tests being touched ✅ ✅. The rehearsal is a
 **probe**, not a test ✅ ✅: it reports what happened ✅ ✅ and fails when the journey cannot be

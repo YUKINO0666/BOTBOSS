@@ -1,4 +1,4 @@
-The extension, rehearsed on 2026-11-19T07:02:01.299Z.
+The extension, rehearsed on 2026-11-19T07:16:32.924Z.
 
 1. 01-the-editor-opened.png
 2. 04-the-panel-opened.png

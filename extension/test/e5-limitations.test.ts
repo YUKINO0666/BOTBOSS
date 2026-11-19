@@ -277,8 +277,8 @@ describe('a hypothesis that was raised and never checked', () => {
 
   it('is in the list when the step it names never ran', () => {
     const limitations = limitationsOf({
-      steps: [aStep({ id: 'step-1', status: 'not_verified' })],
-      hypotheses: [aHypothesis({ addressesStep: 'step-1' })],
+      steps: [aStep({ id: 'run-1-step-1', status: 'not_verified' })],
+      hypotheses: [aHypothesis({ addressesStep: 'run-1-step-1' })],
     })
 
     expect(limitations.map((entry) => entry.kind)).toContain('untested')
@@ -288,17 +288,20 @@ describe('a hypothesis that was raised and never checked', () => {
     // **A step that ran and settled nothing settles nothing** — and a
     // hypothesis that is not in the list would read as checked.
     const limitations = limitationsOf({
-      steps: [aStep({ id: 'step-1', status: 'inconclusive' })],
-      hypotheses: [aHypothesis({ addressesStep: 'step-1' })],
+      steps: [aStep({ id: 'run-1-step-1', status: 'inconclusive' })],
+      hypotheses: [aHypothesis({ addressesStep: 'run-1-step-1' })],
     })
 
     expect(limitations.map((entry) => entry.kind)).toContain('untested')
   })
 
   it('is not in the list when the step it names ran and was judged', () => {
+    // **The step's row id carries the run** ✅ ✅ — and the hypothesis names
+    // the step by **that** id ✅ ✅ — because that is the id the rows hold
+    // ✅ ✅ (and the rehearsal found the two drifting apart ✅ ✅).
     const limitations = limitationsOf({
-      steps: [aStep({ id: 'step-1', status: 'passed' })],
-      hypotheses: [aHypothesis({ addressesStep: 'step-1' })],
+      steps: [aStep({ id: 'run-1-step-1', status: 'passed' })],
+      hypotheses: [aHypothesis({ addressesStep: 'run-1-step-1' })],
     })
 
     expect(limitations).toHaveLength(0)

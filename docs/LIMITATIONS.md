@@ -76,6 +76,14 @@ D-124. The PM's sign-off on **E3** and **E4** **is recorded** — D-122, 2026-11
   **panel kept showing the plan** ✅ ✅ — the console had the reason ✅ ✅ and the **screen had
   nothing** ✅ ✅. The bridge now **posts the refusal to the panel** ✅ ✅ — for a preparation that
   broke ✅ ✅ and for a run that broke ✅ ✅.
+- ~~**A hypothesis named the plan's step, and the limitations looked for a row that was not
+  there.**~~ — **closed by the rehearsal (D-127, 2026-11-19)** ✅ ✅. Only the **model** path has
+  **risk hypotheses** ✅ ✅ — and the model's own hypothesis named the **plan's** step ✅ ✅, while
+  the step's **row** carries the run with it ✅ ✅ (D-126 ✅ ✅) — so the lookup found nothing ✅
+  ⚠️ ✅, and a hypothesis that named a step which **ran** was reported as one that **never ran** ✅
+  ⚠️ ✅. The hypothesis's row now names the step by the **row's own id** ✅ ✅, and the guard
+  compares the **two products** ✅ ✅ — the runner's row and the hypothesis's row ✅ ✅ — so a drift
+  between them cannot pass ✅ ✅.
 - ~~**The model path is not proved against a live provider.**~~ — **closed on 2026-11-19 by the
   rehearsal (D-126)** ✅ ✅. The extension's model path was run against the **lab's gateway** ✅ ✅
   — the key from the lab's own settings ✅ ✅, **never printed** ✅ ✅ — and the panel said

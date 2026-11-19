@@ -933,7 +933,11 @@ describe('the hypotheses are stored', () => {
     expect(read[0]?.evidenceSymbol).toBe('parseOrder')
     // **The unknowns come back whole** — they are the model's own sentences.
     expect(read[0]?.unknowns).toEqual(['the fixtures were not read'])
-    expect(read[0]?.addressesStep).toBe('step-1')
+    // **The step it names is the step's ROW** ✅ ✅ — and the row's id
+    // carries the run with it ✅ ✅ (`stepRowId` ✅) — because the
+    // limitations look the step up by that id ✅ ✅, and an id that did not
+    // match would say **"untested"** about a step that ran ✅ ⚠️.
+    expect(read[0]?.addressesStep).toBe('run-1-step-1')
     expect(read[0]?.radiusMeasured).toBe(true)
     db.close()
   })
