@@ -19,6 +19,7 @@ turn the suite red.
         tools/proofs/e2-mutation-proof.py \\
         tools/proofs/e3-mutation-proof.py \\
         tools/proofs/e4-mutation-proof.py \\
+        tools/proofs/m10-mutation-proof.py \\
         tests/unit/proof-scripts.test.ts
 
 The list is **every file the proof may write and every file it needs to carry
@@ -69,6 +70,7 @@ RULES = "tools/proofs/proof_rules.py"
 E2 = "tools/proofs/e2-mutation-proof.py"
 E3 = "tools/proofs/e3-mutation-proof.py"
 E4 = "tools/proofs/e4-mutation-proof.py"
+M10 = "tools/proofs/m10-mutation-proof.py"
 
 # **The test file that holds the guards.** Every mutation names it, because
 # every guard lives in one file: the standing guard, the stale refusal and
@@ -255,6 +257,19 @@ def verdict_of(path):''')]),
         return SYNTAX
     if FAILED_TEST_SECTION.search(output):
         return RED''')]),
+
+    # **A picture is a file too** (2026-11-19, M10-T1). The M10 proof refused
+    # to **run** — *"cannot apply binary patch"* — and not one mutation but
+    # the **whole run** stopped: the carry takes the working tree's patch, and
+    # a plain `git diff` writes a binary change as a patch `git apply`
+    # refuses. The tree held four pictures (the room's fresh screenshots), and
+    # a picture is a file too. The guard is now **a test** — a proof that
+    # carries the whole tree carries it as a **binary** patch — and this
+    # mutation takes the `--binary` away so the guard is shown to go red.
+    mutation("P121", M10,
+     "a proof that carries the whole tree no longer carries a picture",
+     [('''        ["git", "diff", "HEAD", "--binary"],''',
+       '''        ["git", "diff", "HEAD"],''')]),
 ]
 # **The state a run earned is decided in `proof_rules`, once.** The markers
 # that tell a failed *test* from a file that never ran are not written here

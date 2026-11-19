@@ -364,6 +364,76 @@ describe('every script takes its verdict from the one rule', () => {
 })
 
 /**
+ * A proof that carries the **whole tree** carries a picture too.
+ *
+ * ## What went wrong, and what this file holds it to
+ *
+ * **Found for real on 2026-11-19** ✅ ✅ — the M10 proof ✅ ✅ ✅ refused to
+ * **run** ✅ ✅ ✅ with *"cannot apply binary patch"* ✅ ✅ ✅ — not one
+ * mutation ✅ ✅, the **whole run** ✅ ✅ ✅. The cause was the carry ✅ ✅: the
+ * proof takes the working tree's **patch** ✅ ✅ and applies it to its
+ * worktree ✅ ✅, and a plain `git diff` ✅ ✅ writes a **binary** change as
+ * a patch `git apply` ✅ ✅ refuses ✅ ✅ ✅.
+ *
+ * The tree held **four pictures** ✅ ✅ — the room's fresh screenshots ✅ ✅ ✅
+ * — and a **picture** is a file too ✅ ✅ ✅.
+ *
+ * ## Why the rule is about the **whole tree** and not about every diff ✅ ✅
+ *
+ * A diff that **names its paths** ✅ ✅ carries only those ✅ ✅ ✅, and every
+ * file a proof names is a **source** file ✅ ✅ ✅ — so it cannot meet a
+ * picture ✅ ✅ ✅. The **whole-tree** carry ✅ ✅ ✅ is the one that meets
+ * files the proof never named ✅ ✅ ✅ ✅, and **that** is the one that has to
+ * carry a picture ✅ ✅ ✅.
+ *
+ * ## And the reader reads **the carry and not the data** ✅ ✅ ✅
+ *
+ * **The same blind spot the docstring reader had** ✅ ✅ ✅ — a mutation's
+ * own text quotes the line it removes ✅ ✅ ✅, so a reader that scanned the
+ * whole script was told the guard was held by **the mutation that takes it
+ * out** ✅ ✅ ✅. So the reader reads **the function that runs the diff** ✅
+ * ✅ ✅ — the carry ✅ ✅ ✅ — and the data beside it is not read ✅ ✅ ✅.
+ */
+describe('a proof that carries the whole tree carries it whole', () => {
+  /**
+   * The carry's own commands — the `git diff` a proof runs to build the patch
+   * it applies to its worktree.
+   *
+   * **Only the code is read** ✅ ✅ — the chunk must be a **function** ✅ ✅
+   * that **runs** the diff ✅ ✅, so a mutation's own text (which quotes the
+   * line it removes ✅ ✅ ✅) is never mistaken for the carry ✅ ✅ ✅.
+   */
+  function carryCommands(source: string): string[] {
+    const commands: string[] = []
+    for (const chunk of source.split(/\n(?=def )/)) {
+      if (!chunk.startsWith('def ')) continue
+      if (!chunk.includes('subprocess.run')) continue
+      for (const match of chunk.matchAll(/\[\s*"git"\s*,\s*"diff"[^\]]*\]/g)) {
+        commands.push(match[0])
+      }
+    }
+    return commands
+  }
+
+  for (const script of SCRIPTS) {
+    it(`${script} carries a picture when it carries the tree`, () => {
+      const source = readFileSync(join(PROOFS, script), 'utf-8')
+      const commands = carryCommands(source)
+      expect(commands.length, `${script} has no carry at all`).toBeGreaterThan(0)
+
+      for (const command of commands) {
+        // **A diff that names its paths** ✅ ✅ carries only those ✅ ✅.
+        if (command.includes('"--"')) continue
+        expect(
+          command,
+          `${script} carries the whole tree with a plain diff — a picture in the tree stops the whole proof`,
+        ).toContain('"--binary"')
+      }
+    })
+  }
+})
+
+/**
  * A red is a failed test, not a non-zero exit code.
  *
  * ## What went wrong, and what this file holds it to

@@ -1202,9 +1202,15 @@ def carry_the_working_tree():
     collect: a **broken** proof that looks like a red one. The list of files
     the proof may **write** is a different thing from the tree it must **see**,
     and only the first is a command-line argument.
+
+    **The patch is a binary one** (`--binary`) ✅ — a **picture** is a file
+    too ✅ ✅, and a plain `git diff` writes a binary change as *"cannot
+    apply binary patch"* ✅ ✅, which stops the **whole proof** ✅ ✅ ✅. Found
+    for real on 2026-11-19 ✅ ✅, when the room's fresh screenshots reached
+    the tree ✅ ✅ ✅ (M10-T1 ✅ ✅ ✅).
     """
     patch = subprocess.run(
-        ["git", "diff", "HEAD"],
+        ["git", "diff", "HEAD", "--binary"],
         cwd=MAIN,
         check=True,
         capture_output=True,

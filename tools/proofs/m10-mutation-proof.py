@@ -343,9 +343,16 @@ def carry_the_working_tree(paths):
     file imports what it imports; carrying only the named files left the
     worktree without half the arena, and the missing module made the test file
     fail to **collect** — a broken proof that reads like a red one.
+
+    **The patch is a binary one** (`--binary`) ✅ — a **picture** is a file
+    too ✅ ✅, and a plain `git diff` writes a binary change as *"cannot apply
+    binary patch"* ✅ ✅, which **stops the whole proof** ✅ ✅ — not one
+    mutation, the **entire run** ✅ ✅. That is not a thing this proof could
+    have found by itself ✅ ✅: it needs a **binary file in the tree** ✅ ✅,
+    and the room's fresh screenshots are one ✅ ✅.
     """
     patch = subprocess.run(
-        ["git", "diff", "HEAD"],
+        ["git", "diff", "HEAD", "--binary"],
         cwd=MAIN,
         check=True,
         capture_output=True,
