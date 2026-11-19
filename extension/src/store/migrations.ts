@@ -39,6 +39,16 @@ import { assertNonDestructive, type Migration } from '@/db/migrations'
  * destructive** — a table is created and a column is added, and nothing that
  * was written down is thrown away.
  *
+ * **v4** adds **why a step was refused** (E5-T1) — the **code**, the
+ * executor's own closed vocabulary of six and the runner's two — so a report
+ * can tell a command **nobody approved** from a command the extension
+ * refused on purpose, and can **count** the first apart from the second. It
+ * also adds **the discovery** (E5-T2) as one column on the run, so the
+ * report read back from the database says what was not read — and the live
+ * report and the read-back report cannot disagree. **Additive, and never
+ * destructive** — two columns are added and nothing that was written down is
+ * thrown away.
+ *
  * **Why the hypotheses are a table of their own, and not a column on the
  * step.** A hypothesis is **not a step**: it is a guess about what could
  * break, it is never a finding, and it is ranked among other hypotheses
@@ -160,6 +170,39 @@ export const EXTENSION_MIGRATIONS: readonly Migration[] = [
       // **Additive, and never destructive**: `ALTER TABLE ... ADD COLUMN` only
       // ever adds, and the refusal below would catch anything else.
       `ALTER TABLE runs ADD COLUMN hypotheses_reason TEXT`,
+    ],
+  },
+  {
+    version: 4,
+    name: 'the extension: why a step was refused, and what the discovery found',
+    statements: [
+      // **The code of the refusal** (E5-T1) — the executor's own word for why
+      // a command did not run, and the runner's two.
+      //
+      // **It was thrown away before this**: the row kept the human-readable
+      // *reason* and dropped the *code*, so a report could not tell a command
+      // nobody approved from a command the extension refused on purpose — and
+      // G5's promise is that *"commands that were not approved"* stays
+      // visible, and a list that cannot count them cannot answer it.
+      //
+      // **Additive, and never destructive**: `ALTER TABLE ... ADD COLUMN` only
+      // ever adds, and the refusal below would catch anything else.
+      `ALTER TABLE steps ADD COLUMN refusal_code TEXT`,
+      // **And the discovery** (E5-T2) — the tests that read the change, whether
+      // the answer may be short, and whether this build can say which files
+      // are tests.
+      //
+      // **It was not stored before this**, so the report read back from the
+      // database carried no discovery at all — and the live report and the
+      // read-back report could disagree about what was not read.
+      //
+      // **Stored as JSON** — the same shape the unknowns are stored in, and
+      // the same rule: a row whose JSON could not be read keeps the *fact*
+      // that it was broken, and never becomes an empty list.
+      //
+      // **Additive, and never destructive**: `ALTER TABLE ... ADD COLUMN` only
+      // ever adds, and the refusal below would catch anything else.
+      `ALTER TABLE runs ADD COLUMN discovery TEXT`,
     ],
   },
 ]

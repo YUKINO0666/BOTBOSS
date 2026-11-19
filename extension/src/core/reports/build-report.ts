@@ -29,6 +29,13 @@ import {
   type Strength,
 } from '../verification/status'
 
+import {
+  collectLimitations,
+  countLimitations,
+  type LimitationKind,
+  type ReportLimitation,
+} from './limitations'
+
 /**
  * The report (E2-T5).
  *
@@ -305,6 +312,27 @@ export type RunReport = {
    * claim nobody checked ✅.
    */
   readonly discovery?: ReportDiscovery
+  /**
+   * **The limitations** (E5-T1, E5-T3) — everything that was **not**
+   * checked.
+   *
+   * **A list, and it is counted** — not a disclaimer and never prose. Each
+   * entry is a fact from a row: a check that was skipped, a command nobody
+   * approved, a check that never ran, a result that could not be judged,
+   * something that was not read in full, or a hypothesis that was raised and
+   * never checked.
+   *
+   * **Empty when nothing was limited** — and the report says so in a
+   * sentence looked up in code, because a section that vanished is a section
+   * a reader cannot ask about (D-122).
+   */
+  readonly limitations: readonly ReportLimitation[]
+  /**
+   * **How many limitations of each kind** — **all six**, so a zero is
+   * visible. A count that is absent and a count that is zero are different
+   * things, and only one of them is a fact.
+   */
+  readonly limitationCounts: Readonly<Record<LimitationKind, number>>
   /** What to do next, in words. */
   readonly nextStep: string
 }
@@ -519,6 +547,12 @@ export function buildRunReport(input: {
   const failed = steps.filter((step) => step.status === 'failed')
   const strongest = strongestFailure(failed)
 
+  // **The limitations** (E5-T1) — a function of the rows, and of nothing
+  // else. The **discovery** rides on the run's own row (E5-T2), so this list
+  // is the same whether the report was built during the run or read back
+  // from the database.
+  const limitations = collectLimitations({ run, steps, evidence, hypotheses })
+
   return {
     runId: run.id,
     projectRoot: run.projectRoot,
@@ -543,19 +577,27 @@ export function buildRunReport(input: {
     // only for those: a check that was never established has nothing to
     // fix, and a prompt about one would invite a change nobody chose.
     ...fixPromptsFor(steps, evidence, input.change),
-    // **The discovery** (E4-T2) — it came with the change's shape ✅, and
-    // when it did not come, the report says nothing about tests ✅.
-    ...(input.change?.discovery === undefined
+    // **The discovery** (E4-T2) — **from the run's own row** (E5-T2), and
+    // not from the change's shape: the row is where the facts live, and a
+    // report that read them from two places would be two answers to one
+    // question. And when the discovery did not run, the report says nothing
+    // about tests.
+    ...(run.discovery === undefined
       ? {}
       : {
           discovery: {
-            tests: input.change.discovery.tests,
-            complete: input.change.discovery.complete,
-            unknown: input.change.discovery.unknown,
-            phrase: describeDiscovery(input.change.discovery),
+            tests: run.discovery.tests,
+            complete: run.discovery.complete,
+            unknown: run.discovery.unknown,
+            phrase: describeDiscovery(run.discovery),
           },
         }),
     nextStep: NEXT_STEPS[status],
+    // **The limitations** (E5-T1) — the list and its counts. **Never absent**:
+    // a section that is missing is a section nobody can ask about, and an
+    // empty list is a fact while a missing section is not.
+    limitations,
+    limitationCounts: countLimitations(limitations),
   }
 }
 

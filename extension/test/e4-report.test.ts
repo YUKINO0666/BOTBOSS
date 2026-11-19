@@ -53,17 +53,18 @@ function aStep(overrides: Partial<StoredStep> = {}): StoredStep {
 describe('the report carries the discovery', () => {
   it('says which tests read the change', () => {
     const report = buildRunReport({
-      run: aRun(),
-      steps: [aStep()],
-      evidence: [],
-      change: {
-        files: [],
+      // **The discovery rides on the run's own row** (E5-T2) — so the report
+      // read back from the database carries it too, and the live report and
+      // the read-back report cannot disagree about what was not read.
+      run: aRun({
         discovery: {
           tests: ['src/orders.test.ts'],
           complete: true,
           unknown: false,
         },
-      },
+      }),
+      steps: [aStep()],
+      evidence: [],
     })
 
     expect(report.discovery?.tests).toEqual(['src/orders.test.ts'])
@@ -87,13 +88,11 @@ describe('the report carries the discovery', () => {
 describe('the export is a view of the report', () => {
   it('carries the discovery', () => {
     const report = buildRunReport({
-      run: aRun(),
+      run: aRun({
+        discovery: { tests: ['src/orders.test.ts'], complete: true, unknown: false },
+      }),
       steps: [aStep()],
       evidence: [],
-      change: {
-        files: [],
-        discovery: { tests: ['src/orders.test.ts'], complete: true, unknown: false },
-      },
     })
 
     const plain = toPlain(report)

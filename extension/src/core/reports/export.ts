@@ -6,6 +6,14 @@ import {
   type RunReport,
 } from './build-report'
 
+import {
+  LIMITATION_KINDS,
+  LIMITATION_LABELS,
+  NOTHING_IT_SAYS,
+  NOTHING_WAS_NOT_CHECKED,
+  type LimitationKind,
+} from './limitations'
+
 /**
  * The export (E2-T6).
  *
@@ -160,6 +168,21 @@ export function toPlain(report: RunReport): {
     unknown: boolean
     phrase: string
   }
+  /**
+   * **The limitations** (E5-T1) — everything that was **not** checked.
+   *
+   * **Never absent** — an empty list is a fact and a missing field is not,
+   * and a tool reading this export must be able to tell *"nothing was
+   * limited"* from *"this export does not say"*.
+   */
+  limitations: readonly {
+    kind: string
+    subject: string
+    reason: string
+    unknowns?: readonly string[]
+  }[]
+  /** How many limitations of each kind — all six, so a zero is visible. */
+  limitationCounts: Record<string, number>
   nextStep: string
 } {
   return {
@@ -259,6 +282,16 @@ export function toPlain(report: RunReport): {
             phrase: report.discovery.phrase,
           },
         }),
+    // **The limitations** (E5-T1) — the list and the counts, **always**. A
+    // machine reading this export sees how much was not checked, and a zero
+    // is a zero rather than a missing field.
+    limitations: report.limitations.map((limitation) => ({
+      kind: limitation.kind,
+      subject: limitation.subject,
+      reason: limitation.reason,
+      ...(limitation.unknowns === undefined ? {} : { unknowns: limitation.unknowns }),
+    })),
+    limitationCounts: { ...report.limitationCounts },
     nextStep: report.nextStep,
   }
 }
@@ -325,6 +358,44 @@ export function toMarkdown(report: RunReport): string {
     )
   }
   lines.push('')
+
+  // --- what was not checked (E5-T1) ------------------------------------------
+  //
+  // **Its own section, and it is always there** (D-122). A run that checked
+  // everything says so in one sentence; a run that did not says so in a list.
+  // **A section that vanished is a section a reader cannot ask about** — and
+  // the counts are printed even when every one of them is zero, because a
+  // missing count and a count of zero are different things.
+  lines.push('## What was not checked')
+  lines.push('')
+
+  lines.push('| Kind | How many |')
+  lines.push('| --- | --- |')
+  for (const kind of LIMITATION_KINDS) {
+    lines.push(`| ${LIMITATION_LABELS[kind]} | ${report.limitationCounts[kind]} |`)
+  }
+  lines.push('')
+
+  if (report.limitations.length === 0) {
+    // **The one sentence, looked up in code** — never written here.
+    lines.push(NOTHING_WAS_NOT_CHECKED)
+    lines.push('')
+  } else {
+    lines.push('| Kind | About | Why | What it does not know |')
+    lines.push('| --- | --- | --- | --- |')
+    for (const limitation of report.limitations) {
+      const unknowns =
+        limitation.unknowns === undefined
+          ? '—'
+          : limitation.unknowns.length === 0
+            ? NOTHING_IT_SAYS
+            : limitation.unknowns.join('; ')
+      lines.push(
+        `| ${LIMITATION_LABELS[limitation.kind as LimitationKind] ?? limitation.kind} | ${escapeCell(limitation.subject)} | ${escapeCell(limitation.reason)} | ${escapeCell(unknowns)} |`,
+      )
+    }
+    lines.push('')
+  }
 
   // --- the discovery (E4-T2) ------------------------------------------------
   //

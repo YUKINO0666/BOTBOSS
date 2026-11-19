@@ -321,6 +321,34 @@ const SCRIPT = `
       detail: step.detail,
     })));
 
+    // **What was not checked** (E5-T1) — **its own section, and always
+    // there** ✅. The words are the report's own ✅ — the labels, the reasons
+    // and the empty case's sentence all travel as data ✅ ✅ — because the
+    // panel writes no words of its own ✅.
+    const limits = section(root, 'What was not checked');
+    // **The counts, first** ✅ — every kind, so a zero is visible ✅, and the
+    // list below them says what each one is ✅.
+    if (message.limitationCounts) {
+      const counted = el('div', 'row');
+      for (const entry of message.limitationCounts) {
+        const cell = el('div', 'control');
+        cell.appendChild(el('span', 'label', entry.label));
+        cell.appendChild(el('span', 'value', String(entry.count)));
+        counted.appendChild(cell);
+      }
+      limits.appendChild(counted);
+    }
+    if (message.limitations && message.limitations.length > 0) {
+      for (const limitation of message.limitations) {
+        limits.appendChild(el('div', 'note', limitation.label + ' — ' + limitation.subject + ' — ' + limitation.reason));
+        if (limitation.unknowns && limitation.unknowns.length > 0) {
+          limits.appendChild(el('div', 'note', '  what it does not know: ' + limitation.unknowns.join('; ')));
+        }
+      }
+    } else {
+      limits.appendChild(el('div', 'note', message.limitationsNote));
+    }
+
     if (message.evidence && message.evidence.length > 0) {
       const evidence = section(root, 'The evidence');
       for (const item of message.evidence) {

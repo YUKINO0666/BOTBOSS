@@ -360,7 +360,14 @@ export function describeOutcome(input: {
       : `the step was declined: ${reason}`
   }
   if (status === 'not_verified') {
-    return 'the step was never run, so nothing was established about the project'
+    // **And the reason, when there is one** (E5-T3): a check that was never
+    // run has to say **why** it was never run — *"the plan stopped before
+    // this step"* — because "the checks that were never run, each with why"
+    // is the whole of E5-T3, and a row that said only *"the step was never
+    // run"* would answer half the question.
+    return reason === undefined
+      ? 'the step was never run, so nothing was established about the project'
+      : `the step was never run: ${reason}`
   }
   if (status === 'infrastructure_failure') {
     return `the command could not run: ${reason ?? 'the machine did not say why'}`

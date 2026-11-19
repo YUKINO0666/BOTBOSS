@@ -17,6 +17,8 @@ fail — and that is a finding, not a pass.
         extension/src/core/project/test-files.ts \\
         extension/src/core/project/workspace.ts \\
         extension/src/core/reports/build-report.ts \\
+        extension/src/core/reports/limitations.ts \\
+        extension/src/core/execution/refusal-codes.ts \\
         extension/src/core/reports/compare.ts \\
         extension/src/core/reports/export.ts \\
         extension/src/core/run/plan-runner.ts \\
@@ -294,7 +296,7 @@ MUTATIONS = [
     # --- the report, the export and the panel ------------------------------
     ("E750", "extension/src/core/reports/build-report.ts", REPORT_TEST,
      "the report does not carry the discovery",
-     [("""    ...(input.change?.discovery === undefined
+     [("""    ...(run.discovery === undefined
       ? {}""",
        """    ...(true
       ? {}""")]),

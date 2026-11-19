@@ -123,13 +123,11 @@ export function verifyStep(input: {
         status,
         success: step.expects.success,
         label: step.label,
-        // **The reason is the evidence** (E3-T8): why the machine failed, or
-        // why the gate refused the step. A row that said only *"the step was
-        // declined"* would tell a reader that something happened and not
-        // what.
-        ...(result.kind === 'machine_failed' || result.kind === 'declined'
-          ? { reason: result.reason }
-          : {}),
+        // **The reason is the evidence** (E3-T8, E5-T3): why the machine
+        // failed, why the gate refused the step, or **why the step was never
+        // reached**. A row that said only *"the step was never run"* would
+        // tell a reader that something did not happen and not what.
+        reason: result.reason,
       }),
     }
   }

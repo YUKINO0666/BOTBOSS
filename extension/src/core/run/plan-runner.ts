@@ -6,7 +6,13 @@ import { runStatusFor } from '../reports/build-report'
 import type { TestPlan } from '../planning/plan'
 import { type Approval } from '../planning/gate'
 import { bindingReference, type Binding } from '../planning/script-binding'
-import type { StoredEvidence, StoredRun, StoredStep } from '../../store/records'
+import type { RefusalCode } from '../execution/refusal-codes'
+import type {
+  StoredDiscovery,
+  StoredEvidence,
+  StoredRun,
+  StoredStep,
+} from '../../store/records'
 import { verifyStep, type ExecutionResult } from '../verification/verifier'
 
 /**
@@ -118,6 +124,20 @@ export async function runPlan(input: {
    * reader being left to wonder whether nobody was asked.
    */
   readonly hypothesesReason?: string
+  /**
+   * **The discovery** (E5-T2) — the tests that read the change, whether the
+   * answer may be short, and whether this build can say which files are
+   * tests.
+   *
+   * **It rides on the run's own row**, so the report read back from the
+   * database says what was not read — and the live report and the read-back
+   * report cannot disagree about it.
+   *
+   * **Absent when the discovery did not run** — and absent is not "the
+   * discovery found nothing": it is the difference between *nothing was
+   * looked for* and *what was looked for is empty*.
+   */
+  readonly discovery?: StoredDiscovery
 }): Promise<PlanRunResult> {
   const { runId, plan, project, approvals } = input
   const now = input.now ?? Date.now
@@ -180,6 +200,9 @@ export async function runPlan(input: {
         reason: step.reason,
         status: verdict.status,
         detail: verdict.detail,
+        // **The code of the refusal** (E5-T1) — so the report can tell a
+        // check nobody looked at from a check the person said no to.
+        ...(verdict.status === 'skipped' ? { refusalCode: 'OWNER_NOT_RUN' as RefusalCode } : {}),
       })
       continue
     }
@@ -201,7 +224,9 @@ export async function runPlan(input: {
         step,
         result: { kind: 'declined', reason: 'nobody approved this command' },
       })
-      steps.push(commandRow(step, runId, sequence, verdict.status, verdict.detail))
+      steps.push(
+        commandRow(step, runId, sequence, verdict.status, verdict.detail, 'NO_APPROVAL'),
+      )
       continue
     }
 
@@ -247,7 +272,9 @@ export async function runPlan(input: {
         step,
         result: { kind: 'declined', reason: outcome.reason },
       })
-      steps.push(commandRow(step, runId, sequence, verdict.status, verdict.detail))
+      steps.push(
+        commandRow(step, runId, sequence, verdict.status, verdict.detail, outcome.code),
+      )
       continue
     }
 
@@ -348,6 +375,9 @@ export async function runPlan(input: {
     // are none. A run with hypotheses has the hypotheses themselves, and a
     // reason beside them would be a second thing to read.
     ...(input.hypothesesReason === undefined ? {} : { hypothesesReason: input.hypothesesReason }),
+    // **The discovery** (E5-T2) — on the run's own row, so the report read
+    // back from the database carries it too.
+    ...(input.discovery === undefined ? {} : { discovery: input.discovery }),
   }
 
   return { run, steps, evidence }
@@ -368,6 +398,15 @@ function commandRow(
   sequence: number,
   status: string,
   detail: string,
+  /**
+   * **The code of the refusal** (E5-T1) — when the step did not run because
+   * somebody said no.
+   *
+   * **Absent when the step ran** — a row with no code is a row whose command
+   * was run, and the report reads the code to tell a command nobody approved
+   * from a command the extension refused on purpose.
+   */
+  refusalCode?: RefusalCode,
 ): StoredStep {
   return {
     id: step.id,
@@ -389,5 +428,6 @@ function commandRow(
     ...(step.binding.kind === 'script'
       ? { bindingRef: bindingReference(step.binding) }
       : {}),
+    ...(refusalCode === undefined ? {} : { refusalCode }),
   }
 }

@@ -122,7 +122,9 @@ function anEvidence(overrides: Partial<StoredEvidence> = {}): StoredEvidence {
 describe('the extension has its own database, and its own history', () => {
   it('opens a fresh file and brings it to the current version', () => {
     const db = openExtensionDatabase(path.join(directory, 'extension.db'))
-    expect(extensionDatabaseVersion(db)).toBe(3)
+    // **Version 4** — E5's migration: the refusal's code and the discovery
+    // (two columns, added and never taken away).
+    expect(extensionDatabaseVersion(db)).toBe(4)
     db.close()
   })
 
@@ -158,7 +160,7 @@ describe('the extension has its own database, and its own history', () => {
     const first = openExtensionDatabase(file)
     first.close()
     const second = openExtensionDatabase(file)
-    expect(extensionDatabaseVersion(second)).toBe(3)
+    expect(extensionDatabaseVersion(second)).toBe(4)
     second.close()
   })
 })
@@ -248,15 +250,15 @@ describe('a destructive migration is refused when it is applied', () => {
     expect(() =>
       applyMigrations(db, [
         ...EXTENSION_MIGRATIONS,
-        // **Version 4** — the extension's own list already holds v1, v2 and
-        // v3, and a migration that is already applied is skipped rather than
+        // **Version 5** — the extension's own list already holds v1 to v4,
+        // and a migration that is already applied is skipped rather than
         // refused, so the destructive one has to be the next one.
-        { version: 4, name: 'the drop', statements: ['DROP TABLE runs'] },
+        { version: 5, name: 'the drop', statements: ['DROP TABLE runs'] },
       ]),
     ).toThrow()
     // **And the database is still at the version before** — the refused
     // migration did not run, so nothing was destroyed.
-    expect(extensionDatabaseVersion(db)).toBe(3)
+    expect(extensionDatabaseVersion(db)).toBe(4)
     db.close()
   })
 })

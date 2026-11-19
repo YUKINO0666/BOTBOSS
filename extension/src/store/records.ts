@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import type { Db } from '@/db/database'
+import type { RefusalCode } from '../core/execution/refusal-codes'
 
 /**
  * The extension's records (E2-T4).
@@ -68,6 +69,40 @@ export type StoredRun = {
    * the answer, and a reason would be a second thing to read.
    */
   readonly hypothesesReason?: string
+  /**
+   * **The discovery** (E5-T2) — the tests that read the change, whether the
+   * answer may be short, and whether this build can say which files are
+   * tests.
+   *
+   * **It is stored, and it was not before E5.** The discovery was in the
+   * run's **shape** and in the panel — and never in a row, so the report read
+   * back from the database carried no discovery, and the live report and the
+   * read-back report could disagree about **what was not read**. Now it is a
+   * row like everything else, and the two cannot disagree.
+   *
+   * **The facts, not the sentence.** The phrase the report prints is looked
+   * up in code from these three facts (`describeDiscovery`), so the row
+   * cannot carry a sentence that nothing measured.
+   */
+  readonly discovery?: StoredDiscovery
+}
+
+/**
+ * The discovery, as it is stored (E5-T2).
+ *
+ * > **The tests that read this change** — and **whether the answer may be
+ * > short**, and **whether this build can say which files are tests**.
+ *
+ * **Three facts and no sentence** — the phrase the report prints is looked up
+ * in code, so the row cannot carry a claim that nothing measured.
+ */
+export type StoredDiscovery = {
+  /** The test files that read the change. */
+  readonly tests: readonly string[]
+  /** Whether the answer may be short — the index's bound was reached. */
+  readonly complete: boolean
+  /** Whether this build cannot say which files are tests. */
+  readonly unknown: boolean
 }
 
 /** A step, as it is stored. */
@@ -119,6 +154,21 @@ export type StoredStep = {
   readonly durationMs?: number
   /** Why the status is what it is — in words a report can quote. */
   readonly detail: string
+  /**
+   * **The code of the refusal** (E5-T1) — when the step did not run because
+   * somebody said no.
+   *
+   * **It was thrown away before this**: the row kept the human-readable
+   * *reason* and dropped the *code*, so a report could not tell a command
+   * **nobody approved** from a command the extension refused on purpose — and
+   * G5's promise is that *"commands that were not approved"* stays visible,
+   * and a list that cannot count them cannot answer it.
+   *
+   * **The code is a fact, not a kind.** The **kind** — the word the report's
+   * tables print — is looked up from this code, so the row cannot decide how
+   * it is shown.
+   */
+  readonly refusalCode?: RefusalCode
 }
 
 /** A piece of evidence, as it is stored. */
@@ -221,8 +271,8 @@ export function writeRun(db: Db, run: StoredRun): void {
  */
 function insertRun(db: Db, run: StoredRun): void {
   db.run(
-    `INSERT INTO runs (id, project_root, planner_mode, status, started_at, completed_at, duration_ms, approved_by, summary, hypotheses_reason)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO runs (id, project_root, planner_mode, status, started_at, completed_at, duration_ms, approved_by, summary, hypotheses_reason, discovery)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       run.id,
       run.projectRoot,
@@ -234,6 +284,7 @@ function insertRun(db: Db, run: StoredRun): void {
       run.approvedBy ?? null,
       run.summary,
       run.hypothesesReason ?? null,
+      run.discovery === undefined ? null : JSON.stringify(run.discovery),
     ],
   )
 }
@@ -259,8 +310,8 @@ export function writeRunRecords(
     insertRun(db, input.run)
     for (const step of input.steps) {
       db.run(
-        `INSERT INTO steps (id, run_id, sequence, kind, expects, label, argv, cwd, risk, reason, status, exit_code, duration_ms, detail, binding_kind, binding_ref)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO steps (id, run_id, sequence, kind, expects, label, argv, cwd, risk, reason, status, exit_code, duration_ms, detail, binding_kind, binding_ref, refusal_code)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           step.id,
           step.runId,
@@ -278,6 +329,7 @@ export function writeRunRecords(
           step.detail,
           step.bindingKind ?? null,
           step.bindingRef ?? null,
+          step.refusalCode ?? null,
         ],
       )
     }
@@ -342,6 +394,41 @@ export function readRun(db: Db, runId: string): StoredRun | undefined {
     ...(row.hypotheses_reason === null || row.hypotheses_reason === undefined
       ? {}
       : { hypothesesReason: String(row.hypotheses_reason) }),
+    // **The discovery** (E5-T2) — read back as the facts it is, and a row
+    // whose JSON is broken keeps the **fact** that it is broken.
+    ...(row.discovery === null || row.discovery === undefined
+      ? {}
+      : { discovery: readDiscovery(row.discovery) }),
+  }
+}
+
+/**
+ * The discovery, read back.
+ *
+ * **A discovery that cannot be read is not an empty one.** An empty discovery
+ * would say *"the index read everything and found no test"* — which is a
+ * claim, and a false one. So a row whose JSON is broken keeps the fact that
+ * it is broken: **the answer may be short, and this build cannot say which
+ * files are tests** — which is exactly what a broken row means.
+ */
+function readDiscovery(raw: unknown): StoredDiscovery {
+  if (typeof raw !== 'string') {
+    return { tests: [], complete: false, unknown: true }
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (typeof parsed !== 'object' || parsed === null) {
+      return { tests: [], complete: false, unknown: true }
+    }
+    const record = parsed as Record<string, unknown>
+    const tests = Array.isArray(record.tests) ? record.tests.map((entry) => String(entry)) : []
+    return {
+      tests,
+      complete: record.complete === true,
+      unknown: record.unknown === true,
+    }
+  } catch {
+    return { tests: [], complete: false, unknown: true }
   }
 }
 
@@ -374,6 +461,13 @@ export function readSteps(db: Db, runId: string): StoredStep[] {
         ? {}
         : { durationMs: Number(row.duration_ms) }),
       detail: String(row.detail),
+      // **The refusal's code** (E5-T1) — read back as it was written. A code
+      // this build does not know is kept as it is: the report says it does not
+      // know it rather than dropping it, because a dropped code is a dropped
+      // fact.
+      ...(row.refusal_code === null || row.refusal_code === undefined
+        ? {}
+        : { refusalCode: String(row.refusal_code) as RefusalCode }),
     }))
 }
 

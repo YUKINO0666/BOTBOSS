@@ -48,18 +48,20 @@ built**, and **E4, E5 and E6** have **not started**.)* It was **queued behind** 
 remaining work (D-058) — and the PM then **set the game work aside** (*"ข้ามส่วนของเกมไปก่อน"*),
 so the extension was **free to move**.
 
-*(Corrected 2026-11-18: **E3 is built** — all nine tasks, D-117 — and **E4 is built** — all five
-tasks, D-120. **E5 and E6 have not started**, and the PM's sign-off on **E3** and **E4** is **not
-recorded**.)*
+*(Corrected 2026-11-19: **E3 is built** — all nine tasks, D-117 — **E4 is built** — all five
+tasks, D-120 — and **E5 is built** — all four tasks, D-123. **E6 has not started**. The PM's
+sign-off on **E3** and **E4** **is recorded** — D-122, 2026-11-19.)*
 
 **And two of the extension's own boundaries are worth saying out loud:**
 
-- **The discovered tests are not a row.** The discovery — *which tests read this change* (E4-T2,
-  D-120) — is carried by the **panel** and by the **run's report**, and it is **not** stored ✅. So
-  a report **read back from the database** carries **no discovery** ✅, exactly as E3-T5's fix
-  prompt does not (it needs the change it was about ✅, and a diff is not a row ✅). Storing it
-  would be a **migration** ✅ — and a migration is the PM's decision ✅, so it was not made
-  quietly ✅.
+- ~~**The discovered tests are not a row.**~~ — **closed by E5 (D-123, 2026-11-19)** ✅. The
+  discovery — *which tests read this change* (E4-T2, D-120) — **was** carried by the panel and by
+  the run's report and **not** stored ✅, so a report **read back from the database** carried **no
+  discovery** ✅ and the live report and the read-back report could disagree about **what was not
+  read** ✅. It is a **row** now ✅ (`runs.discovery`, **migration v4** ✅, additive ✅) — and the
+  hypotheses are read back too ✅, so the two reports are the same report ✅ ✅. The **diff** is
+  still not a row ✅ — E3-T5's fix prompt needs the change it was about ✅, and a diff is not a
+  row ✅ — so a report read back from the database carries **no fix prompt** ✅ ✅.
 - **The index's bound is a bound.** The dependents index reads the workspace, and a workspace can
   be bigger than the walk's bound ✅ — so the answer says **it may be short** ✅, and the extension
   never claims more than it read ✅.

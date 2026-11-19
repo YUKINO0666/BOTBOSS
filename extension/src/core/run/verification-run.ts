@@ -306,6 +306,10 @@ export async function verifyProject(input: {
     ...(input.hypothesesReason === undefined
       ? {}
       : { hypothesesReason: input.hypothesesReason }),
+    // **And the discovery** (E5-T2) — the same way. It rides on the run's own
+    // row, so the report read back from the database says what was not read
+    // — and the live report and the read-back report cannot disagree.
+    ...(input.change?.discovery === undefined ? {} : { discovery: input.change.discovery }),
   })
 
   return {

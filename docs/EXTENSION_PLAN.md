@@ -1136,6 +1136,29 @@ next milestone is **E5** (§8) — the unknown.
 **E5's exit criterion:** the report's limitations section is a function of the records, it is
 counted, and it is never prose.
 
+### 8.1 What E5 became — 2026-11-19
+
+**All four tasks are built**, and the milestone's own decision is **D-123**. The PM's three
+answers (2026-11-19) were: **keep the refusal's code** (a migration); **keep the discovery as a
+row** (the same migration); and **the section is always there** (the spec and this plan disagreed;
+the conflict is recorded in D-123 §4).
+
+| the task | what it became |
+| --- | --- |
+| **E5-T1** | `core/reports/limitations.ts` — the **limitations**, a list of **six kinds** (`not_approved`, `skipped`, `not_verified`, `unjudged`, `not_read`, `untested`), a function of the run's row, its steps, its evidence and its hypotheses — and of nothing else. Every kind is **counted**, always, so a zero is visible. `core/execution/refusal-codes.ts` — **one** list of every refusal's code, and the executor's six are a subset of it. |
+| **E5-T2** | The **unknowns** of every hypothesis travel with the limitation it produces ✅ — the model's own sentences, kept whole ✅ — and the discovery's **bound** and its **"this build cannot say"** are limitations of their own ✅. The discovery is a **row** now (`runs.discovery`, migration v4) ✅, so the report read back from the database says what was not read ✅. |
+| **E5-T3** | The **not-verified list** — the checks that never ran, **each with why** ✅: the row's detail now carries the reason (*"the step was never run: the plan stopped before this step"*) ✅, which the verifier passes on ✅. |
+| **E5-T4** | The section is **always there** ✅; when nothing was limited it holds **one sentence looked up in code** ✅, and the **list** is empty ✅. The **counts** are printed even when every one of them is zero ✅. |
+
+**The proof:** `tools/proofs/e5-mutation-proof.py` — **twenty-two mutations** (E801–E822).
+**22 mutations, 22 red.** And the proof found **two guards that no test could fail** — *"a check
+that never run does not say why"* and *"the panel does not show what was not checked"* — and both
+were **fixed rather than left alone**: the first was given a test that goes through the sentence,
+and the second an exact assertion. **No test was weakened.**
+
+**Where E5 stands:** the four tasks are built ✅ and **the PM's sign-off is not recorded** ✅. The
+next milestone is **E6** (§9) — the seam.
+
 ---
 
 ## 9. E6 — The seam

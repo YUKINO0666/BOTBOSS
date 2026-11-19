@@ -16,6 +16,7 @@ import {
   type DirectoryReader,
 } from '../core/project/workspace'
 import type { ChangeShape } from '../core/reports/fix-prompt'
+import { LIMITATION_KINDS, LIMITATION_LABELS, NOTHING_WAS_NOT_CHECKED } from '../core/reports/limitations'
 import type { RunLogWriter } from '../core/run-log'
 import { ceilingFor, prepareJourney } from '../core/run/journey'
 import { verifyProject } from '../core/run/verification-run'
@@ -167,6 +168,28 @@ export type ResultMessage = {
     readonly unknown: boolean
     readonly phrase: string
   }
+  /**
+   * **The limitations** (E5-T1) — everything that was **not** checked.
+   *
+   * **Always there** — an empty list is a fact, and a missing field is not.
+   */
+  readonly limitations: readonly {
+    readonly kind: string
+    readonly label: string
+    readonly subject: string
+    readonly reason: string
+    readonly unknowns?: readonly string[]
+  }[]
+  /** How many limitations of each kind — all six, so a zero is visible. */
+  readonly limitationCounts: readonly { readonly kind: string; readonly label: string; readonly count: number }[]
+  /**
+   * **The sentence for the empty case** (D-122) — the core's own words.
+   *
+   * **It travels as data**, because the panel may not import the core and
+   * **writes no words of its own**: a panel that wrote "nothing was
+   * skipped" beside the report's own sentence would be a second answer.
+   */
+  readonly limitationsNote: string
 }
 
 /** What the panel is told when nothing may run. */
@@ -504,6 +527,22 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
     })),
     // **The discovery** (E4-T2) — the report's own words ✅.
     ...(report.discovery === undefined ? {} : { discovery: report.discovery }),
+    // **The limitations** (E5-T1) — the list and the counts ✅, and the
+    // **labels** travel with them ✅ so the panel writes no word of its own.
+    limitations: report.limitations.map((limitation) => ({
+      kind: limitation.kind,
+      label: LIMITATION_LABELS[limitation.kind] ?? limitation.kind,
+      subject: limitation.subject,
+      reason: limitation.reason,
+      ...(limitation.unknowns === undefined ? {} : { unknowns: limitation.unknowns }),
+    })),
+    limitationCounts: LIMITATION_KINDS.map((kind) => ({
+      kind,
+      label: LIMITATION_LABELS[kind],
+      count: report.limitationCounts[kind],
+    })),
+    // **The empty case's sentence** — the core's own words, carried as data ✅.
+    limitationsNote: NOTHING_WAS_NOT_CHECKED,
   } satisfies ResultMessage)
 }
 

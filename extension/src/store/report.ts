@@ -2,7 +2,7 @@ import type { Db } from '@/db/database'
 
 import { buildRunReport, type RunReport } from '../core/reports/build-report'
 
-import { readEvidence, readRun, readSteps } from './records'
+import { readEvidence, readHypotheses, readRun, readSteps } from './records'
 
 /**
  * The report, read back out of the database (E2-T5).
@@ -40,5 +40,11 @@ export function readRunReport(db: Db, runId: string): RunReport | undefined {
     run,
     steps: readSteps(db, runId),
     evidence: readEvidence(db, runId),
+    // **And the hypotheses** (E5) — they are rows like everything else, and a
+    // report read back from the database that left them out would say a
+    // hypothesis was never checked when the live report had said it was
+    // checked. **Two answers to one question**, which is the thing this
+    // module exists to prevent.
+    hypotheses: readHypotheses(db, runId),
   })
 }

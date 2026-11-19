@@ -1137,6 +1137,31 @@ short ✅ and never when this build cannot say which files are tests ✅. **Thir
 held no listing of its own — the **fixture was made whole** and the same mutation went red.
 **No test was weakened.**
 
+**E5 is built — all four tasks (D-123, 2026-11-19).** The **PM's three answers** (2026-11-19):
+**keep the refusal's code** (a migration), **keep the discovery as a row** (the same migration),
+and **the section is always there** — the spec says it is *"not empty when nothing was skipped"* and
+the plan says *"empty when nothing was"*, and the conflict is **recorded in D-123 §4** rather than
+settled silently. **E5-T1 — the limitations** (`extension/src/core/reports/limitations.ts`): a
+**list** of **six kinds** — `not_approved`, `skipped`, `not_verified`, `unjudged`, `not_read`,
+`untested` — and it is a **function of the rows and of nothing else** ✅; **every kind is counted,
+always** ✅, so a zero is visible ✅; and **no free text** ✅ — every sentence is the row's own words
+or a sentence looked up in code ✅. **The refusal's code is kept** ✅ (migration **v4**, additive ✅):
+the executor's own six codes plus the runner's two ✅, in **one list** ✅
+(`extension/src/core/execution/refusal-codes.ts`) — so **a command nobody approved is told apart
+from a command the extension refused on purpose** ✅, and each is **counted** on its own ✅.
+**E5-T2 — the unknowns** travel with the limitation they produce ✅, and the discovery's **bound** ✅
+and its **"this build cannot say"** ✅ are limitations of their own ✅; the discovery is a **row**
+now (`runs.discovery` ✅), so the report read back from the database says what was not read ✅.
+**E5-T3 — the not-verified list**: the checks that never ran, **each with why** ✅ — the row's
+detail carries the reason (*"the step was never run: the plan stopped before this step"*) ✅, and
+the verifier passes it on ✅. **E5-T4**: the section is **always there** ✅ and holds **one sentence
+looked up in code** when nothing was limited ✅, while the **list** is empty ✅. **Twenty-two new
+mutations** (E801–E822) and the **whole E5 proof is red on every one of them**. **And the proof
+found two guards that no test could fail**: *"a check that never run does not say why"* ✅ (the
+test had only ever built the row by hand ✅) and *"the panel does not show what was not checked"*
+✅ (the panel's heading also appears in the document's own comment ✅, so the assertion could not
+fail ✅) — both were **fixed rather than left alone** ✅ ✅. **No test was weakened.**
+
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once
 produced three unrelated-looking failures from one stale build (D-030), and

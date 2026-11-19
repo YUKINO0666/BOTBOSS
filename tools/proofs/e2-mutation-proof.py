@@ -11,6 +11,7 @@ fail — and that is a finding, not a pass.
         extension/src/core/analyze.ts \
         extension/src/core/evidence/collector.ts \
         extension/src/core/execution/executor.ts \
+        extension/src/core/execution/refusal-codes.ts \
         extension/src/core/git/diff-reader.ts \
         extension/src/core/git/git-runner.ts \
         extension/src/core/headless.ts \
@@ -34,6 +35,7 @@ fail — and that is a finding, not a pass.
         extension/src/core/project/detector.ts \
         extension/src/core/project/file-reader.ts \
         extension/src/core/reports/build-report.ts \
+        extension/src/core/reports/limitations.ts \
         extension/src/core/reports/export.ts \
         extension/src/core/run-log.ts \
         extension/src/core/run/plan-runner.ts \
@@ -346,7 +348,14 @@ MUTATIONS = [
     ("E213", "extension/src/core/verification/status.ts", STATUS_TEST,
      "a step that never ran is described as a step that passed",
      [("""  if (status === 'not_verified') {
-    return 'the step was never run, so nothing was established about the project'
+    // **And the reason, when there is one** (E5-T3): a check that was never
+    // run has to say **why** it was never run — *"the plan stopped before
+    // this step"* — because "the checks that were never run, each with why"
+    // is the whole of E5-T3, and a row that said only *"the step was never
+    // run"* would answer half the question.
+    return reason === undefined
+      ? 'the step was never run, so nothing was established about the project'
+      : `the step was never run: ${reason}`
   }""",
        """  if (status === 'not_verified') {
     return 'the command exited with 0, which is the code the project says means success'

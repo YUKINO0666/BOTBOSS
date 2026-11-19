@@ -11,6 +11,7 @@ fail — and that is a finding, not a pass.
     python3 tools/proofs/e3-mutation-proof.py \\
         extension/src/core/analyze.ts \\
         extension/src/core/execution/executor.ts \\
+        extension/src/core/execution/refusal-codes.ts \\
         extension/src/core/headless.ts \\
         extension/src/core/planning/command-policy.ts \
         extension/src/core/planning/gate.ts \\
@@ -32,6 +33,7 @@ fail — and that is a finding, not a pass.
         extension/src/core/project/env-secrets.ts \\
         extension/src/core/project/file-reader.ts \\
         extension/src/core/reports/build-report.ts \\
+        extension/src/core/reports/limitations.ts \\
         extension/src/core/reports/export.ts \\
         extension/src/commands/panel.ts \\
         extension/src/core/reports/fix-prompt.ts \\
@@ -616,10 +618,16 @@ MUTATIONS = [
 
     ("E338", "extension/src/core/verification/verifier.ts", RUNNER_TEST,
      "the verifier does not pass the refusal's reason on",
-     [("""        ...(result.kind === 'machine_failed' || result.kind === 'declined'
-          ? { reason: result.reason }
-          : {}),""",
-       """        ...{},""")]),
+     [("""        // **The reason is the evidence** (E3-T8, E5-T3): why the machine
+        // failed, why the gate refused the step, or **why the step was never
+        // reached**. A row that said only *"the step was never run"* would
+        // tell a reader that something did not happen and not what.
+        reason: result.reason,""",
+       """        // **The reason is the evidence** (E3-T8, E5-T3): why the machine
+        // failed, why the gate refused the step, or **why the step was never
+        // reached**. A row that said only *"the step was never run"* would
+        // tell a reader that something did not happen and not what.
+        reason: '',""")]),
 
     # --- the session ---------------------------------------------------------
     ("E339", "extension/src/core/analyze.ts", ANALYZE_TEST,

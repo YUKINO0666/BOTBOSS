@@ -11434,3 +11434,109 @@ decision"* ✅ ✅ ✅ ✅.
 **Related:** D-121 (the hunt's report and what its waves earned), D-120 (the extension's
 workspace), D-117 (the extension's panel and its fix prompt), D-095 and D-093 (the decision
 number's guard), and the **M9** and **E4** entries in [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-123 — The **limitations** are a list, counted, and a row: what was not checked
+
+**Status:** **BUILT AND PROVED** — all four tasks of E5 are built ✅, the guards are in the tests
+✅, and the rule-9 proof is **red on every one of them** ✅ · **Date:** 2026-11-19
+**Milestone:** **E5** (`docs/EXTENSION_PLAN.md` §8 — **E5-T1** the limitations section, **E5-T2**
+the unknowns of every hypothesis, **E5-T3** the not-verified list, **E5-T4** the section is
+non-empty when something was skipped and empty when nothing was) · **After:** D-120 (the discovery
+— the fact E5 makes a row), D-117 (the arena panel — where the section is shown), D-089 (the
+sentence must be computed from the rows), D-041/D-045 (the strength is a property of the kind),
+D-047 (the method), D-122 (the PM's mark on E3 and E4)
+**Question it answers:** *G5 says the unknown must stay visible — "checks that were skipped, checks
+that could not be judged, files that were not read, commands that were not approved, hypotheses
+that were raised but not tested — all of it is in the report, in its own section, not buried". E5
+has to say **what that section is**, **where the facts come from**, and **what it costs**.*
+
+### 1. The three questions, and the PM's answers (2026-11-19)
+
+| the question | the answer |
+| --- | --- |
+| the executor already knows **why** a command did not run (its own six codes), and the step's row threw the code away — is it kept? | **Yes — migration v4**, one additive column. So a command **nobody approved** is told apart from a command the extension refused on purpose, and each is **counted** on its own. |
+| the discovery's **bound** (the index stopped at 200 files) was not a row, so a report read back from the database carried no discovery — is it stored? | **Yes — the same migration.** The limitations can then say what was not read, and the live report and the read-back report **cannot disagree**. |
+| the spec says the section is *"not empty when nothing was skipped"* and the plan says *"empty when nothing was"* — which wins? | **The section is always there.** When nothing was limited it holds **one sentence looked up in code**, and the **list** is empty. Both documents are satisfied without inventing anything. |
+
+### 2. The rule — **a list of six kinds, and it is a function of the rows**
+
+**The section is a list, not a disclaimer** (`core/reports/limitations.ts`). The spec's own words:
+*"It is not a disclaimer. A disclaimer is prose; this is a list, and it is counted."* So:
+
+| the kind | what it is | where the fact is |
+| --- | --- | --- |
+| `not_approved` | a command **nobody approved** | the step's **refusal code** |
+| `skipped` | a check **declined on purpose**, for another reason | the step's **refusal code** |
+| `not_verified` | a check that **never ran** | the step's **status** |
+| `unjudged` | a result that **could not be judged** | the step's **status** |
+| `not_read` | something that was **not read in full** | the evidence's **cut flag**, the discovery's **bound** |
+| `untested` | a hypothesis **raised and never checked** | the hypothesis's **own row** |
+
+**Every kind is counted, always** — so a zero is visible. A count that is absent and a count that
+is zero are different things, and only one of them is a fact.
+
+**The list is a function of the rows and of nothing else** — the run's row, its steps, its evidence
+and its hypotheses. **No free text**: every sentence is either the row's own words (a step's
+detail, a model's unknown) or a sentence **looked up in code**. A sentence the builder wrote for
+itself is a sentence nobody can check.
+
+### 3. The rule — **the code is kept, and the discovery is a row** (migration v4)
+
+**Two things were thrown away, and both are now rows** — **additive, never destructive**, and
+refused by the arena's own `assertNonDestructive` when they are applied:
+
+- **`steps.refusal_code`** — the executor's own closed vocabulary of six (`NOT_APPROVED`,
+  `RISK_NOT_COVERED`, `POLICY_REFUSED`, `SCRIPT_CHANGED`, `SCRIPT_UNREADABLE`,
+  `GIT_NOT_READ_ONLY`) and the runner's two (`NO_APPROVAL`, `OWNER_NOT_RUN`). **The code is the
+  fact**; the *kind* is the report's word for it, and the mapping is a table in one place. The
+  reader with the database open sees the same word the executor said.
+- **`runs.discovery`** — the tests that read the change, whether the answer may be short, and
+  whether this build can say which files are tests. **The facts, not the sentence** — the phrase
+  the report prints is looked up from them.
+
+**And the report read back from the database is now the report that was built during the run.**
+It was not: the discovery was not a row (E4's own limitation, written down and left for the PM),
+and the **hypotheses** were not read back at all — so a report read from the database said a
+hypothesis was never checked when the live report had said it was checked. **Two answers to one
+question**, which is the one thing the store's report module exists to prevent.
+
+### 4. The conflict between the two documents, and how it is settled
+
+**`docs/EXTENSION_SPEC.md` §5** says the limitations section *"is not empty when nothing was
+skipped"*; **`docs/EXTENSION_PLAN.md` §8 (E5-T4)** says the section *"must be non-empty when
+something was skipped, and empty when nothing was"*. **The two disagree**, and the spec is the
+authority — so the conflict is **recorded here** rather than silently settled.
+
+**The reading that satisfies both without inventing anything:** the **section is always there**,
+and it holds **one sentence looked up in code** when there was nothing to list — *"nothing was not
+approved, nothing was skipped, nothing was never run, nothing could not be judged, nothing was
+left unread, and nothing was raised untested"* — while the **list** is empty. So the spec's
+"not empty" is true of the section, the plan's "empty" is true of the list, and the spec's own
+"it is a list, and it is counted" is untouched: a section that vanished would be a section a
+reader cannot ask about, and the arena has already paid for that lesson once (D-089).
+
+### 5. What this decision does **not** do
+
+- **It does not widen what the extension may run** ✅ — nothing here touches the gate, the ceiling
+  or the executor ✅ ✅. A refused command is still refused, and now it says so in a word a report
+  can count ✅ ✅.
+- **It does not make a finding out of a limitation** ✅ — the finding still comes only from the
+  steps ✅, and a limitation is **never** a defect ✅ ✅.
+- **It does not write anything new into the evidence** ✅ — no secret is carried, and the typed
+  text is still not written down (D-036) ✅ ✅.
+- **It does not add a dependency** ✅ ✅ — the price is the bundle ✅.
+
+### 6. The proof
+
+**Twenty-two mutations** ✅ — **E801–E822** ✅ — in `tools/proofs/e5-mutation-proof.py` ✅, and
+**every one is red** ✅ ✅. The proof found **two guards that no test could fail** ✅ — *"a check
+that never run does not say why"* and *"the panel does not show what was not checked"* ✅ — and
+both were **fixed rather than left alone** ✅ ✅: the first was given **a test that goes through
+the sentence** ✅ (the E5 test had only ever built the row by hand ✅), and the second was given
+**an exact assertion** ✅ (the panel's heading also appears in the document's own comment ✅, so
+the old assertion could not fail ✅). **No test was weakened** ✅ ✅.
+
+**Related:** D-122, D-120, D-117, D-089, D-078, D-056, D-041, D-045, D-047, D-036, and the E5 entry
+in [`docs/PROGRESS.md`](PROGRESS.md).
