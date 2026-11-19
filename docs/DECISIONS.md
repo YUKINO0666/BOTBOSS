@@ -11835,3 +11835,177 @@ proof's own docstring ✅ ✅ — *"The one guard this proof does not claim"* �
 **Related:** D-122 (the PM's mark), D-121, D-120, D-119, D-115, D-114, D-052,
 D-041, D-035, D-036, D-023 rule 3, D-047 (rule 9's method), and the **M10**
 entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-126 — The **rehearsal**: two real defects in the extension, and a screen that says when the journey breaks
+
+**Status:** **BUILT AND PROVED** — both defects are fixed ✅, the guards are in the tests ✅, and
+the rule-9 proof is **red on every one of them** ✅ · **Date:** 2026-11-19
+**Milestone:** **E6** (`docs/EXTENSION_PLAN.md` §9 — the milestone the rehearsal followed ✅; the
+rehearsal itself was **the PM's instruction** of 2026-11-19 ✅ — *"ทำ A เลย … ซ้อมให้หมด เอาให้ใช้งานได้จริง"*
+✅ — *"do A, prepare the key too, rehearse everything, make it really usable"* ✅) · **After:**
+D-124 (the seam — one journey, two doors), D-123 (the limitations), D-120 (the workspace), D-117
+(the arena panel), D-068 §7 (the ceiling), D-046 (the no-fallback rule), D-047 (the method),
+D-122 (the PM's mark)
+**Question it answers:** *the extension was built through **E6** ✅ and every one of its guards is
+proved by a test ✅ — but **no test ever opened the editor** ✅ ✅. They all drive a **stubbed**
+`vscode` ✅ ✅. So the thing that was missing was not a guarantee ✅ ✅ — it was the **last
+mile** ✅ ✅: whether the thing works when a **person** opens it ✅ ✅.*
+
+### 1. What the rehearsal is
+
+`tools/extension-rehearsal.mjs` ✅ — the extension's own **room rehearsal** ✅ ✅, in the shape
+the arena's `tools/room-rehearsal.mjs` already has ✅ ✅: it starts the **VS Code Server** on
+loopback ✅, opens the workbench in a **real browser** ✅, and walks the journey ✅ ✅ —
+
+1. **the arena panel** ✅ — the plan ✅, the approval by name ✅, the run ✅, the report ✅, and
+   **the panel reused** ✅ (the second time is not a repeat ✅ ✅: it is the tab VS Code keeps ✅
+   ✅, so the second plan must **replace** the first ✅ ✅ — and the history needs **two runs**
+   ✅ ✅ for the comparison to have anything to compare ✅ ✅ ✅);
+2. **"Analyze Change"** ✅ — the proposal ✅, the approval by name ✅, the command's own output ✅;
+3. **"Compare Runs"** ✅ — two runs side by side ✅.
+
+**It is not a test** ✅ — it asserts nothing about the product ✅ (that is the unit suite's job
+✅ ✅) — and it **reports what happened** ✅ and photographs it ✅. It **fails when the journey
+cannot be walked** ✅ ✅, because a rehearsal that silently photographs half a product teaches
+nobody anything ✅ ✅.
+
+### 2. The first finding — **two runs of the same plan were one run's rows**
+
+**What happened.** The **second** run of the same project in the same extension database could
+not write its own steps ✅ — *`UNIQUE constraint failed: steps.id`* ✅ ✅. The **first** run
+wrote ✅ ✅, and every run after it failed ✅ ✅.
+
+**Why.** The row's id was the **plan's** step id ✅ ✅ — and the row's id is the table's
+**primary key** ✅ ✅. The plan is the plan ✅ ✅, so **two runs of the same plan have the same
+step ids** ✅ ✅ ✅, and the second run **collided with the first run's row** ✅ ✅.
+
+**The fix.** The row's id carries **the run with it** ✅ ✅ — `stepRowId(runId, stepId)` ✅, one
+function ✅, called in the three places that write a step or point at one ✅ ✅. **No migration**
+✅ ✅ — the ids are **data** ✅ ✅, not the schema ✅ ✅.
+
+**And the second half of the fix** ✅ ✅ — the artefact step found the command it belongs to by
+comparing the **plan's** id with the **row's** id ✅ ✅ — and the row's id is now the run's and
+the step's together ✅ ✅, so the comparison is now made with the **same** id the row carries ✅
+✅. **Three existing tests went red when the first half landed** ✅ ✅ — and they were **not
+weakened** ✅ ✅: the lookup was **fixed** ✅ ✅, because the lookup was asking the wrong
+question ✅ ✅.
+
+### 3. The second finding — **the panel said nothing when the journey broke**
+
+**What happened.** The write threw ✅ ✅, the exception left the bridge ✅ ✅, and **the panel
+kept showing the plan** ✅ ✅. The **console** had the reason ✅ ✅ — *"the panel failed — UNIQUE
+constraint failed: steps.id"* ✅ ✅ — and the **screen** had **nothing** ✅ ✅. So the person was
+looking at a plan that would **never run** ✅ ✅, with no word about it ✅ ✅.
+
+**Why it matters.** D-091's lesson ✅ ✅ — *"a second answer is a second answer"* ✅ ✅ — and
+D-089's ✅ ✅: a screen that shows a plan and never says *"it did not run"* is a screen that
+**lies by omission** ✅ ✅.
+
+**The fix.** The bridge catches ✅ ✅ and **posts the refusal to the panel** ✅ ✅ — the same
+refusal the panel already knows how to show ✅ ✅ — in **two** places ✅ ✅: the **preparation**
+✅ ✅ (a plan that could not be made ✅ ✅ — the panel would otherwise be **empty** ✅ ✅) and the
+**run** ✅ ✅ (a run whose records could not be written ✅ ✅). The reason is the error's own
+message ✅ ✅ — not a word the panel made up ✅ ✅.
+
+### 4. What it does **not** do
+
+- **It does not widen the permitted actions** ✅ ✅ — nothing was added to what a run may do ✅ ✅.
+- **It does not change the journey** ✅ ✅ — the fix is in the **rows** and in the **bridge** ✅ ✅,
+  and the journey is still **one** ✅ ✅ (D-124 ✅ ✅).
+- **It does not add a dependency** ✅ ✅ and **no migration** ✅ ✅ — the ids are data ✅ ✅.
+- **It does not touch the arena** ✅ ✅ — the extension is a **second product** ✅ ✅ and this is
+  entirely inside `extension/**` ✅ ✅.
+- **It does not claim the model path works** ✅ ✅ — see the **limitations** ✅ ✅.
+
+### 5. The proof
+
+**Three mutations** ✅ — **E920–E922** ✅ — in
+`tools/proofs/extension-rehearsal-mutation-proof.py` ✅, one guard each ✅: the step's row id
+not carrying the run ✅ ✅, the artefact step looking its owner up by the wrong id ✅ ✅, and the
+panel not being told when the journey breaks ✅ ✅. **Three mutations, three red** ✅ ✅ — and
+**no test was weakened** ✅ ✅.
+
+**Related:** D-124 (the seam), D-123 (the limitations), D-117 (the arena panel), D-091 (the
+honest 404 — a second answer is a second answer), D-089 (the sentence computed from the rows),
+D-046 (the no-fallback rule), D-047 (rule 9's method), and the **extension rehearsal** entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-127 — The **third** finding of the rehearsal: a hypothesis named the plan's step, and the limitations looked for a row that was not there
+
+**Status:** **BUILT AND PROVED** — the defect is fixed ✅, the guard is in the tests ✅, and the
+rule-9 proof is **red on it** ✅ · **Date:** 2026-11-19
+**Milestone:** **E6** ✅ (the milestone the rehearsal followed ✅ — D-126 ✅) · **Amends:**
+D-126 ✅ ✅ — the rehearsal found **three** defects ✅ ✅ ✅, not two ✅ ✅, and this is the
+third ✅ ✅ · **After:** D-126 (the rehearsal), D-123 (the limitations), D-092 (the risk
+hypotheses), D-124 (the seam)
+**Question it answers:** *D-126 fixed the two defects the rehearsal found **by walking the
+journey** ✅ ✅. But the rehearsal walks the journey the **scripted** planner makes ✅ ✅ — and
+the **third** defect could only be reached by the **model** path ✅ ⚠️, because only the model
+path has **hypotheses** ✅ ✅. So it was **one rehearsal away from being visible** ✅ ⚠️ — the
+model path **is** proved against the lab's live gateway ✅ ✅, and a hypothesis that named a
+step which ran was **reported as untested** ✅ ⚠️ ✅.*
+
+### 1. What it was
+
+A **risk hypothesis** names the step of the plan it is about ✅ ✅ — `addressesStepId` ✅ ✅ —
+and the model may name any step of the plan ✅ ✅. The **row** the hypothesis became carried
+that name **as it was** ✅ ✅ — `step-1` ✅ ✅ — while the **step's own row** carried the run
+with it ✅ ✅ — `run-1-step-1` ✅ ✅ (D-126's fix ✅ ✅).
+
+**So the two ids were different** ✅ ⚠️ ✅ — and the **limitations** look the step up by the
+hypothesis's id ✅ ✅ (`limitations.ts` ✅ ✅). The lookup therefore **found nothing** ✅ ⚠️ ✅ —
+and a hypothesis that named a step which **ran** was reported as a hypothesis **no step shows**
+✅ ⚠️ ✅ — that is, as one **never tested** ✅ ⚠️ ✅. The report said *"untested"* about a step
+that was **tested** ✅ ⚠️ ✅ — and E5's whole promise is that **what was not checked stays
+visible** ✅ ✅; the mirror of it is that **what was checked must not be reported as unchecked**
+✅ ✅ ✅.
+
+### 2. Why it was out of reach — and why that is not an excuse
+
+**Only the model path has hypotheses** ✅ ✅ — the scripted planner has none ✅ ✅, and the
+rehearsal's scripted walk therefore never reached it ✅ ✅. The **model** path **is** proved
+against the laboratory's live gateway ✅ ✅ (the panel said *"Made by: llm"* ✅ ✅ with the
+model's own reason ✅ ✅ and its own hypothesis ✅ ✅) — so the defect was **reachable** ✅ ⚠️
+and **not** hidden behind a refusal ✅ ✅.
+
+**A defect one path away is still a defect** ✅ ⚠️ ✅ — and the fix is **the same rule the
+rest of the rows already follow** ✅ ✅: a row that points at another row points at **that
+row's id** ✅ ✅. The evidence's `step_id` already did ✅ ✅; the hypothesis's `addresses_step`
+did not ✅ ⚠️ ✅. Now it does ✅ ✅ — one function (`stepRowId`) ✅ ✅, called in both places
+✅ ✅.
+
+**And the guard is on the two products, not on one of them** ✅ ✅ — the test runs the **runner**
+✅ ✅ (which produces the step's row ✅ ✅) and asks the **hypothesis's** row ✅ ✅ what it names
+✅ ✅, and they must be **the same id** ✅ ✅. A test that compared the hypothesis's row with a
+**hand-written** step id ✅ ⚠️ would have passed ✅ ⚠️ while the product drifted ✅ ⚠️ — and that
+is the shape of a check that cannot fail ✅ ⚠️ ✅ (rule 9 ✅ ✅).
+
+### 3. What it does **not** do
+
+- **It does not widen the model path** ✅ ✅ — the model path still refuses ✅ ✅, and this
+  changes nothing about how a plan is made ✅ ✅.
+- **It does not add a column** ✅ ✅ and **no migration** ✅ ✅ — the value written is different
+  ✅ ✅, the schema is not ✅ ✅.
+- **It does not change the report's shape** ✅ ✅ — the limitation is the same kind ✅ ✅ and
+  the same count ✅ ✅; only the **lookup** is right now ✅ ✅.
+- **It does not touch the arena** ✅ ✅ — it is entirely inside `extension/**` ✅ ✅.
+
+### 4. The proof
+
+**One more mutation** ✅ — **E923** ✅ ✅ — in
+`tools/proofs/extension-rehearsal-mutation-proof.py` ✅ ✅: the hypothesis names the plan's
+step ✅ ✅, and the limitations look for a row that is not there ✅ ✅. **Four mutations, four
+red** ✅ ✅ — **no test was weakened** ✅ ✅.
+
+**The three tests that changed are strengthened, not weakened** ✅ ✅: the hypothesis's stored
+step id is now asserted to be the **row's** id ✅ ✅ (`run-1-step-1` ✅ ✅ — the old expectation
+was the plan's id ✅ ⚠️, and the old expectation was **wrong** ✅ ⚠️ ✅), and the limitations'
+fixtures carry the **scoped** ids the rows really hold ✅ ✅.
+
+**Related:** D-126 (the rehearsal and its two findings), D-123 (the limitations), D-092 (the
+risk hypotheses), D-046 (the no-fallback rule — the refusal that hid this one ✅ ✅), D-047
+(rule 9's method).

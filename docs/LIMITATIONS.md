@@ -66,6 +66,32 @@ D-124. The PM's sign-off on **E3** and **E4** **is recorded** — D-122, 2026-11
 - **The index's bound is a bound.** The dependents index reads the workspace, and a workspace can
   be bigger than the walk's bound ✅ — so the answer says **it may be short** ✅, and the extension
   never claims more than it read ✅.
+- ~~**Two runs of the same plan were one run's rows.**~~ — **closed by the rehearsal
+  (D-126, 2026-11-19)** ✅ ✅. The step's row id was the **plan's** step id ✅ ✅, and the row's id
+  is the table's **primary key** ✅ ✅ — so the **second** run of the same project in the same
+  database could not write its own steps ✅ ✅ (*`UNIQUE constraint failed: steps.id`* ✅ ✅). The
+  row's id now **carries the run with it** ✅ ✅, and **no migration** was needed ✅ ✅.
+- ~~**A journey that broke left the screen silent.**~~ — **closed by the rehearsal
+  (D-126, 2026-11-19)** ✅ ✅. The write threw ✅ ✅, the exception left the bridge ✅ ✅, and the
+  **panel kept showing the plan** ✅ ✅ — the console had the reason ✅ ✅ and the **screen had
+  nothing** ✅ ✅. The bridge now **posts the refusal to the panel** ✅ ✅ — for a preparation that
+  broke ✅ ✅ and for a run that broke ✅ ✅.
+- ~~**The model path is not proved against a live provider.**~~ — **closed on 2026-11-19 by the
+  rehearsal (D-126)** ✅ ✅. The extension's model path was run against the **lab's gateway** ✅ ✅
+  — the key from the lab's own settings ✅ ✅, **never printed** ✅ ✅ — and the panel said
+  **"Made by: llm"** ✅ ✅ and showed the **model's own** reason ✅ ✅ (*"Runs the project's
+  declared test suite to verify the modified subtraction declaration in `src/thing.js` has not
+  introduced a regression"* ✅ ✅) and its own **risk hypothesis** ✅ ✅. **What is still not proved**
+  ✅ ✅: the **arena's** own model path ✅ ✅ — the roguelike's levels ✅ ✅ — against the same
+  gateway ✅ ✅. It is the **same provider** ✅ ✅ and the same gateway ✅ ✅, but a **different
+  prompt** ✅ ✅, and a proof is about the thing it proved ✅ ✅. **And the no-fallback rule holds
+  either way** ✅ ✅ (D-046 ✅ ✅): a provider that cannot answer in the shape is a **refusal** ✅ ✅
+  and never a scripted plan wearing a label that lies ✅ ✅.
+- **The extension is disabled in an untrusted folder** — VS Code's own rule ✅ ✅, because the
+  extension says nothing about untrusted workspaces ✅ ✅ (**the safe default** ✅ ✅). A person
+  trusts the folder the way the rehearsal does ✅ ✅. **Whether it should declare
+  `capabilities.untrustedWorkspaces`** is a **product posture** question ✅ ✅, and it is the PM's
+  ✅ ✅.
 - ~~**The headless was a second journey.**~~ — **closed by E6 (D-124, 2026-11-19)** ✅. The
   editor's panel and the headless CLI **were** two journeys ✅ ✅: the panel knew about the
   workspace's packages and the discovery ✅, and the headless did not ✅ — so the **same project

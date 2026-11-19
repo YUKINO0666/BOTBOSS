@@ -47,12 +47,14 @@ import {
  *    whose steps are half-written (the arena's M5-T6 rule).
  * 4. **The output is a file, and the row only names it** — a path, a size and
  *    a digest.
+ * 5. **Two runs of the same plan are two runs.** The step's row id carries
+ *    the run with it — **what the rehearsal found** ✅.
  *
  * ## Rule 9
  *
  * Each rule is shown failing: a destructive migration, a write that is
- * interrupted half-way, and a file name that tries to walk out of the
- * directory.
+ * interrupted half-way, a file name that tries to walk out of the directory,
+ * and **a second run of the same plan** ✅.
  */
 
 /** A temporary directory for one test. */
@@ -118,6 +120,57 @@ function anEvidence(overrides: Partial<StoredEvidence> = {}): StoredEvidence {
     ...overrides,
   }
 }
+
+describe('two runs of the same plan are two runs', () => {
+  it('writes the second run beside the first, and reads both back', () => {
+    const db = openExtensionDatabase(path.join(directory, 'extension.db'))
+
+    // **The first run** ✅ — one step, one row ✅.
+    writeRunRecords(db, {
+      run: aRun(),
+      steps: [aStep({ id: 'run-1-npm-test', runId: 'run-1' })],
+      evidence: [],
+    })
+
+    // **The second run of the same plan** ✅ ✅ — the *same* step id ✅ ✅,
+    // because the plan is the plan ✅ ✅, and the row's id carries the run
+    // ✅ ✅. **Before the fix this threw** ✅ ✅ — *UNIQUE constraint failed:
+    // steps.id* ✅ ✅ — and the person was told nothing ✅ ✅.
+    expect(() =>
+      writeRunRecords(db, {
+        run: aRun({ id: 'run-2' }),
+        steps: [aStep({ id: 'run-2-npm-test', runId: 'run-2' })],
+        evidence: [],
+      }),
+    ).not.toThrow()
+
+    expect(readSteps(db, 'run-1').map((step) => step.id)).toEqual(['run-1-npm-test'])
+    expect(readSteps(db, 'run-2').map((step) => step.id)).toEqual(['run-2-npm-test'])
+    db.close()
+  })
+
+  it('holds the evidence under the run that wrote it', () => {
+    const db = openExtensionDatabase(path.join(directory, 'extension.db'))
+
+    writeRunRecords(db, {
+      run: aRun(),
+      steps: [aStep({ id: 'run-1-npm-test', runId: 'run-1' })],
+      evidence: [
+        anEvidence({
+          id: 'run-1-npm-test-stdout',
+          runId: 'run-1',
+          // **The row it names** ✅ — the foreign key names the row ✅.
+          stepId: 'run-1-npm-test',
+        }),
+      ],
+    })
+
+    const evidence = readEvidence(db, 'run-1')
+    expect(evidence).toHaveLength(1)
+    expect(evidence[0]?.stepId).toBe('run-1-npm-test')
+    db.close()
+  })
+})
 
 describe('the extension has its own database, and its own history', () => {
   it('opens a fresh file and brings it to the current version', () => {

@@ -278,27 +278,39 @@ export type PanelBridgeInput = {
  */
 export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
   // **The journey** (E6-T1) — the same one the headless walks ✅ ✅.
-  const preparation = await prepareVerificationJourney({
-    workspaceRoot: input.workspaceRoot,
-    ...(input.workspaceRoots === undefined
-      ? {}
-      : { workspaceRoots: input.workspaceRoots }),
-    readFile: input.readFile,
-    ...(input.listDirectory === undefined ? {} : { listDirectory: input.listDirectory }),
-    git: input.git,
-    ...(input.scope === undefined ? {} : { scope: input.scope }),
-    ...(input.choosePackage === undefined
-      ? {}
-      : { choosePackage: input.choosePackage }),
-    ...(input.env === undefined ? {} : { env: input.env }),
-    ...(input.readSecretFile === undefined
-      ? {}
-      : { readSecretFile: input.readSecretFile }),
-    ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
-    ...(input.probe === undefined ? {} : { probe: input.probe }),
-    ...(input.writeOutput === undefined ? {} : { writeOutput: input.writeOutput }),
-    ...(input.now === undefined ? {} : { now: input.now }),
-  })
+  //
+  // **A preparation that breaks must say so on the panel** ✅ ✅ — the
+  // panel would otherwise be **empty** ✅ ✅, and an empty panel says
+  // nothing about why ✅ ✅.
+  let preparation: Awaited<ReturnType<typeof prepareVerificationJourney>>
+  try {
+    preparation = await prepareVerificationJourney({
+      workspaceRoot: input.workspaceRoot,
+      ...(input.workspaceRoots === undefined
+        ? {}
+        : { workspaceRoots: input.workspaceRoots }),
+      readFile: input.readFile,
+      ...(input.listDirectory === undefined ? {} : { listDirectory: input.listDirectory }),
+      git: input.git,
+      ...(input.scope === undefined ? {} : { scope: input.scope }),
+      ...(input.choosePackage === undefined
+        ? {}
+        : { choosePackage: input.choosePackage }),
+      ...(input.env === undefined ? {} : { env: input.env }),
+      ...(input.readSecretFile === undefined
+        ? {}
+        : { readSecretFile: input.readSecretFile }),
+      ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
+      ...(input.probe === undefined ? {} : { probe: input.probe }),
+      ...(input.writeOutput === undefined ? {} : { writeOutput: input.writeOutput }),
+      ...(input.now === undefined ? {} : { now: input.now }),
+    })
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    input.panel.post({ type: 'refusal', reason } satisfies RefusalMessage)
+    await logRefusal(input.log, reason)
+    return
+  }
 
   if (!preparation.ok) {
     // **No package, no plan** — and the reason is the core's own words ✅.
@@ -372,22 +384,39 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
 
   const runId = input.runId ?? `run-${Date.now()}`
 
-  const outcome = await runVerificationJourney({
-    preparation,
-    journey: {
-      workspaceRoot: input.workspaceRoot,
-      readFile: input.readFile,
-      git: input.git,
-      ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
-      ...(input.probe === undefined ? {} : { probe: input.probe }),
-      ...(input.writeOutput === undefined ? {} : { writeOutput: input.writeOutput }),
-      ...(input.now === undefined ? {} : { now: input.now }),
-    },
-    runId,
-    approve: approved.name,
-    covers: chosen.ceiling,
-    ...(input.records === undefined ? {} : { records: input.records }),
-  })
+  // **A journey that breaks must say so on the panel** ✅ ✅ — and this is
+  // **what the rehearsal found** ✅ ✅: the records could not be written ✅
+  // (the step's row id collided with the earlier run's ✅ ✅), the write
+  // threw ✅, and the **panel kept showing the plan** ✅ ✅ — so the person
+  // was looking at a plan that would never run ✅ ✅, with no word about it
+  // ✅ ✅. The console had the reason ✅; the **screen** had nothing ✅ ✅.
+  //
+  // **So the reason is caught here and posted** ✅ ✅ — and the panel's own
+  // refusal is what the person reads ✅ ✅.
+  let outcome: Awaited<ReturnType<typeof runVerificationJourney>>
+  try {
+    outcome = await runVerificationJourney({
+      preparation,
+      journey: {
+        workspaceRoot: input.workspaceRoot,
+        readFile: input.readFile,
+        git: input.git,
+        ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
+        ...(input.probe === undefined ? {} : { probe: input.probe }),
+        ...(input.writeOutput === undefined ? {} : { writeOutput: input.writeOutput }),
+        ...(input.now === undefined ? {} : { now: input.now }),
+      },
+      runId,
+      approve: approved.name,
+      covers: chosen.ceiling,
+      ...(input.records === undefined ? {} : { records: input.records }),
+    })
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    input.panel.post({ type: 'refusal', reason } satisfies RefusalMessage)
+    await logRefusal(input.log, reason)
+    return
+  }
 
   if (!outcome.ok) {
     input.panel.post({ type: 'refusal', reason: outcome.reason } satisfies RefusalMessage)

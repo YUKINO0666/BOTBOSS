@@ -1,4 +1,12 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+
 import { describe, expect, it } from 'vitest'
+
+import { openExtensionDatabase } from '../src/store/database'
+import { readSteps, writeRunRecords } from '../src/store/records'
+import { hypothesisRows } from '../src/core/run/hypothesis-rows'
 
 import type { SpawnRunner } from '../src/core/execution/executor'
 import type { Command } from '../src/core/planning/command-policy'
@@ -166,6 +174,93 @@ function approvalsFor(steps: readonly PlannedStep[]): Map<string, Approval> {
   }
   return map
 }
+
+describe('two runs of the same plan are two runs', () => {
+  it('gives each run its own rows, and both can be written down', async () => {
+    const steps = [aCommandStep()]
+    const first = await runPlan({
+      runId: 'run-1',
+      plan: aPlan(steps),
+      project: aProject(),
+      workspaceRoot: ROOT,
+      approvals: approvalsFor(steps),
+      spawn: aSpawner().spawn,
+      readFile,
+    })
+    const second = await runPlan({
+      runId: 'run-2',
+      plan: aPlan(steps),
+      project: aProject(),
+      workspaceRoot: ROOT,
+      approvals: approvalsFor(steps),
+      spawn: aSpawner().spawn,
+      readFile,
+    })
+
+    // **The plan is the same plan** ✅ ✅ — so the step's own id is the
+    // same ✅ ✅ — and the **row** carries the run with it ✅ ✅.
+    expect(second.steps[0]?.id).not.toBe(first.steps[0]?.id)
+
+    // **And both runs can be written to one database** ✅ ✅ — *before the
+    // fix the second write threw* ✅ ✅: *UNIQUE constraint failed:
+    // steps.id* ✅ ✅ — and the panel said nothing about it ✅ ✅.
+    const directory = await mkdtemp(path.join(tmpdir(), 'bot-boss-extension-runner-'))
+    try {
+      const db = openExtensionDatabase(path.join(directory, 'extension.db'))
+      expect(() => {
+        writeRunRecords(db, {
+          run: first.run,
+          steps: first.steps,
+          evidence: first.evidence,
+        })
+        writeRunRecords(db, {
+          run: second.run,
+          steps: second.steps,
+          evidence: second.evidence,
+        })
+      }).not.toThrow()
+      expect(readSteps(db, 'run-1')).toHaveLength(1)
+      expect(readSteps(db, 'run-2')).toHaveLength(1)
+      db.close()
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('a hypothesis names the step by the id the step\'s own row carries', () => {
+  it('finds the step, because the two ids are the same id', async () => {
+    const steps = [aCommandStep()]
+    const result = await runPlan({
+      runId: 'run-1',
+      plan: aPlan(steps),
+      project: aProject(),
+      workspaceRoot: ROOT,
+      approvals: approvalsFor(steps),
+      spawn: aSpawner().spawn,
+      readFile,
+    })
+
+    // **The model's hypothesis names the plan's step** ✅ ✅ — `step-1` ✅ —
+    // and the **row** that step became carries the run with it ✅ ✅.
+    const rows = hypothesisRows('run-1', [
+      {
+        rank: 1,
+        reason: 'the command decides what the check reads',
+        evidencePath: 'src/thing.js',
+        unknowns: [],
+        addressesStepId: 'step-1',
+        radiusMeasured: true,
+      },
+    ])
+
+    // **The two must be the same id** ✅ ✅ — because the limitations look
+    // the step up by the hypothesis's id ✅ ✅, and a hypothesis that said
+    // `step-1` while the row said `run-1-step-1` ✅ ⚠️ would report a step
+    // that **ran** as one that **never ran** ✅ ⚠️.
+    expect(rows[0]?.addressesStep).toBe(result.steps[0]?.id)
+  })
+})
 
 describe('nothing runs that nobody approved', () => {
   it('skips a step with no approval, and spawns nothing', async () => {

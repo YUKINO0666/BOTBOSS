@@ -156,7 +156,9 @@ export async function runPlan(input: {
 
     // --- an artefact step -------------------------------------------------
     if (step.kind === 'artefact') {
-      const owner = steps.find((row) => row.id === step.after)
+      // **The row's own id** ✅ ✅ — the run's and the step's together ✅ ✅
+      // — because the row's id is what the table's key is ✅ ✅.
+      const owner = steps.find((row) => row.id === stepRowId(runId, step.after))
       const ownerStatus = owner?.status
 
       let result: ExecutionResult
@@ -191,7 +193,7 @@ export async function runPlan(input: {
       })
 
       steps.push({
-        id: step.id,
+        id: stepRowId(runId, step.id),
         runId,
         sequence,
         kind: step.kind,
@@ -327,7 +329,9 @@ export async function runPlan(input: {
         evidence.push({
           id: `${runId}-${step.id}-${kind}`,
           runId,
-          stepId: step.id,
+          // **The row's id** ✅ — and the row's id is the run's and the
+          // step's together ✅ ✅ (the foreign key names the row ✅).
+          stepId: stepRowId(runId, step.id),
           kind,
           reference: written.reference,
           bytes: written.bytes,
@@ -342,7 +346,7 @@ export async function runPlan(input: {
       evidence.push({
         id: `${runId}-${step.id}-artefact-${artefact.relativePath}`,
         runId,
-        stepId: step.id,
+        stepId: stepRowId(runId, step.id),
         kind: 'artefact',
         reference: artefact.relativePath,
         source: artefact.source,
@@ -383,6 +387,23 @@ export async function runPlan(input: {
   return { run, steps, evidence }
 }
 
+/**
+ * The row's own id — **the run's id and the step's id, together**.
+ *
+ * **A step's id is not unique on its own** ✅ — two runs of the same plan
+ * have the **same** step ids ✅ ✅, because the plan is the plan ✅ — and
+ * the row's id is the table's **primary key** ✅. So a row that carried the
+ * step's id alone would **collide with the earlier run's row** ✅ ✅ — and
+ * the write would fail with a constraint the person never asked for ✅ ✅.
+ *
+ * **This is what the rehearsal found** ✅ ✅ — the second run of the same
+ * project in the same database could not write its own steps ✅ ✅, and the
+ * panel said nothing about it ✅ ✅.
+ */
+export function stepRowId(runId: string, stepId: string): string {
+  return `${runId}-${stepId}`
+}
+
 /** The row of a command step. */
 function commandRow(
   step: {
@@ -409,7 +430,7 @@ function commandRow(
   refusalCode?: RefusalCode,
 ): StoredStep {
   return {
-    id: step.id,
+    id: stepRowId(runId, step.id),
     runId,
     sequence,
     kind: 'command',

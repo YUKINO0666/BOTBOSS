@@ -278,6 +278,59 @@ describe('the panel carries what the report holds', () => {
   })
 })
 
+describe('a journey that breaks is shown with its reason', () => {
+  it('tells the panel when the records cannot be written', async () => {
+    const { spawn } = aSpawn()
+
+    const running = runPanelBridge({
+      panel: openArenaPanel(),
+      workspaceRoot: ROOT,
+      readFile,
+      git: quietGit,
+      spawn,
+      // **The write breaks** ✅ ✅ — and this is what the rehearsal found
+      // ✅ ✅: the step's row id collided with the earlier run's ✅ ✅, the
+      // write threw ✅ ✅, and the **panel kept showing the plan** ✅ ✅ —
+      // so the person was looking at a plan that would never run ✅ ✅,
+      // with no word about it ✅ ✅.
+      records: async () => {
+        throw new Error('UNIQUE constraint failed: steps.id')
+      },
+    })
+
+    await untilTold(1)
+    panels[0]?.send({ type: 'approve', name: 'Ploy', ceiling: 'write' })
+    await running
+
+    // **The panel is told** ✅ ✅ — and the reason is the one that broke
+    // ✅ ✅ — so the person reads what happened ✅ ✅.
+    const messages = told()
+    const refusal = messages[messages.length - 1] as { type?: string; reason?: string }
+    expect(refusal.type).toBe('refusal')
+    expect(refusal.reason).toContain('UNIQUE constraint failed')
+  })
+
+  it('tells the panel when the plan cannot even be made', async () => {
+    const { spawn } = aSpawn()
+
+    const running = runPanelBridge({
+      panel: openArenaPanel(),
+      workspaceRoot: ROOT,
+      readFile,
+      git: async () => {
+        throw new Error('git could not answer')
+      },
+      spawn,
+    })
+
+    await running
+
+    const refusal = told()[0] as { type?: string; reason?: string }
+    expect(refusal.type).toBe('refusal')
+    expect(refusal.reason).toContain('git could not answer')
+  })
+})
+
 describe('a refusal is shown with its reason', () => {
   it('shows the reason when the planner refuses, and runs nothing', async () => {
     const { spawn, calls } = aSpawn()
