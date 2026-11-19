@@ -83,7 +83,7 @@ visible · 6 the core answers to callers outside the editor.
 **The first honest release is E3, not E1** — the extension's own plan says so, because a release
 that cannot show a reason is worse than no release.
 
-### 1.2 · The game's UX work — **a gap, and it is now being worked on**
+### 1.2 · The game's UX work — **a gap**
 
 [`docs/GAME.md`](GAME.md) §7–§8 is the PM's own critique of the game layer, written up with
 evidence from four real screenshots: **7 UX problems** (§7.1–§7.7) and **3 real defects** found
@@ -93,14 +93,8 @@ while reading the code (§7.8) —
 - *Investigate this element* **always buys the first lead** in the market (`campaign-client.tsx`),
 - the command area has **no confirmation step**.
 
-**The PM chose the order on 2026-11-19** (*"ข้อ 0 ก่อน — บั๊กจริง 3 ข้อ แล้วค่อย UX"* — the three real
-defects first, then the UX) ✅ — and **the first one is built** ✅ (M10-T1 ✅ ✅, D-125 ✅ ✅): a look
-can now be bought ✅ ✅, and the PM's answer — *"ไม่เข้า raid — มองไว้คือการแอบดู"* — is what it does ✅ ✅
-(enters no raid ✅ ✅, gives up no clue ✅ ✅, never wipes the shop ✅ ✅).
-
-**The other two are still open** ✅ — the command still buys the first lead ✅ ✅, and the command
-area still has no confirmation ✅ ✅ (M10-T2, M10-T3 ✅ ✅) — and **the seven UX problems are
-untouched** ✅ ✅: the milestone's own plan is in `docs/IMPLEMENTATION_PLAN.md` §M10 ✅ ✅.
+**None of it is built.** The PM set this aside on 2026-10-29 to do the arena's back-office work
+first; it is still waiting.
 
 ### 1.3 · The live model call — **a gap, and it may not be one**
 
@@ -123,7 +117,9 @@ proved; the guard for an *arbitrary* URL a person supplies does not.
 ### 1.5 · The PM's sign-off on several milestones — **closed on 2026-11-19**
 
 **Signed off:** M0, M1 (2026-10-24), M7 (2026-11-02), M8 (2026-11-07); the extension's E0
-(closed 2026-11-01) and E2 (signed off 2026-11-04).
+(closed 2026-11-01), E2 (signed off 2026-11-04), **E3 and E4** (D-122, 2026-11-19 ✅ ✅) and
+**E6** (2026-11-19 ✅ ✅ — *"เซ็น E6"* ✅). **E5 is built and carries no mark yet** ✅ ✅ — its
+sign-off is the one thing the extension's own plan still has open ✅ ✅.
 
 **And on 2026-11-19 the PM marked everything that was finished** (*"เซ็นผ่านทั้งหมดที่ทำเสร็จ
 แล้วทำขั้นตอนถัดไป"* — *"sign off on everything that is finished, then do the next step"*) ✅ —
@@ -669,7 +665,7 @@ being exact about what it is not:
 
 | Area | The boundary | Kind |
 | --- | --- | --- |
-| the extension | built through **E6** (**E5** and **E6** unsigned; **E3** and **E4** signed off); its own §9 boundary never reviewed; the **hook itself** is still P1 | gap |
+| the extension | built through **E6** and **signed off** (**E3**, **E4** and **E6** ✅ ✅ — **E5** is built and carries **no** mark ✅ ✅); its own §9 boundary never reviewed; the **hook itself** is still P1 | gap |
 | the game's UX | three real defects and seven UX problems, all unbuilt | gap |
 | the live model call | no key here; proved over a real socket against a fake endpoint | gap |
 | a target of your own | `/target` stays blocked | decision |

@@ -1202,8 +1202,9 @@ at the code that decides**, not left alone. **No test was weakened.** The older 
 **re-aimed too**: E6 moved the code that ten mutations in the E2, E3 and E4 proofs named, and
 each was re-aimed at its new home.
 
-**Where E6 stands:** the four tasks are built ✅ and **the PM's sign-off is not recorded** ✅. The
-extension's plan ends here ✅ — the next step is the PM's.
+**Where E6 stands:** the four tasks are built ✅ and **the PM signed it off on 2026-11-19** ✅ ✅
+(*"เซ็น E6"* ✅). The extension's plan **ends here** ✅ ✅ (§9 was its last milestone ✅), so the
+extension's own plan is **complete** ✅ ✅ — and the next step is the PM's ✅ ✅.
 
 ---
 
