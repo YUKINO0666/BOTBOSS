@@ -992,6 +992,25 @@ command buys the lead the player chose ✅ ✅ ✅) and **M10-T3** ✅ ✅ ✅ (
 area confirms ✅ ✅ ✅), and after those the **rest is presentation** ✅ ✅ ✅ — **A** ✅ ✅ ✅, **C** ✅ ✅
 ✅ and **F** ✅ ✅ ✅.
 
+**The Next.js advisory is no longer held — the upgrade is done** (D-116 ✅ ✅ ✅). The build used to
+stop with Next.js's own `SecurityFatalError` ✅ ✅ ✅ (*"your version of Next.js is affected by a known
+security vulnerability"* ✅ ✅) and needed the **same command again** ✅ ✅ ✅; that was **D-116's**
+answer — **held, not ignored** ✅ ✅ ✅, with the PM's word *"ยังไม่อัปเกรดตอนนี้"* ✅ ✅ ✅. On
+**2026-11-19** the PM said *"ทำเลย"* ✅ ✅ ✅ and the upgrade was made ✅ ✅ ✅ — **in a separate git
+worktree** ✅ ✅ ✅, the shape the advisory itself offered ✅ ✅ ✅, so the checkout the other session
+was working in was never the one being upgraded ✅ ✅ ✅. **Next.js 16.4.2 → 16.4.6** ✅ ✅ ✅ — the
+**same major** ✅ ✅ ✅, four packages ✅ ✅ ✅, and **React (19.3.1) and Playwright (1.64.1) did not
+move** ✅ ✅ ✅ ✅ — so **the browser was not re-downloaded** ✅ ✅ ✅ (checked with
+`npx playwright install --dry-run chromium` ✅ ✅ ✅ — the cache is still dated 2026-10-20 ✅ ✅ ✅).
+**The version stays pinned exactly** ✅ ✅ ✅ (npm wrote `^16.4.6` ✅ ✅ ✅ and the caret came off ✅
+✅ ✅), and `next.config.ts` carries **`experimental.agentUpgrade: 'security'`** ✅ ✅ ✅ so a later
+upgrade can tell that this one has been through ✅ ✅ ✅ — a **label for the framework** ✅ ✅ ✅
+that changes nothing the app does ✅ ✅ ✅. **Verified** ✅ ✅ ✅ — the build ✅ ✅ ✅ (**and it no
+longer stops on the advisory** ✅ ✅ ✅), typecheck ✅ ✅ ✅, lint ✅ ✅ ✅, the **unit suite 2409**
+✅ ✅ ✅ and the **e2e 108** ✅ ✅ ✅ — and **`npm audit` goes from 8 moderate advisories to 7** ✅ ✅
+✅, the one that left being the **app's** ✅ ✅ ✅ (the rest are the **ESLint** chain ✅ ✅ ✅ and
+`minimatch` ✅ ✅ ✅ — **dev** dependencies ✅ ✅ ✅ ✅).
+
 **A second product — the VS Code extension** (approved as a separate product on 2026-10-29,
 D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`). **E0 is
 closed** (2026-11-01): the disk cleanup, the three approved dependencies in the extension's own

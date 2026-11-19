@@ -10710,11 +10710,13 @@ and the M9 entry in [`docs/PROGRESS.md`](PROGRESS.md).
 
 ## D-116 — The **Next.js security advisory** is **held**, not ignored
 
-**Status:** **DECIDED** — the advisory is **recorded** ✅, the build's **nudge** is understood ✅,
-and the upgrade is **deferred** ✅ · **Date:** 2026-11-18
-**Milestone:** **M9** (`docs/IMPLEMENTATION_PLAN.md` §5 — the work in flight when the advisory
-appeared ✅) · **After:** D-114/D-115 (the work that was in flight ✅), D-025 (the arena binds
-`127.0.0.1` ✅ ✅), D-013 (the disk and the shared volume ✅ ✅)
+**Status:** **THE UPGRADE IS DONE** — the advisory is **recorded** ✅, the build's **nudge** was
+understood ✅, the upgrade was **deferred** ✅ and then **made** ✅ (**16.4.2 → 16.4.6** ✅ ✅,
+verified ✅ ✅) · **Date:** 2026-11-18 (**decided**) · **2026-11-19** (**upgraded** ✅ ✅)
+**Milestone:** **M10** (`docs/IMPLEMENTATION_PLAN.md` §5 — the upgrade landed with the game's
+layer ✅ ✅; the advisory appeared during **M9** ✅ ✅) · **After:** D-125 (the game's layer ✅ ✅),
+D-114/D-115 (the work that was in flight ✅), D-025 (the arena binds `127.0.0.1` ✅ ✅), D-013 (the
+disk and the shared volume ✅ ✅)
 **Question it answers:** *the build stopped with Next.js's own `SecurityFatalError` — *"your version
 of Next.js is affected by a known security vulnerability"* ✅ — so **do we upgrade now?** ✅*
 
@@ -10748,7 +10750,46 @@ The upgrade was offered in two shapes ✅ — in a **separate worktree** ✅ (th
 - It does **not** touch the other session's work ✅ ✅ — the extension's files ✅ ✅ and the shared
   `package-lock.json` ✅ ✅ were left alone ✅ ✅ ✅.
 
-**Related:** D-114, D-115, D-025, D-013, and the M9 entry in
+### 4. And then the upgrade was made — **2026-11-19**
+
+**The PM's answer changed** ✅ ✅ — *"ทำเลย"* ✅ ✅ (*"go ahead" ✅ ✅*) — and the shape the advisory
+itself offered ✅ ✅ was the one used ✅ ✅: **a separate git worktree** ✅ ✅, so the checkout that
+the other session was working in was **never the one being upgraded** ✅ ✅.
+
+**What moved** ✅ ✅ — and **nothing else did** ✅ ✅:
+
+| | before | after |
+| --- | --- | --- |
+| **Next.js** | 16.4.2 | **16.4.6** ✅ ✅ |
+| **React / React DOM** | 19.3.1 | 19.3.1 ✅ ✅ — **did not move** ✅ ✅ |
+| **Playwright** | 1.64.1 | 1.64.1 ✅ ✅ — **did not move** ✅ ✅ ✅ |
+
+**The change is four packages** ✅ ✅ — `next` and its three `@next/*` companions ✅ ✅ — and **the
+version stays pinned** ✅ ✅, because npm wrote `^16.4.6` ✅ and this house pins exactly ✅ ✅.
+
+**And the browser was not re-downloaded** ✅ ✅ — checked with
+`npx playwright install --dry-run chromium` ✅ ✅, and the cache is still **dated 2026-10-20** ✅ ✅
+— because the Playwright version did not move ✅ ✅ ✅.
+
+**And the app says what happened** ✅ ✅ — `experimental.agentUpgrade` is `"security"` ✅ ✅ in
+`next.config.ts` ✅ ✅, so a later upgrade can tell that this one has been through ✅ ✅ ✅. It
+changes **nothing** the app does ✅ ✅ — it is a **label for the framework** ✅ ✅ — and the house's
+**rule 8** is the same rule ✅ ✅: a label that can lie is worse than no label ✅ ✅ ✅.
+
+**Verified on the upgraded tree** ✅ ✅ — the **build** ✅ ✅ (**and it no longer stops on the
+advisory** ✅ ✅), **typecheck** ✅ ✅, **lint** ✅ ✅ (**0 errors** ✅ ✅), the **unit suite** ✅ ✅
+(**2409 passed, 143 files** ✅ ✅) and the **e2e** ✅ ✅ (**108 passed** ✅ ✅) ✅.
+
+**And the advisory is gone** ✅ ✅ — `npm audit` goes from **eight** moderate vulnerabilities ✅ ✅
+to **seven** ✅ ✅, and the one that left is the **app's** ✅ ✅: the remaining seven are the
+**ESLint** chain ✅ ✅ and `minimatch` ✅ ✅ — **dev** dependencies ✅ ✅ — and **nothing in the app's
+runtime path** ✅ ✅ ✅.
+
+**What this decision still does not do** ✅ ✅: it does **not** touch the other session's **work**
+✅ ✅ — the extension's files ✅ ✅ were left alone ✅ ✅ — and it does **not** take the next upgrade
+✅ ✅: that is still **a decision** ✅ ✅ ✅.
+
+**Related:** D-125 (the game's layer ✅ ✅), D-114, D-115, D-025, D-013, and the M10 entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
 
 ## D-117 — The **arena panel** is a webview, and the **fix prompt** is in the report
