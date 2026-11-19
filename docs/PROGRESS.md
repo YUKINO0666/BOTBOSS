@@ -21740,6 +21740,17 @@ lookup was asking the **wrong question** ✅ ✅.
   the kind of thing a person must know ✅ ✅.
 - **The extension installed into this machine's editor** ✅ — the `.vsix` was **rebuilt** ✅ ✅ and
   **copied over** the installed one ✅ ✅, so the PM's editor carries the fix ✅ ✅.
+- **The arena's own `npm run check` is red right now** ⚠️ ✅ — and **not on this work** ✅ ✅: the
+  three lint errors are in **`src/app/campaign/campaign-client.tsx`** ✅ ⚠️, **`src/domain/campaign/
+  campaign-view.ts`** ✅ ⚠️ and **`tests/unit/_scratch-probe.test.ts`** ✅ ⚠️ — the **other
+  session's** M10 files ✅ ✅, in flight ✅ ⚠️ ✅. **The arena's unit suite is red on the same
+  session's work** ✅ ⚠️ — **16 failures** ✅ ⚠️ — from **`src/db/repositories/runs.ts`** ✅ ⚠️:
+  `listEvidence(db, scope)` now **needs** a scope ✅ ✅ (M8-T2's rule ✅ ✅) and
+  **`src/db/read-report.ts:81`** still calls it without one ✅ ⚠️, so `personPredicate` reads
+  `undefined.includesUnowned` ✅ ⚠️ ✅. **It was located and reported, not edited** ✅ ✅ ✅ —
+  it is not this work's file ✅ ✅ ✅. **The extension's own `npm run check` is green** ✅
+  ✅ (**873 tests ✅ ✅**, lint ✅ ✅, typecheck ✅ ✅), and the **standing guards** ✅ ✅ — the proof
+  scripts ✅ ✅, the proof ids ✅ ✅ and the decision citations ✅ ✅ — are **90 passed** ✅ ✅ ✅.
 
 **Next step.** The rehearsal is **done** ✅ ✅ and the extension is **usable** ✅ ✅ — the panel
 opens ✅ ✅, the approval runs what was approved ✅ ✅, the report says what was and was not
