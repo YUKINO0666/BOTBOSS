@@ -1,27 +1,20 @@
-import path from 'node:path'
-
 import type { DiffScope, GitRunner } from '../core/git/diff-reader'
-import { readDiff, readRepositoryRoot } from '../core/git/diff-reader'
-import { analyzeImpact } from '../core/impact/radius'
-import { describeDiscovery, type Discovery } from '../core/impact/dependents'
 import type { FileProbe } from '../core/evidence/collector'
 import type { SpawnRunner } from '../core/execution/executor'
 import type { RiskClass } from '../core/planning/command-policy'
 import type { SecretFileReader } from '../core/project/env-secrets'
-import type { FileReader, ProjectProfile } from '../core/project/detector'
-import { analyseWorkspace, type PackageChoice } from '../core/project/context'
-import {
-  detectWorkspace,
-  packageForChange,
-  type DirectoryReader,
-} from '../core/project/workspace'
-import type { ChangeShape } from '../core/reports/fix-prompt'
+import type { FileReader } from '../core/project/detector'
+import type { DirectoryReader } from '../core/project/workspace'
+import type { PackageChoice } from '../core/project/context'
 import { LIMITATION_KINDS, LIMITATION_LABELS, NOTHING_WAS_NOT_CHECKED } from '../core/reports/limitations'
 import type { RunLogWriter } from '../core/run-log'
-import { ceilingFor, prepareJourney } from '../core/run/journey'
-import { verifyProject } from '../core/run/verification-run'
+import {
+  journeyCeiling,
+  prepareVerificationJourney,
+  runVerificationJourney,
+  describeDiscoveryShape,
+} from '../core/run/verification-journey'
 import type { OutputWriter } from '../core/run/plan-runner'
-import { hypothesisRows } from '../core/run/hypothesis-rows'
 import type {
   StoredEvidence,
   StoredHypothesis,
@@ -31,7 +24,7 @@ import type {
 import type { ArenaPanel, PanelApproval } from '../ui/panel'
 
 /**
- * The bridge (E3-T6).
+ * The bridge (E3-T6, E6-T1).
  *
  * > the **arena panel** — the plan, the approval, the statuses, the evidence.
  *
@@ -58,14 +51,22 @@ import type { ArenaPanel, PanelApproval } from '../ui/panel'
  * 5. **Run** — what was approved, and nothing else (the executor asks the
  *    gate again before it spawns).
  * 6. **Report** — the report's own words: the statuses, the evidence, the
- *    finding, and the **fix prompt**.
+ *    finding, the **limitations** (E5), and the **fix prompt**.
+ *
+ * ## The journey is **one** (E6-T1)
+ *
+ * **This module does not walk the journey — it opens the door to it** ✅ ✅.
+ * The headless's `verify` mode comes through the **same** journey ✅, so the
+ * records they leave are the same rows ✅ ✅ — and a second implementation of
+ * the consent boundary would be a second boundary ✅, and the one nobody
+ * audits ✅ ✅.
  *
  * ## The ceiling is chosen in one place
  *
  * **The panel's control and the headless's `--covers` are two doors into
- * `ceilingFor`** (D-068 §7) — the same function, so the two cannot drift.
- * The panel **shows** the default before it asks, because a ceiling nobody
- * can see is not a ceiling.
+ * `journeyCeiling`** (D-068 §7) — the same function, so the two cannot
+ * drift. The panel **shows** the default before it asks, because a ceiling
+ * nobody can see is not a ceiling.
  */
 
 /** What the panel is told about the plan. */
@@ -181,7 +182,11 @@ export type ResultMessage = {
     readonly unknowns?: readonly string[]
   }[]
   /** How many limitations of each kind — all six, so a zero is visible. */
-  readonly limitationCounts: readonly { readonly kind: string; readonly label: string; readonly count: number }[]
+  readonly limitationCounts: readonly {
+    readonly kind: string
+    readonly label: string
+    readonly count: number
+  }[]
   /**
    * **The sentence for the empty case** (D-122) — the core's own words.
    *
@@ -249,6 +254,20 @@ export type PanelBridgeInput = {
   readonly env?: Record<string, string | undefined>
   /** Where the decisions are recorded. */
   readonly log?: RunLogWriter
+  /**
+   * The run's own id.
+   *
+   * **The caller's** ✅ ✅ — so the same run through the panel and through
+   * the headless leaves the **same rows** ✅ ✅ ✅ (E6-T1's exit criterion
+   * ✅), and a caller that names the run owns its name ✅ ✅.
+   */
+  readonly runId?: string
+  /**
+   * The clock — so a test can hold the timestamps ✅ ✅.
+   *
+   * **Given, not read** ✅ ✅ — so two doors can leave the same run ✅ ✅.
+   */
+  readonly now?: () => number
 }
 
 /**
@@ -258,151 +277,58 @@ export type PanelBridgeInput = {
  * drives it, and the bridge keeps the plan in its hand until they answer.
  */
 export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
-  const roots = input.workspaceRoots ?? [input.workspaceRoot]
-  const listDirectory: DirectoryReader = input.listDirectory ?? (async () => [])
-
-  // **The workspace, and the packages in it** (E4-T1) — each package is its
-  // own project, with its own commands.
-  const workspace = await detectWorkspace({
-    roots,
-    readFile: input.readFile,
-    listDirectory,
-  })
-
-  // **The repository's own root** — so the changed paths are right even when
-  // the folder the editor opened is a subdirectory of the repository (E4-T1).
-  const repositoryRoot = await readRepositoryRoot({
-    cwd: input.workspaceRoot,
-    runner: input.git,
-  })
-  const base = repositoryRoot ?? input.workspaceRoot
-
-  // **One reading of the change**, for the model path and for the fix
-  // prompt's shape — and a working tree can move between two readings, so
-  // two answers to one question would be two answers about two changes.
-  let reading: { readonly diff: Awaited<ReturnType<typeof readDiff>>; readonly impact: Awaited<ReturnType<typeof analyzeImpact>> } | undefined
-  const readChange = async () => {
-    if (reading === undefined) {
-      const diff = await readDiff({
-        cwd: input.workspaceRoot,
-        scope: input.scope ?? 'working-tree',
-        runner: input.git,
-      })
-      const impact = await analyzeImpact({
-        root: input.workspaceRoot,
-        changed: diff.files.map((file) =>
-          path.relative(input.workspaceRoot, path.join(base, file.path)),
-        ),
-        readFile: input.readFile,
-      })
-      reading = { diff, impact }
-    }
-    return reading
-  }
-
-  // **The changed files, absolute** — the packages' roots are absolute, and a
-  // path that could be two different things cannot be compared.
-  //
-  // **A change that could not be read is no change, not a wrong one** — the
-  // model path asks again later and refuses in its own words ✅.
-  const changedFilesOf = async (): Promise<readonly string[]> => {
-    try {
-      const { diff } = await readChange()
-      return diff.files.map((file) => path.join(base, file.path))
-    } catch {
-      return []
-    }
-  }
-  const changedFiles = await changedFilesOf()
-
-  // **The change decides the package** (E4-T1) — the nearest package that
-  // holds it — and the person may say otherwise ✅.
-  const primary = packageForChange(workspace, changedFiles)
-  const choices: PackageChoice[] = workspace.packages.map((entry) => ({
-    root: entry.root,
-    name: entry.name,
-  }))
-
-  let chosenRoot: string | undefined
-  if (choices.length > 1 && input.choosePackage !== undefined) {
-    chosenRoot = await input.choosePackage({
-      packages: choices,
-      defaultRoot: primary?.root,
-    })
-  }
-
-  const context = await analyseWorkspace({
-    workspace,
-    changedFiles,
-    ...(chosenRoot === undefined ? {} : { chosenPackageRoot: chosenRoot }),
-    readFile: input.readFile,
-    listDirectory,
-  })
-
-  const project: ProjectProfile | undefined = context.chosen?.project
-
-  if (project === undefined) {
-    // **No package, no plan** — and the reason is the core's own words ✅.
-    const reason =
-      context.refusal ??
-      'this workspace has no package the extension could read, and there is nothing to run for'
-    input.panel.post({ type: 'refusal', reason } satisfies RefusalMessage)
-    if (input.log !== undefined) {
-      await input.log({
-        at: new Date().toISOString(),
-        kind: 'refused',
-        label: 'the plan',
-        reason,
-      })
-    }
-    return
-  }
-
-  const prepared = await prepareJourney({
-    project,
+  // **The journey** (E6-T1) — the same one the headless walks ✅ ✅.
+  const preparation = await prepareVerificationJourney({
     workspaceRoot: input.workspaceRoot,
+    ...(input.workspaceRoots === undefined
+      ? {}
+      : { workspaceRoots: input.workspaceRoots }),
+    readFile: input.readFile,
+    ...(input.listDirectory === undefined ? {} : { listDirectory: input.listDirectory }),
+    git: input.git,
+    ...(input.scope === undefined ? {} : { scope: input.scope }),
+    ...(input.choosePackage === undefined
+      ? {}
+      : { choosePackage: input.choosePackage }),
     ...(input.env === undefined ? {} : { env: input.env }),
-    readChange,
-    ...(input.readSecretFile === undefined ? {} : { readSecretFile: input.readSecretFile }),
+    ...(input.readSecretFile === undefined
+      ? {}
+      : { readSecretFile: input.readSecretFile }),
+    ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
+    ...(input.probe === undefined ? {} : { probe: input.probe }),
+    ...(input.writeOutput === undefined ? {} : { writeOutput: input.writeOutput }),
+    ...(input.now === undefined ? {} : { now: input.now }),
   })
 
-  if (!prepared.ok) {
-    // **The refusal stops everything** — and it is shown, with its reason.
-    input.panel.post({ type: 'refusal', reason: prepared.reason } satisfies RefusalMessage)
-    if (input.log !== undefined) {
-      await input.log({
-        at: new Date().toISOString(),
-        kind: 'refused',
-        label: 'the plan',
-        reason: prepared.reason,
-      })
-    }
+  if (!preparation.ok) {
+    // **No package, no plan** — and the reason is the core's own words ✅.
+    input.panel.post({ type: 'refusal', reason: preparation.reason } satisfies RefusalMessage)
+    await logRefusal(input.log, preparation.reason)
     return
   }
 
-  const plan = prepared.plan
+  const plan = preparation.plan
 
   // **The ceiling the plan carries by default** — shown before it is asked
-  // (D-068 §7), and chosen in one place: `ceilingFor`.
-  const defaultCeiling = ceilingFor(plan, undefined)
+  // (D-068 §7), and chosen in one place: `journeyCeiling`.
+  const defaultCeiling = journeyCeiling(plan, undefined)
 
   input.panel.post({
     type: 'plan',
-    projectRoot: project.root,
+    projectRoot: preparation.project.root,
     // **The packages, and the one this plan is for** (E4-T1) — so a reader
     // sees which package's commands are about to run ✅.
-    packages: context.packages.map((entry) => ({
-      root: entry.root,
-      ...(entry.name === undefined ? {} : { name: entry.name }),
-    })),
-    packageRoot: context.chosen?.root,
-    // **The discovery** (E4-T2) — and its absence is absence ✅.
-    ...(context.discovery === undefined
+    packages: preparation.packages,
+    ...(preparation.packageRoot === undefined
       ? {}
-      : { discovery: describeDiscoveryShape(context.discovery) }),
+      : { packageRoot: preparation.packageRoot }),
+    // **The discovery** (E4-T2) — and its absence is absence ✅.
+    ...(preparation.discovery === undefined
+      ? {}
+      : { discovery: describeDiscoveryShape(preparation.discovery) }),
     plannerMode: plan.plannerMode,
-    reason: prepared.reason,
-    repaired: prepared.repaired,
+    reason: preparation.reason,
+    repaired: preparation.repaired,
     steps: plan.steps.map((step) => ({
       label: step.label,
       kind: step.kind,
@@ -413,14 +339,16 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
         : {}),
     })),
     refused: plan.refused.map((entry) => ({ label: entry.label, reason: entry.reason })),
-    hypotheses: prepared.hypotheses.ok
-      ? prepared.hypotheses.hypotheses.map((hypothesis) => ({
+    hypotheses: preparation.hypotheses.ok
+      ? preparation.hypotheses.hypotheses.map((hypothesis) => ({
           rank: hypothesis.rank,
           reason: hypothesis.reason,
           evidencePath: hypothesis.evidencePath,
         }))
       : [],
-    ...(prepared.hypotheses.ok ? {} : { hypothesesReason: prepared.hypotheses.reason }),
+    ...(preparation.hypotheses.ok
+      ? {}
+      : { hypothesesReason: preparation.hypotheses.reason }),
     ceilings: ['read', 'write', 'destructive'],
     defaultCeiling: defaultCeiling.ok ? defaultCeiling.ceiling : 'read',
   } satisfies PlanMessage)
@@ -436,49 +364,38 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
 
   // **The ceiling is judged** — and a ceiling that is not a risk class is
   // refused with its reason, before anything runs.
-  const chosen = ceilingFor(plan, approved.ceiling as RiskClass)
+  const chosen = journeyCeiling(plan, approved.ceiling as RiskClass)
   if (!chosen.ok) {
     input.panel.post({ type: 'refusal', reason: chosen.reason } satisfies RefusalMessage)
     return
   }
 
-  const runId = `run-${Date.now()}`
+  const runId = input.runId ?? `run-${Date.now()}`
 
-  const verification = await verifyProject({
+  const outcome = await runVerificationJourney({
+    preparation,
+    journey: {
+      workspaceRoot: input.workspaceRoot,
+      readFile: input.readFile,
+      git: input.git,
+      ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
+      ...(input.probe === undefined ? {} : { probe: input.probe }),
+      ...(input.writeOutput === undefined ? {} : { writeOutput: input.writeOutput }),
+      ...(input.now === undefined ? {} : { now: input.now }),
+    },
     runId,
-    project,
-    workspaceRoot: input.workspaceRoot,
     approve: approved.name,
     covers: chosen.ceiling,
-    plan,
-    ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
-    readFile: input.readFile,
-    ...(input.probe === undefined ? {} : { probe: input.probe }),
-    ...(input.writeOutput === undefined ? {} : { writeOutput: input.writeOutput }),
-    // **The change's shape**, for the fix prompt — when the change could be
-    // read at all. A change that could not be read leaves the prompt saying
-    // so, which is the honest answer. **The discovery rides with it** (E4-T2).
-    ...(await changeShape(readChange, context.discovery)),
-    ...(prepared.hypotheses.ok
-      ? {}
-      : { hypothesesReason: prepared.hypotheses.reason }),
-    // **The hypotheses are rows**, like everything else — and the report's
-    // finding still comes only from the steps.
-    hypotheses: prepared.hypotheses.ok
-      ? hypothesisRows(runId, prepared.hypotheses.hypotheses)
-      : [],
+    ...(input.records === undefined ? {} : { records: input.records }),
   })
 
-  if (input.records !== undefined) {
-    await input.records({
-      run: verification.run,
-      steps: verification.steps,
-      evidence: verification.evidence,
-      hypotheses: verification.hypotheses,
-    })
+  if (!outcome.ok) {
+    input.panel.post({ type: 'refusal', reason: outcome.reason } satisfies RefusalMessage)
+    await logRefusal(input.log, outcome.reason)
+    return
   }
 
-  const report = verification.report
+  const report = outcome.report
 
   input.panel.post({
     type: 'result',
@@ -547,58 +464,16 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
 }
 
 /**
- * The change's shape, when the change could be read.
+ * A refusal, recorded with its reason.
  *
- * **Absent when it could not be read** — and then the fix prompt says so,
- * which is the honest answer. A prompt that quietly carried no diff context
- * would look like a prompt about a change that was not there.
- *
- * **The discovery rides with it** (E4-T2) — because *"the tests that read this
- * change"* is a fact **about the change** ✅, and it is absent when the
- * discovery did not run ✅.
+ * **A refusal that was written nowhere is a refusal nobody can read** ✅.
  */
-async function changeShape(
-  readChange: () => Promise<{
-    readonly diff: Awaited<ReturnType<typeof readDiff>>
-    readonly impact: Awaited<ReturnType<typeof analyzeImpact>>
-  }>,
-  discovery: Discovery | undefined,
-): Promise<{ change?: ChangeShape }> {
-  try {
-    const { diff } = await readChange()
-    return {
-      change: {
-        files: diff.files.map((file) => ({
-          path: file.path,
-          kind: file.kind,
-          additions: file.additions,
-          deletions: file.deletions,
-          symbols: file.symbols,
-        })),
-        ...(discovery === undefined ? {} : { discovery }),
-      },
-    }
-  } catch {
-    return {}
-  }
-}
-
-/**
- * The discovery, as the panel and the report show it.
- *
- * **The facts and the sentence** ✅ — and the sentence is the discovery's
- * own words ✅, so the panel, the report and the export cannot disagree ✅.
- */
-function describeDiscoveryShape(discovery: Discovery): {
-  readonly tests: readonly string[]
-  readonly complete: boolean
-  readonly unknown: boolean
-  readonly phrase: string
-} {
-  return {
-    tests: discovery.tests,
-    complete: discovery.complete,
-    unknown: discovery.unknown,
-    phrase: describeDiscovery(discovery),
-  }
+async function logRefusal(log: RunLogWriter | undefined, reason: string): Promise<void> {
+  if (log === undefined) return
+  await log({
+    at: new Date().toISOString(),
+    kind: 'refused',
+    label: 'the plan',
+    reason,
+  })
 }

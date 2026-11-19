@@ -1162,6 +1162,47 @@ test had only ever built the row by hand ✅) and *"the panel does not show what
 ✅ (the panel's heading also appears in the document's own comment ✅, so the assertion could not
 fail ✅) — both were **fixed rather than left alone** ✅ ✅. **No test was weakened.**
 
+**E6 is built — all four tasks (D-124, 2026-11-19).** The **PM's three answers** (2026-11-19):
+**the hook may run** ✅, and **the person's name travels in the request** ✅; **the hook's door is
+a `hook` mode on the existing CLI** ✅ (JSON on stdin, JSON on stdout ✅); and **the core's
+surface is closed with a facade, and only a facade** ✅ — **no new lint rule** ✅ ✅.
+**E6-T1 — the headless and the panel are ONE journey** ✅ ✅:
+`extension/src/core/run/verification-journey.ts` holds `prepareVerificationJourney` and
+`runVerificationJourney` ✅, and **both doors come through it** ✅ ✅ — the editor's bridge
+(`extension/src/commands/panel.ts` ✅) and the headless CLI (`extension/src/core/headless.ts` ✅).
+Before E6 they were **two** journeys ✅ ✅ — the panel knew the workspace's packages and the
+discovery ✅ and the headless did not ✅ — so the **same project produced different records**
+through the two doors ✅ ✅, and a hook would have got a **third** answer ✅ ✅ ✅. **The change is
+read once** ✅ ✅ — a working tree can move between two readings ✅ ✅, and two answers about two
+changes are two answers to one question ✅ ✅. **E6-T2 — the hook's door**
+(`extension/src/core/hook.ts` ✅): the request is **strict** ✅ (a field it does not know is
+refused ✅ — a door that runs what it is handed is not a door ✅ ✅); **the name travels in the
+request** ✅ and without it **nothing runs** ✅ (the spawner is never called ✅ ✅); the refusal
+**never repeats the request** ✅ (a request could hold a credential ✅ ✅); and the answer is
+**one object of JSON** ✅ — a refusal is an object too ✅ ✅. **E6-T3 — the core's public surface**
+(`extension/src/core/facade.ts` ✅): **one typed entry per role** ✅ ✅ — the **Planner** ✅ (what
+should we test, and why?), the **Verifier** ✅ (did the check run, and what does the evidence
+say?) and the **Executor** ✅ (run what was approved — **the only one that touches the machine**
+✅ ✅) — and each **delegates** ✅ ✅, so the facade **cannot drift** from the product ✅ ✅ (there is
+nothing in it to drift ✅ ✅). **A refusal is an answer** ✅ — with a **named** code ✅ ✅
+(`NO_MODEL`, `INVALID_PLAN`, `NO_PLAN`, `NOT_WHOLE`, `INVALID_CEILING` ✅) — so a caller outside
+the editor does not have to catch an exception to learn that nothing ran ✅ ✅. **E6-T4 — the core
+is VS Code-free, and it is RUN to prove it** ✅ ✅: the lint rule reads the **imports** ✅ ✅ — and
+an import is not the only way to reach the editor's API ✅ ✅ — so the core is also **run** in a
+**child process** ✅ ✅, in a **directory with no `node_modules`** ✅ ✅, where `require('vscode')`
+**cannot resolve** ✅ ✅; the child walks the **whole journey** ✅ ✅ (a proof that only loaded the
+core would prove that the core *loads* ✅ ✅ and not that it *works* ✅ ✅ ✅), and a bundle that
+**does** import the editor **dies** there ✅ ✅ — so the proof can fail ✅ ✅. **The exit criterion
+is met and proved** ✅ ✅: `extension/test/e6-parity.test.ts` compares the two doors' rows **as
+JSON** ✅ ✅ — every field, in order ✅ ✅ — against a **monorepo** ✅ ✅, because in a checkout with
+**one** package the two doors would agree even if one of them ignored the workspace ✅ ✅ ✅.
+**Fifteen new mutations** (E901–E915) and the **whole E6 proof is red on every one of them** ✅
+✅. **And the proof found two mutations that stayed green** ✅ ✅ — the discovery rides on the
+run's row by **two** paths ✅ ✅ and a fallback the code never takes ✅ ✅ — and both were
+**re-aimed at the code that decides** ✅ ✅ rather than left alone ✅ ✅. **No test was weakened** ✅
+✅ — and the **older** proofs were **re-aimed too** ✅ ✅: E6 moved the code that **ten** mutations
+in the E2, E3 and E4 proofs named ✅ ✅, and each was re-aimed at its new home ✅ ✅ ✅.
+
 **Run the e2e suite with `npm run test:e2e`, not `npx playwright test`.** The first builds first;
 the second serves whatever is in `.next`, which may be a build of older source. That mistake once
 produced three unrelated-looking failures from one stale build (D-030), and

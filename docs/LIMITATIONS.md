@@ -49,8 +49,9 @@ remaining work (D-058) — and the PM then **set the game work aside** (*"ข้
 so the extension was **free to move**.
 
 *(Corrected 2026-11-19: **E3 is built** — all nine tasks, D-117 — **E4 is built** — all five
-tasks, D-120 — and **E5 is built** — all four tasks, D-123. **E6 has not started**. The PM's
-sign-off on **E3** and **E4** **is recorded** — D-122, 2026-11-19.)*
+tasks, D-120 — **E5 is built** — all four tasks, D-123 — and **E6 is built** — all four tasks,
+D-124. The PM's sign-off on **E3** and **E4** **is recorded** — D-122, 2026-11-19 — and **E5** and
+**E6** carry **no** mark ✅ ✅.)*
 
 **And two of the extension's own boundaries are worth saying out loud:**
 
@@ -65,6 +66,14 @@ sign-off on **E3** and **E4** **is recorded** — D-122, 2026-11-19.)*
 - **The index's bound is a bound.** The dependents index reads the workspace, and a workspace can
   be bigger than the walk's bound ✅ — so the answer says **it may be short** ✅, and the extension
   never claims more than it read ✅.
+- ~~**The headless was a second journey.**~~ — **closed by E6 (D-124, 2026-11-19)** ✅. The
+  editor's panel and the headless CLI **were** two journeys ✅ ✅: the panel knew about the
+  workspace's packages and the discovery ✅, and the headless did not ✅ — so the **same project
+  produced different records through the two doors** ✅ ✅, and a hook calling the core would have
+  got a **third** answer ✅ ✅ ✅. The journey is **one function** now ✅ ✅ and the two doors come
+  through it ✅ ✅, and the exit criterion — *byte-identical records* — is **proved against a
+  monorepo** ✅ ✅ ✅. **What is still open:** the **hook itself is P1** ✅ ✅ — the **door** is
+  built ✅ ✅ (a `hook` mode on the CLI, JSON in and JSON out ✅), and nothing calls it yet ✅ ✅.
 
 The extension's goals are **ranked by the importance of the objective, not by duration** (D-057):
 🥇 nothing runs without a person saying yes · 🥈 nothing is claimed that was not verified ·
@@ -121,7 +130,8 @@ eight on 2026-11-19), and **E1**, **E3** and **E4** on the extension's ✅ ✅ �
 changed because of it ✅ ✅ ✅, and the gates that were met stay met ✅ ✅ ✅.
 
 **What the mark does not reach** ✅ ✅ — the extension's **E5** and **E6** ✅ ✅ carry **no** mark ✅
-✅ ✅, and a mark says nothing about work that is not built ✅ ✅ ✅.
+✅ ✅ — and **E6 is built now** ✅ ✅ (D-124, 2026-11-19) ✅ ✅ — and a mark says nothing about work
+that is not built ✅ ✅ ✅.
 
 **Recorded in** [`docs/DECISIONS.md`](DECISIONS.md) **D-122** ✅ ✅.
 
@@ -653,7 +663,7 @@ being exact about what it is not:
 
 | Area | The boundary | Kind |
 | --- | --- | --- |
-| the extension | built through **E4** (**E5–E6** not started; **E3** and **E4** unsigned); its own §9 boundary never reviewed | gap |
+| the extension | built through **E6** (**E5** and **E6** unsigned; **E3** and **E4** signed off); its own §9 boundary never reviewed; the **hook itself** is still P1 | gap |
 | the game's UX | three real defects and seven UX problems, all unbuilt | gap |
 | the live model call | no key here; proved over a real socket against a fake endpoint | gap |
 | a target of your own | `/target` stays blocked | decision |

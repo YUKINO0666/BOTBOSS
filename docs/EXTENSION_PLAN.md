@@ -1175,6 +1175,36 @@ next milestone is **E6** (§9) — the seam.
 **E6's exit criterion:** the core runs headless and produces byte-identical records to the same
 run inside VS Code.
 
+### 9.1 What E6 became — 2026-11-19
+
+**All four tasks are built**, and the milestone's own decision is **D-124**. The PM's three
+answers (2026-11-19) were: **the hook may run**, and **the person's name travels in the
+request**; **the hook's door is a `hook` mode on the existing CLI** (JSON in, JSON out); and
+**the core's surface is closed with a facade, and only a facade** (no new lint rule).
+
+| the task | what it became |
+| --- | --- |
+| **E6-T1** | **One journey, two doors** — `core/run/verification-journey.ts` holds `prepareVerificationJourney` and `runVerificationJourney`, and the editor's panel (`commands/panel.ts`) and the headless CLI (`core/headless.ts`) **both** come through it. The headless therefore gained what the panel already knew: the workspace's **packages**, the **change's shape** and the **discovery** — so the two doors leave the **same rows**. The **change is read once**, because a working tree can move between two readings. |
+| **E6-T2** | `core/hook.ts` — the hook's door. The request is **strict** (a field it does not know is refused), the **name travels in the request** (without it nothing runs, and the refusal is the gate's own sentence), the reason **never repeats the request**, and the answer is **one object of JSON** — a refusal is an object too. The CLI's **`hook` mode** reads stdin and writes stdout; the exit code is the same code the other modes use. |
+| **E6-T3** | `core/facade.ts` — **one typed entry per role**: the **Planner** (what should we test, and why?), the **Verifier** (did the check run, and what does the evidence say?), the **Executor** (run what was approved — the only one that touches the machine). Each **delegates**, so the facade cannot drift from the product; a **refusal is an answer** with a **named** code. **No new lint rule.** |
+| **E6-T4** | The lint rule (`extension/no-vscode-in-core`) reads the **imports** — and an import is not the only way to reach the editor's API. So the core is also **run** where the editor is not: a **child process**, in a **directory with no `node_modules`**, where `require('vscode')` **cannot resolve**. The child walks the **whole journey**. |
+
+**The exit criterion is met and proved:** `test/e6-parity.test.ts` compares the rows of the two
+doors **as JSON** — every field, in order — against a **monorepo**, because in a checkout with one
+package the two doors would agree even if one of them ignored the workspace. The same file shows
+the comparison **can fail** (a different run id, a different name), so it is not a check that
+cannot fail.
+
+**The proof:** `tools/proofs/e6-mutation-proof.py` — **fifteen mutations** (E901–E915).
+**15 mutations, 15 red.** The proof found **two mutations that stayed green** — the discovery rides
+on the run's row by **two** paths, and a fallback the code never takes — and both were **re-aimed
+at the code that decides**, not left alone. **No test was weakened.** The older proofs were
+**re-aimed too**: E6 moved the code that ten mutations in the E2, E3 and E4 proofs named, and
+each was re-aimed at its new home.
+
+**Where E6 stands:** the four tasks are built ✅ and **the PM's sign-off is not recorded** ✅. The
+extension's plan ends here ✅ — the next step is the PM's.
+
 ---
 
 ## 10. The verification gate, for every milestone

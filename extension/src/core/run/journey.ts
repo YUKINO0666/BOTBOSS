@@ -46,6 +46,20 @@ import type { ProjectProfile } from '../project/detector'
 /** The risk classes a ceiling may be. */
 export const CEILINGS: readonly RiskClass[] = ['read', 'write', 'destructive']
 
+/**
+ * The named failures a planner can refuse with.
+ *
+ * **One list, in one place** ✅ — so the facade (E6-T3) can hand the code
+ * on **without renaming it** ✅ ✅, and a code that meant two things would be
+ * a code nobody could act on ✅ ✅.
+ */
+export type PlannerRefusalCode =
+  | 'NO_MODEL'
+  | 'INVALID_PLAN'
+  | 'CHANGE_UNREADABLE'
+  | 'SECRET_IN_PROMPT'
+  | 'PROMPT_UNCHECKED'
+
 /** What a journey prepared, or why it could not. */
 export type JourneyPreparation =
   | {
@@ -74,12 +88,7 @@ export type JourneyPreparation =
        * - `PROMPT_UNCHECKED` — the prompt could not be checked, so **nothing
        *   was sent**.
        */
-      readonly code:
-        | 'NO_MODEL'
-        | 'INVALID_PLAN'
-        | 'CHANGE_UNREADABLE'
-        | 'SECRET_IN_PROMPT'
-        | 'PROMPT_UNCHECKED'
+      readonly code: PlannerRefusalCode
       /** Why, in words a person can be shown. Never carries a credential. */
       readonly reason: string
     }

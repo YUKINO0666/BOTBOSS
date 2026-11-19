@@ -3,13 +3,19 @@ import path from 'node:path'
 
 import {
   runHeadless,
+  exitCodeForReport,
   HEADLESS_EXIT,
   type HeadlessMode,
   type HeadlessOptions,
   type ReportFormat,
 } from './core/headless'
+import { hookResponseText, parseHookRequest, runHook } from './core/hook'
 import { gitRunner } from './core/git/git-runner'
-import { fileReader, secretFileReader } from './core/project/file-reader'
+import {
+  directoryReader,
+  fileReader,
+  secretFileReader,
+} from './core/project/file-reader'
 import type { DiffScope } from './core/git/diff-reader'
 import type { RiskClass } from './core/planning/command-policy'
 import type { RunLogEntry, RunLogWriter } from './core/run-log'
@@ -26,6 +32,7 @@ import { EXTENSION_EVIDENCE_ROOT } from './store/evidence-files'
  * node dist/headless.js analyze --cwd <dir> [--scope working-tree|staged|range] [--from a --to b]
  * node dist/headless.js run     --cwd <dir> --approve <name> [--covers read|write|destructive] [--proposal <id>]
  * node dist/headless.js verify  --cwd <dir> --approve <name> [--covers ...] [--format markdown|json]
+ * node dist/headless.js hook    < request.json
  * ```
  *
  * **It imports no editor.** This file is the proof of goal G6 — *"the core
@@ -60,12 +67,23 @@ const USAGE = [
   '  analyze   read the change and propose what may be run — nothing runs',
   '  run       the same, and then run the approved command — without --approve nothing runs',
   '  verify    the whole journey — the plan, the run, the evidence and the report',
+  '  hook      the same journey, spoken as JSON — the request on stdin, the answer on stdout',
 ].join('\n')
+
+/**
+ * The CLI's modes — the core's three, **and the hook's** ✅ ✅.
+ *
+ * **The hook is the CLI's own door** ✅ ✅ — the core's `runHeadless` knows
+ * nothing about it ✅ ✅, because the hook speaks **JSON** ✅ ✅ and the core
+ * speaks **lines of text** ✅ ✅ — and a core that grew a JSON mode would be a
+ * core with two shapes ✅ ✅.
+ */
+export type CliMode = HeadlessMode | 'hook'
 
 /** The arguments, as the parser leaves them. */
 export type HeadlessArgs = {
   /** Which mode. */
-  readonly mode: HeadlessMode
+  readonly mode: CliMode
   /** The project's root. */
   readonly cwd: string
   /** Which changes to read. */
@@ -112,9 +130,9 @@ export function parseArgs(argv: readonly string[]): HeadlessArgs | { readonly er
   const args = argv.slice()
   const mode = args.shift()
 
-  if (mode !== 'analyze' && mode !== 'run' && mode !== 'verify') {
+  if (mode !== 'analyze' && mode !== 'run' && mode !== 'verify' && mode !== 'hook') {
     return {
-      error: `the first argument must be "analyze", "run" or "verify", not "${mode ?? ''}"`,
+      error: `the first argument must be "analyze", "run", "verify" or "hook", not "${mode ?? ''}"`,
     }
   }
 
@@ -213,10 +231,18 @@ function fileWriter(file: string): RunLogWriter {
  * The entry point.
  *
  * **It prints the answer and it exits with a code that says what happened.**
+ *
+ * **And the `hook` mode answers in JSON** ✅ ✅ — one object on stdout ✅ ✅,
+ * and nothing else ✅ ✅ — because a hook reads its answer with one read ✅ ✅
+ * and a report with a newline in it would become two answers ✅ ✅.
  */
 export async function main(
   argv: readonly string[],
-  options: { write?: (text: string) => void } = {},
+  options: {
+    write?: (text: string) => void
+    /** How the request is read — the hook's own seam, so a test can hand one. */
+    readStdin?: () => Promise<string>
+  } = {},
 ): Promise<number> {
   const write = options.write ?? ((text: string) => void process.stdout.write(text))
 
@@ -224,6 +250,17 @@ export async function main(
   if ('error' in parsed) {
     write(`${parsed.error}\n\n${USAGE}\n`)
     return HEADLESS_EXIT.usage
+  }
+
+  // **The hook's door** (E6-T2) — **JSON in, JSON out** ✅ ✅, and it is a
+  // **different shape** from the other three modes ✅ ✅: the request is on
+  // stdin ✅, and the answer is one object ✅ ✅.
+  if (parsed.mode === 'hook') {
+    return runHookMode({
+      write,
+      ...(options.readStdin === undefined ? {} : { readStdin: options.readStdin }),
+      ...(parsed.log === undefined ? {} : { log: fileWriter(parsed.log) }),
+    })
   }
 
   const headlessOptions: HeadlessOptions = {
@@ -264,6 +301,9 @@ export async function main(
   const outcome = await runHeadless({
     options: headlessOptions,
     readFile: fileReader(parsed.cwd),
+    // **The directory reader** (E4-T1) — so the headless finds the
+    // **packages** of a monorepo ✅ ✅, exactly as the panel does ✅ ✅.
+    listDirectory: directoryReader(parsed.cwd),
     // **The project's own secret files** — read so the prompt can be checked
     // against them before it is sent (D-090). The reader is given even in
     // the modes that never send a prompt: it costs nothing, and a mode that
@@ -275,4 +315,79 @@ export async function main(
 
   write(`${outcome.lines.join('\n')}\n`)
   return outcome.exitCode
+}
+
+/**
+ * The hook's mode (E6-T2).
+ *
+ * > **JSON in, JSON out** — the seam a future Claude Code hook calls
+ *
+ * **The request is read from stdin** ✅ ✅ and **the answer is one object on
+ * stdout** ✅ ✅ — and **nothing else is printed** ✅ ✅, because a hook that
+ * reads its answer with one `read` must not find a paragraph in front of it
+ * ✅ ✅.
+ *
+ * **A request that is not a request is refused** ✅ ✅ — and the refusal is
+ * **JSON too** ✅ ✅, so the caller never has to tell *"the hook printed an
+ * error"* from *"the hook failed"* ✅ ✅.
+ */
+async function runHookMode(input: {
+  readonly write: (text: string) => void
+  readonly readStdin?: () => Promise<string>
+  readonly log?: RunLogWriter
+}): Promise<number> {
+  const text = await (input.readStdin ?? readStdin)()
+  const request = parseHookRequest(text)
+
+  if ('error' in request) {
+    input.write(`${hookResponseText({ ok: false, reason: request.error })}\n`)
+    return HEADLESS_EXIT.usage
+  }
+
+  const response = await runHook({
+    request,
+    readFile: fileReader(request.cwd),
+    listDirectory: directoryReader(request.cwd),
+    readSecretFile: secretFileReader(request.cwd),
+    git: gitRunner(),
+    probe: fileProbe,
+    writeOutput: async (output) =>
+      writeEvidenceFile({
+        root: path.join(process.cwd(), EXTENSION_EVIDENCE_ROOT),
+        runId: output.runId,
+        name: output.name,
+        text: output.text,
+      }),
+    records: async (rows) => {
+      const db = openExtensionDatabase()
+      try {
+        writeRunRecords(db, rows)
+      } finally {
+        db.close()
+      }
+    },
+    ...(input.log === undefined ? {} : { log: input.log }),
+  })
+
+  input.write(`${hookResponseText(response)}\n`)
+
+  // **The exit code says what happened** ✅ ✅ — and the tool's own codes are
+  // the same ones the other modes use ✅ ✅, so a caller learns one language
+  // ✅ ✅.
+  if (!response.ok) return HEADLESS_EXIT.refused
+  return exitCodeForReport(response.report)
+}
+
+/**
+ * Read the standard input.
+ *
+ * **The whole of it** ✅ ✅ — a request that was cut in half is not a
+ * request ✅ ✅.
+ */
+async function readStdin(): Promise<string> {
+  const chunks: Buffer[] = []
+  for await (const chunk of process.stdin) {
+    chunks.push(Buffer.from(chunk))
+  }
+  return Buffer.concat(chunks).toString('utf8')
 }

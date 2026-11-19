@@ -64,6 +64,11 @@ fail — and that is a finding, not a pass.
         extension/test/executor.test.ts \
         extension/test/executor-gate.test.ts \
         extension/test/fixtures/script-binding.ts \
+        extension/src/core/facade.ts \
+        extension/src/core/hook.ts \
+        extension/src/core/run/journey.ts \
+        extension/src/core/run/verification-journey.ts \
+        extension/src/commands/panel.ts \
         src/db/database.ts \
         src/db/migrations.ts \
 
@@ -666,7 +671,7 @@ MUTATIONS = [
     ("E250", "extension/src/core/headless.ts", HEADLESS_TEST,
      "the verify mode runs without a name, and says nothing about it",
      [("""  if (options.approve === undefined || options.approve.trim() === '') {
-    lines.push('nothing ran: nobody approved the plan, and nothing runs without a yes.')
+    lines.push(`nothing ran: ${NO_APPROVAL_REASON}.`)
     return { exitCode: HEADLESS_EXIT.refused, lines }
   }""",
        """  if (options.approve === undefined || options.approve.trim() === '') {
@@ -703,10 +708,12 @@ MUTATIONS = [
 }""")]),
 
     # --- the door ------------------------------------------------------------
+    # **Re-aimed in E6** — the CLI's modes are **four** now ✅ ✅ (the hook's
+    # own door ✅ ✅), so the guard's text names the mode it refuses ✅ ✅.
     ("E254", "extension/src/headless.ts", HEADLESS_TEST,
-     "the third mode is not read",
-     [("""  if (mode !== 'analyze' && mode !== 'run' && mode !== 'verify') {""",
-       """  if (mode !== 'analyze' && mode !== 'run') {""")]),
+     "the verify mode is not read",
+     [("""  if (mode !== 'analyze' && mode !== 'run' && mode !== 'verify' && mode !== 'hook') {""",
+       """  if (mode !== 'analyze' && mode !== 'run' && mode !== 'hook') {""")]),
 
     ("E255", "extension/src/headless.ts", HEADLESS_TEST,
      "the format of the report is not read",

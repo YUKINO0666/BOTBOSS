@@ -11540,3 +11540,130 @@ the old assertion could not fail ✅). **No test was weakened** ✅ ✅.
 
 **Related:** D-122, D-120, D-117, D-089, D-078, D-056, D-041, D-045, D-047, D-036, and the E5 entry
 in [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-124 — The **seam**: one journey, two doors, and a hook that may run
+
+**Status:** **BUILT AND PROVED** — all four tasks of E6 are built ✅, the guards are in the tests
+✅, and the rule-9 proof is **red on every one of them** ✅ · **Date:** 2026-11-19
+**Milestone:** **E6** (`docs/EXTENSION_PLAN.md` §9 — **E6-T1** the headless CLI, **E6-T2** the
+hook entry point, **E6-T3** the core's public surface, **E6-T4** the proof that the core is
+VS Code-free) · **After:** D-123 (the limitations — the report a hook reads), D-120 (the
+workspace, the packages and the discovery), D-117 (the arena panel), D-068 §7 (the ceiling), D-046
+(the no-fallback rule), D-047 (the method), D-122 (the PM's mark)
+**Question it answers:** *G6 says the core is a **library**, not a VS Code extension — "a future
+Claude Code hook or plugin calls the same core, gets the same answers, and produces the same
+records". E6 has to make that **true**, not merely possible: **one** journey, **two** doors, and
+a door a hook may come through.*
+
+### 1. The three questions, and the PM's answers (2026-11-19)
+
+| the question | the answer |
+| --- | --- |
+| may a hook **run** the plan, and where does the person's name come from? | **Yes, it may run** — and the name **travels in the request** (`approve`), so the hook is a **caller** of the core and not its owner. A request with no name is **refused**, and the spawner is never called. |
+| where does the hook's door live? | **A `hook` mode on the existing CLI** — JSON on stdin, JSON on stdout. **No second program**, so the door a hook uses is the door the extension already proves. |
+| how is the core's surface closed? | **A facade, and only a facade** — one typed entry per role (Planner / Verifier / Executor), and **no new lint rule**. The rules that already exist keep holding. |
+
+### 2. The rule — **the journey is one, and the doors are two**
+
+The panel's bridge and the headless CLI were **two journeys**: the panel knew about workspaces,
+packages and the discovery, and the headless did not — so **the same project produced different
+records through the two doors**, and a hook calling the core would have got a **third** answer.
+Three answers to one question is one too many.
+
+So the journey is **one function** (`core/run/verification-journey.ts`):
+
+- **`prepareVerificationJourney`** — read the workspace → the repository's own root → **one**
+  reading of the change → the change decides the package → the person may choose → analyse the
+  workspace → choose the planner → make the plan → the change's shape and the discovery.
+- **`runVerificationJourney`** — the plan and the approval → run what was approved → gather the
+  evidence → judge every step → the rows and the report.
+
+**The change is read once.** A working tree can move between two readings, and two answers about
+two changes are two answers to one question.
+
+**The exit criterion is met and proved**: *the core runs headless and produces byte-identical
+records to the same run inside VS Code.* The parity test compares the rows **as JSON** — every
+field, in order — against a **monorepo**, where *"the change decides the package"* decides
+something. In a checkout with one package the two doors would agree even if one of them ignored
+the workspace, so a single-package fixture would have proved nothing.
+
+### 3. The rule — **the hook's door is strict, and a refusal is an answer**
+
+The request is **strict** (`core/hook.ts`): every field is known or the request is refused. A
+request that carried a field the hook does not understand could be a request that carried a
+**command**, and a door that runs what it is handed is not a door.
+
+- **The name travels in the request** — without it, nothing runs, and the refusal is the gate's
+  own sentence (`NO_APPROVAL_REASON`), so the three doors cannot disagree about what a refusal
+  was.
+- **The reason never repeats the request** — a request could hold a credential, and echoing it
+  would put it on the hook's stderr.
+- **The answer is one object of JSON**, and a refusal is an object too — so a caller never has to
+  tell *"the hook printed an error"* from *"the hook failed"*.
+- **The ceiling is judged again inside the journey** — the schema is a hint, and the extension
+  ships JavaScript.
+
+### 4. The rule — **the facade delegates, and there is no new lint rule**
+
+`core/facade.ts` holds **three typed entries** and **no logic of its own**:
+
+| role | question | touches the machine? |
+| --- | --- | --- |
+| **Planner** | *what should we test, and why?* | no — it produces a plan |
+| **Verifier** | *did the check run, and what does the evidence say?* | no — it produces a verdict |
+| **Executor** | *run what was approved* | **yes — the only one that does** |
+
+Each entry **delegates** to the module that already held the answer (the planner factory's one
+door, the runner, the report builder), so the facade **cannot drift** from the product — there is
+nothing in it to drift. **A refusal is an answer**: the Planner and the Executor refuse with a
+**named** code (`NO_MODEL`, `INVALID_PLAN`, `NO_PLAN`, `NOT_WHOLE`, `INVALID_CEILING`), so a caller
+outside the editor does not have to catch an exception to learn that nothing ran.
+
+**No new lint rule** — the PM's answer, and the right one: the boundaries that already exist
+(`extension/no-vscode-in-core`, `extension/one-plan-maker`, `extension/ui-does-not-know-the-core`)
+hold, and the facade is **the way in**.
+
+### 5. The rule — **the core is VS Code-free, and it is *run* to prove it**
+
+The lint rule reads the **imports**. An import is not the only way to reach the editor's API — a
+`require` at run time, a dynamic import, a path built at run time — so the core is also **run**
+where the editor's API is not there: **a child process**, in a **directory with no
+`node_modules`**, where `require('vscode')` **cannot resolve**. The child walks the **whole
+journey** — the plan, the approval, the command, the evidence, the report — because a proof that
+only loaded the core would prove that the core *loads* and not that it *works*.
+
+**And the proof can fail**: a bundle that *does* import the editor's API is built the same way
+and run in the same place, and it **dies**.
+
+### 6. What this decision does **not** do
+
+- **It does not widen what the extension may run** ✅ — the gate, the ceiling and the executor are
+  untouched ✅ ✅, and the hook's door runs **the same plan** through **the same gate** ✅ ✅.
+- **It does not make the hook a second product** ✅ — it is a **mode of the existing CLI** ✅ ✅,
+  and the hook itself is still **P1** ✅ ✅.
+- **It does not add a dependency** ✅ ✅ — the price is the bundle ✅ ✅.
+- **It does not change the report** ✅ ✅ — the hook returns the report the run built ✅ ✅, and
+  the rows are the rows the store holds ✅ ✅.
+
+### 7. The proof
+
+**Fifteen mutations** ✅ — **E901–E915** ✅ — in `tools/proofs/e6-mutation-proof.py` ✅, and
+**every one is red** ✅ ✅. The proof found **two mutations that stayed green** ✅ ✅ — and both were
+**findings, fixed rather than left alone** ✅ ✅:
+
+- **E901** — the discovery rides on the run's row by **two** paths (the preparation's own field
+  and the change's shape), so dropping one of them **changed nothing** ✅ ✅. The mutation now
+  takes **both** away ✅ ✅ — one guard, two edits, and the reason written beside it ✅ ✅.
+- **E902** — the fallback the code never takes ✅ ✅: the change always decides a package in a
+  monorepo ✅ ✅, so the fallback never fired ✅ ✅. The mutation now **replaces** the answer ✅ ✅.
+
+**No test was weakened** ✅ ✅ — and the older proofs were **re-aimed, not weakened** ✅ ✅: E6
+moved the code that **ten** mutations in the E2, E3 and E4 proofs named ✅ ✅, and each was re-aimed
+at the code that moved ✅ ✅.
+
+**Related:** D-123, D-120, D-117, D-068, D-046, D-047, D-036, and the E6 entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
+
+---

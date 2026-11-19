@@ -139,6 +139,21 @@ export type GateVerdict =
   | { ok: false; code: GateCode; reason: string }
 
 /**
+ * The reason a **plan nobody approved** does not run.
+ *
+ * **One sentence, in one place** ✅ ✅ — because the headless, the hook and
+ * the panel are three doors into the same journey ✅ ✅, and a door that
+ * refused in its own words would be a **second vocabulary for the same
+ * refusal** ✅ ✅ — and two vocabularies drift ✅ ✅.
+ *
+ * **It says what happened, not what to do** ✅ — the reason is for a reader,
+ * and a reason that told the reader what to do would be an instruction in a
+ * place that only reports ✅ ✅.
+ */
+export const NO_APPROVAL_REASON =
+  'nobody approved the plan, and nothing runs without a yes'
+
+/**
  * The digest of a command.
  *
  * **The exact argv and the exact working directory**, hashed. Nothing else

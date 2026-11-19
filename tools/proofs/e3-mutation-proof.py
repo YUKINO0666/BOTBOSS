@@ -80,6 +80,10 @@ fail — and that is a finding, not a pass.
         extension/test/impact-imports.test.ts \\
         extension/test/impact-radius.test.ts \\
         extension/test/fixtures/script-binding.ts \\
+        extension/src/core/facade.ts \
+        extension/src/core/hook.ts \
+        extension/src/core/run/verification-journey.ts \
+        extension/src/headless.ts \
         src/llm/anthropic.ts \\
         eslint.config.mjs \\
         tests/unit/extension-lint-rules.test.ts
@@ -603,11 +607,17 @@ MUTATIONS = [
        """    ...{},""")]),
 
     # --- the reason reaches the row -----------------------------------------
+    # **Re-aimed in E6** — the headless's verification now goes through the
+    # **shared journey** ✅ ✅, so the reader is handed to the journey ✅ ✅
+    # and the journey hands it to the runner ✅ ✅.
     ("E336", "extension/src/core/headless.ts", HEADLESS_TEST,
      "the headless journey does not hand the reader to the verification",
-     [("""      // headless journey would refuse every command the project declared.
+     [("""    journey: {
+      workspaceRoot: options.cwd,
       readFile: input.readFile,""",
-       """      // headless journey would refuse every command the project declared.""")]),
+       """    journey: {
+      workspaceRoot: options.cwd,
+      // the reader is not handed to the verification""")]),
 
     ("E337", "extension/src/core/verification/status.ts", RUNNER_TEST,
      "the refusal's reason is dropped on the way to the row",
@@ -996,34 +1006,36 @@ import {
        """      reason: 'the scripted planner was chosen',""")]),
 
     # --- the AI Planner Adapter: the journey (E3-T1) -------------------------
+    # **Re-aimed in E6** — the preparation is the **journey's** now ✅ ✅, and
+    # the refusal is the journey's refusal ✅ ✅.
     ("E443", "extension/src/core/headless.ts", FACTORY_TEST,
      "the refusal leaves with the wrong exit code",
      [("""    return { exitCode: HEADLESS_EXIT.refused, lines }
   }
 
-  const plan = prepared.plan""",
+  const plan = preparation.plan""",
        """    return { exitCode: HEADLESS_EXIT.analysisFailed, lines }
   }
 
-  const plan = prepared.plan""")]),
+  const plan = preparation.plan""")]),
 
+    # **Re-aimed in E6** — the refusal is written through **one helper** ✅ ✅,
+    # so the headless and the panel say the same thing ✅ ✅.
     ("E444", "extension/src/core/headless.ts", FACTORY_TEST,
      "the refusal is not written into the log",
-     [("""    if (input.log !== undefined) {
-      await input.log({
-        at: new Date().toISOString(),
-        kind: 'refused',
-        label: 'the plan',
-        reason: prepared.reason,
-      })
-    }
+     [("""    await logRefusal(input.log, preparation.reason)
 """,
        "")]),
 
+    # **Re-aimed in E6** — the reason travels through the helper ✅ ✅.
     ("E445", "extension/src/core/headless.ts", FACTORY_TEST,
      "the refusal's reason is dropped on the way to the log",
-     [("""        reason: prepared.reason,""",
-       """        reason: 'refused',""")]),
+     [("""    label: 'the plan',
+    reason,
+  })""",
+       """    label: 'the plan',
+    reason: 'refused',
+  })""")]),
 
     # --- the AI Planner Adapter: the run (E3-T1) -----------------------------
     ("E446", "extension/src/core/run/verification-run.ts", FACTORY_TEST,
@@ -1232,21 +1244,24 @@ import {
        """    allowed.push({ verdict, declared: { ...declared, id: 'somebody-elses-command' } })""")]),
 
     # --- the prompt and the answer schema: the journey (E3-T2) ---------------
+    # **Re-aimed in E6** — the repairs are the journey's ✅ ✅.
     ("E475", "extension/src/core/headless.ts", FACTORY_TEST,
      "a repair is not shown to the person",
-     [("""  for (const repair of prepared.repaired) {
+     [("""  for (const repair of preparation.repaired) {
     lines.push(`  repaired: ${repair}`)
   }""",
        "")]),
 
+    # **Re-aimed in E6** — the planner's mode is on the **plan** ✅ ✅ (the
+    # journey carries the plan ✅ ✅), and the reason is the journey's ✅ ✅.
     ("E476", "extension/src/core/headless.ts", FACTORY_TEST,
      "which planner made the plan is not said",
      [("""  lines.push(
-    prepared.mode === 'scripted'
-      ? `the model path is off — ${prepared.reason}`
-      : `the model path is on — ${prepared.reason}`,
+    plan.plannerMode === 'scripted'
+      ? `the model path is off — ${preparation.reason}`
+      : `the model path is on — ${preparation.reason}`,
   )""",
-       """  lines.push(`the model path is off — ${prepared.reason}`)""")]),
+       """  lines.push(`the model path is off — ${preparation.reason}`)""")]),
 
     # --- the prompt and the answer schema: the scripted plan (E3-T2) ----------
     ("E477", "extension/src/core/planning/scripted-planner.ts", PLANNER_TEST,

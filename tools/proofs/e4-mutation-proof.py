@@ -31,6 +31,13 @@ fail — and that is a finding, not a pass.
         extension/test/e4-panel.test.ts \\
         extension/test/e4-report.test.ts \\
         extension/test/e4-workspace.test.ts
+        extension/src/core/facade.ts \
+        extension/src/core/hook.ts \
+        extension/src/core/headless.ts \
+        extension/src/core/planning/gate.ts \
+        extension/src/core/run/journey.ts \
+        extension/src/core/run/verification-journey.ts \
+        extension/src/headless.ts \
 
 The list is **every file the proof may write and every file it needs to
 carry into the worktree** — and the second half matters as much as the first.
@@ -313,14 +320,21 @@ MUTATIONS = [
        """    ...(true
       ? {}""")]),
 
+    # **Re-aimed in E6** — the package is the **journey's** answer ✅ ✅, and
+    # it is said only when there is one ✅ ✅.
     ("E760", "extension/src/commands/panel.ts", PANEL_TEST,
      "the plan does not say which package it is for",
-     [("""    packageRoot: context.chosen?.root,""",
-       """    packageRoot: undefined,""")]),
+     [("""    ...(preparation.packageRoot === undefined
+      ? {}
+      : { packageRoot: preparation.packageRoot }),""",
+       """    ...(true
+      ? {}
+      : { packageRoot: preparation.packageRoot }),""")]),
 
+    # **Re-aimed in E6** — the discovery is the **journey's** ✅ ✅.
     ("E761", "extension/src/commands/panel.ts", PANEL_TEST,
      "the plan does not carry the discovery",
-     [("""    ...(context.discovery === undefined
+     [("""    ...(preparation.discovery === undefined
       ? {}""",
        """    ...(true
       ? {}""")]),

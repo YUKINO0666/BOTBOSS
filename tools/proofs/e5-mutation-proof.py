@@ -24,6 +24,13 @@ fail — and that is a finding, not a pass.
         extension/test/e5-limitations.test.ts \\
         extension/test/e5-report.test.ts \\
         extension/test/e5-runner.test.ts
+        extension/src/core/facade.ts \
+        extension/src/core/hook.ts \
+        extension/src/core/headless.ts \
+        extension/src/core/planning/gate.ts \
+        extension/src/core/run/journey.ts \
+        extension/src/core/run/verification-journey.ts \
+        extension/src/headless.ts \
 
 The list is **every file the proof may write and every file it needs to carry
 into the worktree** — and the second half matters as much as the first.
