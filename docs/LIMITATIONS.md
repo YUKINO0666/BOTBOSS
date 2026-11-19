@@ -83,7 +83,7 @@ visible · 6 the core answers to callers outside the editor.
 **The first honest release is E3, not E1** — the extension's own plan says so, because a release
 that cannot show a reason is worse than no release.
 
-### 1.2 · The game's UX work — **a gap**
+### 1.2 · The game's UX work — **a gap, and it is now being worked on**
 
 [`docs/GAME.md`](GAME.md) §7–§8 is the PM's own critique of the game layer, written up with
 evidence from four real screenshots: **7 UX problems** (§7.1–§7.7) and **3 real defects** found
@@ -93,8 +93,14 @@ while reading the code (§7.8) —
 - *Investigate this element* **always buys the first lead** in the market (`campaign-client.tsx`),
 - the command area has **no confirmation step**.
 
-**None of it is built.** The PM set this aside on 2026-10-29 to do the arena's back-office work
-first; it is still waiting.
+**The PM chose the order on 2026-11-19** (*"ข้อ 0 ก่อน — บั๊กจริง 3 ข้อ แล้วค่อย UX"* — the three real
+defects first, then the UX) ✅ — and **the first one is built** ✅ (M10-T1 ✅ ✅, D-125 ✅ ✅): a look
+can now be bought ✅ ✅, and the PM's answer — *"ไม่เข้า raid — มองไว้คือการแอบดู"* — is what it does ✅ ✅
+(enters no raid ✅ ✅, gives up no clue ✅ ✅, never wipes the shop ✅ ✅).
+
+**The other two are still open** ✅ — the command still buys the first lead ✅ ✅, and the command
+area still has no confirmation ✅ ✅ (M10-T2, M10-T3 ✅ ✅) — and **the seven UX problems are
+untouched** ✅ ✅: the milestone's own plan is in `docs/IMPLEMENTATION_PLAN.md` §M10 ✅ ✅.
 
 ### 1.3 · The live model call — **a gap, and it may not be one**
 
