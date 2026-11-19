@@ -15,7 +15,16 @@ import { chromium } from 'playwright'
 
 import { browserEnv } from './run.mjs'
 
-const PORT = Number(process.env.BOT_BOSS_EXTENSION_PORT ?? 8099)
+/**
+ * The port the probe's own editor listens on.
+ *
+ * **The port is the probe's own** — taken from the process's own id when
+ * nobody names one — because **two rehearsals on one port kill each other**:
+ * each stops the servers it finds on that port, and the other's editor
+ * disappears mid-journey. The rehearsal makes the same rule, and the probe
+ * and the rehearsal must not fight over one port.
+ */
+const PORT = Number(process.env.BOT_BOSS_EXTENSION_PORT ?? 8100 + (process.pid % 400))
 const FIXTURE = process.env.BOT_BOSS_EXTENSION_FIXTURE ?? path.join('/tmp', 'bot-boss-extension-rehearsal')
 
 const browser = await chromium.launch({ env: browserEnv() })
