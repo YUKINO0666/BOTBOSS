@@ -133,7 +133,7 @@ visible · 6 the core answers to callers outside the editor.
 **The first honest release is E3, not E1** — the extension's own plan says so, because a release
 that cannot show a reason is worse than no release.
 
-### 1.2 · The game's UX work — **a gap, and it is now being worked on**
+### 1.2 · The game's UX work — **closed on 2026-11-20** *(M10 — the PM's own critique, worked on)*
 
 [`docs/GAME.md`](GAME.md) §7–§8 is the PM's own critique of the game layer, written up with
 evidence from four real screenshots: **7 UX problems** (§7.1–§7.7) and **3 real defects** found
@@ -148,9 +148,17 @@ defects first, then the UX) ✅ — and **the first one is built** ✅ (M10-T1 �
 can now be bought ✅ ✅, and the PM's answer — *"ไม่เข้า raid — มองไว้คือการแอบดู"* — is what it does ✅ ✅
 (enters no raid ✅ ✅, gives up no clue ✅ ✅, never wipes the shop ✅ ✅).
 
-**The other two are still open** ✅ — the command still buys the first lead ✅ ✅, and the command
-area still has no confirmation ✅ ✅ (M10-T2, M10-T3 ✅ ✅) — and **the seven UX problems are
-untouched** ✅ ✅: the milestone's own plan is in `docs/IMPLEMENTATION_PLAN.md` §M10 ✅ ✅.
+**And the other two are closed too** ✅ ✅ (2026-11-20 ✅): the command buys **the probe the player
+chose** ✅ ✅ — never the first one on sale ✅ ✅ — and the command area **confirms before a buy
+starts** ✅ ✅ (M10-T2 ✅ ✅, M10-T3 ✅ ✅) ✅ ✅.
+
+**And the seven UX problems are answered** ✅ ✅ — the **boss's bar** of five cells ✅ ✅ (M10-T7 ✅ ✅),
+a **rule and a value** saying different things ✅ ✅ (M10-T5 ✅ ✅), the **next move** ✅ ✅, the
+**win panel** ✅ ✅, the **waves as a tree** ✅ ✅ (GAME.md §8 item E ✅ ✅), **one word** for the
+game's nouns ✅ ✅ (item D ✅ ✅), the **name asked once** ✅ ✅ (item H ✅ ✅), the **screen in the
+order the player needs it** ✅ ✅ (item I ✅ ✅), and the **sound** with a switch that turns it off
+✅ ✅ (M10-T9 ✅ ✅) ✅ ✅. **What is left is in `docs/IMPLEMENTATION_PLAN.md` §M10** ✅ ✅ — and the
+PM's own answers of 2026-11-20 are recorded as **D-135 … D-138** ✅ ✅.
 
 ### 1.3 · The live model call — **a gap, and it may not be one**
 
@@ -304,20 +312,39 @@ Only `confirmed_failure` and `suspected_defect` can be filed. `inconclusive`, `b
 `infrastructure_failure` all say that **nothing was established** — the check is still shown to
 the reader, but its confidence is **zero** and it is not filed.
 
-### 3.3 · The report names the evidence; it does not carry it — **a gap**
+### 3.3 · The report **carries** the evidence's own words — **closed on 2026-11-20** *(§3.3 — the gap, and what closed it)*
 
 The page lists the evidence's id, type, path and description, and the reader **opens the files**.
 Nothing reads the evidence back into the report's text.
+
+**What changed on 2026-11-20** ✅ ✅ — the report **carries** the artefact's own words ✅ ✅
+(`src/domain/reports/evidence-content.ts` ✅ ✅), and the **export** carries them with it ✅ ✅
+(D-114 ✅ ✅) ✅ ✅. **Four rules, and each one is a guard** ✅ ✅: a **picture** is never carried ✅
+✅ — its bytes are a picture and a report is text ✅ ✅; the words are **cut to a limit** ✅ ✅ and
+the cut is **announced** ✅ ✅; a **credential** is never carried ✅ ✅ — the same scan the file on
+disk gets ✅ ✅ (D-050 ✅ ✅), and a file that holds one is **named, never quoted** ✅ ✅; and **no
+scan, no words** ✅ ✅ — a report that was not told what to look for carries nothing at all ✅ ✅ ✅.
+**A report that cannot fail is not a check** ✅ ✅ — so every one of the four is in the proof ✅ ✅
+and **goes red** ✅ ✅ ✅.
 
 ### 3.4 · The database is not bounded — **a gap**
 
 The **evidence store** is bounded (100 MB / 10 MB). The **database grows with every run** and
 **nothing prunes it**.
 
-### 3.5 · The report is per-run, and there is no list of runs — **a gap**
+### 3.5 · There **is** a list of a person's runs — **closed on 2026-11-20** *(§3.5 — the gap, and what closed it)*
 
 There is no page that lists every run and no way to search the reports. The arena shows the run it
 has just done, and the report lives at `/runs/[runId]`.
+
+**What changed on 2026-11-20** ✅ ✅ — there **is** a list ✅ ✅: `/runs` ✅ ✅ lists **the person's
+own** runs ✅ ✅ — newest first ✅ ✅ — and **searches** them ✅ ✅ (`src/db/read-runs.ts` ✅ ✅).
+**The scope is a required argument** ✅ ✅ (M8-T2 ✅ ✅) — a read that forgets whose rows it wants
+**does not compile** ✅ ✅ — and the list reads the rows **and** each run's report **through the
+caller's scope** ✅ ✅, so another person's run is **not there** ✅ ✅. **The search takes the
+reader's text as text** ✅ ✅ — not as a SQL pattern ✅ ✅ — and the list says **what the search
+left out** ✅ ✅ (the total is the scope's own ✅ ✅). Every sentence the list shows is a **looked-up
+phrase** or a **stored field** ✅ ✅ — the page writes **no free text** ✅ ✅.
 
 ### 3.6 · A report is about what the run saw, not about the target now — **a design boundary**
 
@@ -420,7 +447,7 @@ the hint both say so. It is still a harder thing to find than a wrong number.
 search only becomes visible once the product is actually sold out. The two are distinguishable in
 either order (measured — D-026).
 
-### 4.6 · The **program** is a project under test — **a gap, narrowed** *(M9-T20, D-107 — narrowed by M9-T25, D-113)*
+### 4.6 · The **program** is a project under test — **closed on 2026-11-20** *(M9-T20, D-107 — narrowed by M9-T25, D-113 — and published by D-138)*
 
 The **ledger** — the demo's fifth app, and the first that is not a website — is built: its kind, its
 store, its four families and its rule-9 proof. **The PM lifted the scope** (*"โปรแกรม (ledger) —
@@ -430,11 +457,13 @@ playable — and the game has its **first write-walk**: the tester types a comma
 
 What is still true:
 
-- **the terminal is not published in the room** — it belongs to the **store**, so a visitor of the
-  arena cannot open it either;
-- **so it has no e2e of its own**, and the ledger's rule-9 proof is a **unit** proof: the real
-  verifier, over the real executor's outcomes, against the real pages of the real store in a real
-  browser — but reached through the test, not through the room.
+- **the ledger's rule-9 proof is a unit proof** ✅ — the real verifier, over the real executor's
+  outcomes, against the real pages of the real store in a real browser ✅ — but reached through the
+  test ✅, not through the room ✅;
+- **and it is published now** ✅ ✅ — *not* published was the earlier answer ✅ ✅ (D-113 ✅ ✅), and
+  the PM **amended** it on 2026-11-20 ✅ ✅ (*"เปิด — ให้ผู้เล่นเปิดได้"* ✅ ✅) ✅ ✅: the room
+  publishes every app's own paths ✅ ✅, judged against the **world's** app ✅ ✅ (D-094 ✅ ✅, D-138
+  ✅ ✅) ✅ ✅.
 
 The ledger's four faults **ship off**, like the board's, the desk's and the helpdesk's: a program
 that shipped broken would be a defect nobody is looking for and everybody would trip over.
@@ -454,7 +483,7 @@ edits, and the reason written down beside the mutation ([D-108 §3](DECISIONS.md
 The same is true of the **other** four apps' drawers, and of the shop's — so a reader who wants to
 know what the app half's guards really are should read that section rather than the mutation ids.
 
-### 4.8 · **Every app in the catalogue is playable** — **a fact** *(M9-T22, D-110; M9-T23, D-111; M9-T24, D-112; M9-T25, D-113)*
+### 4.8 · **Every app in the catalogue is playable — and now published in the room** — **a fact** *(M9-T22, D-110; M9-T23, D-111; M9-T24, D-112; M9-T25, D-113 — and D-138, 2026-11-20)*
 
 Each app brings **its own plan** (D-085's rule, one step further), and every app's walks are its
 own — so a level of any of them is drawn, **armed in a world of its own**, and run: their bosses
@@ -469,11 +498,15 @@ Three things are worth saying plainly:
   predated the program ✅): a world's own app decides which pages answer (D-094), so `/board`
   answers in a board's world and `/terminal` in a program's — and each **404s in anybody else's**
   — which is the rule working, not a stale store;
-- **none of them is published to the room** — a visitor of the arena cannot open a board, a desk,
-  a helpdesk or a program in their browser, so each app's **journey** is the one the e2e walks (the
-  arena, the route, the browser, the store and the database on disk) and each app's **bosses** are
-  proved by the unit proof (the real check, over the real executor's outcomes, against the real
-  pages of the real store in a real browser);
+- **and all of them are published in the room** ✅ ✅ — **changed on 2026-11-20** ✅ ✅: the PM was
+  asked ✅ ✅ (*"should the room open them?"* ✅ ✅) and answered *"open them — the player may open
+  them"* ✅ ✅ ✅ (D-138 ✅ ✅) ✅ ✅. The room's closed list is **built** ✅ ✅ — it is read off the
+  app kinds' **own reach tables** ✅ ✅ (M9-T5 ✅ ✅) ✅ ✅ — and the window judges every path against
+  the **world's** app ✅ ✅ (D-094 ✅ ✅), so a board's world answers the board's pages ✅ ✅ and the
+  shop's paths answer **not found** ✅ ✅ in it ✅ ✅ — **the same not found** ✅ ✅ an unpublished
+  path gets ✅ ✅, because a window that said *"that belongs to the board"* would tell a stranger
+  that the path exists ✅ ✅. The store's **back door** keeps **both** of its locks ✅ ✅ — the list
+  ✅ ✅ and the namespace ✅ ✅ — and the two refusals are **told apart** ✅ ✅ ✅;
 - **one of the five is a write-walk** — the program **types** a command and presses **Run** ✅
   (D-113 ✅) ✅. The **permitted action set did not widen** ✅ (a `fill` and a `click` ✅ — the
   actions the arena already had ✅) ✅, the click is a **write** with a reason ✅, and a person
@@ -535,7 +568,7 @@ Three things are still worth saying plainly:
   use ✅ ✅ ✅. An adversarial review of M9-T27 found it ✅ ✅ and it was **fixed rather than left
   alone** ✅ ✅.
 
-### 4.11 · A hunt's wave earns **nothing** today — **a fact** *(M9-T30, D-121)*
+### 4.11 · A hunt's wave **may** earn an item — **changed on 2026-11-20** *(M9-T30, D-121 — and D-137, the PM's answer)*
 
 The hunt's report now names what each wave earned ✅ ✅ — **the rows decide** ✅ ✅ ✅ (the PM's
 answer ✅ ✅ ✅ ✅) ✅ ✅ ✅ — and **the rows say a hunt's wave earns nothing** ✅ ✅ ✅ ✅ ✅ ✅ ✅:
@@ -567,6 +600,26 @@ says so ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅: *"No wave of this hunt earned an item."
 that earned an item somebody else had earned already ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ is **not** in the list ✅
 ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅, and the report **does not guess** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅
 ✅ ✅ ✅ ✅.
+
+**And what changed on 2026-11-20** ✅ ✅ ✅ — the PM was asked ✅ ✅ (*"should a hunt's wave earn an
+item?"* ✅ ✅) and answered *"keep it — a wave earns an item too"* ✅ ✅ ✅ (D-137 ✅ ✅) ✅ ✅. So:
+
+- **a wave that filed a finding earns an item** ✅ ✅ ✅ — the **same** `unlockForBeat` ✅ ✅ and the
+  **same** `unlockItem` ✅ ✅ the level's run takes ✅ ✅ — **no second path** ✅ ✅ ✅ — and the
+  **family** it drops is the defect **the wave's lead aimed at** ✅ ✅ ✅ (`Lead.aimsAt` ✅ ✅), which
+  is the shop's own defect id ✅ ✅ (D-072 §5 ✅ ✅) ✅ ✅;
+- **a wave that found nothing earns nothing** ✅ ✅ ✅ — the same `filed` ✅ ✅ the level's run is
+  judged by ✅ ✅ (D-045 ✅ ✅) ✅ ✅;
+- **a quick look earns nothing** ✅ ✅ ✅ — it is a peek ✅ ✅ (D-125 ✅ ✅) and claims nothing ✅ ✅;
+- **a mission run of the player's own earns nothing** ✅ ✅ ✅ — it belongs to no raid ✅ ✅, so it
+  breaks no shield ✅ ✅;
+- and **the measurement above is still a measurement of the rows that existed on 2026-11-19** ✅ ✅
+  ✅ — the new rule does not rewrite it ✅ ✅ ✅: those **5** item rows still name **level** runs ✅
+  ✅ ✅, and the hunt's report still says what the rows say ✅ ✅ ✅ (D-121 ✅ ✅) ✅ ✅.
+
+**So the section is no longer empty in every state** ✅ ✅ ✅ — and it says **nothing** when it is ✅
+✅ ✅, exactly as before ✅ ✅ ✅ (D-089 ✅ ✅ — a file cannot contradict the table it writes above it
+✅ ✅ ✅) ✅ ✅.
 
 ---
 
