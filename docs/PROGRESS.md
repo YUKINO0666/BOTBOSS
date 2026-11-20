@@ -22637,5 +22637,15 @@ $ ONLY=M1159 python3 -I tools/proofs/m8-mutation-proof.py <the 45 files>
   → mutations run: 1 · proved (red): 1 · NOT proved: 0 · broken / other: 0
 $ ONLY=M1136 python3 -I tools/proofs/m8-mutation-proof.py <the 45 files>
   → mutations run: 1 · proved (red): 1 · NOT proved: 0 · broken / other: 0
+$ python3 -I tools/proofs/m8-mutation-proof.py <the 45 files>
+  → mutations run: 115 · proved (red): 115 · NOT proved: 0 · broken / other: 0
 $ npm run test:unit                                      → 2801 passed · 1 skipped · 0 failed (2802)
+```
+
+**And the tree that is committed** ✅ ✅ — in **its own worktree at `HEAD`** ✅ ✅, because
+*"the committed tree is the tree that counts"* ✅ ✅:
+
+```
+$ npm run test:unit   (at HEAD = f3a9980, in its own worktree)
+  → 2791 passed · 1 skipped (2792) · 0 failed · 171 files passed + 1 skipped
 ```
