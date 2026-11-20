@@ -597,8 +597,13 @@ named a path no test walked. **The item half is built** (M9-T13–T16): the item
 relic, one condition, and the report saying whether it fired), the inventory (a run that filed a
 finding earns an item, and the server keeps whose it is), the item's effects in the run (each
 effect changes the run exactly as it says, and no further), and the item half's **own rule-9
-proof** — **67 mutations, 67 red**, with three guards that had no test that could fail each
-**given** one rather than a test weakened. **The level's door is built** (M9-T10, D-103): the
+proof** — **68 mutations, 68 red**, with three guards that had no test that could fail each
+**given** one rather than a test weakened. **And the item's two languages were checked against
+each other** (2026-11-21 ✅ ✅): an item's English and its Thai must name **the same game
+nouns** ✅ ✅ — the accountant's eye said *"lead"* ✅ ✅ while its Thai said *"เบาะแส"* ✅ ✅ (a
+**clue** ✅ ✅), and the guard that could have seen it ✅ ✅ (the catalogue's own *"the Thai is
+not the English"* ✅ ✅) could not ✅ ✅ ⚠️ ✅, because the two sentences were **not identical**
+✅ ✅ — they were **about different things** ✅ ✅ ⚠️ ✅ (**M2087** ✅ ✅). **The level's door is built** (M9-T10, D-103): the
 **third** door, beside the mission's door and the hunt's door. It does **three** things and
 everything else is derived — it draws the level (D-099), it **arms the shop** for that level in a
 **world of its own**, and it runs the plan — and the plan itself is **derived by pure code** from

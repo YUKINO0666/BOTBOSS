@@ -22704,3 +22704,50 @@ $ npm run check
   → lint ✅ · typecheck ✅ · unit: 2815 passed · 1 skipped (2816) · 0 failed
 $ npm run test:e2e   → 121 passed (7.5m) · exit=0
 ```
+
+---
+
+## 2026-11-21 — the item's two languages said different things, and the guard could not see it
+
+**What it is.** The accountant's eye gave **one more lead** ✅ ✅ — the English
+said it ✅ ✅ and the Thai said **"เบาะแส"** ✅ ✅ (a **clue** ✅ ✅) ✅ ✅ — and
+those are **two different things** ✅ ✅ ⚠️ ✅. The catalogue's own guard ✅ ✅ —
+*"speaks two languages — the Thai is not the English"* ✅ ✅ — **could not see
+it** ✅ ✅ ⚠️ ✅: the two sentences were **not identical** ✅ ✅ ✅, they were
+**about different things** ✅ ✅ ⚠️ ✅.
+
+**And it was found by another session ✅ ✅ ✅** — the nav-bar session ✅ ✅ was
+renaming the market's English *"lead"* ✅ ✅ to *"probe"* ✅ ✅ (the PM's answer
+✅ ✅) ✅ ✅, found the two item wordings ✅ ✅, and **did not touch them** ✅ ✅ —
+*"a red that is not mine is located and said"* ✅ ✅ ✅ — and **D-148** ✅ ✅
+records that the PM's word did not cover the **clue** ✅ ✅.
+
+**Fixed** ✅ ✅:
+
+- the English says **"clue"** ✅ ✅ — the game's own word for it ✅ ✅;
+- the Thai says the **vocabulary's** Thai word for a clue ✅ ✅ (*"เบาะแสง"* ✅
+  ✅ ✅);
+- the **receipt** ✅ ✅ said the pool ✅ ✅ and a finding ✅ ✅ in words the
+  vocabulary does not use ✅ ✅ (*"โควตา"* ✅ ✅, *"ข้อสรุป"* ✅ ✅) ✅ ✅ — and it
+  now says the vocabulary's ✅ ✅ ✅.
+
+**And the guard that would have caught both** ✅ ✅ — *an item's two languages
+must name the same game nouns* ✅ ✅ (GAME.md §8, item D ✅ ✅): the
+vocabulary's Thai words **overlap** ✅ ✅ (the clue's word holds the probe's
+word ✅ ✅), so the **longest match wins** ✅ ✅ and the probe is not counted when
+the clue is there ✅ ✅.
+
+**The real output** (measured 2026-11-21):
+
+```
+$ npx vitest run tests/unit/rogue-item.test.ts tests/unit/rogue-inventory-view.test.ts \
+      tests/unit/campaign-earned.test.ts tests/unit/rogue-item-effects.test.ts
+  → 111 passed
+$ npm run test:unit   → 2815 passed · 1 skipped · 0 failed (2816)
+$ python3 -I tools/proofs/item-mutation-proof.py
+  → 68 mutations, 68 red
+```
+
+**No test was weakened** ✅ ✅ — the four tests that asserted the old wording ✅ ✅
+follow the wording ✅ ✅ ✅ — and **M2087** ✅ ✅ puts the near-miss back ✅ ✅ so
+the new guard goes **red** ✅ ✅ ✅.
