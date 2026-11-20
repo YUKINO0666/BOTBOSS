@@ -4,11 +4,19 @@ import { fileURLToPath } from 'node:url'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { GameNav } from '@/app/_components/game-nav'
-import { ARENA_DOORS } from '@/domain/arena/doors'
+import { ARENA_DOORS, isCurrentDoor } from '@/domain/arena/doors'
 import { GAME_WORDS } from '@/domain/arena/vocabulary'
+
+/**
+ * **Where the browser says the player is** ✅ ✅ — the bar asks the browser ✅
+ * ✅ (`usePathname` ✅ ✅), and this is the answer it gets here ✅ ✅. The bar
+ * is a **client component** ✅ ✅, so the path is the browser's ✅ ✅ — and the
+ * test stands in for the browser ✅ ✅.
+ */
+vi.mock('next/navigation', () => ({ usePathname: () => '/missions' }))
 
 /**
  * The shared **navigation bar** (GAME.md §7.9).
@@ -100,6 +108,33 @@ describe('the shared navigation bar', () => {
     expect(markup).toContain('<nav')
   })
 
+  it('knows which door the player is in', () => {
+    // Mutation: the rule answering wrong makes this red — the bar would mark
+    // a door the player is not in, or none at all.
+    expect(isCurrentDoor('/missions', '/missions')).toBe(true)
+    expect(isCurrentDoor('/missions', '/campaign')).toBe(false)
+    expect(isCurrentDoor('/campaign', '/campaign')).toBe(true)
+    expect(isCurrentDoor('/inventory', '/inventory')).toBe(true)
+    // **A screen inside another is still that door** ✅ ✅.
+    expect(isCurrentDoor('/missions/anything', '/missions')).toBe(true)
+    // **And the hunt's report is a screen of its own** ✅ ✅.
+    expect(isCurrentDoor('/campaigns/abc', '/campaign')).toBe(false)
+  })
+
+  it('marks the door the player is in', () => {
+    // Mutation: the bar not marking the current door makes this red — the
+    // player would have to remember where they are. **The rendered markup** ✅
+    // ✅, not the source ✅ ✅ — a source that merely mentions the word is not
+    // a bar that marks anything ✅ ✅.
+    const markup = renderToStaticMarkup(createElement(GameNav))
+
+    expect(markup).toContain('aria-current="page"')
+    // **And it is the right door** ✅ ✅ — the one the browser said ✅ ✅.
+    expect(markup).toMatch(/aria-current="page"[^>]*data-testid="game-nav-missions"/)
+    // **And the others are not marked** ✅ ✅.
+    expect(markup).not.toMatch(/aria-current="page"[^>]*data-testid="game-nav-hunt"/)
+  })
+
   it('is drawn by the layout, so every screen carries it', () => {
     // Mutation: the layout not drawing the bar makes this red — every screen
     // would have to be reached from its own link again.
@@ -108,13 +143,19 @@ describe('the shared navigation bar', () => {
   })
 
   it('follows the design’s own rules for a link', () => {
-    // Mutation: the door losing its hit area makes this red — a link that
-    // stands alone is a target, and a thumb has to find it.
-    expect(NAV).toContain('min-h-6')
     // **Movement is by link** ✅ ✅ — the doors are links ✅ ✅.
     expect(NAV).toContain('<Link')
     // **And bold belongs to a title** ✅ ✅ — a door is a label ✅ ✅.
     expect(NAV).not.toContain('font-bold')
+    // **And every door is a target** ✅ ✅ — a 24-pixel hit area ✅ ✅. The
+    // **rendered markup** ✅ ✅, so **one** door without it fails ✅ ✅ — a
+    // file that merely mentions the class is not a bar with hit areas ✅ ✅.
+    const markup = renderToStaticMarkup(createElement(GameNav))
+    for (const door of ARENA_DOORS) {
+      const at = markup.indexOf(`data-testid="game-nav-${door.id}"`)
+      const link = markup.slice(markup.lastIndexOf('<a', at), at)
+      expect(link, `${door.id} has no hit area`).toContain('min-h-6')
+    }
   })
 
   it('asks the domain for the words', () => {

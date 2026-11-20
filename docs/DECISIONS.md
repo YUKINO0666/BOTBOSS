@@ -12976,3 +12976,79 @@ claim ✅ ✅.
 
 **Related:** D-146, D-089, GAME.md §8 item D, `docs/integration/vocabulary.md`,
 `src/domain/arena/vocabulary.ts`, and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+---
+
+## D-148 — The thing the player buys is called **probe**, and the screen asks for it
+
+**Status:** **BUILT AND PROVED** — 3 mutations, 3 red
+**Date:** 2026-11-21
+**Milestone:** **M10** (the game's layer) — GAME.md §8 item D (*one word for the action*)
+**After:** D-147 (the shield's word is written down once), D-146 (the hunt has one name)
+**Question it answers:** *the thing the player buys in the market had **two English names** ✅ — the command and the market's own blurb said **"lead"** ✅, and the game's vocabulary said **"probe"** ✅ ✅. GAME.md §8 item D asked for **one** word ✅ ✅, and the note that named the two sentences left the choice to the PM ✅ because an English name on the screen is a **product** word ✅ ✅.*
+
+### 1. The PM's answer
+
+The PM was asked with the measurements — **four** sentences on the screen say "lead" ✅ ✅, the
+Thai word *"เบาะ"* is in **fifteen** places ✅ ✅, and the vocabulary's own word is *"probe"* ✅ ✅ —
+and chose: **"probe"** ✅ ✅ (over *"test"*, which GAME.md §8 item D itself had proposed ✅ ✅).
+
+So the two sentences that name the thing the player buys now **ask the vocabulary** ✅ ✅ — the
+word is written down in **one** place ✅ ✅ — and the Thai does not move ✅ ✅.
+
+### 2. What it does **not** do
+
+- **It does not rename anything in the code.** The identifiers keep their names ✅ ✅ — the
+  vocabulary's own note says the identifiers are not the vocabulary's business ✅ ✅.
+- **It does not touch the Thai.** *"เบาะ"* is unchanged ✅ ✅, in all fifteen places ✅ ✅.
+- **It does not touch the item's own wording** ✅ ⚠️ ✅ — see the finding below ✅ ✅.
+
+### 3. A finding another session had already found — and fixed
+
+The item's effect phrases said **"one more lead"** ✅ ✅ while the item's own Thai said
+**"เบาะแส"** ✅ ✅ — the game's word for a **clue** ✅ ✅ (`GAME_WORDS.clue` ✅ ✅). **The English
+and the Thai named different things** ✅ ⚠️ ✅ — and it is **not** the thing the player buys ✅ ✅
+(a probe is bought ✅; a clue is given ✅ ✅) ✅ ✅ — which is why the PM's answer does not cover
+it ✅ ✅. Another session found it ✅ ✅, changed the English to **"clue"** ✅ ✅ and the Thai to
+the vocabulary's own word ✅ ✅, and **gave the item's two languages a guard** ✅ ✅ — the two
+sentences must name the same game nouns ✅ ✅ ✅.
+
+**Related:** D-147, D-146, GAME.md §8 item D, `src/domain/arena/vocabulary.ts`, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-149 — The bar says **which door you are in**
+
+**Status:** **BUILT AND PROVED** — 3 new mutations, 3 red (the nav proof now reads 14 red)
+**Date:** 2026-11-21
+**Milestone:** **M10** (the game's layer) — the shared navigation bar (D-145)
+**After:** D-145 (the shared navigation bar), the design system (`DESIGN.md`)
+**Question it answers:** *the bar was built with the same doors on every screen ✅ ✅, and it said
+nothing about **where you are** ✅ ⚠️ ✅ — the player had to remember ✅ ✅. And the design system
+had **no rule** for a current page ✅ ⚠️ ✅, so there was nothing to follow ✅ ✅.*
+
+### 1. The PM's answer
+
+The PM was asked and chose: **yes** ✅ ✅ — the door that leads to the screen you are on gets the
+**Signal Cyan** ✅ ✅ and `aria-current="page"` ✅ ✅, and **the rule goes into `DESIGN.md`** ✅ ✅
+(the design system had no rule for it ✅ ⚠️ ✅, and a rule that is not written down is a rule
+nobody can follow ✅ ✅).
+
+### 2. What was built
+
+- **The rule is pure** ✅ ✅ — `isCurrentDoor(pathname, href)` ✅ in `src/domain/arena/doors.ts` ✅
+  ✅ — so it can be proved **without a browser** ✅ ✅.
+- **The bar asks the browser where it is** ✅ ✅ — `usePathname()` ✅ ✅ — which makes the bar a
+  **client component** ✅ ✅ (the only way a server component can know the path ✅ ✅).
+- **The design system gained the rule** ✅ ✅ — `DESIGN.md`'s navigation paragraph ✅ ✅.
+
+### 3. What was proved, and where
+
+- **The unit side** ✅ ✅ — the domain's rule ✅ ✅ and the bar's own source ✅ ✅ (the bar draws
+  the current door ✅ ✅ and asks the domain ✅ ✅).
+- **The browser side** ✅ ✅ — the **e2e** ✅ ✅ measures what the browser computed ✅ ✅: the current
+  door carries `aria-current="page"` ✅ ✅ and the others do not ✅ ✅, and the current door's
+  **colour differs** ✅ ✅ from the others' ✅ ✅.
+
+**Related:** D-145, D-147, `DESIGN.md` "### Navigation", `src/domain/arena/doors.ts`, and the
+entry in [`docs/PROGRESS.md`](PROGRESS.md).

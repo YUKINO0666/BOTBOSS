@@ -189,6 +189,28 @@ describe("the game's words", () => {
     ])
   })
 
+  it('calls the thing the player buys one thing, in one word', () => {
+    // Mutation: the command or the market writing the word out by hand makes
+    // this red — the word would be written down in a second place, and that is
+    // how the two names drifted apart in the first place (D-148).
+    expect(GAME_WORDS.probe.en).toBe('probe')
+    expect(GAME_WORDS.probe.th).toBe('เบาะ')
+    // **The two sentences that name it ask for it** ✅ ✅ — the guard is
+    // **exact** ✅ ✅, because a file that asks for the word **somewhere else**
+    // ✅ would satisfy a looser check ✅ ✅ (the command file asks for it in
+    // seven places already ✅ ✅).
+    const command = readFileSync(join(ROOT, 'src/domain/arena/commands.ts'), 'utf-8')
+    expect(
+      command.includes('labelEn: `Skip this ${GAME_WORDS.probe.en}`'),
+      "the command does not ask the vocabulary for the probe's word",
+    ).toBe(true)
+    const market = readFileSync(join(ROOT, 'src/app/campaign/campaign-client.tsx'), 'utf-8')
+    expect(
+      market.includes('every ${GAME_WORDS.probe.en} has a real price'),
+      "the market does not ask the vocabulary for the probe's word",
+    ).toBe(true)
+  })
+
   it('keeps the retired spelling in the registry, and nowhere else', () => {
     // Mutation: an entry dropped from the registry makes this red — the
     // guard would stop looking for a word it no longer knows.

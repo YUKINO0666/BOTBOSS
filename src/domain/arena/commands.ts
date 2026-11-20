@@ -352,7 +352,7 @@ function verifySuspected(mode: CommandMode, facts: CommandFacts): PlayerCommand 
 function skipLead(facts: CommandFacts): PlayerCommand {
   const base = {
     id: 'skip-lead' as const,
-    labelEn: 'Skip this lead',
+    labelEn: `Skip this ${GAME_WORDS.probe.en}`,
     labelTh: `ข้าม${GAME_WORDS.probe.th}นี้`,
     saysEn: 'Throw the plan on the table away without running it.',
     saysTh: 'ทิ้งแผนที่อยู่บนโต๊ะโดยไม่ต้องรัน',

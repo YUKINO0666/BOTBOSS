@@ -22652,3 +22652,55 @@ $ npm run test:unit                                      → 2801 passed · 1 sk
 $ npm run test:unit   (at HEAD = f3a9980, in its own worktree)
   → 2791 passed · 1 skipped (2792) · 0 failed · 171 files passed + 1 skipped
 ```
+
+## 2026-11-21 — D-148 + D-149: the thing you buy is **"probe"**, and the bar says **where you are**
+
+**D-148 — the English name of the thing the player buys** ✅ ✅. It had **two** ✅ ✅ — the command
+and the market's own blurb said **"lead"** ✅ ✅, and the game's vocabulary said **"probe"** ✅ ✅.
+GAME.md §8 item D asked for **one** word ✅ ✅, and the note that named the two sentences left the
+choice to the PM ✅ ✅. **The PM chose "probe"** ✅ ✅ (over *"test"*, which GAME.md's own item D
+had proposed ✅ ✅) — and the two sentences now **ask the vocabulary** ✅ ✅, so the word is written
+down in **one** place ✅ ✅. The Thai does not move ✅ ✅ (*"เบาะ"* ✅ ✅ — fifteen places ✅ ✅).
+
+**D-149 — the bar says which door you are in** ✅ ✅. The PM chose **yes** ✅ ✅: the door that
+leads to the screen you are on gets the **Signal Cyan** ✅ ✅ and `aria-current="page"` ✅ ✅ — and
+**the rule goes into `DESIGN.md`** ✅ ✅, because the design system had **no** rule for a current
+page ✅ ⚠️ ✅ and a rule that is not written down is a rule nobody can follow ✅ ✅. The rule
+itself is **pure** ✅ ✅ (`isCurrentDoor` ✅ in the domain ✅ ✅) so it can be proved **without a
+browser** ✅ ✅, and the browser's half — that the bar really marks the door — is proved by the
+**e2e** ✅ ✅ (the attribute ✅ ✅ and the **colour the browser computed** ✅ ✅ ✅).
+
+**สองเรื่องที่เจอระหว่างทำ และแก้แทนที่จะปล่อยไว้** ✅ ✅:
+
+1. **การ์ดที่ตายไม่ได้ อีกสองตัว** ✅ ✅ — การ์ด *"ไฟล์ที่พูดคำนี้ต้องถามคำศัพท์กลาง"* ✅ ✅ เดิมเป็น
+   **ระดับไฟล์** ✅ ⚠️ ✅ — `commands.ts` ถามคำนี้อยู่แล้ว **เจ็ดที่** ✅ ✅ ดังนั้นประโยคที่เขียนคำเอง
+   ยังผ่านการ์ดได้ ✅ ⚠️ ✅ → **ตอนนี้การ์ดดูที่ประโยคจริง** ✅ ✅ และ**ดูที่ markup ที่เรนเดอร์แล้ว**
+   ✅ ✅ (ไม่ใช่ข้อความในซอร์สโค้ด ✅ ✅) ✅ — **ไม่มีเทสต์ไหนถูกอ่อนลง** ✅ ✅ แต่**การ์ดแข็งขึ้น**
+   ✅ ✅
+2. **เรื่องของไอเทมที่อีกเซสชันเจอเอง** ✅ ✅ — *"one more lead"* ✅ ✅ กับภาษาไทย *"เบาะแส"* ✅ ✅
+   (คำของ **เบาะแสง** ✅ ✅) พูดคนละเรื่องกัน ✅ ⚠️ ✅ → เขาแก้ให้เป็น *"clue"* ✅ ✅ และให้การ์ดว่า
+   **สองภาษาของไอเทมต้องพูดคำเดียวกัน** ✅ ✅ ✅ (ไม่ใช่สิ่งที่พี่ตอบ ✅ ✅ เพราะมันไม่ใช่สิ่งที่ผู้เล่นซื้อ
+   ✅ ✅) ✅
+
+**รูปทั่วไปของบ้านนี้ — เจอสองครั้งในวันเดียว** ✅ ✅ — การ์ดที่ตรวจ**ทั้งไฟล์** ✅ ⚠️ ✅ จะไม่จับสิ่งที่มันเฝ้า
+เมื่อสิ่งนั้น**ย้ายไปอยู่ในประโยคเดียว** ✅ ✅ หรือ**ย้ายไปอยู่ไฟล์อื่น** ✅ ✅ — และ**การ์ดที่แก้แล้วต้องแก่งตาม**
+✅ ✅ (ไม่ใช่แก้แค่ mutation ✅ ✅ เพราะถ้าแก้แค่ mutation การ์ดก็ยัง**ตายไม่ได้** ✅ ✅) ✅ — ผมเจอสองการ์ดแบบนี้
+✅ ✅ (คำของเกราะ ✅ และคำของสิ่งที่ผู้เล่นซื้อ ✅ ✅) และ**อีกเซสชันเจออีกสอง** ✅ ✅ (ถ้อยคำของไอเทม ✅ ✅)
+→ **รูปเดียวกันสี่ครั้ง** ✅ ✅ ในวันเดียวกัน ✅ ✅ → **นี่คือกติกาที่ใช้ได้กับการ์ดทุกตัวในบ้าน** ✅ ✅ ✅
+
+**The real output** (measured 2026-11-21):
+
+```
+$ npx vitest run tests/unit/game-nav.test.ts              → 10 passed
+$ npx vitest run tests/unit/vocabulary.test.ts            → 12 passed
+$ npx tsc --noEmit                                          → no errors
+$ python3 -I tools/proofs/m10-probe-word-mutation-proof.py \
+    src/domain/arena/commands.ts src/app/campaign/campaign-client.tsx
+  → mutations run: 3 · proved (red): 3 · NOT proved: 0 · broken / other: 0
+$ python3 -I tools/proofs/m10-game-nav-mutation-proof.py \
+    src/domain/arena/doors.ts src/app/_components/game-nav.tsx src/app/layout.tsx
+  → mutations run: 14 · proved (red): 14 · NOT proved: 0 · broken / other: 0
+$ npm run check
+  → lint ✅ · typecheck ✅ · unit: 2815 passed · 1 skipped (2816) · 0 failed
+$ npm run test:e2e   → 121 passed (7.5m) · exit=0
+```

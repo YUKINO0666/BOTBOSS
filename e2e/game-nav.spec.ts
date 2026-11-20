@@ -150,4 +150,21 @@ test.describe("the arena's doors", () => {
       'the bar takes more than half of a phone screen',
     ).toBeLessThan(0.35)
   })
+
+  test('the bar says which door you are in', async ({ page }) => {
+    await page.goto('/missions')
+
+    const current = page.getByTestId('game-nav-missions')
+    const other = page.getByTestId('game-nav-hunt')
+
+    // **The current door says so** ✅ ✅ — and only it ✅ ✅.
+    await expect(current).toHaveAttribute('aria-current', 'page')
+    await expect(other).not.toHaveAttribute('aria-current', 'page')
+
+    // **And the current door is the one that is lit** ✅ ✅ — the browser's own
+    // colours ✅ ✅, not a class name we hoped for ✅ ✅.
+    const currentColour = await current.evaluate((element) => getComputedStyle(element).color)
+    const otherColour = await other.evaluate((element) => getComputedStyle(element).color)
+    expect(currentColour, 'the door you are in is not marked by colour').not.toBe(otherColour)
+  })
 })

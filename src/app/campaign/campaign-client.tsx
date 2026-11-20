@@ -825,7 +825,7 @@ export function CampaignClient({
             </button>
           </div>
           <Bilingual
-            en="The market of detectives — every lead has a real price, a real risk and a real reason."
+            en={`The market of detectives — every ${GAME_WORDS.probe.en} has a real price, a real risk and a real reason.`}
             th="ตลาดนักสืบ — ทุกเบาะมีราคาจริง ความเสี่ยงจริง และเหตุผลจริง"
             className="mt-1 max-w-sm text-xs text-slate-400"
           />

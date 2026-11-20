@@ -121,16 +121,17 @@ MUTATIONS = [
     # --- the bar, and what it draws ----------------------------------------
     ("M1826", BAR, NAV_TEST,
      "the bar draws one door instead of four, so most of the game is out of reach",
-     [("{ARENA_DOORS.map((door) => (", "{ARENA_DOORS.slice(0, 1).map((door) => (")]),
+     [("{ARENA_DOORS.map((door) => {", "{ARENA_DOORS.slice(0, 1).map((door) => {")]),
 
     ("M1827", BAR, NAV_TEST,
      "a door loses its hit area, so a thumb has to find it by aiming",
-     [("inline-flex min-h-6 items-center", "inline-flex items-center")]),
+     [("inline-flex min-h-6 items-center text-sm text-slate-400",
+       "inline-flex items-center text-sm text-slate-400")]),
 
     ("M1828", BAR, NAV_TEST,
      "a door is bold, and bold belongs to a title",
-     [("inline-flex min-h-6 items-center text-sm",
-       "inline-flex min-h-6 items-center font-bold text-sm")]),
+     [("inline-flex min-h-6 items-center text-sm text-slate-400",
+       "inline-flex min-h-6 items-center font-bold text-sm text-slate-400")]),
 
     ("M1829", BAR, NAV_TEST,
      "the bar writes a door's name itself instead of asking the domain for it",
@@ -145,6 +146,23 @@ MUTATIONS = [
     ("M1831", BAR, NAV_TEST,
      "the bar loses the name of its landmark, so a screen reader cannot tell it from another bar",
      [("      aria-label=\"The arena's doors\"", "      aria-label=\"\"")]),
+
+    # --- the door you are in (D-149) ----------------------------------------
+    ("M1846", DOORS, NAV_TEST,
+     "every door is the current one, so the bar marks the wrong door",
+     [("  if (pathname === href) return true\n  return pathname.startsWith(`${href}/`)",
+       "  return true")]),
+
+    ("M1847", BAR, NAV_TEST,
+     "the bar stops asking the domain which door the player is in",
+     [("import { ARENA_DOORS, isCurrentDoor } from '@/domain/arena/doors'",
+       "import { ARENA_DOORS } from '@/domain/arena/doors'"),
+      ("          const current = isCurrentDoor(pathname, door.href)",
+       "          const current = false")]),
+
+    ("M1848", BAR, NAV_TEST,
+     "the bar stops saying which door the player is in",
+     [("                aria-current={current ? 'page' : undefined}\n", "")]),
 ]
 
 

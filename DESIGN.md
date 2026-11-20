@@ -504,6 +504,12 @@ focus. A link that stands alone is a **target**: it is given a 24-pixel hit area
 the finger find it without aiming. Each door is a **pair**, English and Thai side by side, because
 the room is bilingual; the Thai is marked so a screen reader reads it in Thai.
 
+**The door you are in.** The bar says where the player is: the door that leads to the screen they
+are on gets the **Signal Cyan** and `aria-current="page"` — the others stay Text Muted. A screen
+reader says where you are, and the eye finds it without reading. The rule is here because the bar
+is the first thing in the room that knows where it is, and a rule that is not written down is a
+rule nobody can follow (D-149).
+
 Each screen still carries its own header (an `.arena-panel` with the title), and the back link
 ("← Missions") still sits below the header. On a phone the bar is above the fold as well, and the
 header is below it — the bar is four pairs, and it wraps.

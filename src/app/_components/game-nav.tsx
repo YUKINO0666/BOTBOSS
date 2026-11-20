@@ -1,8 +1,11 @@
+'use client'
+
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 
 import { Bilingual } from '@/app/_components/bilingual'
 
-import { ARENA_DOORS } from '@/domain/arena/doors'
+import { ARENA_DOORS, isCurrentDoor } from '@/domain/arena/doors'
 
 /**
  * The shared **navigation bar**.
@@ -13,6 +16,20 @@ import { ARENA_DOORS } from '@/domain/arena/doors'
  * screen has to be reached from its own link."* The bar lives in the root
  * layout ✅ ✅, so **every screen carries it** ✅ ✅ ✅ — the doors are the
  * same on every screen, and a screen that grows one later has it already ✅ ✅.
+ *
+ * ## The door you are in (D-149)
+ *
+ * The bar says **where the player is** ✅ ✅: the door that leads to the
+ * screen you are on gets the **Signal Cyan** ✅ ✅ and `aria-current="page"` ✅
+ * ✅ — the rule the PM chose ✅ ✅, and the rule `DESIGN.md` now carries ✅ ✅.
+ *
+ * **The rule itself is pure** ✅ ✅ — `isCurrentDoor` ✅ in the domain ✅ ✅ —
+ * so it can be proved **without a browser** ✅ ✅, and the browser's half is
+ * proved by the e2e ✅ ✅.
+ *
+ * **The bar asks the browser where it is** ✅ ✅ — `usePathname` ✅ ✅ — which
+ * makes this a **client component** ✅ ✅; that is the only way a bar that is
+ * drawn by the layout can know the path ✅ ✅.
  *
  * ## What it says, and who says it
  *
@@ -36,6 +53,8 @@ import { ARENA_DOORS } from '@/domain/arena/doors'
  *   carry no bold ✅ ✅ ✅.
  */
 export function GameNav() {
+  const pathname = usePathname()
+
   return (
     <nav
       aria-label="The arena's doors"
@@ -43,17 +62,25 @@ export function GameNav() {
       className="border-b border-arena-border"
     >
       <ul className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-1 px-6 py-2">
-        {ARENA_DOORS.map((door) => (
-          <li key={door.id}>
-            <Link
-              href={door.href}
-              className="inline-flex min-h-6 items-center text-sm text-slate-400 hover:text-arena-accent hover:underline focus-visible:underline"
-              data-testid={`game-nav-${door.id}`}
-            >
-              <Bilingual en={door.en} th={door.th} className="text-sm" />
-            </Link>
-          </li>
-        ))}
+        {ARENA_DOORS.map((door) => {
+          const current = isCurrentDoor(pathname, door.href)
+          return (
+            <li key={door.id}>
+              <Link
+                href={door.href}
+                aria-current={current ? 'page' : undefined}
+                className={
+                  current
+                    ? 'inline-flex min-h-6 items-center text-sm text-arena-accent hover:underline focus-visible:underline'
+                    : 'inline-flex min-h-6 items-center text-sm text-slate-400 hover:text-arena-accent hover:underline focus-visible:underline'
+                }
+                data-testid={`game-nav-${door.id}`}
+              >
+                <Bilingual en={door.en} th={door.th} className="text-sm" />
+              </Link>
+            </li>
+          )
+        })}
       </ul>
     </nav>
   )

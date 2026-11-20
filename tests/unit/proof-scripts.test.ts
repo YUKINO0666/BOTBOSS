@@ -80,6 +80,7 @@ const SCRIPTS = [
   'm10-game-nav-mutation-proof.py',
   'm10-hunt-word-mutation-proof.py',
   'm10-shield-word-mutation-proof.py',
+  'm10-probe-word-mutation-proof.py',
   'proof-scripts-mutation-proof.py',
 ] as const
 

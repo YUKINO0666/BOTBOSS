@@ -54,3 +54,21 @@ export const ARENA_DOORS: readonly ArenaDoor[] = [
 export function arenaDoor(id: ArenaDoor['id']): ArenaDoor | undefined {
   return ARENA_DOORS.find((door) => door.id === id)
 }
+
+/**
+ * Whether the door leads to the screen the player is on (D-149).
+ *
+ * **The rule is pure** ✅ ✅ — the path in, the answer out ✅ ✅ — so it can be
+ * proved **without a browser** ✅ ✅, and the browser's half (the bar really
+ * marks the door you are in ✅ ✅) is proved by the e2e ✅ ✅.
+ *
+ * **A door that leads to a screen *inside* another is still that door** ✅ ✅
+ * — `/missions` ✅ is the missions' door ✅ ✅, and `/missions/anything` ✅
+ * would be too ✅ ✅ — but a **different** screen is not ✅ ✅: the hunt's
+ * report ✅ (`/campaigns/<id>` ✅) is a screen of its own ✅ ✅, and the hunt's
+ * door is not marked there ✅ ✅.
+ */
+export function isCurrentDoor(pathname: string, href: string): boolean {
+  if (pathname === href) return true
+  return pathname.startsWith(`${href}/`)
+}
