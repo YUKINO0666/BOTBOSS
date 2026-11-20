@@ -138,6 +138,14 @@ test.describe("the level's door", () => {
     await page.getByTestId('level-prepare').click()
     await expect(page.getByTestId('level-prepared')).toBeVisible()
 
+    // **The worlds the store holds once the level has armed its own** ✅ ✅ —
+    // the count the run is measured against ✅ ✅.
+    const worldsAfterPrepare = (
+      (await (
+        await request.get(`${DEMO_ORIGIN}/__test__/worlds`, { headers: ARENA_HEADER })
+      ).json()) as Worlds
+    ).worlds.length
+
     // The confirmation carries a name: a confirmation with nobody on it is
     // not one.
     await page.getByTestId('level-confirm-name').fill('the tester')
@@ -170,16 +178,27 @@ test.describe("the level's door", () => {
     //
     // So the trace is read in the two ways that hold for **every** boss:
     //
-    // - the shop holds **one world**, the one the level armed. A run that
-    //   had lost the world's name would have walked a shop of its own, and
-    //   the shop would be holding two (D-079);
+    // - the shop holds **no world the run made**: the level armed one, and
+    //   a run that had lost the world's name would have walked a shop of its
+    //   own, and the shop would be holding one more (D-079);
     // - and the run's own **action log** holds every step the plan said,
     //   each with what the browser answered — read from the disk, not from
     //   the screen.
+    //
+    // **The count is compared with the count the level left** ✅ ✅ — the
+    // store is **one** store ✅ ✅ (every spec in this suite walks the same
+    // one ✅ ✅), so a hunt's world ✅ ✅ or an earlier level's world ✅ ✅ is
+    // still in it ✅ ✅, and a **fixed** number would be a check that fails
+    // for a reason that has nothing to do with the level ✅ ✅ ✅. **What the
+    // level adds** ✅ ✅ and **what the run adds** ✅ ✅ are the two facts
+    // this is about ✅ ✅.
     const worlds = (await (
       await request.get(`${DEMO_ORIGIN}/__test__/worlds`, { headers: ARENA_HEADER })
     ).json()) as Worlds
-    expect(worlds.worlds.length, 'the run walked a shop of its own').toBe(1)
+    expect(
+      worlds.worlds.length - worldsAfterPrepare,
+      'the run walked a shop of its own',
+    ).toBe(0)
     const armed = worlds.worlds.find((world) => world.armedFaults.length > 0)
     expect(armed, 'the world the level armed is not there').toBeDefined()
     expect(armed?.armedFaults).toHaveLength(1)
