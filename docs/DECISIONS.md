@@ -12492,3 +12492,77 @@ about to get, so the transition does not reflow.
 
 **Related:** D-051, D-089, D-139, D-140, GAME.md §7.9, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-142 — The evidence store takes a **lock**, and a run that is being written is **not** pruned
+
+**Status:** **BUILT AND PROVED** — 13 mutations, 13 red
+**Date:** 2026-11-21
+**Milestone:** **M10** (the game's layer) — closing **LIMITATIONS §2.7**
+**After:** D-036 (the evidence store's bounds, and the text a plan types), D-041 (the strength of a check), D-051 (the read-only default and the gate)
+**Question it answers:** *the evidence store is opened **per run**, so two runs at the same time are **two stores** — and each one keeps **its own index** of what the store holds. Two indexes mean two answers about the store's size, and a store that prunes on a stale index can take the files of a run another store is writing. LIMITATIONS §2.7 said so in one line: "the store is single-process for now".*
+
+### 1. What it is
+
+**One lock for the whole store**, and the runs that are being written are
+**protected from the prune**.
+
+- **The lock** — `.evidence.lock`, in the store's own root. One writer at a
+  time, **across processes**: the arena is one process today, but the store's
+  rule is not "one process at a time".
+- **The markers** — `.live/<runId>`, in the store's own root. One per run
+  that is being written right now, so a store learns that **another** store is
+  in the middle of a run.
+
+Neither is evidence: the store's scan reads `runs/`, so nothing here can ever
+reach a report.
+
+### 2. The three things that were broken, and what each is now
+
+1. **Two stores could disagree about the store's size** — and the store could
+   go **over its budget**. Now every write happens under the lock, and while
+   it holds the lock the store **reads the disk again**: the decision is made
+   on what is really there, not on what this store saw when it opened.
+2. **A store could prune the run another store was writing** — from its own
+   index that run looked like the oldest thing in the store. Now the run that
+   is being written is **not prunable at all**: its evidence is not this
+   store's to take away, and the writer on the other side is still appending
+   to it. When the store is full of runs that are being written, the write
+   that does not fit is **refused, with the reason** — nothing that exists is
+   taken away.
+3. **A lock that is never given back** would lock every other store out of
+   the evidence. The lock is given back in a `finally`, and it is removed
+   **only when it is still ours** — a store that was taken over while it was
+   away must not remove the successor's lock.
+
+### 3. The rules, and where each half lives
+
+- **The rules are pure** — `src/domain/evidence/evidence-lock.ts`: the lock's
+  content, the clock, and whether a process is alive, and one answer to *"is
+  this lock stale?"*. **The disk is the runner's half** —
+  `src/runner/evidence/evidence-lock.ts`.
+- **Two questions, told apart.** The **lock** asks *"may I take this?"* — it
+  is stale when its holder is **gone** or when it is **too old**. The
+  **marker** asks *"is that run still being written?"* — it is live while its
+  process is **alive**, and its **age does not decide it**, because a run may
+  be quiet for a long time (one slow step is a step that does not write).
+- **The lock is published with a `link()`**, not created empty and filled in
+  afterwards: a file that is created empty has a window in which a reader
+  sees a lock with **no content**, cannot tell whether the holder is alive,
+  and may take it over from a store that is writing right now.
+
+### 4. What it does **not** do
+
+- **It does not refuse evidence.** A store that cannot take the lock — the
+  holder is not letting go — waits, and then **writes its evidence anyway**.
+  Losing a race is better than losing the evidence, and the store's own rule
+  is that a refused write is a refusal *with a reason*, never a silent drop.
+- **It does not slow the common case.** The lock is held for one write, and
+  one write is a line of a log or a picture.
+- **It does not claim safety over a network.** The lock is taken with
+  `link()`, which is atomic on **one** filesystem. Two machines over a shared
+  network filesystem are not claimed.
+
+**Related:** D-036, D-041, D-051, LIMITATIONS §2.7, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).

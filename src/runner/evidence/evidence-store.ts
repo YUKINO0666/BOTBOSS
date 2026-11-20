@@ -9,6 +9,7 @@ import {
   type EvidenceQuota,
 } from '@/domain/evidence/evidence-policy'
 import { safeArtifactName, safeRunId } from '@/domain/evidence/evidence-names'
+import { EVIDENCE_LOCK_WAIT_MS } from '@/domain/evidence/evidence-lock'
 import type { ScreenshotSaveResult } from '@/domain/actions/action-outcome'
 import {
   boundConsoleLine,
@@ -18,6 +19,14 @@ import {
 } from '@/domain/evidence/console-log'
 import { formatActionLogEntry, type ActionLogEntry } from '@/domain/evidence/action-log'
 import { fingerprintBytes } from '@/runner/evidence/digest'
+import {
+  acquireEvidenceLock,
+  listLiveRunIds,
+  markRunLive,
+  processAlive,
+  releaseEvidenceLock,
+  unmarkRunLive,
+} from '@/runner/evidence/evidence-lock'
 
 /**
  * Where the evidence lives.
@@ -70,6 +79,13 @@ export type EvidenceStoreOptions = {
   quota?: EvidenceQuota
   /** The clock, so that a test can decide what "oldest" means. */
   now?: () => number
+  /**
+   * How long a write waits for another store's write to finish.
+   *
+   * Defaults to `EVIDENCE_LOCK_WAIT_MS`. A store that waits it out writes
+   * its evidence anyway — losing a race is better than losing the evidence.
+   */
+  lockWaitMs?: number
 }
 
 /** A write that was refused, and why. */
@@ -86,11 +102,30 @@ export type EvidenceRefusal = {
  * Opened with `EvidenceStore.open`, which creates the root and reads what is
  * already there — the store has to know the size of everything it holds
  * before it can decide whether one more thing fits.
+ *
+ * ## Two stores at once
+ *
+ * The store is opened **per run**, so two runs happening at the same time
+ * are two stores — and each one keeps **its own index** of what the store
+ * holds. Two indexes mean two answers about the store's size, and a store
+ * that prunes on a stale index can take the files of a run that another
+ * store is writing.
+ *
+ * So every write happens **under the store's lock**: one writer at a time,
+ * across processes. While the lock is held the store reads the disk again,
+ * so the decision is made on what is really there and not on what this
+ * store saw when it opened. And the runs that **other** stores are writing
+ * right now are protected from the prune, so a run never loses its evidence
+ * to a run that started after it.
+ *
+ * The rules are in `src/domain/evidence/evidence-lock.ts` (pure) and the
+ * disk is in `src/runner/evidence/evidence-lock.ts`.
  */
 export class EvidenceStore {
   readonly #root: string
   readonly #quota: EvidenceQuota
   readonly #now: () => number
+  readonly #lockWaitMs: number
   /** Every file the store holds, keyed by its path relative to the root. */
   readonly #items = new Map<string, EvidenceItem>()
   /** The writes that were refused, with the reason. */
@@ -101,11 +136,19 @@ export class EvidenceStore {
   readonly #consoleDropped = new Map<string, number>()
   /** The runs whose dropped-message note has already been written. */
   readonly #noted = new Set<string>()
+  /** The runs this store has written to — the ones it marked as live. */
+  readonly #touched = new Set<string>()
 
-  private constructor(root: string, quota: EvidenceQuota, now: () => number) {
+  private constructor(
+    root: string,
+    quota: EvidenceQuota,
+    now: () => number,
+    lockWaitMs: number,
+  ) {
     this.#root = root
     this.#quota = quota
     this.#now = now
+    this.#lockWaitMs = lockWaitMs
   }
 
   /** Open the store, reading what is already in it. */
@@ -119,7 +162,12 @@ export class EvidenceStore {
     const root = path.resolve(
       /*turbopackIgnore: true*/ options.root ?? path.join(process.cwd(), DEFAULT_EVIDENCE_ROOT),
     )
-    const store = new EvidenceStore(root, options.quota ?? DEFAULT_EVIDENCE_QUOTA, options.now ?? Date.now)
+    const store = new EvidenceStore(
+      root,
+      options.quota ?? DEFAULT_EVIDENCE_QUOTA,
+      options.now ?? Date.now,
+      options.lockWaitMs ?? EVIDENCE_LOCK_WAIT_MS,
+    )
     await store.#scan()
     return store
   }
@@ -175,36 +223,40 @@ export class EvidenceStore {
       this.#refusals.push({ path: relative, reason })
       return { saved: false, reason }
     }
-    const existing = this.#items.get(relative)
 
-    const decision = decideEvidenceWrite(
-      [...this.#items.values()],
-      { bytes: bytes.byteLength, ...(existing === undefined ? {} : { replaces: existing }) },
-      this.#quota,
-      safeId,
-    )
+    return this.#withLock(safeId, async () => {
+      const existing = this.#items.get(relative)
 
-    if (!decision.allowed) {
-      this.#refusals.push({ path: relative, reason: decision.reason })
-      return { saved: false, reason: decision.reason }
-    }
+      const decision = decideEvidenceWrite(
+        [...this.#items.values()],
+        { bytes: bytes.byteLength, ...(existing === undefined ? {} : { replaces: existing }) },
+        this.#quota,
+        safeId,
+        await this.#protectedRunIds(safeId),
+      )
 
-    await this.#applyPrune(decision.prune)
-    const written = await this.#write(relative, async () => {
-      await mkdir(path.dirname(full), { recursive: true })
-      await writeFile(full, bytes)
+      if (!decision.allowed) {
+        this.#refusals.push({ path: relative, reason: decision.reason })
+        return { saved: false, reason: decision.reason }
+      }
+
+      await this.#applyPrune(decision.prune)
+      const written = await this.#write(relative, async () => {
+        await mkdir(path.dirname(full), { recursive: true })
+        await writeFile(full, bytes)
+      })
+      if (!written) return { saved: false, reason: 'the screenshot could not be written to the disk' }
+
+      this.#items.set(relative, {
+        runId: safeId,
+        kind: 'screenshot',
+        path: relative,
+        bytes: bytes.byteLength,
+        createdAt: this.#now(),
+      })
+
+      return { saved: true, path: relative }
     })
-    if (!written) return { saved: false, reason: 'the screenshot could not be written to the disk' }
-
-    this.#items.set(relative, {
-      runId: safeId,
-      kind: 'screenshot',
-      path: relative,
-      bytes: bytes.byteLength,
-      createdAt: this.#now(),
-    })
-
-    return { saved: true, path: relative }
   }
 
   /**
@@ -227,37 +279,41 @@ export class EvidenceStore {
     const line = `${formatActionLogEntry(entry)}\n`
     const relative = path.posix.join('runs', safeId, ACTION_LOG_NAME)
     const full = this.#resolveInside(relative)
-    const existing = this.#items.get(relative)
-    const size = (existing?.bytes ?? 0) + Buffer.byteLength(line)
 
-    const decision = decideEvidenceWrite(
-      [...this.#items.values()],
-      { bytes: size, ...(existing === undefined ? {} : { replaces: existing }) },
-      this.#quota,
-      safeId,
-    )
+    return this.#withLock(safeId, async () => {
+      const existing = this.#items.get(relative)
+      const size = (existing?.bytes ?? 0) + Buffer.byteLength(line)
 
-    if (!decision.allowed) {
-      this.#refusals.push({ path: relative, reason: decision.reason })
-      return false
-    }
+      const decision = decideEvidenceWrite(
+        [...this.#items.values()],
+        { bytes: size, ...(existing === undefined ? {} : { replaces: existing }) },
+        this.#quota,
+        safeId,
+        await this.#protectedRunIds(safeId),
+      )
 
-    await this.#applyPrune(decision.prune)
-    const written = await this.#write(relative, async () => {
-      await mkdir(path.dirname(full), { recursive: true })
-      await appendFile(full, line)
+      if (!decision.allowed) {
+        this.#refusals.push({ path: relative, reason: decision.reason })
+        return false
+      }
+
+      await this.#applyPrune(decision.prune)
+      const written = await this.#write(relative, async () => {
+        await mkdir(path.dirname(full), { recursive: true })
+        await appendFile(full, line)
+      })
+      if (!written) return false
+
+      this.#items.set(relative, {
+        runId: safeId,
+        kind: 'action-log',
+        path: relative,
+        bytes: size,
+        createdAt: existing?.createdAt ?? this.#now(),
+      })
+
+      return true
     })
-    if (!written) return false
-
-    this.#items.set(relative, {
-      runId: safeId,
-      kind: 'action-log',
-      path: relative,
-      bytes: size,
-      createdAt: existing?.createdAt ?? this.#now(),
-    })
-
-    return true
   }
 
   /**
@@ -289,39 +345,51 @@ export class EvidenceStore {
     const line = this.#consoleLine(boundConsoleLine(message))
     const relative = path.posix.join('runs', safeId, CONSOLE_LOG_NAME)
     const full = this.#resolveInside(relative)
-    const existing = this.#items.get(relative)
-    const size = (existing?.bytes ?? 0) + Buffer.byteLength(line)
 
-    const decision = decideEvidenceWrite(
-      [...this.#items.values()],
-      { bytes: size, ...(existing === undefined ? {} : { replaces: existing }) },
-      this.#quota,
-      safeId,
-    )
+    return this.#withLock(safeId, async () => {
+      // The count is read again under the lock: the disk is the truth, and
+      // the store may have changed while this store was not holding it.
+      const known = this.#consoleLines.get(safeId) ?? 0
+      if (known >= MAX_CONSOLE_LINES) {
+        this.#consoleDropped.set(safeId, (this.#consoleDropped.get(safeId) ?? 0) + 1)
+        return false
+      }
 
-    if (!decision.allowed) {
-      this.#refusals.push({ path: relative, reason: decision.reason })
-      this.#consoleDropped.set(safeId, (this.#consoleDropped.get(safeId) ?? 0) + 1)
-      return false
-    }
+      const existing = this.#items.get(relative)
+      const size = (existing?.bytes ?? 0) + Buffer.byteLength(line)
 
-    await this.#applyPrune(decision.prune)
-    const written = await this.#write(relative, async () => {
-      await mkdir(path.dirname(full), { recursive: true })
-      await appendFile(full, line)
+      const decision = decideEvidenceWrite(
+        [...this.#items.values()],
+        { bytes: size, ...(existing === undefined ? {} : { replaces: existing }) },
+        this.#quota,
+        safeId,
+        await this.#protectedRunIds(safeId),
+      )
+
+      if (!decision.allowed) {
+        this.#refusals.push({ path: relative, reason: decision.reason })
+        this.#consoleDropped.set(safeId, (this.#consoleDropped.get(safeId) ?? 0) + 1)
+        return false
+      }
+
+      await this.#applyPrune(decision.prune)
+      const written = await this.#write(relative, async () => {
+        await mkdir(path.dirname(full), { recursive: true })
+        await appendFile(full, line)
+      })
+      if (!written) return false
+
+      this.#items.set(relative, {
+        runId: safeId,
+        kind: 'console-log',
+        path: relative,
+        bytes: size,
+        createdAt: existing?.createdAt ?? this.#now(),
+      })
+      this.#consoleLines.set(safeId, known + 1)
+
+      return true
     })
-    if (!written) return false
-
-    this.#items.set(relative, {
-      runId: safeId,
-      kind: 'console-log',
-      path: relative,
-      bytes: size,
-      createdAt: existing?.createdAt ?? this.#now(),
-    })
-    this.#consoleLines.set(safeId, lines + 1)
-
-    return true
   }
 
   /**
@@ -386,36 +454,40 @@ export class EvidenceStore {
     }
 
     const bytes = Buffer.byteLength(text)
-    const existing = this.#items.get(relative)
 
-    const decision = decideEvidenceWrite(
-      [...this.#items.values()],
-      { bytes, ...(existing === undefined ? {} : { replaces: existing }) },
-      this.#quota,
-      safeId,
-    )
+    return this.#withLock(safeId, async () => {
+      const existing = this.#items.get(relative)
 
-    if (!decision.allowed) {
-      this.#refusals.push({ path: relative, reason: decision.reason })
-      return { saved: false, reason: decision.reason }
-    }
+      const decision = decideEvidenceWrite(
+        [...this.#items.values()],
+        { bytes, ...(existing === undefined ? {} : { replaces: existing }) },
+        this.#quota,
+        safeId,
+        await this.#protectedRunIds(safeId),
+      )
 
-    await this.#applyPrune(decision.prune)
-    const written = await this.#write(relative, async () => {
-      await mkdir(path.dirname(full), { recursive: true })
-      await writeFile(full, text)
+      if (!decision.allowed) {
+        this.#refusals.push({ path: relative, reason: decision.reason })
+        return { saved: false, reason: decision.reason }
+      }
+
+      await this.#applyPrune(decision.prune)
+      const written = await this.#write(relative, async () => {
+        await mkdir(path.dirname(full), { recursive: true })
+        await writeFile(full, text)
+      })
+      if (!written) return { saved: false, reason: 'the file could not be written to the disk' }
+
+      this.#items.set(relative, {
+        runId: safeId,
+        kind,
+        path: relative,
+        bytes,
+        createdAt: existing?.createdAt ?? this.#now(),
+      })
+
+      return { saved: true, path: relative }
     })
-    if (!written) return { saved: false, reason: 'the file could not be written to the disk' }
-
-    this.#items.set(relative, {
-      runId: safeId,
-      kind,
-      path: relative,
-      bytes,
-      createdAt: existing?.createdAt ?? this.#now(),
-    })
-
-    return { saved: true, path: relative }
   }
 
   /**
@@ -434,33 +506,44 @@ export class EvidenceStore {
       const note = this.#consoleLine(droppedConsoleNote(dropped))
       const relative = path.posix.join('runs', runId, CONSOLE_LOG_NAME)
       const full = this.#resolveInside(relative)
-      const existing = this.#items.get(relative)
-      const size = (existing?.bytes ?? 0) + Buffer.byteLength(note)
 
-      const decision = decideEvidenceWrite(
-        [...this.#items.values()],
-        { bytes: size, ...(existing === undefined ? {} : { replaces: existing }) },
-        this.#quota,
-        runId,
-      )
-      if (!decision.allowed) continue
+      await this.#withLock(runId, async () => {
+        const existing = this.#items.get(relative)
+        const size = (existing?.bytes ?? 0) + Buffer.byteLength(note)
 
-      await this.#applyPrune(decision.prune)
-      const written = await this.#write(relative, async () => {
-        await mkdir(path.dirname(full), { recursive: true })
-        await appendFile(full, note)
+        const decision = decideEvidenceWrite(
+          [...this.#items.values()],
+          { bytes: size, ...(existing === undefined ? {} : { replaces: existing }) },
+          this.#quota,
+          runId,
+          await this.#protectedRunIds(runId),
+        )
+        if (!decision.allowed) return
+
+        await this.#applyPrune(decision.prune)
+        const written = await this.#write(relative, async () => {
+          await mkdir(path.dirname(full), { recursive: true })
+          await appendFile(full, note)
+        })
+        if (!written) return
+
+        this.#items.set(relative, {
+          runId,
+          kind: 'console-log',
+          path: relative,
+          bytes: size,
+          createdAt: existing?.createdAt ?? this.#now(),
+        })
+        this.#noted.add(runId)
       })
-      if (!written) continue
-
-      this.#items.set(relative, {
-        runId,
-        kind: 'console-log',
-        path: relative,
-        bytes: size,
-        createdAt: existing?.createdAt ?? this.#now(),
-      })
-      this.#noted.add(runId)
     }
+
+    // The runs this store was writing are not being written any more, so
+    // another store may prune them.
+    for (const runId of this.#touched) {
+      await unmarkRunLive(this.#root, runId)
+    }
+    this.#touched.clear()
   }
 
   /** The run's action log, as text. */
@@ -570,6 +653,76 @@ export class EvidenceStore {
   }
 
   // --- inside ------------------------------------------------------------
+
+  /**
+   * Do one write with the store's lock held.
+   *
+   * The lock is taken **before** the store decides anything, and the store
+   * reads the disk again while it holds it: two stores must not decide about
+   * the store's size from two different indexes, and a store must not prune
+   * a run that another store is writing.
+   *
+   * The run is marked as live **before** the lock is taken — a store that is
+   * waiting for the lock must be protected while it waits.
+   *
+   * When the lock cannot be taken the work still happens. A store that is
+   * waiting for another store's write to finish is a store that has to wait;
+   * a store that gives up is a store that keeps its evidence.
+   */
+  async #withLock<T>(runId: string, work: () => Promise<T>): Promise<T> {
+    await markRunLive(this.#root, runId, process.pid, this.#now())
+    this.#touched.add(runId)
+
+    const handle = await acquireEvidenceLock(this.#root, this.#now, processAlive, this.#lockWaitMs)
+    try {
+      if (handle !== undefined) {
+        // The index is read again from the disk: the store may have changed
+        // while this store was not holding the lock.
+        await this.#rescan()
+      }
+      return await work()
+    } finally {
+      if (handle !== undefined) await releaseEvidenceLock(this.#root, handle)
+    }
+  }
+
+  /**
+   * Read the store again from the disk.
+   *
+   * The index this store keeps is its own memory of the store; under the
+   * lock it is replaced by what is really there. A piece of evidence keeps
+   * the age it was first given, so the order things go in does not change
+   * because the store was read twice.
+   */
+  async #rescan(): Promise<void> {
+    const known = new Map<string, number>()
+    for (const [key, item] of this.#items) known.set(key, item.createdAt)
+
+    this.#items.clear()
+    this.#consoleLines.clear()
+    await this.#scan()
+
+    for (const [key, item] of this.#items) {
+      const age = known.get(key)
+      if (age !== undefined) this.#items.set(key, { ...item, createdAt: age })
+    }
+  }
+
+  /**
+   * The runs that **another** store is writing right now.
+   *
+   * Those runs are pruned only after every run nobody is writing, so a run
+   * that is still going never loses its evidence to a run that started after
+   * it. This store's own runs are not in the list: the policy already keeps
+   * the run this write belongs to, and a store may prune the runs it wrote
+   * earlier — that is the rule the store has always had.
+   */
+  async #protectedRunIds(liveRunId: string): Promise<string[]> {
+    const live = await listLiveRunIds(this.#root, processAlive)
+    live.delete(liveRunId)
+    for (const own of this.#touched) live.delete(own)
+    return [...live]
+  }
 
   /**
    * Write to the disk, turning a failure into a refusal.

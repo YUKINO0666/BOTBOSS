@@ -261,11 +261,24 @@ remaining time is a **cap** on the action's own timeout, and a cap may only ever
 **A run that stopped short is `inconclusive`, never `completed`** — the plan did not finish, so
 the mission was not checked.
 
-### 2.7 · The evidence store is single-process — **a gap**
+### 2.7 · The evidence store is single-process — **closed on 2026-11-21** *(§2.7 — the gap, and what closed it)*
 
 Two concurrent runs would each hold their own index and could **prune each other's files**. The
 store is bounded at **100 MB for the whole store** and **10 MB for one run**, and the oldest run's
 evidence goes first — but the *concurrency* is not solved.
+
+**What changed on 2026-11-21** ✅ ✅ — the store takes **one lock** for the whole store ✅ ✅
+(`.evidence.lock` ✅ ✅, in the store's own root ✅ ✅), and every write happens under it ✅ ✅ —
+**one writer at a time, across processes** ✅ ✅ ✅ (D-142 ✅ ✅). **While the lock is held the
+store reads the disk again** ✅ ✅, so the quota is decided on what is really there ✅ ✅ ✅ and the
+store **cannot go over its budget** ✅ ✅ ✅. **And a run that is being written is not pruned** ✅ ✅
+— each store says which run it is writing ✅ ✅ (`.live/<runId>` ✅ ✅), and another store leaves
+that run alone ✅ ✅ ✅: a run that is still going does not lose its evidence to a run that started
+after it ✅ ✅ ✅. **When the store is full of runs that are being written, the write that does not
+fit is refused, with the reason** ✅ ✅ — nothing that exists is taken away ✅ ✅ ✅. **The lock is
+given back** ✅ ✅ — in a `finally` ✅ ✅, and **only when it is still ours** ✅ ✅ ✅. **A store that
+cannot take the lock still writes its evidence** ✅ ✅ — losing a race is better than losing the
+evidence ✅ ✅ ✅. **Thirteen mutations, thirteen red** ✅ ✅ ✅.
 
 ### 2.8 · The approval names a plan; the browser never sends one — **a decision, with a cost**
 

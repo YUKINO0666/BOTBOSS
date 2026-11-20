@@ -22090,3 +22090,76 @@ call rather than a gap a gap-list can close.
 **One thing in the working tree is red, and it is another session's:** the
 level prompt's citation of **D-129** has no decision yet — the decision is
 missing, not the citation. The committed tree is green.
+
+---
+
+## 2026-11-21 — LIMITATIONS §2.7: the evidence store takes a lock, and a run that is being written is not pruned (D-142)
+
+**What it is.** **LIMITATIONS §2.7** — *"the evidence store is single-process"*.
+The store is opened **per run** (`src/runner/orchestrator/browser-execution.ts`),
+so two runs at the same time are **two stores** — and each one keeps **its own
+index** of what the store holds. Two indexes mean two answers about the
+store's size, so the store could go **over its budget**; and a store that
+pruned on a stale index could take the files of a run another store was
+writing.
+
+Three things now hold ✅ ✅:
+
+1. **One lock for the whole store** ✅ ✅ — `.evidence.lock`, in the store's
+   own root ✅ ✅, taken with `link()` so the lock's **content is complete the
+   moment it exists** ✅ ✅ ✅. **One writer at a time, across processes** ✅ ✅
+   ✅, and **the store reads the disk again while it holds the lock** ✅ ✅ — so
+   the quota is decided on what is really there ✅ ✅ ✅ and the store **cannot
+   go over its budget** ✅ ✅ ✅.
+2. **A run that is being written is not pruned** ✅ ✅ — each store says which
+   run it is writing ✅ ✅ (`.live/<runId>` ✅ ✅), and another store leaves
+   that run alone ✅ ✅ ✅. **When the store is full of runs that are being
+   written, the write that does not fit is refused, with the reason** ✅ ✅ —
+   nothing that exists is taken away ✅ ✅ ✅.
+3. **The lock is given back** ✅ ✅ — in a `finally` ✅ ✅, and **only when it is
+   still ours** ✅ ✅ ✅. **A store that cannot take the lock still writes its
+   evidence** ✅ ✅ — losing a race is better than losing the evidence ✅ ✅ ✅.
+
+**The rules are pure** (`src/domain/evidence/evidence-lock.ts` ✅ ✅) and **the
+disk is the runner's half** (`src/runner/evidence/evidence-lock.ts` ✅ ✅).
+**Two questions, told apart** ✅ ✅: the **lock** asks *"may I take this?"* ✅
+— stale when its holder is **gone** or when it is **too old** ✅ ✅; the
+**marker** asks *"is that run still being written?"* ✅ — live while its
+process is **alive** ✅ ✅, and its **age does not decide it** ✅ ✅ ✅, because
+a run may be quiet for a long time ✅ ✅ ✅.
+
+**The real output** (measured 2026-11-21):
+
+```
+$ npx vitest run tests/unit/evidence-lock.test.ts        → 8 passed
+$ npx vitest run tests/unit/evidence-store-concurrency.test.ts → 10 passed
+$ npx vitest run tests/unit/proof-ids.test.ts            → 9 passed
+$ npx vitest run tests/unit/proof-scripts.test.ts         → 100 passed
+$ npm run typecheck                                      → clean
+$ python3 -I tools/proofs/m10-evidence-lock-mutation-proof.py --preflight
+  → mutations: 13 · every anchor is live
+$ python3 -I tools/proofs/m10-evidence-lock-mutation-proof.py \
+    src/domain/evidence/evidence-lock.ts \
+    src/runner/evidence/evidence-lock.ts \
+    src/runner/evidence/evidence-store.ts
+  → mutations run: 13 · proved (red): 13 · NOT proved: 0 · broken / other: 0
+$ npm run check                                          → 2738 passed · 2 failed (both another session's)
+$ PLAYWRIGHT_PORT=3024 npm run test:e2e                  → 118 passed (6.5m) · exit=0
+```
+
+**One finding, fixed rather than left alone** ✅ ✅: the first form of the
+policy made a protected run **last** in the prune order rather than
+**out of it** ✅ ✅ — so with two runs and no third, the other run's evidence
+was still the thing that went ✅ ✅ ✅. The rule is now *"a run that another
+store is writing is **not** prunable at all"* ✅ ✅, and the write that does
+not fit is **refused** ✅ ✅.
+
+**What is still open** ✅ ✅ — **LIMITATIONS §3.4**: the **database** grows with
+every run and nothing prunes it ✅ ✅. That one needs a **migration**, so it
+waits on the PM's word ✅ ✅.
+
+**Two things in the working tree are red, and both are another session's** ✅ ✅:
+the level prompt's citation of **D-129** has no decision yet ✅ ✅ (the
+decision is missing, not the citation), and the **peer session's** proof
+scripts took **M1720–M1739** ✅ ✅ — so this proof's ids moved to
+**M1800–M1812** ✅ ✅ ✅, a band of its own ✅ ✅.

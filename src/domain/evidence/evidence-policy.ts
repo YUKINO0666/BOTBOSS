@@ -79,11 +79,24 @@ export type EvidenceWriteDecision =
  * The oldest run first, and within a run the oldest artifact first. The run
  * that is running right now comes last: it is pruned only when there is
  * nothing else left.
+ *
+ * **The runs that another store is writing right now do not go at all.**
+ * A store may be serving more than one run at a time — the arena opens a
+ * store per run — so a run that is still going must not lose its evidence to
+ * a run that started after it. `protectedRunIds` names those runs, and their
+ * evidence is **not** in the order: it is not this store's to take away, and
+ * the writer on the other side is still appending to it.
+ *
+ * So when the store is full of runs that are being written, the write that
+ * does not fit is **refused** — with the reason — rather than taking the
+ * evidence of a run that is still going.
  */
 export function planPruneOrder(
   items: readonly EvidenceItem[],
   liveRunId: string,
+  protectedRunIds: readonly string[] = [],
 ): EvidenceItem[] {
+  const protectedIds = new Set(protectedRunIds)
   const byRun = new Map<string, EvidenceItem[]>()
   for (const item of items) {
     const list = byRun.get(item.runId)
@@ -99,7 +112,9 @@ export function planPruneOrder(
     }))
     .sort((a, b) => a.oldest - b.oldest || a.runId.localeCompare(b.runId))
 
-  const others = runs.filter((run) => run.runId !== liveRunId).flatMap((run) => run.items)
+  const others = runs
+    .filter((run) => run.runId !== liveRunId && !protectedIds.has(run.runId))
+    .flatMap((run) => run.items)
   const live = runs.find((run) => run.runId === liveRunId)?.items ?? []
   return [...others, ...live]
 }
@@ -111,12 +126,20 @@ export function planPruneOrder(
  * being appended to. It is left out of the totals (the new size replaces the
  * old one) and it is never pruned, because pruning the file that is about to
  * be written would delete the very thing being written.
+ *
+ * `protectedRunIds` names the **other** runs that are being written right now
+ * — the ones another store is in the middle of. Their evidence is **not**
+ * pruned: a run that is still going must not lose what it has written
+ * because another run started later. So when the store is full of runs that
+ * are being written, the write that does not fit is refused with the
+ * reason, and nothing that exists is taken away.
  */
 export function decideEvidenceWrite(
   items: readonly EvidenceItem[],
   incoming: { bytes: number; replaces?: EvidenceItem },
   quota: EvidenceQuota,
   liveRunId: string,
+  protectedRunIds: readonly string[] = [],
 ): EvidenceWriteDecision {
   if (incoming.bytes < 0) {
     return { allowed: false, reason: 'the evidence has a negative size' }
@@ -146,7 +169,7 @@ export function decideEvidenceWrite(
     .reduce((sum, item) => sum + item.bytes, 0) + incoming.bytes
 
   const prune: EvidenceItem[] = []
-  for (const item of planPruneOrder(others, liveRunId)) {
+  for (const item of planPruneOrder(others, liveRunId, protectedRunIds)) {
     if (total <= quota.maxTotalBytes && live <= quota.maxRunBytes) break
     prune.push(item)
     total -= item.bytes
