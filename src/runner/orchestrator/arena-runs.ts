@@ -5,6 +5,7 @@ import type { AgentRole } from '@/domain/arena/agent-role'
 import { judgeShopFree } from '@/domain/arena/team-order'
 import type { RunBudget } from '@/domain/runs/budget'
 import { DEFAULT_RUN_BUDGET } from '@/domain/runs/budget'
+import type { RetentionOutcome } from '@/domain/runs/retention'
 import {
   describePlanForApproval,
   type PreparedPlan,
@@ -192,7 +193,7 @@ export type PersistRun = (
      */
     itemEffect?: ItemEffectRecord
   },
-) => { saved: boolean; reason?: string }
+) => { saved: boolean; reason?: string; retention?: RetentionOutcome }
 
 /** Why a confirmation was refused. */
 export type ConfirmRefusalCode =
@@ -502,7 +503,7 @@ export class ArenaRuns {
     })
 
     let run: OrchestratedRun
-    let persisted: { saved: boolean; reason?: string } | undefined
+    let persisted: { saved: boolean; reason?: string; retention?: RetentionOutcome } | undefined
     try {
       run = await this.#execute({
         runId,
@@ -567,7 +568,7 @@ export class ArenaRuns {
  */
 export function summariseRun(
   run: OrchestratedRun,
-  persisted?: { saved: boolean; reason?: string },
+  persisted?: { saved: boolean; reason?: string; retention?: RetentionOutcome },
   agentRole?: AgentRole,
 ): RunSummary {
   const verification = run.verification
@@ -631,6 +632,10 @@ export function summariseRun(
       items: run.evidence.items.map((item) => ({ kind: item.kind, path: item.path })),
     },
     ...(persisted === undefined ? {} : { persisted }),
+    // **The bound on what is kept** (D-143) rides with the summary, so a
+    // prune that could not run is carried to the reader instead of being
+    // forgotten.
+    ...(persisted?.retention === undefined ? {} : { retention: persisted.retention }),
     ...(run.leakScan === undefined
       ? {}
       : {

@@ -3,6 +3,7 @@ import type { AgentRole } from '@/domain/arena/agent-role'
 import type { PlannerMode, RiskClass, RiskSummary, TestPlan } from '@/domain/plans/plan'
 import { effectiveRisk, summariseRisk } from '@/domain/plans/plan'
 import type { RunStatus } from '@/domain/runs/run-status'
+import type { RetentionOutcome } from '@/domain/runs/retention'
 import { publicItem } from '@/domain/rogue/item/public-item'
 import { itemGives } from '@/domain/rogue/item/wording'
 import { checkStrength, describeCheck, type PlanCheck, type PlanCheckKind } from '@/domain/verification/checks'
@@ -236,6 +237,15 @@ export type RunSummary = {
     /** Why they were not, when they were not. */
     reason?: string
   }
+  /**
+   * What the **bound** did (D-143).
+   *
+   * The arena keeps the newest runs of each person and prunes the rest, so
+   * the database cannot grow without end. Absent when the arena was not asked
+   * to prune — and present when it was, even if it pruned nothing, because a
+   * prune that could not run must say so rather than be quietly forgotten.
+   */
+  retention?: RetentionOutcome
   /**
    * What the secret-leak scan found (M3-T7).
    *

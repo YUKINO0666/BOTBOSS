@@ -13,6 +13,7 @@ fail — and that is a finding, not a pass.
         src/domain/campaign/campaign.ts \\
         src/domain/campaign/boss-bar.ts \\
         src/domain/campaign/wave-tree.ts \\
+        src/domain/runs/retention.ts \\
         src/domain/arena/commands.ts \\
         src/domain/arena/vocabulary.ts \\
         src/domain/arena/strength-wording.ts \\
@@ -24,6 +25,7 @@ fail — and that is a finding, not a pass.
         src/runner/orchestrator/lead-market.ts \\
         src/runner/orchestrator/pending-plans.ts \\
         src/runner/orchestrator/persist-run.ts \\
+        src/runner/orchestrator/arena-runs.ts \\
         src/runner/orchestrator/item-unlock.ts \\
         src/app/api/campaigns/route.ts \\
         src/app/campaign/campaign-client.tsx \\
@@ -31,7 +33,8 @@ fail — and that is a finding, not a pass.
         src/app/_components/next-move-card.tsx \\
         src/app/arena/[missionId]/page.tsx \\
         src/db/migrations.ts \\
-        src/db/repositories/runs.ts
+        src/db/repositories/runs.ts \\
+        src/db/repositories/retention.ts
 
 The script makes its own **throwaway git worktree** in a temporary directory,
 symlinks `node_modules` into it, carries the working tree's uncommitted work
@@ -202,6 +205,14 @@ WAVE_ITEM_TEST = "tests/unit/wave-earns-item.test.ts"
 # **M10-T4 — the next-move card, and the screens that draw it.**
 NEXT_MOVE_CARD = "src/app/_components/next-move-card.tsx"
 NEXT_MOVE_CARD_TEST = "tests/unit/next-move-card.test.ts"
+
+# **The bound on what a person keeps (D-143, LIMITATIONS §3.4).**
+RETENTION = "src/domain/runs/retention.ts"
+RETENTION_TEST = "tests/unit/retention.test.ts"
+RETENTION_REPOSITORY = "src/db/repositories/retention.ts"
+RETENTION_PRUNE_TEST = "tests/unit/retention-prune.test.ts"
+RETENTION_WRITER_TEST = "tests/unit/retention-writer.test.ts"
+ARENA_RUNS = "src/runner/orchestrator/arena-runs.ts"
 
 MUTATIONS = [
     # --- the two catalogues answer for themselves ----------------------------
@@ -618,6 +629,77 @@ MUTATIONS = [
     ("M1652", MISSION_PAGE, NEXT_MOVE_CARD_TEST,
      "the mission door does not draw the card",
      [("""          <MissionNextMove nextRaidHref={nextRaidHref} />""",
+       """""")]),
+
+    # --- the bound on what a person keeps (D-143, LIMITATIONS §3.4) ---------
+    ("M1653", RETENTION, RETENTION_TEST,
+     "the bound keeps the oldest runs instead of the newest",
+     [("""    (a, b) => b.startedAt - a.startedAt || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),""",
+       """    (a, b) => a.startedAt - b.startedAt || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),""")]),
+
+    ("M1654", RETENTION, RETENTION_TEST,
+     "two runs that started at the same instant are no longer told apart",
+     [("""    (a, b) => b.startedAt - a.startedAt || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),""",
+       """    (a, b) => b.startedAt - a.startedAt,""")]),
+
+    ("M1655", RETENTION, RETENTION_TEST,
+     "a bound that keeps nothing is accepted",
+     [("""  if (!Number.isInteger(cap) || cap < 1) {""",
+       """  if (!Number.isInteger(cap) || cap < 0) {""")]),
+
+    ("M1656", RETENTION, RETENTION_TEST,
+     "a bound that is not a whole number of runs is accepted",
+     [("""  if (!Number.isInteger(cap) || cap < 1) {""",
+       """  if (cap < 1) {""")]),
+
+    ("M1657", RETENTION, RETENTION_TEST,
+     "the bound is not the number the PM chose",
+     [("""export const RETAINED_RUNS_PER_OWNER = 200""",
+       """export const RETAINED_RUNS_PER_OWNER = 20""")]),
+
+    ("M1658", RETENTION_REPOSITORY, RETENTION_PRUNE_TEST,
+     "the prune reaches into the rows that belong to nobody",
+     [("""  return { personId: owner.personId, includesUnowned: false }""",
+       """  return { personId: owner.personId, includesUnowned: true }""")]),
+
+    ("M1659", RETENTION_REPOSITORY, RETENTION_PRUNE_TEST,
+     "a kept run is left naming a run that is gone",
+     [("""    for (const id of doomed) {
+      db.run('UPDATE test_runs SET parent_run_id = NULL WHERE parent_run_id = ?', [id])
+    }""",
+       """    for (const id of doomed) {
+      db.run('UPDATE test_runs SET parent_run_id = parent_run_id WHERE parent_run_id = ?', [id])
+    }""")]),
+
+    ("M1660", RETENTION_REPOSITORY, RETENTION_PRUNE_TEST,
+     "the root of a team is pruned, and the team is half a team",
+     [("""  for (const row of roots) protectedIds.add(row.team_id)""",
+       """  for (const row of roots) void row""")]),
+
+    ("M1661", RETENTION_REPOSITORY, RETENTION_PRUNE_TEST,
+     "a run an item was unlocked by is pruned",
+     [("""  for (const row of unlocked) protectedIds.add(row.unlocked_by_run_id)""",
+       """  for (const row of unlocked) void row""")]),
+
+    ("M1662", RETENTION_REPOSITORY, RETENTION_PRUNE_TEST,
+     "a run's own rows are removed in an order the foreign keys refuse",
+     [("""      db.run('DELETE FROM evidence WHERE run_id = ?', [id])
+      db.run('DELETE FROM bug_reports WHERE run_id = ?', [id])
+      db.run('DELETE FROM verification_checks WHERE run_id = ?', [id])
+      db.run('DELETE FROM test_steps WHERE run_id = ?', [id])""",
+       """      db.run('DELETE FROM bug_reports WHERE run_id = ?', [id])
+      db.run('DELETE FROM verification_checks WHERE run_id = ?', [id])
+      db.run('DELETE FROM test_steps WHERE run_id = ?', [id])
+      db.run('DELETE FROM evidence WHERE run_id = ?', [id])""")]),
+
+    ("M1663", PERSIST_RUN, RETENTION_WRITER_TEST,
+     "writing a run down does not prune the runs beyond the bound",
+     [("""  const retention = pruneSafely(input.db, input.personId)""",
+       """  const retention = { pruned: 0 }""")]),
+
+    ("M1664", ARENA_RUNS, RETENTION_WRITER_TEST,
+     "the run's summary does not carry the bound",
+     [("""    ...(persisted?.retention === undefined ? {} : { retention: persisted.retention }),""",
        """""")]),
 ]
 

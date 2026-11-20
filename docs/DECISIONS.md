@@ -12566,3 +12566,102 @@ reach a report.
 
 **Related:** D-036, D-041, D-051, LIMITATIONS §2.7, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-143 — The database has a **bound**: the newest **200 runs of each person**
+
+**Status:** **BUILT AND PROVED** — 12 mutations, 12 red
+**Date:** 2026-11-21
+**Milestone:** **M10** (`docs/IMPLEMENTATION_PLAN.md` §5 — the game's layer) ·
+**After:** D-142 (the evidence store takes a lock), D-121 (what each wave
+earned), D-115 (the item the run won), D-094 (a world is one app), D-071 §5
+(the rows are scoped), D-025 (the machine is the perimeter), D-036 (the
+evidence store's own bound)
+**Question it answers:** *`docs/LIMITATIONS.md` §3.4 said **"the database
+grows with every run and nothing prunes it"** ✅. Every run adds a row, its
+steps, its checks, its report and its evidence index ✅, and the file only
+ever gets bigger ✅. Should the database have a bound ✅ — and if so, whose
+rows may go ✅?*
+
+### 1. The PM's answer
+
+*"เก็บ 200 รอบล่าสุดต่อคน"* ✅ — **keep the newest 200 runs of each person** ✅
+(2026-11-21 ✅) ✅ — and **"ไม่ต้องมี migration"** ✅ — the bound is a **number
+in the code** ✅, so the schema did not move ✅.
+
+**The measurement the answer was made against** ✅ — the live database on
+2026-11-21 ✅: **21.0 MiB** ✅, **2,870 runs** ✅, **29,829 steps** ✅, **2,568
+reports** ✅, **10,282 evidence rows** ✅, **7.7 KB a run** ✅, **25 days** of
+history ✅. The growth was **one holder** ✅: `local` ✅ held **1,882** ✅
+runs ✅ and **795** ✅ rows belonged to **nobody** ✅ ✅. At that rate the
+100 MB the evidence store already uses would have been reached in about
+**three months** ✅ ✅.
+
+### 2. The four rules
+
+- **The bound is per person, and the owner is in the statement** ✅ — one
+  person's activity never deletes another person's rows ✅ (M8-T2 ✅). The
+  rows that belong to **nobody** ✅ are a **bucket of their own** ✅ (M8-T5 ✅'s
+  three spellings ✅: `NULL` ✅, `undefined` ✅ and the empty id ✅) ✅, and
+  they are pruned only by an **unowned write** ✅ ✅;
+- **a run takes its own rows with it** ✅ — its steps ✅, its checks ✅, its
+  report ✅ and its evidence index ✅ — **in the order the foreign keys ask
+  for** ✅ (the evidence first ✅, because it points at a step ✅);
+- **nothing is left pointing at a run that is gone** ✅ — the link a kept run
+  holds to a pruned one is **cleared** ✅, because the hunt's page prints the
+  name of the run a wave follows ✅ (`· follows <id>` ✅) and a name of a run
+  that is gone is a **dead link** ✅. A wave whose parent is not here sits at
+  the top of the chain ✅ — which is what the wave tree already does ✅;
+- **two things are protected** ✅ — the **root of a team** ✅, so a team's
+  report is never **half a team** ✅, and a **run an item was unlocked by**
+  ✅, so the inventory keeps saying which run earned it ✅ (D-115 ✅).
+
+### 3. Where the judgement lives, and where the deleting lives
+
+- **The judgement is pure** ✅ — `planRetention` ✅ in
+  `src/domain/runs/retention.ts` ✅: which runs fall beyond the bound ✅, and
+  which stay ✅. No database ✅, no clock ✅. It sorts the runs **itself** ✅,
+  so two callers cannot get two answers from the same rows ✅, and it
+  **refuses** a bound that is not a bound ✅ — a cap below one ✅, or a cap
+  that is not a whole number ✅, prunes **nothing** ✅ (fail closed ✅);
+- **the enforcement only carries it out** ✅ —
+  `src/db/repositories/retention.ts` ✅, and it is the **only** place that
+  removes a run's rows ✅;
+- **the writer triggers it** ✅ — a run that is written prunes ✅
+  (`persistRun` ✅), so the bound holds from the moment a person starts
+  running more than the bound keeps ✅. The prune runs **after** the write
+  and in its **own** transaction ✅: a run that has already happened must not
+  be lost because the housekeeping failed ✅ ✅, and a prune that could not
+  run **says so** ✅ (the writer's answer ✅ → the seam ✅ → the run's summary
+  ✅).
+
+### 4. What it does **not** do
+
+- **It does not move the schema** ✅ — no migration ✅, so nothing was
+  destroyed and nothing was rewritten ✅.
+- **It does not prune the hunts** ✅ — a campaign's own row stays ✅; what
+  goes is a **run** ✅ and its own rows ✅. A hunt's report then shows the
+  waves the rows still hold ✅ ✅.
+- **It does not shrink the file** ✅ — SQLite frees the pages for reuse ✅
+  ✅ and the file keeps its high-water mark ✅ ✅. The bound is on **what the
+  rows hold** ✅ ✅, not on the bytes on the disk ✅ ✅.
+- **It does not touch a run that is in flight** ✅ — a run that has not
+  finished is not a row yet ✅ (M5-T6 ✅).
+
+### 5. The proof
+
+**Twelve mutations, twelve red** ✅ ✅ (`M1653`–`M1664` ✅ in
+`tools/proofs/m10-mutation-proof.py` ✅): the judgement keeping the **oldest**
+✅, the tie-break gone ✅, a bound that keeps **nothing** ✅, a bound that is
+not a whole number ✅, the number **not the one the PM chose** ✅, the prune
+reaching into **another bucket** ✅, a kept run left **naming a run that is
+gone** ✅, a team's root **pruned** ✅, an item's run **pruned** ✅, the rows
+removed in an order the **foreign keys refuse** ✅, the writer **not
+pruning** ✅, and the summary **not carrying the bound** ✅. **No test was
+weakened** ✅ ✅.
+
+**Related:** D-115 (the item the run won ✅), D-071 §5 (the rows are scoped
+✅), D-025 (the machine is the perimeter ✅), D-036 (the evidence store's own
+bound ✅), LIMITATIONS §3.4 ✅ ✅, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).

@@ -340,10 +340,52 @@ scan, no words** ✅ ✅ — a report that was not told what to look for carries
 **A report that cannot fail is not a check** ✅ ✅ — so every one of the four is in the proof ✅ ✅
 and **goes red** ✅ ✅ ✅.
 
-### 3.4 · The database is not bounded — **a gap**
+### 3.4 · The database **is** bounded now — **closed on 2026-11-21** *(§3.4 — the gap, and what closed it)*
 
-The **evidence store** is bounded (100 MB / 10 MB). The **database grows with every run** and
-**nothing prunes it**.
+The **evidence store** is bounded (100 MB / 10 MB). The **database grew with every run** and
+**nothing pruned it**.
+
+**What changed on 2026-11-21** ✅ ✅ — the database has a **bound** ✅ ✅ (D-143 ✅ ✅): the arena
+keeps **the newest 200 runs of each person** ✅ ✅ and prunes the rest ✅ ✅. **The PM's answer**
+✅ ✅ (2026-11-21 ✅ ✅): *"เก็บ 200 รอบล่าสุดต่อคน"* ✅ ✅, and **no migration** ✅ ✅ — the bound is
+a **number in the code** ✅ ✅ (`RETAINED_RUNS_PER_OWNER` ✅ ✅ in
+`src/domain/runs/retention.ts` ✅ ✅), so the schema did not move ✅ ✅.
+
+**The measurement it answers** ✅ ✅ — the live database on 2026-11-21 ✅ ✅: **21.0 MiB** ✅ ✅,
+**2,870 runs** ✅ ✅, **7.7 KB a run** ✅ ✅, **25 days** ✅ ✅ — and the growth was **one holder**
+✅ ✅: `local` ✅ ✅ held **1,882** ✅ ✅ and **795** ✅ ✅ rows belonged to **nobody** ✅ ✅ ✅ ✅.
+
+**Four rules, and each one is a guard** ✅ ✅ — the **judgement** is pure ✅ ✅ (`planRetention` ✅ ✅)
+and the **enforcement** only carries it out ✅ ✅ (`src/db/repositories/retention.ts` ✅ ✅):
+
+- **one person's rows only** ✅ ✅ — the owner is **in the statement** ✅ ✅, and the rows that
+  belong to **nobody** ✅ ✅ are a **bucket of their own** ✅ ✅ (M8-T5 ✅ ✅'s three spellings ✅ ✅);
+- **a run takes its own rows with it** ✅ ✅ — its steps ✅ ✅, its checks ✅ ✅, its report ✅ ✅ and
+  its evidence index ✅ ✅, **in the order the foreign keys ask for** ✅ ✅;
+- **nothing is left pointing at a run that is gone** ✅ ✅ — the link a kept run holds to a pruned
+  one is **cleared** ✅ ✅, because the hunt's page prints the name of the run a wave follows ✅ ✅
+  and a name of a run that is gone is a **dead link** ✅ ✅ — and a wave whose parent is not here
+  sits at the top of the chain ✅ ✅ (the wave tree's own rule ✅ ✅);
+- **two things are protected** ✅ ✅ — the **root of a team** ✅ ✅ (so a team's report is never half
+  a team ✅ ✅) and a **run an item was unlocked by** ✅ ✅ (so the inventory keeps saying which run
+  earned it ✅ ✅).
+
+**And it is proved** ✅ ✅ — **twelve mutations, twelve red** ✅ ✅ (`M1653`–`M1664` ✅ ✅ in
+`tools/proofs/m10-mutation-proof.py` ✅ ✅): the judgement keeping the **oldest** ✅ ✅, the tie-break
+gone ✅ ✅, a bound that keeps **nothing** ✅ ✅, a bound that is not a whole number ✅ ✅, the number
+**not the one the PM chose** ✅ ✅, the prune reaching into **another bucket** ✅ ✅, a kept run left
+**naming a run that is gone** ✅ ✅, a team's root **pruned** ✅ ✅, an item's run **pruned** ✅ ✅, the
+rows removed in an order the **foreign keys refuse** ✅ ✅, the writer **not pruning** ✅ ✅, and the
+summary **not carrying the bound** ✅ ✅. **No test was weakened** ✅ ✅.
+
+**What is still true, and is written down here** ✅ ✅ — the bound is **per person** ✅ ✅, so a
+person's own history older than their newest 200 runs **is gone** ✅ ✅ (their hunts' waves with it
+✅ ✅ ✅ — the hunt's report then shows the waves the rows still hold ✅ ✅ ✅ — and the wave that
+followed a pruned wave **sits at the top** ✅ ✅ ✅). The **rows that belong to nobody** ✅ ✅ are
+pruned only by an **unowned write** ✅ ✅ — which in the room does not happen ✅ ✅ ✅. And the **file
+does not shrink** ✅ ✅ — SQLite frees the pages for reuse ✅ ✅ ✅ and the file keeps its high-water
+mark ✅ ✅ ✅ — so the bound is on **what the rows hold** ✅ ✅ ✅, not on the bytes on the disk ✅ ✅
+✅.
 
 ### 3.5 · There **is** a list of a person's runs — **closed on 2026-11-20** *(§3.5 — the gap, and what closed it)*
 

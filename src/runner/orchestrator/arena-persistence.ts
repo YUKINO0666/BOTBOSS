@@ -32,6 +32,9 @@ export function persistToArenaDatabase(): PersistRun {
     return {
       saved: result.saved,
       ...(result.reason === undefined ? {} : { reason: result.reason }),
+      // **The bound on what is kept** (D-143) rides with the answer: a prune
+      // that could not run is carried to the reader rather than forgotten.
+      ...(result.retention === undefined ? {} : { retention: result.retention }),
     }
   }
 }

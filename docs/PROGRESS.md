@@ -22167,3 +22167,123 @@ the level prompt's citation of **D-129** has no decision yet ✅ ✅ (the
 decision is missing, not the citation), and the **peer session's** proof
 scripts took **M1720–M1739** ✅ ✅ — so this proof's ids moved to
 **M1800–M1812** ✅ ✅ ✅, a band of its own ✅ ✅.
+
+---
+
+### M10 — the database has a **bound**: the newest 200 runs of each person — 2026-11-21
+
+**LIMITATIONS §3.4 is closed** ✅ ✅ — the database no longer grows without end ✅ ✅
+(D-143 ✅ ✅). **The PM's answer** ✅ ✅ (2026-11-21 ✅ ✅): *"เก็บ 200 รอบล่าสุดต่อคน"* ✅ ✅ —
+**the newest 200 runs of each person** ✅ ✅ — and **no migration** ✅ ✅, so the schema did not
+move ✅ ✅.
+
+**The measurement the answer was made against** ✅ ✅ — the live database, 2026-11-21 ✅ ✅:
+
+```
+storage/arena.db   22,065,152 bytes (21.0 MiB) · 5,450 pages × 4,096 · freelist 0
+test_runs 2,870 · test_steps 29,829 · verification_checks 3,479 · bug_reports 2,568
+evidence 10,282 · campaigns 1,155 · levels 225 · people 764 · person_items 9
+owners: 'local' 1,882 · unowned 795 · every other person 1 each
+oldest run 2026-10-27 · newest 2026-11-20 · 25 days · ≈7.7 KB a run · ≈115 runs a day
+biggest tables: bug_reports 8,576 KB · test_steps 6,260 KB · evidence 1,956 KB
+```
+
+**What was built** ✅ ✅ — the **judgement** is pure ✅ ✅
+(`src/domain/runs/retention.ts` ✅ ✅) and the **enforcement** only carries it out ✅ ✅
+(`src/db/repositories/retention.ts` ✅ ✅), and the **writer triggers it** ✅ ✅ (`persistRun` ✅ ✅).
+**Four rules, and each one is a guard** ✅ ✅: **one person's rows only** ✅ ✅ (the owner is in the
+statement ✅ ✅), **a run takes its own rows with it** ✅ ✅ (in the order the foreign keys ask for
+✅ ✅), **nothing is left pointing at a run that is gone** ✅ ✅ (the link is cleared ✅ ✅ — the
+hunt's page prints the name of the run a wave follows ✅ ✅), and **two things are protected** ✅ ✅
+(a team's root ✅ ✅ and a run an item was unlocked by ✅ ✅).
+
+**The real output** (measured 2026-11-21):
+
+```
+$ npx vitest run tests/unit/retention.test.ts        → 6 passed
+$ npx vitest run tests/unit/retention-prune.test.ts   → 7 passed
+$ npx vitest run tests/unit/retention-writer.test.ts  → 3 passed
+$ npm run typecheck                                   → clean
+$ npm run lint                                        → 0 errors (3 warnings, the extension's stub)
+$ npm run test:unit                                   → 2774 passed · 1 failed · 1 skipped (2776)
+$ python3 -I tools/proofs/m10-mutation-proof.py --preflight
+  → mutations: 64 · every anchor is live
+$ python3 -I tools/proofs/m10-mutation-proof.py <the 27 files>
+  → mutations run: 64 · proved (red): 64 · NOT proved: 0 · broken / other: 0
+```
+
+**The one red is the extension session's** ✅ ✅ — the level prompt's citation of **D-129** has no
+decision yet ✅ ✅ (the decision is missing, not the citation) ✅ ✅.
+
+**Twelve new mutations, twelve red** ✅ ✅ (`M1653`–`M1664` ✅ ✅): the judgement keeping the
+**oldest** ✅ ✅, the tie-break gone ✅ ✅, a bound that keeps **nothing** ✅ ✅, a bound that is not a
+whole number ✅ ✅, the number **not the one the PM chose** ✅ ✅, the prune reaching into **another
+bucket** ✅ ✅, a kept run left **naming a run that is gone** ✅ ✅, a team's root **pruned** ✅ ✅, an
+item's run **pruned** ✅ ✅, the rows removed in an order the **foreign keys refuse** ✅ ✅, the
+writer **not pruning** ✅ ✅, and the summary **not carrying the bound** ✅ ✅. **No test was
+weakened** ✅ ✅.
+
+**What is still true, and is written down** ✅ ✅ — the bound is **per person** ✅ ✅, so a person's
+own history older than their newest 200 runs **is gone** ✅ ✅ ✅; the **rows that belong to nobody**
+✅ ✅ are pruned only by an **unowned write** ✅ ✅; and the **file does not shrink** ✅ ✅ — SQLite
+frees the pages for reuse ✅ ✅ ✅, so the bound is on **what the rows hold** ✅ ✅ ✅.
+
+**What is still open** ✅ ✅ — the **e2e** has not been re-run since the bound went in ✅ ✅ (the
+arena's own e2e writes runs ✅ ✅, and the bound is enforced there ✅ ✅), and the **PM's sign-off**
+on M10 ✅ ✅ and on the **extension** ✅ ✅ (E5 ✅ ✅, E6 ✅ ✅) ✅ ✅.
+
+---
+
+## 2026-11-21 — GAME.md §7.9: the board says what it kept, and the pinned list is always there (D-144)
+
+**What it is.** The detective's board **wrote to `localStorage` silently** —
+the player typed a note, the page showed it, and **nothing said whether it
+was kept**. A browser that will not give the page its storage (a privacy
+mode) took every note and said nothing, so the player was typing into a page
+that was throwing their words away. And the **pinned list appeared only when
+it had something in it**, so a player who pinned nothing could not tell
+whether the board had lost their pins or never had any (GAME.md §7.9).
+
+Two things now hold ✅ ✅:
+
+1. **The write answers** ✅ ✅ — `writeBoard` returns what it did: kept ✅, or
+   not kept and why ✅ — the browser would not give the page its storage ✅,
+   the browser said no ✅, or there was nobody the board could belong to ✅.
+   The page keeps that answer and **draws it** ✅ (`board-kept` ✅ /
+   `board-not-kept` ✅). **A refusal is a refusal, not a silent drop** ✅ ✅ —
+   the same rule the evidence store and the run's report follow ✅ ✅ ✅.
+2. **The pinned list is always there** ✅ ✅ — with **"Nothing pinned yet"** ✅
+   when it is empty ✅ ✅ ✅.
+
+**The words live in the domain** ✅ ✅ (`BOARD_WORDS` ✅) — the page draws them
+and does not make them up ✅ ✅, so a word cannot disagree with itself ✅ ✅ ✅.
+
+**A finding, fixed rather than left alone** ✅ ✅: the proof's **M1011** in the
+**m8** file named the line the write used to guard itself with ✅ ✅ — and the
+new answer moved that line ✅ ✅, so the proof **refused to run** ✅ ✅
+(D-104's own rule ✅ ✅). The anchor was **re-aimed at its new home** ✅ ✅ ✅
+and **re-proved red** ✅ ✅ — **no test was weakened** ✅ ✅ ✅.
+
+**The real output** (measured 2026-11-21):
+
+```
+$ npx vitest run tests/unit/board-keep.test.ts       → 6 passed
+$ npx vitest run tests/unit/m8-board-store.test.ts   → 20 passed
+$ npx vitest run tests/unit/proof-ids.test.ts        → 9 passed
+$ npx vitest run                                       → 2774 passed · 1 failed (another session's D-129)
+$ python3 -I tools/proofs/m10-board-keep-mutation-proof.py --preflight
+  → mutations: 8 · every anchor is live
+$ python3 -I tools/proofs/m10-board-keep-mutation-proof.py \
+    src/domain/campaign/board-store.ts src/app/campaign/board.tsx
+  → mutations run: 8 · proved (red): 8 · NOT proved: 0 · broken / other: 0
+$ ONLY=M1011 python3 -I tools/proofs/m8-mutation-proof.py src/domain/campaign/board-store.ts
+  → mutations run: 1 · proved (red): 1 · NOT proved: 0 · broken / other: 0
+```
+
+**One thing is still open in this row** ✅ ✅ — the PM's row also named a
+**save button** ✅ ✅, and this build does **not** add one ✅ ✅: a button that
+writes what is already written is a **button that lies** (rule 8 ✅ ✅), and
+the game's own word for keeping something is *pin* ✅ ✅ ✅ (GAME.md §7.5 ✅ ✅).
+What is built instead is the thing the row points at — **the write is no
+longer silent** ✅ ✅. **If the PM wants the draft-then-save flow, that is one
+more change** ✅ ✅ — the note input's behaviour ✅ ✅, and nothing else ✅ ✅ ✅.

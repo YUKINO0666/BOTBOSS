@@ -19,6 +19,7 @@ import type { Db } from '@/db/database'
 import { saveChecks } from '@/db/repositories/checks'
 import { saveEvidence } from '@/db/repositories/evidence'
 import { saveMission } from '@/db/repositories/missions'
+import { pruneRunsBeyondRetention, type RetentionOutcome } from '@/db/repositories/retention'
 import { saveBugReport } from '@/db/repositories/reports'
 import { saveRun } from '@/db/repositories/runs'
 import { saveSteps } from '@/db/repositories/steps'
@@ -158,6 +159,16 @@ export type PersistRunResult = {
     /** 1 when there is a report row, 0 when there is not. */
     reports: number
   }
+  /**
+   * What the **bound** did (D-143).
+   *
+   * The arena keeps the newest runs of each person and prunes the rest, so
+   * the database cannot grow without end. The prune is a **separate step**
+   * from the write: a run that has already happened must not be lost because
+   * the housekeeping failed, and a prune that failed must say so rather than
+   * leave the bound unmentioned.
+   */
+  retention?: RetentionOutcome
 }
 
 /**
@@ -259,6 +270,11 @@ export function persistRun(input: PersistRunInput): PersistRunResult {
     }
   }
 
+  // **The bound on what is kept** (D-143). The prune runs **after** the
+  // write and in its **own** transaction: the run's records are the part that
+  // matters, and a prune that cannot run must not take them with it.
+  const retention = pruneSafely(input.db, input.personId)
+
   return {
     report,
     ...(reportRow === undefined ? {} : { reportId: reportRow.id }),
@@ -269,6 +285,25 @@ export function persistRun(input: PersistRunInput): PersistRunResult {
       evidence: evidenceRows.length,
       reports: reportRow === undefined ? 0 : 1,
     },
+    retention,
+  }
+}
+
+/**
+ * The prune, and what it came to.
+ *
+ * **It never throws.** A database that will not take the prune is a
+ * **reason**, and the run that has already happened is still reported — the
+ * same rule the writer follows for the records themselves.
+ */
+function pruneSafely(db: Db, personId: string | undefined): RetentionOutcome {
+  try {
+    return pruneRunsBeyondRetention(db, { ...(personId === undefined ? {} : { personId }) })
+  } catch (error) {
+    return {
+      pruned: 0,
+      reason: `the runs beyond the bound could not be pruned: ${describeError(error)}`,
+    }
   }
 }
 
