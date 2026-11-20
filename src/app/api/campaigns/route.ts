@@ -63,7 +63,6 @@ type CampaignRequestBody =
   | { action: 'start'; name: string }
   | { action: 'buy'; leadId: string }
   | { action: 'peek'; lookId: string }
-  | { action: 'peek-run'; lookId: string; by: string }
   | { action: 'confirm'; planId: string; by: string }
   | { action: 'reverify'; runId: string; checkIndex: number; by: string }
   | { action: 'accept'; runId: string; checkIndex: number; by: string }
@@ -192,32 +191,6 @@ export function createCampaignsHandler(
           cost: outcome.cost,
           remainingAfter: outcome.remainingAfter,
           prepared: outcome.prepared,
-        },
-        200,
-      )
-    }
-
-    if (parsed.body.action === 'peek-run') {
-      // **A quick look, in one click** (M10-T8, GAME.md §8 ข้อ G — the PM's
-      // answer: *"one click, and the button says what is going to happen
-      // first"*). The **plan was shown on the card** ✅ ✅ — the view carries
-      // the look's own steps ✅ ✅ — and the click is the approval ✅ ✅, so
-      // the market still prepares the plan ✅ ✅, still checks it ✅ ✅, still
-      // reserves it from the pool ✅ ✅ and still runs it under a **named**
-      // confirmation bound to that plan's digest ✅ ✅ (D-035 ✅ ✅).
-      const outcome = await theMarket.peekAndRun(parsed.body.lookId, parsed.body.by, scope)
-      if (!outcome.ok) {
-        return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
-      }
-      return json(
-        {
-          ok: true,
-          item: outcome.item,
-          cost: outcome.cost,
-          remainingAfter: outcome.remainingAfter,
-          prepared: outcome.prepared,
-          run: outcome.run,
-          campaign: campaignView(service, scope),
         },
         200,
       )
@@ -372,30 +345,6 @@ function parseBody(body: unknown): { ok: true; body: CampaignRequestBody } | { o
     return { ok: true, body: { action: 'peek', lookId } }
   }
 
-  if (raw.action === 'peek-run') {
-    // **The strictness is the point** ✅ ✅ — a request that carries anything
-    // else is refused ✅ ✅, exactly as every other action is ✅ ✅ (D-044 ✅
-    // ✅). A request that could carry a plan of its own making would make
-    // the approval a formality ✅ ✅.
-    const extra = Object.keys(raw).filter((key) => key !== 'action' && key !== 'lookId' && key !== 'by')
-    if (extra.length > 0) {
-      return {
-        ok: false,
-        reason: `the request carries ${extra.join(' and ')}, which a peek-run request does not have`,
-      }
-    }
-
-    const lookId = raw.lookId
-    if (typeof lookId !== 'string' || lookId.trim() === '') {
-      return { ok: false, reason: 'the request does not say which quick look it wants' }
-    }
-    const by = raw.by
-    if (typeof by !== 'string') {
-      return { ok: false, reason: 'the request does not say who approves the look' }
-    }
-    return { ok: true, body: { action: 'peek-run', lookId, by } }
-  }
-
   if (raw.action === 'confirm') {
     const extra = Object.keys(
       raw,
@@ -450,6 +399,6 @@ function parseBody(body: unknown): { ok: true; body: CampaignRequestBody } | { o
 
   return {
     ok: false,
-    reason: `the request asks for ${JSON.stringify(raw.action ?? null)}, and this route knows only "start", "buy", "peek", "peek-run", "confirm", "reverify", "accept" and "reject"`,
+    reason: `the request asks for ${JSON.stringify(raw.action ?? null)}, and this route knows only "start", "buy", "peek", "confirm", "reverify", "accept" and "reject"`,
   }
 }

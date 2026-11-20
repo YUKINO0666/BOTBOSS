@@ -7,7 +7,6 @@ import {
   shopPathFromSegments,
 } from '@/domain/shop/store-paths'
 import { WORLD_COOKIE_NAME } from '@/domain/shop/world'
-import type { AppKindId } from '@/domain/rogue/app-kinds'
 import { checkRateLimit, recordAttempt } from '@/runner/http/rate-limit'
 import { SESSION_COOKIE } from '@/runner/http/session'
 
@@ -36,10 +35,6 @@ import { SESSION_COOKIE } from '@/runner/http/session'
  * - **The path is a closed list** (`src/domain/shop/store-paths.ts`). The
  *   store's back door — everything under `/__test__` — is not published, and a
  *   path the store does not serve is answered *not found*.
- * - **The world's app decides what is published** (D-094): a world is one
- *   app, so the window serves the paths of the app its world is, and another
- *   app's path answers *not found* — the same answer an unpublished path
- *   gets, so the window never leaks that the path exists.
  * - **The client's headers are not the arena's to forward.** `X-Demo-Reset` is
  *   stripped: the store's reset hook answers only to a request carrying it,
  *   and a visitor who could carry it through the window would clear every
@@ -78,18 +73,6 @@ export type ShopProxyDeps = {
   authAttemptLimit?: number
   /** How long the shop's door's window lasts. */
   authWindowMs?: number
-  /**
-   * Put the world back in the app the window is standing in.
-   *
-   * The store forgets every world when it is reset, and a world that is made
-   * again is born in the **shop** — so a board's world that was reset answers
-   * the board's pages with *not found*. The window asks the arena to arm the
-   * world again and asks the store once more.
-   *
-   * It is **not** asked on every request: arming a world again empties it,
-   * and a visitor's own work must not be swept away by a page view.
-   */
-  ensureApp?: (worldId: string, app: AppKindId) => Promise<boolean>
 }
 
 /**
@@ -101,14 +84,6 @@ export type ShopProxyDeps = {
 export type ShopViewer = {
   worldId: string
   clientKey: string
-  /**
-   * The app the viewer's world is (D-094).
-   *
-   * **Optional, and the narrowest reading is the default**: a viewer that
-   * does not say is standing in the shop, so the window publishes the shop's
-   * pages and nothing else. A forgotten argument fails closed.
-   */
-  app?: AppKindId
 }
 
 /**
@@ -127,10 +102,7 @@ export async function proxyShopRequest(
   const built = shopPathFromSegments(segments)
   if (!built.ok) return refuse(404, built.reason)
 
-  // **The world's app decides what is published** (D-094): the window serves
-  // the app its world is, and another app's path is *not found* — the same
-  // answer an unpublished path gets, so nothing leaks.
-  const judged = judgeStorePath(method, built.path, viewer.app)
+  const judged = judgeStorePath(method, built.path)
   if (!judged.ok) return refuse(judged.status, judged.reason)
 
   const limit = deps.authAttemptLimit ?? DEFAULT_AUTH_ATTEMPT_LIMIT
@@ -168,9 +140,10 @@ export async function proxyShopRequest(
 
   const body = judged.method === 'POST' ? await request.arrayBuffer() : undefined
 
-  const doFetch = deps.fetchImpl ?? ((input, init) => fetch(input, init))
-  const askStore = async (): Promise<Response> =>
-    doFetch(upstream, {
+  let response: Response
+  try {
+    const doFetch = deps.fetchImpl ?? ((input, init) => fetch(input, init))
+    response = await doFetch(upstream, {
       method: judged.method,
       headers,
       body,
@@ -181,33 +154,8 @@ export async function proxyShopRequest(
       cache: 'no-store',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
-
-  let response: Response
-  try {
-    response = await askStore()
   } catch {
     return refuse(502, 'the shop did not answer')
-  }
-
-  // **The store may have forgotten the world.** A reset clears every world,
-  // and a world that is made again is born in the **shop** — so the board's
-  // pages would answer *not found* in a world that is not the board's. The
-  // window puts the world back and asks once more; a page that is *really*
-  // not there is still not there.
-  if (
-    response.status === 404 &&
-    deps.ensureApp !== undefined &&
-    viewer.app !== undefined &&
-    viewer.app !== 'shop'
-  ) {
-    const restored = await deps.ensureApp(viewer.worldId, viewer.app)
-    if (restored) {
-      try {
-        response = await askStore()
-      } catch {
-        return refuse(502, 'the shop did not answer')
-      }
-    }
   }
 
   const responseType = response.headers.get('content-type')

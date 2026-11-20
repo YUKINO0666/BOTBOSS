@@ -45,9 +45,6 @@ export function buildReportLevel(level: StoredLevel): ReportLevel {
     seed: level.seed,
     app: level.app,
     objective: level.objective,
-    // **The Thai objective, when the row holds one** ✅ ✅ — and the report
-    // shows what the row says ✅ ✅ (D-072 §7 rule 4 ✅ ✅).
-    ...(level.objectiveTh === undefined ? {} : { objectiveTh: level.objectiveTh }),
     modeSentence: modeSentenceFor(level.author),
     ...(boss === undefined ? { bossNote: UNREADABLE_BOSS_NOTE } : { boss }),
   }

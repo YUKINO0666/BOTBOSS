@@ -3,7 +3,6 @@
 import { CommandArea, type CommandHandlers } from '@/app/_components/command-area'
 import { EvidencePanel } from '@/app/_components/evidence-panel'
 import { SquadPanel } from '@/app/_components/squad-panel'
-import { buildCommandConfirmation, type BuyFacts } from '@/domain/arena/command-confirm'
 import type { CommandFacts } from '@/domain/arena/commands'
 import type { EvidencePhase, InspectedAction, LiveProgress } from '@/domain/arena/evidence-view'
 import type { SquadInput } from '@/domain/arena/squad-state'
@@ -33,39 +32,15 @@ export function CampaignSquad({ input }: { input: SquadInput }) {
   return <SquadPanel input={input} />
 }
 
-/**
- * The command area.
- *
- * ## The hunt's area asks before it spends (M10-T3)
- *
- * The hunt's *"Investigate this element"* buys a probe from the market, so
- * this area hands the command area the market's own facts about the probe
- * the player chose — its name and its price — and the **domain** decides
- * whether the command asks at all (`buildCommandConfirmation`).
- *
- * **The price is optional, and the panel is not.** A hunt that could not
- * say what the probe costs gets a panel with no price in it, and the buy
- * still waits for the answer: a buy that went through because the price was
- * missing would be a buy behind the player's back.
- */
+/** The command area. */
 export function CampaignCommands({
   facts,
   handlers,
-  buy,
 }: {
   facts: CommandFacts
   handlers: CommandHandlers
-  /** The chosen probe's own facts, when the screen could say them. */
-  buy?: BuyFacts
 }) {
-  return (
-    <CommandArea
-      mode="campaign"
-      facts={facts}
-      handlers={handlers}
-      confirmFor={(command) => buildCommandConfirmation(command, buy)}
-    />
-  )
+  return <CommandArea mode="campaign" facts={facts} handlers={handlers} />
 }
 
 /**

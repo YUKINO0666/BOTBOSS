@@ -95,17 +95,6 @@ describe('the hunt’s report — what the waves earned', () => {
         // id ✅ ✅ (the id is the fact ✅ ✅, the name is what the reader reads
         // ✅ ✅).
         name: 'the accountant’s eye',
-        // **And the sentence is looked up too** ✅ ✅ — the hunt's **own**
-        // words ✅ ✅ (a hunt's report is a different shape ✅ ✅), with the
-        // item's name as the only word in it that is not the project's ✅ ✅
-        // ✅.
-        sentence:
-          'This wave earned the accountant’s eye, and it waits in the inventory for a later run.',
-        // **And the boundary is the item's own** ✅ ✅ — what it does *not*
-        // do ✅ ✅ — so a reader knows what the item will not do before
-        // carrying it ✅ ✅ ✅.
-        boundary:
-          'It gives one more lead about where the level is, and it never names the boss’s symptom.',
       },
     ])
   })

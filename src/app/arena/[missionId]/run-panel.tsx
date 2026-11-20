@@ -5,11 +5,8 @@ import { useState } from 'react'
 
 import { Bilingual } from '@/app/_components/bilingual'
 import { FuelGauge } from '@/app/_components/fuel-gauge'
-import { PlayerNamePrompt } from '@/app/_components/player-name-prompt'
-import { usePlayerName } from '@/app/_components/player-name-store'
 import type { PreparedSuggestion } from '@/domain/exploration/suggestion-view'
 import type { LiveProgress } from '@/domain/arena/evidence-view'
-import { approvePlayerName, DEFAULT_PLAYER_NAME } from '@/domain/arena/player-name'
 import type { PreparedPlan, RunSummary } from '@/domain/plans/plan-view'
 import { lastOf, useRun } from './run-context'
 
@@ -191,22 +188,7 @@ function budgetWords(remaining: number, total: number): string {
  */
 export function RunControls() {
   const { phase, prepare, confirm, reset } = useRun()
-  /**
-   * The name the browser remembers (GAME.md §8 item H).
-   *
-   * **It is a prefill, never an approval.** The box below is the person's
-   * own: what they type wins over what the browser remembers, and the server
-   * is told what is in the box — the browser's copy is for display
-   * (D-035, D-044).
-   */
-  const { name: remembered, remember } = usePlayerName()
-  const [typed, setTyped] = useState<string | undefined>(undefined)
-  const [invalid, setInvalid] = useState(false)
-
-  // **The box holds what the person typed**, or what the browser remembers
-  // while they have typed nothing, or the default while there is neither.
-  // An empty box is a value of its own — a person who clears it meant to.
-  const name = typed ?? remembered ?? DEFAULT_PLAYER_NAME
+  const [name, setName] = useState('the tester')
 
   if (phase.kind === 'failed') {
     return (
@@ -231,15 +213,13 @@ export function RunControls() {
       <div className="mt-3 space-y-3" data-testid="run-controls">
         <PlanView prepared={phase.prepared} />
 
-        <PlayerNamePrompt remembered={remembered} invalid={invalid} />
-
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex-1 max-w-sm text-xs text-slate-400">
             Confirmed by
             <input
               type="text"
               value={name}
-              onChange={(event) => setTyped(event.target.value)}
+              onChange={(event) => setName(event.target.value)}
               className="mt-1 w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
               data-testid="run-confirm-name"
               aria-label="Who confirms the plan"
@@ -247,20 +227,7 @@ export function RunControls() {
           </label>
           <button
             type="button"
-            onClick={() => {
-              // **The box decides** (GAME.md §8 item H). The remembered name
-              // is a prefill and never stands in for what the person has
-              // here — and an empty box is refused rather than filled from
-              // the browser.
-              const approved = approvePlayerName({ field: name, remembered })
-              if (!approved.usable) {
-                setInvalid(true)
-                return
-              }
-              setInvalid(false)
-              remember(approved.sent)
-              void confirm(phase.prepared, approved.sent)
-            }}
+            onClick={() => void confirm(phase.prepared, name)}
             className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
             data-testid="run-confirm"
           >

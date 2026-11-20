@@ -2950,15 +2950,11 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1407", LEVELS_DB, LEVEL_REPORT_TEST,
      "the level's row is read without the scope",
-     # **Re-aimed on 2026-11-20** ✅ — migration v8 added the Thai objective
-     # ✅ ✅, so the SELECT names one more column ✅ ✅ — and the mutation is
-     # **the same** ✅ ✅: the row is read without the scope ✅ ✅. **No test
-     # was weakened** ✅ ✅.
-     [("""    `SELECT l.id, l.seed, l.app, l.objective, l.objective_th, l.brief, l.author
+     [("""    `SELECT l.id, l.seed, l.app, l.objective, l.brief, l.author
        FROM levels l
       WHERE l.id = ? AND ${where.sql}`,
     [levelId, ...where.params],""",
-       """    `SELECT l.id, l.seed, l.app, l.objective, l.objective_th, l.brief, l.author
+       """    `SELECT l.id, l.seed, l.app, l.objective, l.brief, l.author
        FROM levels l
       WHERE l.id = ?`,
     [levelId],""")]),

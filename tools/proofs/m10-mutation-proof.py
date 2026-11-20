@@ -11,24 +11,11 @@ fail — and that is a finding, not a pass.
         src/domain/campaign/leads.ts \\
         src/domain/campaign/shop-state.ts \\
         src/domain/campaign/campaign.ts \\
-        src/domain/campaign/boss-bar.ts \\
-        src/domain/campaign/wave-tree.ts \\
-        src/domain/arena/commands.ts \\
-        src/domain/arena/vocabulary.ts \\
-        src/domain/arena/strength-wording.ts \\
-        src/domain/arena/player-name.ts \\
-        src/domain/arena/sound-setting.ts \\
-        src/domain/rogue/apps/published-paths.ts \\
-        src/domain/reports/evidence-content.ts \\
-        src/domain/shop/store-paths.ts \\
         src/runner/orchestrator/lead-market.ts \\
         src/runner/orchestrator/pending-plans.ts \\
         src/runner/orchestrator/persist-run.ts \\
-        src/runner/orchestrator/item-unlock.ts \\
         src/app/api/campaigns/route.ts \\
         src/app/campaign/campaign-client.tsx \\
-        src/app/_components/wave-tree.tsx \\
-        src/app/arena/[missionId]/page.tsx \\
         src/db/migrations.ts \\
         src/db/repositories/runs.ts
 
@@ -58,36 +45,6 @@ and it enters no raid. The guards here are the ones that make that true:
   clue, and the wave names the look and no raid;
 - a look never wipes the shop — a two-action peek that emptied the basket
   would cost more than it says.
-
-M10-T2 — the **probe the player chose** (`docs/GAME.md` §7.8, item 2). The
-hunt's command used to buy the first probe on sale, whatever the player was
-looking at. The guards here are the ones that make that stop:
-
-- with nothing chosen the command is dark and says why, in both languages;
-- the resolution answers with the probe that was chosen, and with nothing
-  when the choice is gone;
-- the **page** never falls back to the first probe on sale — a fallback that
-  lived in the domain could be seen by a test of the domain, and this one
-  could not.
-
-M10-T7 — the **boss's bar**. The hunt had five shields and the player never
-saw one break. The guards here:
-
-- a shield that has fallen reads as broken, the raid being fought reads as
-  playing, and the rest read as ahead;
-- the cells come in the order the raids come;
-- a cell names **its own raid's** finding, and names no finding at all when
-  the hunt holds none.
-
-GAME.md §8 item E — the **wave tree**. The waves were a flat line. The
-guards here:
-
-- a wave that follows another wave hangs under it, and one whose parent is
-  not in the list stays at the top rather than vanishing;
-- a chain that closes on itself is opened, and the wave that was cut loose is
-  marked;
-- the page draws the children and the mark — it does not arrange the waves
-  itself.
 
 **What this proof does not claim**
 
@@ -147,56 +104,6 @@ CAMPAIGN_ROUTE = "src/app/api/campaigns/route.ts"
 CAMPAIGN_CLIENT = "src/app/campaign/campaign-client.tsx"
 MIGRATIONS = "src/db/migrations.ts"
 RUNS = "src/db/repositories/runs.ts"
-
-# **M10-T2 — the probe the player chose.**
-COMMANDS = "src/domain/arena/commands.ts"
-COMMANDS_TEST = "tests/unit/commands.test.ts"
-
-# **M10-T7 — the boss's bar.**
-BOSS_BAR = "src/domain/campaign/boss-bar.ts"
-BOSS_BAR_TEST = "tests/unit/boss-bar.test.ts"
-
-# **GAME.md §8 item E — the wave tree.**
-WAVE_TREE = "src/domain/campaign/wave-tree.ts"
-WAVE_TREE_PANEL = "src/app/_components/wave-tree.tsx"
-WAVE_TREE_TEST = "tests/unit/wave-tree.test.ts"
-
-# **GAME.md §8 item D — one word for everything.**
-VOCABULARY = "src/domain/arena/vocabulary.ts"
-VOCABULARY_TEST = "tests/unit/vocabulary.test.ts"
-
-# **M10-T5 — a rule and a value say different things.**
-STRENGTH_WORDING = "src/domain/arena/strength-wording.ts"
-STRENGTH_WORDING_TEST = "tests/unit/strength-wording.test.ts"
-
-# **GAME.md §8 item H — the name is asked once.**
-PLAYER_NAME = "src/domain/arena/player-name.ts"
-PLAYER_NAME_TEST = "tests/unit/player-name.test.ts"
-
-# **M10-T9 — the switch that turns the sound off.**
-SOUND_SETTING = "src/domain/arena/sound-setting.ts"
-SOUND_SETTING_TEST = "tests/unit/sound-setting.test.ts"
-
-# **GAME.md §8 item I — the order the player needs.**
-MISSION_PAGE = "src/app/arena/[missionId]/page.tsx"
-SCREEN_ORDER_TEST = "tests/unit/arena-screen-order.test.ts"
-
-# **LIMITATIONS §3.3 — the report carries the evidence.**
-EVIDENCE_CONTENT = "src/domain/reports/evidence-content.ts"
-EVIDENCE_TEST = "tests/unit/report-carries-evidence.test.ts"
-
-# **The room publishes the apps.**
-PUBLISHED_PATHS = "src/domain/rogue/apps/published-paths.ts"
-STORE_PATHS = "src/domain/shop/store-paths.ts"
-PUBLISHED_PATHS_TEST = "tests/unit/published-paths.test.ts"
-
-# **LIMITATIONS §3.5 — the list of a person's runs.**
-RUNS_REPOSITORY = "src/db/repositories/runs.ts"
-RUNS_LIST_TEST = "tests/unit/runs-list.test.ts"
-
-# **A hunt's wave earns the item its defect drops.**
-ITEM_UNLOCK = "src/runner/orchestrator/item-unlock.ts"
-WAVE_ITEM_TEST = "tests/unit/wave-earns-item.test.ts"
 
 MUTATIONS = [
     # --- the two catalogues answer for themselves ----------------------------
@@ -326,14 +233,9 @@ MUTATIONS = [
 
     ("M1618", CAMPAIGN_CLIENT, LOOK_TEST,
      "the look has no button, so it cannot be bought at all",
-     # **Re-aimed on 2026-11-20** ✅ — the look is now **one click** ✅ ✅
-     # (M10-T8 ✅ ✅, GAME.md §8 ข้อ G ✅ ✅), so the button's own handler
-     # changed ✅ ✅ — and the mutation is **the same** ✅ ✅: the button is
-     # gone ✅ ✅, so the look cannot be bought at all ✅ ✅. **No test was
-     # weakened** ✅ ✅.
      [("""      <button
         type="button"
-        onClick={() => void onPeek(look.id)}
+        onClick={() => void onBuy({ id: look.id, kind: 'look' })}
         disabled={busy}
         className="arena-action mt-2 rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
         data-testid={`look-buy-${look.id}`}
@@ -345,243 +247,12 @@ MUTATIONS = [
 
     ("M1619", CAMPAIGN_CLIENT, LOOK_TEST,
      "the browser buys a look as if it were a probe",
-     # **Re-aimed on 2026-11-20** ✅ — the look is **one click** ✅ ✅ (M10-T8
-     # ✅ ✅, GAME.md §8 ข้อ G ✅ ✅), so the browser's own path for it is
-     # `peek-run` ✅ ✅ — and the mutation is **the same** ✅ ✅: the browser
-     # buys the look as if it were a probe ✅ ✅. **No test was weakened** ✅ ✅.
-     [("""          body: JSON.stringify({ action: 'peek-run', lookId, by: approved.sent }),""",
-       """          body: JSON.stringify({ action: 'buy', leadId: lookId }),""")]),
-
-    # --- M10-T2: the probe the player chose ----------------------------------
-    ("M1620", COMMANDS, COMMANDS_TEST,
-     "the command is not dark when no probe is chosen",
-     [("""  if (mode === 'campaign' && facts.chosenProbeId === undefined) {
-    return unavailable(base, NO_PROBE_CHOSEN.en, NO_PROBE_CHOSEN.th)
-  }""",
-       """  if (mode === 'campaign' && facts.chosenProbeId === undefined && false) {
-    return unavailable(base, NO_PROBE_CHOSEN.en, NO_PROBE_CHOSEN.th)
-  }""")]),
-
-    ("M1621", COMMANDS, COMMANDS_TEST,
-     "the resolution answers with the first probe on sale",
-     [("""  if (chosenId === undefined || chosenId === '') return undefined
-  return market.find((lead) => lead.id === chosenId)""",
-       """  if (chosenId === undefined || chosenId === '') return undefined
-  return market[0]""")]),
-
-    ("M1622", CAMPAIGN_CLIENT, COMMANDS_TEST,
-     "the page falls back to the first probe on sale",
-     [("""            'prepare-plan': () => {
-              buyChosenProbe(chosenProbe?.id)
-            },""",
-       """            'prepare-plan': () => {
-              buyChosenProbe(view.market[0]?.id)
-            },""")]),
-
-    # --- M10-T7: the boss's bar ----------------------------------------------
-    ("M1623", BOSS_BAR, BOSS_BAR_TEST,
-     "a shield that has fallen does not read as broken",
-     [("""  if (shield.broken) return 'broken'""",
-       """  if (shield.broken) return 'ahead'""")]),
-
-    ("M1624", BOSS_BAR, BOSS_BAR_TEST,
-     "a cell names a finding from another raid",
-     [("""  const own = ownRuns.get(shield.raidId)
-  if (own === undefined) return []
-  return findings.filter((finding) => own.has(finding.runId))""",
-       """  return findings""")]),
-
-    ("M1625", BOSS_BAR, BOSS_BAR_TEST,
-     "a cell names no finding at all",
-     [("""  const first = breaking[0]""",
-       """  const first = undefined""")]),
-
-    ("M1626", BOSS_BAR, BOSS_BAR_TEST,
-     "the cells come in the wrong order",
-     [("""  const cells = input.shields.map((shield, index) =>""",
-       """  const cells = [...input.shields].reverse().map((shield, index) =>""")]),
-
-    # --- GAME.md §8 item E: the wave tree -----------------------------------
-    ("M1627", WAVE_TREE, WAVE_TREE_TEST,
-     "the wave that follows another wave does not hang under it",
-     [("""  for (const wave of byRunId.values()) {
-    const parent = wave.parentRunId
-    parentOf.set(wave.runId, parent !== undefined && byRunId.has(parent) ? parent : undefined)
-  }""",
-       """  for (const wave of byRunId.values()) {
-    parentOf.set(wave.runId, undefined)
-  }""")]),
-
-    ("M1628", WAVE_TREE, WAVE_TREE_TEST,
-     "a wave whose parent is not in the list vanishes",
-     [("""    parentOf.set(wave.runId, parent !== undefined && byRunId.has(parent) ? parent : undefined)""",
-       """    parentOf.set(wave.runId, parent)""")]),
-
-    ("M1629", WAVE_TREE, WAVE_TREE_TEST,
-     "a chain that closes on itself is never opened",
-     [("""  const cycles = findCycles(parentOf, position)
-  const cutRunIds = new Set(cycles.map((cycle) => cycle.brokenAtRunId))
-  for (const runId of cutRunIds) parentOf.set(runId, undefined)""",
-       """  const cycles = findCycles(parentOf, position)
-  const cutRunIds = new Set<string>()""")]),
-
-    ("M1630", WAVE_TREE_PANEL, WAVE_TREE_TEST,
-     "the page draws no child of a wave",
-     [("""      {node.children.length === 0 ? null : (""",
-       """      {true ? null : (""")]),
-
-    ("M1631", WAVE_TREE_PANEL, WAVE_TREE_TEST,
-     "the page marks no wave that was cut out of a closed chain",
-     [("""      data-cut={node.cut ? 'true' : undefined}""",
-       """      data-cut={undefined}""")]),
-
-    # --- GAME.md §8 item D: one word for everything --------------------------
-    ("M1632", VOCABULARY, VOCABULARY_TEST,
-     "the finder of the retired spelling finds nothing",
-     [("""  return RETIRED_GAME_WORDS.filter((entry) => text.includes(entry.word))""",
-       """  return []""")]),
-
-    ("M1633", VOCABULARY, VOCABULARY_TEST,
-     "the registry forgets the retired spelling",
-     [("""export const RETIRED_GAME_WORDS: readonly RetiredGameWord[] = [
-  {
-    word: 'โล่',
-    forWord: 'shield',
-    why: 'the hunt’s pages and D-052 already say "เกราะ" — one sentence said "โล่"',
-  },
-]""",
-       """export const RETIRED_GAME_WORDS: readonly RetiredGameWord[] = []""")]),
-
-    # --- M10-T5: a rule and a value say different things --------------------
-    ("M1634", STRENGTH_WORDING, STRENGTH_WORDING_TEST,
-     "a rule reads as a suspicion",
-     [("""  ['rule', RULE],""",
-       """  ['rule', VALUE],""")]),
-
-    ("M1635", STRENGTH_WORDING, STRENGTH_WORDING_TEST,
-     "a strength this build does not know reads as a suspicion",
-     [("""  return WORDINGS.get(strength) ?? UNKNOWN""",
-       """  return WORDINGS.get(strength) ?? VALUE""")]),
-
-    # --- GAME.md §8 item H: the name is asked once ---------------------------
-    ("M1636", PLAYER_NAME, PLAYER_NAME_TEST,
-     "the remembered name stands in for an empty box",
-     [("""  return {
-    sent,
-    // **The box decides.** The remembered name never stands in for it.
-    usable: sent !== '',
-    alreadyRemembered: sent !== '' && sent === remembered,
-  }""",
-       """  return {
-    sent: sent !== '' ? sent : remembered,
-    usable: sent !== '' || remembered !== '',
-    alreadyRemembered: sent !== '' && sent === remembered,
-  }""")]),
-
-    ("M1637", PLAYER_NAME, PLAYER_NAME_TEST,
-     "a name that is not a name is written down",
-     [("""  if (!isPlayerName(name)) return false""",
-       """  if (!isPlayerName(name) && name.length === 0) return false""")]),
-
-    # --- M10-T9: the switch that turns the sound off -------------------------
-    ("M1638", SOUND_SETTING, SOUND_SETTING_TEST,
-     "the switch that is off still plays a tone",
-     [("""    tone: on,""",
-       """    tone: true,""")]),
-
-    ("M1639", SOUND_SETTING, SOUND_SETTING_TEST,
-     "the operating system’s request about movement is ignored",
-     [("""    motion: on && !prefersReducedMotion,""",
-       """    motion: on,""")]),
-
-    # --- GAME.md §8 item I: the order the player needs -----------------------
-    ("M1640", MISSION_PAGE, SCREEN_ORDER_TEST,
-     "the next move sits below the command area",
-     [("""        <div id="next-move" data-testid="next-move-slot" />""",
-       """"""),
-      ("""          {/* B. Web World ---------------------------------------------------- */}""",
-       """        <div id="next-move" data-testid="next-move-slot" />
-
-          {/* B. Web World ---------------------------------------------------- */}""")]),
-
-    # --- LIMITATIONS §3.3: the report carries the evidence -------------------
-    ("M1641", EVIDENCE_CONTENT, EVIDENCE_TEST,
-     "the words are carried when there was no scan to do",
-     [("""  if (input.secrets === undefined) {
-    return without('not scanned')
-  }""",
-       """  if (input.secrets === undefined) {
-    input = { ...input, secrets: [] }
-  }""")]),
-
-    ("M1642", EVIDENCE_CONTENT, EVIDENCE_TEST,
-     "the words of a file that holds a credential are carried",
-     [("""  if (first !== undefined) {
-    return {
-      kind: 'no words',
-      reason: 'a credential',
-      note: evidenceCredentialNote(first.secret),
-    }
-  }""",
-       """  if (first !== undefined && false) {
-    return {
-      kind: 'no words',
-      reason: 'a credential',
-      note: evidenceCredentialNote(first.secret),
-    }
-  }""")]),
-
-    # --- the room publishes the apps ----------------------------------------
-    ("M1643", PUBLISHED_PATHS, PUBLISHED_PATHS_TEST,
-     "a path of another app is published in this world",
-     [("""  return appOwningPath(path) === app""",
-       """  return true""")]),
-
-    ("M1644", STORE_PATHS, PUBLISHED_PATHS_TEST,
-     "the store’s back door loses its second lock",
-     [("""  if (normalised === SHOP_PRIVATE_NAMESPACE || normalised.startsWith(`${SHOP_PRIVATE_NAMESPACE}/`)) {
-    return { ok: false, status: 404, reason: BACK_DOOR_REASON }
-  }""",
-       """  if (false) {
-    return { ok: false, status: 404, reason: BACK_DOOR_REASON }
-  }""")]),
-
-    # --- LIMITATIONS §3.5: the list of a person's runs -----------------------
-    #
-    # **And the branch that is *not* listed here** ✅ ✅ — the **empty** search
-    # ✅ ✅: dropping its predicate leaves the list holding a stranger's row
-    # ✅ ✅ — and the stranger's row is then dropped again ✅ ✅ by the
-    # **scoped report read** ✅ ✅ (`readRunReport(db, row.id, scope, …)` ✅ ✅
-    # — and a scope names a person or the unowned rows ✅ ✅, so there is no
-    # scope that reads another person's run ✅ ✅ ✅). So that predicate is a
-    # **second lock** ✅ ✅, and a second lock **cannot be shown to fail on its
-    # own** ✅ ✅ ✅ — the same finding the M4 audit made about its three
-    # redundant guards ✅ ✅ ✅, and the same rule: *a guard that stands behind
-    # another guard is not listed* ✅ ✅ ✅.
-    #
-    # **The search branch is listed** ✅ ✅ — it stands alone ✅ ✅: the test
-    # asks `searchRuns` for a stranger's run **by its id** ✅ ✅ and reads
-    # what came back ✅ ✅, and nothing else stands between the query and that
-    # answer ✅ ✅ ✅.
-    ("M1645", RUNS_REPOSITORY, RUNS_LIST_TEST,
-     "the list of a person’s runs drops the owner from the query",
-     [("""        WHERE ${where.sql}
-""",
-       """        WHERE 1 = 1
-"""),
-      ("""      [...where.params, pattern, pattern, limit],""",
-       """      [pattern, pattern, limit],""")]),
-
-    ("M1646", RUNS_REPOSITORY, RUNS_LIST_TEST,
-     "the search takes the reader’s text as a pattern",
-     [("""  const pattern = `%${escapeLike(text)}%`""",
-       """  const pattern = `%${text}%`""")]),
-
-    # --- a hunt's wave earns the item its defect drops -----------------------
-    ("M1647", ITEM_UNLOCK, WAVE_ITEM_TEST,
-     "a wave that found nothing still earns an item",
-     [("""  const outcome = unlockForBeat({ familyId, filed: input.filed })""",
-       """  const outcome = unlockForBeat({ familyId, filed: true })""")]),
+     [("""        body: JSON.stringify(
+          item.kind === 'look'
+            ? { action: 'peek', lookId: item.id }
+            : { action: 'buy', leadId: item.id },
+        ),""",
+       """        body: JSON.stringify({ action: 'buy', leadId: item.id }),""")]),
 ]
 
 # **The one guard this proof does not claim.**

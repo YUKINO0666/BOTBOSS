@@ -179,7 +179,11 @@ afterwards holds the same rule. The route asks who is calling with the **same gu
 `POST /api/demo/reset` uses, **extracted** into `src/runner/http/same-origin.ts` rather than
 copied. The suite is **1243 unit + 62 e2e**
 (`npm run verify` green); the model path is proved **over a real socket** against a fake
-endpoint, and the **live API call is not proved** — there is no key in this environment.
+endpoint, and the **live** call is proved too ✅ ✅ — **D-128** ✅ ✅ (2026-11-20 ✅ ✅): the
+roguelike's **level author** ✅ ✅ over the **real** socket ✅ ✅, with the **real** key ✅ ✅
+(**never printed** ✅ ✅), writing **a level the game can play** ✅ ✅ ✅ while the private face
+stayed private ✅ ✅ ✅. The file **skips** when there is no key ✅ ✅ — and **a skip is not a
+pass** ✅ ✅ — so only the person who runs it with a key may say it passed ✅ ✅ ✅.
 
 **The explorer and the chaos tester suggest what could be tried next** (M3-T4, D-048,
 **approved** by the PM on 2026-10-26 — three answers: the scripted/model split, the run's
@@ -1079,8 +1083,9 @@ lies (rule 8, D-046). The **run builds no plan of its own** — the plan is the 
 the type and refused at run time (`NoPlanError`), because the extension ships JavaScript. The
 **credential's path is one line**: `environment → readLlmConfig → anthropicProvider → the request`,
 and no further — the key is not on the shape that comes back, and the provider scrubs **both** ways
-out. Proved **over a real socket** against a fake endpoint; the **live API call is not proved** —
-there is no key here. **19 more mutations, 19 red** (E430–E448, `tools/proofs/e3-mutation-proof.py`,
+out. Proved **over a real socket** against a fake endpoint; the **live** call is proved too ✅ ✅
+— the rehearsal ran it against the **lab's gateway** ✅ ✅ (**D-126** ✅ ✅: the panel said *"Made
+by: llm"* ✅ ✅ and showed the model's own reason ✅ ✅). **19 more mutations, 19 red** (E430–E448, `tools/proofs/e3-mutation-proof.py`,
 **98 mutations, 98 red** in all); the audit found **one thing** and fixed it rather than leaving it
 alone: every secret the extension's adapter test used wore a credential's **shape**, so the
 scrubber's **knowledge of the secret it was given** was never the only thing that could catch one —
@@ -1112,7 +1117,8 @@ and the mapping all call it, so the floor the model is shown is the floor the ma
 not retried. **No fallback, ever** (rule 8): a model path that cannot produce a plan **refuses**,
 and the **scripted** plan is never labelled `llm`. **D-082's refusal is replaced** — the factory's
 model branch is now the model path, and `choosePlanner` is **async**. Proved **over a real socket**
-against a fake endpoint; the **live API call is not proved** — there is no key here. **30 more
+against a fake endpoint; the **live** call is proved too ✅ ✅ — the rehearsal ran the extension's
+model path against the **lab's gateway** ✅ ✅ (**D-126** ✅ ✅). **30 more
 mutations, 30 red** (E449–E478, `tools/proofs/e3-mutation-proof.py`, **128 mutations, 128 red** in
 all); **no test was weakened**. The **price, measured** — both ends built at **one** path, because
 the bundle embeds its own absolute build path: the **editor bundle is byte for byte the same**

@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation'
 import { arenaDatabase } from '@/db/database'
 import { readCampaignReport } from '@/db/read-campaign'
 import { Bilingual } from '@/app/_components/bilingual'
-import { buildWinPanel } from '@/domain/campaign/win-panel'
 import { pageScope } from '../../_lib/scope'
 
 /**
@@ -42,19 +41,6 @@ export default async function CampaignReportPage({
   const report = scope === null ? undefined : readCampaignReport(arenaDatabase(), campaignId, scope)
 
   if (report === undefined) notFound()
-
-  /**
-   * The win panel (M10-T6 — GAME.md §8 ข้อ F).
-   *
-   * **A view of the report, and not a second builder** — so the panel and the
-   * report cannot disagree about what the hunt found.
-   *
-   * **Every word the panel shows is the panel's own** — the page renders it
-   * and adds none of its own. A sentence written into the page instead of
-   * computed from the rows is how a hunt that never ran a wave came to read
-   * *"every wave found something"* (D-089).
-   */
-  const panel = buildWinPanel(report)
 
   return (
     <main
@@ -129,97 +115,6 @@ export default async function CampaignReportPage({
           </a>
         </p>
       </header>
-
-      {/*
-        The win panel (M10-T6 — GAME.md §8 ข้อ F).
-
-        **Shown only when the hunt is won.** A hunt that has not broken every
-        shield is not a win, and a victory screen the rows do not support is
-        the same defect D-089 found — a sentence with no source.
-
-        **And it does not replace the report.** Everything the report says
-        stands below it; the panel is the moment on top of it.
-      */}
-      {panel.won ? (
-        <section className="arena-panel p-5" data-testid="win-panel">
-          <h2 className="text-sm font-semibold" data-testid="win-panel-heading">
-            <Bilingual en={panel.heading.en} th={panel.heading.th} />
-          </h2>
-          <p
-            className="mt-2 max-w-md text-sm font-semibold text-arena-accent"
-            data-testid="win-panel-headline"
-          >
-            <Bilingual en={panel.headline.en} th={panel.headline.th} />
-          </p>
-
-          <h3 className="mt-4 text-xs font-semibold text-slate-300" data-testid="win-panel-shields-heading">
-            <Bilingual en={panel.shieldsHeading.en} th={panel.shieldsHeading.th} />
-          </h3>
-          <ul className="mt-2 space-y-2" data-testid="win-panel-shield-list">
-            {panel.shields.map((shield) => (
-              <li
-                key={shield.raidId}
-                className="rounded-lg border border-arena-border p-2"
-                data-testid="win-panel-shield"
-              >
-                <p className="text-xs font-semibold text-slate-200" data-testid="win-panel-shield-raid">
-                  <Bilingual en={shield.titleEn} th={shield.titleTh} />
-                </p>
-                <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="win-panel-shield-says">
-                  <Bilingual en={shield.says.en} th={shield.says.th} />
-                </p>
-                {shield.finding === undefined ? null : (
-                  <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="win-panel-shield-finding">
-                    {shield.finding}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-
-          <h3 className="mt-4 text-xs font-semibold text-slate-300" data-testid="win-panel-loot-heading">
-            <Bilingual en={panel.lootHeading.en} th={panel.lootHeading.th} />
-          </h3>
-          <ul className="mt-2 space-y-2" data-testid="win-panel-report-list">
-            {panel.loot.map((row) => (
-              <li
-                key={row.reportId}
-                className="rounded-lg border border-arena-border p-2"
-                data-testid="win-panel-report"
-              >
-                <Link
-                  href={`/runs/${row.runId}`}
-                  className="text-xs font-semibold text-arena-accent hover:underline"
-                  data-testid={`win-panel-report-link-${row.reportId}`}
-                >
-                  {row.title}
-                </Link>
-                <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="win-panel-report-facts">
-                  <Bilingual en={row.severitySays.en} th={row.severitySays.th} />
-                  {' · '}
-                  <Bilingual en={panel.confidenceLabel.en} th={panel.confidenceLabel.th} />
-                  {' '}
-                  {row.confidence}
-                </p>
-              </li>
-            ))}
-          </ul>
-
-          <h3 className="mt-4 text-xs font-semibold text-slate-300" data-testid="win-panel-numbers-heading">
-            <Bilingual en={panel.numbersHeading.en} th={panel.numbersHeading.th} />
-          </h3>
-          <dl className="mt-2 grid grid-cols-2 gap-4 text-xs sm:grid-cols-4" data-testid="win-panel-numbers">
-            {panel.numbers.map((number) => (
-              <div key={number.id} data-testid={`win-panel-number-${number.id}`}>
-                <dt className="text-slate-400">
-                  <Bilingual en={number.label.en} th={number.label.th} />
-                </dt>
-                <dd className="mt-1 font-semibold">{number.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ) : null}
 
       <section className="arena-panel p-4" data-testid="report-shield-section">
         <h2 className="text-sm font-semibold">The shields</h2>

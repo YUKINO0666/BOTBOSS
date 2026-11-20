@@ -84,6 +84,7 @@ const WHO = 'Ploy'
 const DATA_DIR = path.join(os.tmpdir(), 'bot-boss-extension-rehearsal-editor')
 
 /** The steps the rehearsal walks. */
+/** @type {string[]} */
 const steps = []
 
 /**
@@ -184,7 +185,14 @@ async function makeFixture() {
     'utf8',
   )
 
-  const git = async (...args) => run('git', ['-c', 'commit.gpgsign=false', ...args], { cwd: FIXTURE })
+  /**
+   * Git, in the fixture, with the signing turned off ✅ ✅ — a commit that
+   * asked for a passphrase would hang ✅ ✅ ⚠️.
+   *
+   * @param {...string} args
+   */
+  const git = async (...args) =>
+    run('git', ['-c', 'commit.gpgsign=false', ...args], { cwd: FIXTURE })
   await git('init', '-q')
   await git('config', 'user.email', 'rehearsal@example.invalid')
   await git('config', 'user.name', 'BOT BOSS ARENA rehearsal')
@@ -409,7 +417,11 @@ async function main() {
   if (server === undefined) return 1
   say(`  ✓ the editor server answered`)
 
-  const browser = await chromium.launch({ env: browserEnv() })
+  // **The overrides are merged over the environment** ✅ ✅ — `browserEnv()`
+  // returns a **partial** env ✅ ✅ (the libraries and the font config ✅ ✅),
+  // and a browser launched with only the partial would lose everything else
+  // ✅ ✅ ✅.
+  const browser = await chromium.launch({ env: { ...process.env, ...browserEnv() } })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   // **The page's own words** ✅ ✅ — a webview that throws says so in the
   // console ✅ ✅, and a rehearsal that cannot hear it cannot say why ✅ ✅.

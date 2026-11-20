@@ -89,12 +89,28 @@ D-124. The PM's sign-off on **E3** and **E4** **is recorded** — D-122, 2026-11
   — the key from the lab's own settings ✅ ✅, **never printed** ✅ ✅ — and the panel said
   **"Made by: llm"** ✅ ✅ and showed the **model's own** reason ✅ ✅ (*"Runs the project's
   declared test suite to verify the modified subtraction declaration in `src/thing.js` has not
-  introduced a regression"* ✅ ✅) and its own **risk hypothesis** ✅ ✅. **What is still not proved**
-  ✅ ✅: the **arena's** own model path ✅ ✅ — the roguelike's levels ✅ ✅ — against the same
-  gateway ✅ ✅. It is the **same provider** ✅ ✅ and the same gateway ✅ ✅, but a **different
-  prompt** ✅ ✅, and a proof is about the thing it proved ✅ ✅. **And the no-fallback rule holds
-  either way** ✅ ✅ (D-046 ✅ ✅): a provider that cannot answer in the shape is a **refusal** ✅ ✅
-  and never a scripted plan wearing a label that lies ✅ ✅.
+  introduced a regression"* ✅ ✅) and its own **risk hypothesis** ✅ ✅. **And the arena's own model
+  path is now proved against the same gateway** ✅ ✅ (D-128 ✅ ✅, **2026-11-20** ✅ ✅) — the
+  **roguelike's level author** ✅ ✅ ✅, over the **real socket** ✅ ✅ ✅, with the **real** key ✅ ✅
+  ✅ (**never printed** ✅ ✅): the model **wrote a level the game can play** ✅ ✅ ✅, the level
+  says **`llm`** ✅ ✅ ✅, the **public** level carries **no family id** ✅ ✅ and **no symptom** ✅
+  ✅ ✅, and the **prompt** carried neither ✅ ✅ ✅ ✅ — so the private face stayed private ✅ ✅ ✅
+  ✅. **It was a different prompt** ✅ ✅ — a proof is about the thing it proved ✅ ✅ ✅. **And the
+  no-fallback rule holds either way** ✅ ✅ (D-046 ✅ ✅): a provider that cannot answer in the
+  shape is a **refusal** ✅ ✅ and never a scripted plan wearing a label that lies ✅ ✅.
+- **The retry's complaint carries a word of the symptom — the prompt guard does not see it**
+  ✅ ⚠️ ✅ (D-128 §5 ✅ ✅, found on the **live** gateway ✅ ✅ on **2026-11-20** ✅ ✅). The level's
+  refusal for an objective that spends a symptom's word **quotes the word** ✅ ✅ ⚠️ — *"the
+  objective uses \"result\", which is the word the symptom uses and the project does not say in
+  public"* ✅ ✅ ⚠️ — and that reason is the author's **complaint** ✅ ✅, which goes into the
+  **next** prompt ✅ ✅ (D-086 ✅ ✅ ✅). The **prompt guard** ✅ ✅ holds the diagnostic words ✅ ✅
+  **per block** ✅ ✅ — a block is the part of the prompt about one family ✅ ✅ — and the complaint
+  is **not** a block ✅ ✅ — so the word travels ✅ ✅ ⚠️ ✅. **How far it reaches** ✅ ✅: **nowhere
+  near the player** ✅ ✅ ✅ — the public brief is **derived from the family** ✅ ✅ ✅ (the model
+  never writes it ✅ ✅), and the model's own objective is held by the very rule that produced the
+  complaint ✅ ✅ ✅ — so the word reaches **the model** ✅ ✅ ⚠️ ✅, about the **family that model
+  chose** ✅ ✅ ✅, and nowhere else ✅ ✅ ✅. **It is a gap in a rule's reach, not a leak to the
+  player** ✅ ✅ ✅ — and **the fix is the PM's** ✅ ✅ (it touches the model path's prompt ✅ ✅ ✅).
 - **The extension is disabled in an untrusted folder** — VS Code's own rule ✅ ✅, because the
   extension says nothing about untrusted workspaces ✅ ✅ (**the safe default** ✅ ✅). A person
   trusts the folder the way the rehearsal does ✅ ✅. **Whether it should declare

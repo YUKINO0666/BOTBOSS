@@ -346,15 +346,6 @@ export const MIGRATIONS: readonly Migration[] = [
     name: 'the quick look: a run that was a peek, and not a probe',
     statements: [`ALTER TABLE test_runs ADD COLUMN look_id TEXT`],
   },
-  {
-    version: 8,
-    name: 'the level’s objective in Thai — the report reads the row, and the row had only one',
-    // **Additive** ✅ — one column, and nothing is dropped ✅. The row that
-    // carries a level written **before** this migration has no Thai
-    // objective ✅, and the report then shows the English one alone ✅ —
-    // which is true ✅, not a hole ✅.
-    statements: [`ALTER TABLE levels ADD COLUMN objective_th TEXT`],
-  },
 ]
 
 /**

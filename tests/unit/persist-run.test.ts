@@ -177,7 +177,7 @@ describe('writing a run down', () => {
 
     expect(countSteps(database, 'run-1')).toBe(2)
     expect(listChecks(database, 'run-1')).toHaveLength(1)
-    expect(listEvidence(database, 'run-1', scope)).toHaveLength(1)
+    expect(listEvidence(database, 'run-1')).toHaveLength(1)
   })
 
   it('builds the report from the rows it wrote', async () => {
@@ -194,7 +194,7 @@ describe('writing a run down', () => {
       'The total 823.90 does not equal the lines above it',
     )
     expect(result.report.steps).toHaveLength(listSteps(database, 'run-1').length)
-    expect(result.report.evidence).toHaveLength(listEvidence(database, 'run-1', scope).length)
+    expect(result.report.evidence).toHaveLength(listEvidence(database, 'run-1').length)
     expect(result.report.evidence[0]?.relativePath).toBe('runs/run-1/actions.jsonl')
     expect(result.report.objective).toBe(findMission(database, 'm1-price-check')?.objective)
   })

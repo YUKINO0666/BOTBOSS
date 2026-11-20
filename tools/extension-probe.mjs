@@ -27,7 +27,10 @@ import { browserEnv } from './run.mjs'
 const PORT = Number(process.env.BOT_BOSS_EXTENSION_PORT ?? 8100 + (process.pid % 400))
 const FIXTURE = process.env.BOT_BOSS_EXTENSION_FIXTURE ?? path.join('/tmp', 'bot-boss-extension-rehearsal')
 
-const browser = await chromium.launch({ env: browserEnv() })
+// **The overrides are merged over the environment** ✅ ✅ — `browserEnv()`
+// returns a **partial** env ✅ ✅ (the libraries and the font config ✅ ✅),
+// and a browser launched with only the partial would lose everything else ✅ ✅.
+const browser = await chromium.launch({ env: { ...process.env, ...browserEnv() } })
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
 page.on('console', (m) => console.log(`  · console: ${m.text().slice(0, 300)}`))
 page.on('pageerror', (e) => console.log(`  · pageerror: ${String(e).slice(0, 300)}`))
@@ -59,7 +62,7 @@ for (const f of page.frames()) {
     .evaluate(() => ({
       url: location.href.slice(0, 90),
       sw: navigator.serviceWorker ? navigator.serviceWorker.controller !== null : 'no sw',
-      api: typeof acquireVsCodeApi,
+      api: typeof Reflect.get(globalThis, 'acquireVsCodeApi'),
       parentIsWorkbench: window.parent === window.top,
       frames: window.frames.length,
     }))
@@ -87,7 +90,13 @@ for (let i = 0; i < 12; i += 1) {
 const after = await frame.locator('#root').innerText().catch(() => '')
 if (!/the result/i.test(after)) {
   console.log('  · the result did NOT arrive — a synthetic click follows')
-  await frame.locator('#approve').evaluate((el) => el.click())
+  // **The click is the element's own** ✅ ✅ — the locator's element may be
+  // an SVG ✅ ✅, and SVG has no `click()` ✅ ✅ — so the cast is through
+  // `unknown` ✅ ✅, which is the only cast that can cross that gap ✅ ✅.
+  await frame.locator('#approve').evaluate((el) => {
+    const button = /** @type {HTMLElement} */ (/** @type {unknown} */ (el))
+    button.click()
+  })
   for (let i = 0; i < 12; i += 1) {
     const text = await frame.locator('#root').innerText().catch(() => '')
     if (/the result/i.test(text)) {

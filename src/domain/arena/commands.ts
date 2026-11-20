@@ -1,5 +1,3 @@
-import { GAME_WORDS } from '@/domain/arena/vocabulary'
-
 /**
  * The player's commands (spec §5 E).
  *
@@ -28,15 +26,6 @@ import { GAME_WORDS } from '@/domain/arena/vocabulary'
  * that name to a real call — there is no default and no fallback, so a
  * command that names a workflow the page does not have is a mistake the
  * compiler can see.
- *
- * ## The words come from the vocabulary
- *
- * Every noun a player has to understand is spelled by
- * `src/domain/arena/vocabulary.ts` (`docs/GAME.md` §8 item D) and **not**
- * written here. A word that is copied into a second file is a word that can
- * drift — and the boss's shield drifted: the hunt's own pages and one
- * sentence here used **two different spellings of the same word**, so a
- * player had to guess which one the game meant.
  *
  * Pure: facts in, commands out.
  */
@@ -125,60 +114,12 @@ export type CommandFacts = {
   canAskSuggestions: boolean
   /** There is something to investigate. */
   canInvestigate: boolean
-  /**
-   * The probe the player chose in the market, when they chose one.
-   *
-   * The hunt's command buys **this** probe — never the first one on sale
-   * (M10-T2). Absent means the player has chosen nothing yet, and the
-   * command says so rather than buying a probe they did not pick.
-   */
-  chosenProbeId?: string
   /** The hunt is over — every shield is broken. */
   huntComplete: boolean
   /** How many actions the pool has left. */
   actionsLeft: number
   /** A report exists for the run that has finished. */
   reportReady: boolean
-}
-
-/**
- * Why the hunt's command cannot buy a probe yet.
- *
- * **One answer, two speakers.** The command area says it when the command
- * is dark, and the market panel says it if the command is pressed anyway —
- * and they say the *same words*, because two answers to one question is one
- * answer too many (D-089's lesson).
- *
- * In English and in Thai, because the command area's reason is a pair.
- */
-export const NO_PROBE_CHOSEN = {
-  en: `Choose a ${GAME_WORDS.probe.en} in the ${GAME_WORDS.market.en} first — this command buys the ${GAME_WORDS.probe.en} you picked.`,
-  th: `เลือก${GAME_WORDS.probe.th}ใน${GAME_WORDS.market.th}ก่อน — คำสั่งนี้ซื้อ${GAME_WORDS.probe.th}ที่คุณเลือก`,
-} as const
-
-/**
- * The probe the hunt's command buys.
- *
- * The command buys **the probe the player chose** — never the first one on
- * sale. That was a real defect (`docs/GAME.md` §7.8, item 2): the command
- * read like a general *"investigate this"*, and it always bought
- * `market[0]`, so a player who was looking at the third probe got the first
- * one and never knew it.
- *
- * **Nothing chosen means nothing to buy.** The answer is `undefined`, and the
- * command says why in words instead of buying a probe the player did not
- * pick. A choice that is **no longer on sale** — the hunt moved on to the
- * next raid — is the same answer: the probe is gone, so there is nothing to
- * buy and the player chooses again.
- *
- * Pure: the market and the choice in, one probe out.
- */
-export function resolveChosenProbe<T extends { readonly id: string }>(
-  market: readonly T[],
-  chosenId: string | undefined,
-): T | undefined {
-  if (chosenId === undefined || chosenId === '') return undefined
-  return market.find((lead) => lead.id === chosenId)
 }
 
 /**
@@ -206,11 +147,6 @@ export function buildCommands(mode: CommandMode, facts: CommandFacts): PlayerCom
  * asks the planner for a plan, and a campaign buys a probe from the market —
  * so the campaign's wording says *that*, rather than describing a workflow
  * the hunt does not have.
- *
- * **The hunt buys the probe the player chose** (M10-T2). It used to buy the
- * first one on sale, whatever the player was looking at — a command that
- * looks like *"investigate this"* and always investigates something else.
- * So the campaign's command is dark until a probe is chosen, and it says so.
  */
 function investigate(mode: CommandMode, facts: CommandFacts): PlayerCommand {
   const base = {
@@ -219,11 +155,11 @@ function investigate(mode: CommandMode, facts: CommandFacts): PlayerCommand {
     labelTh: 'สืบสวนส่วนนี้',
     saysEn:
       mode === 'campaign'
-        ? `Buy the ${GAME_WORDS.probe.en} you chose and show you its plan before anything runs.`
+        ? 'Buy the first probe on sale and show you its plan before anything runs.'
         : 'Ask the squad to walk the target and bring back what it finds.',
     saysTh:
       mode === 'campaign'
-        ? `ซื้อ${GAME_WORDS.probe.th}ที่คุณเลือก แล้วให้เห็นแผนก่อนที่จะรันจริง`
+        ? 'ซื้อเบาะแรกในตลาด แล้วให้เห็นแผนก่อนที่จะรันจริง'
         : 'ขอให้ทีมสำรวจเป้าหมายแล้วนำสิ่งที่พบกลับมา',
     workflow: (mode === 'campaign' ? 'buy-probe' : 'prepare-plan') as CommandWorkflow,
   }
@@ -233,34 +169,12 @@ function investigate(mode: CommandMode, facts: CommandFacts): PlayerCommand {
   }
   if (!facts.canInvestigate) {
     if (facts.huntComplete) {
-      // **The shield's word comes from the vocabulary** (GAME.md §8 item D).
-      // The hunt's own pages and this sentence used two different spellings
-      // of the same word, so the boss's armour had two names and the player
-      // had to know which one the game meant.
-      return unavailable(
-        base,
-        `Every ${GAME_WORDS.shield.en} is broken, so there is nothing left to investigate.`,
-        `ทุก${GAME_WORDS.shield.th}ถูกทะลุแล้ว จึงไม่มีอะไรให้สืบสวนต่อ`,
-      )
+      return unavailable(base, 'Every shield is broken, so there is nothing left to investigate.', 'ทุกโล่ถูกทะลุแล้ว จึงไม่มีอะไรให้สืบสวนต่อ')
     }
     if (facts.actionsLeft <= 0) {
-      return unavailable(
-        base,
-        `The ${GAME_WORDS.pool.en} is empty — the hunt has no actions left.`,
-        `${GAME_WORDS.pool.th}หมดแล้ว — ไม่มีการกระทำเหลือ`,
-      )
+      return unavailable(base, 'The pool is empty — the hunt has no actions left.', 'บ่อนของการทดสอบหมดแล้ว — ไม่มีการกระทำเหลือ')
     }
-    return unavailable(
-      base,
-      'There is nothing on sale for this raid yet.',
-      `ยังไม่มี${GAME_WORDS.probe.th}ใหม่ของ raid นี้ขาย`,
-    )
-  }
-  // **The hunt buys the probe the player chose** (M10-T2). With nothing
-  // chosen there is no honest probe to buy, and the command says so rather
-  // than buying the first one on sale behind the player's back.
-  if (mode === 'campaign' && facts.chosenProbeId === undefined) {
-    return unavailable(base, NO_PROBE_CHOSEN.en, NO_PROBE_CHOSEN.th)
+    return unavailable(base, 'There is nothing on sale for this raid yet.', 'ยังไม่มีเบาะใหม่ของ raid นี้ขาย')
   }
   return available(base)
 }
@@ -294,8 +208,8 @@ function edgeCase(mode: CommandMode, facts: CommandFacts): PlayerCommand {
   if (mode === 'campaign') {
     return unavailable(
       base,
-      `The Explorer and the Chaos Tester speak on the mission door; on the hunt, the ${GAME_WORDS.market.en}’s ${GAME_WORDS.probe.en}s are the bounded edge cases.`,
-      `ผู้สำรวจและผู้ทดสอบพลาดพลาดพูดที่ประตูภารกิจ — ในการล่าคืน ${GAME_WORDS.probe.th}ใน${GAME_WORDS.market.th}คือกรณีขอบเขตที่มีขอบเขต`,
+      'The Explorer and the Chaos Tester speak on the mission door; on the hunt, the market’s probes are the bounded edge cases.',
+      'ผู้สำรวจและผู้ทดสอบพลาดพลาดพูดที่ประตูภารกิจ — ในการล่าคืน เบาะในตลาดคือกรณีขอบเขตที่มีขอบเขต',
     )
   }
   if (!facts.canAskSuggestions) {
@@ -327,8 +241,8 @@ function verifySuspected(mode: CommandMode, facts: CommandFacts): PlayerCommand 
     id: 'verify-suspected' as const,
     labelEn: 'Verify the suspected bug',
     labelTh: 'ยืนยันบั๊กที่สงสัย',
-    saysEn: `Run the same ${GAME_WORDS.probe.en} again from a clean shop, and compare the two verdicts.`,
-    saysTh: `รัน${GAME_WORDS.probe.th}เดิมอีกครั้งจากร้านที่สะอาด แล้วเทียบผลสองครั้ง`,
+    saysEn: 'Run the same probe again from a clean shop, and compare the two verdicts.',
+    saysTh: 'รันเบาะเดิมอีกครั้งจากร้านที่สะอาด แล้วเทียบผลสองครั้ง',
     workflow: 'verify-suspected' as CommandWorkflow,
   }
 
@@ -339,8 +253,8 @@ function verifySuspected(mode: CommandMode, facts: CommandFacts): PlayerCommand 
     if (mode === 'campaign' && facts.cardsUnprovable === true) {
       return unavailable(
         base,
-        `Every ${GAME_WORDS.card.en} came from a ${GAME_WORDS.probe.en} the ${GAME_WORDS.market.en} does not sell any more, so none of them can be proved again.`,
-        `ทุก${GAME_WORDS.card.th}มาจาก${GAME_WORDS.probe.th}ที่${GAME_WORDS.market.th}ไม่ขายอีกแล้ว จึงไม่มีใบใดพิสูจน์ซ้ำได้`,
+        'Every card came from a probe the market does not sell any more, so none of them can be proved again.',
+        'ทุกการ์ดมาจากเบาะที่ตลาดไม่ขายอีกแล้ว จึงไม่มีใบใดพิสูจน์ซ้ำได้',
       )
     }
     return unavailable(base, 'No check has failed yet, so there is no suspected bug to prove.', 'ยังไม่มีการตรวจสอบใดที่ล้มเหลว จึงไม่มีบั๊กที่สงสัยให้ยืนยัน')
@@ -353,7 +267,7 @@ function skipLead(facts: CommandFacts): PlayerCommand {
   const base = {
     id: 'skip-lead' as const,
     labelEn: 'Skip this lead',
-    labelTh: `ข้าม${GAME_WORDS.probe.th}นี้`,
+    labelTh: 'ข้ามเบาะนี้',
     saysEn: 'Throw the plan on the table away without running it.',
     saysTh: 'ทิ้งแผนที่อยู่บนโต๊ะโดยไม่ต้องรัน',
     workflow: 'skip-lead' as CommandWorkflow,

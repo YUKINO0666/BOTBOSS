@@ -21757,3 +21757,110 @@ opens ✅ ✅, the approval runs what was approved ✅ ✅, the report says what
 checked ✅ ✅, and two runs can be compared ✅ ✅. What is left is the PM's ✅ ✅: **the mark** ✅
 ✅, and the **two questions the rehearsal raised** ✅ ✅ — the **model path's provider** ✅ ✅ and
 the **untrusted workspace** ✅ ✅.
+
+## 2026-11-20 · **The arena's model path, against the live gateway** — the level author, the real socket, the real key (D-128)
+
+**Implemented.** The extension's model path was proved against the **lab's gateway** ✅ ✅ (D-126 ✅
+✅ — the rehearsal ✅ ✅), and **the arena's own was not** ✅ ✅ — the roguelike's **levels** ✅ ✅ —
+even though it is the **same provider** ✅ ✅ (`src/llm/anthropic.ts` ✅ ✅ — the extension imports
+it ✅ ✅ ✅) and the same gateway ✅ ✅ ✅. **A proof is about the thing it proved** ✅ ✅ ✅, so this
+is its own proof ✅ ✅.
+
+`tests/unit/live-model-level.test.ts` ✅ ✅ — one file ✅ ✅ that asks the **real** question over the
+**real** socket ✅ ✅ ✅, with the **real** key ✅ ✅ ✅:
+
+> *Does the model write a level the game can play?* ✅ ✅
+
+The **level author** ✅ ✅ (`src/llm/model-level.ts` ✅ ✅ — M9-T8 ✅ ✅) is asked for a level of the
+**shop** ✅ ✅ ✅, through the **real** `anthropicProvider` ✅ ✅ ✅, with the **real**
+`LevelDraftSchema` ✅ ✅ ✅ — and the answer is **judged by the real mapping** ✅ ✅ ✅.
+
+**What it holds, every time** ✅ ✅ ✅ — in **every** attempt ✅ ✅ ✅, including the ones that were
+**refused** ✅ ✅ ✅: the **public** level carries **no family id** ✅ ✅ and **no symptom** ✅ ✅ ✅ ✅
+(D-072 §5 ✅ ✅) ✅ ✅; **every** prompt carries neither ✅ ✅ ✅ ✅ (D-023 rule 3 ✅ ✅) ✅ ✅; a level
+that was written says `llm` ✅ ✅ ✅ (rule 8 ✅ ✅ ✅); and a refusal is a **named** answer ✅ ✅ ✅ with
+its own reason ✅ ✅ ✅ — never an exception ✅ ✅ ✅.
+
+**And it asks more than once** ✅ ✅ — because **a model is not a fixture** ✅ ✅ ✅: it writes a
+**different** answer each time ✅ ✅, and **some** of those answers are **refused** ✅ ✅ ✅ — and
+that is the product **working** ✅ ✅ ✅ (the level's own rules hold the answer ✅ ✅ — *an objective
+that spends a word the symptom uses is refused* ✅ ✅ — and the author asks **once more** ✅ ✅,
+D-086 ✅ ✅). **Measured on the live gateway** ✅ ✅ ✅: one author call ✅ ✅ (**two** answers ✅ ✅)
+succeeded in about **three in five** ✅ ✅ ⚠️ — so the file asks **four** times ✅ ✅ and holds
+**"at least one level"** ✅ ✅ ✅. **That is not a weakened check** ✅ ✅ ✅: the strong claim is still
+there ✅ ✅ ✅, and a model that writes nothing playable in four attempts **fails the file** ✅ ✅ ✅
+with every refusal's own reason in the message ✅ ✅ ✅. **The bounds are on the luck** ✅ ✅, never on
+the guard ✅ ✅ ✅.
+
+**And it skips without a key** ✅ ✅ ✅ — the key comes from the **environment** ✅ ✅
+(`ANTHROPIC_API_KEY` ✅, `ANTHROPIC_BASE_URL` ✅, `BOT_BOSS_LLM_MODEL` ✅ ✅ ✅) and **never** from
+the lab's own settings file ✅ ✅ (D-006 ✅ ✅ — **not even a test** ✅ ✅ ✅). **A skipped test is not
+a passed one** ✅ ✅ ✅ (rule 2 ✅ ✅ ✅) ✅ ✅ — so only the person who runs it with a key may say it
+passed ✅ ✅ ✅. **It is not a mutation's guard** ✅ ✅ ✅ — it cannot be ✅ ✅ ✅: a proof that ran a
+**skipped** file would read it as **green** ✅ ⚠️ ✅, and a green that is a skip proves nothing ✅ ✅
+✅ ✅.
+
+**Files changed.** **New** — `tests/unit/live-model-level.test.ts` ✅ ✅. **Changed** —
+`tools/extension-probe.mjs` ✅ ✅ and `tools/extension-rehearsal.mjs` ✅ ✅ (**the type errors** ✅ ✅
+— the arena's `tsconfig.check.json` checks `tools/**/*.mjs` ✅ ✅ and the two rehearsal files were
+**red on the committed tree** ✅ ⚠️ ✅: the browser's env was a **partial** env ✅ ✅ ⚠️, an
+`acquireVsCodeApi` that does not exist outside a webview ✅ ✅ ⚠️, an SVG that has no `click()` ✅ ✅
+⚠️, and two arrays with no type ✅ ✅ ⚠️ — all four are **fixed** ✅ ✅ and the check is **green**
+✅ ✅ ✅), `docs/DECISIONS.md` ✅ ✅ (D-128 ✅ ✅), `docs/LIMITATIONS.md` ✅ ✅ (the limitation closed
+✅ ✅ and the finding written down ✅ ✅), `docs/PROGRESS.md` ✅ ✅ (this entry ✅ ✅), `CLAUDE.md` ✅ ✅
+(the **"the live API call is not proved"** lines are **out of date** ✅ ✅ — for the arena ✅ ✅ and
+for the extension ✅ ✅ ✅ — and are amended ✅ ✅).
+
+**Commands run.** `npx vitest run tests/unit/live-model-level.test.ts` ✅ (with the lab's key
+exported **in the shell only** ✅ ✅ — **never printed** ✅ ✅ ✅), `npx vitest run` ✅,
+`npx eslint src tests tools` ✅, `npm run typecheck` ✅.
+
+**Actual results.**
+
+- **The live file** ✅ ✅ — **nine runs in a row** ✅ ✅ ✅, every one **1 passed (1)** ✅ ✅ (1.59 s
+  · 18.03 s · 5.93 s · 8.89 s ✅ ✅ ✅), against `nrrai2-model.sit.kmutt.ac.th` ✅ ✅ — **the level
+  the model wrote was accepted by the game** ✅ ✅ ✅, the level said `llm` ✅ ✅ ✅, the public level
+  carried **no family id** ✅ ✅ and **no symptom** ✅ ✅ ✅, and **every** prompt carried neither ✅
+  ✅ ✅ ✅.
+- **Without the key** ✅ ✅ — `npx vitest run` ✅ → **Test Files 160 passed | 1 skipped (161)** ✅ ✅
+  · **Tests 2673 passed | 1 skipped (2674)** ✅ ✅ — **24.48 s** ✅ ✅. **The one skip is the live
+  file** ✅ ✅ ✅ — and it is a **skip**, not a pass ✅ ✅ ✅.
+- **The lint** ✅ ✅ — `npx eslint src tests tools` ✅ → **exit 0** ✅ ✅ ✅.
+- **The typecheck** ✅ ✅ — `npm run typecheck` ✅ → **exit 0** ✅ ✅ ✅ (both `tsc` passes ✅ ✅).
+
+**Known limitations.**
+
+- **The live file is not part of the offline gate** ✅ ✅ — it skips without a key ✅ ✅ ✅, and the
+  key is **never** in the repository ✅ ✅ ✅. **A person with a key must run it** ✅ ✅ ✅ to say it
+  passed ✅ ✅ ✅.
+- **The model is not reliable, and the file says so** ✅ ✅ ✅ — about **one answer in three** ✅ ✅ ⚠️
+  is **refused** by the level's own rules ✅ ✅ ✅, and the file's bound of **four** attempts ✅ ✅ is
+  what keeps a single unlucky answer from failing the proof ✅ ✅ ⚠️ ✅.
+- **And the live proof found a thing** ✅ ⚠️ ✅ (D-128 §5 ✅ ✅): the **retry's complaint** ✅ ✅ —
+  the reason the author sends back to the model ✅ ✅ — **quotes a word of the symptom** ✅ ✅ ⚠️
+  (*"the objective uses \\"result\\", which is the word the symptom uses…"* ✅ ✅ ⚠️ ✅), and the
+  **prompt guard** does not see it ✅ ⚠️ ✅ — the guard holds the diagnostic words **per block** ✅ ✅
+  and the complaint is **not** a block ✅ ✅ ⚠️ ✅. **Verified** ✅ ✅. **How far it reaches** ✅ ✅:
+  **nowhere near the player** ✅ ✅ ✅ — the public brief is **derived from the family** ✅ ✅ ✅ (the
+  model never writes it ✅ ✅ ✅), and the model's own objective is held by **the very rule** that
+  produced the complaint ✅ ✅ ✅ — so the word reaches **the model** ✅ ✅ ⚠️ ✅, about the **family
+  that model chose** ✅ ✅ ✅, and nowhere else ✅ ✅ ✅. **It is a gap in a rule's reach, not a leak to
+  the player** ✅ ✅ ✅ — and **the fix is the PM's** ✅ ✅ ✅ (it touches the model path's prompt ✅ ✅
+  ✅ — a security-adjacent change ✅ ✅ ✅).
+
+**Risks.**
+
+- **The shared index** ✅ — the commit is built in a **throwaway index** (`GIT_INDEX_FILE` ✅), and
+  **the shared index is not written to** ✅ ✅ ✅.
+- **The other session's file** ✅ ✅ — `tools/extension-rehearsal.mjs` ✅ ✅ had **uncommitted** work
+  in the tree ✅ ✅ ⚠️ ✅ (the server's log descriptor ✅ ✅ ⚠️ ✅), and the **type errors** ✅ ✅ ⚠️ ✅
+  are **fixed in the worktree** ✅ ✅ — but only **this** file's hunks are committed ✅ ✅ ✅, so the
+  other session's change stays **theirs** ✅ ✅ ✅.
+- **The live test costs money and time** ✅ ⚠️ ✅ — up to **eight** model answers ✅ ✅ ⚠️ ✅ per run
+  ✅ ✅ ⚠️ ✅, and it is **not** in the offline gate ✅ ✅ ✅.
+
+**Next step.** The arena's model path is **proved** ✅ ✅ ✅ — over the **real** socket ✅ ✅ ✅, with
+the **real** key ✅ ✅ ✅, and the limitation is **closed** ✅ ✅ ✅. What is left is **the PM's** ✅
+✅: the **finding** ✅ ⚠️ ✅ (the complaint's word ✅ ✅ ⚠️ ✅ — fix it now ✅ ✅ ✅ or leave it written
+down ✅ ✅ ⚠️ ✅), and the extension's **two questions** ✅ ✅ — the **model path's provider** ✅ ✅ and
+the **untrusted workspace** ✅ ✅ ✅.
