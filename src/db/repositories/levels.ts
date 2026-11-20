@@ -35,11 +35,16 @@ import type { StoredLevel } from '@/domain/reports/records'
 /**
  * A level, as a row.
  *
- * The **objective** is the English one. The Thai one is not in the row: the
- * level's public face carries it (`src/domain/rogue/public-level.ts`) and the
- * row keeps the sentence the run was set — so a report built from the row
- * shows the objective in English. Putting the Thai one in the row would be a
- * **migration**, and a migration is the PM's word to give.
+ * ## The objective is in **both** languages ✅ ✅
+ *
+ * The **PM's word** was given ✅ ✅ (2026-11-20 ✅ ✅): the row carries the
+ * Thai objective beside the English one ✅ ✅ — **migration v8** ✅ ✅,
+ * **additive** ✅ ✅ — so a report built from the row shows the objective in
+ * the language the player reads ✅ ✅ (LIMITATIONS §3.9 ✅ ✅).
+ *
+ * **A row written before the migration has no Thai objective** ✅ ✅ — and
+ * then the report shows the English one alone ✅ ✅, which is **true** ✅ ✅
+ * and not a hole ✅ ✅.
  */
 export type LevelRow = {
   /** The level's id — `level:<seed>`. */
@@ -56,6 +61,14 @@ export type LevelRow = {
   content: readonly unknown[]
   /** The sentence the player was set. */
   objective: string
+  /**
+   * The same sentence in Thai.
+   *
+   * **Absent when the row was written before the column existed** ✅ ✅ —
+   * migration v8 ✅ ✅ — and then the report shows the English one alone ✅
+   * ✅, which is true ✅ ✅ and not a hole ✅ ✅.
+   */
+  objectiveTh?: string
   /** The kinds of page the run walks. */
   route: readonly string[]
   /** The boss's public face — the guarantee, the area, the difficulty, the name. */
@@ -91,8 +104,8 @@ export function saveLevel(db: Db, level: LevelRow, boss: LevelBossRow): void {
   db.transaction(() => {
     db.run(
       `INSERT INTO levels (
-         id, person_id, seed, app, archetypes, content, objective, route, brief, author, created_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         id, person_id, seed, app, archetypes, content, objective, objective_th, route, brief, author, created_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          person_id = excluded.person_id,
          seed = excluded.seed,
@@ -100,6 +113,7 @@ export function saveLevel(db: Db, level: LevelRow, boss: LevelBossRow): void {
          archetypes = excluded.archetypes,
          content = excluded.content,
          objective = excluded.objective,
+         objective_th = excluded.objective_th,
          route = excluded.route,
          brief = excluded.brief,
          author = excluded.author,
@@ -112,6 +126,7 @@ export function saveLevel(db: Db, level: LevelRow, boss: LevelBossRow): void {
         JSON.stringify(level.archetypes),
         JSON.stringify(level.content),
         level.objective,
+        level.objectiveTh ?? null,
         JSON.stringify(level.route),
         JSON.stringify(level.brief),
         level.author,
@@ -173,10 +188,11 @@ export function findLevel(db: Db, levelId: string, scope: PersonScope): StoredLe
     seed: string
     app: string
     objective: string
+    objective_th: string | null
     brief: string
     author: string
   }>(
-    `SELECT l.id, l.seed, l.app, l.objective, l.brief, l.author
+    `SELECT l.id, l.seed, l.app, l.objective, l.objective_th, l.brief, l.author
        FROM levels l
       WHERE l.id = ? AND ${where.sql}`,
     [levelId, ...where.params],
@@ -188,6 +204,10 @@ export function findLevel(db: Db, levelId: string, scope: PersonScope): StoredLe
     seed: row.seed,
     app: row.app,
     objective: row.objective,
+    // **The Thai objective is there when the row has one** ✅ ✅ — and a row
+    // written before migration v8 has none ✅ ✅, so the report shows the
+    // English one alone ✅ ✅.
+    ...(row.objective_th === null ? {} : { objectiveTh: row.objective_th }),
     brief: readBrief(row.brief),
     author: row.author,
   }

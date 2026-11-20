@@ -36,6 +36,15 @@ const RUN_TIMEOUT = 120_000
 /** The price raid's probe: it finds the seeded pricing defect. */
 const PRICE_PROBE = 'price-one-line-total'
 
+/**
+ * The price raid's **second** probe (M10-T2).
+ *
+ * The hunt's *"Investigate this element"* command used to buy the first probe
+ * on sale whatever the player was looking at, so this one is the probe that
+ * proves the command buys **the one the player picked**.
+ */
+const TWO_LINE_PROBE = 'price-two-line-total'
+
 /** The gate raid's probe: it finds an authentication defect. */
 const GATE_PROBE = 'gate-malformed-address-refused'
 
@@ -107,6 +116,19 @@ async function runProbe(page: Page): Promise<string> {
   return href?.split('/').pop() ?? ''
 }
 
+/**
+ * How full the pool's bar is, in per cent.
+ *
+ * The bar is the fuel gauge, and it is fed what is **left** of the pool — so
+ * it shortens as the hunt spends it. A bar that fills up as the hunt goes on
+ * reads backwards, and this is how a browser says which one it is.
+ */
+async function poolBarWidth(page: Page): Promise<number> {
+  const style = (await page.getByTestId('campaign-pool-bar').getAttribute('style')) ?? ''
+  const match = /width:\s*([\d.]+)%/.exec(style)
+  return match === null ? Number.NaN : Number(match[1])
+}
+
 test.describe('the hunt', () => {
   test.beforeEach(async ({ page }) => {
     await resetTheStore(page)
@@ -162,8 +184,12 @@ test.describe('the hunt', () => {
       'the total equals the sum of the lines above it',
     )
     // The check is a **rule** — the shop's own total against the shop's own
-    // lines — so a failure of it is the shop contradicting itself.
-    await expect(page.getByTestId('campaign-plan-checks')).toContainText('rule')
+    // lines — so a failure of it is the shop contradicting itself. **And the
+    // player is told that, not the label** (M10-T5): the word "rule" says
+    // nothing to somebody who does not write the code.
+    await expect(page.getByTestId('campaign-plan-checks')).toContainText(
+      'the target contradicts itself',
+    )
 
     // The price is real, and what is left after it is said out loud.
     await expect(page.getByTestId('campaign-prepared')).toContainText('left after')
@@ -206,6 +232,59 @@ test.describe('the hunt', () => {
     await expect(page.getByTestId(`lead-${GATE_PROBE}`)).toBeVisible()
     await expect(page.getByTestId(`lead-${PRICE_PROBE}`)).toHaveCount(0)
     await expect(page.getByTestId('campaign-market')).toContainText('m1-guard-the-gate')
+  })
+
+  test('the boss has a bar of five cells, and the pool bar drains (M10-T7)', async ({ page }) => {
+    await openTheHunt(page)
+
+    // **The bar**: five cells, in the order the raids come.
+    await expect(page.getByTestId('campaign-boss-cells').locator('li')).toHaveCount(5)
+    await expect(page.getByTestId('campaign-boss-count')).toHaveText('0 / 5 shields broken')
+
+    // The raid the hunt is on is **playing**; the four after it are **not yet
+    // reached** — and a reader can tell them apart without reading a number.
+    await expect(page.getByTestId('boss-cell-m1-price-check')).toHaveAttribute(
+      'data-state',
+      'playing',
+    )
+    await expect(page.getByTestId('boss-cell-m1-guard-the-gate')).toHaveAttribute(
+      'data-state',
+      'ahead',
+    )
+    await expect(page.getByTestId('boss-cell-m1-indistinguishable-buttons')).toHaveAttribute(
+      'data-state',
+      'ahead',
+    )
+
+    // The pool bar is full — and it is a bar that **drains**, not one that
+    // fills: it is fed what is left of the pool.
+    expect(await poolBarWidth(page)).toBe(100)
+
+    await buyProbe(page, PRICE_PROBE)
+    await runProbe(page)
+
+    // The shield has fallen, and the cell says **why**: the finding that
+    // broke it, in the target's own words.
+    await expect(page.getByTestId('boss-cell-m1-price-check')).toHaveAttribute(
+      'data-state',
+      'broken',
+    )
+    await expect(page.getByTestId('boss-cell-m1-price-check')).toContainText('Broken')
+    await expect(page.getByTestId('boss-finding-m1-price-check')).toContainText('total')
+
+    // And the hunt has moved on: the next raid is the one being fought.
+    await expect(page.getByTestId('boss-cell-m1-guard-the-gate')).toHaveAttribute(
+      'data-state',
+      'playing',
+    )
+    await expect(page.getByTestId('campaign-boss-count')).toHaveText('1 / 5 shields broken')
+
+    // The pool bar has **shortened**, and the hunt's own numbers say so.
+    const drained = await poolBarWidth(page)
+    expect(drained, 'the pool bar did not drain').toBeLessThan(100)
+    expect(drained, 'the pool bar did not drain').toBeGreaterThan(0)
+    await expect(page.getByTestId('campaign-pool-numbers')).toContainText('left of')
+    await expect(page.getByTestId('campaign-pool-numbers')).not.toContainText('150 left of 150')
   })
 
   test('a suspicion is proved again, and only then may a person confirm it (M4-T4)', async ({
@@ -262,6 +341,45 @@ test.describe('the hunt', () => {
     await expect(page.getByTestId('report-classification')).toHaveText('suspected_defect')
   })
 
+  test('rule against value: a rule card and a value card say different things (M10-T5)', async ({
+    page,
+  }) => {
+    await openTheHunt(page)
+
+    // A **rule** — the shop's own total against the shop's own lines — so a
+    // failure of it is the shop contradicting itself.
+    await buyProbe(page, PRICE_PROBE)
+    const ruleRun = await runProbe(page)
+
+    // A **value** — the shop disagrees with something the probe wrote down,
+    // so it is a suspicion and not a confirmed bug.
+    await buyProbe(page, GATE_PROBE)
+    const valueRun = await runProbe(page)
+
+    // Both cards are on the table: the rule's and the value's.
+    await expect(page.getByTestId(`card-${ruleRun}-0`)).toBeVisible()
+    await expect(page.getByTestId(`card-${valueRun}-0`)).toBeVisible()
+
+    const ruleWords = page.getByTestId(`card-strength-${ruleRun}-0`)
+    const valueWords = page.getByTestId(`card-strength-${valueRun}-0`)
+
+    // **The rule card says the target contradicts itself** — the boss is
+    // broken, and the evidence is the target's own.
+    await expect(ruleWords).toContainText('the target contradicts itself')
+
+    // **And the value card says it is still a suspicion** — the target may be
+    // wrong, or the probe may be, and a person has to say which.
+    await expect(valueWords).toContainText('still a suspicion')
+
+    // **The two are different words** — the whole point of the task.
+    expect(await ruleWords.innerText()).not.toBe(await valueWords.innerText())
+
+    // **And the raw strength word is gone**: "rule" and "value" say nothing
+    // to a player, and the game is not about the labels.
+    await expect(ruleWords).not.toContainText('rule')
+    await expect(valueWords).not.toContainText('value')
+  })
+
   test('every command on the hunt does something (M4-T2)', async ({ page }) => {
     await openTheHunt(page)
 
@@ -283,9 +401,16 @@ test.describe('the hunt', () => {
     await expect(edgeCase).toBeDisabled()
     await expect(edgeCase).toContainText('The Explorer and the Chaos Tester speak on the mission door')
 
-    // **Investigate** buys a probe from the market, and the plan comes back.
-    await expect(page.getByTestId('command-investigate')).toHaveAttribute('data-available', 'yes')
-    await page.getByTestId('command-investigate').click()
+    // **Investigate** buys **the probe the player chose** (M10-T2). With
+    // nothing chosen the command is dark and says why — it does not buy the
+    // first probe on sale behind the player's back.
+    const investigate = page.getByTestId('command-investigate')
+    await expect(investigate).toHaveAttribute('data-available', 'no')
+    await expect(investigate).toContainText('Choose a probe in the market first')
+
+    await page.getByTestId(`lead-choose-${PRICE_PROBE}`).click()
+    await expect(investigate).toHaveAttribute('data-available', 'yes')
+    await investigate.click()
     await expect(page.getByTestId('campaign-prepared')).toBeVisible()
     await expect(page.getByTestId('campaign-plan-steps')).toContainText('navigate')
 
@@ -312,6 +437,44 @@ test.describe('the hunt', () => {
     await page.getByTestId('command-end-raid').click()
     await expect(page.getByTestId('campaign-report')).toBeVisible()
     await expect(page).toHaveURL(/\/campaigns\/campaign-/)
+  })
+
+  test('the command buys the probe the player chose (M10-T2)', async ({ page }) => {
+    await openTheHunt(page)
+
+    // **The market's first probe** — the one the command used to buy every
+    // single time, whatever the player was looking at.
+    await expect(
+      page.locator('[data-testid="campaign-market"] div[data-testid^="lead-"]').first(),
+    ).toContainText('One coffee, every line')
+
+    // **Nothing is chosen yet**, so the command is dark — and it says why, in
+    // both languages, rather than buying a probe the player never picked.
+    const investigate = page.getByTestId('command-investigate')
+    await expect(investigate).toHaveAttribute('data-available', 'no')
+    await expect(investigate).toContainText('Choose a probe in the market first')
+    await expect(investigate).toContainText('เลือกเบาะในตลาดก่อน')
+
+    // The player chooses the **second** probe on sale.
+    await page.getByTestId(`lead-choose-${TWO_LINE_PROBE}`).click()
+    await expect(page.getByTestId(`lead-chosen-${TWO_LINE_PROBE}`)).toBeVisible()
+    await expect(page.getByTestId('campaign-chosen-probe')).toContainText('Two coffees, every line')
+
+    // And now the command can be used.
+    await expect(investigate).toHaveAttribute('data-available', 'yes')
+
+    // **The plan that comes back is the chosen probe's plan** — and not the
+    // first probe on sale.
+    await investigate.click()
+    await expect(page.getByTestId('campaign-prepared')).toBeVisible()
+    await expect(page.getByTestId('campaign-prepared')).toContainText('Two coffees, every line')
+    await expect(page.getByTestId('campaign-prepared')).not.toContainText('One coffee, every line')
+
+    // **And nothing ran** — the command buys the probe, and the plan still
+    // waits for a person (D-035).
+    const cart = await (await page.request.get(`${DEMO_ORIGIN}/cart`)).text()
+    expect(cart).toContain('Your cart is empty')
+    await expect(page.getByTestId('campaign-pool-numbers')).toContainText('0 spent')
   })
 
   test('a quick look can be bought, and nothing runs until a person approves it (M10-T1)', async ({
@@ -574,5 +737,60 @@ test.describe('the hunt', () => {
     )
     await expect(page.getByTestId('agent-verifier-state')).toContainText('1 failed')
     await expect(page.getByTestId('evidence-history')).toContainText('navigate')
+  })
+})
+
+/**
+ * The game's sound and motion (M10-T9).
+ *
+ * The PM's answer was **"เพิ่มแต่มีทางปิดและไม่ทำ e2e เปราะ"** — *add it,
+ * but with a way to turn it off, and without making the e2e flaky*. This is
+ * that way, walked by hand in a browser:
+ *
+ * 1. **The switch is there** and it says which state it is in.
+ * 2. **A beat is announced** — the words are looked up, not written by hand.
+ * 3. **Turning it off is remembered** — the browser keeps it, the way it
+ *    keeps the detective's board (D-088).
+ * 4. **And the game still works with the cues off** — a cue never decides
+ *    anything, so nothing on the page is waiting for a sound. That is the
+ *    promise that keeps this suite from becoming flaky.
+ */
+test.describe("the game's sound and motion", () => {
+  test('the switch is there, and turning it off is remembered (M10-T9)', async ({ page }) => {
+    await openTheHunt(page)
+
+    // **The switch is on the screen**, and it says which state it is in.
+    const toggle = page.getByTestId('sound-toggle')
+    await expect(toggle).toBeVisible()
+    await expect(toggle).toHaveAttribute('data-sound', 'on')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+
+    // **A beat is announced** — the words are the game's own, looked up in
+    // the domain, and the banner is out of the way (it takes no clicks).
+    await buyProbe(page, PRICE_PROBE)
+    const beat = page.getByTestId('campaign-beat')
+    await expect(beat).toBeVisible()
+    await expect(beat).toContainText('A probe is on the table')
+
+    // **Turning it off** — and the cue that is on the screen goes with it.
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('data-sound', 'off')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(await beat.count(), 'the cue was still on the screen with the switch off').toBe(0)
+
+    // **And it is remembered**: the browser keeps the setting, the way it
+    // keeps the board — and the page says which state it is in after a
+    // reload, not before it.
+    await page.reload()
+    await expect(page.getByTestId('sound-toggle')).toHaveAttribute('data-sound', 'off')
+
+    // **The game still works with the cues off** — a probe is bought, the
+    // plan comes back, and the beat says nothing at all.
+    await buyProbe(page, PRICE_PROBE)
+    await expect(page.getByTestId('campaign-prepared')).toBeVisible()
+    expect(
+      await page.getByTestId('campaign-beat').count(),
+      'the cue spoke even though the switch was off',
+    ).toBe(0)
   })
 })

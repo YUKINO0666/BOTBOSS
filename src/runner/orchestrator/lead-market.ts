@@ -192,6 +192,29 @@ export type ConfirmOutcome =
   | { ok: true; run: RunSummary }
   | { ok: false; code: MarketRefusalCode; reason: string }
 
+/**
+ * What a **one-click peek** came back with (M10-T8).
+ *
+ * **The plan is in it** ✅ ✅ — the card showed the plan before the click ✅
+ * ✅, and the run's own record says which plan ran ✅ ✅, so the client is
+ * never left guessing what it approved ✅ ✅.
+ */
+export type PeekAndRunOutcome =
+  | {
+      ok: true
+      /** What the player peeked at. */
+      item: Extract<PrepareOutcome, { ok: true }>['item']
+      /** How many actions it cost. */
+      cost: number
+      /** What is left in the pool after this. */
+      remainingAfter: number
+      /** The plan, as it was approved. */
+      prepared: PreparedPlan
+      /** What the run found. */
+      run: RunSummary
+    }
+  | { ok: false; code: MarketRefusalCode; reason: string }
+
 /** How the market is set up. */
 export type LeadMarketOptions = {
   /** The target every probe walks. */
@@ -307,6 +330,56 @@ export class LeadMarket {
       },
       scope,
     )
+  }
+
+  /**
+   * Peek at a quick look — **one click** (M10-T8, GAME.md §8 ข้อ G).
+   *
+   * ## What the PM chose
+   *
+   * *"One click, and the button says what is going to happen first"* ✅ ✅ —
+   * so the **plan is on the card before the click** ✅ ✅ (the view carries
+   * the look's own steps ✅ ✅), and the click **is** the approval ✅ ✅.
+   *
+   * ## What does not change
+   *
+   * **The gate still runs** ✅ ✅ — the plan is prepared ✅ ✅, validated ✅ ✅,
+   * priced against the pool ✅ ✅ and reserved from it ✅ ✅, and the
+   * confirmation is **named** ✅ ✅ and bound to **that plan's digest** ✅ ✅
+   * (D-035 ✅ ✅). The look still costs its two actions ✅ ✅ (D-125 ✅ ✅),
+   * still enters **no raid** ✅ ✅, and still claims **nothing** ✅ ✅.
+   *
+   * ## One path, not a second one
+   *
+   * The method is **two of the market's own methods, in order** ✅ ✅ — the
+   * same prepare the two-click flow uses ✅ ✅ and the same confirm ✅ ✅ — so
+   * a look cannot slip through a rule a probe has to keep ✅ ✅. A second
+   * path would be a second set of rules ✅ ✅.
+   *
+   * **A refusal is a refusal** ✅ ✅ — the prepare's refusal comes back as it
+   * is ✅ ✅ (an unknown look ✅ ✅, a pool with no room ✅ ✅), and the
+   * confirm's refusal comes back as it is ✅ ✅ (no name ✅ ✅, a plan that
+   * is not whole ✅ ✅).
+   */
+  async peekAndRun(
+    lookId: string,
+    by: string,
+    scope?: PersonScope,
+  ): Promise<PeekAndRunOutcome> {
+    const prepared = this.prepareLook(lookId, scope)
+    if (!prepared.ok) return prepared
+
+    const outcome = await this.confirm(prepared.prepared.id, by, scope)
+    if (!outcome.ok) return outcome
+
+    return {
+      ok: true,
+      item: prepared.item,
+      cost: prepared.cost,
+      remainingAfter: prepared.remainingAfter,
+      prepared: prepared.prepared,
+      run: outcome.run,
+    }
   }
 
   /**

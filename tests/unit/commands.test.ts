@@ -1,7 +1,11 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
 import { describe, expect, it } from 'vitest'
 
 import {
   buildCommands,
+  resolveChosenProbe,
   type CommandFacts,
   type CommandId,
   type CommandWorkflow,
@@ -47,6 +51,10 @@ function everythingPossible(overrides: Partial<CommandFacts> = {}): CommandFacts
     hasCard: true,
     canAskSuggestions: true,
     canInvestigate: true,
+    // **Everything is possible** includes a probe being chosen: the hunt's
+    // command buys the probe the player chose (M10-T2), so a hunt where
+    // nothing is chosen is not a hunt where everything is possible.
+    chosenProbeId: 'price-one-line-total',
     huntComplete: false,
     actionsLeft: 30,
     reportReady: true,
@@ -298,6 +306,98 @@ describe('end the raid', () => {
     const commands = buildCommands('campaign', everythingPossible({ reportReady: true }))
 
     expect(command(commands, 'end-raid').available).toBe(true)
+  })
+})
+
+// --- the probe the player chose (M10-T2) -------------------------------------
+
+/**
+ * The hunt's *"Investigate this element"* command (M10-T2).
+ *
+ * **The defect**: the command always bought `market[0]` — the first probe on
+ * sale — whatever the player was looking at (`docs/GAME.md` §7.8, item 2). A
+ * player pressed a command that read like *"look into this"* and got a
+ * different probe, without being told.
+ *
+ * **The fix**: the player chooses a probe in the market, and the command
+ * buys **that** one. With nothing chosen the command is dark and says why,
+ * in English and in Thai — a command that quietly buys something else is
+ * worse than a command that does nothing.
+ */
+describe('the probe the player chose', () => {
+  it('is unavailable on the hunt until a probe is chosen', () => {
+    // Mutation: the chosen-probe gate being dropped makes this red — the
+    // command would buy a probe the player never picked.
+    const commands = buildCommands('campaign', everythingPossible({ chosenProbeId: undefined }))
+
+    const investigate = command(commands, 'investigate')
+    expect(investigate.available).toBe(false)
+    expect(investigate.reasonEn).toContain('Choose a probe in the market first')
+    expect(investigate.reasonTh).toContain('เลือกเบาะในตลาดก่อน')
+  })
+
+  it('is available on the hunt once a probe is chosen', () => {
+    // Mutation: the gate refusing even a chosen probe makes this red.
+    const commands = buildCommands(
+      'campaign',
+      everythingPossible({ chosenProbeId: 'price-two-line-total' }),
+    )
+
+    expect(command(commands, 'investigate').available).toBe(true)
+  })
+
+  it('does not ask the mission door for a chosen probe', () => {
+    // Mutation: the chosen-probe gate leaking into the mission makes this
+    // red — the mission has no market, and nothing to choose.
+    const commands = buildCommands('mission', everythingPossible({ chosenProbeId: undefined }))
+
+    expect(command(commands, 'investigate').available).toBe(true)
+  })
+
+  it('buys the probe the player chose, and never the first one on sale', () => {
+    // Mutation: the resolution answering with the first probe on sale makes
+    // this red — that **was** the defect.
+    const market = [{ id: 'price-one-line-total' }, { id: 'price-two-line-total' }]
+
+    expect(resolveChosenProbe(market, 'price-two-line-total')?.id).toBe('price-two-line-total')
+    expect(resolveChosenProbe(market, 'price-one-line-total')?.id).toBe('price-one-line-total')
+  })
+
+  it('buys nothing when no probe is chosen', () => {
+    // Mutation: the resolution answering with the first probe on sale when
+    // nothing is chosen makes this red — the command would buy a probe the
+    // player never picked.
+    const market = [{ id: 'price-one-line-total' }]
+
+    expect(resolveChosenProbe(market, undefined)).toBeUndefined()
+    expect(resolveChosenProbe(market, '')).toBeUndefined()
+  })
+
+  it('buys nothing when the chosen probe is no longer on sale', () => {
+    // Mutation: the market check being dropped makes this red — a hunt that
+    // moved on to the next raid cannot buy the raid before's probe.
+    const market = [{ id: 'price-one-line-total' }]
+
+    expect(resolveChosenProbe(market, 'price-two-line-total')).toBeUndefined()
+  })
+
+  it('never lets the hunt fall back to the first probe on sale', () => {
+    // Mutation: `view.market[0]` coming back into the client makes this
+    // red — no test of the domain could see that, because the fallback
+    // lives in the page.
+    const source = readFileSync(
+      fileURLToPath(new URL('../../src/app/campaign/campaign-client.tsx', import.meta.url)),
+      'utf-8',
+    )
+
+    expect(source).not.toContain('view.market[0]')
+    expect(source).toContain('resolveChosenProbe(view.market, chosenLeadId)')
+    // **And the market offers the choice** — a radio beside the buy button,
+    // not a second buy button.
+    expect(source).toContain('data-testid={`lead-choose-${lead.id}`}')
+    // **And the direct buy is untouched** (D-035): the card still has its
+    // own button, and it is still the way a probe is bought on its own.
+    expect(source).toContain('data-testid={`lead-buy-${lead.id}`}')
   })
 })
 

@@ -1,3 +1,11 @@
+import {
+  PUBLISHED_PATHS,
+  pathBelongsToApp,
+  publishedPath,
+  type PublishedPath,
+} from '@/domain/rogue/apps/published-paths'
+import type { AppKindId } from '@/domain/rogue/app-kinds'
+
 /**
  * The shop's paths, and which of them the arena may publish (D-071 §4, M8-T4).
  *
@@ -17,6 +25,29 @@
  * is published or it is not, and a path that is not in the list is **not
  * found** — the same answer the shop itself would give, because the answer
  * must not say "this exists but you may not have it".
+ *
+ * ## The list is **built**, not written (D-085, D-094)
+ *
+ * The store hosts **five** apps today, and each app kind brings its own
+ * **reach table** — the closed table of the paths its kinds of page may reach
+ * (M9-T5). So the published paths are read off those tables
+ * (`src/domain/rogue/apps/published-paths.ts`) and this file only says **which
+ * method** each of them answers, which is the store's own routing and not the
+ * app kinds' business.
+ *
+ * A hand-written list of paths would drift in both directions — a page the
+ * store serves and the list forgets, and a path the list publishes that the
+ * store does not serve. The table below can only ever **narrow** the closed
+ * list (a path that is not in it is not published whatever this table says),
+ * and a unit test holds the two to each other.
+ *
+ * ## A world is one app (D-094)
+ *
+ * The store dispatches by the **world's** app, so the window is judged in the
+ * app's world too: a path that belongs to another app is **not found**, and
+ * the answer is the *same* not found an unpublished path gets — a window that
+ * answered "that belongs to the board" would tell a stranger that the path
+ * exists.
  *
  * ## The shop's own door is published (the PM, 2026-11-06)
  *
@@ -39,12 +70,25 @@ export const SHOP_PREFIX = '/shop'
 export type StoreMethod = 'GET' | 'POST'
 
 /**
- * The store's pages, and the method each one answers.
+ * The app the window serves when the caller does not say.
  *
- * The list is the store's own routing, read off `demo/server.mjs`: a path that
- * is not here is a path the shop does not serve.
+ * **The shop**, because the shop is the narrowest reading: the shop's pages
+ * are a subset of every app's, so a caller that forgets which app it is
+ * standing in publishes the shop and nothing else. The narrowest reading is
+ * the default (M8-T2's rule), so a forgotten argument fails closed.
  */
-const PUBLISHED: readonly { path: string; method: StoreMethod }[] = [
+const DEFAULT_APP: AppKindId = 'shop'
+
+/**
+ * The method each published path answers.
+ *
+ * The **paths** are not named here — they come from the app kinds' reach
+ * tables (`src/domain/rogue/apps/published-paths.ts`), and this table only
+ * says which method the store answers each of them with. A path that is not
+ * in the closed list is not published whatever this table says.
+ */
+const METHODS: readonly { path: string; method: StoreMethod }[] = [
+  // --- the shop ---
   { path: '/', method: 'GET' },
   { path: '/cart', method: 'GET' },
   { path: '/checkout', method: 'GET' },
@@ -59,6 +103,28 @@ const PUBLISHED: readonly { path: string; method: StoreMethod }[] = [
   { path: '/cart/update', method: 'POST' },
   { path: '/cart/remove', method: 'POST' },
   { path: '/cart/promo', method: 'POST' },
+
+  // --- the task board ---
+  { path: '/board', method: 'GET' },
+  { path: '/sprint', method: 'GET' },
+  { path: '/board/filter', method: 'GET' },
+  { path: '/board/move', method: 'POST' },
+
+  // --- the booking desk ---
+  { path: '/services', method: 'GET' },
+  { path: '/schedule', method: 'GET' },
+  { path: '/slots', method: 'GET' },
+  { path: '/booking/create', method: 'POST' },
+
+  // --- the helpdesk ---
+  { path: '/tickets', method: 'GET' },
+  { path: '/queue', method: 'GET' },
+  { path: '/report', method: 'GET' },
+  { path: '/reply/create', method: 'POST' },
+
+  // --- the program ---
+  { path: '/terminal', method: 'GET' },
+  { path: '/terminal/run', method: 'POST' },
 ]
 
 /**
@@ -145,18 +211,27 @@ export function shopPathFromSegments(
 /**
  * May this request be sent to the shop?
  *
- * Three refusals, in a fixed order, and each one says which it is:
+ * Four refusals, in a fixed order, and each one says which it is:
  *
- * 1. **The method.** The shop answers `GET` and `POST`; anything else is a
- *    method the shop does not have.
- * 2. **The path.** The path must be one the shop serves, with the method it
- *    serves it with. A path the shop does not serve is **not found** — the
- *    same answer the shop would give, so the proxy does not become a place
- *    that says "this exists but not for you".
- * 3. **The back door.** Everything under the store's test namespace is
- *    refused, and it is refused as *not found* for the same reason.
+ * 1. **The method.** The store answers `GET` and `POST`; anything else is a
+ *    method the store does not have.
+ * 2. **The back door.** Everything under the store's test namespace is
+ *    refused, and it is refused as *not found* for the same reason. This is
+ *    the **namespace** lock; the **list** below is the other one, and the two
+ *    are told apart on purpose (D-047's method).
+ * 3. **The list.** The path must be one the app kinds' reach tables publish,
+ *    or the shop does not serve it — *not found*, the same answer the shop
+ *    would give.
+ * 4. **The world.** The path must belong to **this** app — the app the
+ *    visitor's world is (D-094). A path that belongs to another app is
+ *    *not found*, and it says exactly what an unpublished path says, so the
+ *    window never leaks that the path exists.
  */
-export function judgeStorePath(method: string, path: string): StorePathVerdict {
+export function judgeStorePath(
+  method: string,
+  path: string,
+  app: AppKindId = DEFAULT_APP,
+): StorePathVerdict {
   if (method !== 'GET' && method !== 'POST') {
     return { ok: false, status: 405, reason: 'the shop answers GET and POST only' }
   }
@@ -170,7 +245,22 @@ export function judgeStorePath(method: string, path: string): StorePathVerdict {
     return { ok: false, status: 404, reason: BACK_DOOR_REASON }
   }
 
-  if (isProductPath(normalised)) {
+  const published: PublishedPath | undefined = publishedPath(normalised)
+  if (published === undefined) {
+    return { ok: false, status: 404, reason: 'the shop does not publish that path' }
+  }
+
+  // **The world check.** The path is published — by somebody. It is published
+  // in the world of the app that owns it, and this window is standing in a
+  // world of `app`. So this path belongs to another app's world, and the
+  // answer is the same *not found* an unpublished path gets: a window that
+  // said "that path is the board's" would be telling a stranger that the
+  // board exists in the room.
+  if (!pathBelongsToApp(normalised, app)) {
+    return { ok: false, status: 404, reason: 'the shop does not publish that path' }
+  }
+
+  if (published.kind === 'collection') {
     if (method !== 'GET') {
       return { ok: false, status: 405, reason: 'the shop answers GET there' }
     }
@@ -181,7 +271,7 @@ export function judgeStorePath(method: string, path: string): StorePathVerdict {
   // page you look at and a form you post — so the routes for this path are
   // collected first. The **path** decides whether the answer is *not found*; the
   // **method** decides whether it is *not allowed*.
-  const routes = PUBLISHED.filter((candidate) => candidate.path === normalised)
+  const routes = METHODS.filter((candidate) => candidate.path === normalised)
   if (routes.length === 0) {
     return { ok: false, status: 404, reason: 'the shop does not publish that path' }
   }
@@ -193,18 +283,6 @@ export function judgeStorePath(method: string, path: string): StorePathVerdict {
   }
 
   return { ok: true, method: route.method, path: normalised }
-}
-
-/**
- * The shop's product page: `/product/<id>`.
- *
- * The id is one segment and it is not empty. A path with more segments is not
- * a product page, and the shop answers it with its own not-found page.
- */
-function isProductPath(path: string): boolean {
-  if (!path.startsWith('/product/')) return false
-  const id = path.slice('/product/'.length)
-  return id.length > 0 && !id.includes('/')
 }
 
 /**
@@ -225,3 +303,11 @@ function normalisePath(path: string): string | null {
 
   return `/${segments.join('/')}`
 }
+
+/**
+ * Every path the room publishes — the closed list, read off the app kinds.
+ *
+ * Named here as well so that a reader of the window's own rules does not have
+ * to know which module the list is built in.
+ */
+export { PUBLISHED_PATHS }

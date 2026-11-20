@@ -247,6 +247,34 @@ export function earnedItemSentence(name: string): string {
 }
 
 /**
+ * The sentence about the item a **wave** earned (a hunt's wave).
+ *
+ * The hunt's report is a **different shape** from the run's report (the PM's
+ * scope, D-118), so it carries **its own words** — but the same rule holds ✅:
+ * the sentence is **looked up** ✅, and the only word in it that is not the
+ * project's own is the item's **name** ✅ ✅.
+ *
+ * **"A later run"** ✅ ✅ — the same truth the run's own sentence tells ✅ ✅:
+ * the item is unlocked **after** the wave that broke the raid's shield ✅ ✅,
+ * and it is equipped **before** a run starts ✅ ✅ — so the wave that earned
+ * it could not have carried what it earned ✅ ✅ ✅.
+ */
+export function earnedByWaveSentence(name: string): string {
+  return `This wave earned ${name}, and it waits in the inventory for a later run.`
+}
+
+/**
+ * The sentence about an item a wave earned that this build does not know.
+ *
+ * The same rule as the **run's** ✅ ✅: a row may hold a value this version of
+ * the code does not know ✅, and a reader that refused to show it would be a
+ * reader that hides history ✅ ✅ — so the item is shown **by its id** ✅ ✅.
+ */
+export function unknownEarnedByWaveSentence(id: string): string {
+  return `This wave earned an item this build does not know: ${id}.`
+}
+
+/**
  * The sentence about an earned item this build does not know.
  *
  * The same rule as the **carried** item ✅: a row may hold a value this

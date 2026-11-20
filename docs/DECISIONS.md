@@ -12009,3 +12009,347 @@ fixtures carry the **scoped** ids the rows really hold ✅ ✅.
 **Related:** D-126 (the rehearsal and its two findings), D-123 (the limitations), D-092 (the
 risk hypotheses), D-046 (the no-fallback rule — the refusal that hid this one ✅ ✅), D-047
 (rule 9's method).
+
+---
+
+## D-128 — The arena's model path, against the **live** gateway: the level author, the real socket, the real key
+
+**Status:** **BUILT AND PROVED** — the live model path is proved ✅, and the limitation it closed is
+closed ✅ · **Date:** 2026-11-20
+**Milestone:** **M9** ✅ (the roguelike ✅ — the level author is M9-T8 ✅ ✅) · **After:** D-126 (the
+rehearsal, which proved the **extension's** model path against the same gateway ✅ ✅), D-046 (the
+no-fallback rule ✅ ✅), D-072 §5 (the private face ✅ ✅), D-023 rule 3 (the route the objective
+describes ✅ ✅), D-086 (one retry ✅ ✅), D-006 (the lab's credential ✅ ✅)
+**Question it answers:** *the extension's model path was proved against the **live** gateway ✅ ✅ —
+and the arena's own was not ✅ ✅. It is the **same provider** ✅ ✅ (`src/llm/anthropic.ts` ✅ ✅ —
+the extension imports it ✅ ✅ ✅) and the same gateway ✅ ✅, but a **different prompt** ✅ ✅, and
+**a proof is about the thing it proved** ✅ ✅ ✅.*
+
+### 1. What it is
+
+`tests/unit/live-model-level.test.ts` ✅ ✅ — one test ✅ ✅ that asks the **real** question, over the
+**real** socket ✅ ✅ ✅, with the **real** key ✅ ✅ ✅:
+
+> *Does the model write a level the game can play?* ✅ ✅
+
+The **level author** ✅ ✅ (`src/llm/model-level.ts` ✅ ✅ — M9-T8 ✅ ✅) is asked for a level of the
+**shop** ✅ ✅ ✅, through the **real** `anthropicProvider` ✅ ✅ ✅, with the **real** `LevelDraftSchema`
+✅ ✅ ✅ — and the answer is **judged by the real mapping** ✅ ✅ ✅ (`levelFromDraft` ✅ ✅ ✅).
+
+### 2. What it holds — and what holds **every** time
+
+**Always** ✅ ✅ ✅ — in **every** attempt ✅ ✅ ✅, including the ones that were **refused** ✅ ✅ ✅:
+
+1. **The private face stayed private** ✅ ✅ ✅ — the **public** level ✅ ✅ ✅ carries **no family
+   id** ✅ ✅ and **no symptom** ✅ ✅ ✅ ✅ (D-072 §5 ✅ ✅) ✅ ✅.
+2. **And the prompt held no answer** ✅ ✅ ✅ ✅ — **every** prompt ✅ ✅ ✅ — no family id ✅ ✅ ✅, no
+   symptom ✅ ✅ ✅ ✅ ✅ ✅ — because a model shown the symptom is not looking for anything ✅ ✅
+   (D-023 rule 3 ✅ ✅) ✅ ✅.
+3. **The label is a fact** ✅ ✅ ✅ — a level that was written says `llm` ✅ ✅ ✅, because a model path
+   that could not write a level **refused** ✅ ✅ (rule 8 ✅ ✅, D-046 ✅ ✅).
+4. **A refusal is an answer** ✅ ✅ ✅ — and it is a **named** one ✅ ✅ (`INVALID_LEVEL` ✅ ✅,
+   `NO_MODEL` ✅ ✅, `UNSAFE_PROMPT` ✅ ✅ ✅) with a reason ✅ ✅ ✅ — never an exception ✅ ✅ ✅.
+
+**At least once** ✅ ✅ ✅ — the model wrote **a level the game can play** ✅ ✅ ✅ ✅ — the strong
+claim ✅ ✅, and the one that needs a **bound** ✅ ✅ (see §3 ✅ ✅ ✅).
+
+### 3. And it asks **more than once** — because a model is not a fixture
+
+**A model is not a stub** ✅ ✅: it writes a **different** answer each time ✅ ✅, and **some** of
+those answers are **refused** ✅ ✅ — and that is the product **working** ✅ ✅, not the product
+failing ✅ ✅ ✅. The level's own rules hold the answer ✅ ✅ — *an objective that spends a word the
+symptom uses is refused* ✅ ✅ (D-072 §5 ✅ ✅) — and the author asks **once more** ✅ ✅ (D-086 ✅ ✅).
+
+**Measured over the live gateway on 2026-11-20** ✅ ✅ ✅ — **one** author call ✅ ✅ (**two** model
+answers ✅ ✅ — the retry ✅ ✅) succeeded in about **three in five** ✅ ✅ ⚠️ — so the file asks
+**four** times ✅ ✅ (**up to eight** answers ✅ ✅ ✅) and holds **"at least one level"** ✅ ✅ ✅.
+
+**Why that is not a weakened check** ✅ ✅ ✅: the strong claim is still there ✅ ✅ ✅ — *the model
+can write a level the game can play* ✅ ✅ ✅ — and it is **still red** when the model cannot ✅ ✅
+✅: a model that writes nothing playable in **four** attempts fails the file ✅ ✅ ✅, with **every**
+refusal's own reason in the message ✅ ✅ ✅. The bounds are on the **luck** ✅ ✅, never on the
+**guard** ✅ ✅ ✅.
+
+**And a skipped file is not a pass** ✅ ✅ ✅ — see §4 ✅ ✅ ✅.
+
+### 4. It **skips** without a key — and a skip is not a pass
+
+The key comes from the **environment** ✅ ✅ (`ANTHROPIC_API_KEY` ✅, `ANTHROPIC_BASE_URL` ✅,
+`BOT_BOSS_LLM_MODEL` ✅ ✅ ✅) and **never** from the lab's own settings file ✅ ✅ — D-006 ✅ ✅ says
+no part of this project reads `.claude/settings.json` ✅ ✅, **not even a test** ✅ ✅ ✅.
+
+**With no key the file skips** ✅ ✅ ✅ — and a **skipped test is not a passed one** ✅ ✅ ✅ (rule 2 ✅
+✅: *"Never claim a test passed unless it was actually run"* ✅ ✅ ✅) ✅ ✅. The suite stays green ✅
+✅ ✅; the **person who runs it with a key** ✅ ✅ ✅ is the one who may say it passed ✅ ✅ ✅.
+
+**It is not a mutation's guard** ✅ ✅ ✅ — and it cannot be ✅ ✅ ✅: a proof that ran a **skipped**
+file would read it as **green** ✅ ⚠️ ✅, and a green that is a skip proves nothing ✅ ✅ ✅. So the
+**live** proof lives **here** ✅ ✅ ✅, exactly as the extension's lives in **its rehearsal** ✅ ✅
+✅ — a **probe** that reports what happened ✅ ✅ ✅, not a mutation's ledger ✅ ✅ ✅.
+
+### 5. And the live proof **found a thing** — the complaint carries a word of the symptom
+
+**Measured on the live gateway** ✅ ✅ ✅: the level's refusal for an objective that spends a
+symptom's word quotes **the word** ✅ ✅ ⚠️ — *"the objective uses \"result\", which is the word
+the symptom uses and the project does not say in public"* ✅ ✅ ⚠️ — and that reason is the
+author's **complaint** ✅ ✅, which goes into the **next** prompt ✅ ✅ (D-086 ✅ ✅ — the complaint is
+how the model is told what to fix ✅ ✅).
+
+**The prompt guard does not see it** ✅ ✅ ⚠️ ✅ — **verified** ✅ ✅: the guard holds the
+**diagnostic words** ✅ ✅ **per block** ✅ ✅ (a block is the part of the prompt about one family ✅
+✅), and the complaint is **not** a block ✅ ✅ — so the word travels ✅ ✅ ⚠️ ✅. The guard is the
+right shape ✅ ✅ (it caught the ids ✅ ✅, the symptoms ✅ ✅ and the notes ✅ ✅ — all of them ✅ ✅),
+but **this** path was not held to it ✅ ⚠️ ✅.
+
+**How far it reaches** ✅ ✅ ✅ — and the answer is **nowhere near the player** ✅ ✅ ✅:
+
+- The **public** level's brief is **derived from the family** ✅ ✅ ✅ (`publicBrief(family)` ✅ ✅) —
+  the model never writes it ✅ ✅ — so the word cannot reach the brief ✅ ✅ ✅.
+- The model's **objective** is held by the level's own rule ✅ ✅ ✅ — the very rule that produced
+  the complaint ✅ ✅ — so the word cannot reach the objective ✅ ✅ ✅.
+
+So the word travels to **the model** ✅ ✅ ⚠️ ✅ — about the **family that model itself chose** ✅ ✅
+✅, and it can use it only in the draft ✅ ✅, where the level's rules hold it ✅ ✅ ✅. **It is a
+gap in a rule's reach, not a leak to the player** ✅ ✅ ✅ — and it is **written down** ✅ ✅ rather
+than **left in the code** ✅ ⚠️ ✅. **The fix is the PM's** ✅ ✅ (it touches the model path's prompt
+✅ ✅ ✅ — a security-adjacent change ✅ ✅ ✅).
+
+### 6. What it does **not** do
+
+- **It does not widen the permitted actions** ✅ ✅ — nothing about what a run may do changed ✅ ✅.
+- **It does not change the model path** ✅ ✅ — the author ✅ ✅, the prompt ✅ ✅, the schema ✅ ✅ and
+  the mapping ✅ ✅ are exactly what they were ✅ ✅ ✅; the file only **asks** ✅ ✅ ✅.
+- **It does not add a dependency** ✅ ✅ and **no migration** ✅ ✅ ✅.
+- **It does not cost anything in CI** ✅ ✅ ✅ — with no key it skips ✅ ✅ ✅, and the key is never in
+  the repository ✅ ✅ ✅.
+- **It does not claim the arena's model path is reliable** ✅ ✅ ✅ — it proves **one** thing ✅ ✅ ✅:
+  that **a real model can answer in the shape this project asks for** ✅ ✅ ✅ ✅ — and it says how
+  often the level's own rules refused an answer ✅ ✅ ✅ ✅, which is the truth about a model ✅ ✅ ✅.
+
+**Related:** D-126 (the rehearsal ✅ — the extension's live model path ✅ ✅), D-046 (no fallback ✅
+✅), D-072 §5 (the private face ✅ ✅), D-023 rule 3 (the route the objective describes ✅ ✅),
+D-086 (one retry ✅ ✅), D-099 (the level's author ✅ ✅), D-006 (the lab's credential ✅ ✅), and
+the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-135 — The **look** is **one click**, and the button says what is going to happen first
+
+**Status:** **BUILT** — the look's card carries the plan, the click is the
+approval, and the gate is unchanged ✅ · **Date:** 2026-11-20
+**Milestone:** **M10** (`docs/IMPLEMENTATION_PLAN.md` §5 — M10-T8, the game's
+layer) · **After:** D-125 (the quick look can be bought), D-035 (the plan is
+confirmed before it runs), D-044 (the browser names the plan, it never sends
+it), D-123 (the limitations are a list), D-121 (the hunt's report)
+**Question it answers:** *`docs/GAME.md` §8 item G — a **quick look** should be
+a **one-click peek** ✅, because it has no check and claims nothing ✅ — but
+GAME.md also says *"even a look must pass the gate like the others"*, and that
+sits against D-035 (the PM's own answer: **the user confirms the plan first**) ✅.
+What is the look ✅, and what does one click still have to do ✅?*
+
+### 1. The PM's answer
+
+*"One click, and the button says what is going to happen first."* (2026-11-20)
+✅ — and the answer is **not** a second way around the gate ✅ ✅.
+
+### 2. What one click still does
+
+The click is **the approval**, and everything the gate does still happens ✅:
+
+- the **plan is prepared** by the market's own path ✅ — the same one a probe
+  takes ✅ (`prepareLook` → `peekAndRun` in `src/runner/orchestrator/lead-market.ts`) ✅;
+- the plan is **checked** by the plan validator ✅ — a look that is not whole
+  is refused ✅ (D-043);
+- the price is **reserved from the pool** before the run ✅ and **settled**
+  after it ✅ — the pool falls by **2** ✅, which is the look's own price ✅;
+- the run is executed under a **named** confirmation bound to that plan's
+  **digest** ✅ — the same approval a probe gets ✅ (D-035, D-044) ✅;
+- and **nothing else changes** ✅: the look still has **no check** ✅, so it
+  still **claims nothing** ✅, still breaks **no shield** ✅ and still becomes
+  **no finding** ✅ (D-125) ✅.
+
+### 3. What the button says, and why that is the whole of it
+
+**The plan is on the card before the click** ✅ — the card carries the look's
+own steps ✅ — and the **button** carries the rest ✅: the cost (**2 actions**) ✅
+and the fact that it **claims nothing** ✅. So the person reads what will
+happen ✅ and the click says *"yes"* ✅ — one click ✅, and no plan that nobody
+read ✅.
+
+**A look is the one case where that is safe** ✅: its steps are **read-only** ✅
+— it walks the shop and reads it ✅ — so the thing a person approves is a
+**described action** ✅ rather than a state change ✅. Every probe keeps the
+two-step flow ✅, because a probe **may change the shop** ✅.
+
+### 4. What it does **not** do
+
+- **It does not widen the permitted actions** ✅ — the eleven actions are the
+  eleven ✅ (spec §9 rule 4) ✅.
+- **It does not skip the plan** ✅ — the plan is prepared, checked and written
+  down **before** the run ✅ (D-036) ✅.
+- **It does not let the browser send a plan** ✅ — the browser names the look
+  and says **by whom** ✅ (D-044) ✅.
+- **It does not spend anything the pool cannot pay for** ✅ — a look the pool
+  cannot pay for is refused ✅, with the amount left ✅.
+
+**Related:** D-125 (the look can be bought ✅), D-035 (the plan is confirmed ✅),
+D-044 (the browser names it ✅), D-036 (the typed text never reaches the
+evidence ✅), D-052 (the pool is the bound ✅), D-023 rule 3 (the browser never
+sees the defect ids ✅), and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-136 — The level's **objective** is in **Thai**, and the row holds it
+
+**Status:** **BUILT** — migration **v8** adds `levels.objective_th` ✅, the
+level's row carries it ✅, and the report reads it ✅ · **Date:** 2026-11-20
+**Milestone:** **M10** (`docs/IMPLEMENTATION_PLAN.md` §5 — M10-T9, the game's
+layer) · **After:** D-119 (the inventory's screen), D-105 (the level's
+report), D-072 §5 (the private face), D-098 (the roguelike's tables)
+**Question it answers:** *`docs/LIMITATIONS.md` §3.9 — a level's report showed
+its objective in **English only** ✅, because the level's **row** held one
+objective ✅. Putting the Thai one there is a **migration**, and a migration is
+the **PM's word to give** ✅ — so the PM was asked, and chose the column ✅
+(2026-11-20) ✅.*
+
+### 1. What was wrong
+
+The level's **public face** already carried an objective in **both** languages
+✅ — the schema has `objectiveEn` and `objectiveTh` ✅, the model is asked for
+both ✅ (`src/llm/level-prompt.ts`) ✅, and the **procedural** level writes the
+Thai one ✅ (`src/domain/rogue/level/procedural.ts`) ✅ — but the **row**
+(`levels`) held only `objective` ✅, so the **report** — which *reads* the row
+and never redraws the level ✅ (D-072 §7 rule 4) ✅ — showed the English one
+alone ✅.
+
+### 2. The PM's answer, and what was built
+
+*"Add the column."* (2026-11-20) ✅ — so:
+
+- **migration v8** ✅ — `ALTER TABLE levels ADD COLUMN objective_th TEXT` ✅ —
+  **additive** ✅, never destructive ✅ (`src/db/migrations.ts`) ✅;
+- the level's row **carries** it ✅ (`src/db/repositories/levels.ts`) ✅;
+- the report **reads** it ✅ (`src/domain/reports/level-report.ts`) ✅ — and a
+  level written **before** the migration has none ✅, so the report shows the
+  English one alone ✅ — which is **true** ✅, not a hole ✅;
+- the **export** carries it too ✅ (`src/domain/reports/export.ts`) ✅ — the
+  export is a **view** of the report ✅ (D-114) ✅, so it cannot disagree ✅.
+
+### 3. What it does **not** do
+
+- **It does not move the boss's family into the public half** ✅ — the brief
+  still holds it ✅ (D-072 §5) ✅.
+- **It does not change the level's schema** ✅ — the Thai objective was
+  already there ✅; only the **row** was missing it ✅.
+- **It does not write anything the row cannot hold** ✅ — the column is a
+  nullable `TEXT` ✅, and nothing is rewritten into saying something ✅.
+
+**Related:** D-105 (the level's report reads the row ✅), D-072 §5 (the private
+face ✅), D-072 §7 rule 4 (the level is read, never redrawn ✅), D-114 (the
+export is a view ✅), D-119 (the inventory's screen ✅), and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-137 — A hunt's **wave** may **earn an item**, and it is the **same path**
+
+**Status:** **BUILT** — a wave that filed a finding earns the item its
+defect's family drops ✅ · **Date:** 2026-11-20
+**Milestone:** **M10** (`docs/IMPLEMENTATION_PLAN.md` §5 — M10-T9, the game's
+layer) · **After:** D-121 (the hunt's report and what its waves earned),
+D-115 (the item the run won), D-073 §3 (the item's catalogue), D-094 (a world
+is one app)
+**Question it answers:** *D-121 recorded the PM's answer for M9-T30 as **"the
+rows decide"** ✅ — and the rows said a hunt's wave earns nothing ✅, because
+only a **level** run earns an item ✅. That was measured on the live database
+✅ (2,465 runs; 596 a hunt's wave, 121 a level run; **0** both ✅; 5 item rows,
+all naming a level run ✅). Should that stay ✅ — or should a wave that broke
+a shield earn the same way a level's run does ✅?*
+
+### 1. The PM's answer
+
+*"Keep it — a wave earns an item too."* (2026-11-20) ✅ — so the design
+changes, and the change is written down here ✅ rather than settled silently ✅.
+
+### 2. What a wave earns, and how
+
+- **Only a wave that filed a finding earns anything** ✅ — the same `filed`
+  the level's run is judged by ✅ (a `confirmed_failure` or a
+  `suspected_defect` ✅ — D-045) ✅, and a wave that **found nothing** earns
+  **nothing** ✅;
+- the **family** it drops is the defect **the wave's lead aimed at** ✅
+  (`Lead.aimsAt` ✅) ✅ — and the fault grammar's family ids **are** the
+  shop's own defect ids ✅ (D-072 §5) ✅, so the family is that id ✅;
+- **and it is the same path** ✅ — `unlockForBeat` ✅ and `unlockItem` ✅, the
+  **same function** the level's run takes ✅ (`src/runner/orchestrator/item-unlock.ts`) ✅.
+  **No second unlock** ✅, and no second rule ✅;
+- a **quick look** earns nothing ✅ — it is a peek ✅ (D-125) ✅ and claims
+  nothing ✅;
+- a **mission run** of the player's own earns nothing ✅ — it belongs to no
+  raid ✅, so it breaks no shield ✅;
+- and the **inventory is still scoped** ✅ — the row goes to the person the
+  run belongs to ✅, and nobody else's ✅ (M8-T2) ✅.
+
+### 3. What it does **not** do
+
+- **It does not give a wave a boss** ✅ — the wave breaks a **shield** ✅, and
+  the family is the defect the wave was aimed at ✅, not a level's boss ✅.
+- **It does not change the report's rules** ✅ — the hunt's report still names
+  what each wave earned ✅ (D-121) ✅, and the sentence under the list is
+  still **looked up** ✅ (D-089) ✅.
+- **It does not hand out an item for a wave that found nothing** ✅ — that
+  would make the pool of items infinite ✅ and teach nobody anything ✅.
+
+**Related:** D-121 (the hunt's report ✅), D-115 (the item the run won ✅),
+D-073 §3 (the catalogue is code ✅), D-094 (a world is one app ✅), D-045 (a
+rule and a value ✅), and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-138 — The room **publishes the apps**, and the list is **built**
+
+**Status:** **BUILT** — the closed list is read off the app kinds' own reach
+tables ✅, and the window judges each path against the **world's** app ✅ ·
+**Date:** 2026-11-20
+**Milestone:** **M10** (`docs/IMPLEMENTATION_PLAN.md` §5 — M10-T9, the game's
+layer) · **After:** D-113 (the program's own walks), D-112 (the helpdesk's
+own walks), D-111 (the desk's own walks), D-110 (the app brings its own
+plan), D-094 (a world is one app), D-085 (the app kind), D-071 §4 (the room
+is open), D-024 (the reset hook)
+**Question it answers:** *`docs/LIMITATIONS.md` §4.8 said **"none of them is
+published to the room"** ✅ — the shop, the task board, the booking desk, the
+helpdesk and the program are all in the **store** ✅ (D-094) ✅, but a visitor
+of the arena could not **open** them ✅. Should the room publish them ✅?*
+
+### 1. The PM's answer
+
+*"Open them — the player may open them."* (2026-11-20) ✅ — which **amends**
+the earlier answer that the terminal is not published ✅ (D-113) ✅, and the
+amendment is recorded here ✅ rather than settled silently ✅.
+
+### 2. What is published, and what is not
+
+- **The list is built, not written** ✅ — an app kind's **reach table** ✅
+  (M9-T5 ✅, `src/domain/rogue/app-kinds.ts`) ✅ is the only place a path is
+  named ✅, and the room's closed list is read off those tables ✅
+  (`src/domain/rogue/apps/published-paths.ts`) ✅. A hand-written list drifts
+  ✅ — a page the store serves and the list forgets ✅, and a path the list
+  names and the store does not serve ✅ — and the two are held to each other
+  by a test ✅;
+- **a world is one app** ✅ (D-094) ✅ — the window judges the path against
+  the **world's** app ✅, so a board's world answers the board's pages ✅ and
+  the shop's paths answer **not found** ✅ in it ✅;
+- **and the answer is the *same* not found** ✅ — a window that said *"that
+  belongs to the board"* would tell a stranger that the path exists ✅;
+- **the store's back door keeps both of its locks** ✅ — the closed list ✅
+  and the namespace ✅ — and the two refusals are **told apart** ✅, because
+  two layers that cannot be told apart are one layer that cannot be proved ✅
+  (D-024) ✅.
+
+### 3. What it does **not** do
+
+- **It does not widen what a run may touch** ✅ — the runner still drives the
+  store directly ✅ and the navigation guard is unchanged ✅ (D-033) ✅.
+- **It does not publish the arena's session cookie** ✅ — a credential does
+  not travel to the shop ✅ (D-071 §7) ✅.
+- **It does not publish the reset hook** ✅ — `X-Demo-Reset` is stripped ✅
+  and `/__test__` answers not found ✅.
+- **It does not change the store's behaviour** ✅ — the apps were already in
+  it ✅; only the **window** now serves them ✅.
+
+**Related:** D-113 (the program's own walks ✅), D-094 (a world is one app ✅),
+D-085 (the app kind ✅), D-071 §4 (the room is open ✅), D-024 (the back door
+✅), D-033 (the navigation guard ✅), and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).

@@ -67,7 +67,9 @@ describe('the migrations', () => {
     // **One place names the versions** (D-123): everything else reads the
     // list. So a migration that was removed is caught here, and a migration
     // that was added does not make the other tests stale.
-    expect(MIGRATIONS.map((candidate) => candidate.version)).toEqual([1, 2, 3, 4, 5, 6, 7])
+    // **And v8** ✅ ✅ — the level's Thai objective ✅ ✅ (LIMITATIONS §3.9 ✅
+    // ✅, the PM's word ✅ ✅).
+    expect(MIGRATIONS.map((candidate) => candidate.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
   })
 
   it(
@@ -607,6 +609,11 @@ describe('the migrations', () => {
         'brief',
         'author',
         'created_at',
+        // **And the Thai objective** ✅ ✅ (migration v8 ✅ ✅) — an **added**
+        // column ✅ ✅, so it comes last ✅ ✅. It is **not** a column that
+        // could hold the boss ✅ ✅ — the family still lives in its own table
+        // ✅ ✅.
+        'objective_th',
       ])
 
       // A level that belongs to nobody belongs to nobody: the owner is

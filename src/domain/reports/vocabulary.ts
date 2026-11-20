@@ -1,4 +1,4 @@
-import type { ReportStatus } from '@/domain/reports/report'
+import type { EvidenceWithoutReason, ReportStatus } from '@/domain/reports/report'
 
 /**
  * The fixed sentences the report speaks in.
@@ -133,6 +133,50 @@ export const UNREADABLE_BOSS_NOTE =
 /** The next step for a run, from its outcome. */
 export function nextStepFor(status: ReportStatus): string {
   return NEXT_STEPS[status]
+}
+
+/**
+ * What is said about an artefact the report carries no words of.
+ *
+ * The same rule as every other sentence here: **looked up by a word** — the
+ * reason the report did not carry the words — and never assembled by hand.
+ * The four reasons are the four the report can have, and each of them says
+ * something a reader needs to know: a picture has no words, a pruned file is
+ * gone, an artefact holding a credential is named and never quoted, and a
+ * report that was not told what to look for carries nothing at all.
+ */
+export const EVIDENCE_WITHOUT_NOTES: Readonly<Record<EvidenceWithoutReason, string>> = {
+  'a picture':
+    'This artefact is a picture: the report names it and points at it, and its bytes are never carried into a report.',
+  'not in the store':
+    'This file is not in the evidence store any more — the store prunes the oldest run first — so the report carries nothing of it.',
+  'a credential':
+    'This artefact holds a credential the arena knows about, so the report names it and never quotes it.',
+  'not scanned':
+    'The report was not told which credentials to look for, so it carries the words of no file.',
+}
+
+/**
+ * What is said about an artefact that holds a credential.
+ *
+ * The **label** the scan found it under — *"the model provider's API key"* —
+ * and never the credential itself: a note that quoted the leak would be a
+ * second copy of it (D-050).
+ */
+export function evidenceCredentialNote(label: string): string {
+  return `This artefact holds ${label}, so the report names it and never quotes it.`
+}
+
+/**
+ * What is said when the carried words were cut.
+ *
+ * The **numbers** are the record's own — how many characters the file was and
+ * how many the report carries — and the words around them are looked up here.
+ * A report that showed half a file without saying so would let a reader argue
+ * from a fragment.
+ */
+export function evidenceCutNote(length: number, limit: number): string {
+  return `These are the first ${limit} characters of ${length}; the file in the evidence store holds the rest.`
 }
 
 /**

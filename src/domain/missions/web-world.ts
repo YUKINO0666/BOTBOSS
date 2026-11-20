@@ -108,6 +108,31 @@ export function frameVerdict(observed: FrameObservation | null): FrameVerdict {
 }
 
 /**
+ * What the frame's own title bar says.
+ *
+ * The frame holds the **target under test** — the shop's own pages, in the
+ * shop's own colours. They must not be restyled to fit the game: the player
+ * reproduces the defect by hand (D-023 rule 3), so what they see has to be
+ * what the target serves.
+ *
+ * A white page dropped into a dark game used to read as a hole in the game
+ * rather than as a screen in it (GAME.md §7.7), and the player's eye went to
+ * the one part of the screen that is not the game. The bar says what the
+ * frame is, so the white page reads as the target's own screen instead of as
+ * a gap in the console.
+ *
+ * The words live here, beside the rest of the Web World's rules, so a unit
+ * test can hold them without a browser — and so the page never writes its
+ * own copy.
+ */
+export const WEB_WORLD_FRAME = {
+  /** English — the same words the frame's own title announces to a reader. */
+  labelEn: 'The target under test',
+  /** Thai — the same statement in the other language of the room. */
+  labelTh: 'เป้าหมายที่กำลังทดสอบ',
+} as const
+
+/**
  * Derive the region to render.
  *
  * A non-2xx response counts as unreachable on purpose: a server that answers

@@ -812,6 +812,9 @@ function levelRow(
     archetypes: level.archetypes,
     content: level.content,
     objective: level.objectiveEn,
+    // **Both languages** ✅ ✅ — the report reads the row ✅ ✅ (D-072 §7 rule
+    // 4 ✅ ✅), and a row that held only one would show only one ✅ ✅.
+    objectiveTh: level.objectiveTh,
     route: level.route,
     brief,
     author,

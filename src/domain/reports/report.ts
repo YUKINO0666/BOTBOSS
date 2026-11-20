@@ -71,13 +71,73 @@ export type ReportCheck = {
   evidenceCount: number
 }
 
-/** One piece of evidence, by reference. */
+/**
+ * Why the report carries no words of an artefact.
+ *
+ * A word, never a sentence: the **sentence** is looked up by the word
+ * (`EVIDENCE_WITHOUT_NOTES` in the vocabulary), so the report has no place a
+ * writer could put a sentence of their own.
+ */
+export type EvidenceWithoutReason =
+  /** The artefact is a picture: it has no words, and its bytes are never carried. */
+  | 'a picture'
+  /** The file is not in the store any more — the quota pruned the oldest run first. */
+  | 'not in the store'
+  /** The artefact holds a credential the arena knows about. */
+  | 'a credential'
+  /** Nobody said which credentials to look for, so nothing may be carried. */
+  | 'not scanned'
+
+/**
+ * What the report carries of one artefact's own words.
+ *
+ * **Two shapes, and the difference matters.** The words are the evidence, and
+ * they are carried — cut to a limit, with the cut announced, because a report
+ * that showed half a file without saying so would let a reader argue from a
+ * fragment. And the words are **not** carried when they may not be: a
+ * picture has none to carry, and an artefact that holds a credential is named
+ * and never quoted.
+ */
+export type EvidenceContent =
+  /** The artefact's own words, cut to a limit. */
+  | {
+      kind: 'words'
+      /** The words, cut to the limit. */
+      text: string
+      /** How many characters the whole file was. */
+      length: number
+      /** Whether the words were cut to the limit. */
+      truncated: boolean
+      /**
+       * The sentence that says the words were cut.
+       *
+       * Absent when they were not cut — a file that fits needs no note.
+       */
+      note?: string
+    }
+  /** The report carries no words of this artefact, and says why. */
+  | {
+      kind: 'no words'
+      /** Why the report carries none — the word the sentence is looked up by. */
+      reason: EvidenceWithoutReason
+      /** The sentence that says why. */
+      note: string
+    }
+
+/** One piece of evidence, by reference — and, where it may be carried, in words. */
 export type ReportEvidence = {
   id: string
   type: string
   /** Where the artefact is, relative to the evidence store's root. */
   relativePath: string
   description: string
+  /**
+   * What the report carries of the artefact's own words.
+   *
+   * Absent only on a report built before this field existed — every report
+   * the builder writes carries it, for every artefact it names.
+   */
+  content?: EvidenceContent
 }
 
 /**
@@ -230,6 +290,14 @@ export type ReportLevel = {
   app: string
   /** The sentence the player was set. */
   objective: string
+  /**
+   * The same sentence in Thai.
+   *
+   * **Absent when the row does not hold one** ✅ ✅ — a level written before
+   * migration v8 ✅ ✅ — and then the report shows the English one alone ✅
+   * ✅, which is true ✅ ✅.
+   */
+  objectiveTh?: string
   /** Who wrote the level, in words — looked up, never assembled. */
   modeSentence: string
   /**

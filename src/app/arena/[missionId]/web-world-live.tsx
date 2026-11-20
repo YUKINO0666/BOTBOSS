@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-import { frameVerdict, type FrameObservation } from '@/domain/missions/web-world'
+import { frameVerdict, WEB_WORLD_FRAME, type FrameObservation } from '@/domain/missions/web-world'
 
 /**
  * What the browser could read about the frame's document.
@@ -97,19 +97,42 @@ export function WebWorldLive({ src, waiting }: { src: string; waiting: ReactNode
 
   return (
     <div className="relative">
-      <iframe
-        ref={frame}
-        title="Demo store under test"
-        src={src}
-        className="h-[28rem] w-full bg-white"
-        data-testid="web-world-frame"
-        data-web-world-state={decision}
-        onLoad={() => {
-          // `load` fires for the frame's first, empty document as well; only the
-          // store's own page ends the wait.
-          if (frameVerdict(observe(frame.current)) === 'answered') setDecision('answered')
-        }}
-      />
+      {/*
+        The frame holds the target's own pages, in the target's own colours —
+        they must not be restyled to fit the game, because the player
+        reproduces the defect by hand (D-023 rule 3).
+
+        The chrome around the frame is the arena's, and it says what the frame
+        is. A white page dropped straight into a dark game read as a hole in
+        the game rather than as a screen in it (GAME.md §7.7), and the player's
+        eye went to the one part of the screen that is not the game. A bar, a
+        bezel and the arena's own colours make the white page read as the
+        target's screen instead.
+      */}
+      <div
+        data-testid="web-world-screen"
+        className="overflow-hidden rounded-md border border-arena-border bg-arena-inset"
+      >
+        <div className="flex items-baseline justify-between gap-3 border-b border-arena-border px-3 py-1.5">
+          <span className="text-xs font-semibold text-slate-300">{WEB_WORLD_FRAME.labelEn}</span>
+          <span className="text-xs text-slate-400" lang="th">
+            {WEB_WORLD_FRAME.labelTh}
+          </span>
+        </div>
+        <iframe
+          ref={frame}
+          title="Demo store under test"
+          src={src}
+          className="h-[28rem] w-full bg-arena-inset"
+          data-testid="web-world-frame"
+          data-web-world-state={decision}
+          onLoad={() => {
+            // `load` fires for the frame's first, empty document as well; only the
+            // store's own page ends the wait.
+            if (frameVerdict(observe(frame.current)) === 'answered') setDecision('answered')
+          }}
+        />
+      </div>
       {decision === 'answered' ? null : (
         <div className="pointer-events-none absolute inset-0">{waiting}</div>
       )}

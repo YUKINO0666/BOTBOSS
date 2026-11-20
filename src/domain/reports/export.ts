@@ -1,4 +1,4 @@
-import type { RunReport } from '@/domain/reports/report'
+import type { ReportEvidence, RunReport } from '@/domain/reports/report'
 
 /**
  * The **export** (M9-T26, D-114).
@@ -116,6 +116,7 @@ export const EXPORT_LABELS = {
   observations: 'Observations',
   where: 'Where',
   description: 'Description',
+  whatItSaid: 'What it said',
 } as const
 
 /**
@@ -284,6 +285,13 @@ export function toExportedMarkdown(report: RunReport): string {
     lines.push(`- **${EXPORT_LABELS.seed}:** \`${oneLine(report.level.seed)}\``)
     lines.push(`- **${EXPORT_LABELS.app}:** \`${oneLine(report.level.app)}\``)
     lines.push(`- **${EXPORT_LABELS.objective}:** ${oneLine(report.level.objective)}`)
+    // **The Thai objective, when the row holds one** ✅ ✅ — the file is a
+    // **view of the report** ✅ ✅ (D-114 ✅ ✅), so a field the report holds
+    // is a field the file holds ✅ ✅, and a level written before migration
+    // v8 ✅ ✅ has none ✅ ✅ — then the line stands alone ✅ ✅.
+    if (report.level.objectiveTh !== undefined) {
+      lines.push(`- **${EXPORT_LABELS.objective}:** ${oneLine(report.level.objectiveTh)}`)
+    }
     lines.push(`- **${EXPORT_LABELS.writtenBy}:** ${oneLine(report.level.modeSentence)}`)
     if (report.level.boss !== undefined) {
       const boss = report.level.boss
@@ -350,10 +358,14 @@ export function toExportedMarkdown(report: RunReport): string {
   if (report.evidence.length > 0) {
     lines.push(`## ${EXPORT_LABELS.evidence}`)
     lines.push('')
-    lines.push(`| ${EXPORT_LABELS.description} | ${EXPORT_LABELS.where} |`)
-    lines.push('| --- | --- |')
+    lines.push(
+      `| ${EXPORT_LABELS.description} | ${EXPORT_LABELS.where} | ${EXPORT_LABELS.whatItSaid} |`,
+    )
+    lines.push('| --- | --- | --- |')
     for (const item of report.evidence) {
-      lines.push(`| ${escapeCell(item.description)} | \`${escapeCell(item.relativePath)}\` |`)
+      lines.push(
+        `| ${escapeCell(item.description)} | \`${escapeCell(item.relativePath)}\` | ${escapeCell(whatItSaid(item))} |`,
+      )
     }
     lines.push('')
   }
@@ -366,6 +378,31 @@ export function toExportedMarkdown(report: RunReport): string {
   lines.push('')
 
   return lines.join('\n')
+}
+
+/**
+ * What one artefact said, in one cell.
+ *
+ * **The same words the report holds** ✅ — the export is a **view** of the
+ * report ✅ and never a second builder ✅ (D-114 ✅). So the words are the
+ * report's own ✅, and the export adds none of its own ✅.
+ *
+ * Three shapes, and each one is the report's own ✅:
+ *
+ * - **the words** ✅ — what the artefact said ✅;
+ * - **the words and the cut** ✅ — the note says how much of the file the
+ *   report carries ✅, so a reader of the file cannot argue from a fragment
+ *   ✅;
+ * - **no words** ✅ — the report's own sentence says why ✅ (a picture, a file
+ *   the store pruned, an artefact holding a credential, or a report that was
+ *   not told what to look for ✅).
+ */
+function whatItSaid(item: ReportEvidence): string {
+  const content = item.content
+  if (content === undefined) return ''
+  if (content.kind === 'no words') return content.note
+  if (content.note === undefined) return content.text
+  return `${content.text} (${content.note})`
 }
 
 /**
