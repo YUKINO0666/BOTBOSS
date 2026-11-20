@@ -22048,3 +22048,45 @@ named a state the domain does not have.
 screen and the mission's door both show it. The hunt's **loading state**
 (`/campaign` has no `loading.tsx`) and a **shared navigation bar** are the two
 gaps of GAME.md §7.9 that are still open.
+
+---
+
+## 2026-11-21 — M10-T12: the hunt's main screen says what it is waiting for (D-141)
+
+**What it is.** The hunt is the game's **main screen** — the door the player
+comes through to play the whole thing — and it had **no loading state at all**
+(GAME.md §7.9): the page went from blank to everything, and a player who
+arrived during that gap had nothing to look at. The arena's own door has had a
+loading state since M1.
+
+`src/app/campaign/loading.tsx` now stands in for the hunt while it comes: the
+same landmarks (the skip link and the keyboard's way in still work), the same
+two columns the hunt really has (the guard holds the skeleton to the hunt's
+own grid, so it cannot guess at a shape the hunt does not have), **its own
+names** (it never answers to `campaign-pool`, `campaign-market`,
+`campaign-command-area` or `next-move-card` — a locator that meant *"the
+hunt's command area"* must not land on a skeleton), a sentence saying what it
+waits for in both languages, and **no number** — a shape must never be
+mistakable for a finding.
+
+**The real output** (measured 2026-11-21):
+
+```
+$ npx vitest run tests/unit/hunt-loading.test.ts   → 5 passed
+$ npx vitest run tests/unit/proof-scripts.test.ts  → 95 passed
+$ npm run typecheck                                → clean
+$ python3 -I tools/proofs/m10-hunt-loading-mutation-proof.py --preflight
+  → mutations: 6 · every anchor is live
+$ python3 -I tools/proofs/m10-hunt-loading-mutation-proof.py src/app/campaign/loading.tsx
+  → mutations run: 6 · proved (red): 6 · NOT proved: 0 · broken / other: 0
+$ PLAYWRIGHT_PORT=3024 npm run test:e2e            → 118 passed (1.7m) · exit=0
+```
+
+**What is still open in GAME.md §7.9** — the **shared navigation bar**: every
+screen has to be reached from a link of its own, because `layout.tsx` has no
+nav. That one is a change to every screen at once, and it is the design's
+call rather than a gap a gap-list can close.
+
+**One thing in the working tree is red, and it is another session's:** the
+level prompt's citation of **D-129** has no decision yet — the decision is
+missing, not the citation. The committed tree is green.

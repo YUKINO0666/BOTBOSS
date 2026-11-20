@@ -12448,3 +12448,47 @@ report carries the hunt's name, and the page offers the link.
 
 **Related:** D-041, D-051, D-088, D-114, D-139, GAME.md §7.9, and the entry
 in [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-141 — The hunt's **loading state** says what it waits for, in the hunt's own shape
+
+**Status:** **BUILT AND PROVED** — 6 mutations, 6 red
+**Date:** 2026-11-21
+**Milestone:** **M10** (the game's layer)
+**After:** D-051 (the read-only default and the gate), D-071 (the room), D-089 (a report must not contradict the table above it), D-139 (the Web World's screen), D-140 (the journey's third step)
+**Question it answers:** *the hunt is the game's **main screen** — the door the player comes through to play the whole thing — and it had **no loading state at all** (GAME.md §7.9), so the page went from blank to everything and a player who arrived during that gap had nothing to look at. The arena's own door has had one since M1.*
+
+### 1. What it is
+
+`src/app/campaign/loading.tsx` — a frame that matches the layout the player is
+about to get, so the transition does not reflow.
+
+### 2. The five things it holds
+
+1. **The same landmarks as the hunt it stands in for** — the skip link and the
+   keyboard's way in still work while the hunt is coming.
+2. **The same two columns the hunt really has** — the command area on the
+   narrow side, the hunt's panels on the wide one — and the guard holds the
+   skeleton to the hunt's own grid, so a skeleton cannot guess at a shape the
+   hunt does not have.
+3. **Its own names.** The skeleton never answers to `campaign-pool`,
+   `campaign-market`, `campaign-command-area` or `next-move-card`: a locator
+   that meant *"the hunt's command area"* must not land on a skeleton, and
+   two states answering to one id is how a state that says *what it waits for*
+   ends up looking like one that does not.
+4. **It says what it is waiting for**, in both languages of the room — a
+   loading state that names nothing is a spinner with better manners.
+5. **It shows no number.** A shape must never be mistakable for a finding, and
+   a skeleton that printed a number would be a number about nothing.
+
+### 3. What it does **not** do
+
+- **It does not invent a state of the hunt.** Every block on it is a block —
+  the pool is a bar of blocks, the boss's five cells are blocks — so nothing
+  on it can be read as the hunt's own numbers.
+- **It does not change the hunt's screen**, and it does not change what a run
+  may do.
+
+**Related:** D-051, D-089, D-139, D-140, GAME.md §7.9, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
