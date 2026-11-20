@@ -22300,7 +22300,15 @@ $ python3 -I tools/proofs/m10-board-keep-mutation-proof.py \
   → mutations run: 8 · proved (red): 8 · NOT proved: 0 · broken / other: 0
 $ ONLY=M1011 python3 -I tools/proofs/m8-mutation-proof.py src/domain/campaign/board-store.ts
   → mutations run: 1 · proved (red): 1 · NOT proved: 0 · broken / other: 0
+$ npx vitest run   (ใน worktree ที่ e128652 — ต้นไม้ที่ commit แล้ว)
+  → 2769 passed · 1 skipped (2770) · 0 failed
+$ PLAYWRIGHT_PORT=3024 npm run test:e2e   → 118 passed (6.9m) · exit=0
 ```
+
+**สองอย่างที่ต้องบอกตรง ๆ** ✅ ✅:
+
+- **e2e รอบแรกที่ผมรันแดง 2 ข้อ** ✅ (level-desk ✅ · level-door ✅) — **ไม่ใช่ของจริง** ✅ เป็นเพราะ**มีอีกชุด e2e รันพร้อมกัน** ✅ (เซสชันคู่กำลังรันอยู่ ✅ ✅) และ**ร้านบน 3101 เป็น process เดียว** ✅ — สองชุดจึงล้างร้านกัน ✅ ✅ ผมจึง**หยุดรอบนั้น** ✅ แล้วรันใหม่ตอนร้านว่าง ✅ ✅ → **118 ผ่าน ยอดเดียว** ✅ ✅ และ**สเปกกระดานผ่าน** ✅ (`e2e/board.spec.ts` ✅ ✅ พร้อมข้อความใหม่ที่ว่าเก็บได้ ✅ ✅)
+- **หนึ่งข้อที่ยังรอคำพี่** ✅ — **ปุ่มบันทึกของกระดาน** ✅ ✅: ผมอ่านแถวนั้นว่าที่พี่ร้องคือ *"เขียนลง localStorage เงียบ ๆ"* ✅ จึงทำให้การเขียน**มีคำตอบ** ✅ ✅ (เก็บได้/เก็บไม่ได้ + เหตุผล ✅ ✅) และให้รายการหมุดมี empty state ✅ ✅ **โดยไม่เพิ่มปุ่ม** ✅ ✅ เพราะปุ่มที่เขียนซ้ำของเดิมคือ**ปุ่มที่โกหก** ✅ ✅ (กฎข้อ 8 ✅ ✅) → **พี่ตอบว่า "ที่ผมทำไปแล้ว"** ✅ ✅ (2026-11-21 ✅ ✅) ถ้าภายหลังอยากได้แบบพิมพ์แล้วค่อยกดบันทึก ✅ ✅ หรือดาวน์โหลดกระดานเป็นไฟล์ ✅ ✅ บอกได้ ✅ ✅ — ทำเพิ่มได้ในรอบเดียว ✅ ✅
 
 **One thing is still open in this row** ✅ ✅ — the PM's row also named a
 **save button** ✅ ✅, and this build does **not** add one ✅ ✅: a button that
