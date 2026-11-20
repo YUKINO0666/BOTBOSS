@@ -12719,3 +12719,60 @@ change** — the note input's behaviour, and nothing else.
 
 **Related:** D-052, D-088, D-089, D-143, GAME.md §7.9, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-145 — The arena has a **shared navigation bar**, and **GAME.md wins** over the design's paragraph
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-21
+**Milestone:** **M10** (the game's layer) — closing **GAME.md §7.9**
+**After:** D-140 (the journey's third step), D-141 (the hunt's loading state), D-144 (the board says what it kept), D-089 (a screen must not contradict the words above it)
+**Question it answers:** *no screen had a shared navigation bar — every screen had to be reached from its own link. And the two documents of this house disagreed: `DESIGN.md` said there is no global navigation bar and that adding one "would break the product's shape", while GAME.md §7.9 named the absence as one of the places the game fell out of the experience.*
+
+### 1. What the PM decided
+
+The PM was asked with the two documents side by side, and chose: **the bar goes in**, and
+**GAME.md wins** — `DESIGN.md`'s paragraph is amended, and the conflict is recorded here rather
+than settled silently (the house's rule: when two documents say opposite things about the same
+screen, the conflict is raised, not chosen between in the dark).
+
+The four doors are the game's own: **the hunt, the missions, the level and the player's own
+things**.
+
+### 2. What was built
+
+- **The doors are one list** — `src/domain/arena/doors.ts` (pure) ✅ — so a door cannot be
+  called one thing on one screen and another thing on another ✅ ✅.
+- **The bar is drawn by the layout** (`src/app/layout.tsx` → `<GameNav />`) ✅ — so *every*
+  screen carries it, including the screens built later ✅ ✅.
+- **The bar draws the list** (`src/app/_components/game-nav.tsx`) ✅ — the page asks the domain
+  for the words and does not make them up ✅ ✅.
+- **The hunt's Thai is the vocabulary's word** (`GAME_WORDS.hunt.th`) ✅ — it was spelled two
+  ways once ✅, and the vocabulary is where the spelling lives ✅ ✅.
+
+### 3. The rules the bar follows (the design's own)
+
+Movement is by link ✅ — Text Muted at 14px, underlined on hover and on focus ✅ ✅. A link that
+stands alone is a **target** ✅ — every door gets a 24-pixel hit area (WCAG 2.5.8) ✅ ✅. Bold
+belongs to a title ✅ — the doors carry none ✅ ✅. Each door is a **pair**, English and Thai, and
+the Thai is marked so a screen reader reads it in Thai ✅ ✅.
+
+### 4. What was amended, and why the conflict is recorded
+
+`DESIGN.md`'s "### Navigation" paragraph said there is no global bar and that adding one would
+break the product's shape. The paragraph is **amended**, not deleted: the rules under it still
+hold, and the bar obeys them ✅. **The conflict is recorded here** — the two documents of this
+house said opposite things about the same screen, and only one of them may be true at a time.
+
+### 5. What it does **not** do
+
+- **It does not change the journey.** The report is still step 3 of 3 (D-140) ✅ — the bar does
+  not replace the back link ✅ ✅.
+- **It does not make a new door.** The four are screens that already existed ✅ — the bar adds
+  no screen and no permission ✅ ✅.
+- **It does not touch the game's actions** ✅ — a door is a link, and a link moves a person
+  between screens; nothing that changes the target is reachable through it ✅ ✅.
+
+**Related:** GAME.md §7.9, `DESIGN.md` "### Navigation", D-140, D-141, D-144, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).

@@ -489,14 +489,24 @@ say which one they are holding.
 
 ### Navigation
 
-There is no global navigation bar, and adding one would break the product's shape: the arena is a
-set of screens a person moves between by *finishing something*, not by browsing. Each screen
-carries its own header (an `.arena-panel` with the title), and movement is by link — Text Muted
-or Signal Cyan at 14px with `hover:underline`, underlined on focus. A back link ("← Missions") sits
-below the header. On a phone the header becomes the only thing above the fold.
+**There is a global navigation bar** — added 2026-11-21 (GAME.md §7.9, D-145). The arena was a
+set of screens a person moves between by *finishing something*, and GAME.md §7.9 named what that
+costs: **every screen had to be reached from its own link**, and the game fell out of the
+experience there. The PM's answer was that the bar goes in, and this paragraph is amended rather
+than deleted — the rules below still hold, and the bar obeys them.
 
-A link that stands alone is a **target**: it is given a 24-pixel hit area, so the hand and the
-finger find it without aiming.
+The bar carries the **doors of the game** — the hunt, the missions, the level and the player's own
+things — drawn from **one list** (`src/domain/arena/doors.ts`), so every screen carries the same
+doors and a door cannot be called one thing on one screen and another thing on another.
+
+Movement is by link — Text Muted or Signal Cyan at 14px with `hover:underline`, underlined on
+focus. A link that stands alone is a **target**: it is given a 24-pixel hit area, so the hand and
+the finger find it without aiming. Each door is a **pair**, English and Thai side by side, because
+the room is bilingual; the Thai is marked so a screen reader reads it in Thai.
+
+Each screen still carries its own header (an `.arena-panel` with the title), and the back link
+("← Missions") still sits below the header. On a phone the bar is above the fold as well, and the
+header is below it — the bar is four pairs, and it wraps.
 
 ### The Skip Link (signature)
 

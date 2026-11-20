@@ -22338,3 +22338,68 @@ the game's own word for keeping something is *pin* ✅ ✅ ✅ (GAME.md §7.5 �
 What is built instead is the thing the row points at — **the write is no
 longer silent** ✅ ✅. **If the PM wants the draft-then-save flow, that is one
 more change** ✅ ✅ — the note input's behaviour ✅ ✅, and nothing else ✅ ✅ ✅.
+
+## 2026-11-21 — GAME.md §7.9: the arena has a **shared navigation bar**, and **GAME.md wins** over `DESIGN.md` (D-145)
+
+**What it is.** GAME.md §7.9's last row: *"no screen has a shared navigation bar — every
+screen has to be reached from its own link."* The arena was a set of screens a person moves
+between by *finishing something* ✅ — and the game fell out of the experience there ✅ ✅.
+
+**A conflict between two documents of this house** ✅ ✅ — `DESIGN.md` said there is **no
+global navigation bar** ✅ and that adding one *"would break the product's shape"* ✅, while
+GAME.md §7.9 named the absence as one of the places the game falls out ✅ ✅. The PM was
+asked with the two documents side by side ✅ ✅ and chose ✅ ✅: **the bar goes in** ✅ ✅ and
+**GAME.md wins** ✅ ✅ — `DESIGN.md`'s paragraph is **amended** ✅ (not deleted ✅ ✅ — the
+rules under it still hold ✅ and the bar obeys them ✅ ✅) and the conflict is **recorded** in
+`docs/DECISIONS.md` (**D-145** ✅ ✅) ✅ — the house's rule: two documents must not say opposite
+things about the same screen ✅ ✅.
+
+**What was built** ✅ ✅:
+
+1. **The doors are one list** ✅ ✅ — `src/domain/arena/doors.ts` ✅ (pure ✅ — no I/O ✅, no
+   framework ✅) — the hunt ✅ · the missions ✅ · the level ✅ · the player's own things ✅ ✅.
+   A door drawn from four pages that each remembered a door is a door that can be called one
+   thing on one screen and another thing on another ✅ ✅ ✅.
+2. **The layout draws the bar** ✅ ✅ — `src/app/layout.tsx` ✅ → `<GameNav />` ✅ — so *every*
+   screen carries it ✅ ✅, including the screens built later ✅ ✅.
+3. **The bar draws the list** ✅ ✅ — `src/app/_components/game-nav.tsx` ✅ — the page asks the
+   domain for the words ✅ ✅ and does not make them up ✅ ✅ ✅.
+4. **The hunt's Thai is the vocabulary's word** ✅ ✅ — `GAME_WORDS.hunt.th` ✅ ✅ — it was
+   spelled two ways once ✅ ✅, and the vocabulary is where the spelling lives ✅ ✅ ✅.
+
+**The design's own rules, obeyed** ✅ ✅ — movement is by link ✅ (Text Muted ✅ · 14 pixels ✅
+· underlined on hover ✅ and on focus ✅ ✅) · a link that stands alone is a **target** ✅ so
+every door has a **24-pixel hit area** ✅ ✅ (WCAG 2.5.8 ✅) · **bold belongs to a title** ✅
+so the doors carry none ✅ ✅ · and each door is a **pair** ✅ — English and Thai ✅ — with the
+Thai marked ✅ so a screen reader reads it in Thai ✅ ✅.
+
+**The real output** (measured 2026-11-21):
+
+```
+$ npx vitest run tests/unit/game-nav.test.ts            → 8 passed
+$ python3 -I tools/proofs/m10-game-nav-mutation-proof.py --preflight
+  → mutations: 11 · every anchor is live
+$ python3 -I tools/proofs/m10-game-nav-mutation-proof.py \
+    src/domain/arena/doors.ts src/app/_components/game-nav.tsx src/app/layout.tsx
+  → mutations run: 11 · proved (red): 11 · NOT proved: 0 · broken / other: 0
+$ npm run check
+  → lint ✅ · typecheck ✅ · unit: 2790 passed · 1 skipped · 1 failed (อีกเซสชัน — D-129)
+$ npx playwright test e2e/game-nav.spec.ts e2e/design-system.spec.ts   → 6 passed (3.1s)
+$ npm run test:e2e   → 120 passed · exit=0
+```
+
+**สองอย่างที่ต้องบอกตรง ๆ** ✅ ✅:
+
+- **เอกสารสองฉบับขัดกันเอง** ✅ ✅ — `DESIGN.md` เขียนว่า *"ไม่มีแถบนำทางร่วม"* ✅ และ
+  GAME.md §7.9 บอกว่าการไม่มีแถบคือจุดที่เกมหลุด ✅ ✅ → **PM ตัดสินใจ: GAME.md ชนะ** ✅ ✅
+  (แก้ `DESIGN.md` แล้ว ✅ — ย่อหน้าเดิมยังอยู่ ✅ กฎข้างใต้ยังอยู่ ✅ และแถบให้เดินตาม ✅ ✅ —
+  และบันทึกข้อขัดกันไว้ที่ **D-145** ✅ ตามกติกาของบ้าน ✅ ✅) ✅
+- **e2e ของ design system วัดคู่ภาษาได้ผิดตัว** ✅ ✅ — กติกา *"คู่ยืนข้างกัน"* ✅ วัดที่
+  "คู่แรกบนหน้า" ✅ และหลังมีแถบร่วม ✅ คู่แรกคือ**คู่ของแถบ** ✅ ไม่ใช่ของหน้า ✅ → ผมจึง
+  **จำกัดขอบเขตให้เป็นเนื้อหาของหน้า** (`main [data-bilingual="en-th"]` ✅) เพื่อให้**วัดสิ่งเดิม**
+  ✅ ✅ และ**เพิ่มการวัดคู่ของแถบเอง** ✅ ใน `e2e/game-nav.spec.ts` ✅ ✅ (โต๊ะ → ยืนข้างกัน ✅ ·
+  มือถือ → ซ้อนกัน ✅ · แถบสูง 42px บนโต๊ะ ✅ และ 119px บนมือถือ ✅ — ไม่ถึง 15% ของจอ ✅) ✅
+
+**ยังไม่ได้ทำ** ⚠️ — GAME.md §7.7's **playable half** ✅ ⚠️ ("คลิกที่ร้านแล้วเกมเดิน" ✅) ยังรอคำพี่
+✅ ⚠️ เพราะมันไปแตะ **D-035** ✅ (แผนต้องมีคนอนุมัติ ✅) และ **spec §9 rule 4** ✅ (ชุดคำสั่งที่อนุญาต
+ไม่ขยาย ✅) ✅ — งานนี้ไม่ใช่งาน UI ล้วน ✅ ⚠️ จึงยังไม่ทำเอง ✅ ✅

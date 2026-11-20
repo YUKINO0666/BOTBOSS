@@ -193,7 +193,12 @@ test.describe('the design system, rendered', () => {
     await page.goto('/missions')
     await expect(page.getByTestId('missions')).toBeVisible()
 
-    const desk = await pairGeometry(page, '[data-bilingual="en-th"]')
+    // **The page's own pair, not the chrome's** ✅ — the shared navigation
+    // bar (D-145 ✅) is drawn by the layout ✅ ✅, so it stands above every
+    // page ✅ ✅, and the first pair on the page is now the bar's ✅ ✅. The
+    // rule this file measures is the page's ✅ — the bar's own pairs are
+    // measured in `e2e/game-nav.spec.ts` ✅ ✅ ✅.
+    const desk = await pairGeometry(page, 'main [data-bilingual="en-th"]')
     expect(desk.found, 'the page holds no pair at all').toBe(true)
     expect(desk.sideBySide, 'the two halves do not stand side by side on a desk').toBe(true)
     expect(
@@ -202,7 +207,7 @@ test.describe('the design system, rendered', () => {
     ).toBeLessThanOrEqual(1)
 
     await page.setViewportSize(PHONE)
-    const phone = await pairGeometry(page, '[data-bilingual="en-th"]')
+    const phone = await pairGeometry(page, 'main [data-bilingual="en-th"]')
     expect(phone.found).toBe(true)
     expect(phone.stacked, 'the Thai does not sit under the English on a phone').toBe(true)
   })

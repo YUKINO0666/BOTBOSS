@@ -1,0 +1,60 @@
+import Link from 'next/link'
+
+import { Bilingual } from '@/app/_components/bilingual'
+
+import { ARENA_DOORS } from '@/domain/arena/doors'
+
+/**
+ * The shared **navigation bar**.
+ *
+ * ## Why it is in the layout
+ *
+ * GAME.md §7.9 named the gap: *"no screen has a shared navigation bar — every
+ * screen has to be reached from its own link."* The bar lives in the root
+ * layout ✅ ✅, so **every screen carries it** ✅ ✅ ✅ — the doors are the
+ * same on every screen, and a screen that grows one later has it already ✅ ✅.
+ *
+ * ## What it says, and who says it
+ *
+ * **The words are the domain's** ✅ ✅ (`ARENA_DOORS` ✅) — the page draws them
+ * and does not make them up ✅ ✅, so a door cannot be called one thing on
+ * one screen and another thing on another ✅ ✅ ✅.
+ *
+ * **Each door is a pair** ✅ ✅ — English and Thai side by side ✅ ✅, because
+ * the room is bilingual ✅ ✅ and the game's text is always both ✅ ✅ (the
+ * `Bilingual` component marks the Thai ✅ ✅, so a screen reader reads it in
+ * Thai ✅ ✅ ✅).
+ *
+ * ## What it follows from the design
+ *
+ * - **Movement is by link** ✅ ✅ — the doors are links ✅ ✅, and the design's
+ *   own words for a link hold ✅ ✅: Text Muted ✅ ✅, 14 pixels ✅ ✅,
+ *   underlined on hover ✅ ✅ and on focus ✅ ✅ ✅.
+ * - **A link that stands alone is a target** ✅ ✅ — so each door gets a
+ *   **24-pixel** hit area ✅ ✅ ✅ (WCAG 2.5.8 ✅ ✅), which a thumb can find ✅ ✅.
+ * - **Bold belongs to a title** ✅ ✅ — the doors are labels ✅ ✅, so they
+ *   carry no bold ✅ ✅ ✅.
+ */
+export function GameNav() {
+  return (
+    <nav
+      aria-label="The arena's doors"
+      data-testid="game-nav"
+      className="border-b border-arena-border"
+    >
+      <ul className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-1 px-6 py-2">
+        {ARENA_DOORS.map((door) => (
+          <li key={door.id}>
+            <Link
+              href={door.href}
+              className="inline-flex min-h-6 items-center text-sm text-slate-400 hover:text-arena-accent hover:underline focus-visible:underline"
+              data-testid={`game-nav-${door.id}`}
+            >
+              <Bilingual en={door.en} th={door.th} className="text-sm" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
