@@ -94,6 +94,55 @@ export type RetentionOutcome = {
 }
 
 /**
+ * The words the bound says, when it says something.
+ *
+ * **The screen writes none of its own** ✅ — every sentence is looked up here
+ * ✅ ✅, and the room's rule is that a Thai written into a component is a
+ * sentence no test could fail ✅ ✅.
+ */
+export const RETENTION_WORDS = {
+  /** The bound held, and something was removed. */
+  pruned: {
+    en: 'The arena keeps the newest {count} runs; {removed} older ones were removed.',
+    th: 'สนามเก็บรอบล่าสุดไว้ {count} รอบ; รอบเก่าถูกลบออก {removed} รอบ',
+  },
+  /** The bound could not be applied, and the reader is told. */
+  refused: {
+    en: 'The arena could not remove the runs beyond its bound: {reason}',
+    th: 'สนามลบรอบที่เกินขอบเขตไม่ได้: {reason}',
+  },
+} as const
+
+/**
+ * What the bound says, in the room's two languages.
+ *
+ * **Nothing at all when the bound held and nothing was removed** ✅ — the
+ * common case ✅, and a line about it would be noise ✅ ✅.
+ *
+ * The number of runs the arena keeps is **the bound's own number** ✅, so the
+ * sentence cannot name a number the bound does not keep ✅ ✅.
+ */
+export function describeRetention(outcome: RetentionOutcome): { en: string; th: string } | undefined {
+  if (outcome.reason !== undefined) {
+    return {
+      en: RETENTION_WORDS.refused.en.replace('{reason}', outcome.reason),
+      th: RETENTION_WORDS.refused.th.replace('{reason}', outcome.reason),
+    }
+  }
+
+  if (outcome.pruned <= 0) return undefined
+
+  return {
+    en: RETENTION_WORDS.pruned.en
+      .replace('{count}', String(RETAINED_RUNS_PER_OWNER))
+      .replace('{removed}', String(outcome.pruned)),
+    th: RETENTION_WORDS.pruned.th
+      .replace('{count}', String(RETAINED_RUNS_PER_OWNER))
+      .replace('{removed}', String(outcome.pruned)),
+  }
+}
+
+/**
  * What the bound says, for one owner's runs.
  *
  * The runs come in **any order** — the judgement sorts them itself, so the

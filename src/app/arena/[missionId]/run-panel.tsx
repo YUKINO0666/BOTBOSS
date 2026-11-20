@@ -11,6 +11,7 @@ import type { PreparedSuggestion } from '@/domain/exploration/suggestion-view'
 import type { LiveProgress } from '@/domain/arena/evidence-view'
 import { approvePlayerName, DEFAULT_PLAYER_NAME } from '@/domain/arena/player-name'
 import type { PreparedPlan, RunSummary } from '@/domain/plans/plan-view'
+import { describeRetention } from '@/domain/runs/retention'
 import { lastOf, useRun } from './run-context'
 
 /**
@@ -612,6 +613,10 @@ export function RunSummaryView({
   heading: string
   linkTestId: string
 }) {
+  // **The bound on what the arena keeps** (D-143) — asked of the domain once
+  // ✅ ✅, so the screen and the words cannot disagree ✅ ✅.
+  const retention = run.retention === undefined ? undefined : describeRetention(run.retention)
+
   return (
     <div className="space-y-3" data-testid="run-summary-view">
       <p className="text-xs font-semibold text-slate-400">{heading}</p>
@@ -628,6 +633,14 @@ export function RunSummaryView({
         <p className="text-xs text-arena-warn" data-testid="run-not-persisted">
           The run&rsquo;s records could not be written:{' '}
           {run.persisted.reason ?? 'the reason was not recorded'}
+        </p>
+      ) : null}
+      {/* **The bound on what the arena keeps** (D-143) — drawn only when it
+          has something to say, and the words are the domain's ✅ ✅: the
+          screen writes none of its own ✅ ✅. */}
+      {retention !== undefined ? (
+        <p className="text-xs text-slate-400" data-testid="run-retention">
+          <Bilingual en={retention.en} th={retention.th} />
         </p>
       ) : null}
       {/* The run's own sentence about itself — prose, so it is regular (the

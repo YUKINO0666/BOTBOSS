@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 
+import { RunSummaryView } from '@/app/arena/[missionId]/run-panel'
+import type { RunSummary } from '@/domain/plans/plan-view'
 import {
+  describeRetention,
   planRetention,
   RETAINED_RUNS_PER_OWNER,
   type RetentionRun,
@@ -106,3 +111,77 @@ describe('the bound', () => {
     expect(plan.prune.length).toBe(50)
   })
 })
+
+describe('what the bound says', () => {
+  it('says nothing when the bound held and nothing was removed', () => {
+    // Mutation: the bound speaking when it has nothing to say makes this
+    // red — a line about the bound on every run is a line nobody reads.
+    expect(describeRetention({ pruned: 0 })).toBeUndefined()
+  })
+
+  it('names the bound and what it removed, in both languages', () => {
+    const said = describeRetention({ pruned: 3 })
+
+    expect(said?.en).toContain('200')
+    expect(said?.en).toContain('3')
+    expect(said?.th).toContain('200')
+    expect(said?.th).toContain('3')
+  })
+
+  it('says why the bound could not be applied', () => {
+    const said = describeRetention({ pruned: 0, reason: 'the database was locked' })
+
+    expect(said?.en).toContain('the database was locked')
+    expect(said?.th).toContain('the database was locked')
+  })
+})
+
+describe('the screen draws the bound', () => {
+  it('shows the line, and only when the bound has something to say', () => {
+    // Mutation: the screen dropping the line makes this red — a bound that
+    // says nothing on the screen is a bound the reader never hears about.
+    const withBound = renderToStaticMarkup(
+      createElement(RunSummaryView, {
+        run: aSummary({ retention: { pruned: 2 } }),
+        heading: 'the run',
+        linkTestId: 'run-summary-link',
+      }),
+    )
+    expect(withBound).toContain('data-testid="run-retention"')
+    expect(withBound).toContain('2 older ones were removed')
+
+    const withoutBound = renderToStaticMarkup(
+      createElement(RunSummaryView, {
+        run: aSummary({ retention: { pruned: 0 } }),
+        heading: 'the run',
+        linkTestId: 'run-summary-link',
+      }),
+    )
+    expect(withoutBound).not.toContain('data-testid="run-retention"')
+  })
+})
+
+/** A run's summary, as the panel draws it. */
+function aSummary(over: { retention?: RunSummary['retention'] } = {}): RunSummary {
+  return {
+    runId: 'run-1',
+    plannerMode: 'scripted',
+    status: 'completed',
+    stopReason: 'plan_complete',
+    stopDetail: 'the plan finished',
+    actionsUsed: 1,
+    maxActions: 30,
+    elapsedMs: 100,
+    outcome: 'no_finding',
+    summary: 'the run finished',
+    checks: [],
+    steps: [],
+    evidence: {
+      plan: { saved: true, path: 'runs/run-1/plan.json' },
+      verification: { saved: true, path: 'runs/run-1/verification.json' },
+      logged: 1,
+      refused: 0,
+    },
+    ...over,
+  }
+}

@@ -32,6 +32,7 @@ fail — and that is a finding, not a pass.
         src/app/_components/wave-tree.tsx \\
         src/app/_components/next-move-card.tsx \\
         src/app/arena/[missionId]/page.tsx \\
+        src/app/arena/[missionId]/run-panel.tsx \\
         src/db/migrations.ts \\
         src/db/repositories/runs.ts \\
         src/db/repositories/retention.ts
@@ -213,6 +214,7 @@ RETENTION_REPOSITORY = "src/db/repositories/retention.ts"
 RETENTION_PRUNE_TEST = "tests/unit/retention-prune.test.ts"
 RETENTION_WRITER_TEST = "tests/unit/retention-writer.test.ts"
 ARENA_RUNS = "src/runner/orchestrator/arena-runs.ts"
+RUN_PANEL = "src/app/arena/[missionId]/run-panel.tsx"
 
 MUTATIONS = [
     # --- the two catalogues answer for themselves ----------------------------
@@ -701,6 +703,16 @@ MUTATIONS = [
      "the run's summary does not carry the bound",
      [("""    ...(persisted?.retention === undefined ? {} : { retention: persisted.retention }),""",
        """""")]),
+
+    ("M1665", RUN_PANEL, RETENTION_TEST,
+     "the screen does not draw the bound",
+     [("""        <p className="text-xs text-slate-400" data-testid="run-retention">""",
+       """        <p className="text-xs text-slate-400">""")]),
+
+    ("M1666", RETENTION, RETENTION_TEST,
+     "the bound names a number it does not keep",
+     [("""    en: 'The arena keeps the newest {count} runs; {removed} older ones were removed.',""",
+       """    en: 'The arena keeps the newest {kept} runs; {removed} older ones were removed.',""")]),
 ]
 
 # **The one guard this proof does not claim.**
