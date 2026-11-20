@@ -56,7 +56,7 @@ describe('the bound', () => {
     // Mutation: the judgement trusting the caller's order makes this red —
     // two callers reading the same rows would keep different runs.
     const ordered = runs(5)
-    const shuffled = [ordered[3], ordered[0], ordered[4], ordered[1], ordered[2]]
+    const shuffled = [ordered[3]!, ordered[0]!, ordered[4]!, ordered[1]!, ordered[2]!]
 
     expect(planRetention(shuffled, 3).prune).toEqual(planRetention(ordered, 3).prune)
   })

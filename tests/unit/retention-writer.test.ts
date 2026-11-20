@@ -48,7 +48,7 @@ const plan: TestPlan = {
     {
       kind: 'text_contains',
       step: 1,
-      needle: 'Subtotal',
+      text: 'Subtotal',
     },
   ],
 }

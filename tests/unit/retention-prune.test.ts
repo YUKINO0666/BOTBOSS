@@ -131,10 +131,10 @@ function aRunWithRows(personId: string | undefined, index: number): void {
     severity: 'low',
     confidence: 0.5,
     verificationStatus: 'confirmed',
-    reproductionSteps: 'the plan',
+    reproductionSteps: ['the plan'],
     expectedBehavior: 'the page would say it',
     actualBehavior: 'the page said it',
-    evidenceIds: `${runId}-evidence-1`,
+    evidenceIds: [`${runId}-evidence-1`],
     createdAt: 1_000 + index,
   }
   saveBugReport(db, report)
