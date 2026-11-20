@@ -1,5 +1,11 @@
 import { MISSIONS } from '@/domain/missions/catalog'
-import { publicItem } from '@/domain/rogue/item/public-item'
+import { effectAvailability } from '@/domain/rogue/item/effect'
+import { publicItem, type PublicItem } from '@/domain/rogue/item/public-item'
+import {
+  earnedByWaveSentence,
+  itemGives,
+  unknownEarnedByWaveSentence,
+} from '@/domain/rogue/item/wording'
 import type {
   StoredBugReport,
   StoredCampaign,
@@ -99,6 +105,13 @@ export type CampaignEmptyWave = {
  * **The boss's family never comes here** ✅ ✅ (D-072 §5 ✅ ✅): the name comes
  * from the items' **public** face ✅ ✅ ✅ — what an item *does* ✅ — and never
  * from the catalogue's private half ✅ ✅ ✅.
+ *
+ * **The sentence and the boundary are the run's own two** ✅ ✅ — the same
+ * words the **run's report** shows about the item it earned ✅ ✅ (M9-T27,
+ * D-115 ✅ ✅) — with the hunt's **own** wording ✅ ✅, because a hunt's report
+ * is a **different shape** ✅ ✅ (the PM's scope ✅ ✅, D-118 ✅ ✅). Both are
+ * **looked up** ✅ ✅ — never composed ✅ ✅ ✅ — so the builder still writes
+ * **no free text** ✅ ✅ ✅.
  */
 export type CampaignEarned = {
   /** The wave's run — the run that earned it. */
@@ -107,6 +120,10 @@ export type CampaignEarned = {
   itemId: string
   /** The item's name, looked up. */
   name: string
+  /** The sentence about what the wave earned, looked up. */
+  sentence: string
+  /** What the item does **not** do — the item's own boundary. */
+  boundary?: string
 }
 
 /**
@@ -355,6 +372,20 @@ export function buildCampaignReport(input: CampaignReportInput): CampaignReport 
         runId: fact.runId,
         itemId: fact.itemId,
         name: known === undefined ? fact.itemId : known.nameEn,
+        // **The sentence is looked up** ✅ ✅ — the hunt's **own** words ✅ ✅
+        // (a hunt's report is a different shape ✅ ✅, so it says it its own
+        // way ✅ ✅), and the item's **name** is the only word in it that is
+        // not the project's ✅ ✅ ✅.
+        sentence:
+          known === undefined
+            ? unknownEarnedByWaveSentence(fact.itemId)
+            : earnedByWaveSentence(known.nameEn),
+        // **The boundary is the item's own** ✅ ✅ — what it does *not* cross
+        // ✅ ✅ — and for the **one** item whose effect the arena refuses ✅ ✅
+        // (the **purse** ✅ ✅ — *six more actions* ✅ ✅, a bound change the
+        // PM has not approved ✅ ✅ ✅) the refusal is what the boundary says
+        // ✅ ✅ ✅ — the same words the **run's report** ✅ ✅ shows ✅ ✅.
+        ...(known === undefined ? {} : { boundary: boundaryOf(known) }),
       }
     })
 
@@ -396,4 +427,19 @@ export function buildCampaignReport(input: CampaignReportInput): CampaignReport 
 /** The raid's own title, for the report. */
 export function raidTitle(raidId: string): string {
   return MISSIONS.find((mission) => mission.id === raidId)?.titleEn ?? raidId
+}
+
+/**
+ * What an earned item does **not** do, in words.
+ *
+ * The item's **own** boundary ✅ ✅ — what it does *not* cross ✅ ✅ — and for
+ * the **one** item whose effect the arena will not use ✅ ✅ (the **purse** ✅
+ * ✅ — *six more actions* ✅ ✅, a bound change the PM has not approved ✅ ✅
+ * ✅) the **refusal** is what the boundary says ✅ ✅ ✅ — the same words the
+ * **run's report** shows ✅ ✅ (M9-T27, D-115 ✅ ✅), so a reader is never told
+ * that a promise the arena cannot keep is waiting for them ✅ ✅ ✅.
+ */
+function boundaryOf(item: PublicItem): string {
+  const availability = effectAvailability(item.effect)
+  return availability.available ? item.boundary.en : itemGives(item)
 }

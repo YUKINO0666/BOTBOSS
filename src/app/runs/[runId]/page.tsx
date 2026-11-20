@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { arenaDatabase } from '@/db/database'
 import { readRunReport } from '@/db/read-report'
 import { readTeamReport } from '@/db/read-team'
+import { wordingFor } from '@/domain/arena/strength-wording'
 import type { RunReport } from '@/domain/reports/report'
 import type { TeamReport } from '@/domain/reports/team-report'
 import {
@@ -195,7 +196,7 @@ export default async function RunReportPage({
           {report.checks.map((check) => (
             <li key={check.index} className="max-w-sm text-xs text-slate-300">
               <span className="font-mono tabular-nums text-slate-400">{check.index}.</span> {check.kind}{' '}
-              <span className="text-slate-400">({check.strength})</span> —{' '}
+              <span className="text-slate-400">({wordingFor(check.strength).en})</span> —{' '}
               <strong
                 className={
                   check.verdict === 'pass'
@@ -393,7 +394,8 @@ function FindingView({ report }: { report: RunReport }) {
       </div>
 
       <p className="mt-4 max-w-sm text-xs text-slate-400" data-testid="report-check">
-        The check that failed: {finding.checkKind} ({finding.strength}) — {finding.checkId}
+        The check that failed: {finding.checkKind} ({wordingFor(finding.strength).en}) —{' '}
+        {finding.checkId}
       </p>
     </section>
   )

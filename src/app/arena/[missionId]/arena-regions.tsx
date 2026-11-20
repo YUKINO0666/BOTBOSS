@@ -203,7 +203,7 @@ export function EvidenceRegion() {
   const run = phase.kind === 'done' ? lastOf(phase.team)?.run : undefined
 
   const evidencePhase: EvidencePhase =
-    phase.kind === 'running'
+    running
       ? 'running'
       : phase.kind === 'done'
         ? 'done'

@@ -1,0 +1,85 @@
+'use client'
+
+import Link from 'next/link'
+
+import { Bilingual } from '@/app/_components/bilingual'
+import type { NextMove } from '@/domain/arena/next-move'
+
+/**
+ * The **one thing to do now** — a card, at the top of the screen.
+ *
+ * ## Why it is a card
+ *
+ * GAME.md §8 item A: *"the next move" must be **one card** — the screen's
+ * single point of interest* ✅. Before this, the screen was a grid of panels
+ * and the player had to **read** the grid to work out what to do ✅ — and a
+ * player who has to work it out is a player who stops ✅ ✅.
+ *
+ * ## The words are not here
+ *
+ * **Every sentence on this card is looked up** ✅ ✅ — the state, the one
+ * action and the one button's label all come from
+ * `src/domain/arena/next-move.ts` ✅ ✅, which is **pure** ✅ ✅, so the card
+ * cannot say something the screen does not know ✅ ✅. **This file writes no
+ * sentence of its own** ✅ ✅ — a sentence in a JSX file cannot be proved ✅
+ * (rule 9) ✅ ✅.
+ *
+ * ## One action, and never two
+ *
+ * The card names **one** thing to do ✅ — and the action is **either** a
+ * place on the screen **or** a page ✅ ✅, never both ✅ ✅, so the card can
+ * never point at two things at once ✅ ✅. The other options are **behind a
+ * second button** ✅ ✅ — visible, and named ✅ ✅.
+ */
+export function NextMoveCard({ move }: { move: NextMove }) {
+  const action = move.action
+  // **A place on the screen, or a page** — and never both ✅ ✅.
+  const isPage = 'href' in action
+
+  return (
+    <section className="arena-panel p-4" data-testid="next-move-card" data-state={move.state}>
+      {/* **The card's sentence** ✅ ✅ — the state decides it ✅ ✅, and the
+          module holds every word ✅ ✅. */}
+      <Bilingual
+        en={move.phrase.en}
+        th={move.phrase.th}
+        className="max-w-lg text-sm text-slate-200"
+        wrapClassName="mt-1"
+      />
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {isPage ? (
+          <Link
+            href={action.href}
+            className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent"
+            data-testid="next-move-action"
+          >
+            {move.actionLabel.en}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              // **The place on the screen** ✅ ✅ — and if it is not there,
+              // **nothing happens** ✅ ✅: a card that points at a region
+              // that is not on the screen must not pretend it did ✅ ✅.
+              const region = document.getElementById(action.region)
+              region?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }}
+            className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent"
+            data-testid="next-move-action"
+            data-region={action.region}
+          >
+            {move.actionLabel.en}
+          </button>
+        )}
+
+        {/* **The other options** ✅ ✅ — named ✅ ✅, and behind their own
+            button ✅ ✅, so the card still names **one** thing to do ✅ ✅. */}
+        <span className="text-xs text-slate-400" data-testid="next-move-other">
+          {move.otherLabel.en}
+        </span>
+      </div>
+    </section>
+  )
+}

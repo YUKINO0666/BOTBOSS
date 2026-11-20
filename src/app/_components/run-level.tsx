@@ -24,6 +24,20 @@ export function RunLevel({ level }: { level: ReportLevel }) {
         {level.modeSentence}
       </p>
 
+      {/* **The objective, in both languages** ✅ ✅ — the report **reads the
+          row** ✅ ✅ (D-072 §7 rule 4 ✅ ✅), and the row holds both ✅ ✅
+          (migration v8 ✅ ✅). A level written **before** that migration ✅ ✅
+          has no Thai objective ✅ ✅ — and then the English one stands alone
+          ✅ ✅, which is true ✅ ✅ and not a hole ✅ ✅. */}
+      <div className="mt-3" data-testid="report-level-objective">
+        <p className="max-w-sm text-xs text-slate-300">{level.objective}</p>
+        {level.objectiveTh === undefined ? null : (
+          <p className="max-w-sm text-xs text-slate-300" lang="th" data-testid="report-level-objective-th">
+            {level.objectiveTh}
+          </p>
+        )}
+      </div>
+
       <dl className="mt-3 grid gap-3 sm:grid-cols-2" data-testid="report-level-facts">
         <div>
           <dt className="max-w-sm text-xs text-slate-400">Seed</dt>

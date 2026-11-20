@@ -104,6 +104,10 @@ MUTATIONS = [
      "the manifest points at a bundle nobody builds",
      [('"main": "./dist/extension.js"', '"main": "./dist/extension.cjs"')]),
 
+    ("E007", "extension/package.json", EXTENSION_TEST,
+     "the manifest lets the extension run in a folder nobody trusts, with no limit on it",
+     [('"supported": "limited"', '"supported": true')]),
+
     # --- the lint rules ----------------------------------------------------------
     ("E006", "eslint.config.mjs", ARENA_LINT_TEST,
      "the core may import the editor's API, because the rule stopped existing",

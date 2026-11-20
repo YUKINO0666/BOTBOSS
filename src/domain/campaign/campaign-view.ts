@@ -1,6 +1,11 @@
 import { summariseRisk, type RiskSummary } from '@/domain/plans/plan'
 import type { CampaignState } from '@/domain/campaign/campaign'
 import type { Lead, Look } from '@/domain/campaign/leads'
+import {
+  probeFactsFromPlan,
+  recommendMarketProbe,
+  type MarketProbeFacts,
+} from '@/domain/campaign/market-recommendation'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 
 /**
@@ -74,6 +79,25 @@ export type CampaignLookView = {
   cost: number
   /** Whether the look can change the target's state at all. */
   readOnly: boolean
+  /**
+   * What the look will **do** — the plan's own steps.
+   *
+   * **Shown before the click, because the click IS the approval** (M10-T8,
+   * GAME.md §8 ข้อ G — the PM's answer: *"one click, and the button says what
+   * is going to happen first"*). A one-click approval that did not show the
+   * plan would be an approval of something the player never read — so the
+   * plan's steps are on the card, and they are the **plan's own** steps, not
+   * a copy somebody could drift from.
+   */
+  steps: readonly { readonly action: string; readonly target?: string; readonly why?: string }[]
+  /**
+   * How many checks the look carries.
+   *
+   * **Zero** ✅ ✅ — a look claims nothing (D-125 ✅ ✅), so it can never
+   * become a finding ✅ ✅ — and the card says so ✅ ✅, because a player who
+   * pressed a button and got a finding would be right to be surprised ✅ ✅.
+   */
+  checks: number
 }
 
 /**
@@ -205,6 +229,25 @@ export type CampaignView = {
   market: readonly CampaignMarketLead[]
   /** The quick looks for the current raid. */
   looks: readonly CampaignLookView[]
+  /**
+   * The probe the market recommends, and the one line of why.
+   *
+   * **Absent when the market has nothing to compare** ✅ ✅ — an empty
+   * market ✅ ✅, a market of one ✅ ✅, or a market whose probes do not say
+   * how many checks they carry ✅ ✅ — and a market with no opinion says
+   * none ✅ ✅ (a badge that named a probe the market cannot weigh would be
+   * an opinion the market does not have ✅ ✅).
+   *
+   * **It is a recommendation, never a choice** ✅ ✅ — every probe on sale
+   * keeps its own button ✅ ✅, and this says which one the market would
+   * pick ✅ ✅ (GAME.md §8 ข้อ J ✅ ✅).
+   */
+  recommendation?: {
+    /** The probe's own id. */
+    leadId: string
+    /** The reason, in both languages. */
+    reason: { readonly en: string; readonly th: string }
+  }
   /** The cards — the failed checks a player may prove again. */
   cards: readonly CampaignCardView[]
 }
@@ -251,8 +294,32 @@ export function buildCampaignView(input: {
               saysTh: look.saysTh,
               cost: plan.steps.length,
               readOnly: summariseRisk(plan).write === 0 && summariseRisk(plan).destructive === 0,
+              // **The plan's own steps** ✅ ✅ — the click approves them, so
+              // they are shown first ✅ ✅ (GAME.md §8 ข้อ G ✅ ✅).
+              steps: plan.steps.map((step) => ({
+                action: step.action.type,
+                ...(step.action.type === 'navigate' ? { target: step.action.url } : {}),
+                ...(step.why === undefined ? {} : { why: step.why }),
+              })),
+              // **And how many checks it carries** ✅ ✅ — a look claims
+              // nothing ✅ ✅ (D-125 ✅ ✅), so this is zero ✅ ✅.
+              checks: plan.checks.length,
             }
           })
+
+  // **The market's advice** ✅ ✅ — one probe out of the ones on sale ✅ ✅,
+  // and the one line of why ✅ ✅. The advice is **weighed from facts the
+  // market really has** ✅ ✅ — how many checks a probe carries ✅ ✅ and how
+  // strong a failure of it would be ✅ ✅ (a property of the check's **kind**
+  // ✅ ✅, D-041 ✅ ✅) — and **never from the answer key** ✅ ✅ (the defect a
+  // probe is aimed at is not in this view ✅ ✅, D-023 rule 3 ✅ ✅).
+  const recommendation = recommendMarketProbe(
+    raid === undefined
+      ? []
+      : input.leads
+          .filter((lead) => lead.missionId === raid)
+          .map((lead) => weighable(lead, input.target)),
+  )
 
   return {
     id: state.id,
@@ -273,6 +340,26 @@ export function buildCampaignView(input: {
     market,
     looks,
     cards: input.cards,
+    ...(recommendation === undefined ? {} : { recommendation }),
+  }
+}
+
+/**
+ * One probe on sale, in the facts the recommendation weighs.
+ *
+ * **The plan is the probe's own** ✅ ✅ — the same plan that would run ✅ ✅ —
+ * so the count of checks and the strength of them are the probe's own
+ * numbers ✅ ✅, not a copy somebody could drift from ✅ ✅.
+ */
+function weighable(lead: Lead, target: TargetDeclaration): MarketProbeFacts {
+  const plan = lead.build(target)
+
+  return {
+    id: lead.id,
+    titleEn: lead.titleEn,
+    titleTh: lead.titleTh,
+    cost: plan.steps.length,
+    ...probeFactsFromPlan(plan),
   }
 }
 

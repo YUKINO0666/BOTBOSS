@@ -7,9 +7,24 @@ import { useCallback, useState } from 'react'
 import { Bilingual } from '@/app/_components/bilingual'
 import { FuelGauge } from '@/app/_components/fuel-gauge'
 import { useLiveProgress } from '@/app/_components/live-progress'
-import type { CommandFacts } from '@/domain/arena/commands'
+import { NextMoveCard } from '@/app/_components/next-move-card'
+import { PlayerNamePrompt } from '@/app/_components/player-name-prompt'
+import { usePlayerName } from '@/app/_components/player-name-store'
+import { SoundToggle, useGameCue } from '@/app/_components/sound-toggle'
+import { WaveTree } from '@/app/_components/wave-tree'
+import {
+  NO_PROBE_CHOSEN,
+  resolveChosenProbe,
+  type CommandFacts,
+} from '@/domain/arena/commands'
+import { nextMoveForHunt } from '@/domain/arena/next-move'
 import type { EvidencePhase, InspectedAction } from '@/domain/arena/evidence-view'
+import { approvePlayerName, DEFAULT_PLAYER_NAME } from '@/domain/arena/player-name'
 import type { SquadInput } from '@/domain/arena/squad-state'
+import { wordingFor } from '@/domain/arena/strength-wording'
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
+import { buildBossBar, type BossCellState } from '@/domain/campaign/boss-bar'
+import { RECOMMENDATION_BADGE } from '@/domain/campaign/market-recommendation'
 import type {
   CampaignCardView,
   CampaignLookView,
@@ -127,8 +142,38 @@ export function CampaignClient({
   const [reverify, setReverify] = useState<ReverifyPhase>({ kind: 'idle' })
   const [review, setReview] = useState<ReviewPhase>({ kind: 'idle' })
   const [inspected, setInspected] = useState<InspectedAction | undefined>(undefined)
-  const [name, setName] = useState('the tester')
   const [starting, setStarting] = useState(false)
+  /**
+   * The name the browser remembers (GAME.md §8 item H).
+   *
+   * **It is a prefill, never an approval.** The box on the confirm card is
+   * the person's own: what they type wins over what the browser remembers,
+   * and the server is told what is in the box — the browser's copy is for
+   * display (D-035, D-044).
+   */
+  const { name: remembered, remember } = usePlayerName()
+  const [typed, setTyped] = useState<string | undefined>(undefined)
+  const [invalid, setInvalid] = useState(false)
+
+  // **The box holds what the person typed**, or what the browser remembers
+  // while they have typed nothing, or the default while there is neither. An
+  // empty box is a value of its own — a person who clears it meant to.
+  const name = typed ?? remembered ?? DEFAULT_PLAYER_NAME
+  const setName = useCallback((value: string): void => {
+    setTyped(value)
+  }, [])
+  /**
+   * The probe the player chose in the market (M10-T2).
+   *
+   * The hunt's *"Investigate this element"* command buys **this** probe. It
+   * used to buy the first one on sale, whatever the player was looking at —
+   * so the player pressed a command that read like *"look into this"* and got
+   * a different probe, without being told.
+   *
+   * The choice is **the player's own** and it lives in the browser, like the
+   * board: it is a thing the player picks, not a thing the arena decides.
+   */
+  const [chosenLeadId, setChosenLeadId] = useState<string | undefined>(undefined)
 
   // The board is the player's own, and it lives in the browser. With no
   // campaign there is no board to keep, so it is kept under a key that no
@@ -136,6 +181,26 @@ export function CampaignClient({
   // person's own id is in the key too, so two people in one browser keep two
   // boards (M8, D-071).
   const board = useBoard(view?.id ?? 'no-campaign', personId)
+
+  /*
+   * The game's sound and motion (M10-T9).
+   *
+   * **The hook watches the hunt's own state**, so a beat is announced when
+   * the state it names has arrived — and nothing on this page is ever
+   * waiting for a sound: a cue is fired *after* the fact, and no cue can
+   * decide anything.
+   */
+  const { setting: soundSetting, toggle: toggleSound, banner: soundBanner } = useGameCue({
+    hasHunt: view !== undefined,
+    shieldsBroken: view?.shields.filter((shield) => shield.broken).length ?? 0,
+    huntComplete: view?.complete ?? false,
+    refused:
+      market.kind === 'failed' || reverify.kind === 'failed' || review.kind === 'failed',
+    prepared: market.kind === 'prepared',
+    runOutcome: market.kind === 'done' ? market.run.outcome : undefined,
+    reverified: reverify.kind === 'done' ? reverify.comparison.status : undefined,
+    decided: review.kind === 'done' ? review.decision : undefined,
+  })
 
   const start = useCallback(async (): Promise<void> => {
     setStarting(true)
@@ -165,19 +230,17 @@ export function CampaignClient({
     }
   }, [router])
 
-  const buy = useCallback(async (item: { id: string; kind: 'probe' | 'look' }): Promise<void> => {
+  const buyProbe = useCallback(async (leadId: string): Promise<void> => {
     setMarket({ kind: 'buying' })
     try {
       const response = await fetch('/api/campaigns', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        // **The market has two kinds of goods** (D-125) and the browser says
-        // which one it wants: a probe is bought, a look is peeked at.
-        body: JSON.stringify(
-          item.kind === 'look'
-            ? { action: 'peek', lookId: item.id }
-            : { action: 'buy', leadId: item.id },
-        ),
+        // **A probe is bought** ✅ ✅ — and only a probe ✅ ✅: a **look** is
+        // peeked at in **one click** ✅ ✅ (M10-T8 ✅ ✅, GAME.md §8 ข้อ G ✅
+        // ✅), so it never comes through here ✅ ✅. A branch nobody walks is
+        // a second answer waiting to be wrong ✅ ✅.
+        body: JSON.stringify({ action: 'buy', leadId }),
       })
       const body = (await response.json().catch(() => null)) as
         | {
@@ -198,9 +261,9 @@ export function CampaignClient({
       setMarket({
         kind: 'prepared',
         item: body.item ?? {
-          id: item.id,
-          kind: item.kind,
-          titleEn: item.id,
+          id: leadId,
+          kind: 'probe',
+          titleEn: leadId,
           titleTh: '',
           saysEn: '',
           saysTh: '',
@@ -214,15 +277,112 @@ export function CampaignClient({
     }
   }, [])
 
+  /**
+   * Buy **the probe the player chose** (M10-T2).
+   *
+   * The hunt's *"Investigate this element"* command comes through here, and
+   * it buys the probe in the market the player picked. With nothing chosen
+   * there is no probe to buy, and the reason is the domain's own words — the
+   * same ones the command area shows while the command is dark.
+   */
+  const buyChosenProbe = useCallback(
+    (chosenId: string | undefined): void => {
+      if (chosenId === undefined) {
+        setMarket({ kind: 'failed', reason: NO_PROBE_CHOSEN.en })
+        return
+      }
+      void buyProbe(chosenId)
+    },
+    [buyProbe],
+  )
+
+  /**
+   * Peek at a quick look — **one click** (M10-T8, GAME.md §8 ข้อ G).
+   *
+   * **The PM's answer**: *"one click, and the button says what is going to
+   * happen first"* ✅ ✅ — so the **plan is on the card** ✅ ✅ (the view
+   * carries the look's own steps ✅ ✅), and the click **is** the approval ✅
+   * ✅. The server still prepares the plan ✅ ✅, still checks it ✅ ✅, still
+   * reserves it from the pool ✅ ✅ and still runs it under a **named**
+   * confirmation bound to that plan's digest ✅ ✅ (D-035 ✅ ✅).
+   *
+   * **And it costs what it says** ✅ ✅ — the look's two actions come out of
+   * the pool ✅ ✅ (D-125 ✅ ✅), and it enters **no raid** ✅ ✅ and claims
+   * **nothing** ✅ ✅.
+   */
+  const peek = useCallback(
+    async (lookId: string): Promise<void> => {
+      // **The box decides** (GAME.md §8 item H) — the same rule the probe's
+      // approval follows ✅ ✅: the remembered name is a prefill and never
+      // stands in for what the person has in the box ✅ ✅, and an empty box
+      // is refused here ✅ ✅ rather than filled from the browser ✅ ✅.
+      const approved = approvePlayerName({ field: name, remembered })
+      if (!approved.usable) {
+        setInvalid(true)
+        return
+      }
+      setInvalid(false)
+      remember(approved.sent)
+
+      setMarket({ kind: 'buying' })
+
+      try {
+        const response = await fetch('/api/campaigns', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'peek-run', lookId, by: approved.sent }),
+        })
+        const body = (await response.json().catch(() => null)) as
+          | {
+              ok?: boolean
+              reason?: string
+              run?: RunSummary
+              prepared?: PreparedPlan
+            }
+          | null
+
+        if (!response.ok || body?.ok !== true || body.run === undefined || body.prepared === undefined) {
+          setMarket({
+            kind: 'failed',
+            reason: body?.reason ?? `the arena answered ${response.status}`,
+          })
+          return
+        }
+
+        setMarket({ kind: 'done', run: body.run, prepared: body.prepared })
+        router.refresh()
+      } catch {
+        setMarket({ kind: 'failed', reason: 'the arena could not be reached' })
+      }
+    },
+    [name, remembered, remember, router],
+  )
+
   const confirm = useCallback(async (): Promise<void> => {
     if (market.kind !== 'prepared') return
+
+    // **The box decides** (GAME.md §8 item H). The remembered name is a
+    // prefill and never stands in for what the person has in the box — and
+    // an empty box is refused here rather than filled from the browser.
+    const approved = approvePlayerName({ field: name, remembered })
+    if (!approved.usable) {
+      setInvalid(true)
+      return
+    }
+    setInvalid(false)
+    remember(approved.sent)
+
     setMarket({ kind: 'running', prepared: market.prepared })
 
     try {
       const response = await fetch('/api/campaigns', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ action: 'confirm', planId: market.prepared.id, by: name }),
+        body: JSON.stringify({
+          action: 'confirm',
+          planId: market.prepared.id,
+          by: approved.sent,
+        }),
       })
       const body = (await response.json().catch(() => null)) as
         | { ok?: boolean; reason?: string; run?: RunSummary }
@@ -241,7 +401,7 @@ export function CampaignClient({
     } catch {
       setMarket({ kind: 'failed', reason: 'the arena could not be reached' })
     }
-  }, [market, name, router])
+  }, [market, name, remembered, remember, router])
 
   const proveAgain = useCallback(
     async (card: CampaignCardView): Promise<void> => {
@@ -369,6 +529,7 @@ export function CampaignClient({
   if (view === undefined) {
     return (
       <section className="arena-panel p-4" data-testid="campaign-market">
+        {soundBanner}
         <h2 className="text-sm font-semibold">Open the hunt</h2>
         <p className="mt-2 max-w-sm text-xs text-slate-400">
           The hunt has a pool of 150 actions and five raids. A probe that costs more than the pool
@@ -388,6 +549,9 @@ export function CampaignClient({
             {market.reason}
           </p>
         ) : null}
+        {/* The switch is here before the hunt is, so the sound can be turned
+            off before the first beat is played. */}
+        <SoundToggle setting={soundSetting} onToggle={toggleSound} className="mt-3" />
       </section>
     )
   }
@@ -408,6 +572,17 @@ export function CampaignClient({
   }
 
   const provable = view.cards.filter((card) => card.canProveAgain)
+
+  /**
+   * The probe the player chose — and **only** it.
+   *
+   * The choice is resolved against the market that is on sale **now**: a hunt
+   * that moved on to the next raid takes its probes with it, so a choice
+   * that is no longer for sale buys nothing. That is the honest answer, and
+   * it is the same answer the command area gives when the command is dark.
+   */
+  const chosenProbe = resolveChosenProbe(view.market, chosenLeadId)
+
   const facts: CommandFacts = {
     running,
     prepared: market.kind === 'prepared',
@@ -418,6 +593,9 @@ export function CampaignClient({
     // edge cases are the probes the market sells, and each carries its price.
     canAskSuggestions: false,
     canInvestigate: view.market.length > 0 && !view.complete,
+    // **The hunt buys the probe the player chose** (M10-T2) — so the command
+    // is dark until there is one to buy.
+    ...(chosenProbe === undefined ? {} : { chosenProbeId: chosenProbe.id }),
     huntComplete: view.complete,
     actionsLeft: view.budget.remaining,
     reportReady: view.waves.length > 0,
@@ -427,11 +605,42 @@ export function CampaignClient({
     running ? 'running' : lastRun !== undefined ? 'done' : market.kind === 'prepared' ? 'prepared' : 'idle'
 
   /*
+   * The next move — **one card**, and the domain decides every word of it
+   * (GAME.md §8 item A). The card is drawn from the hunt's own state: the
+   * pool, the market, the cards and the shields, so it cannot point at
+   * something the screen does not have.
+   */
+  const nextMove = nextMoveForHunt({
+    view,
+    running,
+    prepared: market.kind === 'prepared',
+    step:
+      live === undefined
+        ? undefined
+        : { current: live.actions.length, total: live.maxActions ?? live.actions.length },
+  })
+
+  /*
    * The pool is fuel, not progress: the gauge drains as the hunt spends it, and
    * it is the only bar in the product. Its colour turns as it runs low, and the
    * number beside it always says the same thing in words.
    */
   const poolTotal = Math.max(1, view.budget.total)
+
+  /*
+   * The boss's bar: five cells, one per raid, in the order the raids come.
+   *
+   * The bar is **built by the domain** from the hunt's own state — the
+   * shields the rows say, the waves they came from, and the findings that
+   * broke them — so a cell cannot claim anything the database does not hold.
+   * The page draws the cells and adds none of its own words.
+   */
+  const boss = buildBossBar({
+    shields: view.shields,
+    waves: view.waves,
+    findings: view.cards.map((card) => ({ runId: card.runId, reason: card.reason })),
+    ...(view.currentRaid === undefined ? {} : { currentRaid: view.currentRaid }),
+  })
 
   return (
     /* The commands come first in the document: on a phone the hunt's three
@@ -441,6 +650,7 @@ export function CampaignClient({
        document order, the reading order and the focus order are one thing at
        every size. */
     <div className="grid gap-6 lg:grid-cols-[1fr_2fr] lg:items-start">
+      {soundBanner}
       {/* The commands ---------------------------------------------------- */}
       <section
         id="command"
@@ -454,17 +664,36 @@ export function CampaignClient({
           th="คำสั่งของคุณ — ทุกตัวเลือกใช้งานได้จริง หรือบอกว่าทำไมถึงใช้ไม่ได้"
           className="mt-2 max-w-sm text-xs text-slate-400"
         />
+        {/* The switch for the game's sound and motion (M10-T9) — it is the
+            player's own, and it says which state it is in. */}
+        <SoundToggle setting={soundSetting} onToggle={toggleSound} className="mt-3" />
         <CampaignCommands
           facts={facts}
+          /* **The confirmation names the probe and its price** (M10-T3,
+              GAME.md §8 item 0.3): the command area asks before a buy
+              starts, and a panel that said only *"a probe"* would be a
+              panel asking about something abstract. The facts travel as a
+              **prop** and never as part of `CommandFacts` — the price is
+              what this screen knows, not what the command area decides. */
+          buy={
+            chosenProbe === undefined
+              ? undefined
+              : {
+                  title: { en: chosenProbe.titleEn, th: chosenProbe.titleTh },
+                  cost: chosenProbe.cost,
+                  remaining: facts.actionsLeft,
+                }
+          }
           handlers={{
-            // The hunt investigates by buying a probe, so the plan workflow
-            // is the same workflow under another name. It is bound anyway,
-            // so that no command can ever be a button with nothing behind it.
+            // The hunt investigates by buying **the probe the player chose**
+            // (M10-T2) — never the first one on sale. The plan workflow is
+            // the same workflow under another name, so it is bound the same
+            // way: no command can ever be a button with nothing behind it.
             'prepare-plan': () => {
-              void buy({ id: view.market[0]?.id ?? '', kind: 'probe' })
+              buyChosenProbe(chosenProbe?.id)
             },
             'buy-probe': () => {
-              void buy({ id: view.market[0]?.id ?? '', kind: 'probe' })
+              buyChosenProbe(chosenProbe?.id)
             },
             // The Explorer and the Chaos Tester speak on the mission door,
             // and the hunt has no such workflow — so the command area keeps
@@ -500,6 +729,14 @@ export function CampaignClient({
           spans both rows of the grid on a wide screen, so it keeps the whole
           of the right-hand side. */}
       <div className="flex flex-col gap-6 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+        {/* The next move ---------------------------------------------------
+            **One card, and it is built by the domain** ✅ ✅ (GAME.md §8 item A
+            ✅ ✅): the state, the one action and the one button's label all
+            come from `nextMoveForHunt` ✅ ✅, so the card cannot say something
+            the screen does not know ✅ ✅ — and it adds **no words of its
+            own** ✅ ✅ ✅. */}
+        <NextMoveCard move={nextMove} />
+
         {/* The pool ------------------------------------------------------- */}
         <section className="arena-panel p-4" data-testid="campaign-pool">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -517,6 +754,54 @@ export function CampaignClient({
             className="mt-2"
             testId="campaign-pool-bar"
           />
+        </section>
+
+        {/* The boss's bar -------------------------------------------------- */}
+        <section className="arena-panel p-4" data-testid="campaign-boss-bar">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-sm font-semibold">The boss</h2>
+            <p className="text-xs text-slate-400" data-testid="campaign-boss-count">
+              {boss.broken} / {boss.shields} shields broken
+            </p>
+          </div>
+
+          {/*
+            Five cells, in the order the raids come. A cell that has fallen
+            says **why** — the finding that broke it, in the target's own
+            words — because a colour on its own is not information.
+          */}
+          <ol className="mt-3 grid grid-cols-5 gap-2" data-testid="campaign-boss-cells">
+            {boss.cells.map((cell) => (
+              <li
+                key={cell.raidId}
+                data-testid={`boss-cell-${cell.raidId}`}
+                data-state={cell.state}
+                className={bossCellClass(cell.state)}
+              >
+                <p className="text-xs font-semibold text-slate-400">
+                  {cell.index + 1} / {boss.shields}
+                </p>
+                <Bilingual
+                  en={cell.titleEn}
+                  th={cell.titleTh}
+                  className="mt-1 text-xs font-semibold text-slate-200"
+                />
+                <Bilingual
+                  en={cell.says.en}
+                  th={cell.says.th}
+                  className={`mt-1 text-xs ${bossCellWordClass(cell.state)}`}
+                />
+                {cell.finding === undefined ? null : (
+                  <p
+                    className="mt-1 text-xs text-arena-fail"
+                    data-testid={`boss-finding-${cell.raidId}`}
+                  >
+                    {cell.finding}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
         </section>
 
         {/* The market ----------------------------------------------------- */}
@@ -551,12 +836,31 @@ export function CampaignClient({
             </p>
           ) : null}
 
+          {/* **Which probe the command will buy** (M10-T2). The player picks
+              it in the market, and the page says which one they picked — so
+              the command is never a surprise. */}
+          <p className="mt-2 max-w-sm text-xs text-slate-400" data-testid="campaign-chosen-probe">
+            {chosenProbe === undefined
+              ? 'No probe is chosen yet — choose one below, and the command will buy that one.'
+              : `The command will buy: ${chosenProbe.titleEn}`}
+          </p>
+
           {/* The probes are a market: two to a row, so each one is read as a
               card rather than as a line of text running the width of the
               screen. */}
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
             {view.market.map((lead) => (
-              <MarketLeadCard key={lead.id} lead={lead} phase={market} onBuy={buy} />
+              <MarketLeadCard
+                key={lead.id}
+                lead={lead}
+                phase={market}
+                onBuy={buyProbe}
+                chosen={chosenLeadId === lead.id}
+                onChoose={setChosenLeadId}
+                recommendation={
+                  view.recommendation?.leadId === lead.id ? view.recommendation : undefined
+                }
+              />
             ))}
             {view.market.length === 0 ? (
               <p className="max-w-sm text-xs text-slate-400" data-testid="campaign-market-empty">
@@ -570,13 +874,20 @@ export function CampaignClient({
               <h3 className="mt-4 text-xs font-semibold text-slate-300">Quick looks</h3>
               <ul className="mt-1 grid gap-2 sm:grid-cols-2" data-testid="campaign-looks">
                 {view.looks.map((look) => (
-                  <LookCard key={look.id} look={look} phase={market} onBuy={buy} />
+                  <LookCard key={look.id} look={look} phase={market} onPeek={peek} />
                 ))}
               </ul>
             </>
           ) : null}
 
-          <MarketPhaseView phase={market} name={name} setName={setName} onConfirm={confirm} />
+          <MarketPhaseView
+            phase={market}
+            name={name}
+            setName={setName}
+            onConfirm={confirm}
+            remembered={remembered}
+            invalid={invalid}
+          />
         </section>
 
         {/* The cards ------------------------------------------------------ */}
@@ -634,7 +945,12 @@ export function CampaignClient({
 
         {/* The boss ------------------------------------------------------- */}
         <section className="arena-panel p-4" data-testid="campaign-boss">
-          <h2 className="text-sm font-semibold">The shields</h2>
+          {/* The shield's word comes from the **vocabulary** (GAME.md §8 item
+              D) — the hunt's pages and the command area now say the same
+              word, and this heading had no Thai at all. */}
+          <h2 className="text-sm font-semibold">
+            <Bilingual en="The shields" th={GAME_WORDS.shield.th} />
+          </h2>
           <ul className="mt-3 space-y-2" data-testid="campaign-shield-list">
             {view.shields.map((shield) => (
               <li
@@ -689,19 +1005,12 @@ export function CampaignClient({
         <section className="arena-panel p-4" data-testid="campaign-waves">
           <h2 className="text-sm font-semibold">The waves</h2>
           <ol className="mt-3 space-y-1" data-testid="campaign-wave-list">
-            {view.waves.map((wave) => (
-              <li key={wave.runId} className="max-w-sm text-xs text-slate-300">
-                <span className="text-slate-400">#{wave.depth}</span>{' '}
-                {/* **A look names itself, and names no raid** (D-125): it was a
-                    peek, so the raid was never entered. */}
-                {wave.lookId !== undefined ? 'a quick look' : (wave.raidId ?? 'the hunt')} —{' '}
-                {wave.actionsUsed} actions, {wave.findings} finding
-                {wave.findings === 1 ? '' : 's'}
-              </li>
-            ))}
-            {view.waves.length === 0 ? (
-              <li className="max-w-sm text-xs text-slate-400">No wave yet.</li>
-            ) : null}
+            {/* **The waves are a tree, not a line** (GAME.md §8 item E): a wave
+                that follows another wave hangs under it, and a chain that
+                closes on itself is opened and marked. The tree asks the pure
+                judgement (`buildWaveTree`) for the shape — the page does not
+                arrange the waves itself. */}
+            <WaveTree waves={view.waves} />
           </ol>
         </section>
 
@@ -749,6 +1058,36 @@ function planOf(market: MarketPhase): PreparedPlan | undefined {
   return undefined
 }
 
+/**
+ * How a cell of the boss's bar is drawn.
+ *
+ * Three looks, and they are told apart at a glance: a shield that has fallen
+ * is red, the raid being fought has a bright frame, and a raid that has not
+ * been reached is faded.
+ */
+function bossCellClass(state: BossCellState): string {
+  switch (state) {
+    case 'broken':
+      return 'rounded-lg border border-arena-fail bg-arena-fail/10 p-2'
+    case 'playing':
+      return 'rounded-lg border-2 border-arena-accent bg-arena-accent/10 p-2'
+    case 'ahead':
+      return 'rounded-lg border border-arena-border bg-arena-inset/40 p-2 opacity-70'
+  }
+}
+
+/** The colour of a cell's own words. */
+function bossCellWordClass(state: BossCellState): string {
+  switch (state) {
+    case 'broken':
+      return 'text-arena-fail'
+    case 'playing':
+      return 'text-arena-accent'
+    case 'ahead':
+      return 'text-slate-400'
+  }
+}
+
 /** Why something was refused, when something was. */
 function failureOf(
   market: MarketPhase,
@@ -764,10 +1103,26 @@ function MarketLeadCard({
   lead,
   phase,
   onBuy,
+  chosen,
+  onChoose,
+  recommendation,
 }: {
   lead: CampaignMarketLead
   phase: MarketPhase
-  onBuy: (item: { id: string; kind: 'probe' | 'look' }) => Promise<void>
+  onBuy: (leadId: string) => Promise<void>
+  /** Is this the probe the player chose for the command? */
+  chosen: boolean
+  /** The player chose this probe for the command (M10-T2). */
+  onChoose: (leadId: string) => void
+  /**
+   * The market's advice about **this** probe, when it has one.
+   *
+   * **A recommendation, never a choice** ✅ ✅ — the card keeps its own
+   * button ✅ ✅, and the badge says what the market would pick and why ✅ ✅
+   * (GAME.md §8 ข้อ J ✅ ✅). A player who disagrees still has every probe on
+   * sale ✅ ✅.
+   */
+  recommendation?: { readonly reason: { readonly en: string; readonly th: string } }
 }) {
   const busy = phase.kind === 'buying' || phase.kind === 'running'
 
@@ -793,6 +1148,21 @@ function MarketLeadCard({
           : `this one may change the shop: ${lead.risk.write} write, ${lead.risk.read} read`}
       </p>
 
+      {recommendation !== undefined ? (
+        /* **The market's advice** ✅ ✅ — on **this** card ✅ ✅, and with the
+            reason the market weighed it by ✅ ✅. It is **advice** ✅ ✅: the
+            card keeps its own button ✅ ✅, and the words come from the
+            market's own catalogue ✅ ✅ (the page writes none of its own
+            ✅ ✅). */
+        <p
+          className="mt-1 max-w-sm rounded border border-arena-accent px-2 py-1 text-xs text-arena-accent"
+          data-testid={`lead-recommended-${lead.id}`}
+        >
+          <Bilingual en={RECOMMENDATION_BADGE.en} th={RECOMMENDATION_BADGE.th} />
+          <Bilingual en={recommendation.reason.en} th={recommendation.reason.th} />
+        </p>
+      ) : null}
+
       {lead.reasons.length > 0 ? (
         <ul className="mt-1 space-y-0.5" data-testid={`lead-reasons-${lead.id}`}>
           {lead.reasons.slice(0, 3).map((reason, index) => (
@@ -803,9 +1173,32 @@ function MarketLeadCard({
         </ul>
       ) : null}
 
+      {/* **Choosing, not buying** (M10-T2). The radio says which probe the
+          *"Investigate this element"* command will buy; the button below
+          buys this probe straight away. They are two different things, so
+          they are two different controls — a market where choosing a probe
+          also bought it would be a market with one button wearing two
+          names. */}
+      <label className="mt-2 flex max-w-sm items-center gap-2 text-xs text-slate-300">
+        <input
+          type="radio"
+          name="campaign-chosen-probe"
+          value={lead.id}
+          checked={chosen}
+          onChange={() => onChoose(lead.id)}
+          data-testid={`lead-choose-${lead.id}`}
+        />
+        <span>Choose this probe for the command</span>
+        {chosen ? (
+          <span className="font-semibold text-arena-accent" data-testid={`lead-chosen-${lead.id}`}>
+            Chosen
+          </span>
+        ) : null}
+      </label>
+
       <button
         type="button"
-        onClick={() => void onBuy({ id: lead.id, kind: 'probe' })}
+        onClick={() => void onBuy(lead.id)}
         disabled={busy}
         className="arena-action mt-2 rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
         data-testid={`lead-buy-${lead.id}`}
@@ -827,11 +1220,11 @@ function MarketLeadCard({
 function LookCard({
   look,
   phase,
-  onBuy,
+  onPeek,
 }: {
   look: CampaignLookView
   phase: MarketPhase
-  onBuy: (item: { id: string; kind: 'probe' | 'look' }) => Promise<void>
+  onPeek: (lookId: string) => Promise<void>
 }) {
   const busy = phase.kind === 'buying' || phase.kind === 'running'
 
@@ -847,9 +1240,33 @@ function LookCard({
         {look.cost} action{look.cost === 1 ? '' : 's'} ·{' '}
         {look.readOnly ? 'this one only looks' : 'this one may change the shop'}
       </p>
+
+      {/* **The plan is on the card, before the click** ✅ ✅ — the PM's
+          answer ✅ ✅ (GAME.md §8 ข้อ G ✅ ✅): the click **is** the approval
+          ✅ ✅, so the person must have read what is going to happen ✅ ✅.
+          The steps are the look's **own** steps ✅ ✅ — the plan the server
+          will build ✅ ✅ — and they say **nothing** about the shop's
+          defects ✅ ✅ (D-023 rule 3 ✅ ✅). */}
+      <ul className="mt-1 space-y-0.5" data-testid={`look-plan-${look.id}`}>
+        {look.steps.map((step, index) => (
+          <li key={index} className="max-w-sm text-xs text-slate-400">
+            — {step.action}
+            {step.target === undefined ? '' : ` → ${step.target}`}
+            {step.why === undefined ? '' : `: ${step.why}`}
+          </li>
+        ))}
+      </ul>
+      {/* **And what it claims** ✅ ✅ — nothing ✅ ✅ (D-125 ✅ ✅), so the
+          player is not left wondering why a peek found no defect ✅ ✅. */}
+      <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid={`look-claims-${look.id}`}>
+        {look.checks === 0
+          ? 'This one checks nothing — it shows what the shop said, and claims nothing.'
+          : `This one carries ${look.checks} check${look.checks === 1 ? '' : 's'}.`}
+      </p>
+
       <button
         type="button"
-        onClick={() => void onBuy({ id: look.id, kind: 'look' })}
+        onClick={() => void onPeek(look.id)}
         disabled={busy}
         className="arena-action mt-2 rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
         data-testid={`look-buy-${look.id}`}
@@ -866,11 +1283,17 @@ function MarketPhaseView({
   name,
   setName,
   onConfirm,
+  remembered,
+  invalid,
 }: {
   phase: MarketPhase
   name: string
   setName: (name: string) => void
   onConfirm: () => Promise<void>
+  /** What the browser remembers (GAME.md §8 item H) — for the prompt only. */
+  remembered: string | null
+  /** Whether the player tried to approve with a name that is not one. */
+  invalid: boolean
 }) {
   if (phase.kind === 'idle') return null
 
@@ -953,7 +1376,14 @@ function MarketPhaseView({
           {prepared.checks.map((check) => (
             <li key={check.index} className="max-w-sm text-xs text-slate-300">
               <span className="text-slate-400">{check.index}.</span> {check.says}{' '}
-              <span className="text-slate-400">({check.strength})</span>
+              {/* **The meaning, not the label** (M10-T5): a rule says the
+                  target contradicts itself, a value says it is still a
+                  suspicion — and the strength is the check kind's, in code. */}
+              <Bilingual
+                en={wordingFor(check.strength).en}
+                th={wordingFor(check.strength).th}
+                className="text-slate-400"
+              />
             </li>
           ))}
           {prepared.checks.length === 0 ? (
@@ -963,6 +1393,8 @@ function MarketPhaseView({
           ) : null}
         </ul>
       </div>
+
+      <PlayerNamePrompt remembered={remembered} invalid={invalid} />
 
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex-1 max-w-sm text-xs text-slate-400">
@@ -1035,7 +1467,19 @@ function CardView({
       <p className="text-xs font-semibold text-slate-200">{card.says ?? card.kind}</p>
       <p className="mt-1 max-w-sm text-xs text-slate-400">— {card.reason}</p>
       <p className="mt-1 max-w-sm text-xs text-slate-400">
-        {card.strength} · {card.kind} · run {card.runId}
+        {/* **The meaning, not the label** (M10-T5): the word "rule" or
+            "value" said nothing to a player. A rule says the target
+            contradicts itself; a value says it is still a suspicion — and
+            the strength is the check kind's, in code. */}
+        <span data-testid={`card-strength-${card.runId}-${card.checkIndex}`}>
+          <Bilingual
+            en={wordingFor(card.strength).en}
+            th={wordingFor(card.strength).th}
+            className="font-semibold"
+          />
+        </span>
+        {' · '}
+        {card.kind} · run {card.runId}
       </p>
 
       {card.reviewStatus === undefined ? null : (

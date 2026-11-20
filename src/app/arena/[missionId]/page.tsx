@@ -14,6 +14,7 @@ import { ResetDemoButton } from './ResetDemoButton'
 import { CommandRegion, EvidenceRegion, SquadRegion } from './arena-regions'
 import { RunProvider } from './run-context'
 import { RunControls, RunStatusStrip } from './run-panel'
+import { SquadFold } from './squad-fold'
 import { WebWorldLive } from './web-world-live'
 
 /**
@@ -224,12 +225,32 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
           </section>
         ) : null}
 
+        {/* ── The next move ──────────────────────────────────────────────────
+            The card that tells the player what to do next (GAME.md §8 item A,
+            and item I — the screen in the order the player needs it). The
+            **place** is the first thing on the page, above the commands —
+            because the player wants to know *what to do* before anything
+            else — and the **card** is drawn by the domain's own judgement
+            (`nextMoveForMission`), so it cannot say something the run does
+            not know. */}
+        <div id="next-move" data-testid="next-move-slot">
+          <MissionNextMove nextRaidHref={nextRaidHref} />
+        </div>
+
         {/* The regions are in the order a person needs them: the command
-            first, then the world it acts on. On a phone that is the whole
-            point — "Prepare the run" used to sit two thousand pixels down,
-            behind the preview and the team. On a wide screen the grid places
-            them in that same order, so the document order, the reading order
-            and the focus order are one thing at every size. */}
+            first, then the world it acts on, then the evidence, and the
+            squad last. On a phone that is the whole point — "Prepare the
+            run" used to sit two thousand pixels down, behind the preview and
+            the team. On a wide screen the grids place them in that same
+            order, so the document order, the reading order and the focus
+            order are one thing at every size.
+
+            The two grids carry their own column widths, and **both keep the
+            widths the regions had before the reorder**: the web world and
+            the evidence stay in the wide column (2fr), the command area and
+            the squad in the narrow one (1fr). The web world must not shrink
+            — a shop the player cannot use is a shop the player cannot test
+            (GAME.md §8 item I, "ห้ามพัง"). */}
         <div className="grid gap-6 lg:grid-cols-[1fr_2fr] lg:items-start">
           {/* E. Player command area ----------------------------------------- */}
           <section
@@ -271,17 +292,20 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
               machine, so a mission starts from the state it promises.
             </p>
           </section>
+        </div>
 
-          {/* C. AI Squad ---------------------------------------------------- */}
-          <section className="arena-panel p-4" data-testid="squad">
-            <h2 className="text-sm font-semibold">AI Squad</h2>
-            <SquadRegion />
-          </section>
-
+        <div className="grid gap-6 lg:grid-cols-[2fr_1fr] lg:items-start">
           {/* D. Evidence panel ---------------------------------------------- */}
           <section className="arena-panel p-4" data-testid="evidence-panel">
             <h2 className="text-sm font-semibold">Evidence</h2>
             <EvidenceRegion />
+          </section>
+
+          {/* C. AI Squad — last, and foldable ------------------------------- */}
+          <section className="arena-panel p-4" data-testid="squad">
+            <SquadFold>
+              <SquadRegion />
+            </SquadFold>
           </section>
         </div>
 

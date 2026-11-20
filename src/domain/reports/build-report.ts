@@ -1,7 +1,7 @@
 import { describeLoggedAction, type LoggedAction } from '@/domain/evidence/action-log'
+import type { WatchedSecret } from '@/domain/evidence/secret-scan'
 import type {
   StoredCheck,
-  StoredEvidence,
   StoredLevel,
   StoredMission,
   StoredRun,
@@ -16,6 +16,7 @@ import type {
   ReportStep,
   RunReport,
 } from '@/domain/reports/report'
+import { carryEvidence, type ReportEvidenceInput } from '@/domain/reports/evidence-content'
 import { severityFor } from '@/domain/reports/severity'
 import { buildReportLevel } from '@/domain/reports/level-report'
 import {
@@ -95,8 +96,27 @@ export type ReportInput = {
   steps: readonly StoredStep[]
   /** The checks the run made. */
   checks: readonly StoredCheck[]
-  /** The run's evidence index. */
-  evidence: readonly StoredEvidence[]
+  /**
+   * The run's evidence index — and, where the report may carry it, the
+   * artefact's own words.
+   *
+   * The **words are not stored**: the artefacts live in the evidence store on
+   * disk and the database holds only the index, so the words are read back
+   * when the report is built (D-036).
+   */
+  evidence: readonly ReportEvidenceInput[]
+  /**
+   * The credentials the carried words must not hold.
+   *
+   * **Absent means the report carries no words at all.** The scan has to know
+   * what to look for, and a report that was not told what to look for
+   * carries nothing — a check that cannot fail is not a check (rule 9).
+   *
+   * The arena's own credentials are the ones the report must not carry: the
+   * report is exported, and an export is a file that leaves the machine
+   * (D-050).
+   */
+  watchedSecrets?: readonly WatchedSecret[]
   /**
    * A person's decision about the finding, when there is one (M4-T4).
    *
@@ -168,7 +188,7 @@ export function buildRunReport(input: ReportInput): RunReport {
     ...(earnedItem === undefined ? {} : { earnedItem }),
     steps: steps.map(describeStoredStep),
     checks: checks.map(describeStoredCheck),
-    evidence: evidence.map(describeStoredEvidence),
+    evidence: evidence.map((item) => describeStoredEvidence(item, input.watchedSecrets)),
     nextStep: nextStepFor(status),
     startedAt: run.startedAt,
     ...(run.completedAt === undefined ? {} : { completedAt: run.completedAt }),
@@ -483,13 +503,27 @@ function describeStoredCheck(check: StoredCheck): ReportCheck {
   }
 }
 
-/** One piece of evidence, by reference. */
-function describeStoredEvidence(evidence: StoredEvidence): ReportEvidence {
+/**
+ * One piece of evidence, and what the report carries of it.
+ *
+ * The row is the reference — the id, the type, the path, the description —
+ * and the **content** is what the report may carry of the artefact's own
+ * words: cut to a limit, with the cut announced, and never carrying a
+ * credential or a picture's bytes.
+ *
+ * The decision is the domain's (`carryEvidence`), so the page, the export and
+ * a reader with the database open all get the same answer.
+ */
+function describeStoredEvidence(
+  evidence: ReportEvidenceInput,
+  secrets: readonly WatchedSecret[] | undefined,
+): ReportEvidence {
   return {
     id: evidence.id,
     type: evidence.type,
     relativePath: evidence.relativePath,
     description: evidence.description,
+    content: carryEvidence({ kind: evidence.type, text: evidence.text, secrets }),
   }
 }
 

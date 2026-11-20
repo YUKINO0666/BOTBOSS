@@ -40,7 +40,7 @@
  * — and the rehearsal says which of the two happened ✅ ✅.
  */
 import { execFileSync, spawn } from 'node:child_process'
-import { createWriteStream } from 'node:fs'
+import { openSync } from 'node:fs'
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -278,6 +278,10 @@ async function startServer() {
     return undefined
   }
 
+  // **The log's descriptor** ✅ ✅ — opened before the server starts ✅ ✅.
+  mkdirSync(DATA_DIR, { recursive: true })
+  const logFd = openSync(path.join(DATA_DIR, 'server.log'), 'a')
+
   const child = spawn(
     server,
     [
@@ -305,16 +309,17 @@ async function startServer() {
       '--server-data-dir',
       DATA_DIR,
     ],
-    { detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: process.env },
+    // **The server's own words go to a file** ✅ ✅ — the extension host's
+    // console lives in there ✅ ✅, and a rehearsal that cannot see them
+    // cannot say why a step did not happen ✅ ✅.
+    //
+    // **And the file is a descriptor, not a pipe** ✅ ✅ — a pipe keeps this
+    // process alive ✅ ✅ (the reader end is an open handle ✅ ✅), and a
+    // rehearsal that never exits is a rehearsal that never says it is
+    // finished ✅ ✅ ✅.
+    { detached: true, stdio: ['ignore', logFd, logFd], env: process.env },
   )
   child.unref()
-  // **The server's own words go to a file** ✅ ✅ — the extension host's
-  // console lives in there ✅ ✅, and a rehearsal that cannot see them
-  // cannot say why a step did not happen ✅ ✅.
-  const serverLog = path.join(DATA_DIR, 'server.log')
-  const log = createWriteStream(serverLog, { flags: 'a' })
-  child.stdout?.pipe(log)
-  child.stderr?.pipe(log)
 
   for (let attempt = 0; attempt < 90; attempt += 1) {
     try {

@@ -374,10 +374,12 @@ describe('the browser, and the quick look', () => {
     )
 
     expect(source).toContain('data-testid={`look-buy-${look.id}`}')
-    expect(source).toContain("kind: 'look'")
-    // **And the browser says which kind it wants** — a look is peeked at, and
-    // a probe is bought.
-    expect(source).toContain("{ action: 'peek', lookId: item.id }")
+    // **And the click is the one-click peek** (M10-T8, GAME.md §8 ข้อ G) —
+    // a look is peeked at in one click ✅ ✅, and a probe is bought ✅ ✅.
+    // The button that is **taken away** makes this red ✅ ✅, and so does
+    // the click that stops asking for the peek ✅ ✅.
+    expect(source).toContain('onPeek(look.id)')
+    expect(source).toContain("action: 'peek-run'")
   })
 })
 

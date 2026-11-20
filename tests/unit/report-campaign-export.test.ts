@@ -386,7 +386,18 @@ describe('the hunt’s export is a function of the report', () => {
     }
 
     expect(parsed.earned).toEqual([
-      { runId: 'run-1', itemId: 'compass', name: 'the compass' },
+      {
+        runId: 'run-1',
+        itemId: 'compass',
+        name: 'the compass',
+        // **The JSON is the report** ✅ ✅ ✅ — so it carries the sentence and
+        // the boundary the report holds ✅ ✅, and a fact the report dropped
+        // is a fact the file dropped ✅ ✅ ✅.
+        sentence:
+          'This wave earned the compass, and it waits in the inventory for a later run.',
+        boundary:
+          'It lets one blocked path be opened again, and only a path the level already declared.',
+      },
     ])
   })
 

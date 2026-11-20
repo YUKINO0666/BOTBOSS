@@ -252,7 +252,7 @@ describe('the repositories', () => {
         },
       ])
 
-      const evidence = listEvidence(db, 'run-1')
+      const evidence = listEvidence(db, 'run-1', scope)
       expect(evidence).toHaveLength(1)
       expect(evidence[0]?.relativePath).toBe('runs/run-1/screenshots/cart.png')
       expect(evidence[0]?.stepId).toBe('step-1')

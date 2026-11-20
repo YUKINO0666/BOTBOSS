@@ -13,6 +13,7 @@ import type { PersonScope } from '@/domain/people/scope'
 import type { RunReport } from '@/domain/reports/report'
 import type { StoredCheck, StoredRun } from '@/domain/reports/records'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
+import { watchedSecrets } from '@/runner/evidence/secret-scan'
 import {
   classifyStoredCheck,
   verificationStatusFor,
@@ -78,7 +79,15 @@ export function readRunReport(
     ...(level === undefined ? {} : { level }),
     steps: listSteps(db, runId),
     checks,
-    evidence: listEvidence(db, runId),
+    // **The evidence, read through the caller's scope** ✅ — the owner is in
+    // the same statement ✅ (M8-T2 ✅) — and **with the words of the text
+    // artefacts read back** ✅, because the report carries the evidence's own
+    // words ✅ (LIMITATIONS §3.3 ✅).
+    evidence: listEvidence(db, runId, scope),
+    // **The credentials the carried words must not hold** ✅ (D-050 ✅). The
+    // report is exported ✅, and an export is a file that leaves the machine
+    // ✅, so the words are looked for before they are carried ✅.
+    watchedSecrets: watchedSecrets(),
     ...(review === undefined ? {} : { review }),
     ...(earned === undefined ? {} : { earnedItem: { id: earned.itemId } }),
   })

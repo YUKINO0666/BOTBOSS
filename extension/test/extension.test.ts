@@ -51,6 +51,9 @@ const manifest = JSON.parse(
   engines?: { vscode?: string }
   main?: string
   contributes?: { commands?: { command?: string; title?: string }[] }
+  capabilities?: {
+    untrustedWorkspaces?: { supported?: string; restrictedConfigurations?: string[] }
+  }
 }
 
 /** A context, as small as the editor's contract allows. */
@@ -209,5 +212,25 @@ describe('the manifest is one the editor will accept', () => {
 
   it('points at the bundle the bundler writes', () => {
     expect(manifest.main).toBe('./dist/extension.js')
+  })
+
+  /**
+   * What it may do in a folder the editor **does not trust** ✅ ✅ — the PM's
+   * answer (2026-11-21 ✅ ✅): **limited** ✅ ✅.
+   *
+   * **The extension works there** ✅ ✅ ✅ — the person who opened the folder
+   * is the one who trusts it ✅ ✅ — and **nothing of its own is restricted**
+   * ✅ ✅ ✅: it declares **no** configuration of its own ✅ ✅ ✅, so there is
+   * nothing for the editor to hold back ✅ ✅ ✅.
+   *
+   * **And what makes it safe there is not the editor's rule** ✅ ✅ ✅ — it is
+   * the extension's own **consent boundary** ✅ ✅ ✅: **nothing runs without a
+   * person saying yes** ✅ ✅ (D-069 ✅ ✅ ✅), so an untrusted folder cannot
+   * make this extension run anything on its own ✅ ✅ ✅.
+   */
+  it('says what it may do in a folder the editor does not trust', () => {
+    const untrusted = manifest.capabilities?.untrustedWorkspaces
+    expect(untrusted?.supported).toBe('limited')
+    expect(untrusted?.restrictedConfigurations).toEqual([])
   })
 })

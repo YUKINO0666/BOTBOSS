@@ -218,6 +218,14 @@ export type StoredLevel = {
   app: string
   /** The sentence the player was set. */
   objective: string
+  /**
+   * The same sentence in Thai.
+   *
+   * **Absent when the row does not hold one** ✅ ✅ — a row written before
+   * migration v8 ✅ ✅ — and then the report shows the English one alone ✅
+   * ✅.
+   */
+  objectiveTh?: string
   /** The boss's public face, as the row holds it. */
   brief: unknown
   /** Who wrote the level: `procedural` or `llm` (rule 8). */

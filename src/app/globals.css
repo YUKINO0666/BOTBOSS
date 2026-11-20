@@ -275,3 +275,65 @@ main > a {
     min-height: 2.75rem;
   }
 }
+
+/*
+ * The game's cues — the banner a beat shows (M10-T9).
+ *
+ * **A banner is out of the page's way.** It is fixed at the top of the
+ * viewport, it takes no space in the document (so nothing on the page
+ * moves when it arrives), and it takes no clicks either — a banner that
+ * is on the screen can never stand between a player and a button.
+ *
+ * **The movement is opacity only.** Nothing is moved, resized or
+ * repositioned, so the banner cannot make a button on the page shift
+ * under a reader's finger — which is what keeps the e2e from becoming
+ * flaky.
+ *
+ * The rule is **unlayered** on purpose: a rule that has to beat a utility
+ * may not sit inside a layer, where the utilities would win.
+ */
+.arena-beat {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  border-bottom: 1px solid var(--color-arena-accent);
+  background: var(--color-arena-panel);
+  padding: 0.375rem 1rem;
+  box-shadow: var(--arena-glow-active);
+  animation: arena-beat-arrive 240ms ease-out both;
+}
+
+/*
+ * The switch is off, or the operating system asked for less motion: the
+ * banner says its words and does not move.
+ */
+.arena-beat[data-motion='off'] {
+  animation: none;
+}
+
+@keyframes arena-beat-arrive {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * The general rule above shortens every animation to a millisecond, which
+ * is right for a fade and wrong for a banner that *arrives*: the banner
+ * is taken away altogether, so a person who has asked the machine for
+ * less motion gets a page that does not move at all.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .arena-beat {
+    animation: none !important;
+  }
+}

@@ -355,7 +355,18 @@ describe('a person’s hunt', () => {
     // ✅ ✅.
     expect(listItemsUnlockedByRuns(db, ada.scope, ['run-ada'])).toHaveLength(1)
     expect(readCampaignReport(db, 'campaign-ada', ada.scope)?.earned).toEqual([
-      { runId: 'run-ada', itemId: 'compass', name: 'the compass' },
+      {
+        runId: 'run-ada',
+        itemId: 'compass',
+        name: 'the compass',
+        // **The sentence and the boundary are looked up** ✅ ✅ — the hunt's
+        // own words ✅ ✅ and the item's own boundary ✅ ✅ — so a reader sees
+        // what the wave earned and what the item will not do ✅ ✅ ✅.
+        sentence:
+          'This wave earned the compass, and it waits in the inventory for a later run.',
+        boundary:
+          'It lets one blocked path be opened again, and only a path the level already declared.',
+      },
     ])
 
     // **Grace's** ✅ ✅ — and the row is not hers ✅ ✅ ✅, so the read finds

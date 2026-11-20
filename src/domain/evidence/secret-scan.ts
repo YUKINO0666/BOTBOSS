@@ -72,6 +72,14 @@ export type LeakPlace =
   | 'a screenshot'
   /** The name of an artefact on disk. */
   | 'an artefact name'
+  /**
+   * The words the report carries of an artefact.
+   *
+   * A report that quotes an artefact quotes a **copy** of it, and a copy is
+   * a new way out of the machine — so the copy is looked for too, and this
+   * is the place it is found in.
+   */
+  | 'the report'
 
 /** One place a secret turned up. */
 export type LeakFinding = {

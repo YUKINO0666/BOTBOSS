@@ -21932,3 +21932,58 @@ $ python3 -I tools/proofs/m10-mutation-proof.py <the 24 files>
 **What is still open** ✅ ✅ — the **next-move card** ⚠️ ✅ and the **win panel** ⚠️ ✅ are built and
 proved ✅ ✅ but **the screens do not draw them yet** ⚠️ ✅ — and the **e2e** for the day's journeys
 has **not** been run on the final tree ⚠️ ✅ (the unit suite and the proofs are green ✅ ✅) ✅ ✅.
+
+---
+
+## 2026-11-20 — M10-T10: the Web World's screen says what it is (D-139)
+
+**What it is.** The frame that holds the target under test now sits inside the
+arena's own screen: a bar that names it ("The target under test" /
+"เป้าหมายที่กำลังทดสอบ"), a bezel, and the arena's inset behind the target's
+page. The shop's own pages keep the shop's own colours — the player reproduces
+the defect by hand, so what they see has to be what the target serves (D-023
+rule 3). GAME.md §7.7's first half is closed; the "clickable" half needs the
+PM's word and is not taken here.
+
+**Files.** `src/domain/missions/web-world.ts` (the words),
+`src/app/arena/[missionId]/web-world-live.tsx` (the screen),
+`tests/unit/web-world-frame.test.ts` (the guard),
+`tools/proofs/m10-web-world-frame-mutation-proof.py` (the proof, M1700–M1705),
+`docs/DECISIONS.md` (D-139), `docs/GAME.md` (§7.7).
+
+**The real output** (measured 2026-11-20):
+
+```
+$ npx vitest run tests/unit/web-world-frame.test.ts
+  → Test Files 1 passed (1) · Tests 6 passed (6)
+
+$ npx vitest run tests/unit/design-system.test.ts
+  → Test Files 1 passed (1) · Tests 15 passed (15)
+
+$ python3 -I tools/proofs/m10-web-world-frame-mutation-proof.py --preflight
+  → mutations: 6 · every anchor is live
+
+$ python3 -I tools/proofs/m10-web-world-frame-mutation-proof.py \
+    src/domain/missions/web-world.ts "src/app/arena/[missionId]/web-world-live.tsx"
+  → mutations run: 6 · proved (red): 6 · NOT proved: 0 · broken / other: 0
+
+$ npm run lint        → 0 errors (3 pre-existing warnings in extension/test/stubs/vscode.ts)
+$ npm run typecheck   → clean
+$ npm run build       → exit 0
+$ PLAYWRIGHT_PORT=3021 npx playwright test e2e/states.spec.ts
+  → 14 passed (5.4s)
+
+$ the arena, restarted on the new build
+  → /arena/m1-price-check: 22 assets, 0 not 200; the bar and its Thai label are in the page
+```
+
+**Also fixed on the way.** The arena on 3066 was serving a build that no longer
+existed on disk — a rebuild under a running server replaces the chunks the
+server's manifest names, and the old ones answer 500. The page came up with no
+stylesheet at all. The server was restarted, so it serves the build it has;
+every asset the page names now answers 200.
+
+**Still open.** The next-move card (M10-T4) is built and proved but **no screen
+draws it** — the arena's `next-move-slot` is an empty div and the hunt's
+screen has no card. The win panel, by contrast, **is** drawn: the hunt's
+report page imports `buildWinPanel` and renders it.

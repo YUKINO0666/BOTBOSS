@@ -12353,3 +12353,53 @@ amendment is recorded here ✅ rather than settled silently ✅.
 D-085 (the app kind ✅), D-071 §4 (the room is open ✅), D-024 (the back door
 ✅), D-033 (the navigation guard ✅), and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-139 — The Web World's **screen** says what it is, and the target keeps its own colours
+
+**Status:** **BUILT AND PROVED** — 6 mutations, 6 red
+**Date:** 2026-11-20
+**Milestone:** **M10** (the game's layer)
+**After:** D-023 rule 3 (the route the objective describes), D-051 (the read-only default and the gate), D-125 (the quick look), D-052 (the hunt's screens)
+**Question it answers:** *the Web World was a white page dropped straight into a dark game, so the player's eye went to the one part of the screen that is not the game (GAME.md §7.7) — and the fix has to be one that does not touch the target.*
+
+### 1. What it is
+
+The frame that holds the target under test now sits inside **the arena's own
+screen**: a bar that says what the frame is, a bezel, and the arena's colours
+around the target's page.
+
+- `src/domain/missions/web-world.ts` — `WEB_WORLD_FRAME`, the words the bar
+  shows, in both languages of the room;
+- `src/app/arena/[missionId]/web-world-live.tsx` — the screen around the
+  frame, and the frame's own background (`bg-arena-inset`, not `bg-white`).
+
+### 2. The four things it holds
+
+1. **The target keeps its own colours.** The page inside the frame is the
+   shop's own page, untouched: the player reproduces the defect by hand, so
+   what they see has to be what the target serves (D-023 rule 3). Nothing in
+   the frame restyles, dims or filters it.
+2. **The frame is a screen in the game, not a hole in it.** The bar names it,
+   the bezel holds it, and the arena's inset is what shows while the target's
+   page is on its way — the white box is gone.
+3. **The words live in the domain.** The page renders `WEB_WORLD_FRAME`; it
+   never writes its own copy, and the bar says the same thing in Thai and in
+   English (GAME.md §7.5).
+4. **The frame's own waiting state still covers the screen it waits for** — a
+   state that says what it waits for must be on top of the thing it waits
+   for.
+
+### 3. What it does **not** do
+
+- **It does not make the shop clickable** — a click inside the frame does not
+  drive the game, because the real run happens in the runner's browser. That
+  half needs the PM's word: it touches D-035 (a plan is approved by a person)
+  and the permitted action set (spec §9 rule 4).
+- **It does not shrink the frame** — the player has to be able to use the shop
+  by hand, so the target's screen stays the size it was.
+- **It does not restyle the target** — the white page is the shop's own.
+
+**Related:** D-023 rule 3, D-051, D-125, D-133, GAME.md §7.7, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
