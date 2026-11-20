@@ -90,7 +90,7 @@ alongside this one and **reused** the M9xx numbers, so this file's ids were
 renumbered into bands of their own: **M801–M892** (M8-T1), **M996–M1006**
 (M8-T5), **M1007–M1016** (the board, the report and the 404), **M1101–M1149**
 (M8-T2, M8-T3 and M8-T4), **M1150–M1154** (the five mutations that break
-the id guard and the citation guard on purpose) and **M1155–M1158** (the four
+the id guard and the citation guard on purpose) and **M1155–M1159** (the five
 mutations that break the decision-number guard on purpose). **No other proof
 uses any of them** — and `tests/unit/proof-ids.test.ts` says so, so a collision
 cannot land silently again. The nine mutations at the end of this file break
@@ -1094,6 +1094,12 @@ MUTATIONS = [
      "a file no text tool can read is not noticed",
      [("  return !bytes.includes(0)",
        "  return true")]),
+
+    ("M1159", "tests/unit/decision-citations.test.ts",
+     "tests/unit/decision-citations.test.ts",
+     "two headings that share a number are not noticed",
+     [("  return duplicatedNumbers([...text.matchAll(HEADING)].map((match) => match[1] ?? ''))",
+       "  return duplicatedNumbers([...new Set([...text.matchAll(HEADING)].map((match) => match[1] ?? ''))])")]),
 
     # --- the hunt's report: what the waves earned (M9-T30) ------------------
     #

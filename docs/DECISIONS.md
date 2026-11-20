@@ -12131,6 +12131,98 @@ than **left in the code** ✅ ⚠️ ✅. **The fix is the PM's** ✅ ✅ (it to
 D-086 (one retry ✅ ✅), D-099 (the level's author ✅ ✅), D-006 (the lab's credential ✅ ✅), and
 the entry in [`docs/PROGRESS.md`](PROGRESS.md).
 
+## D-129 — The **complaint** is made safe before it goes into the prompt: the word of the symptom no longer travels with it
+
+**Status:** **BUILT AND PROVED** — the complaint carries no word of the symptom, and a word that
+somehow survived is refused ✅ · **Date:** 2026-11-21
+**Milestone:** **M9** ✅ (the roguelike ✅ — the level author is M9-T8 ✅ ✅ ✅) · **After:** D-128
+(the **live** proof that found it ✅ ✅ ✅ ✅), D-072 §5 (the private face ✅ ✅ ✅ ✅), D-086 (the
+one retry ✅ ✅ ✅ ✅), D-046 (the no-fallback rule ✅ ✅ ✅ ✅), D-047 (rule 9 ✅ ✅ ✅ ✅)
+**Question it answers:** *the retry's complaint quotes the word the symptom uses ✅ ✅ ⚠️ ✅, and
+the prompt guard does not see it ✅ ✅ ⚠️ ✅ — because it holds the diagnostic words **per block**
+✅ ✅ ✅, and the complaint is not a block ✅ ✅ ⚠️ ✅.*
+
+### 1. What it is
+
+**The complaint** ✅ ✅ — the reason the model's last answer was refused ✅ ✅ — is made safe before
+it goes into the **second** prompt ✅ ✅ ✅ (D-086 ✅ ✅ ✅ ✅ — the model gets one more try ✅ ✅ ✅
+✅), and the prompt is **refused** ✅ ✅ ✅ if a word of the symptom somehow survived ✅ ✅ ✅ ✅.
+
+**Where the change is** ✅ ✅ ✅ — `src/llm/level-prompt.ts` ✅ ✅ ✅: `safeComplaint` ✅ ✅ ✅ ✅
+takes the word out, and `complaintLeaks` ✅ ✅ ✅ ✅ names one that is still there ✅ ✅ ✅ ✅. **The
+existing sentences are untouched** ✅ ✅ ✅ — the level's own refusals still say what they said ✅ ✅
+✅ ✅, and the complaint still says **what kind of thing** was wrong ✅ ✅ ✅ ✅.
+
+### 2. Why the complaint was not safe on its own
+
+The level's refusal for an objective that spends a symptom's word quotes **the word** ✅ ✅ ⚠️ ✅ —
+*"the objective uses \"result\", which is the word the symptom uses and the project does not say
+in public"* ✅ ✅ ⚠️ ✅ ✅ — and that sentence is the **complaint** ✅ ✅ ✅ ✅, which goes into the
+next prompt ✅ ✅ ✅ ✅.
+
+**How far it reached** ✅ ✅ ✅ ✅ — and the answer is **nowhere near the player** ✅ ✅ ✅ ✅: the
+**public** brief is **derived from the family** ✅ ✅ ✅ ✅ (`publicBrief(family)` ✅ ✅ ✅ ✅ — the
+model never writes it ✅ ✅ ✅ ✅), and the model's own **objective** is held by **the very rule**
+that produced the complaint ✅ ✅ ✅ ✅. So the word reached **the model** ✅ ✅ ⚠️ ✅ — about the
+**family that model chose** ✅ ✅ ✅ ✅ — and nowhere else ✅ ✅ ✅ ✅.
+
+### 3. What is taken out, and what is not
+
+**Only what is quoted** ✅ ✅ ✅ ✅ — the complaint quotes the word it is about ✅ ✅ ✅ ✅ (`the
+objective uses "result"` ✅ ✅ ✅ ✅), and a quoted thing that holds **nothing** private is **left
+alone** ✅ ✅ ✅ ✅ (`there is no boss called "BOSS-99"` ✅ ✅ ✅ ✅).
+
+**And only a word of the symptom** ✅ ✅ ✅ ✅ — the diagnostic words ✅ ✅ ✅ ✅, which are the words
+the symptom uses and the project does not say in public ✅ ✅ ✅ ✅ (`diagnosisWords` ✅ ✅ ✅ ✅ —
+one definition ✅ ✅ ✅ ✅, so the rule and the guard cannot drift apart ✅ ✅ ✅ ✅ ✅ ✅).
+
+**The complaint's own wording is not touched** ✅ ✅ ✅ ✅ — and it has to be ✅ ✅ ✅ ✅, because the
+complaint legitimately uses words that are diagnostic for **another** family ✅ ✅ ⚠️ ✅ (*"the
+project does not **say** in public"* ✅ ✅ ⚠️ ✅ — "say" is one of the helpdesk's diagnostic words
+✅ ✅ ✅ ✅ ✅ ✅). A check over the whole complaint would have **refused every legitimate
+complaint** ✅ ⚠️ ✅ ✅ — and a refusal that fires on the right thing is a guard that lies ✅ ✅ ⚠️
+✅ ✅ ✅.
+
+**And the model loses nothing** ✅ ✅ ✅ ✅: it **wrote** the objective ✅ ✅ ✅ ✅, so it knows which
+word it used ✅ ✅ ✅ ✅ — the complaint only has to say that the word is one the project does not
+say in public ✅ ✅ ✅ ✅ ✅ ✅.
+
+### 4. And the prompt is **refused** if a word survives
+
+**Fail closed** ✅ ✅ ✅ ✅ — a complaint that still holds a diagnostic word ✅ ✅ ⚠️ ✅ is a prompt
+that would carry the answer ✅ ✅ ⚠️ ✅, so `buildLevelPrompt` ✅ ✅ ✅ ✅ **refuses** ✅ ✅ ✅ ✅ and
+says which word ✅ ✅ ✅ ✅ ✅ ✅. **The refusal is a refusal** ✅ ✅ ✅ ✅ — not an exception ✅ ✅ ✅ ✅
+— and the caller has it in words ✅ ✅ ✅ ✅.
+
+### 5. Rule 9 — the two guards, and the two mutations that break them
+
+`tools/proofs/level-prompt-mutation-proof.py` ✅ ✅ ✅ ✅ — **a proof of its own** ✅ ✅ ✅ ✅, because
+the M9 proof's file is the other session's ✅ ✅ ⚠️ ✅. **Two mutations, two red** ✅ ✅ ✅ ✅:
+
+- **M1740** ✅ ✅ ✅ ✅ — the redaction ✅ ✅ ✅ ✅ — the complaint carries a word of the symptom
+  into the second prompt ✅ ✅ ⚠️ ✅.
+- **M1741** ✅ ✅ ✅ ✅ — the check that names a word left in the complaint ✅ ✅ ✅ ✅ — the guard
+  that closes the door behind the redaction ✅ ✅ ✅ ✅ ✅ ✅.
+
+**And the standing guard holds it** ✅ ✅ ✅ ✅ — `tests/unit/proof-scripts.test.ts` ✅ ✅ ✅ ✅ reads
+the new proof's docstring ✅ ✅ ✅ ✅ and asks that every file its mutations name is listed there
+✅ ✅ ✅ ✅ ✅ ✅, and `tests/unit/proof-ids.test.ts` ✅ ✅ ✅ ✅ holds that **M1740** ✅ ✅ ✅ ✅ and
+**M1741** ✅ ✅ ✅ ✅ name one guard in one proof ✅ ✅ ✅ ✅ ✅ ✅.
+
+### 6. What it does **not** do
+
+- **It does not change the level's own refusals** ✅ ✅ ✅ ✅ — the sentences a person reads ✅ ✅ ✅
+  ✅ are the sentences there were ✅ ✅ ✅ ✅ ✅ ✅.
+- **It does not change what the model is shown about the bosses** ✅ ✅ ✅ ✅ — the guarantee ✅ ✅ ✅
+  ✅, the code ✅ ✅ ✅ ✅, the name ✅ ✅ ✅ ✅ — all still there ✅ ✅ ✅ ✅ ✅ ✅.
+- **It does not widen the permitted actions** ✅ ✅ ✅ ✅ and **no migration** ✅ ✅ ✅ ✅ ✅ ✅.
+- **It does not make the model more reliable** ✅ ✅ ✅ ✅ — it makes the **prompt** honest ✅ ✅ ✅
+  ✅ ✅ ✅.
+
+**Related:** D-128 (the live proof that found it ✅ ✅ — and the limitation it closed ✅ ✅), D-072 §5
+(the private face ✅ ✅), D-086 (the one retry ✅ ✅), D-046 (the no-fallback rule ✅ ✅), D-047
+(rule 9 ✅ ✅), and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
 ## D-135 — The **look** is **one click**, and the button says what is going to happen first
 
 **Status:** **BUILT** — the look's card carries the plan, the click is the
@@ -12776,89 +12868,6 @@ house said opposite things about the same screen, and only one of them may be tr
 
 **Related:** GAME.md §7.9, `DESIGN.md` "### Navigation", D-140, D-141, D-144, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
-
----
-
-## D-129 — The **complaint** is made safe before it goes into the prompt, and a prompt that still holds a word is **refused**
-
-**Status:** **BUILT AND PROVED** — 2 mutations, 2 red
-**Date:** 2026-11-21
-**Milestone:** **M9** ✅ (the roguelike ✅ — the level author is M9-T8 ✅ ✅) · **After:** D-128 (the
-live gateway ✅ ✅ — which is where this was found ✅ ✅), D-072 §5 (the private face ✅ ✅), D-046
-(the no-fallback rule ✅ ✅), D-086 (one retry ✅ ✅), D-023 rule 3 (the route the objective
-describes ✅ ✅)
-**Question it answers:** *the **live** gateway ✅ ✅ (D-128 ✅ ✅) found the **word of the symptom**
-✅ ✅ ⚠️ ✅ travelling with the **complaint** ✅ ✅ — the prompt's guard holds the diagnostic words
-**per block** ✅ ✅, and the complaint is **not** a block ✅ ✅ ⚠️ ✅. What goes into the prompt
-✅ ✅, and what happens when a word survives the redaction ✅ ✅?*
-
-### 1. What it is
-
-The **complaint** ✅ ✅ is how the model is told what was wrong with its **last** answer ✅ ✅ —
-*"the objective uses \"result\", which is the word the symptom uses"* ✅ ✅ ⚠️ ✅ — and that sentence
-**names a word of the symptom** ✅ ✅ ⚠️ ✅.
-
-It is the **one part of the prompt that is not a block** ✅ ✅ ✅, so the guard ✅ ✅ — which holds
-the diagnostic words **per block** ✅ ✅ — **did not see it** ✅ ✅ ⚠️ ✅. The complaint goes into the
-**second** prompt ✅ ✅, so it is the prompt that is **asked again** that carried it ✅ ✅.
-
-### 2. How far it reached
-
-**Nowhere near the player** ✅ ✅ ✅ — the public brief is **derived from the family** ✅ ✅ ✅ (the
-model never writes it ✅ ✅ ✅), and the model's own objective is held by **the very rule** that
-produced the complaint ✅ ✅ ✅. So the word reached **the model** ✅ ✅ ⚠️ ✅ — about the family
-that model chose ✅ ✅ ✅ — and **nowhere else** ✅ ✅ ✅.
-
-### 3. The two rules
-
-- **The complaint is made safe before it goes in** ✅ ✅ — `safeComplaint` ✅ ✅ ✅: **only what is
-  quoted** ✅ ✅ ✅ is examined ✅ ✅ ✅ (the complaint quotes the word it is about ✅ ✅ ✅), and a
-  quoted span that **holds a diagnostic word** ✅ ✅ ✅ ✅ is replaced with the arena's own
-  redaction marker ✅ ✅ ✅ (`REDACTED` ✅ ✅). **A quoted path is left alone** ✅ ✅ ✅ — *"there is
-  no boss called \"BOSS-99\""* ✅ ✅ ✅ — **unless** it holds a diagnostic word ✅ ✅ ✅ ✅;
-- **the door closes behind the redaction** ✅ ✅ ✅ — `complaintLeaks` ✅ ✅ ✅: a complaint that
-  **still** holds one of those words is a complaint that would carry the answer ✅ ✅ ⚠️ ✅, so the
-  prompt is **refused** ✅ ✅ ✅ (fail closed ✅ ✅ ✅ ✅) — and the refusal **names the word** ✅ ✅
-  ✅ ✅, so a broken redaction cannot pass unnoticed ✅ ✅ ✅ ✅.
-
-### 4. What the model loses by it
-
-**Nothing** ✅ ✅ ✅ — it **wrote** the objective ✅ ✅ ✅, so it knows which word it used ✅ ✅ ✅. The
-complaint only has to say that the word is one the project **does not say in public** ✅ ✅ ✅ ✅ —
-and the complaint still says **what was wrong** ✅ ✅ ✅, so the model can still fix it ✅ ✅ ✅.
-
-### 5. Where it lives
-
-`src/llm/level-prompt.ts` ✅ ✅ — `safeComplaint` ✅ ✅ ✅, `complaintLeaks` ✅ ✅ ✅, and the
-refusal in `buildLevelPrompt` ✅ ✅ ✅ — **before** the prompt is built ✅ ✅ ✅, so a prompt that
-would carry the answer is never **sent** ✅ ✅ ✅.
-
-### 6. What it does **not** do
-
-- **It does not change the guard** ✅ ✅ — the guard still holds the diagnostic words **per block**
-  ✅ ✅ ✅, and a prompt that carries the answer through a **block** is still refused ✅ ✅ ✅;
-- **it does not redact the whole complaint** ✅ ✅ ✅ — only the quoted spans that hold a diagnostic
-  word ✅ ✅ ✅, because a complaint that said nothing useful would stop the model from fixing its
-  own answer ✅ ✅ ✅;
-- **it looks at the quoted spans** ✅ ✅ ✅ — and that is where the word is ✅ ✅ ✅: the complaint is
-  the mapping's **own** reason ✅ ✅ ✅ (`src/domain/rogue/level.ts` ✅ ✅ ✅), and it quotes the word
-  it is about ✅ ✅ ✅ (`the objective uses "…" ✅ ✅ ✅);
-- **it does not reach the player** ✅ ✅ ✅ — and it does not change the **public** level ✅ ✅ ✅,
-  which never held the word ✅ ✅ ✅.
-
-### 7. The proof
-
-**Two mutations, two red** ✅ ✅ (`M1740` ✅ ✅ and `M1741` ✅ ✅, in
-`tools/proofs/level-prompt-mutation-proof.py` ✅ ✅): the complaint **not** made safe before it
-goes into the prompt ✅ ✅ ✅, and the check that **closes the door behind the redaction** ✅ ✅ ✅ —
-a complaint that still holds a word **named** ✅ ✅ ✅ ✅. The proof makes **its own throwaway
-worktree** ✅ ✅ and carries the working tree into it ✅ ✅ (the fix is not committed yet ✅ ✅), so
-a proof of a state that does not exist proves nothing ✅ ✅ ✅.
-
-**Related:** D-128 (the live gateway ✅ ✅, which found this ✅ ✅), D-072 §5 (the private face ✅
-✅), D-046 (the no-fallback rule ✅ ✅), D-086 (one retry ✅ ✅), D-023 rule 3 ✅ ✅.
-
----
 
 ---
 

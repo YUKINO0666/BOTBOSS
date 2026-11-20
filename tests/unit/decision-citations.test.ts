@@ -132,6 +132,26 @@ function duplicatedNumbers(numbers: string[]): string[] {
   return twice
 }
 
+/**
+ * The numbers two **headings** share.
+ *
+ * **The headings, and not the sections.** A section map is a `Map` ✅ ✅, and a
+ * `Map` keeps **one entry per key** ✅ ✅ — so two headings that share a number
+ * would collapse into **one** section ✅ ✅ ⚠️ ✅, and the duplicate would be
+ * **invisible** ✅ ✅ ⚠️ ✅.
+ *
+ * **And that is not a shape — it happened** ✅ ✅ ⚠️ ✅: the live tree carried
+ * **two** `## D-129` headings ✅ ✅ ⚠️ ✅ (two sessions writing the same record
+ * ✅ ✅ ⚠️ ✅ — the decision was missing, and **both** wrote it ✅ ✅), and the
+ * guard was **green** ✅ ✅ ⚠️ ✅ — so the guard could not fail for the exact
+ * defect it names ✅ ✅ ⚠️ ✅. Rule 9: *a check that cannot fail is not a
+ * check* ✅ ✅ — so the guard reads the **headings** ✅ ✅, and a fixture below
+ * shows it can fail ✅ ✅.
+ */
+function duplicatedHeadings(text: string): string[] {
+  return duplicatedNumbers([...text.matchAll(HEADING)].map((match) => match[1] ?? ''))
+}
+
 /** The citations in a text, as the numbers they name. */
 function citedNumbers(text: string): string[] {
   return [...text.matchAll(CITATION)].map((match) => match[1] ?? '')
@@ -257,11 +277,24 @@ describe('one number, one decision', () => {
   })
 
   it('keeps one heading per number in the decisions file', () => {
-    const sections = sectionsOf(readFileSync(DECISIONS, 'utf-8'))
     expect(
-      duplicatedNumbers([...sections.keys()]),
+      duplicatedHeadings(readFileSync(DECISIONS, 'utf-8')),
       'a number that two decisions share makes every citation of it a guess',
     ).toEqual([])
+  })
+
+  it('notices two headings that share a number', () => {
+    // **The shape of the defect itself, in the file's own shape** ✅ ✅ ⚠️ ✅
+    // — two headings ✅ ✅, one number ✅ ✅ ⚠️ ✅ — and the guard **notices**
+    // ✅ ✅, so the rule is a rule that can fail ✅ ✅.
+    expect(
+      duplicatedHeadings('## D-129 — the first one\n\n## D-129 — the second one\n'),
+      'two headings that share a number are the defect this rule names',
+    ).toEqual(['D-129'])
+  })
+
+  it('does not mistake two different numbers for one', () => {
+    expect(duplicatedHeadings('## D-129 — one\n\n## D-130 — two\n')).toEqual([])
   })
 })
 
