@@ -21898,7 +21898,11 @@ nouns ✅ ✅ (`src/domain/arena/vocabulary.ts` ✅ ✅) · **E** the waves as a
 
 **And the gaps the LIMITATIONS file named** ✅ ✅ — §3.3 the report **carries** the evidence's own
 words ✅ ✅ (`src/domain/reports/evidence-content.ts` ✅ ✅) · §3.5 there **is** a list of a person's
-runs ✅ ✅ (`src/app/runs/page.tsx` ✅ ✅, `src/db/read-runs.ts` ✅ ✅) ✅ ✅.
+runs ✅ ✅ (`src/app/runs/page.tsx` ✅ ✅, `src/db/read-runs.ts` ✅ ✅) · §2.7 the **evidence store
+takes a lock** ✅ ✅ — one lock for the whole store ✅ ✅ (`.evidence.lock` ✅ ✅, taken with
+`link()` ✅ ✅), the disk is **read again under it** ✅ ✅, and a run **another store is writing** is
+**not pruned** ✅ ✅ (`.live/<runId>` ✅ ✅; the policy gained an optional `protectedRunIds` ✅ ✅ —
+D-142 ✅ ✅) ✅ ✅ ✅ ✅.
 
 **The PM's four answers of 2026-11-20** ✅ ✅ — the look is **one click** ✅ ✅ and the button says
 what is going to happen first ✅ ✅ (D-135 ✅ ✅) · the level's objective is in Thai ✅ ✅, in a column
@@ -21924,7 +21928,7 @@ mutation** ✅ ✅ ✅. **No test was weakened** ✅ ✅ ✅.
 
 ```
 $ npx tsc --noEmit                       → clean ✅
-$ npx vitest run                        → Test Files 163 passed | 1 skipped (164) · Tests 2702 passed | 1 skipped (2703) ✅
+$ npx vitest run                        → Test Files 166 passed | 1 skipped (167) · Tests 2735 passed | 1 skipped (2736) ✅
                                          (the one skipped file is the live model call — there is no key here ✅ ✅) ✅
 $ python3 -I tools/proofs/m10-mutation-proof.py --preflight
   → mutations: 47 · every anchor is live ✅
