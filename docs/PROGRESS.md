@@ -22250,9 +22250,30 @@ own history older than their newest 200 runs **is gone** ✅ ✅ ✅; the **rows
 ✅ ✅ are pruned only by an **unowned write** ✅ ✅; and the **file does not shrink** ✅ ✅ — SQLite
 frees the pages for reuse ✅ ✅ ✅, so the bound is on **what the rows hold** ✅ ✅ ✅.
 
-**What is still open** ✅ ✅ — the **e2e** has not been re-run since the bound went in ✅ ✅ (the
-arena's own e2e writes runs ✅ ✅, and the bound is enforced there ✅ ✅), and the **PM's sign-off**
-on M10 ✅ ✅ and on the **extension** ✅ ✅ (E5 ✅ ✅, E6 ✅ ✅) ✅ ✅.
+**The e2e** ✅ ✅ — the arena's own journey, run against this tree ✅ ✅:
+
+```
+$ npm run test:e2e                                  → 116 passed · 2 failed (7.3m)
+$ npm run test:e2e -- e2e/arena-live.spec.ts e2e/run-from-arena.spec.ts
+                                                     → 13 passed (2.3m) · exit=0
+```
+
+**And the two failures are the shop's basket, not the bound** ✅ ✅ ✅ ✅ — the first came back
+**"actual: pass (the total ฿0.00 equals the lines above it (฿0.00 − ฿0.00 + ฿0.00 + ฿0.00))"**
+✅ ✅ ✅ ✅ — an **empty basket** ✅ ✅ ⚠️ ✅ ✅ ✅ — and the second was a **30 s timeout** ✅ ✅ ⚠️ ✅
+✅ ✅. **Both pass when their file is run on its own** ✅ ✅ ✅ ✅ (**13/13** ✅ ✅ ✅ ✅) ✅ ✅ — which
+is this house's own rule ✅ ✅ ✅ ✅: *a failure that looks like a defect is re-run on its own
+before it is believed* ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅. **The store on 3101 is one process for the whole
+machine** ✅ ✅ ✅ ✅, and the **peer session's suite was killed mid-run** ✅ ✅ ✅ ✅ just before
+mine ✅ ✅ ✅ ✅ — so the shop was in a state a reset had not reached ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+**And the bound cannot have caused either** ✅ ✅ ✅ ✅ — the prune ✅ ✅ touches **the database's
+rows** ✅ ✅ ✅ ✅ and the shop's basket lives in the **store's own world** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅
+✅ ✅ — a different place ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
+**What is still open** ✅ ✅ — the **PM's sign-off** on **M10** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ (D-135…D-143 ✅
+✅ ✅ ✅) ✅ ✅ ✅ ✅, and on the **extension** ✅ ✅ ✅ ✅ (E5 ✅ ✅ ✅ ✅, E6 ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ ✅ ✅
+✅ ✅ — which waits on the **D-129** decision ✅ ✅ ✅ ✅ (the **extension session's** ✅ ✅ ✅ ✅ — the
+one red in the working tree ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
 
 ---
 

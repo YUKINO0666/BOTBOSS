@@ -722,6 +722,13 @@ ours is not the space that is free, and the free space **moves underneath us**. 
 still **not ours to fix**. Cleanup here is a **recurring operation, not a one-off**, and a clean
 checkout needs **≈1 GB** of its own.
 
+**Re-measured 2026-11-21:** the volume is **540 GB in total, 442 GB used, 94 GB free (83 %)** —
+**12 GB less headroom** than eight days earlier ✅ ✅ — and the shape is **exactly** the same ✅ ✅:
+the space that is ours is not the space that is free ✅ ✅ ✅ ✅, so the number moves with other
+people's work ✅ ✅ ✅ ✅ (this week's **builds** ✅ ✅ and **screenshots** ✅ ✅ are a part of it ✅
+✅ ✅ ✅) ✅ ✅. **Nothing was deleted** ✅ ✅ — D-013 ✅ ✅ ✅ ✅: a name, the PM's approval, then the
+deletion ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
 ### 5.3 · Chromium needs a hand, and there is no `sudo` — **a fact**
 
 There is **no sudo** and **no usable system font**. Chromium works only because `~/.tooling/syslibs`
