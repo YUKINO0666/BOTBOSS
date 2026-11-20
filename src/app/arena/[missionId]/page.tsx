@@ -12,6 +12,7 @@ import { probeStore } from '@/runner/shop/probe-store'
 import { RefreshButton } from './RefreshButton'
 import { ResetDemoButton } from './ResetDemoButton'
 import { CommandRegion, EvidenceRegion, SquadRegion } from './arena-regions'
+import { MissionNextMove } from './next-move'
 import { RunProvider } from './run-context'
 import { RunControls, RunStatusStrip } from './run-panel'
 import { SquadFold } from './squad-fold'
@@ -145,6 +146,18 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
 
   const deployed = isLiveMission(mission.id)
   const notice = deploymentNotice(deployed)
+
+  /**
+   * **The next raid's door** ✅ ✅ — the missions in the order the catalogue
+   * holds them ✅ ✅, so the card can name where the hunt goes next ✅ ✅.
+   * **Absent when this mission is the last one** ✅ ✅ — and the card then
+   * says nothing about a raid that does not exist ✅ ✅ ✅.
+   */
+  const nextRaidHref = (() => {
+    const index = MISSIONS.findIndex((entry) => entry.id === mission.id)
+    const next = index < 0 ? undefined : MISSIONS[index + 1]
+    return next === undefined ? undefined : `/arena/${next.id}`
+  })()
 
   return (
     <RunProvider missionId={mission.id}>

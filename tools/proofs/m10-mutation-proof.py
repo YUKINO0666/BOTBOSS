@@ -28,6 +28,7 @@ fail — and that is a finding, not a pass.
         src/app/api/campaigns/route.ts \\
         src/app/campaign/campaign-client.tsx \\
         src/app/_components/wave-tree.tsx \\
+        src/app/_components/next-move-card.tsx \\
         src/app/arena/[missionId]/page.tsx \\
         src/db/migrations.ts \\
         src/db/repositories/runs.ts
@@ -197,6 +198,10 @@ RUNS_LIST_TEST = "tests/unit/runs-list.test.ts"
 # **A hunt's wave earns the item its defect drops.**
 ITEM_UNLOCK = "src/runner/orchestrator/item-unlock.ts"
 WAVE_ITEM_TEST = "tests/unit/wave-earns-item.test.ts"
+
+# **M10-T4 — the next-move card, and the screens that draw it.**
+NEXT_MOVE_CARD = "src/app/_components/next-move-card.tsx"
+NEXT_MOVE_CARD_TEST = "tests/unit/next-move-card.test.ts"
 
 MUTATIONS = [
     # --- the two catalogues answer for themselves ----------------------------
@@ -497,10 +502,14 @@ MUTATIONS = [
     # --- GAME.md §8 item I: the order the player needs -----------------------
     ("M1640", MISSION_PAGE, SCREEN_ORDER_TEST,
      "the next move sits below the command area",
-     [("""        <div id="next-move" data-testid="next-move-slot" />""",
+     [("""        <div id="next-move" data-testid="next-move-slot">
+          <MissionNextMove nextRaidHref={nextRaidHref} />
+        </div>""",
        """"""),
       ("""          {/* B. Web World ---------------------------------------------------- */}""",
-       """        <div id="next-move" data-testid="next-move-slot" />
+       """        <div id="next-move" data-testid="next-move-slot">
+          <MissionNextMove nextRaidHref={nextRaidHref} />
+        </div>
 
           {/* B. Web World ---------------------------------------------------- */}""")]),
 
@@ -582,6 +591,34 @@ MUTATIONS = [
      "a wave that found nothing still earns an item",
      [("""  const outcome = unlockForBeat({ familyId, filed: input.filed })""",
        """  const outcome = unlockForBeat({ familyId, filed: true })""")]),
+
+    # --- M10-T4: the next-move card, and the screens that draw it ----------
+    ("M1648", NEXT_MOVE_CARD, NEXT_MOVE_CARD_TEST,
+     "the card draws something other than the domain’s sentence",
+     [("""        en={move.phrase.en}""",
+       """        en={move.actionLabel.en}""")]),
+
+    ("M1649", NEXT_MOVE_CARD, NEXT_MOVE_CARD_TEST,
+     "the card names no action at all",
+     [("""            {move.actionLabel.en}
+          </button>""",
+       """            {''}
+          </button>""")]),
+
+    ("M1650", NEXT_MOVE_CARD, NEXT_MOVE_CARD_TEST,
+     "the card cannot be asked which state it is in",
+     [("""data-state={move.state}""",
+       """data-state='card'""")]),
+
+    ("M1651", CAMPAIGN_CLIENT, NEXT_MOVE_CARD_TEST,
+     "the hunt does not draw the card",
+     [("""        <NextMoveCard move={nextMove} />""",
+       """""")]),
+
+    ("M1652", MISSION_PAGE, NEXT_MOVE_CARD_TEST,
+     "the mission door does not draw the card",
+     [("""          <MissionNextMove nextRaidHref={nextRaidHref} />""",
+       """""")]),
 ]
 
 # **The one guard this proof does not claim.**
