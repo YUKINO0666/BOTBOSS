@@ -467,6 +467,11 @@ MUTATIONS = [
     forWord: 'shield',
     why: 'the hunt’s pages and D-052 already say "เกราะ" — one sentence said "โล่"',
   },
+  {
+    word: 'การล่าค้น',
+    forWord: 'hunt',
+    why: 'the hunt’s own pages and the shared navigation bar (D-145) already say "การล่าคืน" — the home page, the next move, the win panel and the loading state said the other one',
+  },
 ]""",
        """export const RETIRED_GAME_WORDS: readonly RetiredGameWord[] = []""")]),
 

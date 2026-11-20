@@ -104,7 +104,7 @@ export default function CampaignLoading() {
 
       <Bilingual
         en="Loading the hunt… this state is shown while it waits for real data, not a simulated result."
-        th="กำลังโหลดการล่าค้น… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา"
+        th="กำลังโหลดการล่าคืน… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา"
         className="max-w-md text-xs text-slate-400"
       />
     </main>

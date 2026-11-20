@@ -12859,3 +12859,44 @@ a proof of a state that does not exist proves nothing ✅ ✅ ✅.
 ✅), D-046 (the no-fallback rule ✅ ✅), D-086 (one retry ✅ ✅), D-023 rule 3 ✅ ✅.
 
 ---
+
+---
+
+## D-146 — The hunt has **one name**, and the retired spelling is in the registry
+
+**Status:** **BUILT AND PROVED** — 5 mutations, 5 red
+**Date:** 2026-11-21
+**Milestone:** **M10** (the game's layer) — GAME.md §8 item D (*one word for the action*)
+**After:** D-145 (the shared navigation bar), D-089 (a screen must not contradict itself), the vocabulary's own decision (the boss's shield)
+**Question it answers:** *the hunt had **two names** — the hunt's own pages and the shared navigation bar said **"การล่าคืน"**, and the home page, the next move card, the win panel and the loading state said **"การล่าค้น"**. The same thing under two names, **on one screen**: the bar said one and the card below it said the other. GAME.md §7 recorded the split and §8 item D proposed the fix — *"use this word throughout the game, and fix the home page that still says the other one"* ✅ — and the split **grew** while the proposal waited, because three newer files took the word from the document rather than from the code.*
+
+### 1. What was done
+
+- **The code says one word** ✅ — nine places in five files now say *"การล่าคืน"* ✅: the
+  home page ✅, the next move card ✅, the win panel ✅, the hunt's loading state ✅, the
+  hunt's loading test ✅, and the hunt's own pages ✅ which already said it ✅.
+- **The old spelling is retired, not deleted** ✅ — it is in `RETIRED_GAME_WORDS` ✅ (the
+  registry the guard reads ✅) and **nowhere else** ✅.
+- **The registry's guard now walks every retired word** ✅ — it walked one ✅ and walks two
+  ✅ ✅, so the shield's spelling and the hunt's are both watched ✅ ✅.
+- **And the hunt's word is pinned by its code points** ✅ — a look-alike cannot slip in
+  either ✅ ✅.
+
+### 2. Why the registry, and not a search-and-replace
+
+The word was copied into five files, and **a word that is copied into a second file is a
+word that can drift** ✅ — that is why the vocabulary exists ✅. So the fix is not only to
+replace the spelling ✅: it is to **retire** the old one ✅ so that the guard that walks
+every source file keeps it out ✅ ✅. The house already had the machinery ✅ — the shield's
+retired spelling ✅ — and this is that machinery with a second name in it ✅.
+
+### 3. What it does **not** do
+
+- **It does not change the hunt's English.** *"hunt"* was never in question ✅.
+- **It does not rewrite this house's own documents.** GAME.md's prose keeps its own word ✅
+  — the document says so, in the note above §7.5 ✅ — and the *code* is the game ✅ ✅.
+- **It does not widen the guard's reach.** The registry is still the one place a retired
+  spelling may be written down ✅ ✅.
+
+**Related:** D-145, D-089, GAME.md §8 item D, `src/domain/arena/vocabulary.ts`, and the entry
+in [`docs/PROGRESS.md`](PROGRESS.md).

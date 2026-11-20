@@ -38,7 +38,8 @@ import {
  *    points, so a look-alike cannot slip in.
  * 3. **A retired spelling is nowhere in the code** — the guard walks every
  *    source file, which is the half that keeps the two words from drifting
- *    back apart.
+ *    back apart. **It walks every retired spelling** ✅ — the shield's ✅ and
+ *    the hunt's ✅ (D-146 ✅).
  * 4. **The command area draws the Thai name** — the rendered markup, not the
  *    source, so a name that is written down and never drawn fails here.
  * 5. **The files that speak a word do not hold a copy of it** — they ask the
@@ -170,16 +171,42 @@ describe("the game's words", () => {
     expect(codePoints(GAME_WORDS.shield.th)).toEqual([0xe40, 0xe01, 0xe23, 0xe32, 0xe30])
   })
 
+  it('calls the hunt one thing, in one word', () => {
+    // Mutation: the hunt's Thai word swapped for the retired spelling makes
+    // this red — that is the drift this module exists to stop, and the
+    // shared navigation bar (D-145) put the word above every screen.
+    expect(GAME_WORDS.hunt.en).toBe('hunt')
+    expect(GAME_WORDS.hunt.th).toBe('การล่าคืน')
+    // Pinned by code point, so a look-alike cannot slip in either.
+    expect(codePoints(GAME_WORDS.hunt.th)).toEqual([
+      0xe01, 0xe32, 0xe23, 0xe25, 0xe48, 0xe32, 0xe04, 0xe37, 0xe19,
+    ])
+  })
+
   it('keeps the retired spelling in the registry, and nowhere else', () => {
     // Mutation: an entry dropped from the registry makes this red — the
     // guard would stop looking for a word it no longer knows.
-    expect(RETIRED_GAME_WORDS).toHaveLength(1)
+    expect(RETIRED_GAME_WORDS).toHaveLength(2)
     const retired = RETIRED_GAME_WORDS[0]
     expect(retired?.forWord).toBe('shield')
     // The retired spelling, pinned by code point. This file never writes it
     // out, so the guard below cannot find its own source.
     expect(codePoints(retired?.word ?? '')).toEqual([0xe42, 0xe25, 0xe48])
     expect(retired?.word).not.toBe(GAME_WORDS.shield.th)
+  })
+
+  it('keeps the hunt’s retired spelling in the registry too', () => {
+    // Mutation: the hunt’s retired spelling taken out of the registry makes
+    // this red — the guard would stop looking for a word it no longer
+    // knows, and the two names could drift apart again.
+    const hunt = RETIRED_GAME_WORDS.find((entry) => entry.forWord === 'hunt')
+    expect(hunt, 'the hunt has no retired spelling in the registry').toBeDefined()
+    // Pinned by code point, so this file never writes the word out — the
+    // guard below cannot find its own source.
+    expect(codePoints(hunt?.word ?? '')).toEqual([
+      0xe01, 0xe32, 0xe23, 0xe25, 0xe48, 0xe32, 0xe04, 0xe49, 0xe19,
+    ])
+    expect(hunt?.word).not.toBe(GAME_WORDS.hunt.th)
   })
 })
 
@@ -189,21 +216,26 @@ describe('the retired spelling', () => {
   it('is found when a text holds it', () => {
     // Mutation: the finder emptied makes this red — a finder that finds
     // nothing is a check that cannot fail.
-    const retired = RETIRED_GAME_WORDS[0]?.word ?? ''
-    expect(findRetiredWords(`a sentence with ${retired} in it`)).toHaveLength(1)
+    for (const entry of RETIRED_GAME_WORDS) {
+      expect(
+        findRetiredWords(`a sentence with ${entry.word} in it`),
+        `${entry.forWord}'s retired spelling is not found`,
+      ).toHaveLength(1)
+    }
     expect(findRetiredWords('a sentence with nothing retired in it')).toHaveLength(0)
   })
 
   it('is nowhere in the code but the registry', () => {
     // Mutation: the retired spelling put back into any file makes this red.
     // That is the guard that keeps the two words from drifting apart again.
-    const retired = RETIRED_GAME_WORDS[0]?.word ?? ''
-    const found: string[] = []
-    for (const file of CODE_FILES) {
-      if (file === REGISTRY) continue
-      if (readFileSync(file, 'utf-8').includes(retired)) found.push(relative(ROOT, file))
+    for (const entry of RETIRED_GAME_WORDS) {
+      const found: string[] = []
+      for (const file of CODE_FILES) {
+        if (file === REGISTRY) continue
+        if (readFileSync(file, 'utf-8').includes(entry.word)) found.push(relative(ROOT, file))
+      }
+      expect(found, `a retired spelling is back in the code (${entry.forWord})`).toEqual([])
     }
-    expect(found, 'a retired spelling is back in the code').toEqual([])
   })
 
   it('is held by no file that speaks a word of its own', () => {

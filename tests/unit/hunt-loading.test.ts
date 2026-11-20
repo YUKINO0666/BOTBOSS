@@ -79,7 +79,7 @@ describe("the hunt's loading state", () => {
     // that names nothing is a spinner with better manners.
     expect(source).toContain('Loading the hunt')
     // **And it says it in both languages** ✅ ✅ — the room is bilingual ✅ ✅.
-    expect(source).toContain('กำลังโหลดการล่าค้น')
+    expect(source).toContain('กำลังโหลดการล่าคืน')
   })
 
   it('shows no number that could be mistaken for the hunt’s', () => {

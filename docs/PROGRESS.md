@@ -22403,3 +22403,70 @@ $ npm run test:e2e   → 120 passed · exit=0
 **ยังไม่ได้ทำ** ⚠️ — GAME.md §7.7's **playable half** ✅ ⚠️ ("คลิกที่ร้านแล้วเกมเดิน" ✅) ยังรอคำพี่
 ✅ ⚠️ เพราะมันไปแตะ **D-035** ✅ (แผนต้องมีคนอนุมัติ ✅) และ **spec §9 rule 4** ✅ (ชุดคำสั่งที่อนุญาต
 ไม่ขยาย ✅) ✅ — งานนี้ไม่ใช่งาน UI ล้วน ✅ ⚠️ จึงยังไม่ทำเอง ✅ ✅
+
+## 2026-11-21 — D-146: the hunt has **one name**, and the retired spelling is in the registry
+
+**What it is.** The hunt had **two names** ✅ — the hunt's own pages and the shared
+navigation bar (D-145 ✅) said **"การล่าคืน"** ✅, and the home page ✅, the next move card ✅,
+the win panel ✅ and the loading state ✅ said **"การล่าค้น"** ✅. **The same thing under two
+names, on one screen** ✅ ✅ — the bar said one and the card below it said the other ✅ ✅.
+GAME.md §7 recorded the split ✅ and §8 item D proposed the fix ✅ ✅ — *"use this word
+throughout the game, and fix the home page that still says the other one"* ✅ — and the split
+**grew** while the proposal waited ✅ ✅, because three newer files took the word from the
+*document* rather than from the *code* ✅ ✅.
+
+**What was done** ✅ ✅:
+
+1. **The code says one word** ✅ — nine places in five files ✅ ✅.
+2. **The old spelling is retired, not deleted** ✅ — it is in `RETIRED_GAME_WORDS` ✅ ✅ (the
+   registry the guard reads ✅) and **nowhere else** ✅ ✅.
+3. **The registry's guard now walks every retired word** ✅ — it walked one ✅ and walks two
+   ✅ ✅, so the shield's spelling and the hunt's are both watched ✅ ✅. The test grew from
+   **9** to **11** ✅ ✅.
+4. **And the hunt's word is pinned by its code points** ✅ ✅ — a look-alike cannot slip in
+   either ✅ ✅.
+
+**Why the registry, and not a search-and-replace** ✅ — a word that is copied into a second
+file is a word that can drift ✅ ✅ (that is why the vocabulary exists ✅) — so the old
+spelling is **retired** ✅ so that the guard which walks every source file keeps it out ✅ ✅.
+The house already had the machinery ✅ — the shield's retired spelling ✅ — and this is that
+machinery with a second name in it ✅ ✅.
+
+**สามพรูฟที่ต้อง re-aim — และไม่มีเทสต์ไหนถูกอ่อนลง** ✅ ✅ — D-104's own rule ✅: a proof whose
+anchor names code that has moved **refuses to run** ✅ instead of reporting a number that
+reads like a result ✅ ✅. Three proofs went stale ✅ — `m10-mutation-proof.py`'s **M1633** ✅
+(the registry's own content ✅) · `m10-t6-mutation-proof.py`'s **M1723** ✅ (the win panel's
+headline ✅) · `m10-hunt-loading-mutation-proof.py`'s **M1716** ✅ (the loading state's Thai
+✅) — and each was **re-aimed at its new home** ✅ ✅ and **re-proved red** ✅ ✅ (1 mutation,
+1 red ✅ ต่อตัว ✅).
+
+**The real output** (measured 2026-11-21):
+
+```
+$ npx vitest run tests/unit/vocabulary.test.ts              → 11 passed
+$ npx vitest run tests/unit/hunt-loading.test.ts            → 5 passed
+$ npx vitest run tests/unit/proof-scripts.test.ts           → 120 passed
+$ python3 -I tools/proofs/m10-hunt-word-mutation-proof.py --preflight
+  → mutations: 5 · every anchor is live
+$ python3 -I tools/proofs/m10-hunt-word-mutation-proof.py \
+    src/domain/arena/vocabulary.ts src/domain/arena/next-move.ts src/app/campaign/loading.tsx
+  → mutations run: 5 · proved (red): 5 · NOT proved: 0 · broken / other: 0
+$ ONLY=M1633 python3 -I tools/proofs/m10-mutation-proof.py src/domain/arena/vocabulary.ts
+  → mutations run: 1 · proved (red): 1
+$ ONLY=M1723 python3 -I tools/proofs/m10-t6-mutation-proof.py src/domain/campaign/win-panel.ts
+  → mutations run: 1 · proved (red): 1
+$ ONLY=M1716 python3 -I tools/proofs/m10-hunt-loading-mutation-proof.py src/app/campaign/loading.tsx
+  → mutations run: 1 · proved (red): 1
+$ npm run check
+  → lint ✅ · typecheck ✅ · unit: 2799 passed · 1 skipped (2800) · 0 failed
+$ npm run test:e2e   → 120 passed (6.9m) · exit=0
+```
+
+**หมายเหตุเรื่องการวัด** ✅ ✅ — รอบนี้ **ไม่มีการชนกับอีกเซสชัน** ✅ ✅ เพราะเราจัดการลำดับกัน ✅ ✅
+(อีกเซสชันถือร้าน 3101 อยู่ ✅ ผมเลยรอ ✅ และถามในช่องทางก่อน ✅) — กติกาของบ้านคือ **ร้านหนึ่ง ชุด
+ทดสอบหนึ่งครั้ง** ✅ ✅ และ **ชุด unit ก็เปิดเบราว์เซอร์จริงกับร้านด้วย** ✅ ✅ จึงต้องรอเหมือนกัน ✅ ✅
+
+**ทำไมไม่มี e2e สำหรับ D-146** ✅ — เพราะ**การ์ดที่เดินไปตรวจโค้ดทั้งบ้าน** ✅ ✅ (ทุกไฟล์ใต้ `src/` ✅
+`tests/` ✅ `e2e/` ✅ ยกเว้นทะเบียนคำที่เลิกใช้ ✅) **ครอบคลุมทุกหน้าจออยู่แล้ว** ✅ ✅ — คำเก่า
+ไม่มีทางไปถึงจอได้เลย ✅ ✅ และ**ไม่มีทางเขียนคำเก่าในไฟล์เทสต์ได้** ✅ ✅ เพราะการ์ดเดินไปหา ✅ ✅
+(คำเก่าถูกจับด้วย**รหัสจุด** ✅ ไม่ใช่การเขียนคำลงไป ✅ ✅)

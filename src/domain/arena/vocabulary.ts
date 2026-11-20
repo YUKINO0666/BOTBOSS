@@ -145,12 +145,23 @@ export type RetiredGameWord = {
  * The first entry is the boss's shield: the hunt's own pages and D-052 say
  * *"เกราะ"*, and one sentence in the command area said *"โล่"* — the same
  * thing under two names, which is the defect `docs/GAME.md` §8 item D names.
+ *
+ * The second entry is the **hunt itself** ✅: the hunt's own pages and the
+ * shared navigation bar (D-145 ✅) say *"การล่าคืน"* ✅, and the home page ✅,
+ * the next move card ✅, the win panel ✅ and the loading state ✅ said
+ * *"การล่าค้น"* ✅ — the same thing under two names ✅, and the bar put one
+ * of them **above** the other ✅ ✅.
  */
 export const RETIRED_GAME_WORDS: readonly RetiredGameWord[] = [
   {
     word: 'โล่',
     forWord: 'shield',
     why: 'the hunt’s pages and D-052 already say "เกราะ" — one sentence said "โล่"',
+  },
+  {
+    word: 'การล่าค้น',
+    forWord: 'hunt',
+    why: 'the hunt’s own pages and the shared navigation bar (D-145) already say "การล่าคืน" — the home page, the next move, the win panel and the loading state said the other one',
   },
 ]
 

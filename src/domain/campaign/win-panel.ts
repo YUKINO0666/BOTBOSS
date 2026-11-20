@@ -154,7 +154,7 @@ export const WIN_PANEL_WORDS = {
    */
   won: {
     en: 'Every shield is broken. The hunt is won.',
-    th: 'ทุกเกราะถูกทะลุแล้ว การล่าค้นชนะแล้ว',
+    th: 'ทุกเกราะถูกทะลุแล้ว การล่าคืนชนะแล้ว',
   },
   /**
    * The headline of a hunt that has **not** broken every shield.
@@ -165,7 +165,7 @@ export const WIN_PANEL_WORDS = {
    */
   notWon: {
     en: 'The hunt is not won — a shield is still standing.',
-    th: 'การล่าค้นยังไม่ชนะ — ยังมีเกราะที่ยังไม่ถูกทะลุ',
+    th: 'การล่าคืนยังไม่ชนะ — ยังมีเกราะที่ยังไม่ถูกทะลุ',
   },
   /** The heading of the broken shields. */
   shields: { en: 'The shields that broke', th: 'เกราะที่แตก' },

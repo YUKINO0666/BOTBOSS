@@ -187,3 +187,37 @@ report for `docs/DECISIONS.md`.
 9. the command says the shield's one word when the hunt is won.
 
 Every guard was shown to go red on purpose — see the report.
+
+---
+
+## Addendum — 2026-11-21 (D-146): the hunt's retired spelling
+
+The registry now holds **two** retired spellings ✅ — the shield's ✅ and the hunt's ✅ —
+and the guard walks **both** ✅ ✅.
+
+**What changed in the code** ✅ ✅:
+
+| file | what it says now |
+|---|---|
+| `src/app/page.tsx` | the home page's hunt line says *"การล่าคืน"* ✅ |
+| `src/domain/arena/next-move.ts` | the next move card's two hunt lines ✅ and the two action labels ✅ say *"การล่าคืน"* ✅ |
+| `src/domain/campaign/win-panel.ts` | the won and the not-won headlines say *"การล่าคืน"* ✅ |
+| `src/app/campaign/loading.tsx` | the loading state says *"กำลังโหลดการล่าคืน…"* ✅ |
+| `tests/unit/hunt-loading.test.ts` | the test that holds the loading state says the same ✅ |
+
+**The guard** ✅ ✅ — `tests/unit/vocabulary.test.ts` ✅ now has **11** tests ✅ ✅ (it had
+9 ✅): the hunt has **one word** ✅ pinned by its code points ✅ · the registry holds the
+hunt's retired spelling ✅ pinned by its code points ✅ · and the two guards that walk the
+code ✅ — *"no retired spelling anywhere in `src/`, `tests/` or `e2e/`"* ✅ and *"the finder
+finds a retired spelling"* ✅ — now walk **every** retired word ✅ ✅ instead of the first
+one ✅ ✅.
+
+**Three proofs had to be re-aimed** ✅ ✅ (D-104's own rule ✅ — a proof whose anchor names
+code that has moved **refuses to run** ✅): `m10-mutation-proof.py`'s **M1633** ✅ (the
+registry's own content ✅), `m10-t6-mutation-proof.py`'s **M1723** ✅ (the win panel's
+headline ✅) and `m10-hunt-loading-mutation-proof.py`'s **M1716** ✅ (the loading state's
+Thai ✅). Each was **re-aimed at its new home** ✅ ✅ and **re-proved red** ✅ ✅ —
+**no test was weakened** ✅ ✅.
+
+**The new proof** ✅ — `tools/proofs/m10-hunt-word-mutation-proof.py` ✅ (**M1832–M1836** ✅
+· 5 mutations ✅ · 5 red ✅) ✅ ✅.
