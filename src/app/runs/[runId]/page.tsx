@@ -78,7 +78,16 @@ export default async function RunReportPage({
       data-testid="report"
     >
       <header className="arena-panel p-5" data-testid="report-header">
-        <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">Run report</p>
+        {/*
+          **The third step of the journey, and it exists** (GAME.md §7.9):
+          `/missions` says *Step 1 of 3* and the mission's door says *Step 2
+          of 3* — and until now **no screen was step 3** ✅, so the two labels
+          pointed at a step that was not there ✅ ✅. The report **is** that
+          step ✅: the run happens, and this is what it found ✅ ✅.
+        */}
+        <p className="text-xs tracking-[0.3em] text-arena-accent uppercase" data-testid="report-step">
+          Step 3 of 3
+        </p>
         <h1 className="mt-1 text-2xl font-bold" data-testid="report-title">
           {report.finding?.title ?? report.statusPhrase}
         </h1>
@@ -246,7 +255,22 @@ export default async function RunReportPage({
         </p>
       </section>
 
-      <footer className="border-t border-arena-border pt-4 text-sm">
+      <footer className="flex flex-wrap items-center gap-4 border-t border-arena-border pt-4 text-sm">
+        {/*
+          **The way back to the hunt** (GAME.md §7.9) — and only for a run
+          that **was** a hunt's wave ✅ ✅: a mission run on its own has no
+          hunt to go back to ✅ ✅, and a link to one would be a link to
+          nothing ✅ ✅ ✅.
+        */}
+        {report.campaignId === undefined ? null : (
+          <Link
+            href={`/campaigns/${report.campaignId}`}
+            className="text-arena-accent hover:underline"
+            data-testid="report-back-to-hunt"
+          >
+            ← Back to the hunt
+          </Link>
+        )}
         <Link href="/missions" className="text-arena-accent hover:underline">
           ← All missions
         </Link>

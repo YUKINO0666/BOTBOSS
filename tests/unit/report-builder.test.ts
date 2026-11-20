@@ -369,3 +369,28 @@ describe('the report, built from the records', () => {
     expect(inconclusive.nextStep).toContain('Nobody could judge one of the checks')
   })
 })
+
+describe('the hunt the run was part of', () => {
+  it('names the hunt, so the report can offer the way back to it', () => {
+    // Mutation: the builder dropping the hunt makes this red — the report
+    // cannot offer a way back to a hunt it does not know.
+    const report = buildRunReport({
+      run: { ...run, campaignId: 'camp-1' },
+      mission,
+      steps: [],
+      checks: [],
+      evidence: [],
+    })
+
+    expect(report.campaignId).toBe('camp-1')
+  })
+
+  it('says nothing about a hunt when the run was not part of one', () => {
+    // Mutation: the builder naming a hunt the run was not part of makes this
+    // red — a mission run on its own has no hunt, and a report that named
+    // one would be naming something that never happened.
+    const report = buildRunReport({ run, mission, steps: [], checks: [], evidence: [] })
+
+    expect(report.campaignId).toBeUndefined()
+  })
+})

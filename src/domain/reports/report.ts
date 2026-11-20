@@ -317,6 +317,17 @@ export type RunReport = {
   runId: string
   /** The mission the run was for, when it named one. */
   missionId?: string
+  /**
+   * The hunt the run was part of, when it was part of one.
+   *
+   * Absent on a run that was **not** a hunt's wave — a mission run on its own
+   * has no hunt to go back to, and a report that named one would be naming
+   * something that never happened.
+   *
+   * It is the **row's own** value (the run row holds `campaign_id`), so the
+   * page can offer the way back to the hunt the run came from.
+   */
+  campaignId?: string
   /** The mission's objective — what the run was for. */
   objective: string
   /** The run's outcome, in the spec's vocabulary. */

@@ -73,6 +73,7 @@ const SCRIPTS = [
   'm10-t3-mutation-proof.py',
   'm10-t6-mutation-proof.py',
   'm10-web-world-frame-mutation-proof.py',
+  'm10-report-step-mutation-proof.py',
   'proof-scripts-mutation-proof.py',
 ] as const
 

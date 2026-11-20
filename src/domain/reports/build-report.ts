@@ -173,6 +173,7 @@ export function buildRunReport(input: ReportInput): RunReport {
   return {
     runId: run.id,
     ...(run.missionId === undefined ? {} : { missionId: run.missionId }),
+    ...(run.campaignId === undefined ? {} : { campaignId: run.campaignId }),
     objective,
     status,
     statusPhrase: REPORT_STATUS_PHRASES[status],
