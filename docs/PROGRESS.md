@@ -22200,27 +22200,49 @@ hunt's page prints the name of the run a wave follows ✅ ✅), and **two things
 **The real output** (measured 2026-11-21):
 
 ```
-$ npx vitest run tests/unit/retention.test.ts        → 6 passed
+$ npx vitest run tests/unit/retention.test.ts        → 10 passed
 $ npx vitest run tests/unit/retention-prune.test.ts   → 7 passed
 $ npx vitest run tests/unit/retention-writer.test.ts  → 3 passed
-$ npm run typecheck                                   → clean
-$ npm run lint                                        → 0 errors (3 warnings, the extension's stub)
-$ npm run test:unit                                   → 2774 passed · 1 failed · 1 skipped (2776)
+$ npx tsc --noEmit                                     → clean
+$ npm run lint                                         → 0 errors (3 warnings, the extension's stub)
+$ npm run test:unit                                    → 2778 passed · 1 failed · 1 skipped (2780)
 $ python3 -I tools/proofs/m10-mutation-proof.py --preflight
-  → mutations: 64 · every anchor is live
-$ python3 -I tools/proofs/m10-mutation-proof.py <the 27 files>
-  → mutations run: 64 · proved (red): 64 · NOT proved: 0 · broken / other: 0
+  → mutations: 66 · every anchor is live
+$ python3 -I tools/proofs/m10-mutation-proof.py <the 28 files>
+  → mutations run: 66 · proved (red): 66 · NOT proved: 0 · broken / other: 0
 ```
 
 **The one red is the extension session's** ✅ ✅ — the level prompt's citation of **D-129** has no
 decision yet ✅ ✅ (the decision is missing, not the citation) ✅ ✅.
 
-**Twelve new mutations, twelve red** ✅ ✅ (`M1653`–`M1664` ✅ ✅): the judgement keeping the
+**And the bound, measured on the live database** ✅ ✅ — a run was written as `local` ✅ ✅, the
+writer pruned ✅ ✅, and the rows went ✅ ✅:
+
+```
+before → after   test_runs 2,870 → 1,193    ·  test_steps 29,829 → 12,566
+                  bug_reports 2,568 → 1,080 ·  evidence 10,282 → 4,300
+'local' 1,882 → 205 rows (the bound keeps 200 ✅ ✅, and the e2e wrote the rest ✅ ✅)
+unowned 795 → 795 rows — the rows that belong to nobody were not touched ✅ ✅
+freelist 2,950 pages — the pages are freed for reuse ✅ ✅, and the file keeps its
+high-water mark (22,065,152 → 22,331,392 bytes) ✅ ✅ ✅
+```
+
+**One finding, fixed rather than left alone** ✅ ✅ — **the build caught four type errors in my
+own three test files** ✅ ✅ ✅ ✅ (a report's `evidenceIds` and `reproductionSteps` are **lists**
+✅ ✅, a `text_contains` check names **`text`** ✅ ✅, and an index read is asserted to be there ✅
+✅) — and `next build` typechecks the whole project ✅ ✅, so **the build failed and every e2e in
+this checkout could not run** ✅ ✅ ✅ ✅ (the peer session found it and said so ✅ ✅ ✅ ✅ ✅ ✅ —
+which is the house's rule ✅ ✅: *a red that is not yours is located and said, not edited* ✅ ✅).
+They are fixed ✅ ✅ (`5378b3d` ✅ ✅) — **no test was weakened** ✅ ✅ — and the same **twelve**
+mutations are still red ✅ ✅.
+
+**Fourteen new mutations, fourteen red** ✅ ✅ (`M1653`–`M1666` ✅ ✅): the judgement keeping the
 **oldest** ✅ ✅, the tie-break gone ✅ ✅, a bound that keeps **nothing** ✅ ✅, a bound that is not a
 whole number ✅ ✅, the number **not the one the PM chose** ✅ ✅, the prune reaching into **another
 bucket** ✅ ✅, a kept run left **naming a run that is gone** ✅ ✅, a team's root **pruned** ✅ ✅, an
 item's run **pruned** ✅ ✅, the rows removed in an order the **foreign keys refuse** ✅ ✅, the
-writer **not pruning** ✅ ✅, and the summary **not carrying the bound** ✅ ✅. **No test was
+writer **not pruning** ✅ ✅, the summary **not carrying the bound** ✅ ✅, the screen **not drawing
+the bound** ✅ ✅, and the bound **naming a number it does not keep** ✅ ✅. **No test was
 weakened** ✅ ✅.
 
 **What is still true, and is written down** ✅ ✅ — the bound is **per person** ✅ ✅, so a person's

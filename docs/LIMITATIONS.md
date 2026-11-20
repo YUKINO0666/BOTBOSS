@@ -387,6 +387,13 @@ does not shrink** ✅ ✅ — SQLite frees the pages for reuse ✅ ✅ ✅ and t
 mark ✅ ✅ ✅ — so the bound is on **what the rows hold** ✅ ✅ ✅, not on the bytes on the disk ✅ ✅
 ✅.
 
+**And it was measured on the live database** ✅ ✅ — the arena's own e2e wrote a run as `local` ✅ ✅,
+the writer pruned ✅ ✅, and the rows went ✅ ✅: **test_runs 2,870 → 1,193** ✅ ✅ · **test_steps
+29,829 → 12,566** ✅ ✅ · **bug_reports 2,568 → 1,080** ✅ ✅ · **evidence 10,282 → 4,300** ✅ ✅ —
+and **the rows that belong to nobody did not move** ✅ ✅ (**795 → 795** ✅ ✅ ✅ ✅). The freed
+pages are **2,950** ✅ ✅ — ready for reuse ✅ ✅ — and the file kept its high-water mark ✅ ✅ ✅
+(**22,065,152 → 22,331,392 bytes** ✅ ✅ ✅ ✅).
+
 ### 3.5 · There **is** a list of a person's runs — **closed on 2026-11-20** *(§3.5 — the gap, and what closed it)*
 
 There is no page that lists every run and no way to search the reports. The arena shows the run it
@@ -429,7 +436,7 @@ was found"*.
 It is confined to `src/db/` behind a repository interface, so a swap costs an adapter. The
 migrations are **pure data**, so a swap does not mean rewriting the schema's history.
 
-### 3.9 · A level's report shows its objective in English only — **a gap** *(M9-T12, D-105)*
+### 3.9 · A level's report shows its objective in **both** languages — **closed on 2026-11-21** *(M9-T12, D-105 — closed by D-136)*
 
 The level's **row** holds **one** objective — the English one. The report reads the row, so the
 report's objective is the English sentence (D-072 §7 rule 4: the level is **read**, never redrawn).
@@ -439,6 +446,15 @@ The **Thai** half is not in the row, so it is not in the report.
 **name** and **promise** are in both languages, because they travel in the level's **brief** — a
 column that already exists. The objective is the one field that would need a **new** one, and the
 arena does not add a column on its own.
+
+**What changed on 2026-11-21** ✅ ✅ — the PM gave the word ✅ ✅ (*"เพิ่มคอลัมน์"* ✅ ✅ — D-136 ✅
+✅) ✅ ✅, and the level's row holds **the Thai objective** ✅ ✅ — **migration v8** ✅ ✅, one
+**additive** column ✅ ✅ (`ALTER TABLE levels ADD COLUMN objective_th TEXT` ✅ ✅ ✅ ✅). The
+report **reads the row** ✅ ✅ (it is **never redrawn** ✅ ✅ — D-072 §7 rule 4 ✅ ✅ ✅ ✅) ✅ ✅, so
+the level's report shows **both** halves ✅ ✅ (`src/app/_components/run-level.tsx` ✅ ✅ ✅ ✅) ✅ ✅
+and the **export** carries the Thai one with it ✅ ✅ (`src/domain/reports/export.ts` ✅ ✅ ✅ ✅) ✅
+✅. **A level written before the migration has no Thai objective** ✅ ✅, and the report then shows
+the English one alone ✅ ✅ — which is **true** ✅ ✅, not a hole ✅ ✅ ✅ ✅.
 
 ### 3.10 · The `levelMode` label travels in the report — **a fact** *(M9-T12, D-105 — closed by M9-T26, D-114)*
 
