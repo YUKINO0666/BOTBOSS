@@ -169,8 +169,8 @@ MUTATIONS = [
     (
         "M2022",
         "src/domain/rogue/item/public-item.ts",
-        "      en: 'It gives one more lead about where the level is, and it never names the boss’s symptom.',",
-        "      en: 'It gives one more lead about where the level is, and it names the boss’s symptom.',",
+        "      en: 'It gives one more clue about where the level is, and it never names the boss’s symptom.',",
+        "      en: 'It gives one more clue about where the level is, and it names the boss’s symptom.',",
         "the boundary promises the opposite of what it promises",
         "carries the boundary beside the sentence",
     ),
@@ -369,8 +369,8 @@ MUTATIONS = [
     (
         "M2047",
         "src/domain/rogue/item/public-item.ts",
-        "      th: 'ให้เบาะแสเพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน และไม่บอกอาการของบอสเด็ดขาด',",
-        "      th: 'It gives one more lead about where the level is, and it never names the boss’s symptom.',",
+        "      th: 'ให้เบาะแสงเพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน และไม่บอกอาการของบอสเด็ดขาด',",
+        "      th: 'It gives one more clue about where the level is, and it never names the boss’s symptom.',",
         "the item says its boundary in English twice",
         "speaks two languages — the Thai is not the English",
     ),
