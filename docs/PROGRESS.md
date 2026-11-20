@@ -21888,6 +21888,7 @@ the **untrusted workspace** ✅ ✅ ✅.
 | **M10-T7** ✅ | the **boss's bar** of five cells ✅ ✅ — a fallen shield reads as fallen ✅ ✅, and the bar never decides a shield's fate ✅ ✅ | `src/domain/campaign/boss-bar.ts` ✅ |
 | **M10-T8** ✅ | the market **recommends** one probe ✅ ✅ — a badge, never a choice ✅ ✅ | `src/domain/campaign/market-recommendation.ts` ✅ |
 | **M10-T9** ✅ | the **sound** has a switch ✅ ✅, the operating system's request about movement is honoured ✅ ✅, and **no e2e waits for a sound** ✅ ✅ | `src/domain/arena/sound-setting.ts`, `src/app/_components/sound-toggle.tsx` ✅ |
+| **M10-T11** ✅ | the journey's **third step** ✅ ✅ — the run's report **is** step 3 ✅ ✅ (GAME.md §7.9 ✅ ✅: no screen was step 3 ✅ ✅), and a run that was part of a hunt can **go back to that hunt** ✅ ✅ — shown only when the run's own row names one ✅ ✅ | `src/app/runs/[runId]/page.tsx` ✅ ✅ (D-140 ✅ ✅) |
 
 **And GAME.md's proposals that are not in the task table** ✅ ✅ — **D** one word for the game's
 nouns ✅ ✅ (`src/domain/arena/vocabulary.ts` ✅ ✅) · **E** the waves as a tree ✅ ✅
@@ -21906,7 +21907,9 @@ through the **same** unlock path ✅ ✅ (D-137 ✅ ✅) · and the room **publi
 the closed list **built** from the app kinds' own reach tables ✅ ✅ (D-138 ✅ ✅) ✅ ✅.
 
 **The proof** ✅ ✅ — `tools/proofs/m10-mutation-proof.py` ✅ ✅ reads **52 mutations, 52 red** ✅ ✅
-(M1620–M1652 ✅ ✅ — the M16xx band ✅ ✅, and the peer sessions' bands are **M1700+** ✅ ✅) ✅ ✅.
+(M1620–M1652 ✅ ✅ — the M16xx band ✅ ✅, and the peer sessions' bands are **M1700+** ✅ ✅) ✅ ✅ —
+and the peer session's own scripts ✅ ✅ hold theirs ✅ ✅ (M1700–M1705 ✅ ✅ the Web World's screen
+✅ ✅, M1706–M1711 ✅ ✅ the journey's third step ✅ ✅) ✅ ✅.
 
 **And one finding, fixed rather than left alone** ✅ ✅ — **M1645** ✅ ✅ (*"the list of a person's
 runs drops the owner from the query"* ✅ ✅) **stayed green** ✅ ✅ the first time round ✅ ✅ ⚠️ ✅:
@@ -21921,7 +21924,7 @@ mutation** ✅ ✅ ✅. **No test was weakened** ✅ ✅ ✅.
 
 ```
 $ npx tsc --noEmit                       → clean ✅
-$ npx vitest run                        → Test Files 161 passed | 1 skipped (162) · Tests 2684 passed | 1 skipped (2685) ✅
+$ npx vitest run                        → Test Files 163 passed | 1 skipped (164) · Tests 2702 passed | 1 skipped (2703) ✅
                                          (the one skipped file is the live model call — there is no key here ✅ ✅) ✅
 $ python3 -I tools/proofs/m10-mutation-proof.py --preflight
   → mutations: 47 · every anchor is live ✅
