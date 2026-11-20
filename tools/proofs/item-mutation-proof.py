@@ -225,8 +225,8 @@ MUTATIONS = [
     (
         "M2029",
         "src/domain/rogue/item/condition.ts",
-        "    case 'afterAFailedAction':\n      return facts.hasFailedAction",
-        "    case 'afterAFailedAction':\n      return !facts.hasFailedAction",
+        "    case 'afterAFailedAction':\n      return facts.hasFailedAction\n    case 'runBlocked':\n      return facts.isBlocked",
+        "    case 'afterAFailedAction':\n      return !facts.hasFailedAction\n    case 'runBlocked':\n      return facts.isBlocked",
         "the failed-action flag is read backwards",
         "fires the second attempt after something has gone wrong",
     ),
@@ -507,8 +507,8 @@ MUTATIONS = [
     (
         "M2063",
         "src/runner/orchestrator/item-unlock.ts",
-        "  const familyId = findLevelFamily(input.db, input.levelId, input.scope)",
-        "  const familyId = findLevelFamily(input.db, input.levelId, { personId: '', includesUnowned: true })",
+        "    return findLevelFamily(input.db, input.levelId, input.scope)",
+        "    return findLevelFamily(input.db, input.levelId, { personId: '', includesUnowned: true })",
         "the unlock reads the boss with nobody’s scope",
         "a run that filed a finding earns the item its boss drops",
     ),
@@ -867,6 +867,16 @@ def main():
             content = handle.read()
         if old not in content:
             sys.exit(f"{mutation_id}: the text to break was not found in {path}")
+        # **An anchor must name one place** ✅ ✅ — the house's own rule ✅ ✅
+        # (the shared harness ✅ ✅ has it ✅ ✅ ✅): an anchor that is in two
+        # places breaks **two** things ✅ ✅ ⚠️ ✅, so the run would prove
+        # neither ✅ ✅ ⚠️ ✅ — and the reader would not know which one went
+        # red ✅ ✅ ⚠️ ✅.
+        if content.count(old) > 1:
+            sys.exit(
+                f"{mutation_id}: the text to break is in {path} {content.count(old)} times, "
+                "not once — an anchor that names two places breaks two things and proves neither"
+            )
         with open(full, "w", encoding="utf-8") as handle:
             handle.write(content.replace(old, new))
         try:
