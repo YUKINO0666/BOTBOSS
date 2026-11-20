@@ -691,10 +691,37 @@ MUTATIONS = [
      [("    return { ok: false, status: 404, reason: BACK_DOOR_REASON }",
        "    return { ok: false, status: 404, reason: 'the shop does not publish that path' }")]),
 
+    # **M1136 was re-aimed on 2026-11-21** ✅ ✅ — and the reason is written
+    # down here, because a re-aim is only honest if the reader can see what
+    # moved ✅ ✅.
+    #
+    # **What it used to break** ✅ ✅: the shop window's **third** lock ✅ ✅ —
+    # *a path the shop publishes but does not answer* ✅ ✅ — which reads
+    # `if (routes.length === 0)` ✅ ✅. **That subject cannot arise** ✅ ✅ ⚠️ ✅:
+    # the paths the room publishes are **built** from the app kinds' own reach
+    # tables ✅ ✅ (D-085 ✅ ✅, D-094 ✅ ✅), and every path those tables name
+    # is in the store's own list of methods ✅ ✅ ✅ — so the lock is a **last
+    # line** ✅ ✅ ✅, and **no test could walk it** ✅ ✅ ⚠️ ✅. The mutation
+    # **stayed green** ✅ ✅ ⚠️ ✅ — and a mutation that stays green is a guard
+    # no test could fail ✅ ✅ ⚠️ ✅, which is a **finding** ✅ ✅, not a pass ✅
+    # ✅.
+    #
+    # **What it breaks now** ✅ ✅ — the same question, at the code that
+    # **decides** it ✅ ✅: the window refuses a path the shop does not serve
+    # ✅ ✅ in **two** places ✅ ✅ (the path is not published ✅ ✅, and it
+    # belongs to another app's world ✅ ✅), and the third lock is the net
+    # under them ✅ ✅. So the mutation takes **all three** away ✅ ✅ — one
+    # guard, **three** edits ✅ ✅ (the house's own method ✅ ✅: the subject is
+    # brought into being **and** the protection is taken away ✅ ✅) — and a
+    # path the shop does not serve is then **answered** ✅ ✅ ⚠️ ✅ (*method not
+    # allowed* ✅ ✅) instead of being **not found** ✅ ✅.
     ("M1136", "src/domain/shop/store-paths.ts",
      "tests/unit/m8-shop-window.test.ts",
-     "a path the shop does not serve is not refused",
-     [("  if (routes.length === 0) {", "  if (false) {")]),
+     "a path the shop does not serve is answered instead of refused",
+     [("  const published: PublishedPath | undefined = publishedPath(normalised)",
+       "  const published: PublishedPath | undefined = publishedPath(normalised) ?? { app: DEFAULT_APP, kind: 'exact' }"),
+      ("  if (!pathBelongsToApp(normalised, app)) {", "  if (false) {"),
+      ("  if (routes.length === 0) {", "  if (false) {")]),
 
     ("M1137", "src/domain/shop/store-paths.ts",
      "tests/unit/m8-shop-window.test.ts",

@@ -8071,7 +8071,7 @@ the sweep reads is readable as text**.
 
 Rule 9: *a check that cannot fail is not a check.* `tests/unit/decision-citations.test.ts` holds four
 rules, and **each one is broken on purpose** by `tools/proofs/m8-mutation-proof.py` (**M1155–M1158**),
-so the whole M8 proof stands at **111 mutations, 111 red**:
+so the whole M8 proof **stood** at **111 mutations, 111 red**:
 
 | id | the guard it breaks |
 | --- | --- |
@@ -8079,6 +8079,17 @@ so the whole M8 proof stands at **111 mutations, 111 red**:
 | **M1156** | a citation that reaches no decision is not noticed |
 | **M1157** | a decision that does not say which milestone it belongs to is not noticed |
 | **M1158** | a file no text tool can read is not noticed |
+
+**And a fifth, added on 2026-11-21** ✅ ✅ — because the **first rule could not fail** ✅ ✅ ⚠️ ✅
+(the guard read the decisions file's **sections** ✅ ✅, and a section map is a **`Map`** ✅ ✅ — so
+two headings that shared a number **collapsed into one** ✅ ✅ ⚠️ ✅, and the duplicate was
+**invisible** ✅ ✅ ⚠️ ✅ — and the live tree carried **two** `## D-129` headings ✅ ✅ ⚠️ ✅ while
+the guard was **green** ✅ ✅ ⚠️ ✅). The guard now reads the **headings** ✅ ✅, a **fixture**
+shows it noticing a duplicate ✅ ✅, and **M1159** breaks the new read ✅ ✅:
+
+| id | the guard it breaks |
+| --- | --- |
+| **M1159** | two **headings** that share a number are not noticed |
 
 **The documents are outside the sweep on purpose.** The entry that records a renumbering quotes the
 **old** numbers on purpose, and a guard that refused those would refuse the record of its own repair.
@@ -12909,3 +12920,59 @@ retired spelling ✅ — and this is that machinery with a second name in it ✅
 
 **Related:** D-145, D-089, GAME.md §8 item D, `src/domain/arena/vocabulary.ts`, and the entry
 in [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-147 — The shield's word is **written down once**, and the hunt's own files **ask** for it
+
+**Status:** **BUILT AND PROVED** — 5 mutations, 5 red
+**Date:** 2026-11-21
+**Milestone:** **M10** (the game's layer) — GAME.md §8 item D (*one word for the action*)
+**After:** D-146 (the hunt has one name), the vocabulary's own decision (the boss's shield), `docs/integration/vocabulary.md` (the note that named the five files)
+**Question it answers:** *the hunt's own pages, the win panel, the next move card and the sound cues **wrote the shield's Thai word out by hand**. They said the **right** word ✅ — so the game was consistent ✅ — but a word that is copied into a second file is a word that can drift ✅, and it drifted once ✅ (the hunt's two names ✅, D-146 ✅). The guard that was meant to hold it had **never been proved** ⚠️ ✅ — no mutation could make it red ✅ ✅.*
+
+### 1. What was done
+
+Five files now **ask** the vocabulary ✅ (`GAME_WORDS.shield.th` ✅) instead of writing the word
+themselves ✅:
+
+| file | the sentences |
+|---|---|
+| `src/app/campaign/page.tsx` | the hunt's own line and the boss count |
+| `src/app/campaigns/[campaignId]/page.tsx` | the hunt report's title |
+| `src/domain/campaign/win-panel.ts` | the won headline, the not-won headline, the shields heading |
+| `src/domain/arena/next-move.ts` | the "every shield is broken" sentence |
+| `src/domain/arena/sound-setting.ts` | the two sound cues |
+
+And the **guard grew to match** ✅ — `VOCABULARY_OWNERS` ✅ now names **seven** files ✅ ✅ (it
+named two ✅), and it holds every one of them ✅ ✅.
+
+### 2. The finding: a guard with **no way to fail**
+
+The audit that came with this work found something the house's method is built to find ⚠️: the
+guard *"the files that speak a word do not hold a copy of it"* existed ✅, it was in the test
+file ✅, it had **no mutation** ✅ — so nothing proved it could go red ✅ ✅. **Five mutations now
+prove it** ✅ — one per file ✅ ✅ — and the guard is **not** a check that cannot fail ✅ ✅.
+
+### 3. One mutation was **dropped**, with its reason written down
+
+**M1842** — *"a file asks the vocabulary for another word"* — **stayed green** ✅ ⚠️. The reason is
+written down in the proof itself ✅ ✅: the guard's promise is **two** things ✅ — *the file holds
+no copy of the word* ✅ and *the file asks the vocabulary* ✅ — and a file that asks for **another**
+word keeps both ✅ ✅ (it holds no copy ✅, and it asks ✅). The second half is checked **per file**
+✅, so it cannot fail while another sentence in the same file still asks ✅ ✅. **That is the
+guard's stated shape, not a defect in it** ✅ ✅ — and a mutation that changed the **rendered**
+word would need a guard that reads the rendered markup ✅ (the e2e ✅), which this proof does not
+claim ✅ ✅.
+
+### 4. What it does **not** do
+
+- **It does not change a word on any screen.** Every sentence says exactly what it said before ✅
+  ✅ — the shield's word is now *asked for* ✅, not written ✅ ✅.
+- **It does not touch the hunt's own Thai word** ✅ — the nine files that write *"การล่าคืน"* by
+  hand ✅ still do ✅ ✅ (the retired-spelling guard holds the spelling ✅ ✅ — D-146 ✅ — and
+  "ask the vocabulary" for the hunt's word is a separate, wider change ✅ ⚠️).
+- **It does not widen the permitted action set** ✅ — it is words, not actions ✅ ✅.
+
+**Related:** D-146, D-089, GAME.md §8 item D, `docs/integration/vocabulary.md`,
+`src/domain/arena/vocabulary.ts`, and the entry in [`docs/PROGRESS.md`](PROGRESS.md).

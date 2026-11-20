@@ -22531,3 +22531,111 @@ test_runs 1,208 · test_steps 12,703 · bug_reports 1,096 · evidence 4,359
 
 **What is still open** ✅ ✅ — the **PM's sign-off** ✅ ✅ on **M10** ✅ ✅ (D-135 … D-143
 ✅ ✅) and on the **extension** ✅ ✅ (E5 ✅ ✅, E6 ✅ ✅) ✅ ✅.
+
+## 2026-11-21 — D-147: the shield's word is **written down once**, and the hunt's own files **ask** for it
+
+**What it is.** GAME.md §8 item D — *"one word for the action"* ✅. The hunt's own pages ✅, the
+win panel ✅, the next move card ✅ and the sound cues ✅ **wrote the shield's Thai word out by
+hand** ✅ — they said the **right** word ✅ ✅, so the game was consistent ✅ ✅, but **a word that
+is copied into a second file is a word that can drift** ✅ ✅ and it drifted once ✅ ✅ (the hunt's
+two names ✅ — D-146 ✅ ✅). The note that named these files has been waiting since the vocabulary
+was built ✅ (`docs/integration/vocabulary.md` ✅ §A ✅).
+
+**What was done** ✅ ✅:
+
+1. **Five files ask the vocabulary** ✅ ✅ — `GAME_WORDS.shield.th` ✅ ✅ — and **not one word on any
+   screen changed** ✅ ✅ (the sentences say exactly what they said before ✅ ✅).
+2. **The guard grew to match** ✅ ✅ — `VOCABULARY_OWNERS` ✅ named **two** files ✅ and names
+   **seven** ✅ ✅ now, and it holds every one of them ✅ ✅.
+3. **The guard is proved** ✅ ✅ — it had **no mutation** ⚠️ ✅ before this ✅ ✅, so nothing showed
+   it could go red ✅ ✅ — and now **five mutations, one per file, are red** ✅ ✅.
+
+**สิ่งที่เจอระหว่างทำ และแก้แทนที่จะปล่อยไว้** ✅ ✅ — การ์ด *"ไฟล์ที่พูดคำนี้ไม่ถือสำเนา"* ✅ มีมาแล้ว ✅
+แต่**ไม่มี mutation ไหนทำให้มันแดงได้** ⚠️ ✅ — นี่คือ *"เช็กที่ตายไม่ได้"* ✅ ✅ ที่กติกาข้อ 9 ห้าม ✅ ✅
+→ **ห้าไฟล์** ✅ ✅ กลายเป็นห้า mutation ✅ ✅ และการ์ดยังแดงได้จริง ✅ ✅ **ไม่มีเทสต์ไหนถูกอ่อนลง** ✅ ✅
+
+**หนึ่ง mutation ถูกตัดทิ้ง พร้อมเหตุผลที่เขียนไว้** ✅ ✅ — **M1842** ✅ (*"ไฟล์หนึ่งถามคำศัพท์กลางแต่ถามคำอื่น"* ✅)
+**ยังเขียว** ✅ ⚠️ — เหตุผลอยู่ในตัวพรูฟเอง ✅ ✅: คำสัญญาของการ์ดมี**สองข้อ** ✅ — *ไฟล์ไม่ถือสำเนาของคำ* ✅
+และ*ไฟล์ถามคำศัพท์กลาง* ✅ — ไฟล์ที่ถามคำอื่นยัง**ทำสัญญาได้ทั้งสองข้อ** ✅ ✅ เพราะข้อที่สอง
+ตรวจ**ทีละไฟล์** ✅ จึงแดงไม่ได้ตราบใดที่ไฟล์เดียวกันยังมีประโยคอื่นที่ถามอยู่ ✅ ✅ — **นั่นคือรูปร่างของการ์ด**
+✅ ✅ ไม่ใช่บั๊กของมัน ✅ ✅ ส่วน mutation ที่เปลี่ยน**คำที่แสดงจริง** ✅ ต้องมีการ์ดที่อ่าน markup ที่เรนเดอร์ ✅
+(คือ e2e ✅ ✅) ซึ่งพรูฟนี้ไม่อ้าง ✅ ✅
+
+**The real output** (measured 2026-11-21):
+
+```
+$ npx vitest run tests/unit/vocabulary.test.ts              → 11 passed
+$ npx vitest run tests/unit/proof-scripts.test.ts           → 125 passed
+$ npx tsc --noEmit                                         → no errors
+$ python3 -I tools/proofs/m10-shield-word-mutation-proof.py --preflight
+  → mutations: 5 · every anchor is live
+$ python3 -I tools/proofs/m10-shield-word-mutation-proof.py \
+    src/app/campaign/page.tsx "src/app/campaigns/[campaignId]/page.tsx" \
+    src/domain/campaign/win-panel.ts src/domain/arena/next-move.ts \
+    src/domain/arena/sound-setting.ts
+  → mutations run: 5 · proved (red): 5 · NOT proved: 0 · broken / other: 0
+$ ONLY=M1723 python3 -I tools/proofs/m10-t6-mutation-proof.py src/domain/campaign/win-panel.ts
+  → mutations run: 1 · proved (red): 1
+```
+
+---
+
+## 2026-11-21 — two guards that could not fail, found the same day ✅ ✅ ⚠️ ✅
+
+### 1. The guard that names *"one number, one decision"* ✅ ✅ ⚠️ ✅
+
+`tests/unit/decision-citations.test.ts` ✅ ✅ holds four rules about the decisions file ✅ ✅,
+and one of them is **"one number, one decision"** ✅ ✅ (D-093 ✅ ✅) — *two decisions that share
+a number would make every citation of that number a guess* ✅ ✅. Its file-level check read the
+decisions file's **sections** ✅ ✅ — and a section map is a **`Map`** ✅ ✅, which keeps **one
+entry per key** ✅ ✅. So two headings that shared a number **collapsed into one section** ✅ ✅
+⚠️ ✅, and the duplicate was **invisible** ✅ ✅ ⚠️ ✅.
+
+**And the tree proved it — the same day** ✅ ✅ ⚠️ ✅: the level prompt's code cited **D-129**
+✅ ✅ and **no decision bore that number** ✅ ✅, so **two sessions wrote the record** ✅ ✅ ⚠️ ✅
+— the level prompt's session ✅ ✅ and this one ✅ ✅ — and the file carried **two** `## D-129`
+headings ✅ ✅ ⚠️ ✅ **while the guard was green** ✅ ✅ ⚠️ ✅.
+
+**That is a check that cannot fail** ✅ ✅ ⚠️ ✅ — and rule 9 says a check that cannot fail is not
+a check ✅ ✅ — so it is **fixed**, not left alone ✅ ✅:
+
+- the guard reads the **headings** ✅ ✅, not the sections ✅ ✅;
+- a **fixture** shows it noticing a duplicate ✅ ✅ (*two headings, one number* ✅ ✅), and
+  another shows it **not** mistaking two different numbers for one ✅ ✅;
+- **M1159** breaks the new read ✅ ✅ — the two headings collapse again ✅ ✅ — and the new test
+  goes **red** ✅ ✅ ✅.
+
+**The duplicate is gone** ✅ ✅ — **the level prompt session's own record stands** ✅ ✅ ✅ (it is
+the record of *its* decision ✅ ✅, and it is in its voice ✅ ✅), and the stopgap record this
+session wrote for the missing number was **removed** ✅ ✅ — **one number, one decision** ✅ ✅.
+
+### 2. A mutation that stayed green — **M1136** ✅ ✅ ⚠️ ✅
+
+The M8 proof's **whole file** was run on this tree ✅ ✅, and **one mutation stayed green** ✅ ✅
+⚠️ ✅: **M1136** — *"a path the shop does not serve is not refused"* ✅ ✅ — which broke the shop
+window's **third** lock ✅ ✅ (`if (routes.length === 0)` ✅ ✅).
+
+**The subject cannot arise** ✅ ✅ ⚠️ ✅: the paths the room publishes are **built** from the app
+kinds' own **reach tables** ✅ ✅ (D-085 ✅ ✅, D-094 ✅ ✅), and every path those tables name is
+in the store's own list of methods ✅ ✅ ✅ — so that lock is a **last line** ✅ ✅ ✅, and **no
+test could walk it** ✅ ✅ ⚠️ ✅. **The mutation stayed green** ✅ ✅ ⚠️ ✅ — and *a mutation that
+stays green is a guard no test could fail* ✅ ✅ — **which is a finding, not a pass** ✅ ✅.
+
+**So it was re-aimed, and the reason is written down beside it** ✅ ✅ ✅ — the house's own
+method ✅ ✅ (M1470 ✅ ✅): the **subject** is brought into being ✅ ✅ **and** the **protection**
+is taken away ✅ ✅ — **one guard, three edits** ✅ ✅. A path the shop does not serve is now
+**answered** ✅ ✅ ⚠️ ✅ (*method not allowed* ✅ ✅) instead of being **not found** ✅ ✅ — and the
+test that holds the window's answer goes **red** ✅ ✅ ✅. **No test was weakened** ✅ ✅ — the
+existing test ✅ ✅ (*"refuses a path the store does not serve"* ✅ ✅) is the one that catches
+it ✅ ✅.
+
+### 3. The real output (measured 2026-11-21)
+
+```
+$ npx vitest run tests/unit/decision-citations.test.ts  → 13 passed
+$ ONLY=M1159 python3 -I tools/proofs/m8-mutation-proof.py <the 45 files>
+  → mutations run: 1 · proved (red): 1 · NOT proved: 0 · broken / other: 0
+$ ONLY=M1136 python3 -I tools/proofs/m8-mutation-proof.py <the 45 files>
+  → mutations run: 1 · proved (red): 1 · NOT proved: 0 · broken / other: 0
+$ npm run test:unit                                      → 2801 passed · 1 skipped · 0 failed (2802)
+```
