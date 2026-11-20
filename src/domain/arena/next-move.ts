@@ -1,3 +1,4 @@
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import type { CampaignCardView, CampaignView } from '@/domain/campaign/campaign-view'
 import { DEFAULT_RUN_BUDGET } from '@/domain/runs/budget'
 
@@ -160,7 +161,7 @@ export const NEXT_MOVE_PHRASES: Readonly<Record<NextMoveState, NextMovePhrase>> 
   },
   'hunt-won': {
     en: 'Every shield is broken — read the hunt’s report.',
-    th: 'ทุกเกราะถูกทะลุแล้ว — อ่านรายงานการล่าคืน',
+    th: `ทุก${GAME_WORDS.shield.th}ถูกทะลุแล้ว — อ่านรายงานการล่าคืน`,
   },
   'raid-ready': {
     en: 'This raid is done — go to the next raid.',

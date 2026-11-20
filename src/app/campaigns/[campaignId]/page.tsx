@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { arenaDatabase } from '@/db/database'
 import { readCampaignReport } from '@/db/read-campaign'
 import { Bilingual } from '@/app/_components/bilingual'
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import { buildWinPanel } from '@/domain/campaign/win-panel'
 import { pageScope } from '../../_lib/scope'
 
@@ -71,7 +72,7 @@ export default async function CampaignReportPage({
             the same sentence — not a quieter line under a louder one. */}
         <Bilingual
           en={`The hunt report — ${report.boss.broken} of ${report.boss.shields} shields broken`}
-          th={`รายงานการล่าคืน — ${report.boss.broken} จาก ${report.boss.shields} เกราะถูกทะลุ`}
+          th={`รายงานการล่าคืน — ${report.boss.broken} จาก ${report.boss.shields} ${GAME_WORDS.shield.th}ถูกทะลุ`}
           className="mt-2 max-w-md text-sm text-slate-400"
         />
 

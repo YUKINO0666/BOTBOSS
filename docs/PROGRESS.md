@@ -22576,6 +22576,9 @@ $ python3 -I tools/proofs/m10-shield-word-mutation-proof.py \
   → mutations run: 5 · proved (red): 5 · NOT proved: 0 · broken / other: 0
 $ ONLY=M1723 python3 -I tools/proofs/m10-t6-mutation-proof.py src/domain/campaign/win-panel.ts
   → mutations run: 1 · proved (red): 1
+$ npm run check
+  → lint ✅ · typecheck ✅ · unit: 2806 passed · 1 skipped (2807) · 0 failed
+$ npm run test:e2e   → 120 passed (7.0m) · exit=0
 ```
 
 ---

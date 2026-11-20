@@ -125,6 +125,12 @@ values do not move.
 
 ### A. Five files still write the shield's word out by hand
 
+> ✅ **ปิดแล้ว 2026-11-21 (D-147)** ✅ — the five files below now **ask** the vocabulary ✅ ✅
+> (`GAME_WORDS.shield.th` ✅) ✅ and the guard that holds them ✅ — `VOCABULARY_OWNERS` ✅ —
+> now names **seven** files ✅ ✅ (it named two ✅) ✅ — with **5 mutations, 5 red** ✅ ✅
+> (`tools/proofs/m10-shield-word-mutation-proof.py` ✅ — M1837–M1841 ✅ ✅). **The recipe below
+> is what was applied** ✅ ✅; the text that follows it is kept as the note it was ✅ ✅.
+
 They all say the **right** word already, so the game is consistent — but they
 hold a **copy**, and a copy is how the two words drifted apart in the first
 place. To move them onto the vocabulary:

@@ -1,4 +1,5 @@
 import { MISSIONS } from '@/domain/missions/catalog'
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import type { CampaignReport } from '@/domain/campaign/campaign-report'
 
 /**
@@ -154,7 +155,7 @@ export const WIN_PANEL_WORDS = {
    */
   won: {
     en: 'Every shield is broken. The hunt is won.',
-    th: 'ทุกเกราะถูกทะลุแล้ว การล่าคืนชนะแล้ว',
+    th: `ทุก${GAME_WORDS.shield.th}ถูกทะลุแล้ว การล่าคืนชนะแล้ว`,
   },
   /**
    * The headline of a hunt that has **not** broken every shield.
@@ -165,10 +166,10 @@ export const WIN_PANEL_WORDS = {
    */
   notWon: {
     en: 'The hunt is not won — a shield is still standing.',
-    th: 'การล่าคืนยังไม่ชนะ — ยังมีเกราะที่ยังไม่ถูกทะลุ',
+    th: `การล่าคืนยังไม่ชนะ — ยังมี${GAME_WORDS.shield.th}ที่ยังไม่ถูกทะลุ`,
   },
   /** The heading of the broken shields. */
-  shields: { en: 'The shields that broke', th: 'เกราะที่แตก' },
+  shields: { en: 'The shields that broke', th: `${GAME_WORDS.shield.th}ที่แตก` },
   /** The heading of the loot. */
   loot: { en: 'The reports you filed', th: 'รายงานที่คุณยื่น' },
   /** The heading of the numbers. */

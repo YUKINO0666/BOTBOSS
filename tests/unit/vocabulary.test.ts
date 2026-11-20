@@ -65,12 +65,18 @@ const REGISTRY = join(ROOT, 'src', 'domain', 'arena', 'vocabulary.ts')
 /**
  * The files that speak the game's words and must therefore **ask** for them.
  *
- * The hunt's two other pages still write the shield's word out by hand; they
- * are outside this change and are listed in `docs/integration/vocabulary.md`.
+ * **The shield's word** ✅ — the hunt's own pages, the win panel, the next
+ * move, the sound cues and the command area ✅ now ask the vocabulary ✅ ✅
+ * (D-147 ✅ ✅) — so the word is written down in **one** place ✅ ✅.
  */
 const VOCABULARY_OWNERS = [
   'src/domain/arena/commands.ts',
   'src/app/campaign/campaign-client.tsx',
+  'src/app/campaign/page.tsx',
+  'src/app/campaigns/[campaignId]/page.tsx',
+  'src/domain/campaign/win-panel.ts',
+  'src/domain/arena/next-move.ts',
+  'src/domain/arena/sound-setting.ts',
 ] as const
 
 /** Every source file under a root. */

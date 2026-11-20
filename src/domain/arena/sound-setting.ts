@@ -40,6 +40,7 @@
  * and it never reaches the database, the report or the evidence.
  */
 
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import type { ReverifyStatus } from '@/domain/campaign/reverify'
 import type { RunSummary } from '@/domain/plans/plan-view'
 
@@ -202,14 +203,14 @@ export const CUES: Readonly<Record<CueKind, Cue>> = {
   shield_broken: {
     kind: 'shield_broken',
     saysEn: 'A shield is broken.',
-    saysTh: 'เกราะถูกทะลุแล้ว',
+    saysTh: `${GAME_WORDS.shield.th}ถูกทะลุแล้ว`,
     hz: 520,
     ms: 230,
   },
   hunt_won: {
     kind: 'hunt_won',
     saysEn: 'Every shield is broken. The hunt is won.',
-    saysTh: 'ทะลุเกราะครบทุกด้านแล้ว การล่าคืนชนะ',
+    saysTh: `ทะลุ${GAME_WORDS.shield.th}ครบทุกด้านแล้ว การล่าคืนชนะ`,
     hz: 784,
     ms: 420,
   },
