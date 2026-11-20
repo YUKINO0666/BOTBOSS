@@ -22504,6 +22504,18 @@ $ python3 -I tools/proofs/m10-mutation-proof.py <the 30 files>
 $ npm run test:e2e                                       → 120 passed (6.7m) · exit=0
 ```
 
+**And the tree that is committed** ✅ ✅ — the peer session measured it in a **worktree at
+`HEAD`** ✅ ✅, because *"the committed tree is the tree that counts"* ✅ ✅ (a working tree
+can be green while the commit is red ✅ ✅ — and that has happened here before ✅ ✅):
+
+```
+$ npm run test:unit   (at HEAD, in its own worktree)   → 2789 passed · 1 skipped (2790) · 0 failed
+  171 files passed + 1 skipped · exit 0
+```
+
+**The ten tests between the two numbers** ✅ ✅ are the **level prompt session's** ✅ ✅ —
+its new test file ✅ ✅ — and **not** mine ✅ ✅ ✅.
+
 **The e2e is the peer session's run** ✅ ✅ — its whole suite on this tree ✅ ✅, with the
 shared navigation bar's two new tests ✅ ✅ (D-145 ✅ ✅), and it passed ✅ ✅ ✅.
 
