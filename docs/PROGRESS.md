@@ -21996,3 +21996,52 @@ every asset the page names now answers 200.
 draws it** — the arena's `next-move-slot` is an empty div and the hunt's
 screen has no card. The win panel, by contrast, **is** drawn: the hunt's
 report page imports `buildWinPanel` and renders it.
+
+---
+
+## 2026-11-21 — M10-T11: the journey's third step exists (D-140)
+
+**What it is.** `/missions` said *"Step 1 of 3"* and the mission's door said
+*"Step 2 of 3"* — and **no screen was step 3** (GAME.md §7.9). The two labels
+pointed at a step that was not there, and a label that can lie is worse than
+no label (rule 8). The run's report **is** that step, so it says so, and a
+run that was part of a hunt can **go back to that hunt** — the report carries
+the hunt's name from the run's own row, and the link is offered **only when
+there is one** (a mission run on its own has no hunt to go back to).
+
+**Files.** `src/domain/reports/report.ts` (the hunt's name on the report),
+`src/domain/reports/build-report.ts` (taken from the row),
+`src/app/runs/[runId]/page.tsx` (the step, and the way back),
+`tests/unit/report-builder.test.ts`, `tests/unit/report-step-three.test.ts`,
+`tools/proofs/m10-report-step-mutation-proof.py` (M1706–M1711),
+`docs/DECISIONS.md` (D-140), `docs/GAME.md` (§7.9).
+
+**The real output** (measured 2026-11-21):
+
+```
+$ npx vitest run tests/unit/report-step-three.test.ts   → 4 passed
+$ npx vitest run tests/unit/report-builder.test.ts       → 19 passed
+$ npm run typecheck                                      → clean
+$ python3 -I tools/proofs/m10-report-step-mutation-proof.py --preflight
+  → mutations: 6 · every anchor is live
+$ python3 -I tools/proofs/m10-report-step-mutation-proof.py <4 files>
+  → mutations run: 6 · proved (red): 6 · NOT proved: 0 · broken / other: 0
+```
+
+**Also this round.** The arena on 3066 was serving a build that no longer
+existed on disk — a rebuild under a running server replaces the chunks the
+server's manifest names, and the old ones answer 500, so the page came up
+with no stylesheet at all. The server was restarted, and every asset the page
+names answers 200.
+
+And the M10 tree had been dropped from **HEAD** — `e43b48b` removed 104 files
+and 16,168 lines by committing from an index that lagged HEAD by one commit.
+The files were safe on disk; the committed tree was not, and it could not pass
+its own suite. `ef902ca` put the tree back (through a temporary index), and
+`dbbf746` fixed the one thing that made the build red — a test fixture that
+named a state the domain does not have.
+
+**Still open.** The next-move card is drawn on both screens, and the hunt's
+screen and the mission's door both show it. The hunt's **loading state**
+(`/campaign` has no `loading.tsx`) and a **shared navigation bar** are the two
+gaps of GAME.md §7.9 that are still open.

@@ -12403,3 +12403,48 @@ around the target's page.
 
 **Related:** D-023 rule 3, D-051, D-125, D-133, GAME.md §7.7, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-140 — The journey's **third step** exists, and the report can go back to the hunt
+
+**Status:** **BUILT AND PROVED** — 6 mutations, 6 red
+**Date:** 2026-11-21
+**Milestone:** **M10** (the game's layer)
+**After:** D-041 (the report is a function of the stored rows), D-044 (the server keeps the plan), D-051 (the read-only default and the gate), D-088 (the board is per person), D-114 (the report leaves the arena as a file), D-139 (the Web World's screen)
+**Question it answers:** *`/missions` said "Step 1 of 3" and the mission's door said "Step 2 of 3" — and no screen was step 3 (GAME.md §7.9). A label that can lie is worse than no label (rule 8), and a run that came out of a hunt had no way back to it.*
+
+### 1. What it is
+
+The run's report **is** the third step of the journey: the run happens, and
+this is what it found. So the report says so, in the same words and the same
+style as the two steps before it.
+
+And a run that **was** a hunt's wave can **go back to that hunt** — the
+report carries the hunt's name, and the page offers the link.
+
+### 2. The four things it holds
+
+1. **Every step of the journey has a screen** — step 1, step 2 and step 3 —
+   and the journey names no fourth. The guard holds the three screens
+   together, so a label cannot point at a step that is not there.
+2. **The report says which step it is**, so a reader who came through the
+   door knows where they are.
+3. **The way back to the hunt is conditional.** A mission run on its own has
+   no hunt to go back to, and a link to one would be a link to nothing.
+4. **The hunt's name comes from the run's own row** (`campaign_id`), and the
+   builder names **none** when the run was not part of a hunt — a report
+   cannot name a hunt that never happened.
+
+### 3. What it does **not** do
+
+- **It does not widen what a reader may see.** The link points at the hunt's
+  report page, which is read through the caller's own scope (D-071, M8-T2) —
+  a stranger's run is not there in the first place.
+- **It does not change the hunt's own screens**, and it does not change what
+  a run may do.
+- **It does not rename the hunt.** "The hunt" is the word the game's own
+  pages use (GAME.md §2.1, D-052).
+
+**Related:** D-041, D-051, D-088, D-114, D-139, GAME.md §7.9, and the entry
+in [`docs/PROGRESS.md`](PROGRESS.md).
