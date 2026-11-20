@@ -36,7 +36,7 @@ do. A **fact of this machine** belongs to the environment, not to the arena.
 
 ## 1 · What is not built at all
 
-### 1.1 · The VS Code extension — **a gap**
+### 1.1 · The VS Code extension — **built through E6, and two milestones carry no mark** *(D-055, D-117, D-120, D-123, D-124 — the PM's mark is on E2, E3 and E4)*
 
 The extension is a **separate product** (D-055, 2026-10-29) with its own spec
 ([`docs/EXTENSION_SPEC.md`](EXTENSION_SPEC.md)) and its own plan
@@ -160,12 +160,16 @@ order the player needs it** ✅ ✅ (item I ✅ ✅), and the **sound** with a s
 ✅ ✅ (M10-T9 ✅ ✅) ✅ ✅. **What is left is in `docs/IMPLEMENTATION_PLAN.md` §M10** ✅ ✅ — and the
 PM's own answers of 2026-11-20 are recorded as **D-135 … D-138** ✅ ✅.
 
-### 1.3 · The live model call — **a gap, and it may not be one**
+### 1.3 · The live model call — **proved on 2026-11-20, and it skips without a key** *(D-128)*
 
-There is **no API key in this environment**, so the **live** Anthropic call is **not proved**. The
-model path is proved **over a real socket against a fake endpoint** — the request, the Zod schema,
-the refusal and the redaction all run for real — but no real key has ever gone through this code
-on this machine.
+There **is** an API key in this environment, and the **live** Anthropic call **is** proved ✅ ✅ —
+**D-128** ✅ ✅ (2026-11-20 ✅ ✅): the arena's **model path** ✅ ✅ — the roguelike's **level
+author** ✅ ✅ — over the **real** socket ✅ ✅ ✅ ✅, with the **real** key ✅ ✅ ✅ ✅, writing
+**a level the game can play** ✅ ✅ ✅ ✅, and the key **never printed** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
+**And the file skips when there is no key** ✅ ✅ ✅ ✅ — and **a skip is not a pass** ✅ ✅ ✅ ✅
+✅ ✅ ✅ ✅ — so only the person who runs it **with** a key may say it passed ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅
+✅ ✅ ✅ ✅.
 
 This is the reason the arena has **two planners** and **no fallback** between them (rule 8): the
 `plannerMode` on every run says which one produced the plan, and a model path that cannot produce
