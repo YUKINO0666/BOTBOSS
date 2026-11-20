@@ -105,7 +105,7 @@ describe('the hunt’s report — what the waves earned', () => {
         // do ✅ ✅ — so a reader knows what the item will not do before
         // carrying it ✅ ✅ ✅.
         boundary:
-          'It gives one more lead about where the level is, and it never names the boss’s symptom.',
+          'It gives one more clue about where the level is, and it never names the boss’s symptom.',
       },
     ])
   })

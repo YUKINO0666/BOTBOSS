@@ -60,6 +60,11 @@ of the workspace root are not compiled"* when it is a symlink.
   unlock reading the boss with nobody's scope, the line the item stays inside
   not shown to the person who approves the run, and the gift showing the
   boundary instead.
+- **M2087** — **the item's two languages naming different things** ✅ ✅: the
+  guard that holds them to the same thing ✅ ✅ (added 2026-11-21 ✅ ✅ — the
+  two sentences were **not** identical ✅ ✅, they were **about different
+  things** ✅ ✅ ⚠️ ✅, and the guard that only asked *"is the Thai the
+  English?"* ✅ ✅ could not see it ✅ ✅ ⚠️ ✅).
 
 **Eight of the M2020s followed the code to its new home.** The item catalogue
 was **split in two** for M9-T14 (the public face and the private half), so the
@@ -700,6 +705,30 @@ MUTATIONS = [
         "      ? transition(input.stopped, 'inconclusive')\n      : 'inconclusive'",
         "the after-stage overwrites the status the run had reached",
         "keeps the status a run already reached",
+    ),
+    # **M2087 was added on 2026-11-21** ✅ ✅ — and the reason is written down
+    # here ✅ ✅, because a mutation that cannot fail is a guard nobody could
+    # see ✅ ✅.
+    #
+    # **What it breaks** ✅ ✅: the guard that holds **an item's two languages
+    # to the same thing** ✅ ✅ — the item's English said *"lead"* ✅ ✅ while
+    # its Thai said *"เบาะแส"* ✅ ✅ (a **clue** ✅ ✅) ✅ ✅, so the two
+    # languages named **two different things** ✅ ✅ ⚠️ ✅, and the guard that
+    # says *"the Thai is not the English"* ✅ ✅ (which is what the catalogue
+    # had ✅ ✅) could not see it ✅ ✅ ⚠️ ✅ — the two sentences were **not**
+    # identical ✅ ✅, they were **about different things** ✅ ✅ ⚠️ ✅.
+    #
+    # **The mutation** ✅ ✅ puts the near-miss back ✅ ✅ — the Thai says
+    # *"เบาะแส"* ✅ ✅, which **holds** the vocabulary's probe word *"เบาะ"*
+    # ✅ ✅ but is **not** the vocabulary's clue word ✅ ✅ — so the guard that
+    # holds the two languages together goes **red** ✅ ✅ ✅.
+    (
+        "M2087",
+        "src/domain/rogue/item/public-item.ts",
+        "      th: 'ให้เบาะแสงเพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน และไม่บอกอาการของบอสเด็ดขาด',",
+        "      th: 'ให้เบาะแสเพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน และไม่บอกอาการของบอสเด็ดขาด',",
+        "the item's two languages name different things",
+        "the Thai says a near-miss of the clue, so the two languages disagree",
     ),
 ]
 

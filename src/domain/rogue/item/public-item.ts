@@ -155,8 +155,8 @@ const RAW_PUBLIC_ITEMS = [
     ],
     effect: { kind: 'extraLeads', count: 1 },
     boundary: {
-      en: 'It gives one more lead about where the level is, and it never names the boss’s symptom.',
-      th: 'ให้เบาะแสเพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน และไม่บอกอาการของบอสเด็ดขาด',
+      en: 'It gives one more clue about where the level is, and it never names the boss’s symptom.',
+      th: 'ให้เบาะแสงเพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน และไม่บอกอาการของบอสเด็ดขาด',
     },
   },
   {
@@ -200,7 +200,7 @@ const RAW_PUBLIC_ITEMS = [
     effect: { kind: 'freeReverify', count: 1 },
     boundary: {
       en: 'It gives one re-verification that does not spend the pool, and it does not make a finding fileable that was not.',
-      th: 'ให้ตรวจสอบซ้ำได้หนึ่งครั้งโดยไม่ต้องใช้โควตา แต่ไม่ทำให้ข้อสรุปที่ยังตั้งไม่ได้กลายเป็นข้อสรุปที่ตั้งได้',
+      th: 'ให้ตรวจสอบซ้ำได้หนึ่งครั้งโดยไม่ต้องใช้กองกำลัง แต่ไม่ทำให้ข้อค้นพบที่ยังตั้งไม่ได้กลายเป็นข้อค้นพบที่ตั้งได้',
     },
   },
   {

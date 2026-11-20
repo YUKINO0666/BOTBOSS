@@ -59,9 +59,9 @@ describe('the inventory’s view', () => {
     expect(item?.when).toContain('the run found exactly 0 findings')
     expect(item?.when).toContain('the run spent 12 or more actions')
     // **What it gives** ✅ ✅ — the effect's own phrase ✅ ✅ ✅.
-    expect(item?.gives).toBe('one more lead')
+    expect(item?.gives).toBe('one more clue')
     // **And the boundary** ✅ ✅ — what it does *not* do ✅ ✅ ✅ ✅.
-    expect(item?.boundary).toContain('It gives one more lead about where the level is')
+    expect(item?.boundary).toContain('It gives one more clue about where the level is')
   })
 
   it('says the arena will not use the one item whose effect it refuses', () => {

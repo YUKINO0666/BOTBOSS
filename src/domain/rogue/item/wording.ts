@@ -44,8 +44,8 @@ export type EffectPhrase = {
  */
 export const EFFECT_PHRASES: Readonly<Record<EffectKind, EffectPhrase>> = {
   extraLeads: {
-    one: 'one more lead',
-    many: '{n} more leads',
+    one: 'one more clue',
+    many: '{n} more clues',
   },
   retryFailedAction: {
     one: 'one failed action may be tried again',

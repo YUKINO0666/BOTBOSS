@@ -712,7 +712,7 @@ describe('an effect with nothing to act on', () => {
   })
 })
 
-describe("the accountant's eye — one more lead about where the level is", () => {
+describe("the accountant's eye — one more clue about where the level is", () => {
   it('fires when the run found nothing and has gone far enough', () => {
     const finished = afterRun({
       item: theItem('accountants-eye'),

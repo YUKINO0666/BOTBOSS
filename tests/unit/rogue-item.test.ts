@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { RunItem } from '@/app/_components/run-item'
 import { openDatabase, type Db } from '@/db/database'
 import { findRun } from '@/db/repositories/runs'
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import { localScope } from '@/domain/people/scope'
 import { faultFamily } from '@/domain/rogue/fault-grammar'
 import {
@@ -77,9 +78,31 @@ afterEach(async () => {
   root = ''
 })
 
+/**
+ * The game nouns a text names — **the longest word wins**.
+ *
+ * **Why the longest** ✅ ✅: the vocabulary's Thai words **overlap** ✅ ✅ — the
+ * clue's word holds the probe's word ✅ ✅ (*"เบาะแสง"* holds *"เบาะ"* ✅ ✅) —
+ * so a text that names the **clue** must not also be counted as naming the
+ * **probe** ✅ ✅, and the **longer** word is the one the text means ✅ ✅.
+ *
+ * **Pure**: the text in, the names out ✅ ✅.
+ */
+function nounsNamed(text: string, language: 'en' | 'th'): string[] {
+  const hits = Object.entries(GAME_WORDS).filter(([, words]) => text.includes(words[language]))
+  return hits
+    .filter(
+      ([, words]) =>
+        !hits.some(
+          ([, other]) => other[language] !== words[language] && other[language].includes(words[language]),
+        ),
+    )
+    .map(([name]) => name)
+    .sort()
+}
+
 /** The facts a run holds. */
-function facts(overrides: Partial<RunFacts> = {}): RunFacts {
-  return RunFactsSchema.parse({
+function facts(overrides: Partial<RunFacts> = {}): RunFacts {  return RunFactsSchema.parse({
     actionsUsed: 0,
     budgetLeft: 30,
     findings: 0,
@@ -174,6 +197,25 @@ describe('the catalogue of items', () => {
     for (const entry of ITEMS) {
       expect(entry.nameTh, `${entry.id} names itself in English twice`).not.toBe(entry.nameEn)
       expect(entry.boundary.th, `${entry.id} says its boundary in English twice`).not.toBe(entry.boundary.en)
+    }
+  })
+
+  it('names the same game noun in both languages', () => {
+    // **The two languages must say the same thing** ✅ ✅ — and the item that
+    // did not ✅ ✅ is why this guard exists ✅ ✅: the accountant's eye said
+    // *"lead"* ✅ ✅ in English ✅ ✅ while its Thai said *"เบาะแส"* ✅ ✅ (a
+    // **clue** ✅ ✅) ✅ ✅ — two different things under two names ✅ ✅ ⚠️ ✅,
+    // and a player reading the two would not know which one the item gives
+    // ✅ ✅ ✅.
+    //
+    // **The rule is the vocabulary's own** ✅ ✅ (GAME.md §8, item D ✅ ✅): a
+    // word the game has a name for is **that** word ✅ ✅ — in both languages
+    // ✅ ✅.
+    for (const entry of ITEMS) {
+      expect(
+        nounsNamed(entry.boundary.en, 'en'),
+        `${entry.id} names a different game noun in Thai than in English`,
+      ).toEqual(nounsNamed(entry.boundary.th, 'th'))
     }
   })
 })
@@ -556,7 +598,7 @@ describe('the report says what the item did', () => {
     })
     expect(report.item?.fired).toBe(true)
     expect(report.item?.sentence).toContain('The accountant’s eye fired')
-    expect(report.item?.sentence).toContain('one more lead')
+    expect(report.item?.sentence).toContain('one more clue')
   })
 
   it('takes the amount from the row, not from the catalogue', () => {
@@ -566,7 +608,7 @@ describe('the report says what the item did', () => {
       checks: [],
       evidence: [],
     })
-    expect(report.item?.sentence).toContain('3 more leads')
+    expect(report.item?.sentence).toContain('3 more clues')
   })
 
   it('says so when the item did not fire, and why', () => {
