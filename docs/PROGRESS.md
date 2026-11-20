@@ -21929,9 +21929,18 @@ $ python3 -I tools/proofs/m10-mutation-proof.py <the 24 files>
   → mutations run: 47 · proved (red): 47 · NOT proved: 0 · broken / other: 0 ✅
 ```
 
-**What is still open** ✅ ✅ — **nothing in the milestone's own task table** ✅ ✅ ✅ — and the **e2e**
-for the day's journeys is the one number this entry does **not** claim ✅ ⚠️ ✅ (the unit suite ✅ ✅
-and the proofs ✅ ✅ are green ✅ ✅) ✅ ✅.
+**The e2e** ✅ ✅ — `npm run test:e2e` ✅ ✅ on a **copy** of the tree ✅ ✅ (a build breaks the
+arena on 3066 ✅ ✅) → **118 passed** ✅ ✅ ✅ (1.3 min ✅ ✅) ✅ ✅ — **and that number is only honest
+when one suite at a time walks the store** ✅ ✅ ⚠️ ✅: the demo store is **one process** ✅ ✅ (one
+world **per visitor** ✅ ✅, but **one** store ✅ ✅), and every spec **resets** it before it runs ✅
+✅ — so **two suites on one machine fight over it** ✅ ✅ ✅. Two did run at once on 2026-11-20 ✅ ✅
+(this session's ✅ ✅ and the peer session's ✅ ✅), and each saw the other's reset ✅ ✅ ✅: **116 + 2
+failed** ✅ ✅ here ✅ ✅ and **115 + 3 failed** ✅ ✅ there ✅ ✅ ✅ ✅ — and **the three pass alone**
+✅ ✅ (13 passed ✅ ✅ ✅ ✅) ✅ ✅ ✅. **That is a fact about the machine, not about the product**
+✅ ✅ ✅ — and the world's count is now **relative** ✅ ✅ (what the **run** adds ✅ ✅, not what the
+shop holds ✅ ✅ — commit `9e9bd2e` ✅ ✅) ✅ ✅.
+
+**What is still open** ✅ ✅ — **nothing in the milestone's own task table** ✅ ✅ ✅.
 
 ---
 
