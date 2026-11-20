@@ -49,7 +49,7 @@ const MISSION_CARD = readFileSync(
 /** A card, in one state, for the drawing tests. */
 function aMove(overrides: Partial<NextMove> = {}): NextMove {
   return {
-    state: 'market-open',
+    state: 'choose-probe',
     action: { kind: 'choose-probe', region: 'campaign-market' },
     phrase: { en: 'Choose a probe in the market.', th: 'เลือกเบาะในตลาด' },
     actionLabel: NEXT_MOVE_ACTION_LABELS['choose-probe'],
@@ -110,7 +110,7 @@ describe('the next-move card', () => {
     const markup = renderToStaticMarkup(createElement(NextMoveCard, { move: aMove() }))
 
     expect(markup).toContain('data-testid="next-move-card"')
-    expect(markup).toContain('data-state="market-open"')
+    expect(markup).toContain('data-state="choose-probe"')
   })
 })
 
