@@ -26,8 +26,6 @@ import { NEXT_MOVE_ACTION_LABELS, type NextMove } from '@/domain/arena/next-move
  * own** ✅ ✅ ✅.
  */
 
-const ROOT = fileURLToPath(new URL('../..', import.meta.url))
-
 /** The hunt's screen. */
 const CLIENT = readFileSync(
   fileURLToPath(new URL('../../src/app/campaign/campaign-client.tsx', import.meta.url)),
