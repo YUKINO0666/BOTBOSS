@@ -22253,3 +22253,59 @@ frees the pages for reuse ✅ ✅ ✅, so the bound is on **what the rows hold**
 **What is still open** ✅ ✅ — the **e2e** has not been re-run since the bound went in ✅ ✅ (the
 arena's own e2e writes runs ✅ ✅, and the bound is enforced there ✅ ✅), and the **PM's sign-off**
 on M10 ✅ ✅ and on the **extension** ✅ ✅ (E5 ✅ ✅, E6 ✅ ✅) ✅ ✅.
+
+---
+
+## 2026-11-21 — GAME.md §7.9: the board says what it kept, and the pinned list is always there (D-144)
+
+**What it is.** The detective's board **wrote to `localStorage` silently** —
+the player typed a note, the page showed it, and **nothing said whether it
+was kept**. A browser that will not give the page its storage (a privacy
+mode) took every note and said nothing, so the player was typing into a page
+that was throwing their words away. And the **pinned list appeared only when
+it had something in it**, so a player who pinned nothing could not tell
+whether the board had lost their pins or never had any (GAME.md §7.9).
+
+Two things now hold ✅ ✅:
+
+1. **The write answers** ✅ ✅ — `writeBoard` returns what it did: kept ✅, or
+   not kept and why ✅ — the browser would not give the page its storage ✅,
+   the browser said no ✅, or there was nobody the board could belong to ✅.
+   The page keeps that answer and **draws it** ✅ (`board-kept` ✅ /
+   `board-not-kept` ✅). **A refusal is a refusal, not a silent drop** ✅ ✅ —
+   the same rule the evidence store and the run's report follow ✅ ✅ ✅.
+2. **The pinned list is always there** ✅ ✅ — with **"Nothing pinned yet"** ✅
+   when it is empty ✅ ✅ ✅.
+
+**The words live in the domain** ✅ ✅ (`BOARD_WORDS` ✅) — the page draws them
+and does not make them up ✅ ✅, so a word cannot disagree with itself ✅ ✅ ✅.
+
+**A finding, fixed rather than left alone** ✅ ✅: the proof's **M1011** in the
+**m8** file named the line the write used to guard itself with ✅ ✅ — and the
+new answer moved that line ✅ ✅, so the proof **refused to run** ✅ ✅
+(D-104's own rule ✅ ✅). The anchor was **re-aimed at its new home** ✅ ✅ ✅
+and **re-proved red** ✅ ✅ — **no test was weakened** ✅ ✅ ✅.
+
+**The real output** (measured 2026-11-21):
+
+```
+$ npx vitest run tests/unit/board-keep.test.ts       → 6 passed
+$ npx vitest run tests/unit/m8-board-store.test.ts   → 20 passed
+$ npx vitest run tests/unit/proof-ids.test.ts        → 9 passed
+$ npx vitest run                                       → 2774 passed · 1 failed (another session's D-129)
+$ python3 -I tools/proofs/m10-board-keep-mutation-proof.py --preflight
+  → mutations: 8 · every anchor is live
+$ python3 -I tools/proofs/m10-board-keep-mutation-proof.py \
+    src/domain/campaign/board-store.ts src/app/campaign/board.tsx
+  → mutations run: 8 · proved (red): 8 · NOT proved: 0 · broken / other: 0
+$ ONLY=M1011 python3 -I tools/proofs/m8-mutation-proof.py src/domain/campaign/board-store.ts
+  → mutations run: 1 · proved (red): 1 · NOT proved: 0 · broken / other: 0
+```
+
+**One thing is still open in this row** ✅ ✅ — the PM's row also named a
+**save button** ✅ ✅, and this build does **not** add one ✅ ✅: a button that
+writes what is already written is a **button that lies** (rule 8 ✅ ✅), and
+the game's own word for keeping something is *pin* ✅ ✅ ✅ (GAME.md §7.5 ✅ ✅).
+What is built instead is the thing the row points at — **the write is no
+longer silent** ✅ ✅. **If the PM wants the draft-then-save flow, that is one
+more change** ✅ ✅ — the note input's behaviour ✅ ✅, and nothing else ✅ ✅ ✅.

@@ -466,7 +466,7 @@ API: `/api/runs` · `/api/campaigns` · `/api/runs/progress` · `/api/evidence/s
 | เกราะ | `shield-{raidId}` พร้อม `data-broken="yes\|no"` — "Broken — N finding(s)" / "Standing — N wave(s), nothing found" / "Not entered yet" — **ไม่มี HP ไม่มีแถบ ไม่มีกราฟิก** |
 | เบาะแสง | "A raid that finishes without a finding gives up a clue. A raid that found something does not." · `campaign-clue-list` (ไทยล้วน) · ว่าง: `campaign-clue-empty` "No clue yet." |
 | คลื่น | `campaign-wave-list` = "#{depth} {raidId} — N actions, N finding(s)" — **เป็นรายการเรียบ ไม่เห็นว่า wave ไหนตาม wave ไหน (ดู §8 ข้อ E)** |
-| กระดาน | `board-note-input` (placeholder "What did you notice?") · `board-add-note` "Pin the note" · `board-notes` / `board-pins` / `board-remove-note-{id}` / `board-unpin-{id}` — **บันทึกทันที ไม่มีปุ่มบันทึก ไม่มี empty state ของรายการหมุด** |
+| กระดาน | `board-note-input` (placeholder "What did you notice?") · `board-add-note` "Pin the note" · `board-notes` / `board-pins` / `board-remove-note-{id}` / `board-unpin-{id}` — **บันทึกทันที** ✅ **แต่บอกผลด้วย** ✅ (แก้แล้ว 2026-11-21 — D-144: `board-kept` / `board-not-kept`) ✅ **และรายการหมุดมี empty state** ✅ (`board-pins-empty` ✅) |
 
 **สถานะกลางของการล่าค้น** — `campaign-market-error` · `campaign-buying` ("Looking up the probe…") · `campaign-running` ("Running against the demo store…") · `campaign-run-result` ("The probe finished: {status}" + "Classification: **{classification}**" + `campaign-run-report-link`) · `campaign-prepared` (แผน + `campaign-plan-steps` + `campaign-plan-checks` + `campaign-confirm-name` "Confirmed by" + `campaign-confirm` **"Buy it and run it"**) · `campaign-reverifying` · `campaign-reverify-error` · `campaign-reverify-result` (`campaign-reverify-status` = "first run: {before} → second run: {after} — **{สถานะ}**") · `campaign-reviewing` · `campaign-review-error` · `campaign-review-result` (`campaign-review-status`)
 
@@ -659,7 +659,7 @@ API: `/api/runs` · `/api/campaigns` · `/api/runs/progress` · `/api/evidence/s
 >
 > ✅ **หลักฐาน** — 19 mutations, 19 แดง (`tools/proofs/m10-mutation-proof.py`) ✅ · เทสต์ 17 ข้อ (`tests/unit/quick-look.test.ts`) ✅
 >
-> ⚠️ **ข้อ 2 และ 3 ยังเปิดอยู่** — คำสั่ง "Investigate this element" ยังซื้อเบาะอันแรกเสมอ ✅ และพื้นที่คำสั่งยังไม่มีขั้นยืนยัน ✅ (งาน **M10-T2** และ **M10-T3**) ✅
+> ✅ **ข้อ 2 และ 3 แก้แล้ว** — คำสั่ง "Investigate this element" **ซื้อเบาะที่ผู้เล่นเลือก** ✅ ไม่ใช่เบาะอันแรก ✅ (M10-T2 ✅ ✅) และพื้นที่คำสั่ง**ยืนยันก่อนเริ่มซื้อ** ✅ ✅ (M10-T3 ✅ ✅) — โดยขั้นที่เพิ่มคือการยืนยัน**คำสั่ง** ✅ ไม่ใช่การยืนยัน**แผน** ✅ (แผนยังต้องมีคนอนุมัติ — D-035 ✅ ✅) ✅
 
 ### 7.9 ช่องว่างอื่นที่ควรรู้ (ยังไม่ใช่บั๊ก แต่เป็นจุดที่เกมหลุด)
 
@@ -668,7 +668,7 @@ API: `/api/runs` · `/api/campaigns` · `/api/runs/progress` · `/api/evidence/s
 | **ไม่มี "Step 3 of 3"** | `/missions` และ `/target` เขียน "Step 1 of 3" · `/arena` เขียน "Step 2 of 3" — แต่**ไม่มีหน้าจอไหนเป็นขั้นที่ 3** — **แก้แล้ว 2026-11-21 (M10-T11, D-140)**: รายงานของรันคือขั้นที่ 3 ✅ (รันเกิดขึ้นแล้ว และนี่คือสิ่งที่มันเจอ) ✅ หน้ารายงานจึงเขียน "Step 3 of 3" ✅ และ**รันที่มาจากการล่าค้นย้อนกลับไปที่การล่าค้นนั้นได้** ✅ (ชื่อการล่าค้นมาจากแถวของรันเอง ✅ · ลิงก์มีเฉพาะรันที่**เคย**อยู่ในการล่าค้น ✅ ✅) |
 | **รายงานรอบเดียวไม่มีทางกลับไปที่การล่าค้น** | `/runs/[runId]` มีแค่ "← All missions" — ไม่มีลิงก์ไป `/campaigns/{id}` — **แก้แล้ว 2026-11-21 (D-140)**: มี "← Back to the hunt" ✅ เมื่อรันนั้นเป็นของการล่าค้น ✅ ✅ |
 | **หน้าการล่าค้นไม่มีสถานะโหลด** | ไม่มี `loading.tsx` สำหรับ `/campaign` (มีแค่ที่ประตูภารกิจ) — หน้าหลักของเกมไม่มีอะไรบอกว่ากำลังมา — **แก้แล้ว 2026-11-21 (M10-T12, D-141)**: มี `src/app/campaign/loading.tsx` ✅ เป็นโครงเดียวกับหน้าจอจริง (คอลัมน์เดียวกัน ✅ และสถานะเดียวกันที่จะได้ ✅) · พูดว่ากำลังรออะไร ✅ ทั้งสองภาษา ✅ · **ไม่ตอบแทนชื่อของภาคจริง** ✅ (`campaign-pool` ✅ `campaign-market` ✅ `campaign-command-area` ✅ `next-move-card` ✅) · และ**ไม่มีตัวเลข** ✅ เพื่อไม่ให้มีใครเข้าใจผิดว่าเป็นตัวเลขของการล่าค้น ✅ |
-| **กระดานไม่มีปุ่มบันทึกและไม่มี empty state ของรายการหมุด** | เขียนทันทีลง `localStorage` เงียบ ๆ (ดู §6.2) |
+| **กระดานไม่มีปุ่มบันทึกและไม่มี empty state ของรายการหมุด** | เขียนทันทีลง `localStorage` เงียบ ๆ (ดู §6.2) — **แก้แล้ว 2026-11-21 (D-144)**: กระดาน**ตอบว่าเก็บได้หรือไม่ได้** ✅ (`writeBoard` ตอบกลับ: เก็บไว้ ✅ · เบราว์เซอร์ไม่ให้เก็บ ✅ · เบราว์เซอร์ปฏิเสธ ✅ · ไม่มีใครให้เก็บ ✅) และกระดาน**พูดออกไป** บนหน้าจอ ✅ — เดิมเบราว์เซอร์ที่ไม่ให้เก็บ (privacy mode) **กลืนโน้ตทุกอันไปเงียบ ๆ** ✅ และ**รายการหมุดมีอยู่เสมอ** ✅ พร้อมบอกว่า"ยังไม่มีอะไรถูกหมุด" ✅ (เดิมรายการหมุดโผล่มาเฉพาะตอนมีของ ผู้เล่นจึงแยกไม่ออกว่ากระดานทำหายของหรือไม่เคยมี) ✅ · พิสูจน์แล้ว 8 mutations, 8 แดง (`tools/proofs/m10-board-keep-mutation-proof.py`) ✅ · เทสต์ 6 ข้อ (`tests/unit/board-keep.test.ts`) ✅ + e2e เดินกระดานในเบราว์เซอร์จริง ✅ |
 | **หน้าจอไม่มีแถบนำทางร่วม** | `layout.tsx` ไม่มี nav — ทุกหน้าจอต้องเดินมาจากลิงก์เฉพาะ |
 
 ### 7.10 สรุปการวินิจฉัย
@@ -930,8 +930,8 @@ demo/         ระบบที่อยู่ใต้การทดสอบ
 | M5 (บันทึก + รายงาน) | **เสร็จ** · 36 mutations, 36 แดง |
 | M6 (stabilisation) | **เสร็จ** |
 | M7–M9 | **เสร็จ** · PM เซ็นอัป M9 เมื่อ 2026-11-14 และเซ็น "ทั้งหมดที่ทำเสร็จ" เมื่อ 2026-11-19 (D-122) |
-| **ข้อ 0 — บั๊กจริง 3 ข้อ** | **เริ่มแล้ว** — ข้อ 0.1 **เสร็จ 2026-11-19** ✅ (M10-T1, D-125 ✅ ✅ — 19 mutations, 19 แดง ✅ ✅) · ข้อ 0.2 และ 0.3 ยังไม่เริ่ม ✅ (M10-T2, M10-T3 ✅ ✅) |
-| **UX/UI ตาม §8** | **ยังไม่เริ่ม** — PM เลือก *"ทั้งสองอย่าง — เริ่ม A + C + F"* (2026-11-19) → M10-T4 … T9 |
+| **ข้อ 0 — บั๊กจริง 3 ข้อ** | **เสร็จทั้งสามข้อ** — ข้อ 0.1 **เสร็จ 2026-11-19** ✅ (M10-T1, D-125 ✅ ✅ — 19 mutations, 19 แดง ✅ ✅) · ข้อ 0.2 **เสร็จ** ✅ (M10-T2 ✅ ✅ — คำสั่งซื้อเบาะที่ผู้เล่นเลือก ✅ ✅) · ข้อ 0.3 **เสร็จ** ✅ (M10-T3 ✅ ✅ — พื้นที่คำสั่งยืนยันก่อนเริ่มซื้อ ✅ ✅) ✅ |
+| **UX/UI ตาม §8** | **ทำไปแล้วเกือบทั้งหมด** — PM เลือก *"ทั้งสองอย่าง — เริ่ม A + C + F"* (2026-11-19) → M10-T4 … T9 ✅ · ข้อ 0.2 และ 0.3 ✅ (M10-T2, M10-T3 ✅) · **§7.9 แก้ไปแล้ว 4 จาก 5** ✅ (D-140 ✅ · D-141 ✅ · D-144 ✅) — **เหลือแถบนำทางร่วม** ⚠️ ซึ่ง **ขัดกับ DESIGN.md** ⚠️ ว่า *"ไม่มีแถบนำทางร่วม"* ✅ (ดู §7.9 ปลายแถว ✅ — ต้องให้ PM ตัดสินใจก่อน ✅) ✅ |
 
 ### 10.2 สิ่งที่ทำได้ทันทีโดยไม่ต้องขออนุมัติ (อยู่ในขอบเขต UI)
 

@@ -210,6 +210,32 @@ describe('a board that cannot be read or written', () => {
     expect(() => writeBoard(refusingStorage(), 'ada', 'hunt-one', aBoard('a note'))).not.toThrow()
   })
 
+  it('says it kept the board', () => {
+    // **The write says what it did** ✅ ✅ — a board that cannot be written
+    // used to fail quietly, and the player was left typing into a page that
+    // was throwing their words away ✅ ✅ ✅.
+    expect(writeBoard(fakeStorage(), 'ada', 'hunt-one', aBoard('a note'))).toEqual({ kept: true })
+  })
+
+  it('says it could not keep it, and why', () => {
+    // **The browser had storage and said no** ✅ ✅.
+    expect(writeBoard(refusingStorage(), 'ada', 'hunt-one', aBoard('a note'))).toEqual({
+      kept: false,
+      reason: 'refused',
+    })
+    // **And the browser would not give the page its storage at all** ✅ ✅ —
+    // a privacy mode, or a page that is not the browser ✅ ✅ ✅.
+    expect(writeBoard(null, 'ada', 'hunt-one', aBoard('a note'))).toEqual({
+      kept: false,
+      reason: 'no_storage',
+    })
+    // **And there is nobody the board could belong to** ✅ ✅.
+    expect(writeBoard(fakeStorage(), '', 'hunt-one', aBoard('a note'))).toEqual({
+      kept: false,
+      reason: 'no_person',
+    })
+  })
+
   it('is empty when there is no storage at all', () => {
     expect(readBoard(null, 'ada', 'hunt-one')).toEqual(EMPTY_BOARD)
   })

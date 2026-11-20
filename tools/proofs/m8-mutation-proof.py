@@ -898,7 +898,8 @@ MUTATIONS = [
      "nobody is given a board of their own",
      [("  if (storage === null || personId === '') return EMPTY_BOARD",
        "  if (storage === null) return EMPTY_BOARD"),
-      ("  if (storage === null || personId === '') return\n"
+      ("  if (storage === null) return { kept: false, reason: 'no_storage' }\n"
+       "  if (personId === '') return { kept: false, reason: 'no_person' }\n"
        "\n"
        "  try {",
        "  if (storage === null) return\n"

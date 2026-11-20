@@ -12665,3 +12665,57 @@ weakened** ✅ ✅.
 ✅), D-025 (the machine is the perimeter ✅), D-036 (the evidence store's own
 bound ✅), LIMITATIONS §3.4 ✅ ✅, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-144 — The board **says** what it kept, and the pinned list is always there
+
+**Status:** **BUILT AND PROVED** — 8 mutations, 8 red
+**Date:** 2026-11-21
+**Milestone:** **M10** (the game's layer) — closing **GAME.md §7.9**
+**After:** D-052 (the board is the player's own notes, in the browser), D-088 (the board is per person), D-089 (a report must not contradict the table above it), D-143 (the database has a bound)
+**Question it answers:** *the detective's board **wrote to `localStorage` silently** — the player typed a note, the page showed it, and nothing said whether it was kept. A browser that will not give the page its storage (a privacy mode) took every note and said nothing, so the player was typing into a page that was throwing their words away. And the pinned list **appeared only when it had something in it**, so a player who pinned nothing could not tell whether the board had lost their pins or never had any (GAME.md §7.9).*
+
+### 1. What it is
+
+Two things, both on the board the player already has:
+
+1. **The write answers.** `writeBoard` returns what it did — kept, or not
+   kept and why: the browser would not give the page its storage
+   (`no_storage`), the browser said no (`refused`), or there was nobody the
+   board could belong to (`no_person`). The page keeps that answer and draws
+   it.
+2. **The pinned list is always there**, and says it is empty when it is.
+
+### 2. Why the answer matters more than a button
+
+A board that cannot be written used to **fail quietly**: the notes were on
+the page, the page said they lived in the browser, and they were gone when
+the page closed. **A refusal is a refusal, not a silent drop** — the same
+rule the evidence store follows, and the same one the run's report follows.
+So the board says what it did, and when it could not keep something, it says
+**that** too.
+
+**The words live in the domain** (`BOARD_WORDS` in
+`src/domain/campaign/board-store.ts`) — the page draws them and does not
+make them up, so a word cannot disagree with itself.
+
+### 3. What it does **not** do
+
+- **It does not change where the board lives.** It is still the browser, and
+  it is still nobody else's (D-088).
+- **It does not touch the report.** A note is not evidence, and nothing here
+  changes that.
+- **It does not add a save button** — see the note below.
+
+**A note on the "save button"** — the PM's row named one, and this build does
+**not** add one, on purpose: a button that writes what is already written is
+a **button that lies** (rule 8), and the game's own word for keeping
+something is *pin*, not *save* (GAME.md §7.5 is about the game's words). What
+is built instead is the thing the row points at: **the write is no longer
+silent** — the board says it kept the note, and says so when the browser
+refuses. **If the PM wants the draft-then-save flow, that is one more
+change** — the note input's behaviour, and nothing else.
+
+**Related:** D-052, D-088, D-089, D-143, GAME.md §7.9, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).

@@ -116,7 +116,6 @@ async function writeNote(page: Page, text: string): Promise<void> {
   await page.getByTestId('board-add-note').click()
   await expect(page.getByTestId('board-notes')).toContainText(text)
 }
-
 /** Everything the browser's own storage holds, as the browser sees it. */
 async function storageOf(page: Page): Promise<Record<string, string>> {
   return page.evaluate(() => {
@@ -148,6 +147,13 @@ test.describe('the detective’s board', () => {
 
       await writeNote(page, 'Ada saw it first')
 
+      // **The board says it kept the note** ✅ ✅ — the write is not silent
+      // ✅ ✅ ✅, and this is the only place the browser can say so ✅ ✅.
+      await expect(page.getByTestId('board-kept')).toBeVisible()
+      // **And the pinned list is there, and says it is empty** ✅ ✅ — the
+      // player can see where a pin would go ✅ ✅ ✅.
+      await expect(page.getByTestId('board-pins-empty')).toBeVisible()
+
       // **The key names the person and the hunt.** This is the assertion that
       // a unit test in the domain cannot make: the page took the id the
       // cookie proved, carried it down, and the board was written under it.
@@ -176,6 +182,9 @@ test.describe('the detective’s board', () => {
       // **Her board is empty.** Not Ada's, not a note of somebody else's.
       await expect(page.getByTestId('board-notes')).not.toContainText('Ada saw it first')
       await expect(page.getByTestId('board-notes-empty')).toBeVisible()
+      // **And the pinned list is there for her too** ✅ ✅ — the board is
+      // hers, and an empty one says so ✅ ✅ ✅.
+      await expect(page.getByTestId('board-pins-empty')).toBeVisible()
 
       // Her own key holds nothing of Ada's.
       const after = await storageOf(page)

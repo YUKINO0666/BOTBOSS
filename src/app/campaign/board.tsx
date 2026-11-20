@@ -5,6 +5,7 @@ import { useCallback, useState, useSyncExternalStore } from 'react'
 import { Bilingual } from '@/app/_components/bilingual'
 
 import {
+  BOARD_WORDS,
   EMPTY_BOARD,
   boardStorageKey,
   readBoard,
@@ -12,6 +13,7 @@ import {
   type Board,
   type BoardPin,
   type BoardStorage,
+  type BoardWrite,
 } from '@/domain/campaign/board-store'
 import type { CampaignCardView } from '@/domain/campaign/campaign-view'
 
@@ -109,17 +111,27 @@ function snapshotOf(personId: string, campaignId: string): Board {
 }
 
 /** Write the board down, and tell the page. */
-function saveBoard(personId: string, campaignId: string, board: Board): void {
+function saveBoard(personId: string, campaignId: string, board: Board): BoardWrite {
   const key = boardStorageKey(personId, campaignId)
   snapshots.set(key, board)
-  writeBoard(browserStorage(), personId, campaignId, board)
+  const write = writeBoard(browserStorage(), personId, campaignId, board)
   announce(key)
+  return write
 }
 
 /** What the board can do. */
 export type BoardApi = Board & {
   /** Whether the board has been read back yet. */
   ready: boolean
+  /**
+   * What happened the last time the board was written down.
+   *
+   * `undefined` until the first write: the board has not been written yet, so
+   * there is nothing to report. After that it is the last write's answer —
+   * and a write that was **not** kept is a note the player would lose when
+   * they close the page, so the board says so.
+   */
+  write: BoardWrite | undefined
   /** Write a note down. */
   addNote: (text: string) => void
   /** Take a note away. */
@@ -152,9 +164,14 @@ export function useBoard(campaignId: string, personId: string): BoardApi {
     () => EMPTY_BOARD,
   )
 
+  // **What the last write did.** It is the board's own answer, and it is
+  // `undefined` until the first write — the board has not been written yet,
+  // so there is nothing to report.
+  const [write, setWrite] = useState<BoardWrite | undefined>(undefined)
+
   const save = useCallback(
     (next: Board): void => {
-      saveBoard(personId, campaignId, next)
+      setWrite(saveBoard(personId, campaignId, next))
     },
     [campaignId, personId],
   )
@@ -225,7 +242,7 @@ export function useBoard(campaignId: string, personId: string): BoardApi {
     [board, save],
   )
 
-  return { ...board, ready: true, addNote, removeNote, togglePin, unpin, isPinned }
+  return { ...board, ready: true, write, addNote, removeNote, togglePin, unpin, isPinned }
 }
 
 /**
@@ -233,6 +250,19 @@ export function useBoard(campaignId: string, personId: string): BoardApi {
  *
  * The note says, in as many words, that this is the player's own: it is
  * never evidence and it never reaches the report.
+ *
+ * ## And what it says about itself
+ *
+ * **The write is not silent.** A board that cannot be written used to fail
+ * quietly — the notes were on the page, the page said they lived in the
+ * browser, and they were gone when the page closed. The board now says
+ * whether it kept what the player wrote, and says so when the browser
+ * refuses.
+ *
+ * **The pinned list is always there.** A list that appears only when it has
+ * something in it tells the player nothing: the section was there and it was
+ * not, and the player cannot tell whether the board lost their pins or never
+ * had any.
  */
 export function DetectiveBoard({
   board,
@@ -302,27 +332,45 @@ export function DetectiveBoard({
         ) : null}
       </ul>
 
-      {board.pins.length > 0 ? (
-        <>
-          <h3 className="mt-3 text-xs font-semibold text-slate-300">Pinned</h3>
-          <ul className="mt-1 space-y-1" data-testid="board-pins">
-            {board.pins.map((pin) => (
-              <li key={pin.id} className="flex items-start gap-2 max-w-sm text-xs text-slate-300">
-                <span className="flex-1">{pin.says}</span>
-                <button
-                  type="button"
-                  onClick={() => onUnpin(pin)}
-                  className="text-slate-400 hover:text-arena-warn"
-                  data-testid={`board-unpin-${pin.id}`}
-                  aria-label={`Unpin: ${pin.says}`}
-                >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
+      {/* **The pinned list is always there.** A list that appears only when it
+          has something in it tells the player nothing: the section was there
+          and it was not, and the player cannot tell whether the board lost
+          their pins or never had any. */}
+      <h3 className="mt-3 text-xs font-semibold text-slate-300">Pinned</h3>
+      <ul className="mt-1 space-y-1" data-testid="board-pins">
+        {board.pins.map((pin) => (
+          <li key={pin.id} className="flex items-start gap-2 max-w-sm text-xs text-slate-300">
+            <span className="flex-1">{pin.says}</span>
+            <button
+              type="button"
+              onClick={() => onUnpin(pin)}
+              className="text-slate-400 hover:text-arena-warn"
+              data-testid={`board-unpin-${pin.id}`}
+              aria-label={`Unpin: ${pin.says}`}
+            >
+              ×
+            </button>
+          </li>
+        ))}
+        {board.pins.length === 0 ? (
+          <li className="max-w-sm text-xs text-slate-400" data-testid="board-pins-empty">
+            {BOARD_WORDS.emptyPins}
+          </li>
+        ) : null}
+      </ul>
+
+      {/* **What the last write did.** A board that cannot be written used to
+          fail quietly: the notes were on the page, the page said they lived
+          in the browser, and they were gone when the page closed. */}
+      {board.write === undefined ? null : board.write.kept ? (
+        <p className="mt-2 max-w-sm text-xs text-slate-400" data-testid="board-kept">
+          {BOARD_WORDS.kept}
+        </p>
+      ) : (
+        <p className="mt-2 max-w-sm text-xs text-arena-warn" data-testid="board-not-kept">
+          {BOARD_WORDS.refused[board.write.reason]}
+        </p>
+      )}
     </section>
   )
 }

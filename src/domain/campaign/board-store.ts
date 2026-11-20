@@ -77,6 +77,51 @@ export type BoardStorage = {
 export const EMPTY_BOARD: Board = { notes: [], pins: [] }
 
 /**
+ * Why the board was not kept.
+ *
+ * - `no_storage` — the browser will not give the page its storage at all
+ *   (a privacy mode, or a page that is not the browser);
+ * - `no_person` — there is nobody the board could belong to;
+ * - `refused` — the browser had storage and **said no**.
+ */
+export type BoardWriteReason = 'no_storage' | 'no_person' | 'refused'
+
+/**
+ * What happened when the board was written down.
+ *
+ * **A refusal is an answer, not a silence.** The board is the player's own
+ * notes, and a note that is not kept is a note that is gone when the page is
+ * closed — so the write says what it did, and the page says it to the player.
+ * A board that cannot be written used to fail quietly, and the player was
+ * left typing into a page that was throwing their words away.
+ */
+export type BoardWrite =
+  | { kept: true }
+  | { kept: false; reason: BoardWriteReason }
+
+/**
+ * The words the board says about itself.
+ *
+ * They live here, and not in the page, for the reason the rest of the game's
+ * words do: a word that is written in two places is a word that can disagree
+ * with itself. The page draws them; it does not make them up.
+ */
+export const BOARD_WORDS = {
+  /** Shown when the board was kept. */
+  kept: 'Kept in this browser.',
+  /** Shown when the board was **not** kept, by reason. */
+  refused: {
+    no_storage:
+      'This browser will not keep a board — what you write here is gone when you leave this page.',
+    no_person: 'There is nobody to keep this board for.',
+    refused:
+      'The browser refused to keep the board — what you write here is gone when you leave this page.',
+  },
+  /** Shown when nothing is pinned yet. */
+  emptyPins: 'Nothing pinned yet.',
+} as const
+
+/**
  * The key a person's board for one hunt is kept under.
  *
  * **Both parts are encoded.** Two pairs must not be able to name the same
@@ -143,20 +188,29 @@ export function readBoard(
  * back to a key two people share. The old key is left where it is — it holds
  * the notes the board had before, and deleting anything is not this
  * function's business.
+ *
+ * **And the write says what it did.** A board that could not be written used
+ * to fail quietly: the notes were on the page, the page said they lived in
+ * the browser, and they were gone when the page closed. Now the answer comes
+ * back — kept, or not kept and why — and the page tells the player.
  */
 export function writeBoard(
   storage: BoardStorage | null,
   personId: string,
   campaignId: string,
   board: Board,
-): void {
-  if (storage === null || personId === '') return
+): BoardWrite {
+  if (storage === null) return { kept: false, reason: 'no_storage' }
+  if (personId === '') return { kept: false, reason: 'no_person' }
 
   try {
     storage.setItem(boardStorageKey(personId, campaignId), JSON.stringify(board))
+    return { kept: true }
   } catch {
     // A board that cannot be written is a board that will not survive a
-    // reload. The notes are still on the page; the storage is what failed.
+    // reload. The notes are still on the page; the storage is what failed —
+    // and now the page says so.
+    return { kept: false, reason: 'refused' }
   }
 }
 
