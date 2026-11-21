@@ -13052,3 +13052,85 @@ nobody can follow ✅ ✅).
 
 **Related:** D-145, D-147, `DESIGN.md` "### Navigation", `src/domain/arena/doors.ts`, and the
 entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-150 — The game's own words are **written down once**, and the product **asks** for them
+
+**Status:** **BUILT AND PROVED** — 15 new mutations, 15 red; five older proofs re-aimed and re-proved red
+**Date:** 2026-11-21
+**Milestone:** **M10** (the game's layer) — GAME.md §8 item D (*one word for the action*)
+**After:** D-149 (the bar says where you are), D-148 (the thing the player buys is called "probe"), D-147 (the shield's word is written down once), D-146 (the hunt has one name)
+**Question it answers:** *GAME.md §8 item D asked for **one word for the action** ✅ ✅ and for **a rule about words** ✅ ✅ — *"a word used in the UI must match the word in the code, and no new word may appear in the UI that is not in `docs/DECISIONS.md`"* ✅ ✅. The word was chosen ✅ ✅ (D-148 ✅), but **the game's invented words were still written out by hand in nine files** ✅ ⚠️ ✅ — the hunt's ✅, the probe's ✅, the pool's ✅, the clue's ✅ and the market's own name ✅ — and **nothing stopped a tenth** ✅ ⚠️ ✅.*
+
+### 1. What was wrong
+
+The hunt's Thai word ✅ — *"การล่าคืน"* ✅ — was **written by hand** in **eight** files ✅ ✅: the
+home page ✅, the hunt's own page ✅, the hunt's report ✅, the loading state ✅, the win panel ✅, the
+next move card ✅, the sound cues ✅ and the command area ✅. The probe's ✅ — *"เบาะ"* ✅ — was in
+**six** more ✅ ✅, the pool's ✅ — *"กองกำลัง"* ✅ — in **three** ✅ ✅, the clue's ✅ in **one** ✅ ✅ and
+the market's own name ✅ in **one** ✅ ✅.
+
+Every one of them said the **right** word ✅ ✅ — so the game was consistent ✅ ✅ — but a word that
+is **copied** into a second file is a word that can **drift** ✅ ✅, and it drifted **twice** ✅ ✅:
+the shield had two names ✅ ✅ (D-147 ✅) and the hunt had two ✅ ✅ (D-146 ✅). A copy is how it
+happened ✅ ✅.
+
+### 2. What was built
+
+- **The words are written down in one place** ✅ ✅ — `src/domain/arena/vocabulary.ts` ✅ ✅ — and
+  every file that says one of them now **asks** for it ✅ ✅.
+- **The guard walks the product** ✅ ✅ — `tests/unit/vocabulary.test.ts` ✅ ✅ reads **every**
+  source file under `src/` ✅ ✅ and fails if one of them **names** a game word ✅ ✅. That is
+  stronger than the list it replaces ✅ ✅: the old guard held **seven** files for **one** word ✅
+  ✅, and this one holds **every** file for **eleven** words ✅ ✅.
+- **The rule the PM wrote is now a rule of the house** ✅ ✅ — GAME.md §8 item D carries it ✅ ✅,
+  and this decision records **the words themselves** ✅ ✅, so a word in the UI has a place to be
+  looked up ✅ ✅.
+- **The pool's Thai word is settled** ✅ ✅ — it is *"กองกำลัง"* ✅ ✅, everywhere ✅ ✅, and the
+  phrase it replaced (*"บ่อนของการทดสอบ"* ✅ ✅) is recorded here ✅ ✅ — the change was made in an
+  earlier task and **was never written down** ✅ ⚠️ ✅, which is exactly what GAME.md §8 item D
+  forbids ✅ ✅.
+
+### 3. The rule the guard keeps, and the words it keeps
+
+The **invented** words are guarded ✅ ✅ — the hunt ✅, the shield ✅, the probe ✅, the clue ✅, the
+pool ✅, the wave ✅, the look ✅, the proof ✅, the review ✅, the board ✅ and the market's own name
+✅ ✅ — and the **shared** ones are not ✅ ✅: *"raid"* ✅, *"รอบ"* (run) ✅, *"รายงาน"* (report) ✅,
+*"ตลาด"* (market) ✅, *"การ์ด"* (card) ✅ and *"ข้อค้นพบ"* (finding) ✅ are **ordinary** Thai ✅ ✅ —
+a sentence that uses them is **prose** ✅ ✅, not a copy of the game's name ✅ ✅.
+
+**The longest word wins** ✅ ✅ — the clue's word holds the probe's word ✅ ✅ — so a file that names
+the **clue** is not also said to name the **probe** ✅ ✅. That rule now lives in **one** place ✅
+✅ — `gameWordsHeld()` ✅ ✅ in the vocabulary ✅ ✅ — and the **item's own guard** ✅ ✅ asks it ✅ ✅
+instead of keeping a second copy of the rule ✅ ✅ (two answers to *"which words does this text
+name?"* would be two answers to one question ✅ ✅).
+
+### 4. What it does **not** do
+
+- **It does not walk the English.** ✅ ✅ The English name of the game is a **product decision**
+  ✅ ✅ (D-148 ✅ ✅ — *"probe"* ✅ ✅), and it is held by the exact-sentence guard ✅ ✅; the
+  **plans' own prose** ✅ ✅ (`src/domain/campaign/leads.ts` ✅ ✅) says *"the probe"* ✅ ✅ in
+  **dozens** of sentences ✅ ✅, and asking the vocabulary in every one of them would be noise
+  ✅ ✅. A sweep of that file is a known cost ✅ ✅, and the word is written down here ✅ ✅.
+- **It does not touch the ordinary words** ✅ ✅ — see the list above ✅ ✅.
+- **It does not read the tests** ✅ ✅ — a **test** may hold the game's word ✅ ✅ (it has to, to
+  assert on it ✅ ✅); the **product** may not ✅ ✅.
+- **It does not change a single word on the screen** ✅ ✅ — every sentence renders **exactly** as
+  it did ✅ ✅, and the e2e still walks the hunt ✅ ✅.
+
+### 5. What was proved, and where
+
+- **The new proof** ✅ ✅ — `tools/proofs/m10-one-word-mutation-proof.py` ✅ ✅ — **15 mutations, 15
+  red** ✅ ✅: every one of them writes a game's word **by hand** ✅ ✅ — into a page ✅ ✅, a domain
+  file ✅ ✅, the market's own reasons ✅ ✅, the confirmation panel ✅ ✅, the item's public face ✅ ✅
+  — and the **walk** catches it ✅ ✅. Two of them break the guard's **own** parts ✅ ✅: the list of
+  the game's own words forgetting the hunt ✅ ✅, and the **longest word** stopping to win ✅ ✅ (the
+  item's own two-language guard goes red ✅ ✅ — the rule is shared ✅ ✅).
+- **Five older proofs were re-aimed** ✅ ✅ — the anchors of `m10-t3` ✅ ✅, `m10-t6` ✅ ✅,
+  `m10-hunt-loading` ✅ ✅, `m10-hunt-word` ✅ ✅ and `m10-shield-word` ✅ ✅ named code that moved ✅
+  ✅, so each **refused to run** ✅ ✅ (D-104 ✅ ✅) and each was re-aimed at its **new home** ✅ ✅
+  and **re-proved red** ✅ ✅. **No test was weakened** ✅ ✅.
+
+**Related:** D-149, D-148, D-147, D-146, GAME.md §8 item D, `docs/integration/vocabulary.md`,
+`src/domain/arena/vocabulary.ts`, and the entry in [`docs/PROGRESS.md`](PROGRESS.md).

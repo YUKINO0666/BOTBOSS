@@ -227,3 +227,63 @@ Thai ✅). Each was **re-aimed at its new home** ✅ ✅ and **re-proved red** �
 
 **The new proof** ✅ — `tools/proofs/m10-hunt-word-mutation-proof.py` ✅ (**M1832–M1836** ✅
 · 5 mutations ✅ · 5 red ✅) ✅ ✅.
+
+---
+
+## Addendum — 2026-11-21 (D-150): the game's own words live in **one** place
+
+The note above left three things open ✅ ✅. All three are closed ✅ ✅.
+
+### A. The words that were still written out by hand ✅ ✅
+
+**Nine files** ✅ ✅ wrote one of the game's own words out by hand ✅ ✅ — every one of them said the
+**right** word ✅ ✅, and a word that is **copied** is a word that can **drift** ✅ ✅, and it drifted
+twice ✅ ✅ (the shield ✅, D-147 ✅, and the hunt ✅, D-146 ✅).
+
+| file | what it wrote by hand |
+|---|---|
+| `src/domain/arena/commands.ts` | the hunt's word ✅ |
+| `src/domain/arena/next-move.ts` | the hunt's word ✅ and the probe's ✅ |
+| `src/domain/arena/sound-setting.ts` | the hunt's word ✅ and the probe's ✅ |
+| `src/domain/arena/command-confirm.ts` | the probe's word ✅ |
+| `src/domain/campaign/win-panel.ts` | the hunt's word ✅ |
+| `src/domain/campaign/market-recommendation.ts` | the probe's word ✅ |
+| `src/domain/rogue/item/public-item.ts` | the clue's word ✅ and the pool's word ✅ |
+| `src/app/page.tsx` | the hunt's word ✅, the probe's word ✅ and the pool's word ✅ |
+| `src/app/campaign/page.tsx` | the hunt's word ✅ and the pool's word ✅ |
+| `src/app/campaign/loading.tsx` | the hunt's word ✅ |
+| `src/app/campaign/campaign-client.tsx` | the probe's word ✅ and the market's own name ✅ |
+| `src/app/campaigns/[campaignId]/page.tsx` | the hunt's word ✅ |
+
+They all **ask** the vocabulary now ✅ ✅ — and **not one word on the screen changed** ✅ ✅.
+
+### B. The word *"lead"* ✅ ✅ — closed by **D-148** ✅ ✅ (2026-11-21)
+
+The English name of the thing the player buys is **"probe"** ✅ ✅ — the PM's answer ✅ ✅ — and the
+command ✅ ✅ and the market's own blurb ✅ ✅ ask the vocabulary ✅ ✅.
+
+### C. The pool's Thai word ✅ ✅ — settled
+
+The pool is **"กองกำลัง"** ✅ ✅ — the hunt's own pages ✅ ✅ and `docs/GAME.md` §3 ✅ ✅ say it ✅ ✅,
+and the command says it too ✅ ✅. The phrase it replaced (*"บ่อนของการทดสอบ"* ✅ ✅) was changed in
+an earlier task and **never written down** ✅ ⚠️ ✅ — which is what GAME.md §8 item D forbids ✅ ✅ —
+and it is recorded in **D-150** ✅ ✅ now ✅ ✅.
+
+### The guard — and it is **stronger** than the one it replaces ✅ ✅
+
+The old guard held **seven** files for **one** word ✅ ✅. The new one **walks every file of the
+product** ✅ ✅ (`src/` ✅ ✅) and fails if one of them **names** a game word ✅ ✅ — so it holds
+**every** file for **eleven** words ✅ ✅.
+
+**The rule the walk keeps** ✅ ✅: the **invented** words ✅ ✅ are guarded ✅ ✅ — the hunt ✅, the
+shield ✅, the probe ✅, the clue ✅, the pool ✅, the wave ✅, the look ✅, the proof ✅, the review ✅,
+the board ✅ and the market's own name ✅ ✅ — and the **shared** ones ✅ ✅ (*"raid"* ✅, *"รอบ"* ✅,
+*"รายงาน"* ✅, *"ตลาด"* ✅, *"การ์ด"* ✅, *"ข้อค้นพบ"* ✅) are **ordinary** Thai ✅ ✅, so a sentence
+that uses them is **prose** ✅ ✅ and not a copy of the game's name ✅ ✅.
+
+**The longest word wins** ✅ ✅ — the clue's word holds the probe's word ✅ ✅ — and that rule now
+lives in **one** place ✅ ✅: `gameWordsHeld()` ✅ ✅ in the vocabulary ✅ ✅. The **item's own guard**
+✅ ✅ asks it ✅ ✅ instead of keeping a second copy of the rule ✅ ✅.
+
+**The proof** ✅ ✅ — `tools/proofs/m10-one-word-mutation-proof.py` ✅ ✅ — **15 mutations, 15 red**
+✅ ✅.

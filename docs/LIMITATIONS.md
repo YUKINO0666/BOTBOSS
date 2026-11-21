@@ -160,6 +160,15 @@ order the player needs it** ✅ ✅ (item I ✅ ✅), and the **sound** with a s
 ✅ ✅ (M10-T9 ✅ ✅) ✅ ✅. **What is left is in `docs/IMPLEMENTATION_PLAN.md` §M10** ✅ ✅ — and the
 PM's own answers of 2026-11-20 are recorded as **D-135 … D-138** ✅ ✅.
 
+**And item D — *one word* — is closed** ✅ ✅ (D-150 ✅ ✅, 2026-11-21 ✅ ✅): the game's
+**invented** words ✅ ✅ live in `src/domain/arena/vocabulary.ts` ✅ ✅, the files that speak them
+**ask** for them ✅ ✅, and a **guard walks every file of the product** ✅ ✅ to be sure ✅ ✅.
+**The boundary of that guard** ✅ ⚠️ ✅: it walks the **Thai** ✅ ✅ — the half that drifted ✅ ✅
+(the hunt ✅, the shield ✅, the probe ✅) ✅ ✅ — and the **plans' own prose** ✅ ✅
+(`src/domain/campaign/leads.ts` ✅ ✅) says *"the probe"* ✅ ✅ in **dozens** of sentences ✅ ✅, so a
+change of the **English** name ✅ ✅ (D-148 ✅ ✅) would need a sweep of that file ✅ ✅ — a **known
+cost** ✅ ✅, and not a hidden one ✅ ✅.
+
 ### 1.3 · The live model call — **proved on 2026-11-20, and it skips without a key** *(D-128)*
 
 There **is** an API key in this environment, and the **live** Anthropic call **is** proved ✅ ✅ —
@@ -858,6 +867,7 @@ being exact about what it is not:
 | --- | --- | --- |
 | the extension | built through **E6** and **signed off** (**E3**, **E4** and **E6** ✅ ✅ — **E5** is built and carries **no** mark ✅ ✅); its own §9 boundary never reviewed; the **hook itself** is still P1 | gap |
 | the game's UX | three real defects and seven UX problems, all unbuilt | gap |
+| the game's words | written down once; the guard walks the Thai, not the plans' English prose | fact |
 | the live model call | no key here; proved over a real socket against a fake endpoint | gap |
 | a target of your own | `/target` stays blocked | decision |
 | a field's value | cannot be read — the check is on the page's words | decision |

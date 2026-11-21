@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
 import { describe, expect, it } from 'vitest'
+
+import CampaignLoading from '@/app/campaign/loading'
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
 
 /**
  * The hunt's **loading state** (GAME.md §7.9).
@@ -79,7 +85,14 @@ describe("the hunt's loading state", () => {
     // that names nothing is a spinner with better manners.
     expect(source).toContain('Loading the hunt')
     // **And it says it in both languages** ✅ ✅ — the room is bilingual ✅ ✅.
-    expect(source).toContain('กำลังโหลดการล่าคืน')
+    // **The rendered markup** ✅ ✅, not the source ✅ ✅ — the state **asks**
+    // the vocabulary for the hunt's word ✅ ✅ (D-150 ✅ ✅) and the **screen**
+    // says it ✅ ✅ ✅.
+    const markup = renderToStaticMarkup(createElement(CampaignLoading))
+    expect(markup, 'the state does not say the hunt’s name in Thai').toContain(GAME_WORDS.hunt.th)
+    expect(source, 'the state does not ask the vocabulary for the hunt’s word').toContain(
+      'GAME_WORDS.hunt.th',
+    )
   })
 
   it('shows no number that could be mistaken for the hunt’s', () => {

@@ -105,7 +105,7 @@ MUTATIONS = [
 
     ("M1840", NEXT_MOVE, VOCABULARY_TEST,
      "the next move card writes the shield's word by hand again",
-     [("th: `ทุก${GAME_WORDS.shield.th}ถูกทะลุแล้ว — อ่านรายงานการล่าคืน`,",
+     [("th: `ทุก${GAME_WORDS.shield.th}ถูกทะลุแล้ว — อ่านรายงาน${GAME_WORDS.hunt.th}`,",
        "th: 'ทุกเกราะถูกทะลุแล้ว — อ่านรายงานการล่าคืน',")]),
 
     ("M1841", SOUND_SETTING, VOCABULARY_TEST,

@@ -1,4 +1,5 @@
 import { Bilingual } from '@/app/_components/bilingual'
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
 
 /**
  * The hunt's **loading state** (GAME.md §7.9).
@@ -104,7 +105,7 @@ export default function CampaignLoading() {
 
       <Bilingual
         en="Loading the hunt… this state is shown while it waits for real data, not a simulated result."
-        th="กำลังโหลดการล่าคืน… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา"
+        th={`กำลังโหลด${GAME_WORDS.hunt.th}… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา`}
         className="max-w-md text-xs text-slate-400"
       />
     </main>

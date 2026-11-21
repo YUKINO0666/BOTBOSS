@@ -1,4 +1,5 @@
 import type { CommandWorkflow, PlayerCommand } from '@/domain/arena/commands'
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
 
 /**
  * The command area asks **before it spends** (M10-T3 — GAME.md §8 ข้อ 0.3).
@@ -124,7 +125,10 @@ export function buildCommandConfirmation(
   // a panel that asks about something abstract.
   const what =
     buy === undefined
-      ? { en: 'You are about to buy a probe from the market.', th: 'คุณกำลังจะซื้อเบาะจากตลาด' }
+      ? {
+          en: `You are about to buy a ${GAME_WORDS.probe.en} from the market.`,
+          th: `คุณกำลังจะซื้อ${GAME_WORDS.probe.th}จากตลาด`,
+        }
       : {
           en: `You are about to buy: ${buy.title.en}`,
           th: `คุณกำลังจะซื้อ: ${buy.title.th}`,

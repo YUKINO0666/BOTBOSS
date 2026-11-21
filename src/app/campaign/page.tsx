@@ -57,7 +57,7 @@ export default async function CampaignPage() {
           <h1 className="text-2xl font-bold">No hunt is going</h1>
           <Bilingual
             en="A hunt is a pool of 150 actions, five raids, and the runs that break their shields. Start one and the market opens."
-            th={`การล่าคืนคือกองกำลัง 150 การกระทำ ห้ามัลติภาค และรอบการทดสอบที่ทำลาย${GAME_WORDS.shield.th}ของแต่ละมัลติภาค เริ่มการล่าคืนเพื่อเปิดตลาด`}
+            th={`${GAME_WORDS.hunt.th}คือ${GAME_WORDS.pool.th} 150 การกระทำ ห้ามัลติภาค และรอบการทดสอบที่ทำลาย${GAME_WORDS.shield.th}ของแต่ละมัลติภาค เริ่ม${GAME_WORDS.hunt.th}เพื่อเปิดตลาด`}
             className="mt-3 max-w-md text-sm text-slate-300"
           />
         </header>
@@ -89,7 +89,7 @@ export default async function CampaignPage() {
           <div className="arena-pair">
             <h1 className="text-2xl font-bold">{view.name}</h1>
             <p className="text-2xl font-bold" lang="th">
-              การล่าคืน — {view.boss.broken} จาก {view.boss.shields} {GAME_WORDS.shield.th}ถูกทะลุแล้ว
+              {GAME_WORDS.hunt.th} — {view.boss.broken} จาก {view.boss.shields} {GAME_WORDS.shield.th}ถูกทะลุแล้ว
             </p>
           </div>
 

@@ -168,14 +168,14 @@ export const CUES: Readonly<Record<CueKind, Cue>> = {
   hunt_opened: {
     kind: 'hunt_opened',
     saysEn: 'The hunt is open.',
-    saysTh: 'การล่าคืนเริ่มแล้ว',
+    saysTh: `${GAME_WORDS.hunt.th}เริ่มแล้ว`,
     hz: 440,
     ms: 140,
   },
   bought: {
     kind: 'bought',
     saysEn: 'A probe is on the table. Nothing has run yet.',
-    saysTh: 'เบาะถูกวางบนโต๊ะแล้ว ยังไม่มีอะไรถูกรัน',
+    saysTh: `${GAME_WORDS.probe.th}ถูกวางบนโต๊ะแล้ว ยังไม่มีอะไรถูกรัน`,
     hz: 620,
     ms: 90,
   },
@@ -210,7 +210,7 @@ export const CUES: Readonly<Record<CueKind, Cue>> = {
   hunt_won: {
     kind: 'hunt_won',
     saysEn: 'Every shield is broken. The hunt is won.',
-    saysTh: `ทะลุ${GAME_WORDS.shield.th}ครบทุกด้านแล้ว การล่าคืนชนะ`,
+    saysTh: `ทะลุ${GAME_WORDS.shield.th}ครบทุกด้านแล้ว ${GAME_WORDS.hunt.th}ชนะ`,
     hz: 784,
     ms: 420,
   },

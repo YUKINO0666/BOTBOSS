@@ -1,8 +1,14 @@
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import { checkStrength, type PlanCheck } from '@/domain/verification/checks'
 
 /**
  * The market's recommendation: **one** probe out of the ones on sale, and
- * **one** line of reason (M10-T8 — GAME.md §8 ข้อ J, *"ให้ตลาดแนะนำเบาะ 1 อัน"*).
+ * **one** line of reason (M10-T8 — GAME.md §8 ข้อ J, *"the market recommends
+ * one probe"*).
+ *
+ * **The word the player buys is the vocabulary's word** ✅ ✅ — the market's
+ * own reasons name it ✅ ✅, so the word is written down in **one** place ✅ ✅
+ * (D-150 ✅ ✅).
  *
  * ## The problem this answers
  *
@@ -151,20 +157,20 @@ export const RECOMMENDATION_WORDS: Record<
   { readonly en: string; readonly th: string }
 > = {
   most_checks: {
-    en: 'It reads more of the shop than the other probes on sale.',
-    th: 'เบาะนี้อ่านร้านได้มากกว่าเบาะอื่นที่ขายอยู่',
+    en: `It reads more of the shop than the other ${GAME_WORDS.probe.en}s on sale.`,
+    th: `${GAME_WORDS.probe.th}นี้อ่านร้านได้มากกว่า${GAME_WORDS.probe.th}อื่นที่ขายอยู่`,
   },
   strongest_evidence: {
     en: 'It compares the shop with its own numbers, so a failure means the shop contradicts itself.',
-    th: 'เบาะนี้เทียบร้านกับตัวเลขของร้านเอง ถ้าล้มก็แปลว่าร้านขัดกับตัวเอง',
+    th: `${GAME_WORDS.probe.th}นี้เทียบร้านกับตัวเลขของร้านเอง ถ้าล้มก็แปลว่าร้านขัดกับตัวเอง`,
   },
   best_value: {
     en: 'It checks the most for the actions it costs.',
-    th: 'เบาะนี้ตรวจได้มากที่สุดเมื่อเทียบกับจำนวนการกระทำที่ต้องจ่าย',
+    th: `${GAME_WORDS.probe.th}นี้ตรวจได้มากที่สุดเมื่อเทียบกับจำนวนการกระทำที่ต้องจ่าย`,
   },
   first_listed: {
-    en: 'The other probes are the same; this is the one the market lists first.',
-    th: 'เบาะอื่นเหมือนกันหมด เบาะนี้คือเบาะที่ตลาดเรียงไว้ก่อน',
+    en: `The other ${GAME_WORDS.probe.en}s are the same; this is the one the market lists first.`,
+    th: `${GAME_WORDS.probe.th}อื่นเหมือนกันหมด ${GAME_WORDS.probe.th}นี้คือ${GAME_WORDS.probe.th}ที่ตลาดเรียงไว้ก่อน`,
   },
 }
 
@@ -178,7 +184,7 @@ export const RECOMMENDATION_WORDS: Record<
  */
 export const RECOMMENDATION_BADGE: { readonly en: string; readonly th: string } = {
   en: 'The market recommends this one',
-  th: 'ตลาดแนะนำเบาะนี้',
+  th: `ตลาดแนะนำ${GAME_WORDS.probe.th}นี้`,
 }
 
 /**

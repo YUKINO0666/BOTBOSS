@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
 
 export default function LandingPage() {
   return (
@@ -60,7 +61,7 @@ export default function LandingPage() {
             <h2 className="text-lg font-semibold">The hunt</h2>
             <Bilingual
               en="The whole campaign, played as a game: five raids, one pool of 150 actions, and a market of probes you choose from. Nothing runs until you say so."
-              th="การล่าคืนทั้งรอบ เล่นเป็นเกม — ห้ามัลติภาค กองกำลัง 150 การกระทำ และตลาดเบาะที่คุณเลือกเอง และไม่มีอะไรรันจนกว่าคุณจะสั่ง"
+              th={`${GAME_WORDS.hunt.th}ทั้งรอบ เล่นเป็นเกม — ห้ามัลติภาค ${GAME_WORDS.pool.th} 150 การกระทำ และตลาด${GAME_WORDS.probe.th}ที่คุณเลือกเอง และไม่มีอะไรรันจนกว่าคุณจะสั่ง`}
               className="max-w-md text-sm text-slate-400"
             />
           </div>

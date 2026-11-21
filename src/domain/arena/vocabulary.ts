@@ -116,13 +116,68 @@ export const GAME_WORDS = {
 export type GameWordName = keyof typeof GAME_WORDS
 
 /**
- * The game's words, by name.
+ * The words the game **invented**, and that no ordinary Thai sentence uses
+ * for anything else.
+ *
+ * **Why this list is here** ✅ ✅: the words that drifted were the **invented**
+ * ones ✅ ✅ — the hunt ✅, the shield ✅, the probe ✅, the clue ✅ — because an
+ * invented word is a word the game had to choose ✅ ✅, and a word it had to
+ * choose is a word that can be chosen differently ✅ ✅ ✅. The **shared** words
+ * — *"raid"*, *"รอบ"* (run) ✅, *"รายงาน"* (report) ✅, *"ตลาด"* (market) ✅,
+ * *"การ์ด"* (card) ✅, *"ข้อค้นพบ"* (finding) ✅ — are **ordinary** Thai ✅ ✅,
+ * they have one spelling ✅ ✅, and a sentence that uses them is **prose** ✅ ✅
+ * — so asking the vocabulary for them in every sentence would be noise ✅ ✅.
+ *
+ * **The rule this list carries** ✅ ✅: a file that says one of these words
+ * **asks** for it ✅ ✅ — the word is written down in **this** module and
+ * nowhere else ✅ ✅.
+ */
+export const DISTINCTIVE_GAME_WORDS: readonly GameWordName[] = [
+  'hunt',
+  'shield',
+  'probe',
+  'clue',
+  'pool',
+  'wave',
+  'look',
+  'proof',
+  'review',
+  'board',
+  'marketTitle',
+]
+
+/**
+ * The names of the game's words.
  *
  * Pure: the name in, the word out. The table is the only place the words
  * live, so a page that asks for a word cannot get a different one.
  */
 export function gameWord(name: GameWordName): GameWord {
   return GAME_WORDS[name]
+}
+
+/**
+ * The game's words a text **names**, in one language.
+ *
+ * **The longest word wins** ✅ ✅: the vocabulary's Thai words **overlap** ✅ ✅
+ * — the clue's word holds the probe's word ✅ ✅ (*"เบาะแสง"* holds *"เบาะ"* ✅
+ * ✅) — so a text that names the **clue** must not also be counted as naming
+ * the **probe** ✅ ✅, and the **longer** word is the one the text means ✅ ✅.
+ *
+ * **Pure**: the text in, the names out ✅ ✅. A text that names none gives an
+ * empty list ✅ ✅ — **not** a claim that there is nothing to find ✅ ✅.
+ */
+export function gameWordsHeld(text: string, language: 'en' | 'th'): GameWordName[] {
+  const hits = Object.entries(GAME_WORDS).filter(([, words]) => text.includes(words[language]))
+  return hits
+    .filter(
+      ([, words]) =>
+        !hits.some(
+          ([, other]) => other[language] !== words[language] && other[language].includes(words[language]),
+        ),
+    )
+    .map(([name]) => name)
+    .sort() as GameWordName[]
 }
 
 /** A spelling the game has retired, and the word it used to be. */

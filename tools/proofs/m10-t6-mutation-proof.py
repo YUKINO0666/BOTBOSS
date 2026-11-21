@@ -111,7 +111,7 @@ MUTATIONS = [
 
     ("M1723", WIN_PANEL, WIN_TEST,
      "the panel stops speaking both languages",
-     [("""    th: `ทุก${GAME_WORDS.shield.th}ถูกทะลุแล้ว การล่าคืนชนะแล้ว`,""",
+     [("""    th: `ทุก${GAME_WORDS.shield.th}ถูกทะลุแล้ว ${GAME_WORDS.hunt.th}ชนะแล้ว`,""",
        """    th: 'Every shield is broken. The hunt is won.',"""),
       ("""    titleTh: mission?.titleTh ?? shield.title,""",
        """    titleTh: shield.title,"""),

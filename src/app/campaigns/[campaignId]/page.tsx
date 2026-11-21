@@ -72,7 +72,7 @@ export default async function CampaignReportPage({
             the same sentence — not a quieter line under a louder one. */}
         <Bilingual
           en={`The hunt report — ${report.boss.broken} of ${report.boss.shields} shields broken`}
-          th={`รายงานการล่าคืน — ${report.boss.broken} จาก ${report.boss.shields} ${GAME_WORDS.shield.th}ถูกทะลุ`}
+          th={`รายงาน${GAME_WORDS.hunt.th} — ${report.boss.broken} จาก ${report.boss.shields} ${GAME_WORDS.shield.th}ถูกทะลุ`}
           className="mt-2 max-w-md text-sm text-slate-400"
         />
 

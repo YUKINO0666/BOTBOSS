@@ -294,8 +294,8 @@ function edgeCase(mode: CommandMode, facts: CommandFacts): PlayerCommand {
   if (mode === 'campaign') {
     return unavailable(
       base,
-      `The Explorer and the Chaos Tester speak on the mission door; on the hunt, the ${GAME_WORDS.market.en}’s ${GAME_WORDS.probe.en}s are the bounded edge cases.`,
-      `ผู้สำรวจและผู้ทดสอบพลาดพลาดพูดที่ประตูภารกิจ — ในการล่าคืน ${GAME_WORDS.probe.th}ใน${GAME_WORDS.market.th}คือกรณีขอบเขตที่มีขอบเขต`,
+      `The Explorer and the Chaos Tester speak on the mission door; on the ${GAME_WORDS.hunt.en}, the ${GAME_WORDS.market.en}’s ${GAME_WORDS.probe.en}s are the bounded edge cases.`,
+      `ผู้สำรวจและผู้ทดสอบพลาดพลาดพูดที่ประตูภารกิจ — ใน${GAME_WORDS.hunt.th} ${GAME_WORDS.probe.th}ใน${GAME_WORDS.market.th}คือกรณีขอบเขตที่มีขอบเขต`,
     )
   }
   if (!facts.canAskSuggestions) {

@@ -138,20 +138,29 @@ MUTATIONS = [
      "the panel disappears when the price is missing",
      [("""  const what =
     buy === undefined
-      ? { en: 'You are about to buy a probe from the market.', th: 'คุณกำลังจะซื้อเบาะจากตลาด' }
+      ? {
+          en: `You are about to buy a ${GAME_WORDS.probe.en} from the market.`,
+          th: `คุณกำลังจะซื้อ${GAME_WORDS.probe.th}จากตลาด`,
+        }
       : {""",
        """  if (buy === undefined) return undefined
   const what =
     buy === undefined
-      ? { en: 'You are about to buy a probe from the market.', th: 'คุณกำลังจะซื้อเบาะจากตลาด' }
+      ? {
+          en: `You are about to buy a ${GAME_WORDS.probe.en} from the market.`,
+          th: `คุณกำลังจะซื้อ${GAME_WORDS.probe.th}จากตลาด`,
+        }
       : {""")]),
 
     ("M1737", CONFIRM, CONFIRM_TEST,
      "the panel claims the plan is approved",
-     [("""      ? { en: 'You are about to buy a probe from the market.', th: 'คุณกำลังจะซื้อเบาะจากตลาด' }""",
+     [("""      ? {
+          en: `You are about to buy a ${GAME_WORDS.probe.en} from the market.`,
+          th: `คุณกำลังจะซื้อ${GAME_WORDS.probe.th}จากตลาด`,
+        }""",
        """      ? {
-          en: 'You are about to buy a probe from the market. The plan is approved.',
-          th: 'คุณกำลังจะซื้อเบาะจากตลาด แผนได้รับการอนุมัติแล้ว',
+          en: `You are about to buy a ${GAME_WORDS.probe.en} from the market. The plan is approved.`,
+          th: `คุณกำลังจะซื้อ${GAME_WORDS.probe.th}จากตลาด แผนได้รับการอนุมัติแล้ว`,
         }""")]),
 
     # --- the area obeys the rule ---------------------------------------------

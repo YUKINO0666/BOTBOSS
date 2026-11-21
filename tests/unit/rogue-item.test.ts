@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { RunItem } from '@/app/_components/run-item'
 import { openDatabase, type Db } from '@/db/database'
 import { findRun } from '@/db/repositories/runs'
-import { GAME_WORDS } from '@/domain/arena/vocabulary'
+import { gameWordsHeld } from '@/domain/arena/vocabulary'
 import { localScope } from '@/domain/people/scope'
 import { faultFamily } from '@/domain/rogue/fault-grammar'
 import {
@@ -81,24 +81,18 @@ afterEach(async () => {
 /**
  * The game nouns a text names — **the longest word wins**.
  *
- * **Why the longest** ✅ ✅: the vocabulary's Thai words **overlap** ✅ ✅ — the
- * clue's word holds the probe's word ✅ ✅ (*"เบาะแสง"* holds *"เบาะ"* ✅ ✅) —
- * so a text that names the **clue** must not also be counted as naming the
- * **probe** ✅ ✅, and the **longer** word is the one the text means ✅ ✅.
+ * **The answer comes from the vocabulary itself** ✅ ✅ (D-150 ✅ ✅): the rule
+ * — *the longest word wins* ✅ ✅ — is the vocabulary's own ✅ ✅, because the
+ * vocabulary's Thai words **overlap** ✅ ✅ — the clue's word holds the probe's
+ * word ✅ ✅ (*"เบาะแสง"* holds *"เบาะ"* ✅ ✅) — so a text that names the
+ * **clue** must not also be counted as naming the **probe** ✅ ✅, and the
+ * **longer** word is the one the text means ✅ ✅.
  *
- * **Pure**: the text in, the names out ✅ ✅.
+ * **One rule, one place** ✅ ✅ — two answers to *"which words does this text
+ * name?"* would be two answers to one question ✅ ✅.
  */
 function nounsNamed(text: string, language: 'en' | 'th'): string[] {
-  const hits = Object.entries(GAME_WORDS).filter(([, words]) => text.includes(words[language]))
-  return hits
-    .filter(
-      ([, words]) =>
-        !hits.some(
-          ([, other]) => other[language] !== words[language] && other[language].includes(words[language]),
-        ),
-    )
-    .map(([name]) => name)
-    .sort()
+  return gameWordsHeld(text, language)
 }
 
 /** The facts a run holds. */

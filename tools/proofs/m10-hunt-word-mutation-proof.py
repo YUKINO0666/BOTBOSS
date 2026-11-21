@@ -93,12 +93,12 @@ MUTATIONS = [
     # --- the code, and the retired spelling --------------------------------
     ("M1832", NEXT_MOVE, VOCABULARY_TEST,
      "the retired spelling is written back into a domain file, so the hunt has two names again",
-     [("th: 'เปิดการล่าคืน — ตลาดจะเปิดพร้อม raid แรก'",
-       "th: 'เปิดการล่าค้น — ตลาดจะเปิดพร้อม raid แรก'")]),
+     [("th: `เปิด${GAME_WORDS.hunt.th} — ตลาดจะเปิดพร้อม raid แรก`,",
+       "th: 'เปิดการล่าค้น — ตลาดจะเปิดพร้อม raid แรก',")]),
 
     ("M1833", LOADING, VOCABULARY_TEST,
      "the retired spelling is written back into a page, so the hunt has two names again",
-     [('th="กำลังโหลดการล่าคืน… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา"',
+     [('th={`กำลังโหลด${GAME_WORDS.hunt.th}… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา`}',
        'th="กำลังโหลดการล่าค้น… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา"')]),
 
     # --- the registry, and what it remembers --------------------------------

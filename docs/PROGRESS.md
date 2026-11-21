@@ -22751,3 +22751,79 @@ $ python3 -I tools/proofs/item-mutation-proof.py
 **No test was weakened** ✅ ✅ — the four tests that asserted the old wording ✅ ✅
 follow the wording ✅ ✅ ✅ — and **M2087** ✅ ✅ puts the near-miss back ✅ ✅ so
 the new guard goes **red** ✅ ✅ ✅.
+
+---
+
+## 2026-11-21 — D-150: the game's own words are **written down once**, and the product **asks** for them
+
+**What it is.** GAME.md §8 item D asked for **one word for the action** ✅ ✅ and for **a rule about
+words** ✅ ✅ — *"a word used in the UI must match the word in the code, and no new word may appear
+in the UI that is not in `docs/DECISIONS.md`"* ✅ ✅. The **word** was chosen ✅ ✅ (D-148 ✅ ✅ —
+*"probe"* ✅ ✅), but **nine files** ✅ ✅ still wrote the game's own words out **by hand** ✅ ⚠️ ✅ —
+the hunt's ✅, the probe's ✅, the pool's ✅, the clue's ✅ and the market's own name ✅ ✅ — and
+**nothing stopped a tenth** ✅ ⚠️ ✅.
+
+Every one of them said the **right** word ✅ ✅ — so the game was consistent ✅ ✅ — but a word that
+is **copied** into a second file is a word that can **drift** ✅ ✅, and it drifted **twice** ✅ ✅:
+the shield had two names ✅ ✅ (D-147 ✅ ✅) and the hunt had two ✅ ✅ (D-146 ✅ ✅).
+
+**What was built** ✅ ✅:
+
+- **the words live in one place** ✅ ✅ — `src/domain/arena/vocabulary.ts` ✅ ✅ — and every file that
+  says one of them **asks** for it ✅ ✅;
+- **the guard walks the product** ✅ ✅ — `tests/unit/vocabulary.test.ts` ✅ ✅ reads **every** file
+  under `src/` ✅ ✅ and fails if one of them **names** a game word ✅ ✅. That is **stronger** ✅ ✅
+  than the list it replaces ✅ ✅: **seven** files for **one** word ✅ ✅ became **every** file for
+  **eleven** words ✅ ✅;
+- **the rule the PM wrote is now the house's** ✅ ✅ — GAME.md §8 item D carries it ✅ ✅, and D-150
+  records **the words themselves** ✅ ✅, so a word in the UI has a place to be looked up ✅ ✅;
+- **the pool's Thai word is settled** ✅ ✅ — *"กองกำลัง"* ✅ ✅ everywhere ✅ ✅ — and the phrase it
+  replaced (*"บ่อนของการทดสอบ"* ✅ ✅) is recorded ✅ ✅: it was changed in an earlier task and
+  **never written down** ✅ ⚠️ ✅, which is exactly what GAME.md §8 item D forbids ✅ ✅.
+
+**And the rule the guard keeps** ✅ ✅: the **invented** words ✅ ✅ are guarded ✅ ✅ (the hunt ✅,
+the shield ✅, the probe ✅, the clue ✅, the pool ✅, the wave ✅, the look ✅, the proof ✅, the
+review ✅, the board ✅ and the market's own name ✅ ✅) and the **shared** ones ✅ ✅ (*"raid"* ✅,
+*"รอบ"* ✅, *"รายงาน"* ✅, *"ตลาด"* ✅, *"การ์ด"* ✅, *"ข้อค้นพบ"* ✅) are **ordinary** Thai ✅ ✅ —
+a sentence that uses them is **prose** ✅ ✅ and not a copy of the game's name ✅ ✅.
+
+**The longest word wins** ✅ ✅ — the clue's word holds the probe's word ✅ ✅ — and that rule now
+lives in **one** place ✅ ✅ (`gameWordsHeld()` ✅ ✅ in the vocabulary ✅ ✅): the **item's own
+guard** ✅ ✅ asks it ✅ ✅ instead of keeping a second copy of the rule ✅ ✅ ✅.
+
+**Not one word on the screen changed** ✅ ✅ — every sentence renders exactly as it did ✅ ✅.
+
+**The proof** ✅ ✅ — `tools/proofs/m10-one-word-mutation-proof.py` ✅ ✅ — **15 mutations, 15 red**
+✅ ✅. Thirteen of them write a game's word **by hand** ✅ ✅ — into a page ✅ ✅, a domain file ✅ ✅,
+the market's own reasons ✅ ✅, the confirmation panel ✅ ✅ and the item's public face ✅ ✅ — and
+the walk catches each ✅ ✅; two of them break the guard's **own** parts ✅ ✅ — the list of the
+game's own words forgetting the hunt ✅ ✅ and the **longest word** stopping to win ✅ ✅ (the
+item's own two-language guard goes red ✅ ✅).
+
+**Five older proofs were re-aimed** ✅ ✅ — the anchors of `m10-t3` ✅ ✅, `m10-t6` ✅ ✅,
+`m10-hunt-loading` ✅ ✅, `m10-hunt-word` ✅ ✅ and `m10-shield-word` ✅ ✅ named code that moved ✅
+✅, so each **refused to run** ✅ ✅ (D-104 ✅ ✅) and each was re-aimed at its **new home** ✅ ✅ and
+**re-proved red** ✅ ✅. **No test was weakened** ✅ ✅.
+
+**One test was strengthened, not weakened** ✅ ✅ — the loading state's *"it says it in both
+languages"* ✅ ✅ used to read the **source** ✅ ✅ and held a copy of the Thai word ✅ ✅; it now
+**renders** the state ✅ ✅ and asks the vocabulary ✅ ✅.
+
+**The real output** (measured 2026-11-21):
+
+```
+$ npm run check     → lint ✅ · typecheck ✅ · unit: 2817 passed · 1 skipped (2818) · 0 failed
+$ npm run test:e2e  → 121 passed (7.6m) · exit=0
+$ python3 -I tools/proofs/m10-one-word-mutation-proof.py <13 files>
+  → mutations run: 15 · proved (red): 15 · NOT proved: 0 · broken / other: 0
+$ python3 -I tools/proofs/m10-t3-mutation-proof.py <2 files>            → 10 mutations, 10 red
+$ python3 -I tools/proofs/m10-t6-mutation-proof.py <2 files>            → 10 mutations, 10 red
+$ python3 -I tools/proofs/m10-hunt-loading-mutation-proof.py <1 file>   →  6 mutations,  6 red
+$ python3 -I tools/proofs/m10-hunt-word-mutation-proof.py <3 files>     →  5 mutations,  5 red
+$ python3 -I tools/proofs/m10-shield-word-mutation-proof.py <5 files>   →  5 mutations,  5 red
+```
+
+**The boundary** ✅ ⚠️ ✅ — the guard walks the **Thai** ✅ ✅, the half that drifted ✅ ✅; the
+**plans' own prose** ✅ ✅ (`src/domain/campaign/leads.ts` ✅ ✅) says *"the probe"* ✅ ✅ in
+**dozens** of sentences ✅ ✅, so a change of the **English** name ✅ ✅ would need a sweep of that
+file ✅ ✅ — recorded in `docs/LIMITATIONS.md` ✅ ✅.

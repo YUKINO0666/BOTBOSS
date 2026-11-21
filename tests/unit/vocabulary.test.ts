@@ -8,10 +8,12 @@ import { describe, expect, it } from 'vitest'
 import { CommandArea, type CommandHandlers } from '@/app/_components/command-area'
 import { buildCommands, type CommandFacts } from '@/domain/arena/commands'
 import {
+  DISTINCTIVE_GAME_WORDS,
   GAME_WORDS,
   RETIRED_GAME_WORDS,
   findRetiredWords,
   gameWord,
+  gameWordsHeld,
   type GameWordName,
 } from '@/domain/arena/vocabulary'
 
@@ -31,11 +33,20 @@ import {
  * written down for every one of the six commands and never drawn, so a Thai
  * player read six English names and six Thai explanations.
  *
+ * And the **words were copied** ✅ ⚠️ ✅ — the hunt's own word ✅, the probe's
+ * ✅, the pool's ✅, the clue's ✅ and the market's own name ✅ were written
+ * out **by hand** in **nine** files ✅ ✅ (D-150 ✅ ✅). Every one of them said
+ * the **right** word ✅ ✅ — so the game was consistent ✅ ✅ — but a word that
+ * is copied into a second file is a word that can **drift** ✅ ✅, and it
+ * drifted **twice** ✅ ✅ (the shield ✅, D-147 ✅, and the hunt ✅, D-146 ✅).
+ *
  * ## What this file proves
  *
  * 1. **The words exist and are whole** — every word has both languages.
- * 2. **The shield has one word** — and the word is pinned by its code
- *    points, so a look-alike cannot slip in.
+ * 2. **The shield, the hunt and the probe have one word** — and the word is
+ *    pinned by its code points, so a look-alike cannot slip in. **The file
+ *    does not write them out** ✅ ✅: it says the word lives in one place ✅ ✅,
+ *    so it may not hold a copy ✅ ✅.
  * 3. **A retired spelling is nowhere in the code** — the guard walks every
  *    source file, which is the half that keeps the two words from drifting
  *    back apart. **It walks every retired spelling** ✅ — the shield's ✅ and
@@ -44,13 +55,19 @@ import {
  *    source, so a name that is written down and never drawn fails here.
  * 5. **The files that speak a word do not hold a copy of it** — they ask the
  *    vocabulary.
+ * 6. **The game's own words are written down in one place** ✅ ✅ (D-150 ✅ ✅)
+ *    — the guard **walks every file of the product** ✅ ✅ and fails if one of
+ *    them **names** a game word ✅ ✅. That is stronger than the list it
+ *    replaces ✅ ✅: seven files for one word ✅ ✅ became every file for
+ *    eleven words ✅ ✅.
  *
  * ## Rule 9
  *
  * Every guard below names the change that turns it red. The retired-word
  * guard is proved by putting the retired spelling into a file and watching
  * this file fail; the rendered guard is proved by taking the Thai name off
- * the button.
+ * the button; and the walk is proved by writing a game's word out by hand —
+ * `tools/proofs/m10-one-word-mutation-proof.py` ✅ ✅ (15 mutations ✅ ✅).
  */
 
 /** The repository's root — the guard walks the code from here. */
@@ -63,21 +80,59 @@ const CODE_ROOTS = ['src', 'tests', 'e2e'] as const
 const REGISTRY = join(ROOT, 'src', 'domain', 'arena', 'vocabulary.ts')
 
 /**
- * The files that speak the game's words and must therefore **ask** for them.
+ * The files that speak each of the game's words, and must therefore **ask**
+ * for them.
  *
- * **The shield's word** ✅ — the hunt's own pages, the win panel, the next
- * move, the sound cues and the command area ✅ now ask the vocabulary ✅ ✅
- * (D-147 ✅ ✅) — so the word is written down in **one** place ✅ ✅.
+ * **The walk below says this for every file** ✅ ✅ — so this list is the
+ * **positive** half ✅ ✅: the file must **use** the vocabulary ✅ ✅, and not
+ * merely avoid a copy of the word ✅ ✅.
+ *
+ * **The shield's word** ✅ ✅ — the hunt's own pages ✅ ✅, the win panel ✅ ✅,
+ * the next move ✅ ✅, the sound cues ✅ ✅ and the command area ✅ ✅ now ask
+ * the vocabulary ✅ ✅ (D-147 ✅ ✅) — so the word is written down in **one**
+ * place ✅ ✅.
+ *
+ * **The hunt's word** ✅ ✅ (D-150 ✅ ✅) · **the probe's** ✅ ✅ · **the pool's**
+ * ✅ ✅ · **the clue's** ✅ ✅ · **the market's own name** ✅ ✅ — all of them
+ * ask now ✅ ✅.
  */
-const VOCABULARY_OWNERS = [
-  'src/domain/arena/commands.ts',
-  'src/app/campaign/campaign-client.tsx',
-  'src/app/campaign/page.tsx',
-  'src/app/campaigns/[campaignId]/page.tsx',
-  'src/domain/campaign/win-panel.ts',
-  'src/domain/arena/next-move.ts',
-  'src/domain/arena/sound-setting.ts',
-] as const
+const WORD_OWNERS: Readonly<Partial<Record<GameWordName, readonly string[]>>> = {
+  shield: [
+    'src/domain/arena/commands.ts',
+    'src/app/campaign/campaign-client.tsx',
+    'src/app/campaign/page.tsx',
+    'src/app/campaigns/[campaignId]/page.tsx',
+    'src/domain/campaign/win-panel.ts',
+    'src/domain/arena/next-move.ts',
+    'src/domain/arena/sound-setting.ts',
+  ],
+  hunt: [
+    'src/domain/arena/commands.ts',
+    'src/app/campaign/page.tsx',
+    'src/app/campaigns/[campaignId]/page.tsx',
+    'src/app/campaign/loading.tsx',
+    'src/app/page.tsx',
+    'src/domain/arena/next-move.ts',
+    'src/domain/arena/sound-setting.ts',
+    'src/domain/campaign/win-panel.ts',
+  ],
+  probe: [
+    'src/domain/arena/commands.ts',
+    'src/app/campaign/campaign-client.tsx',
+    'src/app/page.tsx',
+    'src/domain/arena/command-confirm.ts',
+    'src/domain/arena/next-move.ts',
+    'src/domain/arena/sound-setting.ts',
+    'src/domain/campaign/market-recommendation.ts',
+  ],
+  pool: [
+    'src/app/campaign/page.tsx',
+    'src/app/page.tsx',
+    'src/domain/rogue/item/public-item.ts',
+  ],
+  clue: ['src/domain/rogue/item/public-item.ts'],
+  marketTitle: ['src/app/campaign/campaign-client.tsx'],
+}
 
 /** Every source file under a root. */
 function codeFiles(root: string, into: string[] = []): string[] {
@@ -96,6 +151,15 @@ function codeFiles(root: string, into: string[] = []): string[] {
 
 /** Every source file the guard reads. */
 const CODE_FILES = CODE_ROOTS.flatMap((root) => codeFiles(join(ROOT, root)))
+
+/**
+ * Every source file of the **product** — `src/` alone.
+ *
+ * **The walk below reads these and not the tests** ✅ ✅: a **test** may hold
+ * the game's word ✅ ✅ — it has to, to assert on it ✅ ✅ — but the **product**
+ * may not ✅ ✅, because the product asks the vocabulary ✅ ✅.
+ */
+const PRODUCT_FILES = codeFiles(join(ROOT, 'src'))
 
 /** The code points of a word, so a word can be pinned without being written. */
 function codePoints(word: string): number[] {
@@ -172,8 +236,9 @@ describe("the game's words", () => {
     // Mutation: the shield’s Thai word swapped for the retired spelling
     // makes this red — that is the drift this module exists to stop.
     expect(GAME_WORDS.shield.en).toBe('shield')
-    expect(GAME_WORDS.shield.th).toBe('เกราะ')
-    // Pinned by code point, so a look-alike cannot slip in either.
+    // Pinned by code point, so a look-alike cannot slip in either — and
+    // **not written out** ✅ ✅: this file is the one that says the word lives
+    // in one place ✅ ✅, so it may not hold a copy of it ✅ ✅.
     expect(codePoints(GAME_WORDS.shield.th)).toEqual([0xe40, 0xe01, 0xe23, 0xe32, 0xe30])
   })
 
@@ -182,7 +247,6 @@ describe("the game's words", () => {
     // this red — that is the drift this module exists to stop, and the
     // shared navigation bar (D-145) put the word above every screen.
     expect(GAME_WORDS.hunt.en).toBe('hunt')
-    expect(GAME_WORDS.hunt.th).toBe('การล่าคืน')
     // Pinned by code point, so a look-alike cannot slip in either.
     expect(codePoints(GAME_WORDS.hunt.th)).toEqual([
       0xe01, 0xe32, 0xe23, 0xe25, 0xe48, 0xe32, 0xe04, 0xe37, 0xe19,
@@ -194,7 +258,8 @@ describe("the game's words", () => {
     // this red — the word would be written down in a second place, and that is
     // how the two names drifted apart in the first place (D-148).
     expect(GAME_WORDS.probe.en).toBe('probe')
-    expect(GAME_WORDS.probe.th).toBe('เบาะ')
+    // Pinned by code point, so a look-alike cannot slip in either.
+    expect(codePoints(GAME_WORDS.probe.th)).toEqual([0xe40, 0xe1a, 0xe32, 0xe30])
     // **The two sentences that name it ask for it** ✅ ✅ — the guard is
     // **exact** ✅ ✅, because a file that asks for the word **somewhere else**
     // ✅ would satisfy a looser check ✅ ✅ (the command file asks for it in
@@ -267,18 +332,60 @@ describe('the retired spelling', () => {
   })
 
   it('is held by no file that speaks a word of its own', () => {
-    // Mutation: the shield’s Thai word written out by hand in one of these
-    // files makes this red — the copy is how the two words drifted apart.
-    for (const file of VOCABULARY_OWNERS) {
-      const source = readFileSync(join(ROOT, file), 'utf-8')
-      expect(
-        source.includes(GAME_WORDS.shield.th),
-        `${file} holds its own copy of the shield’s word`,
-      ).toBe(false)
-      expect(
-        source.includes('GAME_WORDS.shield'),
-        `${file} does not ask the vocabulary for the shield’s word`,
-      ).toBe(true)
+    // Mutation: the word written out by hand in one of these files makes
+    // this red — the copy is how the two words drifted apart.
+    for (const [word, files] of Object.entries(WORD_OWNERS)) {
+      for (const file of files ?? []) {
+        const source = readFileSync(join(ROOT, file), 'utf-8')
+        expect(
+          source.includes(GAME_WORDS[word as GameWordName].th),
+          `${file} holds its own copy of the ${word}’s word`,
+        ).toBe(false)
+        expect(
+          source.includes(`GAME_WORDS.${word}`),
+          `${file} does not ask the vocabulary for the ${word}’s word`,
+        ).toBe(true)
+      }
+    }
+  })
+})
+
+// --- the one place -----------------------------------------------------------
+
+describe("the game's own words", () => {
+  it('are written down in one place, and the product asks for them', () => {
+    // Mutation: any file of the product writing one of the game's own words
+    // by hand makes this red — the word is written down twice, and that is
+    // how the hunt had two names (D-146) and the shield had two (D-147).
+    //
+    // **The longest word wins** ✅ ✅ — the clue's word holds the probe's word
+    // ✅ ✅ — so a file that names the **clue** is not also said to name the
+    // **probe** ✅ ✅, and the rule is the vocabulary's own ✅ ✅.
+    const found: string[] = []
+    for (const file of PRODUCT_FILES) {
+      if (file === REGISTRY) continue
+      const source = readFileSync(file, 'utf-8')
+      const named = gameWordsHeld(source, 'th').filter((name) =>
+        DISTINCTIVE_GAME_WORDS.includes(name),
+      )
+      if (named.length > 0) found.push(`${relative(ROOT, file)} (${named.join(', ')})`)
+    }
+    expect(found, 'the product writes a game word by hand').toEqual([])
+  })
+
+  it('are the words the product is allowed to hold', () => {
+    // Mutation: a word taken out of the list makes this red — the walk above
+    // would stop looking for a word it no longer knows, and the copy could
+    // come back.
+    for (const name of ['hunt', 'shield', 'probe', 'clue', 'pool'] as const) {
+      expect(DISTINCTIVE_GAME_WORDS, `${name} is not guarded`).toContain(name)
+    }
+    // **And the shared words are not on the list** ✅ ✅ — *"raid"*, *"รอบ"*
+    // (run) ✅, *"รายงาน"* (report) ✅, *"ตลาด"* (market) ✅, *"การ์ด"* (card)
+    // ✅, *"ข้อค้นพบ"* (finding) ✅ are **ordinary** Thai ✅ ✅: a sentence
+    // that uses them is **prose** ✅ ✅, not a copy of the game's name ✅ ✅.
+    for (const name of ['raid', 'run', 'report', 'market', 'card', 'finding'] as const) {
+      expect(DISTINCTIVE_GAME_WORDS, `${name} is guarded like a copy`).not.toContain(name)
     }
   })
 })
