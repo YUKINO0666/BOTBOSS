@@ -169,8 +169,8 @@ MUTATIONS = [
     (
         "M2022",
         "src/domain/rogue/item/public-item.ts",
-        "      en: 'It gives one more clue about where the level is, and it never names the boss’s symptom.',",
-        "      en: 'It gives one more clue about where the level is, and it names the boss’s symptom.',",
+        "      en: `It gives one more ${GAME_WORDS.clue.en} about where the level is, and it never names the boss’s symptom.`,",
+        "      en: `It gives one more ${GAME_WORDS.clue.en} about where the level is, and it names the boss’s symptom.`,",
         "the boundary promises the opposite of what it promises",
         "carries the boundary beside the sentence",
     ),
@@ -369,8 +369,8 @@ MUTATIONS = [
     (
         "M2047",
         "src/domain/rogue/item/public-item.ts",
-        "      th: 'ให้เบาะแสงเพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน และไม่บอกอาการของบอสเด็ดขาด',",
-        "      th: 'It gives one more clue about where the level is, and it never names the boss’s symptom.',",
+        "      th: `ให้${GAME_WORDS.clue.th}เพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน และไม่บอกอาการของบอสเด็ดขาด`,",
+        "      th: `It gives one more ${GAME_WORDS.clue.en} about where the level is, and it never names the boss’s symptom.`,",
         "the item says its boundary in English twice",
         "speaks two languages — the Thai is not the English",
     ),
@@ -718,17 +718,27 @@ MUTATIONS = [
     # had ✅ ✅) could not see it ✅ ✅ ⚠️ ✅ — the two sentences were **not**
     # identical ✅ ✅, they were **about different things** ✅ ✅ ⚠️ ✅.
     #
-    # **The mutation** ✅ ✅ puts the near-miss back ✅ ✅ — the Thai says
-    # *"เบาะแส"* ✅ ✅, which **holds** the vocabulary's probe word *"เบาะ"*
-    # ✅ ✅ but is **not** the vocabulary's clue word ✅ ✅ — so the guard that
-    # holds the two languages together goes **red** ✅ ✅ ✅.
+    # **The mutation** ✅ ✅ asks the vocabulary for the **wrong word** ✅ ✅ —
+    # the Thai says the **probe**'s word *"เบาะ"* ✅ ✅ where the English says
+    # the **clue**'s ✅ ✅, so the two languages name **two different things**
+    # ✅ ✅ ⚠️ ✅ and the guard that holds them together goes **red** ✅ ✅ ✅.
+    #
+    # **It was re-aimed on 2026-11-21** ✅ ✅ — D-150 ✅ ✅ moved the game's
+    # words into **one place** ✅ ✅ (`src/domain/arena/vocabulary.ts` ✅ ✅)
+    # and the item's Thai now **asks** for the clue's word ✅ ✅ instead of
+    # typing it ✅ ✅. The old form typed *"เบาะแส"* ✅ ✅ into the item's own
+    # file ✅ ✅, which is the thing D-150 forbids ✅ ✅ — so the mutation would
+    # have gone red for the **wrong reason** ✅ ✅ ⚠️ ✅ (the retired-spelling
+    # guard ✅ ✅ rather than the two-languages guard ✅ ✅). Asking the
+    # vocabulary for the **wrong** word ✅ ✅ keeps the rule ✅ ✅ and still
+    # breaks exactly the thing this mutation names ✅ ✅ ✅.
     (
         "M2087",
         "src/domain/rogue/item/public-item.ts",
-        "      th: 'ให้เบาะแสงเพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน และไม่บอกอาการของบอสเด็ดขาด',",
-        "      th: 'ให้เบาะแสเพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน และไม่บอกอาการของบอสเด็ดขาด',",
+        "      th: `ให้${GAME_WORDS.clue.th}เพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน และไม่บอกอาการของบอสเด็ดขาด`,",
+        "      th: `ให้${GAME_WORDS.probe.th}เพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน และไม่บอกอาการของบอสเด็ดขาด`,",
         "the item's two languages name different things",
-        "the Thai says a near-miss of the clue, so the two languages disagree",
+        "the Thai asks for the probe's word where the English says the clue's",
     ),
 ]
 
