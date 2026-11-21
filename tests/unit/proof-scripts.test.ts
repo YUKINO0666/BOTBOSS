@@ -84,6 +84,7 @@ const SCRIPTS = [
   'm10-probe-word-mutation-proof.py',
   'm10-one-word-mutation-proof.py',
   'm10-click-plan-mutation-proof.py',
+  'm10-game-tables-mutation-proof.py',
   'proof-scripts-mutation-proof.py',
 ] as const
 
@@ -205,6 +206,14 @@ function mutationTargets(script: string): string[] {
  * ✅ ✅ ✅ **by the mutation that takes it out** ✅ ✅ ✅ ✅ ✅. A guard that
  * cannot be fooled is a guard that reads **the one place** the list lives ✅
  * ✅ — the docstring ✅ ✅ ✅ — and not the whole file ✅ ✅ ✅ ✅ ✅.
+ *
+ * ## And the **places a file may live** ✅ ✅
+ *
+ * **Found for real on 2026-11-21** ✅ ✅ — a proof that breaks **a document**
+ * ✅ ✅ (`docs/GAME.md` ✅ ✅) was refused ✅ ⚠️ ✅, because the reader knew
+ * five places and not the sixth ✅ ✅ ⚠️ ✅ — so the reader **learned the
+ * sixth** ✅ ✅ (rule 10 ✅, D-150 ✅ ✅: the subject moved ✅ ✅ — from the
+ * code ✅ ✅ to a **document** ✅ ✅ — and the guard moves with it ✅ ✅) ✅ ✅.
  */
 function documentedTargets(script: string): string[] {
   const source = readFileSync(join(PROOFS, script), 'utf-8')
@@ -223,6 +232,7 @@ function documentedTargets(script: string): string[] {
       stripped.startsWith('tests/') ||
       stripped.startsWith('demo/') ||
       stripped.startsWith('tools/') ||
+      stripped.startsWith('docs/') ||
       stripped === 'eslint.config.mjs'
     ) {
       documented.push(stripped)
