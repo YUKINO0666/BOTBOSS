@@ -22752,6 +22752,30 @@ $ python3 -I tools/proofs/item-mutation-proof.py
 follow the wording ✅ ✅ ✅ — and **M2087** ✅ ✅ puts the near-miss back ✅ ✅ so
 the new guard goes **red** ✅ ✅ ✅.
 
+**And the proof was re-aimed when D-150 moved the words** ✅ ✅ (the same day ✅ ✅ —
+`786c586` ✅ ✅). D-150 ✅ ✅ put the game's words in **one place** ✅ ✅, so the item's
+Thai **asks** for the clue's word ✅ ✅ instead of typing it ✅ ✅ — and **three** ✅ ✅
+of the item proof's mutations named the typed text ✅ ✅, so the proof **refused to
+run** ✅ ✅ (the proof refusing to lie ✅ ✅, not the proof passing ✅ ✅). They are
+re-aimed ✅ ✅, and **M2087** ✅ ✅ is re-aimed the way the code now spells the
+defect ✅ ✅: the Thai asks the vocabulary for the **wrong** word ✅ ✅ (the probe's ✅ ✅,
+where the English says the clue's ✅ ✅) — the old form typed a Thai word into the
+item's own file ✅ ✅, which is the thing **D-150 forbids** ✅ ✅, so it would have gone
+red for the **wrong reason** ✅ ✅ ⚠️ ✅.
+
+**Measured on the final tree** ✅ ✅ (2026-11-21 ✅ ✅, after D-150 ✅ ✅):
+
+```
+$ python3 -I tools/proofs/item-mutation-proof.py
+  → 68 mutations, 68 red
+  → M2022  carries the boundary beside the sentence
+  → M2047  speaks two languages — the Thai is not the English
+  → M2087  names the same game noun in both languages
+```
+
+**Each of the three goes red through its own guard** ✅ ✅ — **no test was
+weakened** ✅ ✅.
+
 ---
 
 ## 2026-11-21 — D-150: the game's own words are **written down once**, and the product **asks** for them
