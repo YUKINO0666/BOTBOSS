@@ -973,9 +973,9 @@ copying it ✅ ✅ ✅ ✅ would have got thirteen mutations **REFUSED** ✅ ✅
 stale ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ — and **M1580** ✅ ✅ ✅ ✅ ✅ ✅
 ✅ proves the new coverage can fail ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
 
-**The PM marked everything that is finished — 2026-11-19** (D-122) ✅ ✅ ✅. *"เซ็นผ่านทั้งหมดที่ทำเสร็จ แล้วทำขั้นตอนถัดไป"* — *"sign off on everything that is finished, then do the next step"* ✅ ✅ ✅. **The mark covers** ✅ ✅ ✅: the **eight tasks built after the 2026-11-14 sign-off** ✅ ✅ ✅ (M9-T23 … M9-T30 ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅) and the milestones whose **gate** was met but whose **own mark** was never recorded ✅ ✅ ✅ — the arena's **M2**, **M3**, **M4**, **M5**, **M6** ✅ ✅ ✅ ✅ ✅ ✅ and the extension's **E1**, **E3**, **E4** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅. **It is a decision, not work** ✅ ✅ ✅ — no line of code, no migration and no rule changed because of it ✅ ✅ ✅ ✅ — and it does **not** reach the extension's **E5** and **E6** ✅ ✅ ✅, which are **not finished** ✅ ✅ ✅.
+**The PM marked everything that is finished — 2026-11-19** (D-122) ✅ ✅ ✅. *"เซ็นผ่านทั้งหมดที่ทำเสร็จ แล้วทำขั้นตอนถัดไป"* — *"sign off on everything that is finished, then do the next step"* ✅ ✅ ✅. **The mark covers** ✅ ✅ ✅: the **eight tasks built after the 2026-11-14 sign-off** ✅ ✅ ✅ (M9-T23 … M9-T30 ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅) and the milestones whose **gate** was met but whose **own mark** was never recorded ✅ ✅ ✅ — the arena's **M2**, **M3**, **M4**, **M5**, **M6** ✅ ✅ ✅ ✅ ✅ ✅ and the extension's **E1**, **E3**, **E4** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅. **It is a decision, not work** ✅ ✅ ✅ — no line of code, no migration and no rule changed because of it ✅ ✅ ✅ ✅ — and it does **not** reach the extension's **E5** and **E6** ✅ ✅ ✅, which were **not finished** then ✅ ✅ ✅ — **E6** was signed on **2026-11-19** ✅ ✅ (D-124 ✅ ✅) and **E5** on **2026-11-21** ✅ ✅ (D-151 ✅ ✅) ✅ ✅.
 
-**M10 — the game's layer — has started, and its first task is built** (D-125 ✅ ✅ ✅). It is the
+**M10 — the game's layer — is built, and the PM signed it off on 2026-11-21** (D-125 … D-151 ✅ ✅ ✅). It is the
 UX the PM asked for in `docs/GAME.md` §7–§8 ✅ ✅ ✅ — *"มันไม่เป็นเกมเลย UX งงมาก ไม่สนุก"* ✅ ✅
 ✅ — and **the PM chose the order** ✅ ✅ ✅ (2026-11-19 ✅ ✅ ✅): *"ข้อ 0 ก่อน — บั๊กจริง 3 ข้อ แล้วค่อย
 UX"* ✅ ✅ ✅ (the three **real** defects of §7.8 ✅ ✅ ✅, then the UX ✅ ✅ ✅), *"ทั้งสองอย่าง — เริ่ม
@@ -996,10 +996,17 @@ runs** ✅ ✅ ✅, and after the approval the raid's shield is **exactly as it 
 **One mutation stayed green and was dropped with its reason written down** ✅ ✅ ✅ — it removed a
 word from a **type** union ✅ ✅ ✅, and a type changes nothing at run time ✅ ✅ ✅ — and the
 **runtime** guards were named in its place ✅ ✅ ✅ (M1605 ✅ ✅ ✅, M1607 ✅ ✅ ✅, M1609 ✅ ✅ ✅).
-**No test was weakened** ✅ ✅ ✅. **The next step** ✅ ✅ ✅ is **M10-T2** ✅ ✅ ✅ (ข้อ 0.2 ✅ ✅ ✅ — the
-command buys the lead the player chose ✅ ✅ ✅) and **M10-T3** ✅ ✅ ✅ (ข้อ 0.3 ✅ ✅ ✅ — the command
-area confirms ✅ ✅ ✅), and after those the **rest is presentation** ✅ ✅ ✅ — **A** ✅ ✅ ✅, **C** ✅ ✅
-✅ and **F** ✅ ✅ ✅.
+**No test was weakened** ✅ ✅ ✅. **And the next steps came** ✅ ✅ ✅ — **M10-T2** ✅ ✅ ✅ (ข้อ 0.2 ✅ ✅ ✅ —
+the command buys the probe the player chose ✅ ✅ ✅) and **M10-T3** ✅ ✅ ✅ (ข้อ 0.3 ✅ ✅ ✅ — the
+command area confirms ✅ ✅ ✅), and then the **rest of the layer** ✅ ✅ ✅ — the **boss's bar** ✅ ✅ ✅
+(M10-T7 ✅ ✅ ✅), a **rule and a value** saying different things ✅ ✅ ✅ (M10-T5 ✅ ✅ ✅), the
+**sound switch** ✅ ✅ ✅ (M10-T9 ✅ ✅ ✅), **one word** for the game's nouns ✅ ✅ ✅ (D-150 ✅ ✅ ✅),
+the **waves as a tree** ✅ ✅ ✅, the **name asked once** ✅ ✅ ✅ and the **screen in the order the
+player needs it** ✅ ✅ ✅ — with the PM's **four answers of 2026-11-20** ✅ ✅ ✅ as **D-135 … D-138**
+✅ ✅ ✅ ✅ ✅ ✅. **The proof reads 66 mutations, 66 red** ✅ ✅ ✅ and the suite is green at **2822
+unit** ✅ ✅ ✅ with the **e2e at 121 passed** ✅ ✅ ✅. **And the PM signed it off on 2026-11-21** ✅ ✅
+✅ — *"เซ็น m10 และ E5"* ✅ ✅ ✅ (**D-151** ✅ ✅ ✅), **together with the extension's E5** ✅ ✅ ✅ — so
+**every milestone of the arena and of the extension carries a mark** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
 
 **The Next.js advisory is no longer held — the upgrade is done** (D-116 ✅ ✅ ✅). The build used to
 stop with Next.js's own `SecurityFatalError` ✅ ✅ ✅ (*"your version of Next.js is affected by a known
@@ -1367,6 +1374,7 @@ These come from the spec (§9 Security, §12 Operating Rules). Do not relax them
 7. **Do not invent evidence.** Screenshots and logs come from real execution or they do not exist.
 8. **Label simulated results.** Every run carries `plannerMode: 'llm' | 'scripted'`, surfaced in the UI and the report.
 9. **A check that cannot fail is not a check.** Every guard written for this project must be shown to fail when the thing it guards is broken — restore the defect, confirm the test goes red, revert. This applies to the seeded-defect probes in `tests/unit/demo-defects.test.ts` (D-023) and to any check added later. A green suite that cannot go red proves nothing about what it measures. A probe must also walk **the route the player's objective describes** (D-023 rule 3): a probe that takes a shortcut the player cannot take will be green while the player sees a correct product (D-026).
+10. **A guard must be able to fail where the thing it guards now lives.** When the subject of a guard moves — from the **file** to a **sentence**, from a **sentence** to the **rendered screen**, from the **source** to the **rendered markup** — the guard must move with it, or be given a way to fail there. A guard that still reads the whole file while the subject has moved into one sentence of it **cannot go red** and therefore proves nothing (D-150; found four times in one day, in two sessions). The same holds for a **list**: a guard that names the files it holds must keep naming the files that now speak the word. Fix the **guard**, never the test's expectation — and when a mutation stays green, that is a **finding**, not a pass.
 
 ## Architecture boundaries
 

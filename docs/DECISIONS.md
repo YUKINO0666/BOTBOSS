@@ -13134,3 +13134,69 @@ name?"* would be two answers to one question ✅ ✅).
 
 **Related:** D-149, D-148, D-147, D-146, GAME.md §8 item D, `docs/integration/vocabulary.md`,
 `src/domain/arena/vocabulary.ts`, and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-151 — The PM's mark: **M10** and **E5** are signed off
+
+**Status:** **SIGNED OFF** by the PM ✅ · **Date:** 2026-11-21
+**Milestone:** **M10** (the game's layer — `docs/GAME.md` §7–§8) — and the extension's **E5**
+(`docs/EXTENSION_PLAN.md` §8 — the limitations: what was not checked)
+**Question it answers:** *Two milestones were built, measured and proved ✅ — the arena's **M10** ✅
+(the UX the PM asked for in `docs/GAME.md` §7–§8 ✅) and the extension's **E5** ✅ (the limitations
+that make the report say what it did **not** check ✅ ✅) — and both were **waiting for the mark** ✅
+✅. What does the mark say ✅, and what does it **not** say ✅?*
+
+### 1. The PM's words
+
+> *"เซ็น m10 และ E5"*
+
+— *"Sign off M10 and E5."* (2026-11-21)
+
+**And the mark is a decision, not work** ✅ — no line of code changes because of it ✅ ✅, no
+migration ✅ ✅, no rule moves ✅ ✅. It records that the **gate** of each of those milestones is met
+✅ ✅ and that the PM has seen the work ✅ ✅ — which was the one thing that was missing ✅ ✅.
+
+### 2. What the mark covers — the list, read from the record
+
+| the milestone | before this mark | after it |
+| --- | --- | --- |
+| **M10** — the game's layer | built ✅ ✅ — the **three real defects of §7.8** ✅ ✅ (the quick look can be **bought** ✅ ✅ — D-125 ✅ ✅; the command buys **the probe the player chose** ✅ ✅ — M10-T2 ✅ ✅; the command area **confirms before a buy starts** ✅ ✅ — M10-T3 ✅ ✅) — and **the rest of the layer** ✅ ✅ (the **boss's bar** of five cells ✅ ✅ — M10-T7 ✅ ✅; a **rule and a value** saying different things ✅ ✅ — M10-T5 ✅ ✅; the **switch that turns the sound off** ✅ ✅ — M10-T9 ✅ ✅; **one word** for the game's nouns ✅ ✅ — GAME.md §8 item D ✅ ✅ — D-150 ✅ ✅; the **waves as a tree** ✅ ✅ — item E ✅ ✅; the **name asked once** ✅ ✅ — item H ✅ ✅; the **screen in the order the player needs it** ✅ ✅ — item I ✅ ✅) — and the PM's **four answers of 2026-11-20** ✅ ✅ (D-135 … D-138 ✅ ✅); the proof reads **66 mutations, 66 red** ✅ ✅; **no mark recorded** | **signed off** 2026-11-21 ✅ |
+| **E5** — the extension's limitations | built ✅ ✅ (D-123 ✅ ✅ — the six kinds of limitation ✅ ✅, the unknowns travelling with the limitation they produce ✅ ✅, the not-verified list ✅ ✅, the section always there ✅ ✅); the proof reads **22 mutations, 22 red** ✅ ✅; **no mark recorded** | **signed off** 2026-11-21 ✅ |
+
+**And the extension's own plan is complete** ✅ ✅ — **E6** was signed on 2026-11-19 ✅ ✅ (D-124 ✅
+✅) and **E5** is signed now ✅ ✅, so **every milestone of `docs/EXTENSION_PLAN.md` carries a mark**
+✅ ✅ — which was the last open line in `docs/LIMITATIONS.md` §1.5 ✅ ✅.
+
+### 3. What was measured at the mark (2026-11-21)
+
+```
+$ npm run lint        → 0 errors, 3 warnings (extension/test/stubs/vscode.ts — pre-existing)
+$ npm run typecheck   → clean, no error
+$ npm run test:unit   → 2822 passed · 1 skipped (2823) · 0 failed  | 171 files passed + 1 skipped
+$ npm run test:e2e    → 121 passed (7.6m) · exit=0
+$ python3 -I tools/proofs/m10-mutation-proof.py <27 files>  → 66 mutations, 66 red
+$ python3 -I tools/proofs/m8-mutation-proof.py              → 115 mutations, 115 red
+$ python3 -I tools/proofs/item-mutation-proof.py            → 68 mutations, 68 red
+```
+
+**The three proofs were re-run on the final tree** ✅ ✅ — the day's last change (D-150 ✅ ✅) moved
+the game's words into one place ✅ ✅, and **three** ✅ ✅ of the item proof's mutations named the
+typed text ✅ ✅, so the proof **refused to run** ✅ ✅ (D-104 ✅ ✅ — the proof refusing to lie ✅ ✅,
+not the proof passing ✅ ✅) and each was **re-aimed at its new home** ✅ ✅ and **re-proved red**
+✅ ✅ — each through **its own guard** ✅ ✅. **No test was weakened** ✅ ✅.
+
+### 4. What the mark does **not** cover
+
+- **It does not change a single behaviour** ✅ ✅ — no action, no schema, no plan, no report and no
+  screen changes because of a mark ✅ ✅. The mark is **about** the work, not **in** it ✅ ✅.
+- **It does not lower a bar** ✅ ✅ — the gates that were met stay met ✅ ✅, and the guards stay
+  green ✅ ✅. A mark is a **decision**, and rule 9 is about **work** ✅ ✅ ✅.
+- **It does not reach forward** ✅ ✅ — a mark on the work as built says nothing about work that is
+  not built ✅ ✅.
+- **It does not sign the extension's E6** ✅ ✅ — that was signed **separately**, on 2026-11-19 ✅ ✅
+  (D-124 ✅ ✅, *"เซ็น E6"* ✅ ✅); this mark adds **E5** ✅ ✅ and does not re-open it ✅ ✅.
+
+**Related:** D-150, D-149, D-148, D-147, D-146, D-145, D-143, D-137, D-136, D-135, D-125, D-124,
+D-123, D-122, `docs/GAME.md` §7–§8, `docs/EXTENSION_PLAN.md` §8, `docs/LIMITATIONS.md` §1.5, and the
+entry in [`docs/PROGRESS.md`](PROGRESS.md).

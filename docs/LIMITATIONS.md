@@ -191,12 +191,13 @@ a plan **refuses** (`NO_MODEL`) rather than quietly producing the scripted one a
 built** and stays disabled (D-005). The **navigation guard** for the demo store exists and is
 proved; the guard for an *arbitrary* URL a person supplies does not.
 
-### 1.5 · The PM's sign-off on several milestones — **closed on 2026-11-19**
+### 1.5 · The PM's sign-off on several milestones — **closed**, and **every milestone now carries a mark** ✅
 
 **Signed off:** M0, M1 (2026-10-24), M7 (2026-11-02), M8 (2026-11-07); the extension's E0
 (closed 2026-11-01), E2 (signed off 2026-11-04), **E3 and E4** (D-122, 2026-11-19 ✅ ✅) and
-**E6** (2026-11-19 ✅ ✅ — *"เซ็น E6"* ✅). **E5 is built and carries no mark yet** ✅ ✅ — its
-sign-off is the one thing the extension's own plan still has open ✅ ✅.
+**E6** (2026-11-19 ✅ ✅ — *"เซ็น E6"* ✅). **E5 is signed off too** ✅ ✅ — the PM signed it on
+**2026-11-21** ✅ ✅ (*"เซ็น m10 และ E5"* ✅ ✅, **D-151** ✅ ✅) — so **every milestone of
+`docs/EXTENSION_PLAN.md` carries a mark** ✅ ✅, and the extension's own plan is **complete** ✅ ✅.
 
 **And on 2026-11-19 the PM marked everything that was finished** (*"เซ็นผ่านทั้งหมดที่ทำเสร็จ
 แล้วทำขั้นตอนถัดไป"* — *"sign off on everything that is finished, then do the next step"*) ✅ —
@@ -208,11 +209,16 @@ eight on 2026-11-19), and **E1**, **E3** and **E4** on the extension's ✅ ✅ �
 **What the mark is** ✅ — a **decision**, not work ✅ ✅: no line of code, no migration and no rule
 changed because of it ✅ ✅ ✅, and the gates that were met stay met ✅ ✅ ✅.
 
-**What the mark does not reach** ✅ ✅ — the extension's **E5** and **E6** ✅ ✅ carry **no** mark ✅
-✅ ✅ — and **E6 is built now** ✅ ✅ (D-124, 2026-11-19) ✅ ✅ — and a mark says nothing about work
-that is not built ✅ ✅ ✅.
+**And on 2026-11-21 the PM signed the last two** ✅ ✅ — the arena's **M10** ✅ ✅ (the game's layer:
+`docs/GAME.md` §7–§8 ✅ ✅) and the extension's **E5** ✅ ✅ (the limitations: what was not checked
+✅ ✅) — **D-151** ✅ ✅. With that, **every milestone of the arena and of the extension carries a
+mark** ✅ ✅ ✅ ✅.
 
-**Recorded in** [`docs/DECISIONS.md`](DECISIONS.md) **D-122** ✅ ✅.
+**What the mark does not reach** ✅ ✅ — it says nothing about work that is **not built** ✅ ✅ ✅, and
+it does not re-open a milestone that was signed earlier ✅ ✅ (the extension's **E6** ✅ ✅ was signed
+on 2026-11-19 ✅ ✅ — D-124 ✅ ✅ — and D-151 adds **E5** ✅ ✅ beside it ✅ ✅).
+
+**Recorded in** [`docs/DECISIONS.md`](DECISIONS.md) **D-122** ✅ ✅ and **D-151** ✅ ✅.
 
 *(Corrected 2026-11-19 — the gap this section carried is closed; the list above is the record of
 the marks, not of work still to do.)*

@@ -5,7 +5,10 @@ architecture, the rules. This document is the **build order** that follows from 
 ranking.
 
 **Status:** 🟢 **E0 closed (2026-11-01) · E1 built and packaged (2026-11-02, sign-off not recorded)
-· E2 built (2026-11-02) and signed off by the PM (2026-11-04) · E3 next.** The extension is **no longer queued
+· E2 built (2026-11-02) and signed off by the PM (2026-11-04) · E3 built (D-117) and signed off
+(2026-11-19) · E4 built (D-120) and signed off (2026-11-19) · E5 built (D-123) and **signed off
+2026-11-21** · E6 built (D-124) and signed off (2026-11-19) — every milestone carries a mark.**
+The extension is **no longer queued
 behind the arena**: D-067 (2026-11-02) makes the extension the platform and the arena the demo
 world, the game and the reusable engine. The disk cleanup preceded the dependency request, and the
 dependency request preceded the first `npm install` (PM answer 3).
@@ -1156,8 +1159,9 @@ that never run does not say why"* and *"the panel does not show what was not che
 were **fixed rather than left alone**: the first was given a test that goes through the sentence,
 and the second an exact assertion. **No test was weakened.**
 
-**Where E5 stands:** the four tasks are built ✅ and **the PM's sign-off is not recorded** ✅. The
-next milestone is **E6** (§9) — the seam.
+**Where E5 stands:** the four tasks are built ✅ and **the PM signed it off on 2026-11-21** ✅ ✅
+(*"เซ็น m10 และ E5"* ✅ ✅ — **D-151** ✅ ✅). The next milestone was **E6** (§9) — the seam — and it
+is signed too ✅ ✅.
 
 ---
 
@@ -1204,7 +1208,8 @@ each was re-aimed at its new home.
 
 **Where E6 stands:** the four tasks are built ✅ and **the PM signed it off on 2026-11-19** ✅ ✅
 (*"เซ็น E6"* ✅). The extension's plan **ends here** ✅ ✅ (§9 was its last milestone ✅), so the
-extension's own plan is **complete** ✅ ✅ — and the next step is the PM's ✅ ✅.
+extension's own plan is **complete** ✅ ✅ — and **every milestone of it carries a mark** ✅ ✅
+(**E5** joined the others on 2026-11-21 ✅ ✅ — **D-151** ✅ ✅) ✅ ✅.
 
 ---
 
