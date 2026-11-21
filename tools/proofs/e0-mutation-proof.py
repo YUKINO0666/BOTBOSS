@@ -87,7 +87,7 @@ MUTATIONS = [
     ("E002", "extension/src/extension.ts", EXTENSION_TEST,
      "a command in the palette that nothing handles",
      [("""    context.subscriptions.push(
-      vscode.commands.registerCommand(command.id, () => runCommand(context)),
+      vscode.commands.registerCommand(command.id, () => handler(context)),
     )""",
        """    // nothing is registered""")]),
 
@@ -111,23 +111,37 @@ MUTATIONS = [
     # --- the lint rules ----------------------------------------------------------
     ("E006", "eslint.config.mjs", ARENA_LINT_TEST,
      "the core may import the editor's API, because the rule stopped existing",
-     [("""    name: 'extension/no-vscode-in-core',
-    files: ['extension/src/core/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
+     [("""          patterns: [
             EXTENSION_NO_VSCODE_IN_CORE,
-            EXTENSION_NO_PLAYWRIGHT,""",
-       """    name: 'extension/no-vscode-in-core',
-    files: ['extension/src/core/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            EXTENSION_NO_PLAYWRIGHT,""")]),
+            EXTENSION_NO_PLAYWRIGHT,
+            EXTENSION_NO_NEXT,
+            NO_TOOLING_SECRETS,
+            NO_SQLITE_OUTSIDE_STORES,
+            NO_RAW_CHILD_PROCESS_IN_CORE,
+          ],""",
+       """          patterns: [
+            EXTENSION_NO_PLAYWRIGHT,
+            EXTENSION_NO_NEXT,
+            NO_TOOLING_SECRETS,
+            NO_SQLITE_OUTSIDE_STORES,
+            NO_RAW_CHILD_PROCESS_IN_CORE,
+          ],"""),
+      ("""            NO_SECOND_PLAN_MAKER,
+            EXTENSION_NO_VSCODE_IN_CORE,""",
+       """            NO_SECOND_PLAN_MAKER,"""),
+      ("""          patterns: [
+            EXTENSION_NO_VSCODE_IN_CORE,
+            EXTENSION_NO_PLAYWRIGHT,
+            EXTENSION_NO_NEXT,
+            NO_TOOLING_SECRETS,
+            NO_SQLITE_OUTSIDE_STORES,
+          ],""",
+       """          patterns: [
+            EXTENSION_NO_PLAYWRIGHT,
+            EXTENSION_NO_NEXT,
+            NO_TOOLING_SECRETS,
+            NO_SQLITE_OUTSIDE_STORES,
+          ],""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.
@@ -194,11 +208,16 @@ def carry_the_working_tree(paths):
     The extension was written on 2026-11-01 and has not been committed, so a
     worktree of `HEAD` alone would not contain the thing being proved.
     `git apply` carries the tracked changes over — and once they are
-    committed the diff is empty, and this step does nothing. The untracked
+    committed the diff is empty, and this step does nothing.
+
+    **The diff is taken against `HEAD` and not against the index.** An index
+    is not always `HEAD` — another session may have staged work that is not
+    committed yet — and a patch taken against the index names lines `HEAD`
+    does not have, so `git apply` refuses it and the proof cannot start. The untracked
     files are copied.
     """
     patch = subprocess.run(
-        ["git", "diff", "--"] + paths,
+        ["git", "diff", "HEAD", "--"] + paths,
         cwd=MAIN,
         check=True,
         capture_output=True,

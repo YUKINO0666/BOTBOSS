@@ -1,10 +1,12 @@
 import type { AppKindId } from '@/domain/rogue/app-kinds'
 import { appOf } from '@/domain/rogue/level-app'
-import type { FaultFamily } from '@/domain/rogue/fault-grammar'
+import { diagnosisWords, type FaultFamily } from '@/domain/rogue/fault-grammar'
 import {
   findPromptLeaks,
   type PromptFamilyBlock,
 } from '@/domain/rogue/level/prompt-guard'
+import { latinTokens } from '@/domain/rogue/wording'
+import { REDACTED } from '@/llm/redact'
 
 /**
  * The prompt the model is asked to answer with a level (M9-T8).
@@ -108,9 +110,29 @@ export function buildLevelPrompt(context: LevelPromptContext): LevelPromptResult
     own: familyOwnText(family),
   }))
 
+  // **The complaint is made safe before it goes in** ✅ ✅ ✅ — it is the one
+  // part of the prompt that is not a block ✅ ✅ ✅, so the guard below does
+  // not hold it ✅ ✅ ⚠️ ✅ (D-129 ✅ ✅).
+  const complaint =
+    context.complaint === undefined
+      ? undefined
+      : safeComplaint(context.complaint, context.families)
+
+  // **And if a word of the symptom survived, the prompt is refused** ✅ ✅ ✅
+  // — fail closed ✅ ✅ ✅ ✅, and the refusal says which word ✅ ✅ ✅ ✅.
+  if (complaint !== undefined) {
+    const leaked = complaintLeaks(complaint, context.families)
+    if (leaked.length > 0) {
+      return {
+        ok: false,
+        reason: `the complaint would have carried a word of the symptom ("${leaked.join('", "')}"), so the prompt was not sent`,
+      }
+    }
+  }
+
   const prompt: LevelPrompt = {
     system: LEVEL_SYSTEM_PROMPT,
-    user: userPrompt(context, blocks),
+    user: userPrompt(context, blocks, complaint),
   }
 
   const leaks = findPromptLeaks(`${prompt.system}\n${prompt.user}`, blocks)
@@ -191,8 +213,102 @@ export function familyBlock(family: FaultFamily): string {
   return lines.join('\n')
 }
 
-/** The facts: the app, the bosses, and the complaint when there is one. */
-function userPrompt(context: LevelPromptContext, blocks: readonly PromptFamilyBlock[]): string {
+/**
+ * The **complaint** — what was wrong with the model's last answer — with the
+ * private word taken out of it (D-129).
+ *
+ * ## Why the complaint is not safe on its own
+ *
+ * The complaint is how the model is told what to fix ✅ ✅ — *"the objective
+ * uses \\"result\\", which is the word the symptom uses"* ✅ ✅ — and **that
+ * sentence names a word of the symptom** ✅ ✅ ⚠️ ✅.
+ *
+ * **The prompt guard does not see it** ✅ ✅ ⚠️ ✅ — the guard holds the
+ * diagnostic words **per block** ✅ ✅ (a block is the part of the prompt about
+ * one family ✅ ✅ ✅), and the complaint is **not** a block ✅ ✅ ⚠️ ✅ — so
+ * the word travelled ✅ ✅ ⚠️ ✅. **Found on the live gateway** ✅ ✅ (D-128 §5
+ * ✅ ✅).
+ *
+ * ## How far it reached, and why the fix is here
+ *
+ * **Nowhere near the player** ✅ ✅ ✅: the public brief is **derived from the
+ * family** ✅ ✅ ✅ (the model never writes it ✅ ✅ ✅), and the model's own
+ * objective is held by **the very rule** that produced the complaint ✅ ✅ ✅.
+ * So the word reached **the model** ✅ ✅ ⚠️ ✅ — about the family that model
+ * chose ✅ ✅ ✅ — and nowhere else ✅ ✅ ✅.
+ *
+ * **And the model loses nothing by not being told the word** ✅ ✅ ✅: it
+ * **wrote** the objective ✅ ✅ ✅, so it knows which word it used ✅ ✅ ✅ —
+ * the complaint only has to say that the word is one the project does not say
+ * in public ✅ ✅ ✅ ✅.
+ *
+ * ## What is taken out, and what is not
+ *
+ * **Only what is quoted** ✅ ✅ ✅ — the complaint quotes the word it is about
+ * ✅ ✅ ✅ (`the objective uses "result"` ✅ ✅ ✅) — and a quoted path ✅ ✅ ✅
+ * (`there is no boss called "BOSS-99"` ✅ ✅ ✅) is **left alone** ✅ ✅ ✅
+ * unless it holds a diagnostic word ✅ ✅ ✅ ✅.
+ */
+export function safeComplaint(
+  complaint: string,
+  families: readonly FaultFamily[],
+): string {
+  const privateWords = diagnosticWordsOf(families)
+  return complaint.replace(/"([^"]*)"/g, (whole, quoted: string) => {
+    if (!holdsAWordOf(quoted, privateWords)) return whole
+    return `"${REDACTED}"`
+  })
+}
+
+/**
+ * The words of the symptom that are **still** in the complaint.
+ *
+ * **The check that closes the door behind the redaction** ✅ ✅ ✅: a
+ * complaint that still holds one is a complaint that would carry the answer
+ * ✅ ✅ ⚠️ ✅, and the prompt is **refused** ✅ ✅ ✅ (fail closed ✅ ✅ ✅ ✅).
+ */
+export function complaintLeaks(
+  complaint: string,
+  families: readonly FaultFamily[],
+): string[] {
+  const privateWords = diagnosticWordsOf(families)
+  const found: string[] = []
+  for (const match of complaint.matchAll(/"([^"]*)"/g)) {
+    for (const word of latinTokens(match[1] ?? '')) {
+      if (privateWords.has(word) && !found.includes(word)) found.push(word)
+    }
+  }
+  return found
+}
+
+/** Every diagnostic word of every offered family, in one set. */
+function diagnosticWordsOf(families: readonly FaultFamily[]): ReadonlySet<string> {
+  const words = new Set<string>()
+  for (const family of families) {
+    for (const word of diagnosisWords(family)) words.add(word)
+  }
+  return words
+}
+
+/** Does this text hold one of these words? */
+function holdsAWordOf(text: string, words: ReadonlySet<string>): boolean {
+  for (const word of latinTokens(text)) {
+    if (words.has(word)) return true
+  }
+  return false
+}
+
+/**
+ * The facts: the app, the bosses, and the complaint when there is one.
+ *
+ * **The complaint arrives already safe** ✅ ✅ ✅ — `buildLevelPrompt` takes it
+ * out of the model's own reach before it gets here ✅ ✅ ✅ (D-129 ✅ ✅).
+ */
+function userPrompt(
+  context: LevelPromptContext,
+  blocks: readonly PromptFamilyBlock[],
+  complaint: string | undefined,
+): string {
   const app = appOf(context.app)
   const lines: string[] = []
 
@@ -208,10 +324,10 @@ function userPrompt(context: LevelPromptContext, blocks: readonly PromptFamilyBl
     lines.push(familyBlock(block.family))
   }
 
-  if (context.complaint !== undefined) {
+  if (complaint !== undefined) {
     lines.push('')
     lines.push('YOUR PREVIOUS ANSWER WAS REFUSED')
-    lines.push(context.complaint)
+    lines.push(complaint)
     lines.push('Answer again, fixing that.')
   }
 

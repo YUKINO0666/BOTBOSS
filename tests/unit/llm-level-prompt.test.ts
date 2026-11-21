@@ -5,10 +5,12 @@ import { diagnosticWordsIn, findPromptLeaks } from '@/domain/rogue/level/prompt-
 import { FAULT_FAMILIES, diagnosisWords, type FaultFamily } from '@/domain/rogue/fault-grammar'
 import {
   buildLevelPrompt,
+  complaintLeaks,
   familyBlock,
   familyOwnText,
   LEVEL_SYSTEM_PROMPT,
   PROMPT_LABELS,
+  safeComplaint,
 } from '@/llm/level-prompt'
 import { latinTokens } from '@/domain/rogue/wording'
 
@@ -336,5 +338,100 @@ describe('the guard itself', () => {
     const said = leaks.map((leak) => leak.what).join('; ')
     expect(said).toContain(word)
     expect(said).toContain('the project does not say in public')
+  })
+})
+
+/**
+ * The **complaint** — the second try's own words (D-129).
+ *
+ * ## What went wrong, and what this file holds
+ *
+ * The complaint is how the model is told what to fix: *"the objective uses
+ * \\"result\\", which is the word the symptom uses"* — and that sentence
+ * **names a word of the symptom** ✅ ⚠️ ✅. The complaint goes into the
+ * **second** prompt ✅ ✅, and the prompt guard — which holds the diagnostic
+ * words **per block** ✅ ✅ — does not see it ✅ ⚠️ ✅, because the complaint
+ * is not a block ✅ ✅.
+ *
+ * **Found on the live gateway** ✅ ✅ (D-128 §5 ✅ ✅), and **closed here**
+ * ✅ ✅: the complaint is made safe before it goes into the prompt ✅ ✅ ✅,
+ * and a word that somehow survived is **refused** ✅ ✅ ✅ — fail closed ✅ ✅
+ * ✅ ✅.
+ *
+ * ## Why the model loses nothing
+ *
+ * **The model wrote the objective** ✅ ✅ ✅ — so it knows which word it used
+ * ✅ ✅ ✅. The complaint only has to say that the word is one the project
+ * does not say in public ✅ ✅ ✅ ✅.
+ */
+describe('the complaint', () => {
+  const families = bossCatalogue('shop')
+
+  /** A word of the shop's search fault's symptom — the one that really travelled. */
+  const privateWord = 'result'
+
+  it('does not carry a word of the symptom', () => {
+    const built = buildLevelPrompt({
+      app: 'shop',
+      families,
+      complaint: `this is not a level: objectiveEn the objective uses "${privateWord}", which is the word the symptom uses and the project does not say in public`,
+    })
+
+    expect(built.ok).toBe(true)
+    if (!built.ok) return
+
+    // **No quoted span holds a diagnostic word** ✅ ✅ ✅ — and the whole
+    // prompt holds none either ✅ ✅ ✅ (the guard holds the blocks ✅ ✅ ✅,
+    // and the complaint is not one ✅ ✅ ⚠️ ✅).
+    expect(built.prompt.user).not.toContain(`"${privateWord}"`)
+    for (const family of families) {
+      for (const word of diagnosisWords(family)) {
+        expect(built.prompt.user).not.toContain(`"${word}"`)
+      }
+    }
+  })
+
+  it('still says what was wrong, so the model can fix it', () => {
+    const built = buildLevelPrompt({
+      app: 'shop',
+      families,
+      complaint: `this is not a level: objectiveEn the objective uses "${privateWord}", which is the word the symptom uses and the project does not say in public`,
+    })
+
+    expect(built.ok).toBe(true)
+    if (!built.ok) return
+
+    // **The complaint is still there** ✅ ✅ ✅ — the model is told its answer
+    // was refused ✅ ✅ ✅, and it is told **what kind** of thing was wrong
+    // ✅ ✅ ✅ — the objective ✅ ✅ ✅, which is what it has to rewrite ✅ ✅ ✅.
+    expect(built.prompt.user).toContain('YOUR PREVIOUS ANSWER WAS REFUSED')
+    expect(built.prompt.user).toContain('the objective uses')
+  })
+
+  it('leaves a complaint that holds nothing private alone', () => {
+    const complaint = 'there is no boss called "BOSS-99"'
+    const built = buildLevelPrompt({ app: 'shop', families, complaint })
+
+    expect(built.ok).toBe(true)
+    if (!built.ok) return
+    expect(built.prompt.user).toContain(complaint)
+  })
+
+  it('names a word that is still in the complaint', () => {
+    // **The check that closes the door behind the redaction** ✅ ✅ ✅ — and
+    // it is asked **directly** ✅ ✅ ✅, so it is a check that can fail ✅ ✅ ✅.
+    const leaked = complaintLeaks(
+      `the objective uses "${privateWord}", which is the word the symptom uses`,
+      families,
+    )
+    expect(leaked).toContain(privateWord)
+  })
+
+  it('finds nothing in a complaint that was made safe', () => {
+    const safe = safeComplaint(
+      `the objective uses "${privateWord}", which is the word the symptom uses`,
+      families,
+    )
+    expect(complaintLeaks(safe, families)).toEqual([])
   })
 })
