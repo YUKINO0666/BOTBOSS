@@ -642,6 +642,16 @@ never destructive; and the level's author is chosen **once**, labelled, with no 
 
 ### M10 — **The game's layer**: the UX the PM asked for (`docs/GAME.md` §7–§8)
 
+**State (2026-11-21):** **every task of this milestone is built** ✅ ✅ — the nine in the table
+below ✅ ✅ (T1 ✅ ✅ — D-125 ✅ ✅; T2 … T9 ✅ ✅ — the layer's own ✅ ✅), and the work that came
+after the table was written ✅ ✅: **M10-T10** ✅ ✅ (D-139 ✅ ✅), **M10-T11** ✅ ✅ (D-140 ✅ ✅),
+**M10-T12** ✅ ✅ (D-141 ✅ ✅), GAME.md §7.9's **five** ✅ ✅ (D-140, D-141, D-144, D-145 ✅ ✅) and
+**one word** for the game's nouns ✅ ✅ (D-150 ✅ ✅) — with the PM's **four answers of 2026-11-20**
+✅ ✅ as **D-135 … D-138** ✅ ✅. **The proof reads 66 mutations, 66 red** ✅ ✅ and the suite is
+green at **2822 unit** ✅ ✅ with the **e2e at 121 passed** ✅ ✅. **And the PM signed it off on
+2026-11-21** ✅ ✅ (*"เซ็น m10 และ E5"* ✅ ✅ — **D-151** ✅ ✅), **together with the extension's
+E5** ✅ ✅ ✅.
+
 **The PM's own critique**, written on 2026-10-28 with evidence from four real screenshots —
 *"มันไม่เป็นเกมเลย UX งงมาก ไม่สนุก"* ("it isn't a game at all, the UX is very confusing, it isn't
 fun") — and **deferred twice** (2026-10-29 and 2026-11-01, *"ข้ามส่วนของเกมไปก่อน"*) while the
@@ -662,14 +672,14 @@ animation are added**, with an off switch and without making the e2e flaky ✅.
 | Task | What it does | As built |
 | --- | --- | --- |
 | **M10-T1** | **ข้อ 0.1 — the quick look can be bought** ✅ — the market's five looks get a button, a route action and a plan of their own ✅ | **built** ✅ — a look is priced, reserved from the pool and **approved by a person** ✅ ✅ (D-125 ✅ ✅); it claims nothing ✅ ✅, so it can never break a shield ✅ ✅; it enters **no raid** ✅ ✅ (the PM's answer ✅ ✅ — *"มองไว้คือการแอบดู"*), so the raid gives up **no clue** ✅ ✅; it never wipes the shop ✅ ✅; and the row names **the look** in a column of its own ✅ ✅ (**migration v7**, additive ✅ ✅) |
-| **M10-T2** | **ข้อ 0.2 — the command buys the lead the player chose** ✅ | not built |
-| **M10-T3** | **ข้อ 0.3 — the command area confirms before a buy** ✅ | not built |
-| **M10-T4** | **ข้อ A — the "Next move" card** ✅ — one place on every screen that says the one thing to do now ✅ | not built |
-| **M10-T5** | **ข้อ C — rule against value** ✅ — the word *verified* goes, and a rule says *"the target contradicts itself"* where a value says *"still a suspicion"* ✅ | not built |
-| **M10-T6** | **ข้อ F — the win panel** ✅ — the broken shields, the filed reports as loot, and the numbers ✅ | not built |
-| **M10-T7** | **ข้อ B — the boss HP bar** ✅ — five cells in the order the raids come, broken / playing / not yet ✅ | not built |
-| **M10-T8** | **ข้อ J — the market recommends one lead** ✅ — computed only from data that really exists, never from `defectIds` ✅ | not built |
-| **M10-T9** | **เสียง / ภาพเคลื่อนไหว** ✅ — added with an off switch and `prefers-reduced-motion` respected ✅ | not built |
+| **M10-T2** | **ข้อ 0.2 — the command buys the lead the player chose** ✅ | **built** ✅ — the hunt's command buys **the probe the player chose** ✅ ✅ — never the first one on sale ✅ ✅ — `src/domain/arena/commands.ts`, `src/app/campaign/campaign-client.tsx` ✅ |
+| **M10-T3** | **ข้อ 0.3 — the command area confirms before a buy** ✅ | **built** ✅ — the command area **confirms** before a buy starts ✅ ✅ — naming the probe and its price ✅ ✅ — `src/domain/arena/command-confirm.ts`, `src/app/_components/command-area.tsx` ✅ |
+| **M10-T4** | **ข้อ A — the "Next move" card** ✅ — one place on every screen that says the one thing to do now ✅ | **built** ✅ — the **next-move card** ✅ ✅ — **one card, at the top of the screen** ✅ ✅, and the two screens draw it ✅ ✅ (the hunt ✅ ✅ and the mission door ✅ ✅) — `src/domain/arena/next-move.ts`, `src/app/_components/next-move-card.tsx` ✅ |
+| **M10-T5** | **ข้อ C — rule against value** ✅ — the word *verified* goes, and a rule says *"the target contradicts itself"* where a value says *"still a suspicion"* ✅ | **built** ✅ — a **rule** and a **value** say different things ✅ ✅ — and the words are looked up ✅ ✅ — `src/domain/arena/strength-wording.ts` ✅ |
+| **M10-T6** | **ข้อ F — the win panel** ✅ — the broken shields, the filed reports as loot, and the numbers ✅ | **built** ✅ — the **win panel** ✅ ✅ — the moment the hunt is won ✅ ✅, drawn by the hunt's **report page** ✅ ✅ and built from the report's own rows ✅ ✅ — `src/domain/campaign/win-panel.ts` ✅ |
+| **M10-T7** | **ข้อ B — the boss HP bar** ✅ — five cells in the order the raids come, broken / playing / not yet ✅ | **built** ✅ — the **boss's bar** of five cells ✅ ✅ — a fallen shield reads as fallen ✅ ✅, and the bar never decides a shield's fate ✅ ✅ — `src/domain/campaign/boss-bar.ts` ✅ |
+| **M10-T8** | **ข้อ J — the market recommends one lead** ✅ — computed only from data that really exists, never from `defectIds` ✅ | **built** ✅ — the market **recommends** one probe ✅ ✅ — a badge, never a choice ✅ ✅ — `src/domain/campaign/market-recommendation.ts` ✅ |
+| **M10-T9** | **เสียง / ภาพเคลื่อนไหว** ✅ — added with an off switch and `prefers-reduced-motion` respected ✅ | **built** ✅ — the **sound** has a switch ✅ ✅, the operating system's request about movement is honoured ✅ ✅, and **no e2e waits for a sound** ✅ ✅ — `src/domain/arena/sound-setting.ts`, `src/app/_components/sound-toggle.tsx` ✅ |
 
 **The rules this milestone may not break.** D-035 — nothing runs without a person ✅ ✅; D-036 — what
 a plan typed never reaches the evidence ✅ ✅; D-023 rule 3 — the browser never sees the defect ids
