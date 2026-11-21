@@ -483,8 +483,8 @@ MUTATIONS = [
     (
         "M2060",
         "src/app/api/runs/route.ts",
-        "      (key) => key !== 'action' && key !== 'missionId' && key !== 'itemId',",
-        "      (key) => key !== 'action' && key !== 'missionId',",
+        "      (key) => key !== 'action' && key !== 'missionId' && key !== 'itemId' && key !== 'click',",
+        "      (key) => key !== 'action' && key !== 'missionId' && key !== 'click',",
         "a prepare request may carry an item of its own making",
         "refuses a prepare that carries an item of its own making",
     ),
