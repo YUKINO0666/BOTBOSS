@@ -13200,3 +13200,89 @@ not the proof passing ✅ ✅) and each was **re-aimed at its new home** ✅ ✅
 **Related:** D-150, D-149, D-148, D-147, D-146, D-145, D-143, D-137, D-136, D-135, D-125, D-124,
 D-123, D-122, `docs/GAME.md` §7–§8, `docs/EXTENSION_PLAN.md` §8, `docs/LIMITATIONS.md` §1.5, and the
 entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-152 — **A click in the shop becomes a proposal**, and a plan says **who asked for it**
+
+**Status:** **BUILT AND PROVED** — 12 new mutations, 12 red
+**Date:** 2026-11-21
+**Milestone:** **M10** (the game's layer) — GAME.md §7.7 (*the Web World is an iframe that cannot be played*)
+**After:** D-150 (the game's own words live in one place), D-145 (the shared navigation bar), D-125 (the market's look can be bought)
+**Question it answers:** *the shop in the Web World is the **target under test** ✅ ✅ — the player is looking at the real thing ✅ ✅ — and a **click in it did nothing** ✅ ⚠️ ✅ (GAME.md §7.7 ✅ ✅), because the run happens in the runner's browser ✅ ✅. The PM was asked with the measurements ✅ ✅ and chose ✅ ✅: **the click becomes a proposal** ✅ ✅ — over *"the click becomes a step of the plan"* ✅ ✅.*
+
+### 1. The PM's answer, and what it means for the gate
+
+**"คลิก = ข้อเสนอ"** ✅ ✅ — the click becomes a **proposal** ✅ ✅: the arena
+builds a plan from the click ✅ ✅, shows it **the way it shows every plan** ✅ ✅
+— every step, what it may do and why ✅ ✅ — and the person **confirms it as
+they confirm any other plan** ✅ ✅ (D-035 ✅ ✅).
+
+So **the gate does not move** ✅ ✅. The other answer — *the click becomes a step
+of the plan* ✅ ✅ — would have made the player the author of the plan ✅ ✅,
+and a plan whose author is the browser is a plan the approval does not cover ✅
+⚠️ ✅ (D-044 ✅ ✅).
+
+### 2. What was built
+
+- **The plan a click becomes** ✅ ✅ — `src/domain/arena/click-plan.ts` ✅ ✅ —
+  **pure** ✅ ✅: the page ✅ ✅, the element ✅ ✅ and a reason that says a
+  person asked for it ✅ ✅.
+- **The click is caught by the browser** ✅ ✅ — the Web World's frame ✅ ✅ is
+  served from the arena's own origin ✅ ✅ (D-071 §4 ✅ ✅), so the page may
+  read the frame's document ✅ ✅ and know what was clicked ✅ ✅; the server
+  cannot ✅ ✅ and does not need to ✅ ✅.
+- **The request is strict** ✅ ✅ — `prepare` carries the click ✅ ✅ — the page
+  and the selector ✅ ✅ — and **never a plan** ✅ ✅ (D-044 ✅ ✅).
+- **The selector is the domain's** ✅ ✅ — `selectorFrom()` ✅ ✅ — so the rule
+  that names an element is pure ✅ ✅ and can be checked without a browser ✅ ✅.
+
+### 3. The rules the plan keeps
+
+- **It does not widen the permitted actions** ✅ ✅ — `navigate`, `click` and
+  `screenshot` ✅ ✅, all three of which the runner already had ✅ ✅ (spec §9
+  rule 4 ✅ ✅).
+- **It claims nothing** ✅ ✅ — the plan has **no checks** ✅ ✅, so the run can
+  never come back with a finding ✅ ✅ — the same rule the market's look
+  follows ✅ ✅ (M10-T1 ✅ ✅, D-125 ✅ ✅). A peek that could file a bug would
+  be a shortcut around the missions ✅ ✅, and the missions are the detectors ✅
+  ✅ (D-023 ✅ ✅).
+- **It stays inside the target's own declaration** ✅ ✅ — the page the click
+  was on is checked **before** anybody is shown a plan ✅ ✅ (D-024 ✅ ✅), so
+  the refusal is one the person can read ✅ ✅ rather than one the run comes
+  back with ✅ ✅.
+- **And it says where it came from** ✅ ✅ — the plan's mode is **`player`** ✅
+  ✅, and not `scripted` ✅ ✅. The **shape** of the plan is written down in
+  the source ✅ ✅, but **what** it looks at is the player's own choice ✅ ✅,
+  and a reader told *"this was scripted"* would think the arena chose to click
+  that ✅ ✅ — a label that can lie is worse than no label ✅ ✅ (rule 8 ✅ ✅).
+
+### 4. What it does **not** do
+
+- **It does not skip the gate** ✅ ✅ — the plan is shown and confirmed ✅ ✅,
+  and the confirmation is bound to the plan's digest ✅ ✅.
+- **It does not widen the room** ✅ ✅ — the world's name is still a capability
+  ✅ ✅ (D-079 ✅ ✅), and the browser still never learns it ✅ ✅.
+- **It does not read the page's values** ✅ ✅ — the click names the element ✅
+  ✅, and the shop's own words ✅ ✅, never what a field holds ✅ ✅ (D-042 ✅
+  ✅).
+- **It does not reach the store's back door** ✅ ✅ — the path is checked
+  against the target's declaration ✅ ✅, and the declaration has never held
+  the store's own test hooks ✅ ✅ (D-024 ✅ ✅).
+
+### 5. What was proved, and where
+
+- **The unit side** ✅ ✅ — `tests/unit/click-plan.test.ts` ✅ ✅ (the plan ✅ ✅,
+  the mode ✅ ✅, the checks ✅ ✅, the path ✅ ✅, the scope ✅ ✅ and the
+  selector ✅ ✅), `tests/unit/arena-runs.test.ts` ✅ ✅ (the arena hands the
+  person the click's plan ✅ ✅ and runs nothing ✅ ✅) and
+  `tests/unit/runs-route.test.ts` ✅ ✅ (the request is strict ✅ ✅).
+- **The proof** ✅ ✅ — `tools/proofs/m10-click-plan-mutation-proof.py` ✅ ✅ —
+  **12 mutations, 12 red** ✅ ✅.
+- **The browser side** ✅ ✅ — `e2e/web-world-click.spec.ts` ✅ ✅: the click ✅
+  ✅, the card ✅ ✅, the plan ✅ ✅, and the run that followed the
+  confirmation ✅ ✅.
+
+**Related:** D-150, D-145, D-125, D-079, D-044, D-035, D-024, D-023,
+GAME.md §7.7 and §8 item G, `src/domain/arena/click-plan.ts`, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).

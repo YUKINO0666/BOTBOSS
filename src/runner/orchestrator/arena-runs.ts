@@ -2,6 +2,7 @@ import { planDigest, confirmPlan, type Fingerprint, type PlanConfirmation, type 
 import { parseTestPlan } from '@/domain/plans/plan-schema'
 import { defaultPlanner, type Planner } from '@/domain/plans/planner'
 import type { AgentRole } from '@/domain/arena/agent-role'
+import { clickPlanFor, type ShopClick } from '@/domain/arena/click-plan'
 import { judgeShopFree } from '@/domain/arena/team-order'
 import type { RunBudget } from '@/domain/runs/budget'
 import { DEFAULT_RUN_BUDGET } from '@/domain/runs/budget'
@@ -127,6 +128,11 @@ export type PrepareRefusalCode =
   | 'NOT_OWNED'
   /** This arena has no inventory to equip from. */
   | 'NO_INVENTORY'
+  /**
+   * The click was refused: it did not say enough, or the page it was on is
+   * outside the target's own declaration (D-152).
+   */
+  | 'NO_CLICK'
 
 /** What a preparation came to. */
 export type PrepareOutcome =
@@ -325,7 +331,19 @@ export class ArenaRuns {
     missionId: string,
     scope?: PersonScope,
     itemId?: string,
+    click?: ShopClick,
   ): Promise<PrepareOutcome> {
+    // **The click's own plan** (D-152, GAME.md §7.7). The player clicked
+    // something in the shop, and the click becomes a proposal: the plan is
+    // built here, shown the way every plan is shown, and confirmed by the
+    // person before anything runs (D-035).
+    //
+    // **The planner is not asked** — the click *is* the plan's subject, and a
+    // planner would only replace it with a plan of its own ✗.
+    if (click !== undefined) {
+      return this.#prepareClick(missionId, scope, click)
+    }
+
     const outcome = await this.#planner.plan({
       missionId,
       target: this.#target,
@@ -418,6 +436,71 @@ export class ArenaRuns {
         digest,
         preparedAt,
         plannerMode: outcome.mode,
+      }),
+    }
+  }
+
+  /**
+   * The plan a **click in the shop** becomes (D-152, GAME.md §7.7).
+   *
+   * The player clicked something in the target under test, and the click is
+   * the plan's subject. So the plan is built from the click — not asked for —
+   * and then it is shown and confirmed like any other plan (D-035), and it
+   * claims nothing: it has no checks, so it can never come back with a
+   * finding (D-125).
+   */
+  async #prepareClick(
+    missionId: string,
+    scope: PersonScope | undefined,
+    click: ShopClick,
+  ): Promise<PrepareOutcome> {
+    const built = clickPlanFor(missionId, this.#target, click)
+    if (!built.ok) {
+      return { ok: false, code: 'NO_CLICK', reason: built.reason }
+    }
+
+    // **The same check the planner's plan gets** (D-043: the planner repairs,
+    // everybody else refuses) — a plan that is not whole is refused, and the
+    // person is told what was missing.
+    const validation = parseTestPlan(built.plan)
+    if (!validation.ok) {
+      return {
+        ok: false,
+        code: 'INVALID_PLAN',
+        reason: `the plan is not a plan the runner can run: ${validation.reason}`,
+      }
+    }
+    if (validation.repaired.length > 0) {
+      return {
+        ok: false,
+        code: 'INVALID_PLAN',
+        reason: `the plan is not whole: ${validation.repaired.join('; ')}`,
+      }
+    }
+
+    const plan: TestPlan = validation.plan
+    const preparedAt = this.#now()
+    const id = newPlanId(preparedAt)
+    const digest = planDigest(plan, this.#fingerprint)
+
+    storePendingPlan({
+      id,
+      missionId: plan.missionId,
+      plan,
+      plannerMode: built.mode,
+      digest,
+      preparedAt,
+      source: 'mission',
+      ...(scope === undefined ? {} : { ownerId: scope.personId }),
+    })
+
+    return {
+      ok: true,
+      prepared: describePlanForApproval(plan, {
+        id,
+        digest,
+        preparedAt,
+        plannerMode: built.mode,
       }),
     }
   }

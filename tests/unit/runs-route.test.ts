@@ -277,6 +277,87 @@ describe('POST /api/runs — preparing', () => {
   })
 })
 
+describe('POST /api/runs — preparing from a click in the shop (D-152)', () => {
+  it('returns the plan the click became, and runs nothing', async () => {
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena, suggestions)
+
+    const response = await handle(
+      browserRequest({
+        action: 'prepare',
+        missionId: 'm1-price-check',
+        click: { path: '/shop/', selector: 'button#buy' },
+      }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.ok).toBe(true)
+    expect(body.prepared.plannerMode).toBe('player')
+    expect(body.prepared.steps.map((step: { action: string }) => step.action)).toEqual([
+      'navigate',
+      'click',
+      'screenshot',
+    ])
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses a click that carries anything but the page and the element', async () => {
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena, suggestions)
+
+    const response = await handle(
+      browserRequest({
+        action: 'prepare',
+        missionId: 'm1-price-check',
+        click: { path: '/shop/', selector: 'button#buy', plan: { steps: [] } },
+      }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(body.ok).toBe(false)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses a click that does not say what was clicked', async () => {
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena, suggestions)
+
+    const response = await handle(
+      browserRequest({
+        action: 'prepare',
+        missionId: 'm1-price-check',
+        click: { path: '/shop/', selector: '  ' },
+      }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(body.ok).toBe(false)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses a request that asks for an item and a click at once', async () => {
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena, suggestions)
+
+    const response = await handle(
+      browserRequest({
+        action: 'prepare',
+        missionId: 'm1-price-check',
+        itemId: 'compass',
+        click: { path: '/shop/', selector: 'button#buy' },
+      }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(body.ok).toBe(false)
+    expect(calls).toHaveLength(0)
+  })
+})
+
 describe('POST /api/runs — confirming', () => {
   it('runs the prepared plan and returns what the run found', async () => {
     const { arena, calls } = fakeArena()

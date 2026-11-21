@@ -22897,3 +22897,79 @@ red** ✅ ✅ through **its own guard** ✅ ✅. **No test was weakened** ✅ �
 
 **What the mark does not do** ✅ ✅ — it changes **no** behaviour ✅ ✅, it lowers **no** bar ✅ ✅,
 and it reaches **no** further than the work that is built ✅ ✅ ✅.
+
+---
+
+## 2026-11-21 — D-152: **a click in the shop becomes a proposal**, and the game moves
+
+**What it is.** GAME.md §7.7 — the PM's own diagnosis ✅ ✅: the shop in the Web
+World is the **target under test** ✅ ✅, the player is looking at the real thing
+✅ ✅, and **clicking in it did nothing** ✅ ⚠️ ✅ — because the run happens in
+the runner's browser ✅ ✅.
+
+**The PM's answer** ✅ ✅ — *"คลิก = ข้อเสนอ"* ✅ ✅ (over *"คลิก = ขั้นตอนของ
+แผน"* ✅ ✅): the click becomes a **proposal** ✅ ✅ — the arena builds a plan
+from it ✅ ✅, shows it the way it shows every plan ✅ ✅, and the person
+confirms it ✅ ✅ (D-035 ✅ ✅). **The gate did not move** ✅ ✅, and the
+**permitted actions did not widen** ✅ ✅ — `navigate` · `click` · `screenshot`
+✅ ✅, all three of which the runner already had ✅ ✅ (spec §9 rule 4 ✅ ✅).
+
+**What was built** ✅ ✅:
+
+- **the plan a click becomes** ✅ ✅ — `src/domain/arena/click-plan.ts` ✅ ✅ —
+  **pure** ✅ ✅: the page ✅ ✅, the element ✅ ✅ and a reason that says a person
+  asked for it ✅ ✅;
+- **the browser catches the click** ✅ ✅ — the frame is served from the arena's
+  own origin ✅ ✅ (D-071 §4 ✅ ✅), so the page may read the frame's document ✅
+  ✅ and know what was clicked ✅ ✅;
+- **the request is strict** ✅ ✅ — `prepare` carries the click ✅ ✅ — the page
+  and the selector ✅ ✅ — and **never a plan** ✅ ✅ (D-044 ✅ ✅);
+- **the selector is the domain's** ✅ ✅ — `selectorFrom()` ✅ ✅ — so the rule
+  that names an element is pure ✅ ✅ and can be checked without a browser ✅ ✅;
+- **the plan says who asked for it** ✅ ✅ — the mode is **`player`** ✅ ✅ and
+  not `scripted` ✅ ✅ (rule 8 ✅ ✅) — and **it claims nothing** ✅ ✅: there are
+  **no checks** ✅ ✅, so a peek can never come back with a finding ✅ ✅ (the
+  market's look follows the same rule ✅ ✅ — D-125 ✅ ✅);
+- **and the page it was on is checked before anybody sees a plan** ✅ ✅
+  (D-024 ✅ ✅) — so a click outside the target's own declaration is **refused
+  with the reason** ✅ ✅, and not met with a refusal after the approval ✅ ✅.
+
+**Two defects found on the way, both real** ✅ ⚠️ ✅:
+
+1. **The frame is another realm** ✅ ⚠️ ✅ — the click's element is the frame's
+   `Element` ✅ ✅ and not this page's ✅ ✅, so `instanceof` said **false** for
+   every element in it ✅ ✅ and the click was **never caught** ✅ ⚠️ ✅. The
+   check is by **shape** ✅ ✅ now ✅ ✅ — and the same lesson applies to the
+   field's **label** ✅ ✅, which is found the same way ✅ ✅.
+2. **The plan view said "What it expects to find" and then showed an empty
+   list** ✅ ⚠️ ✅ — a heading that promises findings under a list with none ✅
+   ✅ reads as a plan that lost them ✅ ⚠️ ✅. The plan now **says so** ✅ ✅:
+   *"Nothing — this plan looks, and it claims nothing."* ✅ ✅
+
+**The e2e's own guard went red twice before it was right** ✅ ⚠️ ✅ — once
+because the frame shows the **cart** (the mission's own target ✅ ✅) and the
+search field is on the **front page** ✅ ✅, and once because of the realm ✅ ✅
+— so it **can fail** ✅ ✅.
+
+**The real output** (measured 2026-11-21):
+
+```
+$ npm run check     → lint ✅ · typecheck ✅ · unit: 2846 passed · 1 skipped (2847) · 0 failed
+$ npm run test:e2e  → 123 passed (7.5m) · exit=0
+$ python3 -I tools/proofs/m10-click-plan-mutation-proof.py \
+      src/domain/arena/click-plan.ts src/app/api/runs/route.ts src/runner/orchestrator/arena-runs.ts
+  → mutations run: 12 · proved (red): 12 · NOT proved: 0 · broken / other: 0
+```
+
+**The boundary** ✅ ⚠️ ✅ — the **browser's** half ✅ ✅ (the click the frame
+caught ✅ ✅ and the selector it built ✅ ✅) is proved by the **e2e** ✅ ✅ and
+not by a unit test ✅ ✅, because the unit suite runs in Node ✅ ✅ — the
+selector's **rules** ✅ ✅ are pure ✅ ✅ and the walk that collects the
+elements ✅ ✅ is the browser's ✅ ✅. And the plan a click becomes is a **peek**
+✅ ✅ — no checks ✅ ✅, so it never files a finding ✅ ✅.
+
+**And the rule the house needed** ✅ ✅ — `CLAUDE.md` now carries **rule 10**
+✅ ✅: *"a guard must be able to fail where the thing it guards now lives"* ✅
+✅ — the guard moves with its subject ✅ ✅, or it is given a way to fail there
+✅ ✅. It was written down because the same shape turned up **four times in one
+day** ✅ ✅, in **two** sessions ✅ ✅.

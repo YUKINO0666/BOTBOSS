@@ -23,6 +23,7 @@ import { clearRuns, runInFlight, levelScope } from '@/runner/orchestrator/run-pr
 import { clearWorlds, findPlanWorld, findPersonWorld } from '@/runner/orchestrator/shop-worlds'
 import { clearRunRecords, findRunRecord } from '@/runner/orchestrator/run-records'
 import type { ExecutePlan, PersistRun } from '@/runner/orchestrator/arena-runs'
+import type { PlannerMode } from '@/domain/plans/plan'
 import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
 import type { LevelBossRow, LevelRow } from '@/db/repositories/levels'
 import type { Scenario } from '@/domain/rogue/scenario'
@@ -222,7 +223,7 @@ function doorFor(overrides: {
 function aRun(
   runId: string,
   missionId: string,
-  plannerMode: 'llm' | 'scripted' = 'scripted',
+  plannerMode: PlannerMode = 'scripted',
 ): OrchestratedRun {
   return {
     runId,

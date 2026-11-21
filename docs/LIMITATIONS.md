@@ -163,6 +163,15 @@ PM's own answers of 2026-11-20 are recorded as **D-135 … D-138** ✅ ✅.
 **And item D — *one word* — is closed** ✅ ✅ (D-150 ✅ ✅, 2026-11-21 ✅ ✅): the game's
 **invented** words ✅ ✅ live in `src/domain/arena/vocabulary.ts` ✅ ✅, the files that speak them
 **ask** for them ✅ ✅, and a **guard walks every file of the product** ✅ ✅ to be sure ✅ ✅.
+
+**And the click in the shop became a proposal** ✅ ✅ (D-152 ✅ ✅, 2026-11-21 ✅ ✅): the player
+clicks the target under test ✅ ✅ and the arena makes a **plan** of it ✅ ✅ — shown ✅ ✅,
+confirmed ✅ ✅, and **claiming nothing** ✅ ✅. **The boundary of that** ✅ ⚠️ ✅: the **browser's**
+half ✅ ✅ — the click the frame caught ✅ ✅ and the selector it built ✅ ✅ — is proved by the
+**e2e** ✅ ✅ and not by a unit test ✅ ✅, because the unit suite runs in Node ✅ ✅ and the
+selector's **rules** ✅ ✅ are pure ✅ ✅ while the walk that collects the elements ✅ ✅ is the
+browser's ✅ ✅. And the plan a click becomes is a **peek** ✅ ✅ — it has **no checks** ✅ ✅, so
+it can never file a finding ✅ ✅ (the market's look follows the same rule ✅ ✅ — D-125 ✅ ✅).
 **The boundary of that guard** ✅ ⚠️ ✅: it walks the **Thai** ✅ ✅ — the half that drifted ✅ ✅
 (the hunt ✅, the shield ✅, the probe ✅) ✅ ✅ — and the **plans' own prose** ✅ ✅
 (`src/domain/campaign/leads.ts` ✅ ✅) says *"the probe"* ✅ ✅ in **dozens** of sentences ✅ ✅, so a

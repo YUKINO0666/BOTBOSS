@@ -409,17 +409,27 @@ export function PlanView({ prepared }: { prepared: PreparedPlan }) {
       </ol>
 
       <p className="mt-2 text-xs font-semibold text-slate-300">What it expects to find</p>
-      <ul className="mt-1 space-y-1" data-testid="run-plan-checks">
-        {prepared.checks.map((check) => (
-          <li key={check.index} className="max-w-sm text-xs text-slate-300">
-            <span className="text-slate-400">{check.index}.</span> {check.says}{' '}
-            <span className="text-slate-400">({check.strength})</span>
-            {check.step !== undefined ? (
-              <span className="text-slate-400"> — step {check.step}</span>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      {prepared.checks.length === 0 ? (
+        // **A plan that expects nothing says so** ✅ ✅ — an empty list under a
+        // heading that promises findings reads as a plan that lost them ✅ ⚠️
+        // ✅, and this one never had any ✅ ✅ (a peek claims nothing ✅ ✅ —
+        // D-125 ✅ ✅).
+        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="run-plan-checks-none">
+          Nothing — this plan looks, and it claims nothing.
+        </p>
+      ) : (
+        <ul className="mt-1 space-y-1" data-testid="run-plan-checks">
+          {prepared.checks.map((check) => (
+            <li key={check.index} className="max-w-sm text-xs text-slate-300">
+              <span className="text-slate-400">{check.index}.</span> {check.says}{' '}
+              <span className="text-slate-400">({check.strength})</span>
+              {check.step !== undefined ? (
+                <span className="text-slate-400"> — step {check.step}</span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

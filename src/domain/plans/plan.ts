@@ -46,8 +46,15 @@ export type RiskClass = 'read' | 'write' | 'destructive'
  * evidence and in the report, because a reader who is told "a model found this"
  * and a reader who is told "this was scripted" draw different conclusions
  * from the same finding.
+ *
+ * **And a plan the player asked for** — the click in the shop becomes a plan
+ * (D-152, GAME.md §7.7) — is `player`. Its *shape* is written down in the
+ * source, but **what it looks at** is the player's own choice, and a reader
+ * told *"this was scripted"* would think the arena chose to click that. A
+ * label that can lie is worse than no label (rule 8), so the third mode says
+ * the truth.
  */
-export type PlannerMode = 'llm' | 'scripted'
+export type PlannerMode = 'llm' | 'scripted' | 'player'
 
 /** The risk classes, least to most. */
 export const RISK_CLASSES: readonly RiskClass[] = ['read', 'write', 'destructive']

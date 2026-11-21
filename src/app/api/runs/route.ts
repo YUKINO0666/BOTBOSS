@@ -69,7 +69,18 @@ export const dynamic = 'force-dynamic'
 
 /** What the browser asked for. */
 type RunRequestBody =
-  | { action: 'prepare'; missionId: string; itemId?: string }
+  | {
+      action: 'prepare'
+      missionId: string
+      itemId?: string
+      /**
+       * The click in the shop that became the plan (D-152).
+       *
+       * **The browser names what was clicked** ✅ ✅ and the server builds the
+       * plan ✅ ✅ — the body never carries a plan ✅ ✅ (D-044 ✅ ✅).
+       */
+      click?: { path: string; selector: string }
+    }
   | { action: 'confirm'; planId: string; by: string }
   | { action: 'suggest'; runId: string; origin?: SuggestionOrigin }
   | { action: 'confirm-suggestion'; suggestionId: string; by: string; reason?: string }
@@ -171,6 +182,7 @@ export function createRunsHandler(
         parsed.body.missionId,
         scope,
         parsed.body.itemId,
+        parsed.body.click,
       )
       if (!outcome.ok) {
         return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
@@ -248,7 +260,7 @@ function parseBody(body: unknown): { ok: true; body: RunRequestBody } | { ok: fa
 
   if (raw.action === 'prepare') {
     const extra = Object.keys(raw).filter(
-      (key) => key !== 'action' && key !== 'missionId' && key !== 'itemId',
+      (key) => key !== 'action' && key !== 'missionId' && key !== 'itemId' && key !== 'click',
     )
     if (extra.length > 0) {
       return {
@@ -270,12 +282,56 @@ function parseBody(body: unknown): { ok: true; body: RunRequestBody } | { ok: fa
       return { ok: false, reason: 'the request names an item to carry, and a name cannot be empty' }
     }
 
+    // **The click in the shop** (D-152, GAME.md §7.7). The player clicked
+    // something in the target under test, and the click becomes the plan's
+    // subject — the browser says **what** was clicked, and the server builds
+    // the plan (D-044: the browser names, the server looks up).
+    //
+    // **Two fields, and no more** — the page and the selector. A body that
+    // carried a **plan** would be a request supplying one ✗.
+    const click = raw.click
+    if (click !== undefined) {
+      if (itemId !== undefined) {
+        return {
+          ok: false,
+          reason: 'the request asks for an item to be carried and a click to be looked at, and a run carries one or the other',
+        }
+      }
+      if (typeof click !== 'object' || click === null || Array.isArray(click)) {
+        return { ok: false, reason: 'the request carries a click that is not a click' }
+      }
+      const carried = click as Record<string, unknown>
+      const carriedExtra = Object.keys(carried).filter(
+        (key) => key !== 'path' && key !== 'selector',
+      )
+      if (carriedExtra.length > 0) {
+        return {
+          ok: false,
+          reason: `the click carries ${carriedExtra.join(' and ')}, which a click does not have`,
+        }
+      }
+      if (typeof carried.path !== 'string' || carried.path.trim() === '') {
+        return { ok: false, reason: 'the click does not say which page it was on' }
+      }
+      if (typeof carried.selector !== 'string' || carried.selector.trim() === '') {
+        return { ok: false, reason: 'the click does not say what was clicked' }
+      }
+    }
+
     return {
       ok: true,
       body: {
         action: 'prepare',
         missionId,
         ...(itemId === undefined ? {} : { itemId }),
+        ...(click === undefined
+          ? {}
+          : {
+              click: {
+                path: (click as Record<string, unknown>).path as string,
+                selector: (click as Record<string, unknown>).selector as string,
+              },
+            }),
       },
     }
   }

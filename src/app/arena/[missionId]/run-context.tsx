@@ -114,6 +114,14 @@ export type RunContextValue = {
   phase: RunPhase
   /** Ask the server for a plan. */
   prepare: () => Promise<void>
+  /**
+   * Ask the server for the plan a **click in the shop** becomes (D-152).
+   *
+   * The click names the page and the element ✅ ✅; the server builds the plan
+   * ✅ ✅ and shows it the way it shows every plan ✅ ✅ — and nothing runs
+   * until the person confirms it ✅ ✅ (D-035 ✅ ✅).
+   */
+  prepareClick: (click: { path: string; selector: string }) => Promise<void>
   /** Approve a prepared plan and run it. */
   confirm: (prepared: PreparedPlan, by: string) => Promise<void>
   /** Put the run back to where it started. */
@@ -165,33 +173,63 @@ export function RunProvider({
   // stops asking rather than showing a stale picture of a finished run.
   const live = useLiveProgress('mission', missionId, phase.kind === 'running')
 
-  const prepare = useCallback(async (): Promise<void> => {
-    setPhase({ kind: 'preparing' })
-    setSuggestions({ kind: 'none' })
+  /**
+   * Ask the server for a plan, and show it.
+   *
+   * **One request, two subjects** ✅ ✅ — the mission's own plan ✅ ✅, and the
+   * plan a **click in the shop** becomes ✅ ✅ (D-152 ✅ ✅). The click is the
+   * plan's subject ✅ ✅, so the request carries the click ✅ ✅ and the server
+   * builds the plan ✅ ✅ — the browser never carries a plan of its own making
+   * ✅ ✅ (D-044 ✅ ✅).
+   */
+  const askForPlan = useCallback(
+    async (what: { click?: { path: string; selector: string } }): Promise<void> => {
+      setPhase({ kind: 'preparing' })
+      setSuggestions({ kind: 'none' })
 
-    try {
-      const response = await fetch('/api/runs', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ action: 'prepare', missionId }),
-      })
-      const body = (await response.json().catch(() => null)) as
-        | { ok?: boolean; reason?: string; prepared?: PreparedPlan }
-        | null
-
-      if (!response.ok || body?.ok !== true || body.prepared === undefined) {
-        setPhase({
-          kind: 'failed',
-          reason: body?.reason ?? `the arena answered ${response.status}`,
+      try {
+        const response = await fetch('/api/runs', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            action: 'prepare',
+            missionId,
+            ...(what.click === undefined ? {} : { click: what.click }),
+          }),
         })
-        return
-      }
+        const body = (await response.json().catch(() => null)) as
+          | { ok?: boolean; reason?: string; prepared?: PreparedPlan }
+          | null
 
-      setPhase({ kind: 'prepared', prepared: body.prepared })
-    } catch {
-      setPhase({ kind: 'failed', reason: 'the arena could not be reached' })
-    }
-  }, [missionId])
+        if (!response.ok || body?.ok !== true || body.prepared === undefined) {
+          setPhase({
+            kind: 'failed',
+            reason: body?.reason ?? `the arena answered ${response.status}`,
+          })
+          return
+        }
+
+        setPhase({ kind: 'prepared', prepared: body.prepared })
+      } catch {
+        setPhase({ kind: 'failed', reason: 'the arena could not be reached' })
+      }
+    },
+    [missionId],
+  )
+
+  const prepare = useCallback(async (): Promise<void> => {
+    await askForPlan({})
+  }, [askForPlan])
+
+  /**
+   * The plan a **click in the shop** becomes (D-152).
+   */
+  const prepareClick = useCallback(
+    async (click: { path: string; selector: string }): Promise<void> => {
+      await askForPlan({ click })
+    },
+    [askForPlan],
+  )
 
   const confirm = useCallback(async (prepared: PreparedPlan, by: string): Promise<void> => {
     // The **Explorer** is the first agent (D-061): the team starts with the
@@ -367,6 +405,7 @@ export function RunProvider({
     () => ({
       phase,
       prepare,
+      prepareClick,
       confirm,
       reset,
       suggestions,
@@ -379,6 +418,7 @@ export function RunProvider({
     [
       phase,
       prepare,
+      prepareClick,
       confirm,
       reset,
       suggestions,

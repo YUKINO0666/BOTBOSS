@@ -1,8 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
+import { Bilingual } from '@/app/_components/bilingual'
+import { selectorFrom, type ElementPart } from '@/domain/arena/click-plan'
 import { frameVerdict, WEB_WORLD_FRAME, type FrameObservation } from '@/domain/missions/web-world'
+
+import { useRun } from './run-context'
 
 /**
  * What the browser could read about the frame's document.
@@ -33,6 +37,98 @@ function observe(frame: HTMLIFrameElement | null): FrameObservation | null {
  * - `answered` — the frame has the store's page on screen.
  */
 type FrameDecision = 'undecided' | 'waiting' | 'answered'
+
+/**
+ * A click the player made **in the shop**.
+ *
+ * The shop is the target under test, and a click in it used to do nothing
+ * (GAME.md §7.7). The PM's answer (D-152): the click becomes a **proposal** —
+ * the arena shows what it would do, and the person confirms it as they
+ * confirm any other plan (D-035).
+ *
+ * **The three things the browser knows** ✅ ✅ and the server does not ✅ ✅:
+ * the page the click was on ✅ ✅, the element that was clicked ✅ ✅, and the
+ * shop's own words for it ✅ ✅. The **selector** ✅ ✅ is what the runner will
+ * look for ✅ ✅ — and it is built from the element's **own** attributes ✅ ✅
+ * (`id`, `name` and `value` ✅ ✅) before its place in the page ✅ ✅, because
+ * the arena serves the shop under its own prefix ✅ ✅ (D-071 §4 ✅) and the
+ * proxy rewrites the shop's **links** ✅ ✅ — so a selector that named a link
+ * would match the frame and not the shop ✅ ✅ ✅.
+ */
+type ShopClick = {
+  /** The page the click was on, as the browser saw it. */
+  path: string
+  /** The selector of the element that was clicked. */
+  selector: string
+  /** What the player clicked, in the shop's own words. */
+  label: string
+}
+
+/** How long a shop's own words may be in the card. */
+const LABEL_LIMIT = 80
+
+/**
+ * The elements on the way to the one that was clicked.
+ *
+ * **The browser describes them** ✅ ✅ and the domain **builds the selector**
+ * ✅ ✅ — so the rule that names an element is pure ✅ ✅ and can be checked
+ * without a browser ✅ ✅.
+ *
+ * The walk stops at the body ✅ ✅, because a path that walks the whole
+ * document is a path no reader can check ✅ ✅.
+ */
+function partsOf(element: Element): ElementPart[] {
+  const parts: ElementPart[] = []
+  let current: Element | null = element
+
+  while (current !== null && current.tagName !== 'BODY' && parts.length < 6) {
+    const parent: Element | null = current.parentElement
+    const sameTag: Element[] =
+      parent === null
+        ? []
+        : [...parent.children].filter((child) => child.tagName === current?.tagName)
+    const id = current.getAttribute('id')
+    const name = current.getAttribute('name')
+    const value = current.getAttribute('value')
+
+    parts.unshift({
+      tag: current.tagName.toLowerCase(),
+      ...(id === null ? {} : { id }),
+      ...(name === null ? {} : { name }),
+      ...(value === null ? {} : { value }),
+      ...(sameTag.length > 1 ? { index: sameTag.indexOf(current) + 1, sameTag: sameTag.length } : {}),
+    })
+
+    current = parent
+  }
+
+  return parts
+}
+
+/** What the player clicked, in the shop's own words. */
+function labelOf(element: Element): string {
+  const text = (element.textContent ?? '').replace(/\s+/g, ' ').trim()
+  if (text !== '') return text.length > LABEL_LIMIT ? `${text.slice(0, LABEL_LIMIT - 1)}…` : text
+
+  // **A field says what it is by the label the shop wrote for it** ✅ ✅ — the
+  // shop's own words ✅ ✅, and the frame's document is a different realm ✅ ✅,
+  // so the check is by **shape** ✅ ✅ and not by `instanceof` ✅ ✅.
+  const labels = (element as { labels?: NodeListOf<HTMLLabelElement> | null }).labels
+  if (labels !== undefined && labels !== null && labels.length > 0) {
+    const said = (labels[0]?.textContent ?? '').replace(/\s+/g, ' ').trim()
+    if (said !== '') return said.length > LABEL_LIMIT ? `${said.slice(0, LABEL_LIMIT - 1)}…` : said
+  }
+
+  // **An element that has no words of its own** ✅ ✅ — a picture ✅ ✅ — says
+  // what it is by the words the shop gave it ✅ ✅.
+  for (const attribute of ['aria-label', 'alt', 'title', 'placeholder', 'name']) {
+    const said = element.getAttribute(attribute)
+    if (said !== null && said.trim() !== '') {
+      return said.length > LABEL_LIMIT ? `${said.slice(0, LABEL_LIMIT - 1)}…` : said
+    }
+  }
+  return element.tagName.toLowerCase()
+}
 
 /**
  * The Web World's frame, and the wait that goes with it.
@@ -85,7 +181,13 @@ export function WebWorldLive({ src, waiting }: { src: string; waiting: ReactNode
   // The first render must match the server's, so the decision starts
   // undecided on both sides; the browser's own look is what decides it.
   const [decision, setDecision] = useState<FrameDecision>('undecided')
+  // **The frame's document changes** when the shop navigates ✅ ✅ — and the
+  // listener has to be on the **new** document ✅ ✅, so the version is
+  // counted ✅ ✅ and the effect follows it ✅ ✅.
+  const [version, setVersion] = useState(0)
+  const [clicked, setClicked] = useState<ShopClick | undefined>(undefined)
   const frame = useRef<HTMLIFrameElement>(null)
+  const { prepareClick, phase } = useRun()
 
   useEffect(() => {
     // The frame may have finished loading before this component hydrated — in
@@ -94,6 +196,41 @@ export function WebWorldLive({ src, waiting }: { src: string; waiting: ReactNode
     // store answered?", and it is the same condition `load` reports.
     setDecision(frameVerdict(observe(frame.current)))
   }, [])
+
+  /**
+   * **The click the player made in the shop** ✅ ✅.
+   *
+   * The shop is served from the arena's own origin ✅ ✅ (D-071 §4 ✅), so the
+   * page may read the frame's document ✅ ✅ and know what was clicked ✅ ✅ —
+   * the server cannot ✅ ✅, and does not need to ✅ ✅.
+   */
+  useEffect(() => {
+    const doc = frame.current?.contentDocument
+    if (doc === undefined || doc === null) return
+
+    const onClick = (event: MouseEvent): void => {
+      const target = event.target as Element | null
+      // **The frame is another realm** ✅ ✅ — its `Element` is not this
+      // page's `Element` ✅ ✅, so `instanceof` would say **false** for every
+      // element in it ✅ ⚠️ ✅. The check is by **shape** ✅ ✅ instead ✅ ✅.
+      if (target === null || typeof target.tagName !== 'string') return
+      setClicked({
+        path: doc.location.pathname,
+        selector: selectorFrom(partsOf(target)),
+        label: labelOf(target),
+      })
+    }
+
+    doc.addEventListener('click', onClick)
+    return () => {
+      doc.removeEventListener('click', onClick)
+    }
+  }, [version])
+
+  const look = useCallback((): void => {
+    if (clicked === undefined) return
+    void prepareClick({ path: clicked.path, selector: clicked.selector })
+  }, [clicked, prepareClick])
 
   return (
     <div className="relative">
@@ -129,12 +266,54 @@ export function WebWorldLive({ src, waiting }: { src: string; waiting: ReactNode
           onLoad={() => {
             // `load` fires for the frame's first, empty document as well; only the
             // store's own page ends the wait.
+            setVersion((count) => count + 1)
             if (frameVerdict(observe(frame.current)) === 'answered') setDecision('answered')
           }}
         />
       </div>
       {decision === 'answered' ? null : (
         <div className="pointer-events-none absolute inset-0">{waiting}</div>
+      )}
+      {/*
+        **The click becomes a proposal** (D-152, GAME.md §7.7). The card says
+        what the player clicked ✅ ✅ — in the shop's own words ✅ ✅ — and offers
+        to make a plan of it ✅ ✅. **Nothing runs from the card** ✅ ✅: the
+        plan is shown and confirmed like any other plan ✅ ✅ (D-035 ✅ ✅).
+      */}
+      {clicked === undefined ? null : (
+        <div
+          data-testid="web-world-click"
+          className="mt-3 rounded-md border border-arena-border bg-arena-inset p-3"
+        >
+          <p className="text-xs font-semibold text-slate-200">
+            You clicked <span className="text-arena-accent">{clicked.label}</span>
+          </p>
+          <Bilingual
+            en="The arena can make a plan that looks at it. Nothing runs until you approve the plan."
+            th="สนามสามารถทำแผนเพื่อไปดูสิ่งนั้นได้ จะยังไม่มีอะไรรันจนกว่าคุณจะอนุมัติแผน"
+            className="mt-1 max-w-md text-xs text-slate-400"
+            wrapClassName="mt-1"
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={look}
+              disabled={phase.kind === 'preparing' || phase.kind === 'running'}
+              className="rounded-lg border border-arena-border px-3 py-1.5 text-xs text-slate-200 disabled:opacity-50"
+              data-testid="web-world-click-look"
+            >
+              Make a plan for this
+            </button>
+            <button
+              type="button"
+              onClick={() => setClicked(undefined)}
+              className="rounded-lg border border-arena-border px-3 py-1.5 text-xs text-slate-400"
+              data-testid="web-world-click-dismiss"
+            >
+              Never mind
+            </button>
+          </div>
+        </div>
       )}
     </div>
   )

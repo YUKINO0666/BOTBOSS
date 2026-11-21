@@ -226,6 +226,65 @@ describe('preparing a plan — nothing runs', () => {
   })
 })
 
+describe('preparing a plan from a click in the shop — D-152', () => {
+  it('shows the plan the click became, and runs nothing', async () => {
+    const { execute, calls } = executorFor()
+    const arena = new ArenaRuns({ target: DEMO_TARGET, execute })
+
+    const outcome = await arena.prepare('m1-price-check', undefined, undefined, {
+      path: '/shop/',
+      selector: 'button#buy',
+    })
+
+    expect(outcome.ok).toBe(true)
+    if (!outcome.ok) return
+
+    // **The click is the plan's subject** — the page, the element, and the
+    // picture of what the page says afterwards.
+    expect(outcome.prepared.steps.map((step) => [step.action, step.target])).toEqual([
+      ['navigate', `${DEMO_TARGET.origin}/`],
+      ['click', 'button#buy'],
+      ['screenshot', 'the page after the click'],
+    ])
+
+    // **Nothing ran.** The executor opens a browser; it was never called.
+    expect(calls).toHaveLength(0)
+  })
+
+  it('says a person asked for it, and that it claims nothing', async () => {
+    const { execute } = executorFor()
+    const arena = new ArenaRuns({ target: DEMO_TARGET, execute })
+
+    const outcome = await arena.prepare('m1-price-check', undefined, undefined, {
+      path: '/shop/',
+      selector: 'button#buy',
+    })
+    if (!outcome.ok) throw new Error(outcome.reason)
+
+    // **Rule 8** — the plan says who asked for it.
+    expect(outcome.prepared.plannerMode).toBe('player')
+    // **And it claims nothing** — a peek can never come back with a finding
+    // (the market's look follows the same rule, D-125).
+    expect(outcome.prepared.checks).toEqual([])
+  })
+
+  it('refuses a click on a page the target did not declare, and says why', async () => {
+    const { execute, calls } = executorFor()
+    const arena = new ArenaRuns({ target: DEMO_TARGET, execute })
+
+    const outcome = await arena.prepare('m1-price-check', undefined, undefined, {
+      path: '/shop/__test__/reset',
+      selector: 'button#reset',
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('NO_CLICK')
+    expect(outcome.reason.length).toBeGreaterThan(0)
+    expect(calls).toHaveLength(0)
+  })
+})
+
 describe('the view a person approves — the plan\'s own text is not in it', () => {
   it('never carries the text a step types', async () => {
     const { execute } = executorFor()
