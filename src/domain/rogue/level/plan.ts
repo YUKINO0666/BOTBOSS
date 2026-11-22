@@ -111,6 +111,15 @@ export type LevelPlanRequest = {
   /** The budget the run will have. The plan has to fit inside it. */
   readonly budget?: RunBudget
   /**
+   * The **mission id** the plan carries (M11-T2).
+   *
+   * **Absent means the level's own** ✅ — `level:<seed>` ✅ ✅ — because a
+   * level is not a mission ✅ ✅. A **mission of another app** ✅ ✅ is
+   * played as **itself** ✅ ✅ — its own id ✅ ✅ — so the run's row ✅ ✅ and
+   * the report ✅ ✅ name the mission ✅ ✅ ✅.
+   */
+  readonly missionId?: string
+  /**
    * The **item** the run will carry (M9-T29).
    *
    * **Optional** ✅ ✅ — a run may carry no item ✅ ✅ ✅ — and it is the
@@ -234,7 +243,7 @@ export function levelPlan(
 
   // --- the plan, validated -------------------------------------------------------
   const validated = parseTestPlan({
-    missionId: levelMissionId(level),
+    missionId: request.missionId ?? levelMissionId(level),
     target: target.target,
     steps,
     checks: [check],

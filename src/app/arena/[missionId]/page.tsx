@@ -7,6 +7,7 @@ import { findMission, MISSIONS, isLiveMission } from '@/domain/missions/catalog'
 import { deploymentNotice, type NoticeParagraph } from '@/domain/missions/deployment-notice'
 import type { Mission } from '@/domain/missions/mission'
 import { webWorldState } from '@/domain/missions/web-world'
+import { requireAppKind } from '@/domain/rogue/app-kinds'
 import { DEMO_ORIGIN } from '@/domain/targets/allowlist'
 import { probeStore } from '@/runner/shop/probe-store'
 import { RefreshButton } from './RefreshButton'
@@ -145,6 +146,10 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
   if (!mission) notFound()
 
   const deployed = isLiveMission(mission.id)
+  // **The app this mission is a mission of** (M11-T2) ✅ ✅ — looked up, not
+  // cast ✅ ✅, and a name nobody knows leaves it **absent** ✅ ✅ ✅.
+  const looked = mission.app === undefined ? undefined : requireAppKind(mission.app)
+  const app = looked?.ok === true ? looked.app : undefined
   const notice = deploymentNotice(deployed)
 
   /**
@@ -286,6 +291,22 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
           </section>
 
           {/* B. Web World ---------------------------------------------------- */}
+          {mission.app !== undefined ? (
+            /* **A mission of another app** (M11-T2) ✅ ✅ — the shop's window
+               is **not** the thing being tested ✅ ✅, and the arena's window
+               serves the shop's own world ✅ ✅ — so the frame would show a
+               page that is not the mission's ✅ ⚠️ ✅. So the mission says what
+               it is about ✅ ✅, and says it **honestly** ✅ ✅ ✅. */
+            <section className="arena-panel p-5" data-testid="web-world-other-app">
+              <h2 className="text-sm font-semibold">The project under test</h2>
+              <p className="mt-2 max-w-md text-sm text-slate-400">
+                <Bilingual
+                  en={`This mission is played on the ${app?.label.en ?? mission.app}, not on the shop. That project is served in a world of its own, so the shop’s window is not the thing being tested — the run walks the ${app?.label.en ?? mission.app}’s own pages.`}
+                  th={`ภารกิจนี้เล่นบน${app?.label.th ?? mission.app} ไม่ใช่บนร้าน โปรเจกต์นั้นถูกเสิร์ฟในโลกของตัวเอง หน้าต่างของร้านจึงไม่ใช่สิ่งที่ถูกทดสอบ — รอบทดสอบเดินหน้าของ${app?.label.th ?? mission.app}เอง`}
+                />
+              </p>
+            </section>
+          ) : (
           <section className="arena-panel overflow-hidden" data-testid="web-world">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-arena-border px-4 py-2">
               <h2 className="text-sm font-semibold">Web World</h2>
@@ -305,6 +326,7 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
               machine, so a mission starts from the state it promises.
             </p>
           </section>
+          )}
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[2fr_1fr] lg:items-start">

@@ -54,6 +54,7 @@ import {
   rememberPersonWorld,
   rememberPlanWorld,
 } from '@/runner/orchestrator/shop-worlds'
+import { levelAccount as buildLevelAccount } from '@/domain/rogue/level/account'
 import { armDemoScenario } from '@/runner/shop/arm-scenario'
 import { openShopWorld } from '@/runner/shop/open-world'
 
@@ -776,10 +777,7 @@ export class LevelRuns {
  * for something else would be refused for the wrong reason.
  */
 export function levelAccount(seed: string): LevelAccount {
-  return {
-    email: `level-${seed}@shop.test`,
-    password: `Lvl-${seed.replace(/-/g, '').slice(0, 12)}`,
-  }
+  return buildLevelAccount(seed)
 }
 
 /**

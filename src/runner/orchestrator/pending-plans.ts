@@ -98,6 +98,18 @@ export type PendingPlan = {
    * recorded apart, and a row that names one names the other not at all.
    */
   lookId?: string
+  /**
+   * The **world** the plan is played in (M11-T2).
+   *
+   * **A capability** ✅ (D-079 ✅) — it is held in memory ✅ ✅, it never
+   * reaches the plan ✅ ✅, the evidence ✅ ✅, the report ✅ ✅ or the client
+   * ✅ ✅ — and it is here because a mission of **another app** ✅ ✅ is played
+   * in a shop that was **armed for it** ✅ ✅, in a world of its own ✅ ✅ ✅.
+   *
+   * Absent for every other plan ✅ ✅ — those are played in the world the
+   * caller already stands in ✅ ✅ ✅.
+   */
+  worldId?: string
   /** The campaign the run belongs to, when it belongs to one. */
   campaignId?: string
   /** The run this one follows, when it follows one. */

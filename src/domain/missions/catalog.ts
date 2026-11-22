@@ -147,6 +147,36 @@ export const MISSIONS: readonly Mission[] = MissionSchema.array().parse([
     hintTh:
       'ลองอ่านชื่อที่ปุ่มประกาศ (accessible name) ไม่ใช่ข้อความที่มองเห็นบนปุ่ม — เปิด DevTools (F12) แล้วดูช่อง Accessible name ใน Computed Properties ของปุ่ม หรือเปิด screen reader แล้วอ่านชื่อปุ่มทีละอัน',
   },
+  {
+    // **The first mission of another app** (M11-T2) — the task board ✅ ✅.
+    //
+    // **No new seeded defect** ✅ ✅ — the fault ✅ ✅
+    // (`sprint-total-counts-finished-work` ✅ ✅) is one the board's registry
+    // already holds ✅ ✅, proved ✅ ✅ (on → the check fails ✅ ✅, off → it
+    // passes ✅ ✅), and it has the board's **own walk** ✅ ✅.
+    //
+    // **The mission's own words** ✅ ✅ — the objective says what to **attempt**
+    // ✅ ✅ and the criterion says what must be **true** ✅ ✅, and neither
+    // names the fault ✅ ✅ (the catalogue's rule ✅ ✅).
+    id: 'm1-board-sprint-total',
+    titleEn: "The Sprint's Total",
+    titleTh: 'ยอดรวมของสปรินต์',
+    objectiveEn:
+      'Open the sprint on the task board and compare the total it prints with the story points of the tasks it lists above it.',
+    objectiveTh:
+      'เปิดสปรินต์บนบอร์ดงาน แล้วเทียบยอดรวมที่มันพิมพ์กับแต้มของงานทุกงานที่มันแสดงไว้ข้างบน',
+    targetType: 'demo',
+    targetPath: '/board',
+    difficulty: 'medium',
+    successCriteria: [
+      "The sprint's total equals the sum of the story points of the tasks it lists",
+      'Every number the board shows is true of the board’s own cards',
+    ],
+    defectIds: ['sprint-total-counts-finished-work'],
+    app: 'task-board',
+    hintTh:
+      'ลองเทียบยอดรวมที่สปรินต์พิมพ์กับผลรวมของแต้มในงานที่สปรินต์แสดง — แล้วดูว่างานที่ยังไม่เสร็จถูกนับหรือไม่',
+  },
 ])
 
 export function findMission(id: string): Mission | undefined {
@@ -259,9 +289,27 @@ export const LIVE_MISSION_IDS = [
 
 export type LiveMissionId = (typeof LIVE_MISSION_IDS)[number]
 
+/**
+ * The missions of **another app** that are deployed (M11-T2).
+ *
+ * **A separate list** ✅ ✅, and the reason is honest ✅ ✅: a **shop**
+ * mission's fault is **switched on in the store's registry** ✅ ✅ — it is on
+ * for everybody ✅ ✅, and the reset hook puts it back ✅ ✅. An **app**
+ * mission's fault is **armed by the arena** ✅ ✅, in **the world the run
+ * stands in** ✅ ✅ (D-079 ✅ ✅) — so the store's registry is not the place it
+ * lives ✅ ✅, and a list that held both would be a list whose meaning
+ * depended on which kind of mission it was ✅ ⚠️ ✅.
+ */
+export const LIVE_APP_MISSION_IDS = ['m1-board-sprint-total'] as const
+
+export type LiveAppMissionId = (typeof LIVE_APP_MISSION_IDS)[number]
+
 /** Is this mission's environment deployed? */
 export function isLiveMission(id: string): boolean {
-  return (LIVE_MISSION_IDS as readonly string[]).includes(id)
+  return (
+    (LIVE_MISSION_IDS as readonly string[]).includes(id) ||
+    (LIVE_APP_MISSION_IDS as readonly string[]).includes(id)
+  )
 }
 
 /**

@@ -17,12 +17,15 @@ import {
 } from '@/domain/plans/plan-view'
 import type { ActionLogEntry } from '@/domain/evidence/action-log'
 import { unownedScope, type PersonScope } from '@/domain/people/scope'
+import { findMission } from '@/domain/missions/catalog'
+import type { Mission } from '@/domain/missions/mission'
 import type { ObjectiveBrief } from '@/domain/objectives/brief'
 import type { EquipOutcome } from '@/domain/rogue/item/inventory'
 import type { ItemEffectRecord } from '@/domain/rogue/item/effect-ledger'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import { describeCheck } from '@/domain/verification/checks'
 import { fingerprint } from '@/runner/evidence/digest'
+import { prepareAppMission } from '@/runner/orchestrator/app-mission-runs'
 import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
 import { recordRun } from '@/runner/orchestrator/run-records'
 import {
@@ -288,6 +291,30 @@ export type ArenaRunsOptions = {
    * item is refused rather than answered.
    */
   equip?: ResolveEquip
+  /**
+   * The budget a run works inside (M11-T2).
+   *
+   * Absent means the project's own default ✅ — and a plan of another app's
+   * ✅ ✅ has to fit inside it ✅ ✅, because a plan that does not fit is a
+   * plan the runner cannot run ✅ ✅ ✅.
+   */
+  budget?: RunBudget
+  /**
+   * How the shop is **armed** (M11-T2).
+   *
+   * **Injected** ✅ ✅, so a test can answer without a socket ✅ ✅ — and the
+   * application passes the real one ✅ ✅, which talks to the store's arming
+   * door ✅ ✅ (the door that answers only to `X-Demo-Reset: 1` ✅ ✅) ✅ ✅.
+   */
+  arm?: (scenario: unknown, worldId: string) => Promise<{ ok: true } | { ok: false; reason: string }>
+  /**
+   * How a world is named (M11-T2).
+   *
+   * **Injected** ✅ ✅, so a test can say which world the mission is played in
+   * ✅ ✅ — and the application passes the real one ✅ ✅, which names it with
+   * a **uuid v4** ✅ ✅ (D-079 ✅ ✅: a world's name is a capability ✅ ✅) ✅ ✅.
+   */
+  world?: () => string
 }
 /**
  * The arena's runs.
@@ -306,10 +333,16 @@ export class ArenaRuns {
   readonly #runId: () => string
   readonly #persist: PersistRun | undefined
   readonly #equip: ResolveEquip | undefined
+  readonly #budget: RunBudget | undefined
+  readonly #arm: ArenaRunsOptions['arm']
+  readonly #world: ArenaRunsOptions['world']
 
   constructor(options: ArenaRunsOptions) {
     this.#planner = options.planner ?? defaultPlanner()
     this.#target = options.target
+    this.#budget = options.budget
+    this.#arm = options.arm
+    this.#world = options.world
     this.#execute = options.execute
     this.#now = options.now ?? Date.now
     this.#fingerprint = options.fingerprint ?? fingerprint
@@ -352,6 +385,22 @@ export class ArenaRuns {
     // planner would only replace it with a plan of its own ✗.
     if (click !== undefined) {
       return this.#prepareClick(missionId, scope, click)
+    }
+
+    // **A mission of another app** (M11-T2 — more mission templates) ✅ ✅.
+    //
+    // **The planner is not asked** ✅ ✅ — the mission's plan is the **app's
+    // own walk** ✅ ✅ (the board's walk ✅ ✅, the desk's ✅ ✅, the
+    // helpdesk's ✅ ✅, the program's ✅ ✅), and a planner could only replace
+    // it with a plan of its own ✅ ⚠️ ✅ — which is exactly what a **shop**
+    // mission's plan is ✅ ✅, and exactly what another app's is **not** ✅ ✅.
+    //
+    // **The shop is armed for it** ✅ ✅ — in a world of its own ✅ ✅ (D-079
+    // ✅ ✅) — because the fault is the mission's ✅ ✅ and the mission is
+    // about **that** fault ✅ ✅ ✅.
+    const mission = findMission(missionId)
+    if (mission?.app !== undefined) {
+      return this.#prepareAppMission(mission, scope)
     }
 
     const outcome = await this.#planner.plan({
@@ -493,6 +542,56 @@ export class ArenaRuns {
   }
 
   /**
+   * **A mission of another app** (M11-T2) ✅ ✅ — the plan ✅ ✅, the world
+   * ✅ ✅ and the shop armed ✅ ✅ ✅.
+   *
+   * **The refusal is a refusal** ✅ ✅ and says why ✅ ✅ — a mission whose
+   * app ✅ ✅, whose fault ✅ ✅ or whose walk ✅ ✅ cannot answer is a
+   * mission nobody can play ✅ ✅, and the person is told ✅ ✅ ✅.
+   */
+  async #prepareAppMission(
+    mission: Mission,
+    scope: PersonScope | undefined,
+  ): Promise<PrepareOutcome> {
+    const prepared = await prepareAppMission(mission, {
+      target: this.#target,
+      ...(this.#budget === undefined ? {} : { budget: this.#budget }),
+      ...(this.#arm === undefined ? {} : { arm: this.#arm }),
+      ...(this.#world === undefined ? {} : { world: this.#world }),
+    })
+    if (!prepared.ok) {
+      return { ok: false, code: 'NO_PLAN', reason: prepared.reason }
+    }
+
+    // **The plan is checked again here** ✅ ✅ — the same check the planner's
+    // plan gets ✅ ✅ (D-043 ✅ ✅): the planner repairs ✅ ✅, everybody else
+    // refuses ✅ ✅ ✅.
+    const validation = parseTestPlan(prepared.plan)
+    if (!validation.ok) {
+      return {
+        ok: false,
+        code: 'INVALID_PLAN',
+        reason: `the plan is not a plan the runner can run: ${validation.reason}`,
+      }
+    }
+    if (validation.repaired.length > 0) {
+      return {
+        ok: false,
+        code: 'INVALID_PLAN',
+        reason: `the plan is not whole: ${validation.repaired.join('; ')}`,
+      }
+    }
+
+    // **The plan's mode** ✅ ✅ — the plan came from the app's own walk ✅ ✅,
+    // and nobody had a hand in it ✅ ✅ — so the label says **scripted** ✅ ✅
+    // (rule 8 ✅ ✅: a label that can lie is worse than no label ✅ ✅).
+    return this.#keepPrepared(validation.plan, 'scripted', scope, {
+      source: 'mission',
+      worldId: prepared.worldId,
+    })
+  }
+
+  /**
    * Keep the plan the server issued, and hand the person what they approve.
    *
    * **One place** ✅ — the mission door, the objective door and the click all
@@ -503,7 +602,15 @@ export class ArenaRuns {
     plan: TestPlan,
     plannerMode: PlannerMode,
     scope: PersonScope | undefined,
-    extra: { source: PendingPlan['source']; objective?: ObjectiveBrief },
+    extra: {
+      source: PendingPlan['source']
+      objective?: ObjectiveBrief
+      /**
+       * The world the plan is played in (M11-T2) ✅ ✅ — the shop that was
+       * **armed for this mission** ✅ ✅ ✅. Absent for every other plan ✅ ✅.
+       */
+      worldId?: string
+    },
   ): PrepareOutcome {
     const preparedAt = this.#now()
     const id = newPlanId(preparedAt)
@@ -518,6 +625,7 @@ export class ArenaRuns {
       preparedAt,
       source: extra.source,
       ...(extra.objective === undefined ? {} : { objective: extra.objective }),
+      ...(extra.worldId === undefined ? {} : { worldId: extra.worldId }),
       ...(scope === undefined ? {} : { ownerId: scope.personId }),
     })
 
@@ -692,6 +800,11 @@ export class ArenaRuns {
         plan: pending.plan,
         confirmation,
         plannerMode: pending.plannerMode,
+        // **The world the plan is played in** (M11-T2) ✅ ✅ — the shop that
+        // was **armed for this mission** ✅ ✅ ✅. Absent for every other plan
+        // ✅ ✅ — those are played in the world the run would name for itself
+        // ✅ ✅ ✅.
+        ...(pending.worldId === undefined ? {} : { shop: { worldId: pending.worldId } }),
         onAction: (entry) => publishAction(runId, entry),
         onConsole: (message) => publishConsole(runId, message),
       })

@@ -45,6 +45,22 @@ export const MissionSchema = z.object({
   defectIds: z.array(z.string().min(1)),
   /** Shown after a failed attempt. Never shown before. */
   hintTh: z.string().optional(),
+  /**
+   * The **app** this mission is a mission of (M11-T2).
+   *
+   * **Absent means the shop** ✅ — every mission this project shipped until
+   * now was about the shop ✅ ✅, and nothing about them changes ✅ ✅.
+   *
+   * **Named, it means another project** ✅ ✅ — the task board ✅ ✅, the desk
+   * ✅ ✅, the helpdesk ✅ ✅ or the program ✅ ✅ — and the mission is played
+   * in a **world of its own** ✅ ✅, armed with the fault the mission is about
+   * ✅ ✅ (the arena arms it ✅ ✅, never the store's registry ✅ ✅).
+   *
+   * **The boss's own id is not here** ✅ ✅ — it is in `defectIds` ✅ ✅, which
+   * the page never renders ✅ ✅ (D-072 §5 ✅ ✅: the family id is the boss's
+   * identity ✅ ✅ and it stays on the server ✅ ✅).
+   */
+  app: z.string().min(1).optional(),
 })
 
 export type Mission = z.infer<typeof MissionSchema>
