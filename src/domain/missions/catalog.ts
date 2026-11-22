@@ -177,6 +177,96 @@ export const MISSIONS: readonly Mission[] = MissionSchema.array().parse([
     hintTh:
       'ลองเทียบยอดรวมที่สปรินต์พิมพ์กับผลรวมของแต้มในงานที่สปรินต์แสดง — แล้วดูว่างานที่ยังไม่เสร็จถูกนับหรือไม่',
   },
+  {
+    // **A mission of the booking desk** (M11-T4) ✅ ✅ — the **second** app
+    // with a mission of its own ✅ ✅ ✅.
+    //
+    // **No new seeded defect** ✅ ✅ — the fault ✅ ✅
+    // (`schedule-total-skips-the-last-booking` ✅ ✅) is one the desk's
+    // registry already holds ✅ ✅, proved ✅ ✅ (on → the check fails ✅ ✅, off
+    // → it passes ✅ ✅), and it has the desk's **own walk** ✅ ✅.
+    //
+    // **The mission's own words** ✅ ✅ — the objective says what to **attempt**
+    // ✅ ✅ and the criterion says what must be **true** ✅ ✅, and neither
+    // names the fault ✅ ✅ (the catalogue's rule ✅ ✅).
+    id: 'm1-desk-day-total',
+    titleEn: "The Desk's Total",
+    titleTh: 'ยอดรวมของวัน',
+    objectiveEn:
+      'Open the day on the booking desk and compare the total it prints with the prices of the bookings it lists above it.',
+    objectiveTh:
+      'เปิดวันที่บนโต๊ะรับจอง แล้วเทียบยอดรวมที่มันพิมพ์กับราคาของการจองทุกรายการที่วันนั้นแสดงไว้ข้างบน',
+    targetType: 'demo',
+    targetPath: '/schedule',
+    difficulty: 'medium',
+    successCriteria: [
+      "The day's total equals the sum of the prices of the bookings it lists",
+      'Every number the desk shows is true of the desk’s own bookings',
+    ],
+    defectIds: ['schedule-total-skips-the-last-booking'],
+    app: 'booking',
+    hintTh:
+      'ลองเทียบยอดรวมของวันที่ตารางพิมพ์กับผลรวมของราคาทุกการจองที่วันนั้นแสดงไว้ข้างบน — แล้วดูว่ารายการสุดท้ายถูกนับหรือไม่',
+  },
+  {
+    // **A mission of the helpdesk** (M11-T4) ✅ ✅ — the **third** app with a
+    // mission of its own ✅ ✅ ✅.
+    //
+    // **No new seeded defect** ✅ ✅ — the fault ✅ ✅
+    // (`queue-count-misses-the-last-group` ✅ ✅) is one the helpdesk's
+    // registry already holds ✅ ✅, proved ✅ ✅ (on → the check fails ✅ ✅, off
+    // → it passes ✅ ✅), and it has the helpdesk's **own walk** ✅ ✅.
+    id: 'm1-helpdesk-queue-total',
+    titleEn: "The Queue's Count",
+    titleTh: 'จำนวนของคิว',
+    objectiveEn:
+      'Open the queue on the helpdesk and compare the total count it prints with the counts of the groups it lists above it.',
+    objectiveTh:
+      'เปิดคิวบนระบบช่วยเหลือ แล้วเทียบยอดรวมจำนวนที่มันพิมพ์กับจำนวนในทุกกลุ่มที่คิวแสดงไว้ข้างบน',
+    targetType: 'demo',
+    targetPath: '/queue',
+    difficulty: 'medium',
+    successCriteria: [
+      'The queue’s total count equals the sum of the counts of the groups it lists',
+      'Every number the helpdesk shows is true of the helpdesk’s own tickets',
+    ],
+    defectIds: ['queue-count-misses-the-last-group'],
+    app: 'helpdesk',
+    hintTh:
+      'ลองเทียบยอดรวมจำนวนที่คิวพิมพ์กับผลรวมของจำนวนในทุกกลุ่มที่คิวแสดงไว้ข้างบน — แล้วดูว่ากลุ่มสุดท้ายถูกนับหรือไม่',
+  },
+  {
+    // **A mission of the program** (M11-T4) ✅ ✅ — the **fourth** app with a
+    // mission of its own ✅ ✅ ✅.
+    //
+    // **No new seeded defect** ✅ ✅ — the fault ✅ ✅
+    // (`statement-total-misses-the-last-line` ✅ ✅) is one the program's
+    // registry already holds ✅ ✅, proved ✅ ✅ (on → the check fails ✅ ✅, off
+    // → it passes ✅ ✅), and it has the program's **own walk** ✅ ✅.
+    //
+    // **And the program's walk is the game's first write-walk** ✅ ✅ — it
+    // types a command and presses **Run** ✅ ✅ — so this mission is also the
+    // first mission whose plan **may change the target's state** ✅ ✅ ⚠️ ✅,
+    // and the gate says so before anything runs ✅ ✅ ✅.
+    id: 'm1-program-statement-total',
+    titleEn: "The Statement's Sum",
+    titleTh: 'ผลรวมของรายการ',
+    objectiveEn:
+      'Ask the program for a statement and compare the total it prints with the amounts of the entries it printed above it.',
+    objectiveTh:
+      'สั่งโปรแกรมให้แสดงรายการ แล้วเทียบยอดรวมที่มันพิมพ์กับยอดของทุกบรรทัดที่มันพิมพ์ไว้ข้างบน',
+    targetType: 'demo',
+    targetPath: '/terminal',
+    difficulty: 'medium',
+    successCriteria: [
+      'The total of a statement equals the sum of the amounts of the entries printed above it',
+      'Every number the program prints is true of the program’s own entries',
+    ],
+    defectIds: ['statement-total-misses-the-last-line'],
+    app: 'ledger',
+    hintTh:
+      'ลองสั่งให้โปรแกรมแสดงรายการ แล้วเทียบยอดรวมที่มันพิมพ์กับผลรวมของทุกบรรทัดที่มันพิมพ์ไว้ข้างบน — แล้วดูว่าบรรทัดสุดท้ายถูกนับหรือไม่',
+  },
 ])
 
 export function findMission(id: string): Mission | undefined {
@@ -300,7 +390,12 @@ export type LiveMissionId = (typeof LIVE_MISSION_IDS)[number]
  * lives ✅ ✅, and a list that held both would be a list whose meaning
  * depended on which kind of mission it was ✅ ⚠️ ✅.
  */
-export const LIVE_APP_MISSION_IDS = ['m1-board-sprint-total'] as const
+export const LIVE_APP_MISSION_IDS = [
+  'm1-board-sprint-total',
+  'm1-desk-day-total',
+  'm1-helpdesk-queue-total',
+  'm1-program-statement-total',
+] as const
 
 export type LiveAppMissionId = (typeof LIVE_APP_MISSION_IDS)[number]
 

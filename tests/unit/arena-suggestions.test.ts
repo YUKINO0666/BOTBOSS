@@ -635,3 +635,81 @@ describe('the scripted source', () => {
     expect(outcome.code).toBe('UNKNOWN_MISSION')
   })
 })
+
+/**
+ * **A mission of another app** ✅ ✅ — and the Explorer ✅ ✅.
+ *
+ * The Explorer's eyes are the **target's pages** ✅ ✅, and a mission of
+ * another app ✅ ✅ is played on **that** app ✅ ✅ — so a suggestion written
+ * from the pages the arena would read ✅ ✅ would be about the **shop** ✅ ⚠️ ✅
+ * and not about the mission ✅ ⚠️ ✅ ✅.
+ *
+ * So the arena **refuses** ✅ ✅ — and it refuses **before it asks** ✅ ✅, so
+ * no source is paid for an answer that would be thrown away ✅ ✅ ✅.
+ *
+ * **And the answer is the same whichever source is configured** ✅ ✅ (rule 8
+ * ✅ ✅) ✅ ✅ — so the test asks a source that would answer **anything** ✅ ✅
+ * and shows it was **never asked** ✅ ✅ ✅.
+ */
+describe('the Explorer after a mission of another app', () => {
+  it('refuses, and says why, without asking the source', async () => {
+    const { execute } = executorFor()
+    let asked = 0
+    const source: SuggestionSource = {
+      mode: 'llm',
+      suggest: async () => {
+        asked += 1
+        return { ok: true, mode: 'llm', suggestions: [suggestionWith()] }
+      },
+    }
+    const arena = new ArenaSuggestions({ target: DEMO_TARGET, execute, source })
+    recordRun(fakeRun({ missionId: 'm1-desk-day-total' }), Date.now())
+
+    const outcome = await arena.suggest('run-1')
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('NO_SUGGESTION')
+
+    // **And the reason says which app** ✅ ✅ — a refusal with no reason
+    // teaches nobody anything ✅ ✅ ✅.
+    expect(outcome.reason).toContain('booking')
+
+    // **And the source was never asked** ✅ ✅ — the answer is thrown away
+    // before it is paid for ✅ ✅ ✅.
+    expect(asked, 'the source was asked for a suggestion it could not give').toBe(0)
+  })
+
+  it('says the same thing whichever source is configured', async () => {
+    const { execute } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: scriptedSuggestions(),
+    })
+    recordRun(fakeRun({ missionId: 'm1-desk-day-total' }), Date.now())
+
+    const outcome = await arena.suggest('run-1')
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('NO_SUGGESTION')
+    expect(outcome.reason).toContain('booking')
+  })
+
+  it('says nothing of the kind for a mission of the shop’s own', async () => {
+    // **The shop's missions are untouched** ✅ ✅ — the guard is about another
+    // app's mission ✅ ✅ and no other ✅ ✅ ✅.
+    const { execute } = executorFor()
+    const arena = new ArenaSuggestions({
+      target: DEMO_TARGET,
+      execute,
+      source: scriptedSuggestions(),
+    })
+    recordRun(fakeRun({ missionId: 'm1-price-check' }), Date.now())
+
+    const outcome = await arena.suggest('run-1')
+
+    expect(outcome.ok).toBe(true)
+  })
+})

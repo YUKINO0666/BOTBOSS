@@ -227,7 +227,7 @@ MUTATIONS = [
     ("M34", "src/runner/orchestrator/arena-suggestions.ts",
      "tests/unit/arena-suggestions.test.ts",
      "a run that did not say which mission it was for is not refused",
-     [("    if (record.missionId === undefined || findMission(record.missionId) === undefined) {",
+     [("    if (record.missionId === undefined || mission === undefined) {",
        "    if (false) {")]),
     ("M35", "src/runner/orchestrator/arena-suggestions.ts",
      "tests/unit/arena-suggestions.test.ts",

@@ -159,7 +159,12 @@ test.describe('empty state', () => {
     // **And the mission of another app's own page** ✅ ✅ — its boss's id is
     // the private face ✅ ✅ (D-072 §5 ✅ ✅) and the page says the same thing
     // ✅ ✅ ✅.
-    for (const path of ['/missions', '/arena/m1-price-check', '/arena/m1-board-sprint-total']) {
+    //
+    // **Every** app mission ✅ ✅ — the board's ✅ ✅, the desk's ✅ ✅, the
+    // helpdesk's ✅ ✅ and the program's ✅ ✅ — because a leak in one of them
+    // ✅ ⚠️ ✅ is a leak ✅ ⚠️ ✅ ✅.
+    const appMissionPages = MISSIONS.filter((m) => m.app !== undefined).map((m) => `/arena/${m.id}`)
+    for (const path of ['/missions', '/arena/m1-price-check', ...appMissionPages]) {
       const response = await page.request.get(path)
       const html = await response.text()
 

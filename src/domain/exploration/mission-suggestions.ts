@@ -3,6 +3,7 @@ import { CHECKOUT_EMAIL, CHECKOUT_PASSWORD } from '@/domain/plans/mission-plans'
 import type { PlanStep } from '@/domain/plans/plan'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import type { PlanCheck } from '@/domain/verification/checks'
+import type { Mission } from '@/domain/missions/mission'
 
 /**
  * The suggestions the project ships.
@@ -180,6 +181,43 @@ export function missionSuggestions(
       return buttonsSuggestions(missionId, target)
     default:
       return []
+  }
+}
+
+/**
+ * Whether a mission has suggestions at all ✅ ✅.
+ *
+ * The suggestions the project **ships** ✅ ✅ are the **shop's** ✅ ✅ — the ten
+ * in `missionSuggestions` ✅ ✅ — and the ones a **model** writes ✅ ✅ are read
+ * from **the target's pages** ✅ ✅. A mission of **another app** ✅ ✅ is
+ * played on **that** app ✅ ✅, so the pages the Explorer would read are the
+ * **shop's** ✅ ✅ — and a suggestion written from them would be about the shop
+ * ✅ ⚠️ ✅ and not about the mission ✅ ⚠️ ✅ ✅.
+ *
+ * So the honest answer for another app's mission is a **refusal with a
+ * reason** ✅ ✅ — and **the same answer whichever source is configured** ✅ ✅
+ * (rule 8 ✅ ✅: the source is chosen once ✅ ✅, and the answer does not depend
+ * on it ✅ ✅ ✅).
+ */
+export type SuggestionAvailability =
+  | { ok: true }
+  | { ok: false; reason: string }
+
+/**
+ * The mission's answer to *"is there anything to suggest next?"* ✅ ✅.
+ *
+ * **Pure** ✅ ✅ — the mission comes in as an argument ✅ ✅, so this reads
+ * nothing but the mission itself ✅ ✅ ✅.
+ */
+export function missionSuggestionsAvailability(mission: Mission): SuggestionAvailability {
+  if (mission.app === undefined) return { ok: true }
+
+  // **The Explorer's eyes are the target's pages** ✅ ✅ — and for another
+  // app's mission ✅ ✅ those pages are another app's ✅ ✅, which the arena
+  // does not read ✅ ✅ ✅.
+  return {
+    ok: false,
+    reason: `the mission is played on the ${mission.app}, and the Explorer's eyes are the target's pages — the arena ships no suggestion for that app yet`,
   }
 }
 

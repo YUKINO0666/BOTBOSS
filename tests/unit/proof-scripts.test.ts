@@ -89,6 +89,8 @@ const SCRIPTS = [
   'm11-mutation-proof.py',
   'm11-t2-mutation-proof.py',
   'm11-t3-mutation-proof.py',
+  'm11-t4-mutation-proof.py',
+  'm11-t4-mutation-proof.py',
   'web-world-loading-mutation-proof.py',
   'm10-mutation-proof.py',
   'm10-t3-mutation-proof.py',

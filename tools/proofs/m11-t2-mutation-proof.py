@@ -139,8 +139,13 @@ MUTATIONS = [
     ("M2132", "src/domain/missions/catalog.ts",
      "tests/unit/app-mission.test.ts",
      "the mission of another app is not listed as deployed",
-     [("""export const LIVE_APP_MISSION_IDS = ['m1-board-sprint-total'] as const""",
-       """export const LIVE_APP_MISSION_IDS = [] as unknown as readonly ['m1-board-sprint-total']""")]),
+     [("""export const LIVE_APP_MISSION_IDS = [
+  'm1-board-sprint-total',
+  'm1-desk-day-total',
+  'm1-helpdesk-queue-total',
+  'm1-program-statement-total',
+] as const""",
+       """export const LIVE_APP_MISSION_IDS = [] as unknown as readonly ['m1-board-sprint-total', 'm1-desk-day-total', 'm1-helpdesk-queue-total', 'm1-program-statement-total']""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

@@ -16,6 +16,7 @@ import {
   type PreparedSuggestion,
   type RefusedSuggestion,
 } from '@/domain/exploration/suggestion-view'
+import { missionSuggestionsAvailability } from '@/domain/exploration/mission-suggestions'
 import { confirmPlan, planDigest, type Fingerprint, type PlannerMode, type TestPlan } from '@/domain/plans/plan'
 import { describePlanForApproval, type RunSummary } from '@/domain/plans/plan-view'
 import { DEFAULT_RUN_BUDGET, type RunBudget } from '@/domain/runs/budget'
@@ -311,13 +312,27 @@ export class ArenaSuggestions {
       }
     }
 
-    if (record.missionId === undefined || findMission(record.missionId) === undefined) {
+    // **The mission this run was for** ✅ ✅ — looked up **once** ✅ ✅, so the
+    // answer below is the **same** one whichever source is asked ✅ ✅.
+    const mission =
+      record.missionId === undefined ? undefined : findMission(record.missionId)
+    if (record.missionId === undefined || mission === undefined) {
       return {
         ok: false,
         code: 'UNKNOWN_MISSION',
         reason:
           'the run did not say which mission it was for, so there is nothing to suggest for',
       }
+    }
+
+    // **The Explorer's eyes are the target's pages** ✅ ✅ — and for a mission
+    // of another app ✅ ✅ those pages are another app's ✅ ✅, which the arena
+    // does not read ✅ ✅ ✅. So the source is asked for nothing at all ✅ ✅ —
+    // and the answer is the **same** whichever source is configured ✅ ✅ (rule
+    // 8 ✅ ✅).
+    const availability = missionSuggestionsAvailability(mission)
+    if (!availability.ok) {
+      return { ok: false, code: 'NO_SUGGESTION', reason: availability.reason }
     }
 
     const evidence: SuggestionEvidence = {
