@@ -23135,3 +23135,66 @@ hand ✅ ✅.
 mutations** ✅ ✅) · `tests/unit/proof-scripts.test.ts` ✅ ✅ (the new proof on
 the standing guard's list ✅ ✅, and the reader learned `docs/` ✅ ✅) ·
 `docs/DECISIONS.md` ✅ ✅ (**D-153** ✅ ✅) ✅ ✅ · `docs/PROGRESS.md` ✅ ✅ ✅ ✅.
+
+## 2026-11-22 — D-154: **the two older proofs answer the shared rules**, and a proof that proved nothing can no longer exit 0
+
+**What it is.** The extension's **e0** and **e1** proofs predate the shared
+rules (`tools/proofs/proof_rules.py`), and they had the three faults the
+shared rules were written to remove:
+
+- **the exit code was always 0** — a mutation that stayed green printed
+  *"NOT proved: 1"* and then exited 0, so a chain of commands read a proof
+  that had proved nothing as a proof that had passed;
+- **the verdict was their own** — the old rule asked whether the output
+  mentioned `SyntaxError` **before** it asked whether a **test failed**, so a
+  guard that throws a `SyntaxError` at run time (the case D-106 found for
+  real) and a file that could not be collected were told apart by luck;
+- **and a stale anchor was carried on with** — a mutation that named code
+  which had moved could not be applied, and the proof went on and reported a
+  number that read like a result (D-104).
+
+**What was built**:
+
+- both ask `proof_rules` for the verdict, the summary and the exit code —
+  **one rule, one place**;
+- both answer the **pre-flight**, and refuse — with the file whose code moved
+  — when an anchor has gone stale (D-104);
+- both read their verdict back from their own results file (`--verdict`), so
+  the answer to *"did this prove anything?"* is a function of the results and
+  needs no second run;
+- both read the checkout from the environment (`BOT_BOSS_PROOF_MAIN`), which
+  is what lets the standing guard ask them that question against a checkout
+  whose code has moved;
+- and **they are on the standing guard's list** — the list's own note about
+  them is now history.
+
+**And the counts the documents claimed were wrong** — the extension's plan
+and `CLAUDE.md` said **six** mutations for e0 and **thirty** for e1; the
+proofs hold **seven** and **thirty-five**, and both were run to measure it.
+That is the same defect as D-153 in a different file: a document that
+contradicts the record.
+
+**The proof of the guard** — three new mutations on the standing guard's own
+proof (P122–P124): the older proof **exits 0** whatever the run earned, it
+**grows a verdict of its own** so the two can disagree, and it **does not
+read its verdict back**. No test was weakened.
+
+**The real output** (measured 2026-11-22):
+
+```
+$ npm run check     → lint ✓ · typecheck ✓ · unit: 2854 passed · 1 skipped (2855) · 0 failed
+$ python3 -I tools/proofs/e0-mutation-proof.py \
+      extension/src/commands/ids.ts extension/src/extension.ts extension/package.json eslint.config.mjs
+  → mutations run: 7 · proved (red): 7 · NOT proved: 0
+$ python3 -I tools/proofs/e1-mutation-proof.py <its twelve files>
+  → mutations run: 35 · proved (red): 35 · NOT proved: 0
+$ python3 -I tools/proofs/proof-scripts-mutation-proof.py <its seven files>
+  → mutations run: 24 · proved (red): 24 · NOT proved: 0
+```
+
+**Files changed.** `tools/proofs/e0-mutation-proof.py` · `tools/proofs/e1-mutation-proof.py` ·
+`tools/proofs/proof-scripts-mutation-proof.py` (**+P122–P124**) ·
+`tests/unit/proof-scripts.test.ts` (**the two proofs on the standing list**,
+and **the verdict guard asked of all three** — **+6 tests**) ·
+`docs/EXTENSION_PLAN.md` (the counts) · `CLAUDE.md` (the counts) ·
+`docs/DECISIONS.md` (**D-154**) · `docs/PROGRESS.md`.

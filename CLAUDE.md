@@ -1032,10 +1032,10 @@ D-055; its own spec and plan: `docs/EXTENSION_SPEC.md`, `docs/EXTENSION_PLAN.md`
 closed** (2026-11-01): the disk cleanup, the three approved dependencies in the extension's own
 manifest, the **measured** host floor (`engines.vscode` = `^1.102.0`, with a run-time capability
 check), the lint rules (12 tests, each rule shown to go red on a violation), and the skeleton
-(2.3 kb bundle, one command **registered**, 8 green tests, six mutations six red). **E1 is
+(2.3 kb bundle, one command **registered**, 8 green tests, seven mutations seven red). **E1 is
 built** (2026-11-02): the **consent boundary** — the diff reader, the project detector, the
 command policy, the gate, the executor, the first command and the core's headless entry — with
-**30 mutations, 30 red**. The `.vsix` is **built and installed** (the PM approved `@vscode/vsce`
+**35 mutations, 35 red**. The `.vsix` is **built and installed** (the PM approved `@vscode/vsce`
 on 2026-11-02): **250 KB**, five entries, no sources and **no tooling credential**, proved by
 `tools/package-extension.mjs` **reading the archive back** (21 checks, two failure modes proved
 red), and it **installs into the VS Code Server on this machine**. The packaging also found a

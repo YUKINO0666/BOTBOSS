@@ -16,6 +16,8 @@ turn the suite red.
 
     python3 tools/proofs/proof-scripts-mutation-proof.py \\
         tools/proofs/proof_rules.py \\
+        tools/proofs/e0-mutation-proof.py \\
+        tools/proofs/e1-mutation-proof.py \\
         tools/proofs/e2-mutation-proof.py \\
         tools/proofs/e3-mutation-proof.py \\
         tools/proofs/e4-mutation-proof.py \\

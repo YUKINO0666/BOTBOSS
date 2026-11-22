@@ -13366,3 +13366,61 @@ the guard holds** ✅ ✅, and the prose was corrected by hand ✅ ✅.
 `tests/unit/game-tables-status.test.ts`,
 `tools/proofs/m10-game-tables-mutation-proof.py`, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-154 — **The two older proofs answer the shared rules**, and a proof that proved nothing can no longer exit 0
+
+**Status:** **BUILT AND PROVED** — 3 new mutations on the guard that holds them, 3 red
+**Date:** 2026-11-22
+**Milestone:** **E6** (`docs/EXTENSION_PLAN.md` §9 — the extension's own rule-9 proof, and the two older proofs of the extension's first milestones ✅ ✅) · **After:** D-151 (the PM's mark on M10 and E5), D-106 (the failed test is asked for first), D-104 (a proof that has gone stale refuses to run), D-047 (the method)
+**Question it answers:** *the extension's **e0** ✅ ✅ and **e1** ✅ ✅ proofs predate the shared rules ✅ ✅ — and they had the three faults the shared rules were written to remove ✅ ⚠️ ✅: **the exit code was always 0** ✅ ⚠️ ✅, **the verdict was their own** ✅ ⚠️ ✅, and **a stale anchor was carried on with** ✅ ⚠️ ✅. The standing guard's own list said so, in its own words ✅ ✅: *"a script that cannot answer the pre-flight (the older proofs, which predate the shared rules) is not on it"* ✅ ✅ — and the PM's answer was to bring them onto the shared rules ✅ ✅.*
+
+### 1. The three faults
+
+- **The exit code was always 0** ✅ ⚠️ ✅ — a mutation that stayed green printed
+  *"NOT proved: 1"* ✅ ✅ and then **exited 0** ✅ ⚠️ ✅, so a chain of commands
+  ✅ ✅ — or a person glancing at `&& echo OK` ✅ ✅ — read a proof that had
+  proved nothing as a proof that had passed ✅ ⚠️ ✅.
+- **The verdict was their own** ✅ ⚠️ ✅ — the old rule asked whether the output
+  mentioned **`SyntaxError`** ✅ ✅ **before** it asked whether a **test
+  failed** ✅ ✅, so a guard that throws a `SyntaxError` **at run time** ✅ ✅
+  (the case D-106 found for real ✅ ✅) and a file that could not be
+  **collected** ✅ ✅ were told apart by luck ✅ ⚠️ ✅.
+- **And a stale anchor was carried on with** ✅ ⚠️ ✅ — a mutation that named
+  code which had moved could not be applied ✅ ✅, and the proof went on and
+  reported a number that read like a result ✅ ⚠️ ✅ (D-104 ✅ ✅).
+
+### 2. What was built
+
+- **Both ask `proof_rules`** ✅ ✅ — the same verdict ✅ ✅, the same summary
+  ✅ ✅ and the same exit code ✅ ✅ (one rule, one place ✅ ✅).
+- **Both answer the pre-flight** ✅ ✅ — and refuse, with the file whose code
+  moved ✅ ✅, when an anchor has gone stale ✅ ✅ (D-104 ✅ ✅).
+- **Both read their verdict back from their own results file** ✅ ✅
+  (`--verdict` ✅ ✅) — so the answer to *"did this prove anything?"* is a
+  **function of the results** ✅ ✅ and needs no second run ✅ ✅.
+- **And they read the checkout from the environment** ✅ ✅
+  (`BOT_BOSS_PROOF_MAIN` ✅ ✅) — which is what lets the standing guard ask
+  them the question against **a checkout whose code has moved** ✅ ✅.
+- **They are on the standing guard's list** ✅ ✅ — and the list's own note
+  about them is now **history** ✅ ✅.
+
+### 3. The proof of the guard
+
+**Three new mutations** ✅ ✅ (P122–P124 ✅ ✅) on the standing guard's own
+proof ✅ ✅: the older proof **exits 0** whatever the run earned ✅ ✅, it
+**grows a verdict of its own** ✅ ✅ so the two can disagree ✅ ✅, and it
+**does not read its verdict back** ✅ ✅. **No test was weakened** ✅ ✅.
+
+**The real output** (measured 2026-11-22) ✅ ✅:
+
+    $ npm run check → lint ✓ · typecheck ✓ · unit: 2854 passed · 1 skipped (2855)
+    $ python3 -I tools/proofs/e0-mutation-proof.py … → mutations run: 7 · proved (red): 7
+    $ python3 -I tools/proofs/e1-mutation-proof.py … → mutations run: 35 · proved (red): 35
+    $ python3 -I tools/proofs/proof-scripts-mutation-proof.py … → mutations run: 24 · proved (red): 24
+
+**Related:** D-151, D-106, D-104, D-047, `tools/proofs/e0-mutation-proof.py`,
+`tools/proofs/e1-mutation-proof.py`, `tools/proofs/proof_rules.py`,
+`tests/unit/proof-scripts.test.ts`, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).

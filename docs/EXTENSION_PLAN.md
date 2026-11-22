@@ -104,7 +104,7 @@ the PM's answers put it before the first dependency is installed.
 | **E0-T2** | **Request the dependency approval** with §3's list | ✅ **done** — the PM approved both by name: `@types/vscode` 1.144.0 and `esbuild` 0.28.2, dev-only, ≈12.2 MB. **Nothing is installed yet** — installing them is E0-T5, because it means creating `extension/` and amending the root `tsconfig.json`. *(How it ended: `@types/vscode` was **lowered to the floor `1.102.0`** when the packager refused a version newer than the measured host floor (D-065), and **`@vscode/vsce` 4.1.0** was approved by the PM on **2026-11-02** and installed inside the extension's own manifest (D-065) — so the dependency list at HEAD is **three** packages, not two.)* |
 | **E0-T3** | **Measure the extension host's Node version** (Q1) — `process.versions.node` in the host, and the oldest editor whose host is ≥ 22.5 | ✅ **done 2026-11-01** — **`engines.vscode` = `^1.102.0`**, chosen by measurement; see §2.1 |
 | **E0-T4** | Decide Q3 (`readLlmConfig`'s move) and Q5 with the PM | ✅ **done 2026-11-01** — D-060: Q3 **yes** (moved to `src/llm/config.ts`, re-exported), Q5 **no** (the extension never runs against the arena's missions) |
-| **E0-T5** | Skeleton only: `extension/package.json`, `extension/tsconfig.json`, `extension/esbuild.mjs`, `extension/src/extension.ts` with one command that says "not implemented yet" | ✅ **built and proved 2026-11-01** — the skeleton **builds** (a **2.3 kb** bundle), the command is **registered** (proved by the extension's own test, not by a declaration), and **six mutations are six red** (`tools/proofs/e0-mutation-proof.py`). **The `.vsix` is deferred to E1 by the PM** — `@vscode/vsce` is **not installed** and **not approved** (§2.2) |
+| **E0-T5** | Skeleton only: `extension/package.json`, `extension/tsconfig.json`, `extension/esbuild.mjs`, `extension/src/extension.ts` with one command that says "not implemented yet" | ✅ **built and proved 2026-11-01** — the skeleton **builds** (a **2.3 kb** bundle), the command is **registered** (proved by the extension's own test, not by a declaration), and **seven mutations are seven red** (`tools/proofs/e0-mutation-proof.py`). **The `.vsix` is deferred to E1 by the PM** — `@vscode/vsce` is **not installed** and **not approved** (§2.2) |
 | **E0-T6** | The **lint rules** of the spec's §5.5, written **before** any extension code | ✅ **written and proved 2026-11-01** — all five are in `eslint.config.mjs`, and `tests/unit/extension-lint-rules.test.ts` shows each one **goes red** on a violation and **stays quiet** on clean code, using the repository's real config |
 
 **E0's exit criterion — narrowed by the PM on 2026-11-01.** It used to be *"the extension installs,
@@ -115,7 +115,7 @@ first.** So the criterion is now **what is true and proved**: the extension **bu
 command is **registered**, the lint rules **hold**, and the host floor is **measured** (D-060).
 **Packaging moves to E1** (§2.2).
 
-**E0's proof:** the extension's own test proves the command is registered — **and six mutations
+**E0's proof:** the extension's own test proves the command is registered — **and seven mutations
 prove the test can fail.** `tools/proofs/e0-mutation-proof.py` breaks six guards one at a time in
 a **throwaway git worktree** (the arena's D-047 method), and **six go red**:
 
@@ -394,7 +394,7 @@ proposed, a person approves it **by name**, the command runs through the real ex
 output is captured**. The same test then shows the other half: **an unapproved command does not
 run** — the spawner is never called — and **the refusal is recorded with its reason**.
 
-**The rule-9 proof: thirty mutations, thirty red** (`tools/proofs/e1-mutation-proof.py`
+**The rule-9 proof: thirty-five mutations, thirty-five red** (`tools/proofs/e1-mutation-proof.py`
 — D-047's method: a throwaway git worktree, one guard broken at a time, each shown to go red, **no
 test weakened**).
 
@@ -444,7 +444,7 @@ because **the fixture had been written from the same guess as the parser**. It i
 fixtures carry **what git prints**, a **new test runs real git**, and the defect is **E130**
 ([D-066](DECISIONS.md#d-066--a-fixture-written-from-a-guess-is-not-a-fixture-the-diff-readers-guards-are-proved-against-real-git)).
 
-**E1 as a whole: thirty mutations, thirty red.**
+**E1 as a whole: thirty-five mutations, thirty-five red.**
 
 ### 4.2 What the packaging added — 2026-11-02
 
