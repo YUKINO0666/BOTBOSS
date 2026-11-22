@@ -13687,3 +13687,99 @@ was run again ✅ ✅. **36 mutations, 36 red** ✅ ✅. **No test was weakened*
 **Related:** D-155, D-093, D-085, D-079, D-072, D-044, D-041, D-036, D-035,
 `src/domain/objectives/brief.ts`, `src/app/objective/`, `tools/proofs/m11-mutation-proof.py`,
 and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+
+## D-157 — **The room's own identity**: a deployment may name the room and choose the accent it wears
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-22
+**Milestone:** **M11** (P1 — the objective a person writes · the limited white-label) · **After:** D-156 (the objective a person writes), D-151 (the PM's mark on M10 and E5), D-085 (the app catalogue — the target's words are the target's), D-072 (the roguelike), D-025 (the bind address is a decision), D-071 (the room), D-008 (rule 8 — a label that can lie is worse than no label), D-150 (one thing, one word, in one place)
+**Question it answers:** *the spec's P1 list names **limited white-label customization** ✅ — and the arena's **own** identity was written into three places ✅ (the metadata ✅, the landing heading ✅, the two export titles ✅) with **no** way for a deployment to change it ✅. The PM's answer for the P1 scope (2026-11-22 ✅) put the objective first ✅; this is the second of the three ✅ ✅.*
+
+### 1. What "limited" means here ✅
+
+**The room may be named** ✅ ✅ and **may wear one of a closed set of accents** ✅ ✅ — and that is **all** ✅ ✅.
+
+- **The name** ✅ — **one** field ✅ ✅, in the language the deployment writes
+  it in ✅ ✅, with the **Thai name optional** ✅ ✅ and falling back to the
+  English one ✅ ✅ (**one rule** ✅, **one answer** ✅ — a deployment that
+  names the room in one language is not refused for the other ✅ ✅).
+- **The accent** ✅ — **the name of an accent** ✅ ✅, never a colour a person
+  wrote ✅ ✅. The room's stylesheet holds the colours ✅ ✅ and a rule for
+  **every** accent the catalogue names ✅ ✅ (two lists, held together by a
+  test ✅ ✅ — D-108's rule ✅ ✅).
+
+### 2. What it may **never** reach ✅
+
+- **The target's words** ✅ ✅ — the shop's copy ✅ ✅, and the words a
+  **finding** is read through ✅ ✅ (*"Subtotal"* ✅ ✅, *"In stock"* ✅ ✅)
+  are the **shop's** ✅ ✅ (D-085 ✅ ✅). A deployment's name is a label on the
+  **room** ✅, and the room is not the shop ✅ ✅.
+- **The game's nouns** ✅ ✅ — *"shield"* ✅ ✅, *"probe"* ✅ ✅ — are **one
+  thing, one word, in one place** ✅ ✅ (D-150 ✅ ✅), and the brand is not
+  that place ✅ ✅.
+- **The product's role** ✅ ✅ — the model's **system prompt** ✅ ✅ still says
+  what the arena **is** ✅ ✅ (*"You write test plans for BOT BOSS ARENA"* ✅ ✅),
+  because that is the **product** ✅ ✅ and not the deployment's label ✅ ✅.
+  A room with another name on the door is still the same product ✅ ✅.
+
+### 3. Where it is read ✅ ✅
+
+- **The deployment** ✅ ✅ (`src/runner/http/deployment.ts` ✅ ✅) — with the
+  room's **mode** ✅ ✅, **address** ✅ ✅, **origin** ✅ ✅ and **secret** ✅ ✅ —
+  and **it refuses to start on an identity it cannot wear** ✅ ✅: the same
+  rule as the **bind address** ✅ ✅ (D-025 ✅ ✅). A configuration the room
+  cannot honour is a configuration the room must not start with ✅ ✅.
+- **The room** ✅ ✅ — the shell's `<html data-accent>` ✅ ✅, the browser's
+  title ✅ ✅, and the landing heading ✅ ✅. **The pages ask the brand** ✅ ✅
+  and carry **no name of their own** ✅ ✅ — a page with the name written into
+  it would show the **wrong room's** name ✅ ✅.
+- **The files that leave** ✅ ✅ — the run report ✅ ✅ and the hunt report ✅ ✅
+  are titled with the room's name ✅ ✅, and the export builders **take it as
+  an argument** ✅ ✅, so a caller **cannot forget** whose room the file is
+  from ✅ ✅ (the same rule as the scope being a required argument in
+  `src/db/**` ✅ ✅).
+
+### 4. The proof of the guard ✅ ✅
+
+**Ten mutations, ten red** ✅ ✅ (`tools/proofs/m11-t3-mutation-proof.py` ✅ ✅,
+**M2117–M2126** ✅ ✅ — the band's next numbers ✅ ✅, so the ids stay in one
+place ✅ ✅).
+
+**And two of them came back green the first time** ✅ ⚠️ ✅ — and **no test was
+weakened** ✅ ✅:
+
+- **M2117** ✅ ⚠️ ✅ — *"the room wears the wrong name when the deployment
+  names none"* ✅ ✅ — was green because **the test read the constant the code
+  reads** ✅ ⚠️ ✅, so it could not fail when the code changed ✅ ⚠️ ✅. The
+  test now pins the **literal** ✅ ✅ (*"BOT BOSS ARENA"* ✅ ✅), because the
+  room's own name is **a fact** ✅ ✅ and not a derivation ✅ ✅.
+- **M2118** ✅ ⚠️ ✅ — *"the deployment's own name is ignored"* ✅ ✅ — changed
+  **nothing observable** ✅ ⚠️ ✅ (the fallback's value was the same as the
+  constant's ✅ ✅), and **a mutation that changes nothing cannot fail** ✅ ✅.
+  It was **re-aimed at the read itself** ✅ ✅.
+
+**The real output** (measured 2026-11-22) ✅ ✅:
+
+    $ npm run check → lint ✓ · typecheck ✓ · unit: 2969 passed · 2 skipped (2971) · 0 failed
+    $ python3 -I tools/proofs/m11-t3-mutation-proof.py <its seven files>
+      → mutations run: 10 · proved (red): 10 · NOT proved: 0 · broken / other: 0
+    $ PLAYWRIGHT_PORT=3012 npx playwright test --project=chromium   (the whole suite, in a copy of the committed tree)
+      → 130 passed (1.5m)
+
+### 5. What this does not claim ✅
+
+- **The room's shell is now rendered per request** ✅ ✅ — the layout and the
+  landing page are `force-dynamic` ✅ ✅, because the identity is read at
+  request time ✅ ✅. **A deployment that renames the room must **restart** it
+  ✅ ✅ — the environment is read per request ✅ ✅, but the **build** is not
+  ⚠️ ✅.
+- **The accent is a palette, not a theme** ✅ ✅ — the room's colours ✅ ✅,
+  the border ✅ ✅ and the glow ✅ ✅ follow the accent ✅ ✅, and nothing else
+  does ✅ ✅. A deployment that wants **more** than that has to ask ✅ ✅.
+- **And the target's pages are never restyled** ✅ ✅ — the shop's own words
+  ✅ ✅ and the shop's own look ✅ ✅ are the shop's ✅ ✅ ✅.
+
+**Related:** D-156, D-108, D-085, D-025, D-008, `src/domain/arena/brand.ts`,
+`src/runner/http/deployment.ts`, `tools/proofs/m11-t3-mutation-proof.py`, and
+the entry in [`docs/PROGRESS.md`](PROGRESS.md).

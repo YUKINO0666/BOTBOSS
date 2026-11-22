@@ -263,6 +263,27 @@ sixteen red** ✅ ✅, `tools/proofs/m11-mutation-proof.py` ✅ ✅). Three thin
   in the e2e ✅ ✅ — a test that depended on a **live model call** ✅ ⚠️ ✅ inside the e2e would
   fail when the network is slow ✅ ⚠️ ✅ (**a skip is not a pass** ✅ ✅ — D-128 ✅ ✅).
 
+### 1.7 · The white-label is **limited** — and it says so *(M11-T3, D-157)*
+
+A deployment may **name the room** ✅ ✅ and choose **one of four accents** ✅ ✅ — and
+that is **all** ✅ ✅.
+
+- **The accent is a palette, not a theme** ✅ ⚠️ ✅. The room's colours ✅ ✅, its border
+  ✅ ✅ and its glow ✅ ✅ follow the accent ✅ ✅; **nothing else does** ✅ ✅ — the type
+  ✅ ✅, the spacing ✅ ✅, the panels ✅ ✅ and the target's own pages ✅ ✅ are the
+  product's ✅ ✅. A deployment that wants **more** has to ask ✅ ✅.
+- **The target is never restyled** ✅ ✅ — the shop's words ✅ ✅ and the shop's look ✅ ✅
+  are the shop's ✅ ✅ (D-085 ✅ ✅). The **findings'** words ✅ ✅ — *"Subtotal"* ✅ ✅,
+  *"In stock"* ✅ ✅ — are read through the target's own page ✅ ✅ and a white-label
+  cannot touch them ✅ ✅.
+- **The room's shell is rendered per request** ✅ ⚠️ ✅ — the layout ✅ ✅ and the landing
+  page ✅ ✅ are `force-dynamic` ✅ ✅, because the identity is read at request time ✅ ✅.
+  The **build** is not rebuilt ✅ ⚠️ ✅ — a deployment that renames the room **restarts**
+  it ✅ ✅.
+- **And the model's own words are the product's** ✅ ✅ — the system prompt ✅ ✅ still
+  names what the arena **is** ✅ ✅, because a room with another name on the door is still
+  the same product ✅ ✅.
+
 ---
 
 ## 2 · The runner's reach

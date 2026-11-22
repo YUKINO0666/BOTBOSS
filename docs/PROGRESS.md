@@ -23536,3 +23536,116 @@ STEP read_text  main                                          risk=read
 **e2e ผ่าน 6 ข้อ** ✅ ✅ (`e2e/objective-door.spec.ts` ✅ ✅) — ประตูอยู่ ✅ ✅ คำถามเป็นของคน ✅ ✅ ปุ่มรอคำถาม ✅ ✅
 และ route ปฏิเสธสิ่งที่ประตูไม่ควรส่ง ✅ ✅ — ส่งทั้ง mission และ objective ✅ ✅ ส่ง objective ที่ว่าง ✅ ✅ และส่ง **แผนของตัวเอง** ✅ ✅
 (D-044 ✅ ✅) — ส่วน **หลังจากคำถาม** ต้องใช้โมเดล ✅ ⚠️ ✅ จึงไม่ใส่ใน e2e ✅ ✅ (skip ไม่ใช่ pass ✅ ✅ — D-128 ✅ ✅)
+
+
+## 2026-11-22 — D-157: **the room's own identity** — a deployment may name the room and choose the accent it wears
+
+**What it is.** The spec's P1 list names **limited white-label customization** —
+and the arena's **own** identity was written into three places (the metadata,
+the landing heading, the two export titles) with **no** way for a deployment to
+change it. This is the second of the three P1 items, and the "limited" is
+deliberate:
+
+- **the name** — **one** field, in the language the deployment writes it in;
+  the Thai name is optional and falls back to the English one (**one rule**,
+  **one answer** — a deployment that names the room in one language is not
+  refused for the other);
+- **the accent** — **the name of an accent**, never a colour a person wrote.
+  The stylesheet holds the colours and a rule for **every** accent the
+  catalogue names (two lists, held together by a test — D-108's rule).
+
+**What it may never reach.** The **target's words** ✅ — the shop's copy ✅ and
+the words a **finding** is read through ✅ (*"Subtotal"* ✅, *"In stock"* ✅)
+are the shop's ✅ (D-085 ✅). The **game's nouns** ✅ — *"shield"* ✅, *"probe"* ✅
+— are one thing, one word, in one place ✅ (D-150 ✅). And the **model's system
+prompt** ✅ still says what the arena **is** ✅ — that is the product ✅, not
+the deployment's label ✅.
+
+**What was built**:
+
+- **the brand** (`src/domain/arena/brand.ts`) — pure, with the closed accent
+  set, the bounds, and the refusals;
+- **the deployment** carries it (`src/runner/http/deployment.ts`) — with the
+  room's mode, address, origin and secret — and **refuses to start on an
+  identity it cannot wear**, the same rule as the bind address (D-025);
+- **the room wears it** — the shell's `<html data-accent>`, the browser's
+  title, and the landing heading. **The pages ask the brand** and carry no
+  name of their own;
+- **the files that leave carry it** — the run report and the hunt report are
+  titled with the room's name, and the export builders **take it as an
+  argument**, so a caller cannot forget whose room the file is from.
+
+**The proof.** Ten mutations, **ten red**
+(`tools/proofs/m11-t3-mutation-proof.py`, **M2117–M2126** — the band's next
+numbers, so the ids stay in one place).
+
+**And two of them came back green the first time** — and **no test was
+weakened**: **M2117** was green because the test read *the constant the code
+reads*, so it could not fail when the code changed — the test now pins the
+**literal**, because the room's own name is a fact and not a derivation; and
+**M2118** changed **nothing observable** (the fallback's value was the same as
+the constant's) — a mutation that changes nothing cannot fail — so it was
+**re-aimed at the read itself**.
+
+**The real output** (measured 2026-11-22):
+
+```
+$ npm run check
+  → lint ✓ · typecheck ✓
+  → Test Files 175 passed | 2 skipped (177)
+  →      Tests 2969 passed | 2 skipped (2971)
+
+$ python3 -I tools/proofs/m11-t3-mutation-proof.py \
+    src/domain/arena/brand.ts \
+    src/runner/http/deployment.ts \
+    src/app/globals.css \
+    src/app/layout.tsx \
+    src/app/page.tsx \
+    src/domain/reports/export.ts \
+    src/domain/campaign/campaign-export.ts
+  → mutations run:   10
+  → proved (red):    10
+  → NOT proved:      0
+  → broken / other:  0
+
+$ PLAYWRIGHT_PORT=3012 npx playwright test --project=chromium   (in a copy of the committed tree)
+  → 130 passed (1.5m)
+```
+
+**Files changed.** `src/domain/arena/brand.ts` (new) ·
+`src/runner/http/deployment.ts` · `src/app/globals.css` · `src/app/layout.tsx`
+· `src/app/page.tsx` · `src/domain/reports/export.ts` ·
+`src/domain/campaign/campaign-export.ts` ·
+`src/app/api/runs/[runId]/export/[format]/route.ts` ·
+`src/app/api/campaigns/[campaignId]/export/[format]/route.ts` ·
+`tools/proofs/m11-t3-mutation-proof.py` (new) ·
+`tests/unit/arena-brand.test.ts` (new) · `tests/unit/m8-deployment.test.ts` ·
+`tests/unit/report-export.test.ts` · `tests/unit/report-export-route.test.ts` ·
+`tests/unit/report-campaign-export.test.ts` ·
+`tests/unit/report-campaign-export-route.test.ts` ·
+`tests/unit/report-carries-evidence.test.ts` ·
+`tests/unit/level-objective-th.test.ts` · `tests/unit/proof-scripts.test.ts` ·
+`e2e/landing.spec.ts` · `docs/DECISIONS.md` (**D-157**) · `docs/PROGRESS.md` ·
+`docs/LIMITATIONS.md` · `docs/IMPLEMENTATION_PLAN.md` · `CLAUDE.md`.
+
+**What is not claimed.** The room's shell is now rendered **per request** ✅ —
+the layout and the landing page are `force-dynamic` ✅, because the identity is
+read at request time ✅. The accent is a **palette, not a theme** ✅ — the
+room's colours ✅, the border ✅ and the glow ✅ follow it ✅, and nothing else
+does ✅. And the **target's pages are never restyled** ✅ — the shop's words ✅
+and the shop's look ✅ are the shop's ✅ ✅.
+
+**สรุปภาษาไทย.** เปิด **white-label จำกัด** ✅ ✅ — ห้องที่ติดตั้งเป็นตัวเองตั้ง **ชื่อห้อง** ได้ ✅ ✅ และเลือก **สีเน้น** จาก **ชุดที่ปิดไว้** ✅ ✅
+ได้ (ชื่อสี ไม่ใช่ค่าสีที่คนเขียนเอง ✅ ✅) — หนึ่งช่อง ไม่มีช่องที่สอง ✅ ✅ ชื่อไทยไม่บังคับ ถ้าไม่ตั้งก็ใช้ชื่ออังกฤษแทน ✅ ✅
+ห้องที่ตั้งค่าผิดจะ **ไม่ยอมเริ่ม** ✅ ✅ (กฎเดียวกับที่อยู่ bind ✅ ✅ — D-025 ✅ ✅)
+
+**ข้อสำคัญ** ✅ ✅ — ของเป้าหมาย **ไม่ถูกแตะ** ✅ ✅: คำของร้าน ✅ ✅ และคำที่ข้อสังเกตถูกอ่านผ่าน ✅ ✅ เป็นของร้าน ✅ ✅ (D-085 ✅ ✅)
+คำของเกม ✅ ✅ ก็ยังอยู่ที่เดิม ✅ ✅ (D-150 ✅ ✅) และ system prompt ของโมเดลยังบอกว่าสนามนี้**คืออะไร** ✅ ✅ เพราะนั่นคือตัวผลิตภัณฑ์ ✅ ✅ ไม่ใช่ป้ายของห้อง ✅ ✅
+
+ไฟล์ที่ออกจากห้องก็**ออกด้วยชื่อห้อง** ✅ ✅ — รายงานรอบและรายงานการล่า ✅ ✅ และตัวสร้างไฟล์ **รับชื่อเป็น argument** ✅ ✅
+(เรียกไม่ครบแล้วคอมไพล์ไม่ผ่าน ✅ ✅)
+
+พิสูจน์แล้ว — mutation **10 ตัว แดง 10 ตัว** ✅ ✅ (`tools/proofs/m11-t3-mutation-proof.py` ✅ ✅ M2117–M2126 ✅ ✅)
+มี **สอง** ตัวที่รอบแรกยังเขียว ✅ ⚠️ ✅ — ตัวหนึ่งอ่านค่าคงที่ตัวเดียวกับที่โค้ดอ่าน ✅ ⚠️ ✅ (แก้เป็นอ้าง **ค่าตายตัว** ✅ ✅)
+อีกตัวเปลี่ยนอะไรไม่ได้เลย ✅ ⚠️ ✅ (เล็งใหม่ที่ตัวที่อ่านค่า ✅ ✅) — **ไม่มีเทสต์ไหนถูกอ่อนลง** ✅ ✅
+e2e ทั้งชุด **130 passed** ✅ ✅ (ในสำเนาของต้นไม้ที่ commit แล้ว ✅ ✅)

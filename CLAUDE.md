@@ -1054,6 +1054,36 @@ pass ✅ ✅): the model wrote a plan for a person's own question ✅ ✅ — a 
 add button ✅ ✅ (**write** ✅ ✅) and a **read** of the basket page ✅ ✅ (**read** ✅ ✅) — and the
 plan's id is the **objective's own digest** ✅ ✅ (`objective:…` ✅ ✅), not a mission's ✅ ✅.
 
+**M11-T3 — the room's own identity — is built** (D-157, **built and proved** 2026-11-22). The
+spec's P1 list names **limited white-label customization** ✅ ✅ — and the arena's **own**
+identity was written into three places ✅ ✅ with no way for a deployment to change it ✅ ✅.
+**A deployment may now name the room** ✅ ✅ (`BOT_BOSS_ARENA_NAME` ✅ ✅, one field ✅ ✅, any
+language ✅ ✅, with `BOT_BOSS_ARENA_NAME_TH` ✅ ✅ optional ✅ ✅ and falling back to the
+English one ✅ ✅ — **one rule** ✅ ✅, **one answer** ✅ ✅) **and choose the accent it wears**
+✅ ✅ (`BOT_BOSS_ARENA_ACCENT` ✅ ✅ — **the name of an accent** ✅ ✅, never a colour a person
+wrote ✅ ✅: the stylesheet holds the colours ✅ ✅ and a rule for **every** accent the
+catalogue names ✅ ✅, and two lists are held together by a **test** ✅ ✅, D-108's rule ✅ ✅).
+
+**The deployment carries it** ✅ ✅ (`src/runner/http/deployment.ts` ✅ ✅ — with the room's
+**mode** ✅ ✅, **address** ✅ ✅, **origin** ✅ ✅ and **secret** ✅ ✅) and **refuses to start
+on an identity it cannot wear** ✅ ✅ — the same rule as the **bind address** ✅ ✅ (D-025 ✅ ✅).
+**The room wears it** ✅ ✅: the shell's `<html data-accent>` ✅ ✅, the browser's title ✅ ✅
+and the landing heading ✅ ✅ — and **the pages ask the brand** ✅ ✅ and carry **no name of
+their own** ✅ ✅. **The files that leave carry it** ✅ ✅: the run report ✅ ✅ and the hunt
+report ✅ ✅ are titled with the room's name ✅ ✅, and the export builders **take it as an
+argument** ✅ ✅, so a caller **cannot forget** whose room the file is from ✅ ✅.
+
+**And it reaches nothing it must not** ✅ ✅: the **target's words** ✅ ✅ (the shop's copy
+✅ ✅, and the words a **finding** is read through ✅ ✅ — *"Subtotal"* ✅ ✅, *"In stock"* ✅ ✅
+— are the shop's ✅ ✅, D-085 ✅ ✅), the **game's nouns** ✅ ✅ (*"shield"* ✅ ✅, *"probe"* ✅ ✅
+— one thing, one word, in one place ✅ ✅, D-150 ✅ ✅), and the **model's system prompt** ✅ ✅
+— it still says what the arena **is** ✅ ✅, because that is the **product** ✅ ✅ and not the
+deployment's label ✅ ✅. **The proof reads 10 mutations, 10 red** ✅ ✅
+(`tools/proofs/m11-t3-mutation-proof.py` ✅ ✅ — **M2117–M2126** ✅ ✅) and **two of them came
+back green first** ✅ ⚠️ ✅ — one read **the constant the code reads** ✅ ⚠️ ✅ (the test now
+pins the **literal** ✅ ✅) and one **changed nothing** ✅ ⚠️ ✅ (re-aimed at the read itself
+✅ ✅) — **no test was weakened** ✅ ✅.
+
 **The Next.js advisory is no longer held — the upgrade is done** (D-116 ✅ ✅ ✅). The build used to
 stop with Next.js's own `SecurityFatalError` ✅ ✅ ✅ (*"your version of Next.js is affected by a known
 security vulnerability"* ✅ ✅) and needed the **same command again** ✅ ✅ ✅; that was **D-116's**
