@@ -1047,8 +1047,12 @@ not the journey past it** ✅ ✅ — **six checks** ✅ ✅ against the **runni
 button waits ✅ ✅, and the route refuses what the door should never send ✅ ✅ — a request naming a
 mission **and** an objective ✅ ✅, an objective that says nothing ✅ ✅, and a request carrying a
 **plan of its own making** ✅ ✅ (D-044 ✅ ✅). The journey **past** the question needs the
-**model** ✅ ⚠️ ✅, and a test that depended on a **live model call** ✅ ⚠️ ✅ would fail when the
-network is slow ✅ ⚠️ ✅ (**a skip is not a pass** ✅ ✅ — D-128 ✅ ✅).
+**model** ✅ ⚠️ ✅, so the journey past the question is proved **live** and **apart** ✅ ✅
+(`tests/unit/live-model-objective.test.ts` ✅ ✅ — **the key from the environment** ✅ ✅, **never**
+from the lab's settings file ✅ ✅, and **without a key the file skips** ✅ ✅, which is **not** a
+pass ✅ ✅): the model wrote a plan for a person's own question ✅ ✅ — a **click** on the basket's
+add button ✅ ✅ (**write** ✅ ✅) and a **read** of the basket page ✅ ✅ (**read** ✅ ✅) — and the
+plan's id is the **objective's own digest** ✅ ✅ (`objective:…` ✅ ✅), not a mission's ✅ ✅.
 
 **The Next.js advisory is no longer held — the upgrade is done** (D-116 ✅ ✅ ✅). The build used to
 stop with Next.js's own `SecurityFatalError` ✅ ✅ ✅ (*"your version of Next.js is affected by a known

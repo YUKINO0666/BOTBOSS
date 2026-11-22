@@ -23420,6 +23420,7 @@ $ python3 -I tools/proofs/m11-mutation-proof.py \
 `tests/unit/report-builder.test.ts` · `tests/unit/arena-read-routes.test.ts` ·
 `tests/unit/db-migrations.test.ts` · `tests/unit/design-system.test.ts` ·
 `tests/unit/proof-ids.test.ts` · `e2e/objective-door.spec.ts` (new) ·
+`tests/unit/live-model-objective.test.ts` (new) ·
 `docs/DECISIONS.md` (**D-156**) ·
 `docs/PROGRESS.md` · `docs/LIMITATIONS.md` · `docs/IMPLEMENTATION_PLAN.md` ·
 `CLAUDE.md`.
@@ -23449,6 +23450,30 @@ $ PLAYWRIGHT_PORT=3012 npx playwright test e2e/objective-door.spec.ts --project=
     ✓ a request that carries a plan of its own making is refused
 ```
 
+**And the journey past the question, against the live gateway.** The e2e stops
+before the plan — a plan needs a model — so that part is proved live and apart,
+in the same shape as D-128: the key comes from the environment and never from
+the lab's settings file, and **without a key the file skips** — which is not a
+pass. The key was never printed.
+
+```
+$ npx vitest run tests/unit/live-model-objective.test.ts          (no key)
+  → Test Files 1 skipped (1) · Tests 1 skipped (1)
+$ ANTHROPIC_API_KEY=… ANTHROPIC_BASE_URL=… BOT_BOSS_LLM_MODEL=… npx vitest run tests/unit/live-model-objective.test.ts
+  → Test Files 1 passed (1) · Tests 1 passed (1) · 13.52s
+```
+
+**And the plan the model wrote** for *"the total at the bottom of the basket is
+not the sum of the lines above it"* — the one the door would show:
+
+```
+PLAN missionId=objective:555330f43f328794
+STEP click   form[action='/cart/add'] button[type='submit']   risk=write
+  why: Add a product to the basket so its displayed line amount and basket total can be compared.
+STEP read_text  main                                          risk=read
+  why: Capture the basket line amounts and the total printed at the bottom for an arithmetic comparison.
+```
+
 **สรุปภาษาไทย.** เปิด **ประตูที่สี่** ✅ ✅ — คำถามที่คนเขียนเอง ✅ ✅ — ตามคำตอบของ PM (2026-11-22) ✅ ✅
 **หนึ่งช่อง** เขียนด้วยคำของคนเอง ไม่แปล ไม่มีช่องที่สอง ✅ ✅ เก็บใน **คอลัมน์ของตัวเอง** บน `test_runs` ✅ ✅
 (migration **v9** เพิ่มอย่างเดียว ไม่ลบอะไร ✅ ✅)
@@ -23465,6 +23490,10 @@ $ PLAYWRIGHT_PORT=3012 npx playwright test e2e/objective-door.spec.ts --project=
 **พิสูจน์แล้ว** — mutation **16 ตัว แดง 16 ตัว** ✅ ✅ (`tools/proofs/m11-mutation-proof.py` ✅ ✅ M2101–M2116 ✅ ✅)
 มี **ห้า** ตัวที่รอบแรกยังเขียว ✅ ⚠️ ✅ — แก้โดย **เพิ่มเทสต์** ให้มันแดงได้ ✅ ✅ ไม่ใช่การอ่อนเทสต์ ✅ ✅
 `npm run check` เขียว ✅ ✅ (unit **2943 passed** · 1 skipped ✅ ✅)
+
+**พิสูจน์กับเกตเวย์จริงแล้ว** ✅ ✅ — โมเดลเขียนแผนให้คำถามของคนจริง ✅ ✅ ได้แผนที่มีทั้ง **กด** (write ✅ ✅)
+และ **อ่าน** (read ✅ ✅) และ id ของแผนเป็น **digest ของคำถาม** ✅ ✅ (`objective:…` ✅ ✅) — **ไม่มีกุญแจ = skip** ✅ ✅
+ไม่ใช่ pass ✅ ✅
 
 **e2e ผ่าน 6 ข้อ** ✅ ✅ (`e2e/objective-door.spec.ts` ✅ ✅) — ประตูอยู่ ✅ ✅ คำถามเป็นของคน ✅ ✅ ปุ่มรอคำถาม ✅ ✅
 และ route ปฏิเสธสิ่งที่ประตูไม่ควรส่ง ✅ ✅ — ส่งทั้ง mission และ objective ✅ ✅ ส่ง objective ที่ว่าง ✅ ✅ และส่ง **แผนของตัวเอง** ✅ ✅

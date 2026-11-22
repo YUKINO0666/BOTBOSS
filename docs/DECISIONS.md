@@ -13610,13 +13610,45 @@ instead of its refusal ✅).
     $ npm run check → lint ✓ · typecheck ✓ · unit: 2943 passed · 1 skipped (2944) · 0 failed
     $ python3 -I tools/proofs/m11-mutation-proof.py <its eleven files>
       → mutations run: 16 · proved (red): 16 · NOT proved: 0 · broken / other: 0
+    $ PLAYWRIGHT_PORT=3012 npx playwright test e2e/objective-door.spec.ts --project=chromium
+      → 6 passed (2.1s)
+
+### 4b. And the **live** journey past the question ✅
+
+The e2e stops **before** the plan ✅ — because a plan needs a **model** ✅ — so the
+journey past the question is proved against the **live** gateway ✅, in the same
+shape as D-128 ✅ (`tests/unit/live-model-objective.test.ts` ✅): **the key is read
+from the environment** ✅ and **never** from the lab's settings file ✅ (D-006 ✅),
+and **with no key the file skips** ✅ — and **a skip is not a pass** ✅ ✅.
+
+**The real output** (measured 2026-11-22) ✅ — the key **never printed** ✅:
+
+    $ npx vitest run tests/unit/live-model-objective.test.ts          (no key)
+      → Test Files 1 skipped (1) · Tests 1 skipped (1)                  ← a skip, not a pass ✅ ✅
+    $ ANTHROPIC_API_KEY=… ANTHROPIC_BASE_URL=… BOT_BOSS_LLM_MODEL=… npx vitest run tests/unit/live-model-objective.test.ts
+      → Test Files 1 passed (1) · Tests 1 passed (1) · 13.52s
+
+**And the plan the model wrote for the question** ✅ — *"the total at the bottom of
+the basket is not the sum of the lines above it"* ✅ — is the one the door would
+show ✅:
+
+    PLAN missionId=objective:555330f43f328794
+    STEP click   form[action='/cart/add'] button[type='submit']   risk=write
+      why: Add a product to the basket so its displayed line amount and basket total can be compared.
+    STEP read_text  main                                          risk=read
+      why: Capture the basket line amounts and the total printed at the bottom for an arithmetic comparison.
+
+So the plan carries **the question's own shape** ✅ — a **write** ✅ (the basket
+changes ✅) and a **read** ✅ — and the id is the **objective's own digest** ✅
+(`objective:…` ✅), not a mission's ✅.
 
 ### 5. What this does not claim
 
 - **The door needs the model path** ✅ ⚠️ ✅ — the scripted planner refuses ✅
   (rule 8 ✅), so **without a key** the door answers with a refusal ✅ and
   **nothing runs** ✅. That is the house's rule ✅, not a defect ✅ — but it
-  **is** what a person meets ✅.
+  **is** what a person meets ✅. **With** a key ✅ the journey is proved
+  **live** ✅ (§4b ✅).
 - **The target does not move** ✅ — the objective is a question about **the
   demo store** ✅, and not about a site the person names ✅ (the
   arbitrary-URL flow is a **different milestone** ✅).

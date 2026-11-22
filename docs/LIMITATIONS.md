@@ -250,14 +250,18 @@ sixteen red** ✅ ✅, `tools/proofs/m11-mutation-proof.py` ✅ ✅). Three thin
   *"the project ships no plan for an objective someone wrote"* ✅ ✅), so **without a key** the door
   answers with that refusal and **nothing runs** ✅ ⚠️ ✅. That is the house's rule ✅ ✅, not a
   defect ✅ ✅ — but it **is** what a person meets ✅ ⚠️ ✅, and it is the same shape as §1.3 ✅ ✅.
+  **With** a key ✅ ✅ the journey past the question is proved **live** ✅ ✅ — the model wrote a
+  plan for a person's own question ✅ ✅, with the objective's own digest as its id ✅ ✅
+  (`tests/unit/live-model-objective.test.ts` ✅ ✅, D-156 ✅ ✅).
 - **The target does not move** ✅ ✅. The objective is a question about **the demo store** ✅ ✅ —
   the arbitrary-URL flow stays where the spec puts it ✅ ✅ (§1.4 ✅ ✅), and the door says so ✅ ✅.
 - **And the e2e covers the door's plumbing, not the journey past it** ✅ ✅ — six checks against
   the **running** arena ✅ ✅ (`e2e/objective-door.spec.ts` ✅ ✅): the door is there ✅ ✅, the
   question is the person's ✅ ✅, the button waits ✅ ✅, and the route refuses what the door
-  should never send ✅ ✅. The journey **past** the question needs the **model** ✅ ⚠️ ✅, and a
-  test that depended on a **live model call** ✅ ⚠️ ✅ would fail when the network is slow ✅ ⚠️ ✅
-  (**a skip is not a pass** ✅ ✅ — D-128 ✅ ✅).
+  should never send ✅ ✅. The journey **past** the question needs the **model** ✅ ⚠️ ✅, so it is
+  proved **live** and **apart** ✅ ✅ (`tests/unit/live-model-objective.test.ts` ✅ ✅) rather than
+  in the e2e ✅ ✅ — a test that depended on a **live model call** ✅ ⚠️ ✅ inside the e2e would
+  fail when the network is slow ✅ ⚠️ ✅ (**a skip is not a pass** ✅ ✅ — D-128 ✅ ✅).
 
 ---
 
