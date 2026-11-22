@@ -13517,3 +13517,113 @@ rule without ever asking it ✅ ⚠️ ✅.
 **Related:** D-154, D-151, D-106, D-104, D-047, `tools/proofs/proof_rules.py`,
 `tests/unit/proof-scripts.test.ts`, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+
+## D-156 — **The objective a person writes**: the fourth door, and what a finding against it can be
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-22
+**Milestone:** **M11** (P1 — the objective a person writes) · **After:** D-155 (the arena's older proofs answer the shared rules), D-151 (the PM's mark on M10 and E5), D-125 (the quick look), D-119 (the inventory's screen), D-115 (the item the run won), D-110 (the app brings its own plan), D-085 (the app catalogue), D-079 (the world's name is a capability), D-072 (the roguelike), D-044 (the browser names, the server builds), D-041 (the strength is a property of the kind), D-036 (the typed text never reaches the evidence), D-035 (a person confirms the plan)
+**Question it answers:** *the spec's P1 list names **user-configured test objectives** ✅ — and every question the arena could ask was **the project's** ✅: five missions, five seeded defects ✅, each with its own objective written by the project ✅. The PM's three answers (2026-11-22): **the scope is the objective a person writes** ✅ (the other two P1 items wait) · **the objective is one field, in the person's own words** ✅ (any language; no translation, no second field) ✅ · **it is stored in a column of its own on `test_runs`** ✅ (migration **v9** ✅, additive ✅, nullable ✅).*
+
+### 1. The three answers, and what each one costs
+
+- **The scope is the objective a person writes** ✅ — so the door changes
+  **the question** ✅, not **the target** ✅. The run happens against the
+  target the arena declares ✅ (the demo store ✅), through the same
+  navigation guard ✅ and behind the same confirmation gate ✅ (D-035 ✅).
+  The **arbitrary-URL flow** ✅ ("Test My Website") stays where the spec's §7
+  puts it ✅ — sequenced last ✅, default-off ✅ — and is **not** here ✅.
+- **One field, in the person's own words** ✅ — so the arena's own labels stay
+  bilingual ✅ (the house's rule ✅) and the **question** is **content** ✅:
+  it is shown back exactly as it was written ✅, and it is **not** translated ✅
+  and **not** completed ✅. Two languages for a *label* ✅; one language for a
+  *person* ✅.
+- **A column of its own** ✅ — `test_runs.objective` ✅ (migration **v9** ✅,
+  additive ✅, nullable ✅). The **mission** column stays **empty** for an
+  objective run ✅, because the catalogue does not have this question ✅ — so
+  a row that named a mission and a row that named an objective **cannot be
+  confused** ✅.
+
+### 2. What was built
+
+- **The brief** (`src/domain/objectives/brief.ts` ✅) — **pure** ✅, Zod ✅
+  `.strict()` ✅, with its own bounds ✅ (2 000 characters for the question ✅,
+  500 for an expectation ✅, twenty expectations ✅) and a **fingerprint** ✅
+  (the plan's own id ✅, so two people who write the same question get two
+  different plans ✅).
+- **The door** (`/objective` ✅ — `src/app/objective/page.tsx` ✅) — a textarea
+  for the question ✅, an optional list of expectations ✅, **the plan shown
+  before anything runs** ✅, and **the name of the person who confirms it**
+  ✅ (D-035 ✅). **Nobody has a door** ✅: a person who has not signed in is
+  answered "not found" ✅ (M8-T5 ✅).
+- **The seam** (`src/runner/orchestrator/arena-runs.ts` ✅) — `prepareObjective`
+  ✅ asks the planner ✅ and **nothing runs** ✅; `confirm` ✅ names the plan by
+  its id ✅ (D-044 ✅) and the server runs **its own copy** ✅.
+- **The planner** — the **scripted** planner **refuses** ✅ (`NO_PLAN` ✅:
+  *"the project ships no plan for an objective someone wrote — the model
+  planner writes one, and this arena is running the scripted planner" ✅).
+  **No fallback, ever** ✅ (rule 8 ✅): a door that answered with a scripted
+  plan wearing a label that lies ✅ would be worse than no door ✅.
+- **The model planner** — the question is **shown to the model** ✅ (in the
+  user prompt ✅, in the person's own words ✅), and the model's answer is
+  held to the same schema ✅ as every other plan ✅.
+- **The row and the report** — the run's own row keeps the question ✅, and
+  the report **names** it ✅ (`run.objective` ✅). The report is still a
+  **function of the stored rows** ✅, and the **builder still writes no free
+  text** ✅.
+
+### 3. The consequence that matters: **a finding against the person's own words is a value**
+
+D-041 ✅ and D-045 ✅ hold **unchanged** ✅: the strength of a finding is a
+property of its **kind** ✅, looked up in code ✅ (`checkStrength` ✅), and
+**not** of who wrote the question ✅.
+
+- A check that compares the target's words with **something the person wrote
+  down** ✅ is a **value** ✅ — so its failure is a **`suspected_defect`** ✅:
+  *"the target disagreed with something the tester wrote down"* ✅. The door's
+  own screen says so, in the arena's two languages ✅.
+- A check that is a relation between the target's **own** numbers ✅
+  (`amounts_match` ✅ — the total against the lines above it ✅) is a **rule**
+  ✅, and its failure is a **`confirmed_failure`** ✅: *"the target contradicts
+  itself"* ✅ — **whoever** asked the question ✅. The objective does not
+  weaken the target's own arithmetic ✅.
+
+### 4. The proof
+
+**Sixteen mutations, sixteen red** ✅ (`tools/proofs/m11-mutation-proof.py` ✅,
+**M2101–M2116** ✅ — a band of its own ✅, because an id that two proofs share
+says nothing about which proof it came from ✅, D-093 ✅). They break: the
+brief's bounds ✅, its strictness ✅, a blank expectation ✅, the scripted
+planner's refusal ✅, the prompt's words ✅, the plan's id ✅, the route's
+three refusals ✅, the plan keeping the question ✅, the row keeping it ✅, the
+report naming it ✅, the migration being additive ✅, the objective's own
+screen ✅, and **two people's objective doors being two screens** ✅.
+
+**Five of them came back green the first time** ✅ ⚠️ ✅ — and **no test was
+weakened** ✅: each was **given a way to fail** ✅ (a new test ✅), or
+re-aimed ✅ at the code that decides ✅ (the route's strict-key list ✅
+instead of its refusal ✅).
+
+**The real output** (measured 2026-11-22) ✅:
+
+    $ npm run check → lint ✓ · typecheck ✓ · unit: 2943 passed · 1 skipped (2944) · 0 failed
+    $ python3 -I tools/proofs/m11-mutation-proof.py <its eleven files>
+      → mutations run: 16 · proved (red): 16 · NOT proved: 0 · broken / other: 0
+
+### 5. What this does not claim
+
+- **The door needs the model path** ✅ ⚠️ ✅ — the scripted planner refuses ✅
+  (rule 8 ✅), so **without a key** the door answers with a refusal ✅ and
+  **nothing runs** ✅. That is the house's rule ✅, not a defect ✅ — but it
+  **is** what a person meets ✅.
+- **The target does not move** ✅ — the objective is a question about **the
+  demo store** ✅, and not about a site the person names ✅ (the
+  arbitrary-URL flow is a **different milestone** ✅).
+- **And there is no e2e for the door yet** ✅ ⚠️ ✅ — the journey's plumbing
+  is proved by the unit suite ✅, and the plan itself needs a key ✅ (the
+  same shape as D-128 ✅: **a skip is not a pass** ✅).
+
+**Related:** D-155, D-093, D-085, D-079, D-072, D-044, D-041, D-036, D-035,
+`src/domain/objectives/brief.ts`, `src/app/objective/`, `tools/proofs/m11-mutation-proof.py`,
+and the entry in [`docs/PROGRESS.md`](PROGRESS.md).

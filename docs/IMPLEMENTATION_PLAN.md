@@ -695,6 +695,36 @@ interface would **hide** the defects under a new layer ✅ ✅, and that is wors
 
 ---
 
+### M11 — **P1: the objective a person writes themselves**
+
+**The PM's three answers** (2026-11-22): **the scope is the objective a person writes** ✅ ✅ (the
+other three P1 items wait) · **the objective is one field, in the person's own words** ✅ ✅ (any
+language; no translation, no second field) · **it is stored in a column of its own on
+`test_runs`** ✅ ✅ (migration **v9**, additive ✅ ✅, nullable ✅ ✅).
+
+**What is already built, and is not in this milestone.** The **export** (JSON and Markdown) is
+shipped in both products ✅ ✅ (M9-T26, M9-T28, E2) and the **saved history** has its page ✅ ✅
+(`/runs` ✅ ✅, M5) — so the spec's P1 list (§7) leaves **three** items ✅ ✅: the objective a person
+writes ✅ ✅, more mission templates ✅ ✅, and limited white-label ✅ ✅. **The arbitrary-URL flow
+("Test My Website")** stays where §7 puts it ✅ ✅ — sequenced last ✅ ✅, default-off ✅ ✅ — and is
+**not** in this milestone ✅ ✅.
+
+| Task | What it does | State |
+| --- | --- | --- |
+| **M11-T1** | **The objective a person writes** — the fourth door beside the mission door, the hunt and the level's door ✅ ✅: the person writes the question in their own words ✅ ✅, the **model planner** writes the plan for **that** question ✅ ✅ (the scripted planner **refuses** — rule 8 ✅ ✅: no fallback, ever ✅ ✅), the plan is **shown and confirmed by name** ✅ ✅ (D-035 ✅ ✅), the run happens against the **authorized target** ✅ ✅, and the objective is **named in the report** ✅ ✅ (a column of its own ✅ ✅ — migration v9 ✅ ✅) | **built and proved** ✅ ✅ (D-156 ✅ ✅) |
+| **M11-T2** | **More mission templates** — new entries in the catalogue ✅ ✅, each with its own seeded defect and its own probe ✅ ✅ (rule 9 ✅ ✅ — a probe that walks the route the objective describes ✅ ✅, D-023 rule 3 ✅ ✅) | **not started** ✅ ✅ |
+| **M11-T3** | **Limited white-label** — the deployment's own identity ✅ ✅ | **not started** ✅ ✅ |
+
+**The rules this milestone may not break.** D-035 — nothing runs without a person ✅ ✅ · D-041 —
+the strength of a finding stays a property of its **kind** ✅ ✅, so a finding against **the
+person's own words** is a **value** ✅ ✅ and can never be promoted to a confirmed failure ✅ ✅ ·
+D-044 — the browser names the objective, the server builds the plan ✅ ✅ · D-079 — the world's name
+is a capability ✅ ✅ · D-036 — what a plan **types** never reaches the evidence ✅ ✅ (the objective
+is the person's own question ✅ ✅, and it **is** shown to them ✅ ✅) · and **the report is a
+function of the stored rows** ✅ ✅.
+
+---
+
 ## 6. Risks and mitigations
 
 Ordered by exposure. **R1 and R2 are blocking** — no code can compensate for them.

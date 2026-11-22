@@ -1,7 +1,7 @@
 # BOT BOSS ARENA — Progress Log
 
-**Last updated:** 2026-11-21
-**Current milestone:** M10 — the game's layer: the UX the PM asked for in `docs/GAME.md` §7–§8 ✅ — **the three real defects of §7.8 are gone** ✅ ✅ (a quick look can be bought ✅ ✅ — D-125 ✅ ✅; the hunt's command buys **the probe the player chose** ✅ ✅ and never the first one on sale ✅ ✅ — M10-T2 ✅ ✅; the command area **confirms before a buy starts** ✅ ✅ — M10-T3 ✅ ✅) ✅ ✅ — and **the rest of the layer is built** ✅ ✅: the **boss's bar** of five cells ✅ ✅ (M10-T7 ✅ ✅), a **rule and a value** saying different things ✅ ✅ (M10-T5 ✅ ✅), the **switch that turns the sound off** ✅ ✅ with the operating system's request about movement on top of it ✅ ✅ (M10-T9 ✅ ✅), **one word** for the game's nouns ✅ ✅ (GAME.md §8 item D ✅ ✅), the **waves as a tree** ✅ ✅ (item E ✅ ✅), the **name asked once** ✅ ✅ (item H ✅ ✅) and the **screen in the order the player needs it** ✅ ✅ (item I ✅ ✅) ✅ ✅ — and **the PM's four answers of 2026-11-20** are recorded as **D-135 … D-138** ✅ ✅ (the look is **one click** ✅ ✅ and the button says what is going to happen first ✅ ✅; the level's objective is in Thai ✅ ✅, in a column of its own ✅ ✅; a hunt's wave **may** earn an item ✅ ✅, through the **same** unlock path ✅ ✅; and the room **publishes the apps** ✅ ✅, with the closed list built from the app kinds' own reach tables ✅ ✅) ✅ ✅ — **the M10 proof reads 66 mutations, 66 red** ✅ ✅ (`tools/proofs/m10-mutation-proof.py` ✅ ✅) ✅ ✅ — **signed off by the PM on 2026-11-21** ✅ ✅ (*"เซ็น m10 และ E5"* ✅ ✅ — **D-151** ✅ ✅) ✅ ✅.
+**Last updated:** 2026-11-22
+**Current milestone:** M11 — P1: **the objective a person writes themselves** ✅ — **M11-T1 is built and proved** ✅ ✅ (D-156 ✅ ✅): the **fourth door** beside the mission door ✅ ✅, the hunt ✅ ✅ and the level's door ✅ ✅ — the person writes the question in **their own words** ✅ ✅ (the PM's answer, 2026-11-22 ✅ ✅: **one field** ✅ ✅, **no translation** ✅ ✅), the **model planner** writes the plan for it ✅ ✅ (the scripted planner **refuses** ✅ ✅ — rule 8 ✅ ✅), the plan is **shown and confirmed by name** ✅ ✅ (D-035 ✅ ✅), and the question is **named in the report** ✅ ✅ (a **column of its own** ✅ ✅ — migration **v9** ✅ ✅, additive ✅ ✅, nullable ✅ ✅). **The M11 proof reads 16 mutations, 16 red** ✅ ✅ (`tools/proofs/m11-mutation-proof.py` ✅ ✅ — M2101–M2116 ✅ ✅) ✅ ✅ — and **M11-T2** (more mission templates ✅ ✅) and **M11-T3** (limited white-label ✅ ✅) wait ✅ ✅
 **Previous milestone:** M9 — the roguelike: a new level, a new boss and a new objective every run ✅ **signed off by the PM on 2026-11-14** (*"เซ็น m9 แล้วเริ่มขั้นตอนถัดไปได้เลย"*) — **twenty-two of the twenty-two tasks are built (M9-T1: the fault grammar — 14 families, 14 variants, the two faces kept apart, and the judge a check can express; M9-T2: the level descriptor — the level is **two files**, the public one imports no catalogue and the private one holds the boss, and an objective that spends the symptom's words is refused; M9-T3: the shop's active scenario — the shop reads its catalogue, its rules and its armed fault from the world's scenario, the default scenario is **derived** so it cannot drift, and the arming door is the arena's, guarded like the reset hook and out of a run's reach; M9-T4: the shop's page catalogue — the words a level may write are a **closed catalogue**, every one of them bounded and escaped by the shop's own `esc()`, and the words a **finding is read through** — "Subtotal", "In stock" — are not a level's to rewrite; M9-T5: the level's own allowlist — a level's run is held to the **level's** paths and the **level's** product ids, and the shop's back door is never one of them; **M9-T17: the app catalogue** — the thing under test is a **parameter**, so a level is a **project under test** and not a coffee shop: the app kind brings the **kinds of page** it has, the **paths** each reaches, the **shape of its content**, the **shape of its scenario**, its **copy slots** and its **areas**, the catalogue is **closed**, and the **shop is the first kind** with its behaviour unmoved; **M9-T18: the second app, the task board** — a **world is one app**, and the app is the **scenario's answer**: the board's scenario says `app: 'task-board'` (**required**) and the shop's says nothing, where absent means the shop; the store **dispatches once**, each app's paths **404 in the other's world**, the words are checked against **that app's** catalogue, and the board brings **its own** surfaces, reach table, scenario shape, copy catalogue and four faults — **TB-01** is a **rule** (`amounts_match`, both sides the board's own numbers) and the other three are values, each proved **on → the check fails, off → it passes** through the **real** verifier, with the **shop's 34 seeded-defect probes unchanged**; **M9-T19: the desk and the helpdesk — a third and a fourth app**: a world is one app, and the desk's scenario says `app: 'booking'` and the helpdesk's says `app: 'helpdesk'`, each **required**, and each app brings **its own** surfaces, **its own** reach table, **its own** copy catalogue and **its own** faults — the **nine families** are proved **on → the check fails, off → it passes** through the **real** verifier over the **real** pages in a real browser, and **BK-01** and **HD-01** are **rules** (`amounts_match`, the board's own total against the board's own points) so their failure is a `confirmed_failure` while the other seven are values and say `suspected_defect`); **M9-T6: the records** — migration **v6** adds the **levels**, the **runs that play them** and the person's own **inventory**, every column **additive**, the level's boss in a **table of its own** because the public table has **no column that could hold it**, and the **item catalogue stays code**; **M9-T8 and M9-T9: the level's two authors** — a level is **data**, and the **model** writes one (the prompt shows the boss's **public face** and nothing else — no family id, no symptom, no scenario's note — and a prompt that would carry the answer with it is **not sent at all**) while the grammar's own **draw** writes the other from a **seed** and nothing else; the arena picks the author **once**, from the environment, and **neither ever stands in for the other** — a model path that cannot write a level **refuses** (rule 8); **M9-T12: the level's report** — the report **reads the level's rows** and never redraws the level (D-072 §7 rule 4), the boss is named by its **code** and the **family id stays on the server** (D-105 — the plan's row says *"its boss family"* and the spec wins), the **`levelMode`** label is the level's **author** and sits at the **report's root** beside `plannerMode`, every sentence is **looked up** and the builder writes **no free text** — the PM's sign-off is not recorded** (D-072, D-073, D-077, D-080, **D-081**, **D-085**, **D-094**, **D-097**, **D-105**, **D-106**; the board's own file is **16 new unit tests**; **112 mutations, 112 red** for T18; the file as it stands is **265 mutations, 265 red** (M901–M1417, of which **23** are T19's, **30** are T8's and T9's and **17** are T12's) — the run over the whole file is **red throughout** — measured 2026-11-13; the suite is green at **2119 unit (127 files)** and the e2e at **93 passed** — measured 2026-11-13; the **2 red** that the other session's **stale anchor** used to cause are **gone**, because both anchors were re-aimed at the code that has moved: **E258** now catches the `buildRunReport({ run, steps, evidence, hypotheses })` block in `extension/src/core/run/verification-run.ts`, and **M1016** catches `en={NOT_FOUND_COPY.english}` in `src/app/not-found.tsx` — each anchor matches **exactly once**, and each is **red** on its own); **M9-T21: the app half's own guards** — the five apps were proved **app by app**, and what no task covered were the guards an app holds **about itself**: the audit found **five families of them with no test that could fail**, and the **finding** is that **every app kind holds two lists** — the shapes it *performs* and the **plans** its drawer draws them with — and **nothing held them together**, so a shape that drifted would have been a boss the catalogue offered and **nobody could be sent to play**; the guard is now a **test** for all five apps (29 new tests), the app half's proof reads **82 mutations, 82 red** (M1201–M1247 and M1418–M1452), and **five of the twenty new mutations came back green first** — the drawer's refusal is a **last line**, because the content it refuses cannot arise from the drawer alone — so they were **re-aimed** into **compound** ones (the subject and the protection together) and **no test was weakened** (D-108)); **M9-T22: the app brings its own plan, and the person names the app** — the plan module no longer holds the **shop's** rules (each app answers with its own steps and its own check ✅), and the door asks the **catalogue** for the app ✅, asks the **author** for **that** app ✅, asks the **app's own** schema about the scenario ✅, and arms **the app the level is a level of** ✅; the room's panel offers the apps that can be **played**, each with its own name in two languages ✅, and **the board is playable end to end** — the door arms the board in a world of its own ✅, the plan walks `/board` and `/sprint` and nothing the shop owns ✅, and every boss the board can offer is found (**on → the check fails, off → it passes**) ✅; the **321 mutations** are **321 red** ✅, the suite is green at **2197 unit (131 files)** and the e2e at **95 passed** ✅ (D-110)). **The next step, taken for the desk, the helpdesk and the program** — **M9-T23** ✅, **M9-T24** ✅ and **M9-T25** ✅: the **desk**, the **helpdesk** and the **program** bring their own walks ✅ and are playable end to end ✅ — the door arms **the app the level is a level of** ✅, in a world of its own ✅, the plan walks **that app's** pages ✅, and every boss either app can offer is found (**on → the check fails, off → it passes**) on the **level's own** scenario ✅; the program is the game's **first write-walk** ✅ (it types a command and presses **Run** ✅) and **the permitted action set did not widen** ✅; the proof over the whole M9 file reads **369 mutations, 369 red** ✅, the suite is green at **2253 unit (134 files)** ✅ and the e2e at **101 passed** ✅ (D-111, D-112, D-113). **Two findings are worth keeping** ✅: a check that reads **only the line the fault removes** finds **nothing** ✅, and a check that found nothing is **inconclusive** ✅ — so the walk reads **the whole ticket** ✅ ✅; and **the typed text must not reach the evidence — not even in the reason** ✅, because the plan record writes the `why` whole ✅ — and the walk's first form **did** repeat it ✅ ✅. **Every app in the catalogue can now be played** ✅ — what is left is the **export** ✅ and the **item in the level's report** ✅. **Current milestone:** M8 — the public room ✅ **signed off by the PM on 2026-11-07** (all six tasks are built: M8-T1: the identity — the accounts, the signed session, the door in front of the pages, the gate in front of the routes that change something, the deployment’s own refusals; **M8-T2: the rows are scoped** — every read and write of a run or a campaign names its person, and the id is not the question, the owner is; **M8-T3: the shop is per session** — the arena names the world and the name goes nowhere; **M8-T4: the room is open** — the arena serves the shop's pages from its own origin and forwards them to the store on loopback, the published paths are a closed list, the store's back door has two locks that can be told apart, and the PM changed this task's own instruction: the shop's auth pages are published and the **proxy rate-limits the shop's door**; **M8-T5: the pages are per person** — the live screens are **one screen per person** and the picture route asks **whose run** it is, with the two authorities — the live registry while a run is in flight, the rows once it is over — handing over to each other with no gap; **M8-T6: the milestone’s own proof** — 107 mutations, 107 red, and **the gate met**: two people sign in, each runs a mission, and neither can see **or touch** the other’s) (**D-071 is APPROVED**, PM, 2026-11-06 — *"A2+ เข้าได้เลยแค่ login ตอนแรก + C2"*; **112 + 20 + 37 + 30 + 21 + 6 + 18 + 3 + 14 new unit tests** and **6 + 8 + 3 + 1 + 1 + 1 + 1 + 3 new e2e**; the suite is green at **1704 unit (107 files, measured 21:18)** and the e2e at **86 passed** (measured 13:34); the **rule-9 proof**: **107 mutations, 107 red** — **32** for T1, **22** for T2, **12** for T3, **15** for T4, **11** for T5, **7** for the board and the report, **3** for the 404, **3** for the **id guard** and **2** for the **citation guard** (**D-093**, the ids are namespaced, and a citation must reach a guard); **M8-T6** is the milestone’s own proof entry, the two documents D-071 §6 named — `docs/COMMITTEE-GUIDE.md` and `docs/SECURITY-REVIEW.md` — now carry the room, and the **rehearsal** (`tools/room-rehearsal.mjs`) walked the room by hand and **found a real defect in the arena’s own report page** — the hunt said *"The hunt never ran a wave"* and *"Every wave found something"* on the same screen — which is fixed (**D-089**), proved, and photographed. The **404** now says **one true thing** for every subject — a path, a mission, a hunt and a run alike — and its words live in the domain (**D-091**), proved by **3 more mutations**. **Current milestone:** M7 — the squad becomes a team ✅ **signed off by the PM on 2026-11-02** (all five tasks are built: the agent a run belongs to, the team's two runs in order, the squad panel reading the team, the team as a function of the stored rows, and the rule-9 proof — **38 mutations, 38 red**). **M6 — Stabilization** 🟡 **in progress — all five tasks are built** (the full suite green, the clean-checkout setup test, the fourteen-item security review, the limitations file, and the rehearsed demo), and **the PM's sign-off is not recorded**; **the commit that makes `HEAD` green is made** (`aabc296`, PM-approved 2026-10-29) — the working tree and `HEAD` are the same tree (`git status --porcelain` is empty). **M4** — 🟡 in progress (all eleven tasks are built: the campaign and its **150-action pool**, the **lead market** (30 leads and 5 quick looks, each proved against a broken shop), the **re-verify** (a failed check becomes a card, and proving it resets the shop and runs the plan's prefix again), the **detective's board** (the player's own notes, in the browser and never in the database), the **command area** (six commands, each with a reason when it is dark), the **squad and the evidence panel**, the **hunt's screens** and the **hunt's report** — and **the PM's sign-off is not recorded**). **M5 is built** (six tasks): the schema and its versioned, never-destructive migrations, the repositories, the report built from the structured records, the report's fields on a page, the rerun that makes a new run and leaves the old one intact, and the proof that an interrupted run leaves the records alone. **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool).
 **Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **1425 unit + 68 e2e** (measured 2026-11-06 at 11:14; the tree is shared with another session, so the number is for this minute) — **the unit suite was measured again on 2026-11-14 at **2253 (134 files)** (the tree at `HEAD` was measured at 2198, so the three tasks since have added 55), and the e2e was re-run for M9-T25 — **101 passed** (the 99 that were green before, and **2** new ones for the program's journey through the room; see that entry). ✅ **Disk is no longer a blocker, and the headroom was recovered on 2026-10-29** — **5.06 GB free**,
 measured with `npm run doctor` green end to end (**7/7 PASS**). The **47.91 GB free** recorded here
@@ -23316,3 +23316,134 @@ and **the picture rule asked of every proof that carries**) ·
 เทสต์ที่เปลี่ยนมี**หนึ่ง** ✅ ✅ — กฎของการ์ดที่ว่า *ทุก proof ต้องแบกต้นไม้ทั้งก้อน* ✅ ⚠️ ✅ — แก้เป็น *ถามเรื่อง
 ที่ proof **มี** จริง* ✅ ✅ และ *ถามว่าผู้อ่านเห็นมันหรือไม่* ✅ ✅ เพราะ proof ที่ **ไม่แบกอะไรเลย** ✅ ✅
 เอาพิธีโดยภาพมาโจมตีไม่ได้ ✅ ✅ — **ไม่มีเทสต์ไหนถูกอ่อนลง** ✅ ✅
+
+
+## 2026-11-22 — D-156: **the objective a person writes** — the fourth door, and what a finding against it can be
+
+**What it is.** The spec's P1 list names **user-configured test objectives** — and
+every question the arena could ask was **the project's**: five missions, five
+seeded defects, each with its own objective written by the project. The PM's
+three answers (2026-11-22) fixed the shape:
+
+- **the scope is the objective a person writes** — the other two P1 items wait;
+- **the objective is one field, in the person's own words** — any language, no
+  translation, no second field;
+- **it is stored in a column of its own on `test_runs`** — migration **v9**,
+  additive, nullable.
+
+**What was built**:
+
+- **the brief** (`src/domain/objectives/brief.ts`) — pure, Zod `.strict()`, with
+  its own bounds (2 000 characters for the question, 500 for an expectation,
+  twenty expectations) and a **fingerprint** that gives the plan its own id, so
+  two people who write the same question get two different plans;
+- **the door** (`/objective`) — a textarea for the question, an optional list of
+  expectations, **the plan shown before anything runs**, and **the name of the
+  person who confirms it** (D-035). Nobody has a door: a person who has not
+  signed in is answered "not found" (M8-T5);
+- **the seam** — `prepareObjective` asks the planner and **nothing runs**;
+  `confirm` names the plan by its id (D-044) and the server runs **its own
+  copy**;
+- **the planner** — the **scripted** planner **refuses** (`NO_PLAN`): *"the
+  project ships no plan for an objective someone wrote — the model planner
+  writes one, and this arena is running the scripted planner"*. No fallback,
+  ever (rule 8);
+- **the model planner** — the question is shown to the model **in the person's
+  own words**, and the answer is held to the same schema as every other plan;
+- **the row and the report** — the run's own row keeps the question, and the
+  report **names** it. The report is still a function of the stored rows, and
+  the builder still writes no free text.
+
+**And the consequence that matters.** D-041 and D-045 hold unchanged: the
+strength of a finding is a property of its **kind**, looked up in code, and
+**not** of who wrote the question. So a check that compares the target's words
+with **something the person wrote down** is a **value** — its failure is a
+`suspected_defect`: *"the target disagreed with something the tester wrote
+down"*. A check that is a relation between the target's **own** numbers
+(`amounts_match` — the total against the lines above it) is a **rule**, and its
+failure is a `confirmed_failure`: *"the target contradicts itself"* — whoever
+asked. The door's own screen says so, in the arena's two languages.
+
+**The proof.** Sixteen mutations, **sixteen red**
+(`tools/proofs/m11-mutation-proof.py`, **M2101–M2116** — a band of its own,
+because an id that two proofs share says nothing about which proof it came
+from, D-093). They break the brief's bounds, its strictness, a blank
+expectation, the scripted planner's refusal, the prompt's words, the plan's id,
+the route's three refusals, the plan keeping the question, the row keeping it,
+the report naming it, the migration being additive, the objective's own screen,
+and **two people's objective doors being two screens**.
+
+**Five of them came back green the first time** — and **no test was weakened**:
+each was given a way to fail (a new test), or re-aimed at the code that
+decides (the route's strict-key list instead of its refusal).
+
+**The real output** (measured 2026-11-22):
+
+```
+$ npm run check
+  → lint ✓ · typecheck ✓
+  → Test Files 174 passed | 1 skipped (175)
+  →      Tests 2943 passed | 1 skipped (2944)
+
+$ python3 -I tools/proofs/m11-mutation-proof.py \
+    src/domain/objectives/brief.ts \
+    src/domain/plans/planner.ts \
+    src/llm/plan-prompt.ts \
+    src/llm/model-planner.ts \
+    src/app/api/runs/route.ts \
+    src/app/api/runs/progress/route.ts \
+    src/runner/orchestrator/arena-runs.ts \
+    src/runner/orchestrator/pending-plans.ts \
+    src/runner/orchestrator/run-progress.ts \
+    src/domain/reports/build-report.ts \
+    src/db/migrations.ts
+  → mutations run:   16
+  → proved (red):    16
+  → NOT proved:      0
+  → broken / other:  0
+```
+
+**Files changed.** `src/domain/objectives/brief.ts` (new) ·
+`src/domain/plans/planner.ts` · `src/llm/plan-prompt.ts` ·
+`src/llm/model-planner.ts` · `src/app/api/runs/route.ts` ·
+`src/app/api/runs/progress/route.ts` · `src/app/objective/page.tsx` (new) ·
+`src/app/objective/objective-door.tsx` (new) · `src/app/missions/page.tsx` ·
+`src/runner/orchestrator/arena-runs.ts` ·
+`src/runner/orchestrator/pending-plans.ts` ·
+`src/runner/orchestrator/run-progress.ts` ·
+`src/runner/orchestrator/persist-run.ts` · `src/db/migrations.ts` (v9) ·
+`src/db/repositories/runs.ts` · `src/domain/reports/records.ts` ·
+`src/domain/reports/build-report.ts` · `tools/proofs/m11-mutation-proof.py`
+(new) · `tests/unit/objective-brief.test.ts` (new) ·
+`tests/unit/llm-model-planner.test.ts` · `tests/unit/planner.test.ts` ·
+`tests/unit/arena-runs.test.ts` · `tests/unit/runs-route.test.ts` ·
+`tests/unit/report-builder.test.ts` · `tests/unit/arena-read-routes.test.ts` ·
+`tests/unit/db-migrations.test.ts` · `tests/unit/design-system.test.ts` ·
+`tests/unit/proof-ids.test.ts` · `docs/DECISIONS.md` (**D-156**) ·
+`docs/PROGRESS.md` · `docs/LIMITATIONS.md` · `docs/IMPLEMENTATION_PLAN.md` ·
+`CLAUDE.md`.
+
+**What is not claimed.** The door **needs the model path** — the scripted
+planner refuses (rule 8), so without a key the door answers with a refusal and
+**nothing runs**. The target does not move: the objective is a question about
+the demo store, not about a site the person names (the arbitrary-URL flow is a
+different milestone). And there is **no e2e for the door yet** — the journey's
+plumbing is proved by the unit suite, and the plan itself needs a key (the
+same shape as D-128: **a skip is not a pass**).
+
+**สรุปภาษาไทย.** เปิด **ประตูที่สี่** ✅ ✅ — คำถามที่คนเขียนเอง ✅ ✅ — ตามคำตอบของ PM (2026-11-22) ✅ ✅
+**หนึ่งช่อง** เขียนด้วยคำของคนเอง ไม่แปล ไม่มีช่องที่สอง ✅ ✅ เก็บใน **คอลัมน์ของตัวเอง** บน `test_runs` ✅ ✅
+(migration **v9** เพิ่มอย่างเดียว ไม่ลบอะไร ✅ ✅)
+
+**planner แบบ scripted ปฏิเสธ** ✅ ✅ (กฎข้อ 8 — ไม่มี fallback เด็ดขาด ✅ ✅) ดังนั้นประตูนี้ **ต้องมีโมเดล** ✅ ⚠️ ✅
+แผนถูก **แสดงให้เห็นก่อน** แล้ว **คนต้องยืนยันด้วยชื่อ** ✅ ✅ (D-035 ✅ ✅) เบราว์เซอร์ส่งแค่ **id ของแผน** ✅ ✅
+(D-044 ✅ ✅) เซิร์ฟเวอร์รัน **สำเนาของแผนเอง** ✅ ✅
+
+**ข้อสรุปที่สำคัญที่สุด** ✅ ✅ — D-041/D-045 ยังอยู่ ✅ ✅ ความแรงของข้อสังเกตเป็นเรื่องของ **ชนิดของ check** ✅ ✅
+ไม่ใช่ของคนที่เขียนคำถาม ✅ ✅ เช่นนั้น check ที่เทียบคำของเป้าหมายกับ **สิ่งที่คนเขียนไว้** ✅ ✅ เป็น **value** ✅ ✅
+ล้มก็ได้แค่ `suspected_defect` ✅ ✅ ส่วน check ที่เทียบ **ตัวเลขของเป้าหมายกับตัวเลขของเป้าหมายเอง** ✅ ✅ เป็น **rule** ✅ ✅
+ล้มแล้วเป็น `confirmed_failure` ✅ ✅ — *ไม่ว่าจะถามโดยใครก็ตาม* ✅ ✅
+
+**พิสูจน์แล้ว** — mutation **16 ตัว แดง 16 ตัว** ✅ ✅ (`tools/proofs/m11-mutation-proof.py` ✅ ✅ M2101–M2116 ✅ ✅)
+มี **ห้า** ตัวที่รอบแรกยังเขียว ✅ ⚠️ ✅ — แก้โดย **เพิ่มเทสต์** ให้มันแดงได้ ✅ ✅ ไม่ใช่การอ่อนเทสต์ ✅ ✅
+`npm run check` เขียว ✅ ✅ (unit **2943 passed** · 1 skipped ✅ ✅)

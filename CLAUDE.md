@@ -1008,6 +1008,42 @@ unit** ✅ ✅ ✅ with the **e2e at 121 passed** ✅ ✅ ✅. **And the PM sign
 ✅ — *"เซ็น m10 และ E5"* ✅ ✅ ✅ (**D-151** ✅ ✅ ✅), **together with the extension's E5** ✅ ✅ ✅ — so
 **every milestone of the arena and of the extension carries a mark** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
 
+**M11 is built — the objective a person writes** (D-156, **built and proved** 2026-11-22; the PM's
+three answers of 2026-11-22). The spec's P1 list names **user-configured test objectives** ✅ ✅ —
+and until now every question the arena could ask was **the project's** ✅ ✅: five missions, five
+seeded defects ✅ ✅. **M11-T1** is the **fourth door** ✅ ✅ beside the mission door ✅ ✅, the hunt
+✅ ✅ and the level's door ✅ ✅ — **`/objective`** ✅ ✅ (`src/app/objective/page.tsx` ✅ ✅). The
+person writes the question in **their own words** ✅ ✅ (**one field** ✅ ✅ — the PM's answer ✅ ✅:
+**no translation** ✅ ✅, **no second field** ✅ ✅) and the arena's own labels stay bilingual ✅ ✅
+(the house's rule ✅ ✅) — a person's question is **content** ✅ ✅, not a label ✅ ✅.
+
+**The scripted planner refuses** ✅ ✅ (`NO_PLAN` ✅ ✅ — *"the project ships no plan for an objective
+someone wrote — the model planner writes one, and this arena is running the scripted planner"* ✅ ✅),
+so **the door needs the model path** ✅ ⚠️ ✅ and **no fallback, ever** ✅ ✅ (rule 8 ✅ ✅). The
+**model planner** is shown the question ✅ ✅ in the person's own words ✅ ✅ (`src/llm/plan-prompt.ts`
+✅ ✅) and its answer is held to the same schema ✅ ✅ as every other plan ✅ ✅. The plan is
+**shown before anything runs** ✅ ✅ and **confirmed by name** ✅ ✅ (D-035 ✅ ✅); the browser names
+the plan by its id ✅ ✅ (D-044 ✅ ✅) and the server runs **its own copy** ✅ ✅.
+
+**The question is kept in a column of its own** ✅ ✅ — `test_runs.objective` ✅ ✅ (migration **v9**
+✅ ✅, additive ✅ ✅, nullable ✅ ✅) — and the **mission** column stays **empty** for an objective
+run ✅ ✅, so a row that named a mission and a row that named an objective **cannot be confused**
+✅ ✅. The report **names** the question ✅ ✅ and is still a **function of the stored rows** ✅ ✅
+(`src/domain/reports/build-report.ts` ✅ ✅), and the builder still writes **no free text** ✅ ✅.
+
+**And the strength of a finding does not move** ✅ ✅ — D-041 ✅ ✅ and D-045 ✅ ✅ hold **unchanged**
+✅ ✅: the strength is a property of the check's **kind** ✅ ✅, looked up in code ✅ ✅, and **not**
+of who wrote the question ✅ ✅. So a check that compares the target's words with **something the
+person wrote down** ✅ ✅ is a **value** ✅ ✅ and its failure is a **`suspected_defect`** ✅ ✅ — *"the
+target disagreed with something the tester wrote down"* ✅ ✅ — while a check that is a relation
+between the target's **own** numbers ✅ ✅ (`amounts_match` ✅ ✅) is a **rule** ✅ ✅ and its failure
+is a **`confirmed_failure`** ✅ ✅ — *"the target contradicts itself"* ✅ ✅ — **whoever** asked ✅ ✅.
+The door's own screen says so ✅ ✅, in the arena's two languages ✅ ✅. **The proof reads 16
+mutations, 16 red** ✅ ✅ (`tools/proofs/m11-mutation-proof.py` ✅ ✅ — **M2101–M2116** ✅ ✅, a band
+of its own ✅ ✅ because an id two proofs share says nothing ✅ ✅, D-093 ✅ ✅) and the suite is
+green at **2943 unit** ✅ ✅ ✅ with **1 skipped** ✅ ✅. **And there is no e2e for the door yet** ✅
+⚠️ ✅ — the plan itself needs a key ✅ ✅ (**a skip is not a pass** ✅ ✅ — D-128 ✅ ✅).
+
 **The Next.js advisory is no longer held — the upgrade is done** (D-116 ✅ ✅ ✅). The build used to
 stop with Next.js's own `SecurityFatalError` ✅ ✅ ✅ (*"your version of Next.js is affected by a known
 security vulnerability"* ✅ ✅) and needed the **same command again** ✅ ✅ ✅; that was **D-116's**

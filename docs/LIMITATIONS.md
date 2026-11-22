@@ -241,6 +241,20 @@ on 2026-11-19 ✅ ✅ — D-124 ✅ ✅ — and D-151 adds **E5** ✅ ✅ beside
 *(Corrected 2026-11-19 — the gap this section carried is closed; the list above is the record of
 the marks, not of work still to do.)*
 
+### 1.6 · The objective door — **built, and it needs the model path** *(M11-T1, D-156)*
+
+The **fourth door** — `/objective` — is built and proved ✅ ✅ (D-156 ✅ ✅: **sixteen mutations,
+sixteen red** ✅ ✅, `tools/proofs/m11-mutation-proof.py` ✅ ✅). Three things it does not do:
+
+- **It needs the model path** ✅ ⚠️ ✅. The **scripted** planner **refuses** ✅ ✅ (rule 8 ✅ ✅ —
+  *"the project ships no plan for an objective someone wrote"* ✅ ✅), so **without a key** the door
+  answers with that refusal and **nothing runs** ✅ ⚠️ ✅. That is the house's rule ✅ ✅, not a
+  defect ✅ ✅ — but it **is** what a person meets ✅ ⚠️ ✅, and it is the same shape as §1.3 ✅ ✅.
+- **The target does not move** ✅ ✅. The objective is a question about **the demo store** ✅ ✅ —
+  the arbitrary-URL flow stays where the spec puts it ✅ ✅ (§1.4 ✅ ✅), and the door says so ✅ ✅.
+- **And there is no e2e for it yet** ✅ ⚠️ ✅ — the journey's plumbing is proved by the unit suite
+  ✅ ✅, and the plan itself needs a key ✅ ✅ (**a skip is not a pass** ✅ ✅ — D-128 ✅ ✅).
+
 ---
 
 ## 2 · The runner's reach
