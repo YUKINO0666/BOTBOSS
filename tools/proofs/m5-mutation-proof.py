@@ -55,6 +55,11 @@ import subprocess
 import sys
 import tempfile
 
+# **The rules every proof shares** — what an anchor is, and what a run earned.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from proof_rules import report_stale, stale_anchors  # noqa: E402
+
 # The checkout this script was run from: `tools/proofs/<this file>`.
 MAIN = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -166,7 +171,7 @@ MUTATIONS = [
   if (rule !== undefined) return rule
   return failed[0]""", "  return failed[0]")]),
 
-    ("M17", "src/domain/reports/build-report.ts",
+    ("M17", "src/domain/verification/result-classification.ts",
      "tests/unit/report-builder.test.ts",
      "the classification is copied from the row instead of the run's own rule",
      [("""  return classifyOutcome({
@@ -176,7 +181,7 @@ MUTATIONS = [
     crashed: false,
     blocked: false,
   })""",
-       "  return strength === 'rule' ? 'confirmed_failure' : 'suspected_defect'")]),
+       "  return check.strength === 'rule' ? 'confirmed_failure' : 'suspected_defect'")]),
 
     ("M18", "src/domain/reports/build-report.ts",
      "tests/unit/report-builder.test.ts",
@@ -262,19 +267,15 @@ MUTATIONS = [
      "tests/unit/persist-run.test.ts",
      "the records are written one by one, and a run that dies leaves half of them",
      [("""    input.db.transaction(() => {
-      if (mission !== undefined) saveMission(input.db, mission)
-      saveRun(input.db, runRow)
-      saveSteps(input.db, stepRows)
-      saveChecks(input.db, checkRows)
-      saveEvidence(input.db, evidenceRows)
-      if (reportRow !== undefined) saveBugReport(input.db, reportRow)
-    })""",
-       """    if (mission !== undefined) saveMission(input.db, mission)
-    saveRun(input.db, runRow)
-    saveSteps(input.db, stepRows)
-    saveChecks(input.db, checkRows)
-    saveEvidence(input.db, evidenceRows)
-    if (reportRow !== undefined) saveBugReport(input.db, reportRow)""")]),
+      if (mission !== undefined) saveMission(input.db, mission)""",
+       """    {
+      if (mission !== undefined) saveMission(input.db, mission)"""),
+      ("""      })
+    })
+  } catch (error) {""",
+       """      })
+    }
+  } catch (error) {""")]),
 
     ("M31", "src/runner/orchestrator/persist-run.ts",
      "tests/unit/persist-run.test.ts",
@@ -303,8 +304,11 @@ MUTATIONS = [
     ("M35", "src/runner/orchestrator/arena-runs.ts",
      "tests/unit/arena-persistence.test.ts",
      "the run is not written down, and the reader is not told",
-     [("    const persisted = this.#persist?.(run, pending.plan, name)",
-       "    const persisted = undefined")]),
+     [("""      persisted = this.#persist?.(run, pending.plan, name, {
+        agentRole: 'explorer',
+        ...(scope === undefined ? {} : { personId: scope.personId }),
+      })""",
+       "      persisted = undefined")]),
 
     ("M36", "src/runner/orchestrator/arena-runs.ts",
      "tests/unit/arena-persistence.test.ts",
@@ -395,6 +399,14 @@ def main():
     ALLOWED = sys.argv[1:]
     if not ALLOWED:
         raise SystemExit("name the files this proof may write")
+
+    # **The proof must be live before it runs** (D-104). A mutation that
+    # names code that has moved would report a number that reads like a
+    # result while proving nothing — so the proof refuses, and says which
+    # mutation went stale and in which file.
+    stale = stale_anchors(MUTATIONS, MAIN)
+    if stale:
+        raise SystemExit(report_stale(stale))
 
     root, worktree = make_worktree()
     WORKTREE = worktree

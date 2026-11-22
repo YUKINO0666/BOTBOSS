@@ -94,6 +94,11 @@ import subprocess
 import sys
 import tempfile
 
+# **The rules every proof shares** — what an anchor is, and what a run earned.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from proof_rules import report_stale, stale_anchors  # noqa: E402
+
 # The checkout this script was run from: `tools/proofs/<this file>`.
 MAIN = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -128,8 +133,8 @@ MUTATIONS = [
     ("M705", "src/db/repositories/runs.ts",
      "tests/unit/m7-team.test.ts",
      "the team is read from the parent link instead of the team’s own column",
-     [("    'SELECT * FROM test_runs WHERE id = ? OR team_id = ? ORDER BY started_at, id',",
-       "    'SELECT * FROM test_runs WHERE id = ? OR parent_run_id = ? ORDER BY started_at, id',")]),
+     [("    `SELECT * FROM test_runs WHERE (id = ? OR team_id = ?) AND ${where.sql} ORDER BY started_at, id`,",
+       "    `SELECT * FROM test_runs WHERE (id = ? OR parent_run_id = ?) AND ${where.sql} ORDER BY started_at, id`,")]),
 
     ("M706", "src/db/repositories/runs.ts",
      "tests/unit/m7-team.test.ts",
@@ -171,18 +176,19 @@ MUTATIONS = [
     ("M712", "src/runner/orchestrator/arena-suggestions.ts",
      "tests/unit/m7-team.test.ts",
      "the follow-up does not ask whether the shop is free",
-     [("      anotherInFlight: runInFlight(scope) !== undefined,", "      anotherInFlight: false,")]),
+     [("      anotherInFlight: runInFlight(shopScope) !== undefined,",
+       "      anotherInFlight: false,")]),
 
     ("M713", "src/runner/orchestrator/arena-suggestions.ts",
      "tests/unit/m7-team.test.ts",
      "the follow-up does not ask whether the run it follows is still on the server",
-     [("      parentKnown: findRunRecord(pending.parentRunId, this.#now()) !== undefined,",
+     [("      parentKnown:\n        findRunRecord(pending.parentRunId, this.#now(), scope ?? unownedScope()) !== undefined,",
        "      parentKnown: true,")]),
 
     ("M714", "src/runner/orchestrator/arena-runs.ts",
      "tests/unit/m7-team.test.ts",
      "the first run does not ask whether the shop is free",
-     [("    const shop = judgeShopFree({ anotherInFlight: runInFlight(scope) !== undefined })",
+     [("    const shop = judgeShopFree({ anotherInFlight: runInFlight(shopScope) !== undefined })",
        "    const shop = judgeShopFree({ anotherInFlight: false })")]),
 
     ("M715", "src/runner/orchestrator/arena-suggestions.ts",
@@ -198,15 +204,15 @@ MUTATIONS = [
     ("M717", "src/db/repositories/campaigns.ts",
      "tests/unit/m7-team.test.ts",
      "the campaign’s pool counts what was spent but not what is held",
-     [("      WHERE id = ? AND actions_used + actions_reserved + ? <= action_budget`,",
-       "      WHERE id = ? AND actions_used + ? <= action_budget`,")]),
+     [("      WHERE id = ? AND ${where.sql} AND actions_used + actions_reserved + ? <= action_budget`,",
+       "      WHERE id = ? AND ${where.sql} AND actions_used + ? <= action_budget`,")]),
 
     # --- M7-T3: the panel reads the team ---------------------------------------
     ("M718", "src/runner/orchestrator/run-progress.ts",
      "tests/unit/m7-team.test.ts",
      "the runs are keyed by the screen, so the second overwrites the first",
-     [("  live.set(run.runId, { run, actions: [], console: [] })",
-       "  live.set(scope, { run, actions: [], console: [] })")]),
+     [("  live.set(run.runId, { scope, run, actions: [], console: [] })",
+       "  live.set(scope, { scope, run, actions: [], console: [] })")]),
 
     ("M719", "src/runner/orchestrator/run-progress.ts",
      "tests/unit/m7-team.test.ts",
@@ -447,6 +453,14 @@ def main():
     ALLOWED = sys.argv[1:]
     if not ALLOWED:
         raise SystemExit("name the files this proof may write")
+
+    # **The proof must be live before it runs** (D-104). A mutation that
+    # names code that has moved would report a number that reads like a
+    # result while proving nothing — so the proof refuses, and says which
+    # mutation went stale and in which file.
+    stale = stale_anchors(MUTATIONS, MAIN)
+    if stale:
+        raise SystemExit(report_stale(stale))
 
     root, worktree = make_worktree()
     WORKTREE = worktree
