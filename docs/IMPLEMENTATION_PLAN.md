@@ -712,7 +712,7 @@ writes ✅ ✅, more mission templates ✅ ✅, and limited white-label ✅ ✅.
 | Task | What it does | State |
 | --- | --- | --- |
 | **M11-T1** | **The objective a person writes** — the fourth door beside the mission door, the hunt and the level's door ✅ ✅: the person writes the question in their own words ✅ ✅, the **model planner** writes the plan for **that** question ✅ ✅ (the scripted planner **refuses** — rule 8 ✅ ✅: no fallback, ever ✅ ✅), the plan is **shown and confirmed by name** ✅ ✅ (D-035 ✅ ✅), the run happens against the **authorized target** ✅ ✅, and the objective is **named in the report** ✅ ✅ (a column of its own ✅ ✅ — migration v9 ✅ ✅), and an **e2e for the door's plumbing** ✅ ✅ | **built and proved** ✅ ✅ (D-156 ✅ ✅) |
-| **M11-T2** | **More mission templates** — new entries in the catalogue ✅ ✅, each with its own seeded defect and its own probe ✅ ✅ (rule 9 ✅ ✅ — a probe that walks the route the objective describes ✅ ✅, D-023 rule 3 ✅ ✅) | **one app** ✅ ✅ — the **task board** ✅ ✅ (`m1-board-sprint-total` ✅ ✅) ✅ ✅ — is built and proved ✅ ✅ (D-158 ✅ ✅); the **desk** ✅ ✅, the **helpdesk** ✅ ✅ and the **program** ✅ ✅ wait ✅ ✅ |
+| **M11-T2** | **More mission templates** — new entries in the catalogue ✅ ✅, each with its own seeded defect and its own probe ✅ ✅ (rule 9 ✅ ✅ — a probe that walks the route the objective describes ✅ ✅, D-023 rule 3 ✅ ✅) | **every app** ✅ ✅ — the **task board** ✅ ✅ (`m1-board-sprint-total` ✅ ✅, D-158 ✅ ✅), the **desk** ✅ ✅ (`m1-desk-day-total` ✅ ✅), the **helpdesk** ✅ ✅ (`m1-helpdesk-queue-total` ✅ ✅) and the **program** ✅ ✅ (`m1-program-statement-total` ✅ ✅) — are built and proved ✅ ✅ (D-160 ✅ ✅); and the **Explorer** ✅ ✅ refuses another app's mission ✅ ✅, with a reason ✅ ✅ (D-160 ✅ ✅) |
 | **M11-T3** | **Limited white-label** — the deployment's own identity ✅ ✅: a **name** ✅ ✅ (one field ✅ ✅, any language ✅ ✅, the Thai one optional ✅ ✅) and an **accent** ✅ ✅ from a **closed set** ✅ ✅ (a name ✅ ✅, never a colour a person wrote ✅ ✅) ✅ ✅ — read by the **deployment** ✅ ✅ (which **refuses to start** on an identity it cannot wear ✅ ✅), worn by the room ✅ ✅ and carried by the files that leave ✅ ✅ | **built and proved** ✅ ✅ (D-157 ✅ ✅) |
 
 **What the two waiting tasks could be — measured, so the answer is one word.**
@@ -730,6 +730,13 @@ between them ✅ ✅ (**4 + 4 + 5 + 4** ✅ ✅), every one shipped **off** ✅ 
 passes* ✅ ✅. So **four new missions need no new seeded defect** ✅ ✅ — but each one needs the
 app's fault **armed in the world** ✅ ✅ (the scenario and the arming door ✅ ✅, D-094 ✅ ✅),
 and the catalogue's shape is **shop-only** today ✅ ✅ (`targetType` ✅ ✅, `targetPath` ✅ ✅).
+
+**And what happened** ✅ ✅ — **all four** ✅ ✅ are built ✅ ✅: the **board** ✅ ✅ (D-158 ✅ ✅) and the
+**desk** ✅ ✅, the **helpdesk** ✅ ✅ and the **program** ✅ ✅ (D-160 ✅ ✅) ✅ ✅ — each with **one
+catalogue entry** ✅ ✅, its **own armed world** ✅ ✅ and its **own probe** ✅ ✅, and **no new seeded
+defect** ✅ ✅ ✅. The **Explorer** ✅ ✅ refuses a mission of another app ✅ ✅ — with a reason that names
+the app ✅ ✅ — because its eyes are the **target's pages** ✅ ✅ and those pages are another app's ✅ ✅
+✅ (D-160 ✅ ✅).
 
 **M11-T3 (limited white-label).** The deployment already carries the room's **settings** ✅ ✅
 — `mode` ✅ ✅, `bindHost` ✅ ✅, `origin` ✅ ✅, `secret` ✅ ✅, `ttlMs` ✅ ✅ — read **once** ✅ ✅

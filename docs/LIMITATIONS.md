@@ -284,15 +284,16 @@ that is **all** ✅ ✅.
   names what the arena **is** ✅ ✅, because a room with another name on the door is still
   the same product ✅ ✅.
 
-### 1.8 · **One** app has a mission of its own *(M11-T2, D-158)*
+### 1.8 · **Every** app has a mission of its own *(M11-T2, D-158; M11-T4, D-160)*
 
-The catalogue's missions were all about **the shop** ✅ ✅ — five of them ✅ ✅. Now one
-more ✅ ✅: **the task board** ✅ ✅, and it is the **first** mission of another app ✅ ✅.
+The catalogue's missions were all about **the shop** ✅ ✅ — five of them ✅ ✅. Now **four more** ✅ ✅:
+the **task board** ✅ ✅, the **desk** ✅ ✅, the **helpdesk** ✅ ✅ and the **program** ✅ ✅ — each of
+them a mission of **another app** ✅ ✅, and each with **no new seeded defect** ✅ ✅ ✅.
 
-- **Three apps wait** ✅ ✅ — the **desk** ✅ ✅, the **helpdesk** ✅ ✅ and the
-  **program** ✅ ✅ have **seventeen** faults between them ✅ ✅ (17 altogether ✅ ✅) ✅ ✅,
-  every one of them proved ✅ ✅ and every one of them with the app's **own walk** ✅ ✅ ✅ —
-  so each needs **one catalogue entry** ✅ ✅ and **one probe** ✅ ✅, and nothing else ✅ ✅ ✅.
+- **The Explorer has no suggestions for them** ✅ ⚠️ ✅ — the Explorer's eyes are the **target's
+  pages** ✅ ✅, and a mission of another app ✅ ✅ is played on **that** app ✅ ✅ — so the arena
+  **refuses** ✅ ✅, with a reason that names the app ✅ ✅, and it refuses **before** it asks the source
+  ✅ ✅ (D-160 ✅ ✅) ✅ ✅. The **shop's** five missions keep their ten suggestions ✅ ✅ ✅.
 - **The shop's window is not shown** on such a mission's page ✅ ⚠️ ✅ — the mission is
   played on the **other** app ✅ ✅, and the arena's window serves the **shop's** world ✅ ✅ —
   so the mission says what it is about ✅ ✅, **honestly** ✅ ✅ ✅.

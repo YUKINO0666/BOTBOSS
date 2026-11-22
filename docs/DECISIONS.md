@@ -13855,3 +13855,91 @@ The mission door ✅ ✅ **branches** ✅ ✅: a mission that names an app ✅ �
 `src/domain/missions/app-mission.ts`, `src/runner/orchestrator/app-mission-runs.ts`,
 `tools/proofs/m11-t2-mutation-proof.py`, `e2e/app-mission.spec.ts`, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-160 — **Every app has a mission of its own**, and the Explorer says so when it has none
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-22
+**Milestone:** **M11** (P1 — more mission templates) · **After:** D-158 (a mission of another app), D-110 (the app brings its own plan), D-094 (one rule per app), D-085 (the app catalogue), D-079 (the world's name is a capability), D-072 (the roguelike — the boss is the private face), D-048 (a refused suggestion is shown with its reason), D-046/D-044 (rule 8 — no fallback between the two sources)
+**Question it answers:** *the spec's P1 list names **more test mission templates** ✅ — and D-158 built the **first** one ✅ ✅. The PM's answer was **one app at a time** ✅ ✅ — and the measurement said the other three apps carry their own faults ✅ ✅, their own walks ✅ ✅ and their own rules ✅ ✅ ✅.*
+
+### 1. The three missions ✅ ✅ — and **no new seeded defect** ✅ ✅
+
+**The desk** ✅ ✅ (`m1-desk-day-total` ✅ ✅), **the helpdesk** ✅ ✅ (`m1-helpdesk-queue-total` ✅ ✅)
+and **the program** ✅ ✅ (`m1-program-statement-total` ✅ ✅) are **missions of their own apps** ✅ ✅ —
+and each names **one fault of that app's own registry** ✅ ✅ (`schedule-total-skips-the-last-booking` ✅ ✅,
+`queue-count-misses-the-last-group` ✅ ✅, `statement-total-misses-the-last-line` ✅ ✅), every one of them
+already proved ✅ ✅ (on → the check fails ✅ ✅, off → it passes ✅ ✅) ✅ ✅ and every one of them with
+the app's **own walk** ✅ ✅ ✅.
+
+**The three faults are all rules** ✅ ✅ — the day's total against the prices above it ✅ ✅, the queue's
+count against the groups above it ✅ ✅, the statement's total against the lines above it ✅ ✅ — and
+both sides are the app's **own numbers** ✅ ✅ ✅ — so each mission's finding is a **`confirmed_failure`**
+✅ ✅ ✅ (D-041 ✅ ✅).
+
+**And the mission's own words** ✅ ✅ — the objective says what to attempt ✅ ✅, the criterion says what
+must be true ✅ ✅, and neither names the fault ✅ ✅ ✅.
+
+### 2. One table, one loop ✅ ✅ — and the e2e proves all four ✅ ✅
+
+**The catalogue's mission is one table** ✅ ✅ (`tests/unit/app-mission.test.ts` ✅ ✅) and **one loop** ✅ ✅,
+so a mission of the desk ✅ ✅, of the helpdesk ✅ ✅ or of the program ✅ ✅ is held by the **same** rules
+✅ ✅ as the board's ✅ ✅ — and a fifth app would be held by them too ✅ ✅ ✅. **A guard that held one
+mission and not the other three** ✅ ⚠️ ✅ would be a guard that reads like a rule and is not one ✅ ⚠️ ✅ ✅.
+
+**And the table cannot drift** ✅ ✅ — a test holds it against the catalogue's own list of app missions
+✅ ✅, so a mission the table does not name ✅ ⚠️ ✅ would be a mission **no rule holds** ✅ ⚠️ ✅ ✅.
+
+**The e2e walks all four** ✅ ✅ (`e2e/app-mission.spec.ts` ✅ ✅) — the mission is there ✅ ✅, the plan is
+shown before anything runs ✅ ✅, a person confirms it by name ✅ ✅, and the run finds the fault ✅ ✅.
+**And it reads the store's own answer** ✅ ✅ about the world that was armed ✅ ✅ — not the screen ✅ ✅,
+which could be showing a picture of a board ✅ ✅ ✅ (D-023 rule 3 ✅ ✅).
+
+### 3. The Explorer refuses another app's mission ✅ ✅ — **and says why** ✅ ✅
+
+The Explorer's eyes are the **target's pages** ✅ ✅, and a mission of another app ✅ ✅ is played on
+**that** app ✅ ✅ — so a suggestion written from the pages the arena would read ✅ ✅ would be about the
+**shop** ✅ ⚠️ ✅ and not about the mission ✅ ⚠️ ✅ ✅.
+
+So the arena **refuses** ✅ ✅ — with a **reason** ✅ ✅ — and it refuses **before it asks the source**
+✅ ✅, so no model is paid for an answer that would be thrown away ✅ ✅ ✅. And **the answer is the same
+whichever source is configured** ✅ ✅ (rule 8 ✅ ✅): the refusal is in the **seam** ✅ ✅ — the one place
+both sources go through ✅ ✅ — and not in either source ✅ ✅ ✅.
+
+**The reason names the app** ✅ ✅ — *"the mission is played on the booking, and the Explorer's eyes are
+the target's pages — the arena ships no suggestion for that app yet"* ✅ ✅ — because a refusal with no
+reason teaches nobody anything ✅ ✅ ✅ (D-048 ✅ ✅).
+
+### 4. The proof ✅ ✅ — **seven mutations, seven red** ✅ ✅
+
+`tools/proofs/m11-t4-mutation-proof.py` ✅ ✅ — **M2134–M2140** ✅ ✅, a band of its own ✅ ✅ (the band
+rule ✅ ✅: an id two proofs share says nothing ✅ ✅, D-093 ✅ ✅).
+
+**And the standing guard caught a real thing** ✅ ✅ — the M3-T4 proof ✅ ✅ named the code this work moved
+✅ ✅, so its **M34** ✅ ✅ went stale ✅ ⚠️ ✅ and the proof **refused to run** ✅ ✅ (D-104 ✅ ✅). The
+anchor was **re-aimed at its new home** ✅ ✅ — the guard is the same guard ✅ ✅ — and **no test was
+weakened** ✅ ✅ ✅.
+
+**The real output** (measured 2026-11-22) ✅ ✅:
+
+    $ npm run check → lint ✓ · typecheck ✓ · unit: 3019 passed · 2 skipped (3021) · 0 failed
+    $ python3 -I tools/proofs/m11-t4-mutation-proof.py <its three files>
+      → mutations run: 7 · proved (red): 7 · NOT proved: 0 · broken / other: 0
+    $ python3 -I tools/proofs/m3-t4-mutation-proof.py <its ten files>
+      → mutations run: 47 · proved (red): 47 · NOT proved: 0 · broken / other: 0
+
+### 5. What this does not claim ✅ ✅
+
+- **The Explorer has no suggestions for another app** ✅ ✅ — it **refuses** ✅ ✅, and says why ✅ ✅ ✅.
+  The **shop's** five missions are untouched ✅ ✅ — their ten suggestions ✅ ✅ are the ones the project
+  ships ✅ ✅ ✅.
+- **No new seeded defect** ✅ ✅ — the three faults were already in the apps' registries ✅ ✅ and were
+  already proved ✅ ✅ ✅.
+- **And the finding is a rule** ✅ ✅ — so each of the three missions reports a `confirmed_failure` ✅ ✅
+  ✅ (D-041 ✅ ✅, D-045 ✅ ✅) ✅ ✅.
+
+**Related:** D-158, D-110, D-094, D-085, D-079, D-072, D-048, D-041,
+`src/domain/missions/catalog.ts`, `src/domain/exploration/mission-suggestions.ts`,
+`src/runner/orchestrator/arena-suggestions.ts`, `tools/proofs/m11-t4-mutation-proof.py`,
+`tests/unit/app-mission.test.ts`, `e2e/app-mission.spec.ts`, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).

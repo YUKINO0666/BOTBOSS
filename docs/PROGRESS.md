@@ -23777,3 +23777,90 @@ window serves the shop's world — so the mission says what it is about,
 พิสูจน์แล้ว — mutation **7 ตัว แดง 7 ตัว** ✅ ✅ (`tools/proofs/m11-t2-mutation-proof.py` ✅ ✅ M2127–M2133 ✅ ✅)
 มี **สอง** ตัวที่รอบแรกยังเขียว ✅ ⚠️ ✅ เพราะ **ไม่มีเทสต์** ✅ ⚠️ ✅ เลย — **เพิ่มเทสต์สองข้อ** ✅ ✅ ไม่ใช่การอ่อนเทสต์ ✅ ✅
 e2e ทั้งชุด **133 passed** ✅ ✅
+
+## 2026-11-22 — D-160: **every app has a mission of its own**, and the Explorer says so when it has none
+
+**What it is.** D-158 built the **first** mission of another app — the task
+board. The PM's answer was **one app at a time**, and the measurement said
+the other three apps carry their own faults, their own walks and their own
+rules — so this is the other three: the **desk**, the **helpdesk** and the
+**program**.
+
+**The three missions** — and **no new seeded defect**:
+
+| mission | app | its own fault | its own walk |
+| --- | --- | --- | --- |
+| `m1-desk-day-total` | `booking` | `schedule-total-skips-the-last-booking` | the day's total against the prices above it |
+| `m1-helpdesk-queue-total` | `helpdesk` | `queue-count-misses-the-last-group` | the queue's count against the groups above it |
+| `m1-program-statement-total` | `ledger` | `statement-total-misses-the-last-line` | the statement's total against the lines above it |
+
+Every one of those faults was **already** in its app's registry and **already**
+proved (on → the check fails, off → it passes), and every one of them is a
+**rule** — both sides are the app's **own numbers** — so each mission's
+finding is a **`confirmed_failure`** (D-041). **And the mission's own words**:
+the objective says what to attempt, the criterion says what must be true, and
+neither names the fault.
+
+**One table, one loop** — `tests/unit/app-mission.test.ts` holds all four
+missions in **one table** and checks them with **one loop**, so the desk's, the
+helpdesk's and the program's are held by the same rules as the board's, and a
+fifth app would be held by them too. **A test holds the table against the
+catalogue's own list of app missions**, so a mission the table does not name
+would be a mission **no rule holds**.
+
+**The e2e walks all four** — `e2e/app-mission.spec.ts`: the mission is there
+and the shop's window is **not**, the plan is shown before anything runs, a
+person confirms it **by name**, and the run finds the fault. **And it reads
+the store's own answer** about the world that was armed — not the screen,
+which could be showing a picture of a board (D-023 rule 3).
+
+**And the Explorer refuses another app's mission.** Its eyes are the
+**target's pages**, and a mission of another app is played on **that** app —
+so a suggestion written from the pages the arena would read would be about the
+**shop** and not about the mission. So the arena **refuses**, with a reason
+that **names the app**, and it refuses **before the source is asked** (no
+model is paid for an answer that would be thrown away). The refusal is in the
+**seam** — the one place both sources go through — so **the answer is the same
+whichever source is configured** (rule 8). The **shop's** five missions keep
+their ten suggestions.
+
+**A finding in the harness, not in the product.** The e2e failed twice before
+it passed, and **both times the store was the reason**:
+
+1. **The assertion was too broad.** The store also holds a **default shop
+   world** — the one a request without a world cookie gets — with the shop's
+   own faults on. The test asked about *every* world that held a fault, so it
+   caught the store's own default world. **The mission's world was armed
+   correctly all along** — the run found the fault in three runs out of four.
+   The assertion now asks about **the mission's app**.
+2. **The other session's e2e was running on the same store.** Two suites on
+   one shop wipe each other's worlds, and the failure looks like a product
+   defect: the run's page came back with nothing on it, and the check was
+   **inconclusive** rather than failed. The demo store on 3101 is **shared**,
+   so only one suite may run on it at a time.
+
+**The proof.** Seven mutations, **seven red**
+(`tools/proofs/m11-t4-mutation-proof.py`, **M2134–M2140** — a band of its own,
+because an id two proofs share says nothing).
+
+**And the standing guard caught a real thing.** The M3-T4 proof named the code
+this work moved, so its **M34** went **stale** and the proof **refused to run**
+(D-104). The anchor was **re-aimed at its new home** — the guard is the same
+guard — and **no test was weakened**.
+
+**The real output** (measured 2026-11-22):
+
+```
+$ npm run check
+  → lint ✓ · typecheck ✓ · unit: 3019 passed · 2 skipped (3021) · 0 failed  (179 files)
+$ python3 -I tools/proofs/m11-t4-mutation-proof.py \
+    src/domain/missions/catalog.ts \
+    src/domain/exploration/mission-suggestions.ts \
+    src/runner/orchestrator/arena-suggestions.ts
+  → mutations run: 7 · proved (red): 7 · NOT proved: 0 · broken / other: 0
+$ python3 -I tools/proofs/m3-t4-mutation-proof.py <its ten files>
+  → mutations run: 47 · proved (red): 47 · NOT proved: 0 · broken / other: 0
+```
+
+**What this does not claim.** The **Explorer has no suggestions for another
+app** — it refuses, and says why. And the **shop's** missions are untouched.

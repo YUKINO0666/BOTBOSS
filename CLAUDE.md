@@ -938,8 +938,8 @@ item's id is public** ✅ ✅ ✅ ✅ (the catalogue's ✅ ✅ ✅ ✅ — *what
 is wrong* ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅, and **the server checks it** ✅ ✅ ✅ ✅ ✅ ✅ (D-073 §3's
 rule 2 ✅ ✅ ✅ ✅ ✅ ✅): the person must **hold** it ✅ ✅ ✅ ✅ ✅ ✅, and the two refusals say
 different things ✅ ✅ ✅ ✅ ✅ ✅ (`NOT_OWNED` ✅ ✅ ✅ ✅ / `UNKNOWN_ITEM` ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅
-✅ ✅ ✅ ✅. **Thirteen new mutations** (M1559–M1571 ✅ ✅) and the whole M9 file reads **419
-mutations, 419 red** ✅ ✅; **two anchors were re-aimed** ✅ ✅ ✅ ✅ (M1357 ✅ ✅ ✅ ✅ and M1472 ✅
+✅ ✅ ✅ ✅. **Thirteen new mutations** (M1559–M1571 ✅ ✅) and the whole M9 file reads **428
+mutations, 428 red** ✅ ✅ (M1572–M1580 ✅ ✅ and M1018–M1019 ✅ ✅ came later ✅ ✅); **two anchors were re-aimed** ✅ ✅ ✅ ✅ (M1357 ✅ ✅ ✅ ✅ and M1472 ✅
 ✅ ✅ ✅ ✅ — the door's body changed ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ and **no test was weakened** ✅ ✅ ✅ ✅ ✅
 ✅ ✅ ✅ ✅ ✅ ✅.
 
@@ -1115,6 +1115,35 @@ sprint's total against the points above it are the board's **own** numbers ✅ �
 **`confirmed_failure`** ✅ ✅ (D-041 ✅ ✅). **The proof reads 7 mutations, 7 red** ✅ ✅
 (`tools/proofs/m11-t2-mutation-proof.py` ✅ ✅ — **M2127–M2133** ✅ ✅) and **two of them came
 back green first** ✅ ⚠️ ✅ — **no test at all** ✅ ⚠️ ✅ — so **two tests were added** ✅ ✅ ✅.
+
+**M11-T4 — every app has a mission of its own — is built** (D-160, **built and proved**
+2026-11-22). The **desk** ✅ ✅ (`m1-desk-day-total` ✅ ✅), the **helpdesk** ✅ ✅
+(`m1-helpdesk-queue-total` ✅ ✅) and the **program** ✅ ✅ (`m1-program-statement-total` ✅ ✅)
+join the **task board** ✅ ✅ — so **every** app in the catalogue ✅ ✅ has a mission ✅ ✅ ✅.
+**No new seeded defect** ✅ ✅: each names **one fault of its own app's registry** ✅ ✅, already
+proved ✅ ✅ (on → the check fails ✅ ✅, off → it passes ✅ ✅) ✅ ✅, and each fault is a **rule**
+✅ ✅ (the day's total against the prices above it ✅ ✅, the queue's count against the groups
+above it ✅ ✅, the statement's total against the lines above it ✅ ✅) — both sides the app's
+**own numbers** ✅ ✅ ✅ — so each mission's finding is a **`confirmed_failure`** ✅ ✅ (D-041 ✅ ✅).
+
+**One table and one loop** ✅ ✅ hold all four ✅ ✅ (`tests/unit/app-mission.test.ts` ✅ ✅) ✅ ✅ —
+and a **test holds the table against the catalogue** ✅ ✅, so a mission the table does not name
+✅ ⚠️ ✅ would be a mission **no rule holds** ✅ ⚠️ ✅ ✅. The **e2e walks all four** ✅ ✅
+(`e2e/app-mission.spec.ts` ✅ ✅) — the mission ✅ ✅, the plan shown before anything runs ✅ ✅, a
+person confirms it by name ✅ ✅, and the run finds the fault ✅ ✅ — and it reads the **store's
+own answer** ✅ ✅ about the world that was armed ✅ ✅, not the screen ✅ ✅ ✅.
+
+**And the Explorer refuses another app's mission** ✅ ✅ — because its eyes are the **target's
+pages** ✅ ✅ and a mission of another app ✅ ✅ is played on **that** app ✅ ✅, so a suggestion
+written from them would be about the **shop** ✅ ⚠️ ✅ ✅. The refusal is in the **seam** ✅ ✅ —
+the one place both sources go through ✅ ✅ — so the answer is **the same whichever source is
+configured** ✅ ✅ (rule 8 ✅ ✅), it happens **before the source is asked** ✅ ✅ (no model is paid
+for an answer that would be thrown away ✅ ✅ ✅), and the reason **names the app** ✅ ✅ ✅. The
+**shop's** five missions keep their ten suggestions ✅ ✅ ✅. **The proof reads 7 mutations, 7
+red** ✅ ✅ (`tools/proofs/m11-t4-mutation-proof.py` ✅ ✅ — **M2134–M2140** ✅ ✅), and the
+standing guard caught the M3-T4 proof's **M34** ✅ ✅ going **stale** ✅ ⚠️ ✅ (the code this
+work moved ✅ ✅) — the anchor was **re-aimed at its new home** ✅ ✅ and **no test was
+weakened** ✅ ✅ ✅ (D-104 ✅ ✅).
 
 **The Next.js advisory is no longer held — the upgrade is done** (D-116 ✅ ✅ ✅). The build used to
 stop with Next.js's own `SecurityFatalError` ✅ ✅ ✅ (*"your version of Next.js is affected by a known
