@@ -76,8 +76,17 @@ const SCRIPTS = [
   'e6-mutation-proof.py',
   'extension-rehearsal-mutation-proof.py',
   'level-prompt-mutation-proof.py',
+  'design-mutation-proof.py',
+  'item-mutation-proof.py',
+  'm3-t4-mutation-proof.py',
+  'm3-t5-t7-mutation-proof.py',
+  'm4-mutation-proof.py',
+  'm5-mutation-proof.py',
+  'm6-mutation-proof.py',
+  'm7-mutation-proof.py',
   'm8-mutation-proof.py',
   'm9-mutation-proof.py',
+  'web-world-loading-mutation-proof.py',
   'm10-mutation-proof.py',
   'm10-t3-mutation-proof.py',
   'm10-t6-mutation-proof.py',
@@ -461,11 +470,37 @@ describe('a proof that carries the whole tree carries it whole', () => {
     return commands
   }
 
+  /**
+   * The functions that run a command at all.
+   *
+   * **The same blind spot the docstring reader had** ✅ ✅ — a mutation's
+   * own text quotes the line it removes ✅ ✅ ✅, so a reader that scanned
+   * the whole script was told the guard was held by **the mutation that
+   * takes it out** ✅ ✅ ✅. So the reader reads **the function that runs the
+   * diff** ✅ ✅ ✅ — the carry ✅ ✅ ✅ — and the data beside it is not read
+   * ✅ ✅ ✅.
+   */
+  function commandFunctions(source: string): string[] {
+    return source
+      .split(/\n(?=def )/)
+      .filter((chunk) => chunk.startsWith('def ') && chunk.includes('subprocess.run'))
+  }
+
+  /**
+   * Does this function run a **git diff** — in any spelling?
+   *
+   * **The question is about the command, not the word** ✅ ✅ — a function
+   * that only *mentions* a diff (in a comment, or in the name of a file) is
+   * not a carry ✅ ✅, and the reader must not be asked about it ✅ ✅.
+   */
+  function runsGitDiff(chunk: string): boolean {
+    return /"git"\s*,\s*"diff"/.test(chunk) || /'git'\s*,\s*'diff'/.test(chunk) || /["']git diff/.test(chunk)
+  }
+
   for (const script of SCRIPTS) {
     it(`${script} carries a picture when it carries the tree`, () => {
       const source = readFileSync(join(PROOFS, script), 'utf-8')
       const commands = carryCommands(source)
-      expect(commands.length, `${script} has no carry at all`).toBeGreaterThan(0)
 
       for (const command of commands) {
         // **A diff that names its paths** ✅ ✅ carries only those ✅ ✅.
@@ -475,6 +510,23 @@ describe('a proof that carries the whole tree carries it whole', () => {
           `${script} carries the whole tree with a plain diff — a picture in the tree stops the whole proof`,
         ).toContain('"--binary"')
       }
+
+      // **And the reader is not blind** ✅ ✅ — a carry the reader did not
+      // find would pass the rule above without ever asking it ✅ ⚠️ ✅, so
+      // every function that runs a **git diff** ✅ ✅ must have been seen by
+      // the reader ✅ ✅ — in any spelling ✅ ✅.
+      //
+      // **A proof that carries nothing is not a fault** ✅ ✅ — the older
+      // proofs ✅ ✅ make their worktree of `HEAD` ✅ ✅ and mutate the files
+      // they name in it ✅ ✅, so there is no patch to apply and no picture
+      // to stop them ✅ ✅.  The rule above asks about the carry they
+      // **have** ✅ ✅, and this one asks that the reader sees it ✅ ✅.
+      const diffing = commandFunctions(source).filter((chunk) => runsGitDiff(chunk))
+      const seen = diffing.filter((chunk) => carryCommands(chunk).length > 0)
+      expect(
+        seen.length,
+        `${script} runs a diff the reader did not find — the rule above would pass without asking it`,
+      ).toBe(diffing.length)
     })
   }
 })

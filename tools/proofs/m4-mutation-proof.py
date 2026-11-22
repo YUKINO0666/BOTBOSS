@@ -103,8 +103,24 @@ import subprocess
 import sys
 import tempfile
 
-# The checkout this script was run from: `tools/proofs/<this file>`.
-MAIN = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from proof_rules import (  # noqa: E402
+    EXIT_ALL_RED,
+    report,
+    report_stale,
+    stale_anchors,
+    write_results,
+)
+
+# The checkout this proof would run against. **The environment may name it
+# instead**, so that a copy of this script can be run against another
+# checkout — which is how the standing guard
+# (`tests/unit/proof-scripts.test.ts`) proves that the rules below can fail,
+# without moving anything in the real one.
+MAIN = os.environ.get("BOT_BOSS_PROOF_MAIN") or os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
 
 # The throwaway worktree, created by `main()` and removed when it is done.
 WORKTREE = None
@@ -348,12 +364,8 @@ MUTATIONS = [
     ("M33", "src/domain/arena/squad-state.ts",
      "tests/unit/arena-panel-state.test.ts",
      "the Explorer does not say it is working while the run is going",
-     [("""    case 'explorer':
-      if (input.phase === 'failed') return 'refused'
-      if (input.phase === 'running') return 'working'""",
-       """    case 'explorer':
-      if (input.phase === 'failed') return 'refused'
-      if (input.phase === 'running' && input.phase !== 'running') return 'working'""")]),
+     [("    case 'explorer': {\n      const agent = agentOf(input, 'explorer')\n      if (agent !== undefined) return agentStatus(agent)\n      if (input.phase === 'failed') return 'refused'\n      if (input.phase === 'running') return 'working'\n      if (input.phase === 'done') return 'done'",
+       "    case 'explorer': {\n      const agent = agentOf(input, 'explorer')\n      if (agent !== undefined) return agentStatus(agent)\n      if (input.phase === 'failed') return 'refused'\n      if (input.phase === 'running' && input.phase !== 'running') return 'working'\n      if (input.phase === 'done') return 'done'")]),
 
     ("M34", "src/domain/arena/squad-state.ts",
      "tests/unit/arena-panel-state.test.ts",
@@ -495,28 +507,14 @@ MUTATIONS = [
     ("M54", "src/runner/orchestrator/run-progress.ts",
      "tests/unit/arena-read-routes.test.ts",
      "the panel keeps answering after the run is over",
-     [("""export function endRun(scope: string): void {
-  const current = live.get(scope)
-  if (current === undefined) return
-  live.delete(scope)
-}""",
-       """export function endRun(scope: string): void {
-  const current = live.get(scope)
-  if (current === undefined) return
-}""")]),
+     [("export function endRun(runId: string): void {\n  live.delete(runId)\n  for (const [scope, watchingRunId] of watching) {\n    if (watchingRunId === runId) watching.delete(scope)\n  }\n}",
+       "export function endRun(runId: string): void {\n  for (const [scope, watchingRunId] of watching) {\n    if (watchingRunId === runId) watching.set(scope, runId)\n  }\n}")]),
 
     ("M55", "src/runner/orchestrator/run-progress.ts",
      "tests/unit/arena-read-routes.test.ts",
      "the actions the browser took are not shown while it takes them",
-     [("""export function publishAction(scope: string, entry: ActionLogEntry): void {
-  const current = live.get(scope)
-  if (current === undefined) return
-  current.actions.push(entry)
-}""",
-       """export function publishAction(scope: string, entry: ActionLogEntry): void {
-  const current = live.get(scope)
-  if (current === undefined) return
-}""")]),
+     [("export function publishAction(runId: string, entry: ActionLogEntry): void {\n  const current = live.get(runId)\n  if (current === undefined) return\n  current.actions.push(entry)\n}",
+       "export function publishAction(runId: string, entry: ActionLogEntry): void {\n  const current = live.get(runId)\n  if (current === undefined) return\n}")]),
 
     # --- M4-T4: the review ------------------------------------------------------
     ("M56", "src/domain/campaign/accept-finding.ts",
@@ -787,7 +785,8 @@ MUTATIONS = [
     ("M86", "src/domain/campaign/shop-state.ts",
      "tests/unit/lead-market-server.test.ts",
      "the shop is wiped between the waves of one raid",
-     [("    reset: false,", "    reset: true,")]),
+     [("  return {\n    reset: false,\n    reason: 'this wave continues the raid, so the shop is left as the last wave left it',",
+       "  return {\n    reset: true,\n    reason: 'this wave continues the raid, so the shop is left as the last wave left it',")]),
 
     ("M87", "src/domain/campaign/reverify.ts",
      "tests/unit/lead-market-server.test.ts",
@@ -822,68 +821,38 @@ MUTATIONS = [
     ("M92", "src/runner/orchestrator/pending-plans.ts",
      "tests/unit/lead-market-server.test.ts",
      "a plan may be approved twice",
-     [("""export function takePendingPlan(id: string): PendingPlan | undefined {
-  const store = pendingStore()
-  const pending = store.get(id)
-  if (pending === undefined) return undefined
-  store.delete(id)
-  return pending
-}""",
-       """export function takePendingPlan(id: string): PendingPlan | undefined {
-  const store = pendingStore()
-  const pending = store.get(id)
-  if (pending === undefined) return undefined
-  return pending
-}""")]),
+     [("export function takePendingPlan(\n  id: string,\n  scope: PersonScope = unownedScope(),\n): PendingPlan | undefined {\n  const store = pendingStore()\n  const pending = store.get(id)\n  if (pending === undefined) return undefined\n  if (!scopeOwns(scope, pending.ownerId)) return undefined\n  store.delete(id)\n  return pending",
+       "export function takePendingPlan(\n  id: string,\n  scope: PersonScope = unownedScope(),\n): PendingPlan | undefined {\n  const store = pendingStore()\n  const pending = store.get(id)\n  if (pending === undefined) return undefined\n  if (!scopeOwns(scope, pending.ownerId)) return undefined\n  return pending")]),
 
     ("M93", "src/runner/orchestrator/lead-market.ts",
      "tests/unit/lead-market-server.test.ts",
      "an approval may name nobody",
-     [("""  async confirm(planId: string, by: string): Promise<ConfirmOutcome> {
-    const name = by.trim()
-    if (name === '') {""",
-       """  async confirm(planId: string, by: string): Promise<ConfirmOutcome> {
-    const name = by.trim()
-    if (name === '' && name !== '') {""")]),
+     [("  async confirm(planId: string, by: string, scope?: PersonScope): Promise<ConfirmOutcome> {\n    const name = by.trim()\n    if (name === '') {",
+       "  async confirm(planId: string, by: string, scope?: PersonScope): Promise<ConfirmOutcome> {\n    const name = by.trim()\n    if (name === '' && name !== '') {")]),
 
     ("M94", "src/runner/orchestrator/lead-market.ts",
      "tests/unit/lead-market-server.test.ts",
      "the market approves a plan it never sold",
-     [("    if (pending.source !== 'lead' || pending.leadId === undefined || pending.campaignId === undefined) {",
-       "    if (pending.source === 'lead' && pending.leadId === undefined && pending.campaignId === undefined) {")]),
+     [("    if (!boughtFromTheMarket || pending.campaignId === undefined) {",
+       "    if (boughtFromTheMarket && pending.campaignId === undefined) {")]),
 
     ("M95", "src/runner/orchestrator/lead-market.ts",
      "tests/unit/lead-market-server.test.ts",
      "the claim is made for nothing, so the pool is not bound at the confirmation",
-     [("""    // The claim is the bound. It is granted or refused by the database, in
-    // one statement, so two approvals at the same moment cannot both win.
-    const claim = this.#campaigns.claim(cost, campaign)
-    if (!claim.ok) {""",
-       """    // The claim is the bound. It is granted or refused by the database, in
-    // one statement, so two approvals at the same moment cannot both win.
-    const claim = this.#campaigns.claim(0, campaign)
-    if (!claim.ok) {""")]),
+     [("    // The claim is the bound. It is granted or refused by the database, in\n    // one statement, so two approvals at the same moment cannot both win.\n    const claim = this.#campaigns.claim(cost, personScope, campaign)\n    if (!claim.ok) {",
+       "    // The claim is the bound. It is granted or refused by the database, in\n    // one statement, so two approvals at the same moment cannot both win.\n    const claim = this.#campaigns.claim(0, personScope, campaign)\n    if (!claim.ok) {")]),
 
     ("M96", "src/runner/orchestrator/lead-market.ts",
      "tests/unit/lead-market-server.test.ts",
      "the claimed actions are not given back when the shop could not be prepared",
-     [("""    const shop = await this.#prepareShop(pending, campaign.id)
-    if (!shop.ok) {
-      this.#campaigns.release(cost, campaign.id)
-      return { ok: false, code: 'SHOP_UNAVAILABLE', reason: shop.reason }
-    }""",
-       """    const shop = await this.#prepareShop(pending, campaign.id)
-    if (!shop.ok) {
-      return { ok: false, code: 'SHOP_UNAVAILABLE', reason: shop.reason }
-    }""")]),
+     [("    const shop = await this.#prepareShop(pending, campaign.id, personScope)\n    if (!shop.ok) {\n      this.#campaigns.release(cost, campaign.id, personScope)\n      return { ok: false, code: 'SHOP_UNAVAILABLE', reason: shop.reason }\n    }",
+       "    const shop = await this.#prepareShop(pending, campaign.id, personScope)\n    if (!shop.ok) {\n      return { ok: false, code: 'SHOP_UNAVAILABLE', reason: shop.reason }\n    }")]),
 
     ("M97", "src/runner/orchestrator/lead-market.ts",
      "tests/unit/lead-market-server.test.ts",
      "a plan may be approved twice",
-     [("""    // The plan may only be approved once.
-    takePendingPlan(planId)""",
-       """    // The plan may only be approved once.
-    void planId""")]),
+     [("    // The plan may only be approved once.\n    takePendingPlan(planId, personScope)",
+       "    // The plan may only be approved once.\n    void planId")]),
 
     ("M98", "src/runner/orchestrator/lead-market.ts",
      "tests/unit/lead-market-server.test.ts",
@@ -898,12 +867,8 @@ MUTATIONS = [
     ("M99", "src/runner/orchestrator/lead-market.ts",
      "tests/unit/lead-market-server.test.ts",
      "the pool is charged the whole claim, whatever the run spent",
-     [("""    // The pool is charged with what the run actually spent, and the rest of
-    // the claim goes back into it.
-    this.#campaigns.settle(cost, run.actionsUsed, campaign.id)""",
-       """    // The pool is charged with what the run actually spent, and the rest of
-    // the claim goes back into it.
-    this.#campaigns.settle(cost, cost, campaign.id)""")]),
+     [("      this.#campaigns.settle(cost, paidActions(run), campaign.id, personScope)",
+       "      this.#campaigns.settle(cost, cost, campaign.id, personScope)")]),
 
     ("M100", "src/runner/orchestrator/lead-market.ts",
      "tests/unit/campaign-review.test.ts",
@@ -937,14 +902,8 @@ MUTATIONS = [
     ("M105", "src/runner/orchestrator/campaign-service.ts",
      "tests/unit/lead-market-server.test.ts",
      "the hunt that was going is never finished",
-     [("""    const existing = this.current()
-    if (existing !== undefined) {
-      completeCampaign(this.#db, existing.id, this.#now())
-    }""",
-       """    const existing = this.current()
-    if (existing !== undefined) {
-      void existing
-    }""")]),
+     [("    const existing = this.current(scope)\n    if (existing !== undefined) {\n      completeCampaign(this.#db, existing.id, this.#now(), scope)\n    }",
+       "    const existing = this.current(scope)\n    if (existing !== undefined) {\n      void existing\n    }")]),
 
     ("M106", "src/runner/orchestrator/campaign-service.ts",
      "tests/unit/lead-market-server.test.ts",
@@ -952,11 +911,11 @@ MUTATIONS = [
      [("    return poolState(fresh.actionBudget, fresh.actionsUsed, fresh.actionsReserved)",
        "    return poolState(fresh.actionBudget, fresh.actionsUsed, 0)")]),
 
-    ("M107", "src/db/repositories/campaigns.ts",
+    ("M107", "src/domain/campaign/campaign.ts",
      "tests/unit/lead-market-server.test.ts",
-     "a claim that would take the pool past its budget is granted",
-     [("      WHERE id = ? AND actions_used + actions_reserved + ? <= action_budget",
-       "      WHERE id = ? AND ? >= ?")]),
+     "a refusal does not say how many actions are left",
+     [("  return {\n    ok: false,\n    reason: `this needs ${cost} actions and the campaign has ${pool.remaining} left`,\n  }",
+       "  return {\n    ok: false,\n    reason: 'this campaign does not have enough actions left',\n  }")]),
 
     ("M108", "src/db/repositories/campaigns.ts",
      "tests/unit/lead-market-server.test.ts",
@@ -969,20 +928,21 @@ MUTATIONS = [
     ("M109", "src/db/repositories/campaigns.ts",
      "tests/unit/lead-market-server.test.ts",
      "a released claim is not given back",
-     [("    'UPDATE campaigns SET actions_reserved = actions_reserved - ? WHERE id = ?',",
-       "    'UPDATE campaigns SET actions_reserved = actions_reserved + ? WHERE id = ?',")]),
+     [("    'UPDATE campaigns SET actions_reserved = actions_reserved - ? WHERE id = ? AND ' + where.sql,",
+       "    'UPDATE campaigns SET actions_reserved = actions_reserved + ? WHERE id = ? AND ' + where.sql,")]),
 
     ("M110", "src/db/repositories/campaigns.ts",
      "tests/unit/lead-market-server.test.ts",
      "a finished hunt is not finished",
-     [("    `UPDATE campaigns SET status = 'complete', completed_at = ? WHERE id = ?`,",
-       "    `UPDATE campaigns SET status = 'active', completed_at = ? WHERE id = ?`,")]),
+     [("    'UPDATE campaigns SET status = \\'complete\\', completed_at = ? WHERE id = ? AND ' + where.sql,",
+       "    'UPDATE campaigns SET status = \\'active\\', completed_at = ? WHERE id = ? AND ' + where.sql,")]),
 
     # --- M4-T6 / M4-T11: the market and the report ------------------------------
     ("M111", "src/domain/campaign/campaign-view.ts",
      "tests/unit/campaign-view.test.ts",
      "the market sells probes from every raid",
-     [("          .filter((lead) => lead.missionId === raid)", "          .filter(() => true)")]),
+     [("  const market =\n    raid === undefined\n      ? []\n      : input.leads\n          .filter((lead) => lead.missionId === raid)",
+       "  const market =\n    raid === undefined\n      ? []\n      : input.leads\n          .filter(() => true)")]),
 
     ("M112", "src/domain/campaign/campaign-view.ts",
      "tests/unit/campaign-view.test.ts",
@@ -1245,45 +1205,38 @@ MUTATIONS = [
     ("M152", "src/runner/http/same-origin.ts",
      "tests/unit/campaign-route.test.ts",
      "a request from another site is accepted",
-     [("  return originHost === host.toLowerCase()", "  return true")]),
+     [("  if (originHost === host.toLowerCase()) return true",
+       "  if (originHost !== host.toLowerCase()) return true")]),
 
     ("M153", "src/runner/http/same-origin.ts",
      "tests/unit/campaign-route.test.ts",
      "a request addressed to another machine is accepted",
-     [("""export function checkLocalRequest(request: Request): LocalRequestVerdict {
-  const host = request.headers.get('host') ?? ''
-  if (!isLoopbackHost(host)) {""",
-       """export function checkLocalRequest(request: Request): LocalRequestVerdict {
-  const host = request.headers.get('host') ?? ''
-  if (!isLoopbackHost(host) && isLoopbackHost(host)) {""")]),
+     [("export function checkLocalRequest(\n  request: Request,\n  config: Deployment = deployment(),\n): LocalRequestVerdict {\n  const host = request.headers.get('host') ?? ''\n  if (config.mode === 'local' && !isLoopbackHost(host)) {\n    return {",
+       "export function checkLocalRequest(\n  request: Request,\n  config: Deployment = deployment(),\n): LocalRequestVerdict {\n  const host = request.headers.get('host') ?? ''\n  if (config.mode === 'local' && !isLoopbackHost(host) && isLoopbackHost(host)) {\n    return {")]),
 
     ("M154", "src/app/api/runs/progress/route.ts",
      "tests/unit/arena-read-routes.test.ts",
      "the run in flight answers a request from another site",
-     [("""  const guard = checkLocalRead(request)
-  if (!guard.ok) {""",
-       """  const guard = checkLocalRead(request)
-  if (!guard.ok && guard.ok) {""")]),
+     [("    const guard = checkLocalRead(request)\n    if (!guard.ok) {",
+       "    const guard = checkLocalRead(request)\n    if (!guard.ok && guard.ok) {")]),
 
     ("M155", "src/app/api/runs/progress/route.ts",
      "tests/unit/arena-read-routes.test.ts",
      "a request that does not say which run to look at is answered",
-     [("  if (mission === null && campaign === null) {", "  if (mission === null && campaign === null && mission !== null) {")]),
+     [("    if (named.length === 0) {",
+       "    if (named.length === 0 && named.length > 0) {")]),
 
     ("M156", "src/app/api/runs/progress/route.ts",
      "tests/unit/arena-read-routes.test.ts",
      "a request that names both a mission and a campaign is answered",
-     [("  if (mission !== null && campaign !== null) {", "  if (mission !== null && campaign !== null && mission === campaign) {")]),
+     [("    if (named.length > 1) {",
+       "    if (named.length > 1 && named.length === 1) {")]),
 
     ("M157", "src/app/api/runs/progress/route.ts",
      "tests/unit/arena-read-routes.test.ts",
      "the route answers about a run that is not in flight",
-     [("""  const scope = mission !== null ? missionScope(mission) : campaignScope(campaign as string)
-  const run = runInFlight(scope)
-  if (run === undefined) {""",
-       """  const scope = mission !== null ? missionScope(mission) : campaignScope(campaign as string)
-  const run = runInFlight(scope) ?? { runId: 'run-none', missionId: 'unknown', startedAt: 0, steps: [], checks: [], maxActions: 0 }
-  if (run === undefined) {""")]),
+     [("    const run = runInFlight(scope)\n    if (run === undefined) {",
+       "    const run = runInFlight(scope) ?? { runId: 'run-none', missionId: 'unknown', startedAt: 0, steps: [], checks: [], maxActions: 0 }\n    if (run === undefined) {")]),
 
     ("M158", "src/app/api/evidence/screenshot/route.ts",
      "tests/unit/arena-read-routes.test.ts",
@@ -1395,21 +1348,65 @@ def run(test_file):
     return result.returncode, result.stdout + result.stderr
 
 
+def preflight():
+    """Is this proof still live? 0 when it is, and the stale code when it is not.
+
+    **Nothing is run.** The question is whether every mutation could still be
+    applied to the checkout the proof would run against — because a mutation
+    that names a line of code that has moved reports a number that reads like
+    a result while proving nothing (D-104).
+    """
+    stale = stale_anchors(MUTATIONS, MAIN)
+    if stale:
+        return report_stale(stale)
+    print("=== PREFLIGHT ===")
+    print(f"mutations: {len(MUTATIONS)}")
+    print("every anchor is live — the proof can be applied.")
+    return EXIT_ALL_RED
+
+
+def verdict_of(path):
+    """The exit code the results in this file earned."""
+    with open(path, encoding="utf-8") as handle:
+        results = json.load(handle)
+    return report(results)
+
+
 def main():
     global ALLOWED, PRISTINE, WORKTREE
 
+    # **The two modes that answer a question without running anything.**
+    arguments = sys.argv[1:]
+    if arguments and arguments[0] == "--verdict":
+        if len(arguments) < 2:
+            raise SystemExit("--verdict needs the file the results were written to")
+        raise SystemExit(verdict_of(arguments[1]))
+    if arguments and arguments[0] == "--preflight":
+        raise SystemExit(preflight())
+
     # The files this proof may write are named on the command line.
-    ALLOWED = sys.argv[1:]
+    ALLOWED = [part for part in arguments if not part.startswith("--")]
     if not ALLOWED:
         raise SystemExit("name the files this proof may write")
+
+    # **The proof must be live before it runs** (D-104). A mutation that
+    # names code that has moved would report a number that reads like a
+    # result while proving nothing — so the proof refuses, and says which
+    # mutation went stale and in which file.
+    stale = stale_anchors(MUTATIONS, MAIN)
+    if stale:
+        raise SystemExit(report_stale(stale))
 
     root, worktree = make_worktree()
     WORKTREE = worktree
 
+    code = EXIT_ALL_RED
     try:
-        run_proof()
+        code = run_proof()
     finally:
         drop_worktree(root, worktree)
+
+    raise SystemExit(code)
 
 
 def run_proof():
@@ -1463,23 +1460,14 @@ def run_proof():
         for name in names[:3]:
             print(f"      - {name}", flush=True)
 
-    print("\n=== SUMMARY ===")
-    green = [r for r in results if r["state"] == "GREEN"]
-    red = [r for r in results if r["state"] == "RED"]
-    other = [r for r in results if r["state"] not in ("GREEN", "RED")]
-    print(f"mutations run:   {len(results)}")
-    print(f"proved (red):    {len(red)}")
-    print(f"NOT proved:      {len(green)}")
-    print(f"broken anchors:  {len(other)}")
-    for row in other:
-        print(f"  {row['id']} {row['state']}: {row['what']}")
-    for row in green:
-        print(f"  {row['id']} stayed green: {row['what']}")
-
     out = os.environ.get("PROOF_OUT")
     if out:
-        with open(out, "w", encoding="utf-8") as handle:
-            json.dump(results, handle, indent=2, ensure_ascii=False)
+        write_results(out, results)
+
+    # **The verdict is the shared one** (D-154) — the same summary, and the
+    # same exit code, as every other proof — so a chain of commands cannot
+    # read a proof that proved nothing as a proof that had passed.
+    return report(results)
 
 
 if __name__ == "__main__":

@@ -57,8 +57,24 @@ import subprocess
 import sys
 import tempfile
 
-# The checkout this script was run from: `tools/proofs/<this file>`.
-MAIN = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from proof_rules import (  # noqa: E402
+    EXIT_ALL_RED,
+    report,
+    report_stale,
+    stale_anchors,
+    write_results,
+)
+
+# The checkout this proof would run against. **The environment may name it
+# instead**, so that a copy of this script can be run against another
+# checkout — which is how the standing guard
+# (`tests/unit/proof-scripts.test.ts`) proves that the rules below can fail,
+# without moving anything in the real one.
+MAIN = os.environ.get("BOT_BOSS_PROOF_MAIN") or os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
 
 # The throwaway worktree, created by `main()` and removed when it is done.
 WORKTREE = None
@@ -193,21 +209,65 @@ def run(test_file):
     return result.returncode, result.stdout + result.stderr
 
 
+def preflight():
+    """Is this proof still live? 0 when it is, and the stale code when it is not.
+
+    **Nothing is run.** The question is whether every mutation could still be
+    applied to the checkout the proof would run against — because a mutation
+    that names a line of code that has moved reports a number that reads like
+    a result while proving nothing (D-104).
+    """
+    stale = stale_anchors(MUTATIONS, MAIN)
+    if stale:
+        return report_stale(stale)
+    print("=== PREFLIGHT ===")
+    print(f"mutations: {len(MUTATIONS)}")
+    print("every anchor is live — the proof can be applied.")
+    return EXIT_ALL_RED
+
+
+def verdict_of(path):
+    """The exit code the results in this file earned."""
+    with open(path, encoding="utf-8") as handle:
+        results = json.load(handle)
+    return report(results)
+
+
 def main():
     global ALLOWED, PRISTINE, WORKTREE
 
+    # **The two modes that answer a question without running anything.**
+    arguments = sys.argv[1:]
+    if arguments and arguments[0] == "--verdict":
+        if len(arguments) < 2:
+            raise SystemExit("--verdict needs the file the results were written to")
+        raise SystemExit(verdict_of(arguments[1]))
+    if arguments and arguments[0] == "--preflight":
+        raise SystemExit(preflight())
+
     # The files this proof may write are named on the command line.
-    ALLOWED = sys.argv[1:]
+    ALLOWED = [part for part in arguments if not part.startswith("--")]
     if not ALLOWED:
         raise SystemExit("name the files this proof may write")
+
+    # **The proof must be live before it runs** (D-104). A mutation that
+    # names code that has moved would report a number that reads like a
+    # result while proving nothing — so the proof refuses, and says which
+    # mutation went stale and in which file.
+    stale = stale_anchors(MUTATIONS, MAIN)
+    if stale:
+        raise SystemExit(report_stale(stale))
 
     root, worktree = make_worktree()
     WORKTREE = worktree
 
+    code = EXIT_ALL_RED
     try:
-        run_proof()
+        code = run_proof()
     finally:
         drop_worktree(root, worktree)
+
+    raise SystemExit(code)
 
 
 def run_proof():
@@ -262,23 +322,14 @@ def run_proof():
         for name in names[:3]:
             print(f"      - {name}", flush=True)
 
-    print("\n=== SUMMARY ===")
-    green = [r for r in results if r["state"] == "GREEN"]
-    red = [r for r in results if r["state"] == "RED"]
-    other = [r for r in results if r["state"] not in ("GREEN", "RED")]
-    print(f"mutations run:   {len(results)}")
-    print(f"proved (red):    {len(red)}")
-    print(f"NOT proved:      {len(green)}")
-    print(f"broken anchors:  {len(other)}")
-    for row in other:
-        print(f"  {row['id']} {row['state']}: {row['what']}")
-    for row in green:
-        print(f"  {row['id']} stayed green: {row['what']}")
-
     out = os.environ.get("PROOF_OUT")
     if out:
-        with open(out, "w", encoding="utf-8") as handle:
-            json.dump(results, handle, indent=2, ensure_ascii=False)
+        write_results(out, results)
+
+    # **The verdict is the shared one** (D-154) — the same summary, and the
+    # same exit code, as every other proof — so a chain of commands cannot
+    # read a proof that proved nothing as a proof that had passed.
+    return report(results)
 
 
 if __name__ == "__main__":

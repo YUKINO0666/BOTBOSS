@@ -94,14 +94,62 @@ test that renders the component, and **not** by an e2e — because no run
 carries an item yet (the item is equipped with the plan's digest, which is
 M9-T10–T12's business), and a run written into the database behind the app's
 back would be a record nobody produced.
+
+**The files this proof may write**
+
+    src/app/_components/run-item.tsx
+    src/app/api/runs/route.ts
+    src/app/arena/[missionId]/run-panel.tsx
+    src/db/repositories/items.ts
+    src/db/repositories/levels.ts
+    src/db/repositories/runs.ts
+    src/domain/campaign/campaign.ts
+    src/domain/plans/plan-view.ts
+    src/domain/plans/plan.ts
+    src/domain/reports/build-report.ts
+    src/domain/rogue/after-run.ts
+    src/domain/rogue/item/catalogue.ts
+    src/domain/rogue/item/condition.ts
+    src/domain/rogue/item/effect-ledger.ts
+    src/domain/rogue/item/effect.ts
+    src/domain/rogue/item/facts.ts
+    src/domain/rogue/item/inventory.ts
+    src/domain/rogue/item/public-item.ts
+    src/domain/rogue/item/wording.ts
+    src/domain/rogue/private-face.ts
+    src/domain/runs/budget.ts
+    src/domain/verification/verifier.ts
+    src/runner/orchestrator/arena-runs.ts
+    src/runner/orchestrator/item-unlock.ts
+    src/runner/orchestrator/lead-market.ts
+    src/runner/orchestrator/persist-run.ts
+    src/runner/plan/plan-runner.ts
 """
 
+import json
 import os
 import shutil
 import subprocess
 import sys
 
-MAIN = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from proof_rules import (  # noqa: E402
+    EXIT_ALL_RED,
+    report,
+    report_stale,
+    stale_anchors,
+    write_results,
+)
+
+# The checkout this proof would run against. **The environment may name it
+# instead**, so that a copy of this script can be run against another
+# checkout — which is how the standing guard
+# (`tests/unit/proof-scripts.test.ts`) proves that the rules below can fail,
+# without moving anything in the real one.
+MAIN = os.environ.get("BOT_BOSS_PROOF_MAIN") or os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "..")
+)
 COPY = "/tmp/bba-item-proof"
 
 # The files this proof may write. A mutation that names another file is
@@ -845,7 +893,67 @@ def summary(result):
     return tail[-1] if tail else "(no summary)"
 
 
+
+def the_shared_rule():
+    """This proof's mutations, in the shape the shared rule reads.
+
+    The shared rule (`proof_rules`) asks one question — *can this mutation
+    still be applied?* — and it reads a mutation as *(id, file, test, what,
+    edits)*.  This proof's entries hold the old and the new text in fields of
+    their own, so they are handed over in the shape it reads.  The rule is
+    asked **before** the copy is made, so a proof that cannot be applied
+    refuses instead of reporting a number that reads like a result (D-104).
+    """
+    rows = []
+    for mid, path, old, new, description, _check in MUTATIONS:
+        old_text = old if isinstance(old, str) else globals()[old]
+        new_text = new if isinstance(new, str) else globals()[new]
+        rows.append((mid, path, None, description, [(old_text, new_text)]))
+    return rows
+
+
+def preflight():
+    """Is this proof still live? 0 when it is, and the stale code when it is not.
+
+    **Nothing is run.** The question is whether every mutation could still be
+    applied to the checkout the proof would run against — because a mutation
+    that names a line of code that has moved reports a number that reads like
+    a result while proving nothing (D-104).
+    """
+    stale = stale_anchors(the_shared_rule(), MAIN)
+    if stale:
+        return report_stale(stale)
+    print("=== PREFLIGHT ===")
+    print(f"mutations: {len(MUTATIONS)}")
+    print("every anchor is live — the proof can be applied.")
+    return EXIT_ALL_RED
+
+
+def verdict_of(path):
+    """The exit code the results in this file earned."""
+    with open(path, encoding="utf-8") as handle:
+        results = json.load(handle)
+    return report(results)
+
+
 def main():
+    # **The two modes that answer a question without running anything.**
+    arguments = sys.argv[1:]
+    if arguments and arguments[0] == "--verdict":
+        if len(arguments) < 2:
+            raise SystemExit("--verdict needs the file the results were written to")
+        raise SystemExit(verdict_of(arguments[1]))
+    if arguments and arguments[0] == "--preflight":
+        raise SystemExit(preflight())
+
+    # **The proof must be live before it runs** (D-104). A mutation that
+    # names code that has moved would report a number that reads like a
+    # result while proving nothing — so the proof refuses, and says which
+    # mutation went stale and in which file.
+    stale = stale_anchors(the_shared_rule(), MAIN)
+    if stale:
+        raise SystemExit(report_stale(stale))
+
     say(f"the copy is {COPY}")
     make_copy()
     check_the_copy()
@@ -912,12 +1020,27 @@ def main():
         for name in failures:
             say(f"        {name[:150]}")
     say("-" * 78)
-    green = [row for row in rows if row[3].startswith("GREEN")]
-    if green:
-        say(f"{len(green)} mutation(s) stayed GREEN — a guard no test could fail")
-        sys.exit(1)
-    say(f"{len(rows)} mutations, {len(rows)} red")
+    # **The verdict is the shared one** (D-154) — the same summary, and the
+    # same exit code, as every other proof — so a chain of commands cannot
+    # read a proof that proved nothing as a proof that had passed.
+    results = [
+        {
+            "id": row[0],
+            "state": "RED" if row[3].startswith("RED") else "GREEN",
+            "what": row[1],
+        }
+        for row in rows
+    ]
+
+    # **The results are written out** ✅ ✅ — so `--verdict` can read back the
+    # run's own answer ✅ ✅, without a second run ✅ ✅.
+    out = os.environ.get("PROOF_OUT")
+    if out:
+        write_results(out, results)
+
+    return report(results)
 
 
 if __name__ == "__main__":
-    main()
+    code = main()
+    raise SystemExit(code)
