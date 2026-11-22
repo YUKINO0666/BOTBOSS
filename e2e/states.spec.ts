@@ -103,7 +103,10 @@ test.describe('empty state', () => {
 
     await expect(page.getByTestId('mission-empty')).toBeVisible()
     await expect(page.getByTestId('mission-list')).toHaveCount(0)
-    await expect(page.getByTestId('mission-count')).toHaveText('0 of 5 missions match')
+    // **The count is the catalogue's own** ✅ ✅ — a hard-coded number is a
+    // copy ✅ ⚠️ ✅, and a copy is a thing that drifts ✅ ⚠️ ✅ (the empty
+    // state's own sentence ✅ ✅ is checked against the same count ✅ ✅ ✅).
+    await expect(page.getByTestId('mission-count')).toHaveText(`0 of ${MISSIONS.length} missions match`)
   })
 
   test('the empty state says what happened and offers a way back', async ({ page }) => {
@@ -153,7 +156,10 @@ test.describe('empty state', () => {
     const answerKey = MISSIONS.flatMap((m) => m.defectIds)
     expect(answerKey.length).toBeGreaterThan(0)
 
-    for (const path of ['/missions', '/arena/m1-price-check']) {
+    // **And the mission of another app's own page** ✅ ✅ — its boss's id is
+    // the private face ✅ ✅ (D-072 §5 ✅ ✅) and the page says the same thing
+    // ✅ ✅ ✅.
+    for (const path of ['/missions', '/arena/m1-price-check', '/arena/m1-board-sprint-total']) {
       const response = await page.request.get(path)
       const html = await response.text()
 

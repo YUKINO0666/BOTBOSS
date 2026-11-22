@@ -132,7 +132,11 @@ test.describe("a mission of another app", () => {
 
     // **And the run found the fault** ✅ ✅ — the check the plan expected to
     // fail **did** fail ✅ ✅ ✅.
-    await expect(page.getByTestId('run-plan-checks')).toContainText('fail')
-    await expect(page.getByTestId('run-done')).toContainText(/checks failed/)
+    await expect(page.getByTestId('run-summary')).toContainText('checks failed')
+    await expect(page.getByTestId('run-checks')).toContainText('fail')
+    // **And the arena says what it is** ✅ ✅ — a **rule** is a confirmed
+    // failure ✅ ✅ (D-041 ✅ ✅): the total against the lines above it are
+    // the board's **own** numbers ✅ ✅ ✅.
+    await expect(page.getByTestId('run-classification')).toHaveText(/confirmed_failure/)
   })
 })
