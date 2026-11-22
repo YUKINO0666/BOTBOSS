@@ -13770,6 +13770,16 @@ weakened** ✅ ✅:
     $ PLAYWRIGHT_PORT=3012 npx playwright test --project=chromium   (the whole suite, in a copy of the committed tree)
       → 130 passed (1.5m)
 
+    # and the room, started with an identity of its own ✅ ✅
+    $ BOT_BOSS_ARENA_NAME="LAB ARENA" BOT_BOSS_ARENA_NAME_TH="สนามแลป" BOT_BOSS_ARENA_ACCENT=amber \
+        node tools/run.mjs node_modules/.bin/next start -p 3071
+      → <html lang="en" data-accent="amber">
+      → <title>LAB ARENA</title>
+      → <h1 …>LAB ARENA</h1>
+    $ BOT_BOSS_ARENA_ACCENT="#ff0000" node tools/run.mjs node_modules/.bin/next start -p 3071
+      → [run] refusing to start the arena: the accent "#ff0000" is not one this room wears
+        — the accents are cyan, amber, violet, rose
+
 ### 5. What this does not claim ✅
 
 - **The room's shell is now rendered per request** ✅ ✅ — the layout and the
