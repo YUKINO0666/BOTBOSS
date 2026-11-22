@@ -67,6 +67,8 @@ MAIN = os.environ.get("BOT_BOSS_PROOF_MAIN") or os.path.dirname(
 
 # **The files the mutations break.**
 RULES = "tools/proofs/proof_rules.py"
+E0 = "tools/proofs/e0-mutation-proof.py"
+E1 = "tools/proofs/e1-mutation-proof.py"
 E2 = "tools/proofs/e2-mutation-proof.py"
 E3 = "tools/proofs/e3-mutation-proof.py"
 E4 = "tools/proofs/e4-mutation-proof.py"
@@ -270,6 +272,16 @@ def verdict_of(path):''')]),
      "a proof that carries the whole tree no longer carries a picture",
      [('''        ["git", "diff", "HEAD", "--binary"],''',
        '''        ["git", "diff", "HEAD"],''')]),
+    # --- the two older proofs, which now carry the shared rules -------------
+    mutation("P122", E0,
+     "the older proof prints its summary and exits 0 whatever the run earned",
+     [("    raise SystemExit(code)", "    raise SystemExit(0)")]),
+    mutation("P123", E1,
+     "the older proof grows its own verdict, so the two can disagree",
+     [("from proof_rules import (  # noqa: E402", "from nowhere_at_all import (  # noqa: E402")]),
+    mutation("P124", E0,
+     "the older proof's own verdict is not read back from its results file",
+     [("        raise SystemExit(verdict_of(arguments[1]))", "        raise SystemExit(0)")]),
 ]
 # **The state a run earned is decided in `proof_rules`, once.** The markers
 # that tell a failed *test* from a file that never ran are not written here

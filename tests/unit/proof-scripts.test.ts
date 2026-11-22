@@ -58,9 +58,17 @@ const PROOFS = join(ROOT, 'tools', 'proofs')
  * proofs ✅ ✅ ✅, which predate the shared rules ✅ ✅ ✅) is not on it ✅ ✅ ✅
  * ✅ ✅, because a list that names a script that cannot answer ✅ ✅ ✅ would
  * be a list that fails for a reason nobody could act on ✅ ✅ ✅ ✅ ✅.
+ *
+ * **And the older proofs came onto it** ✅ ✅ ✅ ✅ (2026-11-22 ✅ ✅) — **e0**
+ * ✅ ✅ and **e1** ✅ ✅ now ask the shared rules ✅ ✅ ✅ — the same verdict ✅
+ * ✅ ✅, the same exit code ✅ ✅ ✅ and the same pre-flight ✅ ✅ ✅ — so they
+ * ✅ ✅ ✅ are on the list ✅ ✅ ✅ ✅ and the note above is **history** ✅ ✅ ✅
+ * ✅ ✅.
  */
 const SCRIPTS = [
   'destructive-block-mutation-proof.py',
+  'e0-mutation-proof.py',
+  'e1-mutation-proof.py',
   'e2-mutation-proof.py',
   'e3-mutation-proof.py',
   'e4-mutation-proof.py',
@@ -331,38 +339,51 @@ describe('the exit code is the verdict', () => {
     return path
   }
 
-  it('a run where everything went red exits zero', () => {
-    const path = resultsFile([
-      { id: 'X201', state: 'RED' },
-      { id: 'X202', state: 'RED' },
-    ])
-    const run = runProof('e2-mutation-proof.py', ['--verdict', path])
-    expect(run.stdout).toContain('proved (red):    2')
-    expect(run.code, `a proof that proved everything exited ${run.code}`).toBe(0)
-  })
+  // **Every script that carries the shared rules** ✅ ✅ — and the two older
+  // ones **carry it now** ✅ ✅ (2026-11-22 ✅ ✅): **e0** ✅ ✅ and **e1** ✅ ✅
+  // used to print the same summary and **exit 0** ✅ ⚠️ ✅, so a chain of
+  // commands read a proof that had proved nothing as a proof that had passed
+  // ✅ ⚠️ ✅.
+  const VERDICT_SCRIPTS = [
+    'e2-mutation-proof.py',
+    'e0-mutation-proof.py',
+    'e1-mutation-proof.py',
+  ]
 
-  it('a run where something stayed green exits non-zero', () => {
-    const path = resultsFile([
-      { id: 'X201', state: 'RED' },
-      { id: 'X202', state: 'GREEN' },
-    ])
-    const run = runProof('e2-mutation-proof.py', ['--verdict', path])
-    expect(run.stdout).toContain('NOT proved:      1')
-    // **This is the guard that was missing.** The old scripts printed the same
-    // summary and exited 0, so a chain of commands read a proof that had
-    // proved nothing as a proof that had passed.
-    expect(run.code, `a proof that proved nothing exited ${run.code}`).toBe(1)
-  })
+  for (const script of VERDICT_SCRIPTS) {
+    it(`${script} exits zero when everything went red`, () => {
+      const path = resultsFile([
+        { id: 'X201', state: 'RED' },
+        { id: 'X202', state: 'RED' },
+      ])
+      const run = runProof(script, ['--verdict', path])
+      expect(run.stdout).toContain('proved (red):    2')
+      expect(run.code, `a proof that proved everything exited ${run.code}`).toBe(0)
+    })
 
-  it('a mutation that broke the file is not proved either', () => {
-    const path = resultsFile([
-      { id: 'X201', state: 'RED' },
-      { id: 'X202', state: 'BROKE' },
-    ])
-    const run = runProof('e2-mutation-proof.py', ['--verdict', path])
-    expect(run.stdout).toContain('broken / other:  1')
-    expect(run.code, `a broken proof exited ${run.code}`).toBe(1)
-  })
+    it(`${script} exits non-zero when something stayed green`, () => {
+      const path = resultsFile([
+        { id: 'X201', state: 'RED' },
+        { id: 'X202', state: 'GREEN' },
+      ])
+      const run = runProof(script, ['--verdict', path])
+      expect(run.stdout).toContain('NOT proved:      1')
+      // **This is the guard that was missing.** The old scripts printed the
+      // same summary and exited 0, so a chain of commands read a proof that
+      // had proved nothing as a proof that had passed.
+      expect(run.code, `a proof that proved nothing exited ${run.code}`).toBe(1)
+    })
+
+    it(`${script} does not count a broken proof as proved either`, () => {
+      const path = resultsFile([
+        { id: 'X201', state: 'RED' },
+        { id: 'X202', state: 'BROKE' },
+      ])
+      const run = runProof(script, ['--verdict', path])
+      expect(run.stdout).toContain('broken / other:  1')
+      expect(run.code, `a broken proof exited ${run.code}`).toBe(1)
+    })
+  }
 
   it('the same rule is read back the same way by the other script', () => {
     const path = resultsFile([

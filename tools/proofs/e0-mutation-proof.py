@@ -59,14 +59,32 @@ The milestone it covers (docs/EXTENSION_PLAN.md §2):
 
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
 
+# **The rules every proof shares** — what an anchor is, and what a run earned.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from proof_rules import (  # noqa: E402
+    EXIT_ALL_RED,
+    EXIT_NOT_PROVED,
+    EXIT_STALE,
+    classify_run,
+    clear_results,
+    edit_source,
+    failed_names,
+    report,
+    report_stale,
+    stale_anchors,
+    write_results,
+)
+
 # The checkout this script was run from: `tools/proofs/<this file>`.
-MAIN = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+MAIN = os.environ.get("BOT_BOSS_PROOF_MAIN") or os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
 
 # The throwaway worktree, created by `main()` and removed when it is done.
 WORKTREE = None
@@ -145,8 +163,6 @@ MUTATIONS = [
 ]
 
 # The name of a test that failed, as vitest prints it.
-FAILED_NAME = re.compile(r"^\s*(?:×|✕|FAIL)\s+(.*)$")
-
 
 def target_of(path):
     """Where a file lives inside the worktree."""
@@ -263,16 +279,20 @@ def drop_worktree(root, path):
 
 
 def apply(mutation):
-    """Break one guard, in the worktree."""
+    """Break one guard, in the worktree.
+
+    **The rule that decides whether a mutation can be applied lives in
+    `proof_rules`** — the same one the pre-flight asks — so the proof can
+    never report a mutation as applied when it was not.
+    """
     _, path, _, _, edits = mutation
     source = PRISTINE[path].decode("utf-8")
-    for old, new in edits:
-        count = source.count(old)
-        if count != 1:
-            raise RuntimeError(f"the anchor matched {count} times, not once:\n{old}")
-        source = source.replace(old, new)
+    try:
+        broken = edit_source(source, edits)
+    except ValueError as error:
+        raise RuntimeError(str(error)) from error
     with open(target_of(path), "w", encoding="utf-8") as handle:
-        handle.write(source)
+        handle.write(broken)
 
 
 def restore(path):
@@ -321,21 +341,63 @@ def run(test_file):
     return result.returncode, result.stdout + result.stderr
 
 
+def preflight():
+    """Is this proof still live? 0 when it is, and the stale code when it is not.
+
+    **Nothing is run.** The question is whether every mutation could still be
+    applied to the checkout the proof would run against.
+    """
+    stale = stale_anchors(MUTATIONS, MAIN)
+    if stale:
+        return report_stale(stale)
+    print("=== PREFLIGHT ===")
+    print(f"mutations: {len(MUTATIONS)}")
+    print("every anchor is live — the proof can be applied.")
+    return EXIT_ALL_RED
+
+
+def verdict_of(path):
+    """The exit code the results in this file earned."""
+    with open(path, encoding="utf-8") as handle:
+        results = json.load(handle)
+    return report(results)
+
+
 def main():
     global PRISTINE, WORKTREE
 
+    # **The two modes that answer a question without running anything.**
+    arguments = sys.argv[1:]
+    if arguments and arguments[0] == "--verdict":
+        if len(arguments) < 2:
+            raise SystemExit("--verdict needs the file the results were written to")
+        raise SystemExit(verdict_of(arguments[1]))
+    if arguments and arguments[0] == "--preflight":
+        raise SystemExit(preflight())
+
     # The files this proof may write are named on the command line.
-    allowed = sys.argv[1:]
+    allowed = [part for part in arguments if not part.startswith("--")]
     if not allowed:
         raise SystemExit("name the files this proof may write")
+
+    # **The proof must be live before it runs.** A mutation that names code
+    # that has moved would report a number that reads like a result while
+    # proving nothing — so the proof refuses, and says which mutation went
+    # stale and in which file (D-104).
+    stale = stale_anchors(MUTATIONS, MAIN)
+    if stale:
+        raise SystemExit(report_stale(stale))
 
     root, worktree = make_worktree()
     WORKTREE = worktree
 
+    code = EXIT_ALL_RED
     try:
-        run_proof(allowed)
+        code = run_proof(allowed)
     finally:
         drop_worktree(root, worktree)
+
+    raise SystemExit(code)
 
 
 def run_proof(allowed):
@@ -353,6 +415,12 @@ def run_proof(allowed):
             PRISTINE[path] = handle.read()
 
     results = []
+
+    # **The results file is cleared before the run starts.** A file left over
+    # from an earlier run must never be read as this run's result.
+    out = os.environ.get("PROOF_OUT")
+    if out:
+        clear_results(out)
 
     # An optional filter, so a single mutation can be re-proved on its own:
     # ONLY=E003 python3 tools/proofs/e0-mutation-proof.py <files>
@@ -377,54 +445,22 @@ def run_proof(allowed):
         code, output = run(test_file)
         restore(path)
 
-        syntax = "SyntaxError" in output or "Transform failed" in output
-        # **A file that could not even be loaded is not a guard that went
-        # red.** A missing module makes the test file fail to collect, and
-        # that is a broken proof, not a proved one — so it gets its own state
-        # and it never counts as RED.
-        broken = (
-            "Failed to load" in output
-            or "Cannot find module" in output
-            or "Failed to resolve import" in output
-        )
-        names = []
-        for line in output.splitlines():
-            match = FAILED_NAME.match(line)
-            if match:
-                name = match.group(1).strip()
-                if name not in names:
-                    names.append(name)
-
-        if code == 0:
-            state = "GREEN"
-        elif syntax:
-            state = "SYNTAX"
-        elif broken:
-            state = "BROKE"
-        else:
-            state = "RED"
+        # **One rule, asked of every run.** The state a run earned is decided
+        # in `proof_rules`: a file that could not be **collected** is a broken
+        # proof, not a guard that went red, and a non-zero exit on its own
+        # proves nothing. **The failed test is asked for first** (D-106).
+        state = classify_run(code, output)
+        names = failed_names(output)
         results.append({"id": mid, "state": state, "what": what, "failed": names[:4]})
+        # **Written before the line is printed**, so an interrupted run leaves
+        # a file that says how far it got.
+        if out:
+            write_results(out, results)
         print(f"{mid} {state} {what}", flush=True)
         for name in names[:3]:
             print(f"      - {name}", flush=True)
 
-    print("\n=== SUMMARY ===")
-    green = [r for r in results if r["state"] == "GREEN"]
-    red = [r for r in results if r["state"] == "RED"]
-    other = [r for r in results if r["state"] not in ("GREEN", "RED")]
-    print(f"mutations run:   {len(results)}")
-    print(f"proved (red):    {len(red)}")
-    print(f"NOT proved:      {len(green)}")
-    print(f"broken / other:  {len(other)}")
-    for row in other:
-        print(f"  {row['id']} {row['state']}: {row['what']}")
-    for row in green:
-        print(f"  {row['id']} stayed green: {row['what']}")
-
-    out = os.environ.get("PROOF_OUT")
-    if out:
-        with open(out, "w", encoding="utf-8") as handle:
-            json.dump(results, handle, indent=2, ensure_ascii=False)
+    return report(results)
 
 
 if __name__ == "__main__":
