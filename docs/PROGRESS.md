@@ -23403,6 +23403,33 @@ $ python3 -I tools/proofs/m11-mutation-proof.py \
   → broken / other:  0
 ```
 
+**The whole arena's rule-9 proofs, on the final tree.** The M11 work touched six
+files that six of the arena's older proofs name, so all of them were run again on the
+committed tree — every anchor live, every mutation red:
+
+```
+$ for each proof: python3 -I tools/proofs/<proof>-mutation-proof.py <its files>
+  m3-t4            → mutations run:  47 · proved (red):  47 · NOT proved: 0 · broken / other: 0
+  m3-t5-t7         → mutations run:  34 · proved (red):  34 · NOT proved: 0 · broken / other: 0
+  m4               → mutations run: 163 · proved (red): 163 · NOT proved: 0 · broken / other: 0
+  m5               → mutations run:  36 · proved (red):  36 · NOT proved: 0 · broken / other: 0
+  m6               → mutations run:   3 · proved (red):   3 · NOT proved: 0 · broken / other: 0
+  m7               → mutations run:  38 · proved (red):  38 · NOT proved: 0 · broken / other: 0
+  item             → mutations run:  68 · proved (red):  68 · NOT proved: 0 · broken / other: 0
+  design           → mutations run:  19 · proved (red):  19 · NOT proved: 0 · broken / other: 0
+  web-world-loading→ mutations run:   8 · proved (red):   8 · NOT proved: 0 · broken / other: 0
+  m11              → mutations run:  16 · proved (red):  16 · NOT proved: 0 · broken / other: 0
+  ── the whole arena: 432 mutations, 432 red
+```
+
+**And two of them refused, before anything was counted.** The **design** and the
+**web-world-loading** proofs drive the **e2e**, and the e2e's own port (**3010**) was
+held by another session's server ✅ — so the **baseline** could not be established ✅ ⚠️ ✅
+and the proofs said so ✅ ✅ (*"THE BASELINE IS NOT GREEN — the copy itself is broken, so a
+red run later would prove nothing"*) ✅ ✅ **instead of reporting a number** ✅ ✅. That is
+D-104's rule working in production ✅ ✅. With `PLAYWRIGHT_PORT=3012` ✅ ✅ they read **19
+red** ✅ ✅ and **8 red** ✅ ✅.
+
 **And a finding the harness made, not a test.** The M11 work touched
 `src/runner/orchestrator/arena-runs.ts`, and the **m5** proof's **M35** named that code —
 so its anchor was re-aimed at the new lines. **The re-aim dropped the statement's closing

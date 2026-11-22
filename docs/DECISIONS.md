@@ -13612,6 +13612,10 @@ instead of its refusal ✅).
       → mutations run: 16 · proved (red): 16 · NOT proved: 0 · broken / other: 0
     $ PLAYWRIGHT_PORT=3012 npx playwright test e2e/objective-door.spec.ts --project=chromium
       → 6 passed (2.1s)
+    $ PLAYWRIGHT_PORT=3012 npx playwright test --project=chromium   (the whole suite, in a copy of the committed tree)
+      → 129 passed (1.5m)
+    $ the arena's own ten proofs, on the committed tree
+      → 432 mutations, 432 red · 0 NOT proved · 0 broken
 
 ### 4b. And the **live** journey past the question ✅
 
