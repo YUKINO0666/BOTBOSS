@@ -1,6 +1,7 @@
 import { arenaDatabase } from '@/db/database'
 import { readRunReport } from '@/db/read-report'
 import { exportRunReport, isExportFormat } from '@/domain/reports/export'
+import { deployment } from '@/runner/http/deployment'
 import type { RunReport } from '@/domain/reports/report'
 import { scopeOf, type PersonScope } from '@/domain/people/scope'
 import { defaultCaller, type CallerIdentifier } from '@/app/_lib/caller'
@@ -103,7 +104,7 @@ export function createExportHandler(
       return json({ ok: false, reason: 'there is nothing to show for that id here' }, 404)
     }
 
-    const exported = exportRunReport(report, params.format)
+    const exported = exportRunReport(report, params.format, deployment().brand.nameEn)
 
     return new Response(exported.body, {
       status: 200,

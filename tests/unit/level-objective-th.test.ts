@@ -1,3 +1,4 @@
+import { DEFAULT_BRAND_NAME_EN } from '@/domain/arena/brand'
 import { readFileSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -225,7 +226,7 @@ describe('the level’s objective in Thai', () => {
     saveRun(db, aLevelRun())
 
     const report = readRunReport(db, 'run-level-1', scopeOfPerson('ada'))
-    const markdown = toExportedMarkdown(report!)
+    const markdown = toExportedMarkdown(report!, DEFAULT_BRAND_NAME_EN)
 
     expect(markdown).toContain(OBJECTIVE_EN)
     expect(markdown).toContain(OBJECTIVE_TH)

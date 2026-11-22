@@ -1,6 +1,7 @@
 import { arenaDatabase } from '@/db/database'
 import { readCampaignReport } from '@/db/read-campaign'
 import { exportCampaignReport } from '@/domain/campaign/campaign-export'
+import { deployment } from '@/runner/http/deployment'
 import type { CampaignReport } from '@/domain/campaign/campaign-report'
 import { isExportFormat } from '@/domain/reports/export'
 import { scopeOf, type PersonScope } from '@/domain/people/scope'
@@ -117,7 +118,7 @@ export function createCampaignExportHandler(
       return json({ ok: false, reason: 'there is nothing to show for that id here' }, 404)
     }
 
-    const exported = exportCampaignReport(report, params.format)
+    const exported = exportCampaignReport(report, params.format, deployment().brand.nameEn)
 
     return new Response(exported.body, {
       status: 200,

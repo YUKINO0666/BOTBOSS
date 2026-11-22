@@ -73,7 +73,6 @@ export function isExportFormat(value: string): value is ExportFormat {
  * wants to know what the export says about the run reads the report ✅.
  */
 export const EXPORT_LABELS = {
-  title: 'BOT BOSS ARENA — run report',
   run: 'Run',
   planMadeBy: 'Plan made by',
   levelWrittenBy: 'Level written by',
@@ -127,6 +126,18 @@ export const EXPORT_LABELS = {
  * free text ✅: every word it writes is either a label ✅, one of these ✅, or
  * a string the report holds ✅.
  */
+/**
+ * The file's title ✅ — **the room's own name** ✅ and what the file is ✅.
+ *
+ * **The name is the deployment's** ✅ (M11-T3 ✅) and it is **given** ✅ — the
+ * export is **pure** ✅ and cannot read the environment ✅, so the caller says
+ * whose room the file is from ✅ ✅. A file that left carrying the wrong room's
+ * name would be a file nobody could take away ✅ ✅.
+ */
+export function runExportTitle(name: string): string {
+  return `${name} — run report`
+}
+
 export const EXPORT_WORDS = {
   /** The unit of the run's own clock. */
   milliseconds: 'ms',
@@ -156,8 +167,12 @@ export type RunExport = {
  * The format is **asked for** ✅, and the caller has already checked that it
  * is one this build knows ✅ (`isExportFormat`) ✅.
  */
-export function exportRunReport(report: RunReport, format: ExportFormat): RunExport {
-  const body = format === 'json' ? toExportedJson(report) : toExportedMarkdown(report)
+export function exportRunReport(
+  report: RunReport,
+  format: ExportFormat,
+  name: string,
+): RunExport {
+  const body = format === 'json' ? toExportedJson(report) : toExportedMarkdown(report, name)
   return {
     body,
     contentType: contentTypeFor(format),
@@ -225,10 +240,10 @@ export function toExportedJson(report: RunReport): string {
  * was quietly wrong is worse than no report ✅ — so a cell's text is escaped
  * ✅ and a line break inside a cell becomes a space ✅.
  */
-export function toExportedMarkdown(report: RunReport): string {
+export function toExportedMarkdown(report: RunReport, name: string): string {
   const lines: string[] = []
 
-  lines.push(`# ${EXPORT_LABELS.title}`)
+  lines.push(`# ${runExportTitle(name)}`)
   lines.push('')
   lines.push(`- **${EXPORT_LABELS.run}:** \`${oneLine(report.runId)}\``)
   lines.push(`- **${EXPORT_LABELS.planMadeBy}:** \`${oneLine(report.plannerMode)}\``)

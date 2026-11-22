@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto'
 
+import { parseBrand, type Brand } from '@/domain/arena/brand'
+
 /**
  * Where the arena is running, and who may come in.
  *
@@ -51,6 +53,14 @@ export type Deployment = {
   secret: string
   /** How long a session lasts, in milliseconds. */
   ttlMs: number
+  /**
+   * The room's own identity (M11-T3 — the limited white-label).
+   *
+   * **The deployment's** ✅ — the name the room shows ✅ and the accent it
+   * wears ✅. **Never the target's** ✅ (D-085 ✅): the shop's own words ✅
+   * and the words a finding is read through ✅ are the shop's ✅ ✅.
+   */
+  brand: Brand
 }
 
 /** The deployment is wrong, and the arena must not start on it. */
@@ -99,12 +109,22 @@ export function readDeployment(env: Record<string, string | undefined>): Deploym
   }
   const secret = configured !== undefined && configured.length > 0 ? configured : localSecret()
 
+  // **The room's own identity** ✅ (M11-T3 ✅) — read here ✅, with the rest
+  // of the deployment ✅, and **refused here** ✅: a configuration the room
+  // cannot honour is a configuration the room must not start with ✅ ✅ (the
+  // same rule as the bind address ✅ ✅, D-025 ✅ ✅).
+  const brand = parseBrand(env)
+  if (!brand.ok) {
+    throw new DeploymentError(brand.reason)
+  }
+
   return {
     mode,
     bindHost,
     origin,
     secret,
     ttlMs: readTtl(env.BOT_BOSS_SESSION_TTL_HOURS),
+    brand: brand.brand,
   }
 }
 

@@ -1,3 +1,4 @@
+import { DEFAULT_BRAND_ACCENT, DEFAULT_BRAND_NAME_EN, MAX_BRAND_NAME_CHARS } from '@/domain/arena/brand'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
@@ -45,6 +46,37 @@ describe('the deployment', () => {
     expect(config.mode).toBe('room')
     expect(config.origin).toBe('https://arena.example.com')
     expect(config.secret).toBe('the key')
+  })
+
+  it('carries the room’s own name and accent (M11-T3)', () => {
+    const config = readDeployment({
+      BOT_BOSS_ARENA_NAME: 'LAB ARENA',
+      BOT_BOSS_ARENA_ACCENT: 'amber',
+    })
+
+    expect(config.brand.nameEn).toBe('LAB ARENA')
+    expect(config.brand.accent).toBe('amber')
+  })
+
+  it('wears the product’s own name when the deployment names none', () => {
+    const config = readDeployment({})
+
+    expect(config.brand.nameEn).toBe('BOT BOSS ARENA')
+    expect(config.brand.accent).toBe(DEFAULT_BRAND_ACCENT)
+    expect(DEFAULT_BRAND_NAME_EN).toBe('BOT BOSS ARENA')
+  })
+
+  it('refuses to start on an accent the room does not wear', () => {
+    // **The same rule as the bind address** ✅ — a configuration the room
+    // cannot honour is a configuration the room must not start with ✅ ✅.
+    expect(() => readDeployment({ BOT_BOSS_ARENA_ACCENT: '#ff0000' })).toThrow(DeploymentError)
+    expect(() => readDeployment({ BOT_BOSS_ARENA_ACCENT: '#ff0000' })).toThrow(/accent/i)
+  })
+
+  it('refuses to start on a name it cannot use', () => {
+    expect(() =>
+      readDeployment({ BOT_BOSS_ARENA_NAME: 'x'.repeat(MAX_BRAND_NAME_CHARS + 1) }),
+    ).toThrow(DeploymentError)
   })
 
   it('refuses a room without a key', () => {

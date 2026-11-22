@@ -1,3 +1,4 @@
+import { DEFAULT_BRAND_NAME_EN } from '@/domain/arena/brand'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -318,7 +319,7 @@ describe('the hunt’s export is a function of the report', () => {
 
   it('the Markdown says what the report says', () => {
     const report = aHuntThatFoundSomething()
-    const markdown = toExportedCampaignMarkdown(report)
+    const markdown = toExportedCampaignMarkdown(report, DEFAULT_BRAND_NAME_EN)
 
     expect(markdown).toContain(report.name)
     expect(markdown).toContain(report.poolLeft)
@@ -336,7 +337,7 @@ describe('the hunt’s export is a function of the report', () => {
     // committee the opposite ✅ ✅ ✅: the **last** number there is the shield
     // count ✅ ✅, and the word *"broken"* belongs to the **first** ✅ ✅.
     const report = aHuntThatFoundSomething()
-    const markdown = toExportedCampaignMarkdown(report)
+    const markdown = toExportedCampaignMarkdown(report, DEFAULT_BRAND_NAME_EN)
 
     expect(markdown).toContain(
       `- **${CAMPAIGN_EXPORT_LABELS.boss}:** ${report.boss.broken} ${CAMPAIGN_EXPORT_WORDS.of} ${report.boss.shields} ${CAMPAIGN_EXPORT_WORDS.shieldsBroken}`,
@@ -348,7 +349,7 @@ describe('the hunt’s export is a function of the report', () => {
 
   it('the Markdown writes the shields, the waves and the findings in tables', () => {
     const report = aHuntThatFoundSomething()
-    const markdown = toExportedCampaignMarkdown(report)
+    const markdown = toExportedCampaignMarkdown(report, DEFAULT_BRAND_NAME_EN)
 
     expect(markdown).toContain(CAMPAIGN_EXPORT_LABELS.shields)
     expect(markdown).toContain(CAMPAIGN_EXPORT_LABELS.waves)
@@ -363,7 +364,7 @@ describe('the hunt’s export is a function of the report', () => {
     // Mutation: **M1576** — the export dropping the earned section makes this
     // red ✅ ✅.
     const report = aHuntWhoseWaveEarnedSomething()
-    const markdown = toExportedCampaignMarkdown(report)
+    const markdown = toExportedCampaignMarkdown(report, DEFAULT_BRAND_NAME_EN)
 
     // **The section** ✅ ✅.
     expect(markdown).toContain(CAMPAIGN_EXPORT_LABELS.earned)
@@ -409,7 +410,7 @@ describe('the hunt’s export is a function of the report', () => {
     // report's own** ✅ ✅ ✅, so the file cannot say one thing in its table
     // and another in its sentence ✅ ✅ ✅ (D-089's lesson ✅ ✅ ✅).
     const report = aHuntThatFoundSomething()
-    const markdown = toExportedCampaignMarkdown(report)
+    const markdown = toExportedCampaignMarkdown(report, DEFAULT_BRAND_NAME_EN)
 
     const section = sectionOf(markdown, CAMPAIGN_EXPORT_LABELS.earned)
     expect(section.join('\n')).toContain(report.earnedSentence)
@@ -429,7 +430,7 @@ describe('the hunt’s export invents nothing', () => {
     // machine reading this must not see a defect where the hunt saw none ✅ ✅.
     expect(parsed.findings).toEqual([])
 
-    const markdown = toExportedCampaignMarkdown(report)
+    const markdown = toExportedCampaignMarkdown(report, DEFAULT_BRAND_NAME_EN)
     const section = sectionOf(markdown, CAMPAIGN_EXPORT_LABELS.whatWasFound)
     expect(section.join('\n')).not.toContain(ruleCheck.reason)
   })
@@ -447,13 +448,13 @@ describe('the hunt’s export invents nothing', () => {
     // report's own sentence too ✅ ✅, and *that* is what catches the mirror
     // of this mutation ✅ (**M1557** ✅ ✅).
     const neverRan = aHuntThatNeverRan()
-    const neverRanMarkdown = toExportedCampaignMarkdown(neverRan)
+    const neverRanMarkdown = toExportedCampaignMarkdown(neverRan, DEFAULT_BRAND_NAME_EN)
 
     expect(neverRanMarkdown).toContain(neverRan.emptyWavesSentence)
     expect(neverRanMarkdown).not.toContain('Every wave found something')
 
     const ran = aHuntThatFoundSomething()
-    const ranMarkdown = toExportedCampaignMarkdown(ran)
+    const ranMarkdown = toExportedCampaignMarkdown(ran, DEFAULT_BRAND_NAME_EN)
 
     expect(ranMarkdown).toContain(ran.emptyWavesSentence)
     expect(ranMarkdown).not.toContain('No wave ran, so there was nothing to find')
@@ -471,7 +472,7 @@ describe('the hunt’s export invents nothing', () => {
     // contradiction D-089 fixed for the empty hunt ✅ ✅, carried out of the
     // room ✅ ✅ ✅.
     const report = aHuntWithAMixedWave()
-    const markdown = toExportedCampaignMarkdown(report)
+    const markdown = toExportedCampaignMarkdown(report, DEFAULT_BRAND_NAME_EN)
 
     // The table lists the wave that found nothing ✅ ✅.
     expect(markdown).toContain('run-quiet')
@@ -485,7 +486,7 @@ describe('the hunt’s export invents nothing', () => {
 
   it('says whether the hunt was won, and does not guess', () => {
     const won = aHuntThatFoundSomething()
-    const wonMarkdown = toExportedCampaignMarkdown(won)
+    const wonMarkdown = toExportedCampaignMarkdown(won, DEFAULT_BRAND_NAME_EN)
     expect(wonMarkdown).toContain(`**${CAMPAIGN_EXPORT_LABELS.won}:** ${CAMPAIGN_EXPORT_WORDS.no}`)
 
     // A hunt whose every shield is broken ✅ — and the report says it ✅ ✅.
@@ -498,7 +499,7 @@ describe('the hunt’s export invents nothing', () => {
     // **The report is the truth** ✅ — the export copies it ✅ ✅ — and this
     // test says so ✅ rather than assuming ✅ ✅.
     expect(finished.won).toBe(false)
-    expect(toExportedCampaignMarkdown(finished)).toContain(
+    expect(toExportedCampaignMarkdown(finished, DEFAULT_BRAND_NAME_EN)).toContain(
       `**${CAMPAIGN_EXPORT_LABELS.won}:** ${CAMPAIGN_EXPORT_WORDS.no}`,
     )
   })
@@ -526,7 +527,7 @@ describe('the hunt’s export invents nothing', () => {
     ]
 
     for (const report of reports) {
-      const markdown = toExportedCampaignMarkdown(report)
+      const markdown = toExportedCampaignMarkdown(report, DEFAULT_BRAND_NAME_EN)
       const allowed = [
         ...Object.values(CAMPAIGN_EXPORT_LABELS),
         ...Object.values(CAMPAIGN_EXPORT_WORDS),
@@ -564,7 +565,7 @@ describe('nothing private leaves with the hunt’s export', () => {
     const report = aHuntThatFoundSomething()
     expect(JSON.stringify(report)).not.toContain('hunter2')
     expect(toExportedCampaignJson(report)).not.toContain('hunter2')
-    expect(toExportedCampaignMarkdown(report)).not.toContain('hunter2')
+    expect(toExportedCampaignMarkdown(report, DEFAULT_BRAND_NAME_EN)).not.toContain('hunter2')
   })
 })
 
@@ -630,11 +631,11 @@ describe('the hunt’s export answers with its own format', () => {
   it('answers with the format’s own content type and name', () => {
     const report = aHuntThatFoundSomething()
 
-    const asJson = exportCampaignReport(report, 'json')
+    const asJson = exportCampaignReport(report, 'json', DEFAULT_BRAND_NAME_EN)
     expect(asJson.contentType).toContain('application/json')
     expect(asJson.filename.endsWith('.json')).toBe(true)
 
-    const asMarkdown = exportCampaignReport(report, 'markdown')
+    const asMarkdown = exportCampaignReport(report, 'markdown', DEFAULT_BRAND_NAME_EN)
     expect(asMarkdown.contentType).toContain('text/markdown')
     expect(asMarkdown.filename.endsWith('.md')).toBe(true)
   })

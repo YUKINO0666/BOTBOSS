@@ -71,7 +71,6 @@ import {
  * labels ✅ ✅.
  */
 export const CAMPAIGN_EXPORT_LABELS = {
-  title: 'BOT BOSS ARENA — hunt report',
   hunt: 'Hunt',
   name: 'Name',
   started: 'Started',
@@ -116,6 +115,17 @@ export const CAMPAIGN_EXPORT_LABELS = {
  * report's vocabulary ✅, the export's labels ✅), so the hunt's export has
  * **no** free text ✅ ✅.
  */
+/**
+ * The file's title ✅ — **the room's own name** ✅ and what the file is ✅.
+ *
+ * **Given, not read** ✅ — the export is **pure** ✅ and cannot read the
+ * environment ✅, so the caller says whose room the file is from ✅ ✅
+ * (M11-T3 ✅).
+ */
+export function campaignExportTitle(name: string): string {
+  return `${name} — hunt report`
+}
+
 export const CAMPAIGN_EXPORT_WORDS = {
   /** The answer "yes", for a thing that happened. */
   yes: 'yes',
@@ -159,8 +169,9 @@ export type CampaignExport = {
 export function exportCampaignReport(
   report: CampaignReport,
   format: ExportFormat,
+  name: string,
 ): CampaignExport {
-  const body = format === 'json' ? toExportedCampaignJson(report) : toExportedCampaignMarkdown(report)
+  const body = format === 'json' ? toExportedCampaignJson(report) : toExportedCampaignMarkdown(report, name)
   return {
     body,
     contentType: contentTypeFor(format),
@@ -213,10 +224,10 @@ export function toExportedCampaignJson(report: CampaignReport): string {
  * was quietly wrong is worse than no report ✅ — so a cell's text is escaped ✅
  * and a line break inside a cell becomes a space ✅ ✅.
  */
-export function toExportedCampaignMarkdown(report: CampaignReport): string {
+export function toExportedCampaignMarkdown(report: CampaignReport, name: string): string {
   const lines: string[] = []
 
-  lines.push(`# ${CAMPAIGN_EXPORT_LABELS.title}`)
+  lines.push(`# ${campaignExportTitle(name)}`)
   lines.push('')
   lines.push(`- **${CAMPAIGN_EXPORT_LABELS.hunt}:** \`${oneLine(report.id)}\``)
   lines.push(`- **${CAMPAIGN_EXPORT_LABELS.name}:** ${oneLine(report.name)}`)

@@ -22,6 +22,20 @@ test.describe('landing page', () => {
     expect(errors).toEqual([])
   })
 
+  test('wears the room’s own identity (M11-T3)', async ({ page }) => {
+    await page.goto('/')
+
+    // **The name is the room’s own** ✅ — the product’s own, because this
+    // deployment names none ✅ ✅.
+    await expect(page.getByRole('heading', { name: 'BOT BOSS ARENA' })).toBeVisible()
+    await expect(page).toHaveTitle('BOT BOSS ARENA')
+
+    // **And the accent is a name the room wears** ✅ ✅ — never a colour a
+    // person wrote ✅ ✅.
+    const accent = await page.locator('html').getAttribute('data-accent')
+    expect(accent).toBe('cyan')
+  })
+
   test('offers both primary calls to action', async ({ page }) => {
     await page.goto('/')
 

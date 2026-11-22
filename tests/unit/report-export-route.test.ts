@@ -1,3 +1,4 @@
+import { DEFAULT_BRAND_NAME_EN } from '@/domain/arena/brand'
 import { describe, expect, it } from 'vitest'
 
 import { createExportHandler } from '../../src/app/api/runs/[runId]/export/[format]/route'
@@ -206,7 +207,7 @@ describe('the export route', () => {
 
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toContain('text/markdown')
-    expect(body).toBe(toExportedMarkdown(theReport()))
+    expect(body).toBe(toExportedMarkdown(theReport(), DEFAULT_BRAND_NAME_EN))
   })
 
   it('offers the file under a name, and does not let a proxy keep it', async () => {

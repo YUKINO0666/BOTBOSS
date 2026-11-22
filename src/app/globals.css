@@ -21,13 +21,58 @@
 
 :root {
   /*
+   * **The accent's three parts** ✅ ✅ — the colour ✅, the dim colour ✅ and
+   * the **RGB triple** ✅ the glow is made of ✅ — so an accent is **one**
+   * place ✅ and the glow cannot be left behind in the old colour ✅ ✅.
+   *
+   * The accent itself is **one of a closed set** ✅ (M11-T3 ✅): the room
+   * wears `cyan` by default ✅, and the alternatives are below ✅ ✅ — the
+   * **names** ✅, never a colour a person wrote ✅ ✅.
+   */
+  --arena-accent-rgb: 34 211 238;
+  /*
    * The one glow the system spends. It is a state signal, not depth: it says
    * "this is interactive right now". It never appears on something that cannot
    * be clicked. The focus ring is a separate, solid outline below — a halo is
    * not a focus indicator a person can see.
    */
-  --arena-glow-rest: 0 0 0 1px rgb(34 211 238 / 0.3), 0 0 10px -6px rgb(34 211 238 / 0.55);
-  --arena-glow-active: 0 0 0 1px rgb(34 211 238 / 0.75), 0 0 18px -4px rgb(34 211 238 / 0.75);
+  --arena-glow-rest: 0 0 0 1px rgb(var(--arena-accent-rgb) / 0.3), 0 0 10px -6px rgb(var(--arena-accent-rgb) / 0.55);
+  --arena-glow-active: 0 0 0 1px rgb(var(--arena-accent-rgb) / 0.75), 0 0 18px -4px rgb(var(--arena-accent-rgb) / 0.75);
+}
+
+/*
+ * **The room's accents** ✅ (M11-T3 ✅) — a **closed set** ✅ ✅, and each one
+ * is **three** parts ✅: the colour ✅, the dim colour ✅, and the RGB triple
+ * the glow is made of ✅ ✅. So switching the accent switches the **whole**
+ * room ✅ ✅ — the focus ring ✅, the borders ✅, the glow ✅ — and nothing
+ * else ✅.
+ *
+ * **The names are the room's** ✅ — a deployment names one of these ✅ ✅, and
+ * never a colour ✅ ✅, so a room can never wear a colour the design never
+ * chose ✅ ✅ (rule 8 ✅ ✅).
+ */
+html[data-accent='cyan'] {
+  --color-arena-accent: #22d3ee;
+  --color-arena-accent-dim: #0e7490;
+  --arena-accent-rgb: 34 211 238;
+}
+
+html[data-accent='amber'] {
+  --color-arena-accent: #f59e0b;
+  --color-arena-accent-dim: #b45309;
+  --arena-accent-rgb: 245 158 11;
+}
+
+html[data-accent='violet'] {
+  --color-arena-accent: #a78bfa;
+  --color-arena-accent-dim: #6d28d9;
+  --arena-accent-rgb: 167 139 250;
+}
+
+html[data-accent='rose'] {
+  --color-arena-accent: #fb7185;
+  --color-arena-accent-dim: #be123c;
+  --arena-accent-rgb: 251 113 133;
 }
 
 html,

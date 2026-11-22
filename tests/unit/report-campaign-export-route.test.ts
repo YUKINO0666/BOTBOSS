@@ -1,3 +1,4 @@
+import { DEFAULT_BRAND_NAME_EN } from '@/domain/arena/brand'
 import { describe, expect, it } from 'vitest'
 
 import { createCampaignExportHandler } from '../../src/app/api/campaigns/[campaignId]/export/[format]/route'
@@ -232,7 +233,7 @@ describe('the hunt’s export route', () => {
 
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toContain('text/markdown')
-    expect(body).toBe(toExportedCampaignMarkdown(theReport()))
+    expect(body).toBe(toExportedCampaignMarkdown(theReport(), DEFAULT_BRAND_NAME_EN))
   })
 
   it('offers the file under a name, and does not let a proxy keep it', async () => {

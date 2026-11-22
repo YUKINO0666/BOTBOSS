@@ -2,8 +2,21 @@ import Link from 'next/link'
 
 import { Bilingual } from '@/app/_components/bilingual'
 import { GAME_WORDS } from '@/domain/arena/vocabulary'
+import { deployment } from '@/runner/http/deployment'
+
+/**
+ * The room's front page.
+ *
+ * **The heading is the room's own name** ✅ (M11-T3 ✅) — the deployment's
+ * ✅ ✅, not a string written into this page ✅ — so a deployment that
+ * renames the room has its name here ✅ ✅, and this page has **no** name of
+ * its own ✅ ✅.
+ */
+export const dynamic = 'force-dynamic'
 
 export default function LandingPage() {
+  const brand = deployment().brand
+
   return (
     <main
       id="main"
@@ -12,7 +25,7 @@ export default function LandingPage() {
       data-testid="landing"
     >
       <header className="space-y-3">
-        <h1 className="text-5xl font-bold tracking-tight">BOT BOSS ARENA</h1>
+        <h1 className="text-5xl font-bold tracking-tight">{brand.nameEn}</h1>
         <p className="max-w-lg text-slate-400">
           Take command of an AI testing squad. Run missions against a controlled demo world,
           inspect the evidence they collect, and produce bug reports you can defend.
