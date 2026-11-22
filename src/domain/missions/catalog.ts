@@ -9,6 +9,12 @@ import { MissionSchema, type Mission } from './mission'
  * cannot claim a defect that was removed or renamed, and a defect cannot name a
  * mission that does not exist.
  *
+ * **And a mission of another app** ✅ ✅ (M11-T2 ✅ ✅, M11-T4 ✅ ✅) is held to
+ * **its own app's** registry ✅ ✅ — in `tests/unit/app-mission.test.ts` ✅ ✅
+ * — because **the shop's registry does not hold its defects** ✅ ✅ ✅. The
+ * two kinds are **told apart** ✅ ✅, because two layers that cannot be told
+ * apart are one layer that cannot be proved ✅ ✅ ✅.
+ *
  * Bilingual per the PM: English headings, Thai explanations.
  *
  * Difficulty is the mission's difficulty, not the defect's. A mission can be
@@ -408,10 +414,20 @@ export function isLiveMission(id: string): boolean {
 }
 
 /**
- * Defect ids belonging to live missions — the set `demo/defects.mjs` is expected
- * to have switched on. Cross-checked against the registry by a test so the two
- * cannot drift in either direction.
+ * Defect ids belonging to the **shop's** live missions — the set
+ * `demo/defects.mjs` is expected to have switched on. Cross-checked against
+ * the registry by a test so the two cannot drift in either direction.
+ *
+ * **The shop's** ✅ ✅, and only the shop's ✅ ✅. A mission of **another
+ * app** ✅ ✅ (M11-T2 ✅ ✅, M11-T4 ✅ ✅) names a defect of **that app's** ✅
+ * ✅ registry ✅ ✅ — which is a **different file** ✅ ✅ — and that defect is
+ * **armed by the arena** ✅ ✅ in the world the run stands in ✅ ✅, not
+ * switched on here ✅ ✅ ✅. So a list that held both would be a list whose
+ * meaning depended on which kind of mission it was ✅ ⚠️ ✅ — and the shop's
+ * registry would be held to ids it does not have ✅ ⚠️ ✅ ✅.
  */
 export function liveDefectIds(): string[] {
-  return MISSIONS.filter((m) => isLiveMission(m.id)).flatMap((m) => m.defectIds)
+  return MISSIONS.filter((m) => (LIVE_MISSION_IDS as readonly string[]).includes(m.id)).flatMap(
+    (m) => m.defectIds,
+  )
 }

@@ -14038,3 +14038,79 @@ weakened** ✅ ✅ ✅.
 `src/runner/orchestrator/arena-suggestions.ts`, `tools/proofs/m11-t4-mutation-proof.py`,
 `tests/unit/app-mission.test.ts`, `e2e/app-mission.spec.ts`, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-161 — **The catalogue may not name a defect that does not exist**, and the shop's list is the shop's
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-22
+**Milestone:** **M11** (P1 — more mission templates) · **After:** D-160 (every app has a mission of its own), D-158 (a mission of another app), D-093 (one id names one guard in one proof), D-094 (one rule per app), D-085 (the app catalogue), D-079 (the world's name is a capability), D-041 (rule against value)
+**Question it answers:** *D-160 built the other three apps' missions ✅ ✅. **Two guards were missing** ✅ ⚠️ ✅, and both were found **by measuring the product's own claim** ✅ ✅ — the catalogue's docstring says **"a catalogue cannot claim a defect that was removed or renamed"** ✅ ⚠️ ✅, and **that check was not there** ✅ ⚠️ ✅ ✅.*
+
+### 1. The hole ✅ ✅ — and it was found by **measuring the claim** ✅ ✅
+
+The catalogue's own words ✅ ✅ (in `src/domain/missions/catalog.ts` ✅ ✅) say:
+
+> Every `defectIds` entry here is checked in both directions by
+> tests/unit/demo-defects.test.ts — a catalogue cannot claim a defect that was
+> removed or renamed, and a defect cannot name a mission that does not exist.
+
+**One direction was there** ✅ ✅ — a defect naming a mission that does not exist ✅ ✅ is caught ✅ ✅ — and **the other was not** ✅ ⚠️ ✅. **A catalogue entry could name a defect that no registry held** ✅ ⚠️ ✅, and **the whole suite stayed green** ✅ ⚠️ ✅ ✅.
+
+**And it was measured, not argued** ✅ ✅ — the claim was **broken on purpose** ✅ ✅ (the way rule 9 asks ✅ ✅) and the suite was run ✅ ✅:
+
+```
+$ python3 - <<'PY'   # in demo/defects.mjs, in the checkout
+…replace "'cart-total-omits-shipping'" with "'cart-total-omits-shippin'"…
+PY
+$ npx vitest run          → 8 files failed · 33 tests failed    # the registry's own side ✅
+```
+
+That is the **registry's** direction ✅ ✅ — the registry's ids are used by the probes ✅ ✅ — so it says nothing about the **catalogue's** ✅ ⚠️ ✅. **The catalogue's own direction** ✅ ⚠️ ✅ was measured by putting **a defect id that has never existed** ✅ ⚠️ ✅ into **the catalogue** ✅ ✅:
+
+```
+$ python3 - <<'PY'   # in src/domain/missions/catalog.ts
+…add 'no-such-defect-at-all' to m1-price-check's defectIds…
+PY
+$ npx vitest run          → 177 passed | 2 skipped (179) · 3036 passed | 2 skipped   # GREEN ✅ ⚠️ ✅
+```
+
+**A mission about nothing** ✅ ⚠️ ✅ — the player would look for a defect that does not exist ✅ ⚠️ ✅, and the mission would be **unplayable** ✅ ⚠️ ✅ — and **nothing said so** ✅ ⚠️ ✅ ✅.
+
+### 2. The fix ✅ ✅ — **and the two kinds are told apart** ✅ ✅
+
+**The missing direction** ✅ ✅ is now **there** ✅ ✅ — in `tests/unit/demo-defects.test.ts` ✅ ✅, beside the direction that was already there ✅ ✅ — and it asks the question the catalogue's words ask ✅ ✅ ✅.
+
+**And a mission of another app** ✅ ✅ (D-158 ✅ ✅, D-160 ✅ ✅) is **not** held to the shop's registry ✅ ✅ ✅ — because **the shop's registry does not hold its defects** ✅ ✅ ✅. It is held to **its own app's** ✅ ✅ registry ✅ ✅ — in `tests/unit/app-mission.test.ts` ✅ ✅ (M2134 … M2136 ✅ ✅) ✅ ✅ — and the two kinds are **told apart** ✅ ✅, because two layers that cannot be told apart are one layer that cannot be proved ✅ ✅ ✅.
+
+**And the list the shop's registry is checked against is the shop's** ✅ ✅ — `liveDefectIds()` ✅ ✅ was returning **every** live mission's defects ✅ ⚠️ ✅, the app's included ✅ ⚠️ ✅, so the list's meaning depended on **which kind of mission** it was ✅ ⚠️ ✅ ✅. It is now the **shop's** ✅ ✅ ✅ — and an app mission's fault is **armed by the arena** ✅ ✅ in the world the run stands in ✅ ✅ (D-079 ✅ ✅), not switched on in the shop's registry ✅ ✅ ✅.
+
+### 3. The proof ✅ ✅ — **ten mutations, ten red** ✅ ✅
+
+`tools/proofs/m11-t4-mutation-proof.py` ✅ ✅ — **M2134–M2143** ✅ ✅ (the band D-160 opened ✅ ✅, plus **two** more ✅ ✅):
+
+- **M2142** ✅ ✅ — a mission names a defect **no registry holds** ✅ ✅ → `tests/unit/demo-defects.test.ts` ✅ ✅ goes red ✅ ✅ ✅.
+- **M2143** ✅ ✅ — the shop's live list holds **another app's** defects ✅ ✅ → the same file ✅ ✅ goes red ✅ ✅ ✅.
+
+**And M2143 came back green the first time** ✅ ⚠️ ✅ — and **no test was weakened** ✅ ✅: the guard **did not exist** ✅ ⚠️ ✅, so it was **given** one ✅ ✅ (the list holds only defects the shop has ✅ ✅), and the same mutation went red ✅ ✅ ✅. **That is the finding** ✅ ✅ — a guard with no test that could fail ✅ ✅ is not a guard ✅ ✅ (rule 9 ✅ ✅).
+
+**The real output** (measured 2026-11-22) ✅ ✅:
+
+```
+$ python3 -I tools/proofs/m11-t4-mutation-proof.py \
+    src/domain/missions/catalog.ts \
+    src/domain/missions/app-mission.ts \
+    src/domain/exploration/mission-suggestions.ts \
+    src/runner/orchestrator/arena-suggestions.ts
+  → mutations run: 10 · proved (red): 10 · NOT proved: 0 · broken / other: 0
+```
+
+### 4. What this does not claim ✅ ✅
+
+- **The app's own direction** ✅ ✅ was already there ✅ ✅ — D-160's M2134 … M2136 ✅ ✅ — and this decision does not move it ✅ ✅ ✅.
+- **The registry's own direction** ✅ ✅ is unchanged ✅ ✅ — the probes ✅ ✅ and the fault grammar ✅ ✅ still hold the app's registry ✅ ✅ ✅.
+- **And the hole was not the other session's** ✅ ✅ — it was **in the code from M1** ✅ ✅ ⚠️ ✅, and D-160's missions ✅ ✅ **made it visible** ✅ ✅ ✅ because their faults are **not** in the shop's registry ✅ ✅ ✅.
+
+**Related:** D-160, D-158, D-093, D-094, D-085, D-079,
+`src/domain/missions/catalog.ts`, `tests/unit/demo-defects.test.ts`,
+`tools/proofs/m11-t4-mutation-proof.py`, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).

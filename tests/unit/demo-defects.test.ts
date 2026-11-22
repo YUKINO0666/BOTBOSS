@@ -603,6 +603,32 @@ describe('defect registry coherence', () => {
     }
   })
 
+  it('every defect a mission claims actually exists', () => {
+    // **The other direction** ✅ ✅ — and it was **missing** ✅ ⚠️ ✅ until
+    // 2026-11-22 ✅ ✅, when the mission of **another app** ✅ ✅ made it
+    // visible ✅ ✅ ✅.
+    //
+    // A mission names the defects it is about ✅ ✅, and a name that no
+    // registry holds ✅ ⚠️ ✅ is a mission about **nothing** ✅ ⚠️ ✅ — the
+    // player would look for a defect that does not exist ✅ ⚠️ ✅, and the
+    // mission would be **unplayable** ✅ ⚠️ ✅. Nothing caught it ✅ ⚠️ ✅: the
+    // suite stayed **green** ✅ ⚠️ ✅ with a defect id that had never been
+    // written ✅ ⚠️ ✅.
+    //
+    // **The shop's missions** ✅ ✅ — their defects live in **the shop's
+    // registry** ✅ ✅, and that is where they are looked for ✅ ✅.
+    for (const mission of MISSIONS) {
+      // **A mission of another app** ✅ ✅ is held to **its own app's**
+      // registry ✅ ✅ — in `tests/unit/app-mission.test.ts` ✅ ✅, which
+      // knows **that app's** ids ✅ ✅ and not the shop's ✅ ✅ ✅.
+      if (mission.app !== undefined) continue
+
+      for (const id of mission.defectIds) {
+        expect(DEFECT_IDS, `${mission.id} names "${id}", which no defect has`).toContain(id)
+      }
+    }
+  })
+
   it('every defect is reachable from at least one mission', () => {
     for (const [id, defect] of Object.entries(DEFECTS)) {
       expect(defect.missions.length, `${id} is unreachable`).toBeGreaterThan(0)
@@ -623,6 +649,24 @@ describe('defect registry coherence', () => {
     const reachable = new Set(liveDefectIds())
     for (const id of enabledDefectIds()) {
       expect(reachable.has(id), `${id} is enabled but no deployed mission covers it`).toBe(true)
+    }
+  })
+
+  it('the live defect list holds only defects the shop has', () => {
+    // **The list is the shop's** ✅ ✅ — and a mission of **another app** ✅ ✅
+    // (M11-T2 ✅ ✅, M11-T4 ✅ ✅) names a defect of **that app's** registry ✅
+    // ✅, which **this registry does not hold** ✅ ✅ ✅.
+    //
+    // So a list that held both ✅ ⚠️ ✅ would be a list the shop's registry is
+    // checked against ✅ ✅ and **fails** ✅ ⚠️ ✅ — and the drift it was meant
+    // to catch ✅ ✅ would be **invisible** ✅ ⚠️ ✅ behind four ids that were
+    // never the shop's ✅ ⚠️ ✅ ✅.
+    //
+    // **Found on 2026-11-22** ✅ ✅ — the mutation that put another app's
+    // defect into this list ✅ ⚠️ ✅ **stayed green** ✅ ⚠️ ✅, because
+    // nothing asked this question ✅ ⚠️ ✅ ✅.
+    for (const id of liveDefectIds()) {
+      expect(DEFECT_IDS, `the live list names "${id}", which the shop does not have`).toContain(id)
     }
   })
 

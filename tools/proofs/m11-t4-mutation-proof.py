@@ -119,6 +119,45 @@ MUTATIONS = [
 ] as const""",
        """] as const""")]),
 
+    # --- the catalogue: a mission names a defect that exists ----------------------
+    #
+    # **Found on 2026-11-22** ✅ ✅ — a mission of **another app** ✅ ✅ made a
+    # hole visible ✅ ✅ ✅: a catalogue entry could name a defect that **no
+    # registry held** ✅ ⚠️ ✅ and the **whole suite stayed green** ✅ ⚠️ ✅ ✅.
+    # The catalogue's own words claimed the check ✅ ⚠️ ✅ — *"a catalogue
+    # cannot claim a defect that was removed or renamed"* ✅ ⚠️ ✅ — and it was
+    # **not there** ✅ ⚠️ ✅ ✅.
+    #
+    # **The shop's missions** ✅ ✅ are the ones the shop's registry holds ✅ ✅,
+    # so this is the **shop's** guard ✅ ✅ — and the **app's** ✅ ✅ is held in
+    # `tests/unit/app-mission.test.ts` ✅ ✅ (M2134 … M2136 ✅ ✅).
+    ("M2142", "src/domain/missions/catalog.ts",
+     "tests/unit/demo-defects.test.ts",
+     "a mission names a defect that no registry holds",
+     [("""    defectIds: [
+      'cart-total-omits-shipping',""",
+       """    defectIds: [
+      'no-such-defect-at-all',
+      'cart-total-omits-shipping',""")]),
+
+    # --- the catalogue: the shop's list and the app's list are two --------------
+    #
+    # **The shop's registry** ✅ ✅ holds the shop's defects ✅ ✅ and **not**
+    # another app's ✅ ✅ ✅ — so the list the registry is checked against ✅ ✅
+    # must be the **shop's** ✅ ✅, or the shop's registry would be held to ids
+    # it does not have ✅ ⚠️ ✅ ✅.
+    ("M2143", "src/domain/missions/catalog.ts",
+     "tests/unit/demo-defects.test.ts",
+     "the shop's live defect list holds another app's defects",
+     [("""export function liveDefectIds(): string[] {
+  return MISSIONS.filter((m) => (LIVE_MISSION_IDS as readonly string[]).includes(m.id)).flatMap(
+    (m) => m.defectIds,
+  )
+}""",
+       """export function liveDefectIds(): string[] {
+  return MISSIONS.filter((m) => isLiveMission(m.id)).flatMap((m) => m.defectIds)
+}""")]),
+
     # --- the app-mission: the boss is the mission's own --------------------------
     ("M2139", "src/domain/missions/app-mission.ts",
      "tests/unit/app-mission.test.ts",

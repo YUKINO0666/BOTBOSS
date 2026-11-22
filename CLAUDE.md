@@ -1139,11 +1139,20 @@ written from them would be about the **shop** ✅ ⚠️ ✅ ✅. The refusal is
 the one place both sources go through ✅ ✅ — so the answer is **the same whichever source is
 configured** ✅ ✅ (rule 8 ✅ ✅), it happens **before the source is asked** ✅ ✅ (no model is paid
 for an answer that would be thrown away ✅ ✅ ✅), and the reason **names the app** ✅ ✅ ✅. The
-**shop's** five missions keep their ten suggestions ✅ ✅ ✅. **The proof reads 7 mutations, 7
-red** ✅ ✅ (`tools/proofs/m11-t4-mutation-proof.py` ✅ ✅ — **M2134–M2140** ✅ ✅), and the
+**shop's** five missions keep their ten suggestions ✅ ✅ ✅. **The proof reads 10 mutations, 10
+red** ✅ ✅ (`tools/proofs/m11-t4-mutation-proof.py` ✅ ✅ — **M2134–M2143** ✅ ✅), and the
 standing guard caught the M3-T4 proof's **M34** ✅ ✅ going **stale** ✅ ⚠️ ✅ (the code this
 work moved ✅ ✅) — the anchor was **re-aimed at its new home** ✅ ✅ and **no test was
 weakened** ✅ ✅ ✅ (D-104 ✅ ✅).
+
+**And the catalogue may not name a defect that does not exist** (D-161 ✅ ✅, **found by
+measuring the claim** ✅ ✅ ✅). A mission of **another app** ✅ ✅ made the hole visible ✅ ✅ ✅:
+adding an id that **no registry holds** ✅ ⚠️ ✅ to the catalogue left the **whole suite green**
+✅ ⚠️ ✅ ✅ — because the shop's own guard held only the **shop's** missions ✅ ✅, and a mission
+of the desk ✅ ✅ is held by the **desk's own registry** ✅ ✅ (in `tests/unit/app-mission.test.ts`
+✅ ✅). Both directions are now held ✅ ✅ — **a defect that exists** ✅ ✅ (per app ✅ ✅) and **a defect
+that does not** ✅ ✅ (`tests/unit/demo-defects.test.ts` ✅ ✅) — and `liveDefectIds()` ✅ ✅ was
+**narrowed to the shop's** ✅ ✅, because the shop's registry does not hold another app's ids ✅ ✅ ✅.
 
 **The Next.js advisory is no longer held — the upgrade is done** (D-116 ✅ ✅ ✅). The build used to
 stop with Next.js's own `SecurityFatalError` ✅ ✅ ✅ (*"your version of Next.js is affected by a known
