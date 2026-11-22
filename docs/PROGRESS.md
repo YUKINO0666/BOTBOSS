@@ -23182,7 +23182,7 @@ read its verdict back**. No test was weakened.
 **The real output** (measured 2026-11-22):
 
 ```
-$ npm run check     → lint ✓ · typecheck ✓ · unit: 2854 passed · 1 skipped (2855) · 0 failed
+$ npm run check     → lint ✓ · typecheck ✓ · unit: 2870 passed · 1 skipped (2871) · 0 failed · the tree is shared with another session, so the count moves with it
 $ python3 -I tools/proofs/e0-mutation-proof.py \
       extension/src/commands/ids.ts extension/src/extension.ts extension/package.json eslint.config.mjs
   → mutations run: 7 · proved (red): 7 · NOT proved: 0

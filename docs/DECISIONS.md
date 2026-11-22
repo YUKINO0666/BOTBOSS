@@ -13415,7 +13415,7 @@ proof ✅ ✅: the older proof **exits 0** whatever the run earned ✅ ✅, it
 
 **The real output** (measured 2026-11-22) ✅ ✅:
 
-    $ npm run check → lint ✓ · typecheck ✓ · unit: 2854 passed · 1 skipped (2855)
+    $ npm run check → lint ✓ · typecheck ✓ · unit: 2870 passed · 1 skipped (2871)
     $ python3 -I tools/proofs/e0-mutation-proof.py … → mutations run: 7 · proved (red): 7
     $ python3 -I tools/proofs/e1-mutation-proof.py … → mutations run: 35 · proved (red): 35
     $ python3 -I tools/proofs/proof-scripts-mutation-proof.py … → mutations run: 24 · proved (red): 24
