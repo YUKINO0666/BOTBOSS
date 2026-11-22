@@ -1084,6 +1084,35 @@ back green first** ✅ ⚠️ ✅ — one read **the constant the code reads** �
 pins the **literal** ✅ ✅) and one **changed nothing** ✅ ⚠️ ✅ (re-aimed at the read itself
 ✅ ✅) — **no test was weakened** ✅ ✅.
 
+**M11-T2 — a mission of another app — is built** (D-158, **built and proved** 2026-11-22). The
+spec's P1 list names **more test mission templates** ✅ ✅ — and every mission the catalogue
+held was **the shop's** ✅ ✅. **The first mission of another app** ✅ ✅ is the **task
+board** ✅ ✅ (`m1-board-sprint-total` ✅ ✅) ✅ ✅.
+
+**A mission of another app is the roguelike with the randomness taken out** ✅ ✅: a level is
+drawn from a **seed** ✅ ✅ — the boss ✅ ✅, the variant ✅ ✅, the content ✅ ✅ — and a mission
+has **no** randomness ✅ ✅: the **boss is the mission's own** ✅ ✅ and the **seed is fixed**
+✅ ✅, so the same mission plays the same level ✅ ✅, every time ✅ ✅ ✅. Everything else ✅ ✅
+is the machinery the levels already use ✅ ✅ — the app's **own walk** ✅ ✅, the app's **own
+scenario** ✅ ✅, the app's **own rules** ✅ ✅ ✅.
+
+**The shop is armed for it** ✅ ✅ — in a **world of its own** ✅ ✅ (D-079 ✅ ✅), **opened**
+✅ ✅ before it is armed ✅ ✅ (the store creates a world when a request carries its cookie
+✅ ✅, and the arming door refuses a world it does not hold ✅ ✅ ✅), armed **on the server**
+✅ ✅ before any browser opens ✅ ✅ ✅ — and the run is played in **that** world ✅ ✅ ✅. The
+plan carries the **mission's own id** ✅ ✅, so the row ✅ ✅ and the report ✅ ✅ name the
+mission ✅ ✅ and not a level ✅ ✅ ✅.
+
+**And the boss's own id stays on the server** ✅ ✅ — it is in the mission's `defectIds` ✅ ✅,
+which the page never renders ✅ ✅ ✅ (D-072 §5 ✅ ✅), and the **e2e proves it** ✅ ✅ ✅. The
+mission door **branches** ✅ ✅ — and **every other mission** ✅ ✅ goes exactly as it did ✅ ✅
+(the branch is **additive** ✅ ✅) ✅ ✅; and **the planner is not asked** ✅ ✅, because the
+mission's plan is the **app's own walk** ✅ ✅ ✅. The finding is a **rule** ✅ ✅ — the
+sprint's total against the points above it are the board's **own** numbers ✅ ✅ — so it is a
+**`confirmed_failure`** ✅ ✅ (D-041 ✅ ✅). **The proof reads 7 mutations, 7 red** ✅ ✅
+(`tools/proofs/m11-t2-mutation-proof.py` ✅ ✅ — **M2127–M2133** ✅ ✅) and **two of them came
+back green first** ✅ ⚠️ ✅ — **no test at all** ✅ ⚠️ ✅ — so **two tests were added** ✅ ✅ ✅.
+
 **The Next.js advisory is no longer held — the upgrade is done** (D-116 ✅ ✅ ✅). The build used to
 stop with Next.js's own `SecurityFatalError` ✅ ✅ ✅ (*"your version of Next.js is affected by a known
 security vulnerability"* ✅ ✅) and needed the **same command again** ✅ ✅ ✅; that was **D-116's**

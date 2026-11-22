@@ -284,6 +284,23 @@ that is **all** ✅ ✅.
   names what the arena **is** ✅ ✅, because a room with another name on the door is still
   the same product ✅ ✅.
 
+### 1.8 · **One** app has a mission of its own *(M11-T2, D-158)*
+
+The catalogue's missions were all about **the shop** ✅ ✅ — five of them ✅ ✅. Now one
+more ✅ ✅: **the task board** ✅ ✅, and it is the **first** mission of another app ✅ ✅.
+
+- **Three apps wait** ✅ ✅ — the **desk** ✅ ✅, the **helpdesk** ✅ ✅ and the
+  **program** ✅ ✅ have **seventeen** faults between them ✅ ✅ (17 altogether ✅ ✅) ✅ ✅,
+  every one of them proved ✅ ✅ and every one of them with the app's **own walk** ✅ ✅ ✅ —
+  so each needs **one catalogue entry** ✅ ✅ and **one probe** ✅ ✅, and nothing else ✅ ✅ ✅.
+- **The shop's window is not shown** on such a mission's page ✅ ⚠️ ✅ — the mission is
+  played on the **other** app ✅ ✅, and the arena's window serves the **shop's** world ✅ ✅ —
+  so the mission says what it is about ✅ ✅, **honestly** ✅ ✅ ✅.
+- **And a shop mission would need a new defect** ✅ ⚠️ ✅ — the five defects the shop's
+  registry holds off ✅ ✅ are **masked** ✅ ⚠️ ✅ or **unreachable through the browser** ✅
+  ⚠️ ✅ (D-023 rule 3 ✅ ✅), so a new *shop* mission is a **new seeded defect** ✅ ✅, and
+  that is the PM's to approve ✅ ✅ ✅.
+
 ---
 
 ## 2 · The runner's reach

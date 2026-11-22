@@ -23649,3 +23649,120 @@ and the shop's look ✅ are the shop's ✅ ✅.
 มี **สอง** ตัวที่รอบแรกยังเขียว ✅ ⚠️ ✅ — ตัวหนึ่งอ่านค่าคงที่ตัวเดียวกับที่โค้ดอ่าน ✅ ⚠️ ✅ (แก้เป็นอ้าง **ค่าตายตัว** ✅ ✅)
 อีกตัวเปลี่ยนอะไรไม่ได้เลย ✅ ⚠️ ✅ (เล็งใหม่ที่ตัวที่อ่านค่า ✅ ✅) — **ไม่มีเทสต์ไหนถูกอ่อนลง** ✅ ✅
 e2e ทั้งชุด **130 passed** ✅ ✅ (ในสำเนาของต้นไม้ที่ commit แล้ว ✅ ✅)
+
+
+## 2026-11-22 — D-158: **a mission of another app** — the roguelike with the randomness taken out
+
+**What it is.** The spec's P1 list names **more test mission templates** — and
+every mission the catalogue held was **the shop's**: five missions, five seeded
+defects. The PM's answer for the P1 scope (2026-11-22) was **one app at a
+time**, and the measurement said where to start.
+
+**The measurement.** The shop's registry holds **fourteen** defects — **nine**
+enabled (the five missions' own) and **five** off — and **every one of the five
+off** was measured as **masked** by another defect or **unreachable through the
+browser** (D-023 rule 3), so a new *shop* mission would have needed a **new**
+seeded defect, and a defect is approved defect by defect. The **other four
+apps** — the task board, the desk, the helpdesk and the program — carry
+**seventeen faults** between them (4 + 4 + 5 + 4), every one of them **proved**
+(on → the check fails, off → it passes) and every one of them with the app's
+**own walk**. So a mission on another app needs **no new seeded defect**.
+
+**What was built** — **the roguelike with the randomness taken out**:
+
+- a level is drawn from a seed (the boss, the variant, the content); a mission
+  has **no** randomness — the boss is **the mission's own**, and the seed is
+  **fixed**, so the same mission plays the same level every time;
+- everything else is the machinery the levels already use — the app's **own
+  walk**, the app's **own scenario**, the app's **own rules**;
+- the shop is **armed for it**, in a **world of its own** (D-079), **opened**
+  before it is armed (the store creates a world when a request carries its
+  cookie, and the arming door refuses a world it does not hold), and armed
+  **on the server** before any browser opens;
+- the run is played in **that** world, and the plan carries the **mission's own
+  id** — so the row and the report name the mission and not a level;
+- and the **boss's own id stays on the server**: it is in the mission's
+  `defectIds`, which the page never renders (D-072 §5), and the e2e proves it.
+
+**The door** — and the shop's missions do not move. The mission door **branches**:
+a mission that names an app goes down the app's path, and **every other
+mission** goes exactly as it did — the branch is **additive**. **The planner
+is not asked**: the mission's plan is the app's own walk, and a planner could
+only replace it with a plan of its own.
+
+**And the finding is a rule** — the sprint's total against the points of the
+tasks above it are the board's **own** numbers — so its failure is a
+**`confirmed_failure`** (D-041).
+
+**The proof.** Seven mutations, **seven red**
+(`tools/proofs/m11-t2-mutation-proof.py`, **M2127–M2133**).
+
+**And two of them came back green the first time** — and **no test was
+weakened**: one had **no test at all** (the mission playing a fault that is not
+its own) and the other had none either (the mission listed as deployed) — so
+**two tests were added**.
+
+**The real output** (measured 2026-11-22):
+
+```
+$ npm run check
+  → lint ✓ · typecheck ✓
+  → Test Files 176 passed | 2 skipped (178)
+  →      Tests 2986 passed | 2 skipped (2988)
+
+$ python3 -I tools/proofs/m11-t2-mutation-proof.py \
+    src/domain/missions/catalog.ts \
+    src/domain/missions/app-mission.ts \
+    src/domain/missions/mission.ts \
+    src/domain/rogue/level/plan.ts \
+    src/runner/orchestrator/app-mission-runs.ts \
+    src/runner/orchestrator/arena-runs.ts \
+    src/runner/orchestrator/pending-plans.ts
+  → mutations run:   7
+  → proved (red):    7
+  → NOT proved:      0
+  → broken / other:  0
+
+$ PLAYWRIGHT_PORT=3012 npx playwright test --project=chromium   (in a copy of the committed tree)
+  → 133 passed (1.6m)
+```
+
+**Files changed.** `src/domain/missions/catalog.ts` ·
+`src/domain/missions/app-mission.ts` (new) · `src/domain/missions/mission.ts` ·
+`src/domain/rogue/level/account.ts` (new) · `src/domain/rogue/level/plan.ts` ·
+`src/runner/orchestrator/app-mission-runs.ts` (new) ·
+`src/runner/orchestrator/arena-runs.ts` ·
+`src/runner/orchestrator/level-runs.ts` ·
+`src/runner/orchestrator/pending-plans.ts` ·
+`src/app/arena/[missionId]/page.tsx` · `tests/unit/app-mission.test.ts` (new) ·
+`tools/proofs/m11-t2-mutation-proof.py` (new) · `e2e/app-mission.spec.ts`
+(new) · `e2e/states.spec.ts` · `tests/unit/proof-scripts.test.ts` ·
+`docs/DECISIONS.md` (**D-158**) · `docs/PROGRESS.md` ·
+`docs/LIMITATIONS.md` · `docs/IMPLEMENTATION_PLAN.md` · `CLAUDE.md`.
+
+**What is not claimed.** **One app** — the board. The desk, the helpdesk and
+the program are **not** yet missions: the machinery is the same, and each needs
+its own catalogue entry and its own probe. The **shop's window is not shown**
+on the mission's page — the mission is played on the board, and the arena's
+window serves the shop's world — so the mission says what it is about,
+**honestly**.
+
+**สรุปภาษาไทย.** เพิ่ม **ภารกิจที่เล่นบนแอปอื่น** ✅ ✅ — บอร์ดงาน ✅ ✅ — ตามคำตอบของ PM (ทีละแอป ✅ ✅)
+
+**วัดก่อนแล้ว** ✅ ✅ — ร้านมี defect 14 ตัว (เปิด 9 ปิด 5) และทั้ง 5 ที่ปิดไว้ **ถูกบัง** หรือ **เข้าไม่ถึงผ่านเบราว์เซอร์** ✅ ⚠️ ✅
+จึงต้องเพิ่ม defect ใหม่ถ้าจะทำภารกิจของร้าน ✅ ✅ (และ defect ต้องให้ PM อนุมัติทีละตัว ✅ ✅) — แต่ **อีกสี่แอป** ✅ ✅ มี fault **17 ตัว** ✅ ✅
+พิสูจน์แล้วทุกตัว ✅ ✅ และมี **walk ของตัวเอง** ✅ ✅ → **ไม่ต้องเพิ่ม defect ใหม่** ✅ ✅
+
+**หัวใจของงาน** ✅ ✅ — ภารกิจของแอปอื่นคือ **เกมroguelikeที่ถอดความสุ่มออก** ✅ ✅: บอสคือ **ของภารกิจเอง** ✅ ✅ seed **คงที่** ✅ ✅
+(ภารกิจเดิมเล่นได้เสมอ ✅ ✅) ส่วนที่เหลือคือของเดิมทั้งหมด ✅ ✅ — walk ของแอป ✅ ✅ scenario ของแอป ✅ ✅ กฎของแอป ✅ ✅
+
+**ร้านถูก "ติดอาวุธ" ให้ภารกิจนี้** ✅ ✅ ใน **โลกของตัวเอง** ✅ ✅ (D-079 ✅ ✅) — เปิดโลกก่อนติดอาวุธ ✅ ✅ และติดอาวุธ **ฝั่งเซิร์ฟเวอร์** ✅ ✅ ก่อนเปิดเบราว์เซอร์ ✅ ✅
+และ **รอบทดสอบวิ่งในโลกนั้นโลก** ✅ ✅ — id ของแผนคือ **id ของภารกิจ** ✅ ✅ (แถวและรายงานจึงบอกว่าเป็นภารกิจ ไม่ใช่ด่าน ✅ ✅)
+
+**ประตูแยกทาง** ✅ ✅ และ **ภารกิจของร้านห้าอันไม่ขยับเลย** ✅ ✅ — ส่วนที่เพิ่มเป็น **กิ่งเพิ่ม** ✅ ✅ และ **ไม่ถาม planner** ✅ ✅ เพราะแผนของภารกิจคือ **walk ของแอป** ✅ ✅
+
+**ข้อสังเกตเป็น rule** ✅ ✅ — ยอดรวมของสปรินต์เทียบกับแต้มของงานข้างบนเป็น **ตัวเลขของบอร์ดเอง** ✅ ✅ → ล้มแล้วเป็น **`confirmed_failure`** ✅ ✅ (D-041 ✅ ✅)
+
+พิสูจน์แล้ว — mutation **7 ตัว แดง 7 ตัว** ✅ ✅ (`tools/proofs/m11-t2-mutation-proof.py` ✅ ✅ M2127–M2133 ✅ ✅)
+มี **สอง** ตัวที่รอบแรกยังเขียว ✅ ⚠️ ✅ เพราะ **ไม่มีเทสต์** ✅ ⚠️ ✅ เลย — **เพิ่มเทสต์สองข้อ** ✅ ✅ ไม่ใช่การอ่อนเทสต์ ✅ ✅
+e2e ทั้งชุด **133 passed** ✅ ✅

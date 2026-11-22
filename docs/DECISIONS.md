@@ -13783,3 +13783,62 @@ weakened** ✅ ✅:
 **Related:** D-156, D-108, D-085, D-025, D-008, `src/domain/arena/brand.ts`,
 `src/runner/http/deployment.ts`, `tools/proofs/m11-t3-mutation-proof.py`, and
 the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+
+## D-158 — **A mission of another app**: the roguelike with the randomness taken out
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-22
+**Milestone:** **M11** (P1 — more mission templates) · **After:** D-157 (the room's own identity), D-156 (the objective a person writes), D-151 (the PM's mark on M10 and E5), D-110 (the app brings its own plan), D-108 (two lists, held together by a test), D-094 (one rule per app), D-085 (the app catalogue), D-079 (the world's name is a capability), D-072 (the roguelike — the boss is the private face), D-066/D-063 (D-023 rule 3 — a probe walks the route the objective describes)
+**Question it answers:** *the spec's P1 list names **more test mission templates** ✅ — and every mission the catalogue held was **the shop's** ✅: five missions ✅ ✅, five seeded defects ✅ ✅. The PM's answer for the P1 scope (2026-11-22 ✅ ✅) was **one app at a time** ✅ ✅ — and the measurement said where to start ✅ ✅.*
+
+### 1. The measurement ✅ ✅ — and it chose the work
+
+- The shop's registry holds **fourteen** defects ✅ ✅ — **nine** enabled ✅ ✅ (the five missions' own ✅ ✅) and **five** off ✅ ✅ — and **every one of the five off** was measured ✅ ✅ as **masked** by another defect ✅ ⚠️ ✅ or **unreachable through the browser** ✅ ⚠️ ✅ (D-023 rule 3 ✅ ✅). So a **new shop mission** would have needed a **new** seeded defect ✅ ✅ — and the PM's rule ✅ ✅ is that a defect is **approved defect by defect** ✅ ✅ ✅.
+- The **other four apps** ✅ ✅ — the **task board** ✅ ✅, the **desk** ✅ ✅, the **helpdesk** ✅ ✅ and the **program** ✅ ✅ — carry **seventeen faults** between them ✅ ✅ (**4 + 4 + 5 + 4** ✅ ✅), every one of them **proved** ✅ ✅ (on → the check fails ✅ ✅, off → it passes ✅ ✅) ✅ ✅, every one of them with the app's **own walk** ✅ ✅ ✅.
+
+So a mission on another app needs **no new seeded defect** ✅ ✅ ✅ — and the first one is the **task board** ✅ ✅ ✅.
+
+### 2. What was built ✅ ✅ — **the roguelike with the randomness taken out** ✅ ✅
+
+A level is drawn from a **seed** ✅ ✅ — the boss ✅ ✅, the variant ✅ ✅, the content ✅ ✅. A mission has **no** randomness ✅ ✅: the boss is **the mission's own** ✅ ✅, and the seed is **fixed** ✅ ✅ — so the same mission plays the same level ✅ ✅, every time ✅ ✅, on every machine ✅ ✅ ✅.
+
+Everything else ✅ ✅ is the machinery the levels already use ✅ ✅: the app's **own walk** ✅ ✅ (`levelPlan` ✅ ✅), the app's **own scenario** ✅ ✅ (`levelScenario` ✅ ✅), the app's **own rules** ✅ ✅ ✅.
+
+- **The shop is armed for it** ✅ ✅ — in a **world of its own** ✅ ✅ (D-079 ✅ ✅), **opened** ✅ ✅ before it is armed ✅ ✅ (the store creates a world when a request carries its cookie ✅ ✅, and the arming door refuses a world it does not hold ✅ ✅) ✅ ✅, and armed **on the server** ✅ ✅ before any browser opens ✅ ✅ ✅.
+- **The run is played in that world** ✅ ✅ — the plan remembers it ✅ ✅, and the run is given it ✅ ✅ ✅.
+- **The plan carries the mission's own id** ✅ ✅ — so the run's row ✅ ✅ and the report ✅ ✅ name the **mission** ✅ ✅ and not a level ✅ ✅ ✅.
+- **And the boss's own id stays on the server** ✅ ✅ — it is in the mission's `defectIds` ✅ ✅, which the page never renders ✅ ✅ ✅ (D-072 §5 ✅ ✅), and the **e2e proves it** ✅ ✅ — the board mission's own page does not carry it ✅ ✅ ✅.
+
+### 3. The door ✅ ✅ — and the shop's missions do not move ✅ ✅
+
+The mission door ✅ ✅ **branches** ✅ ✅: a mission that names an app ✅ ✅ goes down the app's path ✅ ✅, and **every other mission** ✅ ✅ goes exactly as it did ✅ ✅ ✅ — the branch is **additive** ✅ ✅ and the shop's five missions ✅ ✅ are **untouched** ✅ ✅ ✅.
+
+**The planner is not asked** ✅ ✅ — the mission's plan is the **app's own walk** ✅ ✅, and a planner could only replace it with a plan of its own ✅ ⚠️ ✅ — which is what a **shop** mission's plan is ✅ ✅, and what another app's is **not** ✅ ✅ ✅.
+
+**The finding is a rule** ✅ ✅ — the sprint's total against the points of the tasks above it ✅ ✅ are the board's **own** numbers ✅ ✅ ✅ — so its failure is a **`confirmed_failure`** ✅ ✅ ✅ (D-041 ✅ ✅).
+
+### 4. The proof of the guard ✅ ✅
+
+**Seven mutations, seven red** ✅ ✅ (`tools/proofs/m11-t2-mutation-proof.py` ✅ ✅, **M2127–M2133** ✅ ✅ — the band's next numbers ✅ ✅ ✅).
+
+**And two of them came back green the first time** ✅ ⚠️ ✅ — and **no test was weakened** ✅ ✅: **M2127** ✅ ⚠️ ✅ (the mission playing a fault that is not its own ✅ ✅) had **no test at all** ✅ ⚠️ ✅, and **M2132** ✅ ⚠️ ✅ (the mission listed as deployed ✅ ✅) had none either ✅ ⚠️ ✅ — so **two tests were added** ✅ ✅ ✅.
+
+**The real output** (measured 2026-11-22) ✅ ✅:
+
+    $ npm run check → lint ✓ · typecheck ✓ · unit: 2986 passed · 2 skipped (2988) · 0 failed
+    $ python3 -I tools/proofs/m11-t2-mutation-proof.py <its seven files>
+      → mutations run: 7 · proved (red): 7 · NOT proved: 0 · broken / other: 0
+    $ PLAYWRIGHT_PORT=3012 npx playwright test --project=chromium   (the whole suite, in a copy of the committed tree)
+      → 133 passed (1.6m)
+
+### 5. What this does not claim ✅ ✅
+
+- **One app** ✅ ✅ — the board ✅ ✅. The **desk** ✅ ✅, the **helpdesk** ✅ ✅ and the **program** ✅ ✅ are **not** yet missions ✅ ✅ ✅ — the machinery ✅ ✅ is the same ✅ ✅, and each needs its own catalogue entry ✅ ✅ and its own probe ✅ ✅ ✅.
+- **The shop's window is not shown** ✅ ✅ — the mission is played on the board ✅ ✅, and the arena's window serves the **shop's** world ✅ ✅ — so the mission says what it is about ✅ ✅, **honestly** ✅ ✅ ✅.
+- **And the report names the mission** ✅ ✅ — not a level ✅ ✅ ✅.
+
+**Related:** D-157, D-110, D-094, D-085, D-079, D-072, D-063,
+`src/domain/missions/app-mission.ts`, `src/runner/orchestrator/app-mission-runs.ts`,
+`tools/proofs/m11-t2-mutation-proof.py`, `e2e/app-mission.spec.ts`, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
