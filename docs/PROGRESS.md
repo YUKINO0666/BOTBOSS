@@ -23419,7 +23419,8 @@ $ python3 -I tools/proofs/m11-mutation-proof.py \
 `tests/unit/arena-runs.test.ts` · `tests/unit/runs-route.test.ts` ·
 `tests/unit/report-builder.test.ts` · `tests/unit/arena-read-routes.test.ts` ·
 `tests/unit/db-migrations.test.ts` · `tests/unit/design-system.test.ts` ·
-`tests/unit/proof-ids.test.ts` · `docs/DECISIONS.md` (**D-156**) ·
+`tests/unit/proof-ids.test.ts` · `e2e/objective-door.spec.ts` (new) ·
+`docs/DECISIONS.md` (**D-156**) ·
 `docs/PROGRESS.md` · `docs/LIMITATIONS.md` · `docs/IMPLEMENTATION_PLAN.md` ·
 `CLAUDE.md`.
 
@@ -23427,9 +23428,26 @@ $ python3 -I tools/proofs/m11-mutation-proof.py \
 planner refuses (rule 8), so without a key the door answers with a refusal and
 **nothing runs**. The target does not move: the objective is a question about
 the demo store, not about a site the person names (the arbitrary-URL flow is a
-different milestone). And there is **no e2e for the door yet** — the journey's
-plumbing is proved by the unit suite, and the plan itself needs a key (the
-same shape as D-128: **a skip is not a pass**).
+different milestone). And the **e2e covers the door's plumbing, not the
+journey past it** — six checks against the running arena, and the journey past
+the question needs the model (the same shape as D-128: **a skip is not a
+pass**).
+
+**And the e2e, run against the committed tree.** The build was made in a copy
+of the committed checkout (`git archive HEAD` and a real `node_modules`), so
+the arena running on 3066 and the store on 3101 were left alone — a build
+under a running server breaks that server's assets.
+
+```
+$ PLAYWRIGHT_PORT=3012 npx playwright test e2e/objective-door.spec.ts --project=chromium
+  → 6 passed (2.1s)
+    ✓ the missions page offers the door
+    ✓ the door renders, and the question is the person’s
+    ✓ the button waits for a question
+    ✓ a request that names a mission and an objective at once is refused
+    ✓ an objective that says nothing is refused
+    ✓ a request that carries a plan of its own making is refused
+```
 
 **สรุปภาษาไทย.** เปิด **ประตูที่สี่** ✅ ✅ — คำถามที่คนเขียนเอง ✅ ✅ — ตามคำตอบของ PM (2026-11-22) ✅ ✅
 **หนึ่งช่อง** เขียนด้วยคำของคนเอง ไม่แปล ไม่มีช่องที่สอง ✅ ✅ เก็บใน **คอลัมน์ของตัวเอง** บน `test_runs` ✅ ✅
@@ -23447,3 +23465,7 @@ same shape as D-128: **a skip is not a pass**).
 **พิสูจน์แล้ว** — mutation **16 ตัว แดง 16 ตัว** ✅ ✅ (`tools/proofs/m11-mutation-proof.py` ✅ ✅ M2101–M2116 ✅ ✅)
 มี **ห้า** ตัวที่รอบแรกยังเขียว ✅ ⚠️ ✅ — แก้โดย **เพิ่มเทสต์** ให้มันแดงได้ ✅ ✅ ไม่ใช่การอ่อนเทสต์ ✅ ✅
 `npm run check` เขียว ✅ ✅ (unit **2943 passed** · 1 skipped ✅ ✅)
+
+**e2e ผ่าน 6 ข้อ** ✅ ✅ (`e2e/objective-door.spec.ts` ✅ ✅) — ประตูอยู่ ✅ ✅ คำถามเป็นของคน ✅ ✅ ปุ่มรอคำถาม ✅ ✅
+และ route ปฏิเสธสิ่งที่ประตูไม่ควรส่ง ✅ ✅ — ส่งทั้ง mission และ objective ✅ ✅ ส่ง objective ที่ว่าง ✅ ✅ และส่ง **แผนของตัวเอง** ✅ ✅
+(D-044 ✅ ✅) — ส่วน **หลังจากคำถาม** ต้องใช้โมเดล ✅ ⚠️ ✅ จึงไม่ใส่ใน e2e ✅ ✅ (skip ไม่ใช่ pass ✅ ✅ — D-128 ✅ ✅)

@@ -1041,8 +1041,14 @@ is a **`confirmed_failure`** ✅ ✅ — *"the target contradicts itself"* ✅ �
 The door's own screen says so ✅ ✅, in the arena's two languages ✅ ✅. **The proof reads 16
 mutations, 16 red** ✅ ✅ (`tools/proofs/m11-mutation-proof.py` ✅ ✅ — **M2101–M2116** ✅ ✅, a band
 of its own ✅ ✅ because an id two proofs share says nothing ✅ ✅, D-093 ✅ ✅) and the suite is
-green at **2943 unit** ✅ ✅ ✅ with **1 skipped** ✅ ✅. **And there is no e2e for the door yet** ✅
-⚠️ ✅ — the plan itself needs a key ✅ ✅ (**a skip is not a pass** ✅ ✅ — D-128 ✅ ✅).
+green at **2943 unit** ✅ ✅ ✅ with **1 skipped** ✅ ✅. **And the e2e covers the door's plumbing,
+not the journey past it** ✅ ✅ — **six checks** ✅ ✅ against the **running** arena ✅ ✅
+(`e2e/objective-door.spec.ts` ✅ ✅): the door is there ✅ ✅, the question is the person's ✅ ✅, the
+button waits ✅ ✅, and the route refuses what the door should never send ✅ ✅ — a request naming a
+mission **and** an objective ✅ ✅, an objective that says nothing ✅ ✅, and a request carrying a
+**plan of its own making** ✅ ✅ (D-044 ✅ ✅). The journey **past** the question needs the
+**model** ✅ ⚠️ ✅, and a test that depended on a **live model call** ✅ ⚠️ ✅ would fail when the
+network is slow ✅ ⚠️ ✅ (**a skip is not a pass** ✅ ✅ — D-128 ✅ ✅).
 
 **The Next.js advisory is no longer held — the upgrade is done** (D-116 ✅ ✅ ✅). The build used to
 stop with Next.js's own `SecurityFatalError` ✅ ✅ ✅ (*"your version of Next.js is affected by a known

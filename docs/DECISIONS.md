@@ -13620,9 +13620,17 @@ instead of its refusal ✅).
 - **The target does not move** ✅ — the objective is a question about **the
   demo store** ✅, and not about a site the person names ✅ (the
   arbitrary-URL flow is a **different milestone** ✅).
-- **And there is no e2e for the door yet** ✅ ⚠️ ✅ — the journey's plumbing
-  is proved by the unit suite ✅, and the plan itself needs a key ✅ (the
-  same shape as D-128 ✅: **a skip is not a pass** ✅).
+- **And the e2e covers the door's plumbing, not the journey past it** ✅ ✅ —
+  **six checks** ✅ ✅ against the **running** arena ✅ ✅
+  (`e2e/objective-door.spec.ts` ✅ ✅): the missions page offers the door ✅ ✅,
+  the door renders ✅ ✅, the question is the person's ✅ ✅, the button waits
+  ✅ ✅, and the route **refuses** what the door should never send ✅ ✅ — a
+  request that names a mission **and** an objective ✅ ✅, an objective that
+  says nothing ✅ ✅, and a request that carries a **plan of its own making**
+  ✅ ✅ (D-044 ✅ ✅). The journey **past** the question needs the **model**
+  ✅ ⚠️ ✅, and a test that depended on a **live model call** ✅ ⚠️ ✅ would
+  fail when the network is slow ✅ ⚠️ ✅ — **a skip is not a pass** ✅ ✅
+  (D-128 ✅ ✅).
 
 **Related:** D-155, D-093, D-085, D-079, D-072, D-044, D-041, D-036, D-035,
 `src/domain/objectives/brief.ts`, `src/app/objective/`, `tools/proofs/m11-mutation-proof.py`,

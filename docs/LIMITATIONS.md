@@ -252,8 +252,12 @@ sixteen red** ✅ ✅, `tools/proofs/m11-mutation-proof.py` ✅ ✅). Three thin
   defect ✅ ✅ — but it **is** what a person meets ✅ ⚠️ ✅, and it is the same shape as §1.3 ✅ ✅.
 - **The target does not move** ✅ ✅. The objective is a question about **the demo store** ✅ ✅ —
   the arbitrary-URL flow stays where the spec puts it ✅ ✅ (§1.4 ✅ ✅), and the door says so ✅ ✅.
-- **And there is no e2e for it yet** ✅ ⚠️ ✅ — the journey's plumbing is proved by the unit suite
-  ✅ ✅, and the plan itself needs a key ✅ ✅ (**a skip is not a pass** ✅ ✅ — D-128 ✅ ✅).
+- **And the e2e covers the door's plumbing, not the journey past it** ✅ ✅ — six checks against
+  the **running** arena ✅ ✅ (`e2e/objective-door.spec.ts` ✅ ✅): the door is there ✅ ✅, the
+  question is the person's ✅ ✅, the button waits ✅ ✅, and the route refuses what the door
+  should never send ✅ ✅. The journey **past** the question needs the **model** ✅ ⚠️ ✅, and a
+  test that depended on a **live model call** ✅ ⚠️ ✅ would fail when the network is slow ✅ ⚠️ ✅
+  (**a skip is not a pass** ✅ ✅ — D-128 ✅ ✅).
 
 ---
 
