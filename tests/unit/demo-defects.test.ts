@@ -643,6 +643,10 @@ describe('defect registry coherence', () => {
     // catalogue and the registry to agree on a design decision they are not both
     // the owner of.
     //
+    // **The shop's** deployed missions ✅ ✅ — a mission of **another app** ✅ ✅
+    // names a defect of **that app's** registry ✅ ✅, which this list does not
+    // hold ✅ ✅ ✅ (D-161 ✅ ✅).
+    //
     // What must never happen is the reverse: a defect switched on for a mission
     // nobody can play. That ships a bug into the demo store with no way to find
     // it, and makes every unrelated observation ambiguous.

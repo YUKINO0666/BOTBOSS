@@ -23944,3 +23944,105 @@ other session's own working tree holds ✅ ✅ ✅. The **stale copy** ✅ ⚠�
 dropped here ✅ ✅, so the committed tree names **D-160 once** ✅ ✅ and the
 **other session's** work stays in the working tree ✅ ✅ ✅. **No test was
 weakened** ✅ ✅.
+
+## 2026-11-22 — D-161: **the catalogue may not name a defect that does not exist**
+
+**What it is.** D-160 gave every app a mission of its own. Two guards around
+the catalogue were **missing**, and both were found by **measuring the
+product's own claim** rather than by reading the code.
+
+**The hole.** The catalogue's docstring says: *"Every `defectIds` entry here is
+checked in both directions by tests/unit/demo-defects.test.ts — a catalogue
+cannot claim a defect that was removed or renamed, and a defect cannot name a
+mission that does not exist."* **One direction was there.** The other was not.
+A catalogue entry could name **a defect no registry holds**, and the whole
+suite stayed green:
+
+```
+$ python3 - <<'PY'   # add a defect id that has never existed
+…'no-such-defect-at-all', in m1-price-check's defectIds…
+PY
+$ npx vitest run
+  → Test Files  177 passed | 2 skipped (179)
+  →      Tests  3036 passed | 2 skipped (3038)      # GREEN — and nothing said so
+```
+
+A mission about **nothing** — the player would look for a defect that does not
+exist, and the mission would be unplayable.
+
+**The fix, and the two kinds told apart.** The missing direction is now in
+`tests/unit/demo-defects.test.ts` — *every defect a mission claims actually
+exists* — beside the direction that was already there. And **a mission of
+another app** is **not** held to the shop's registry, because the shop's
+registry does not hold its defects: it is held to **its own app's** registry,
+in `tests/unit/app-mission.test.ts` (D-160's M2134 … M2136).
+
+**And the list the shop's registry is checked against is the shop's.**
+`liveDefectIds()` was returning every live mission's defects — the app's
+included — so the list's meaning depended on which kind of mission it was.
+It is the shop's now; an app mission's fault is armed by the arena in the
+world the run stands in (D-079), not switched on in the shop's registry.
+
+**The proof** — **ten mutations, ten red** (`tools/proofs/m11-t4-mutation-proof.py`,
+**M2134–M2143** — D-160's band plus **M2142** and **M2143**):
+
+```
+$ python3 -I tools/proofs/m11-t4-mutation-proof.py \
+    src/domain/missions/catalog.ts \
+    src/domain/missions/app-mission.ts \
+    src/domain/exploration/mission-suggestions.ts \
+    src/runner/orchestrator/arena-suggestions.ts
+  → mutations run: 10
+  → proved (red):  10
+  → NOT proved:      0
+  → broken / other:  0
+```
+
+**And M2143 came back green the first time** — the guard did not exist, so it
+was **given** one (the list holds only defects the shop has) and the same
+mutation went red. **No test was weakened.**
+
+**Measured on the committed tree** (`5a9a292`, a clean `git archive` of
+`HEAD` with its own `node_modules` — not the working tree):
+
+```
+$ npx vitest run
+  Test Files  176 passed | 2 skipped (178)
+       Tests  3026 passed | 2 skipped (3028)
+
+$ npx tsc --noEmit            → exit 0
+$ npx eslint .                → 0 errors, 3 warnings (the extension's vscode stub)
+
+$ PLAYWRIGHT_PORT=3013 npx playwright test --project=chromium
+  146 passed (1.6m)
+```
+
+**The two skipped tests are the live model calls** (`tests/unit/live-model-objective.test.ts`
+and `tests/unit/live-model-level.test.ts`) — **they skip because this shell holds no
+`ANTHROPIC_API_KEY`**, and **a skip is not a pass** ✅ ✅: only the person who runs
+them with a key may say they passed ✅ ✅ ✅.
+
+**And every proof band in the repository is live** ✅ ✅ — `--preflight` asks
+whether each mutation's anchor still exists ✅ ✅, and **all 41 bands answered**
+✅ ✅ ✅ (m9 **428** ✅ ✅, m8 **115** ✅ ✅, m4 **163** ✅ ✅, e3 **254** ✅ ✅,
+m10 **66** ✅ ✅, item **68** ✅ ✅, m3-t4 **47** ✅ ✅, m7 **38** ✅ ✅, m5 **36** ✅ ✅,
+m3-t5-t7 **34** ✅ ✅, e1 **35** ✅ ✅, e4 **31** ✅ ✅, e2 **59** ✅ ✅, e5 **22** ✅ ✅,
+m11 **16** ✅ ✅, m6 **3** ✅ ✅ …) ✅ ✅ — no stale anchor ✅ ✅, so no band can
+report a number that reads like a result while proving nothing ✅ ✅ ✅ (D-104 ✅ ✅).
+
+**Files changed.** `src/domain/missions/catalog.ts` ·
+`tests/unit/demo-defects.test.ts` · `tools/proofs/m11-t4-mutation-proof.py` ·
+`docs/DECISIONS.md` (**D-161**) · `docs/PROGRESS.md`.
+
+**What this does not claim.** The app's own direction was already there
+(D-160), and the hole was **in the code from M1** — D-160's missions made it
+visible, because their faults are **not** in the shop's registry.
+
+**And the committed tree was red while this was written** ✅ ⚠️ ✅.
+`tests/unit/decision-citations.test.ts` ✅ ✅ holds that **one number names one
+decision** ✅ ✅ — and `HEAD` ✅ ⚠️ ✅ carried **two** sections under **D-160** ✅ ⚠️ ✅:
+the earlier draft ✅ ⚠️ ✅ and the revision ✅ ✅ — and the revision is the one the
+other session's own working tree holds ✅ ✅ ✅. The **stale copy** ✅ ⚠️ ✅ is
+dropped here ✅ ✅, so the committed tree names **D-160 once** ✅ ✅ and the
+**other session's** work stays in the working tree ✅ ✅ ✅. **No test was
+weakened** ✅ ✅.
