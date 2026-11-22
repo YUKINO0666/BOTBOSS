@@ -715,6 +715,32 @@ writes ✅ ✅, more mission templates ✅ ✅, and limited white-label ✅ ✅.
 | **M11-T2** | **More mission templates** — new entries in the catalogue ✅ ✅, each with its own seeded defect and its own probe ✅ ✅ (rule 9 ✅ ✅ — a probe that walks the route the objective describes ✅ ✅, D-023 rule 3 ✅ ✅) | **not started** ✅ ✅ |
 | **M11-T3** | **Limited white-label** — the deployment's own identity ✅ ✅ | **not started** ✅ ✅ |
 
+**What the two waiting tasks could be — measured, so the answer is one word.**
+
+**M11-T2 (more mission templates).** The catalogue holds **five** missions ✅ ✅, all against
+the **shop** ✅ ✅. The shop's registry holds **fourteen** defects ✅ ✅ — **nine** enabled ✅ ✅
+(the five missions' own ✅ ✅) and **five** off ✅ ✅, and every one of the five off was
+**measured** as **masked** by another defect ✅ ⚠️ ✅ or **unreachable through the browser** ✅
+⚠️ ✅ (D-023 rule 3 ✅ ✅) — so they cannot become a mission in this shop without changing
+another mission's own defect ✅ ⚠️ ✅. **The other four apps** ✅ ✅ — the **task board** ✅ ✅,
+the **desk** ✅ ✅, the **helpdesk** ✅ ✅ and the **program** ✅ ✅ — carry **seventeen faults**
+between them ✅ ✅ (**4 + 4 + 5 + 4** ✅ ✅), every one shipped **off** ✅ ✅, each with a family
+✅ ✅, an area ✅ ✅, a difficulty ✅ ✅ and a repro ✅ ✅, and each app already has its **walks**
+✅ ✅ (M9-T22 … M9-T25 ✅ ✅) with a **real check** proved *on → the check fails, off → it
+passes* ✅ ✅. So **four new missions need no new seeded defect** ✅ ✅ — but each one needs the
+app's fault **armed in the world** ✅ ✅ (the scenario and the arming door ✅ ✅, D-094 ✅ ✅),
+and the catalogue's shape is **shop-only** today ✅ ✅ (`targetType` ✅ ✅, `targetPath` ✅ ✅).
+
+**M11-T3 (limited white-label).** The deployment already carries the room's **settings** ✅ ✅
+— `mode` ✅ ✅, `bindHost` ✅ ✅, `origin` ✅ ✅, `secret` ✅ ✅, `ttlMs` ✅ ✅ — read **once** ✅ ✅
+in `src/runner/http/deployment.ts` ✅ ✅ and **refused** when they are wrong ✅ ✅. The arena's
+**own** identity is in **three** places today ✅ ✅: the **metadata** ✅ ✅ (`'BOT BOSS ARENA'` ✅
+✅, `src/app/layout.tsx` ✅ ✅), the **nav** ✅ ✅, and the **colours** ✅ ✅
+(`--color-arena-accent` ✅ ✅ and `--color-arena-accent-dim` ✅ ✅). The **target's** words are
+the **target's** ✅ ✅ (D-085 ✅ ✅): the shop's copy slots ✅ ✅, and the words a **finding** is
+read through ✅ ✅ (*"Subtotal"* ✅ ✅, *"In stock"* ✅ ✅) have **no slot** ✅ ✅ — so a
+white-label must never reach them ✅ ✅.
+
 **The rules this milestone may not break.** D-035 — nothing runs without a person ✅ ✅ · D-041 —
 the strength of a finding stays a property of its **kind** ✅ ✅, so a finding against **the
 person's own words** is a **value** ✅ ✅ and can never be promoted to a confirmed failure ✅ ✅ ·
