@@ -212,5 +212,27 @@ test.describe('a mission of another app', () => {
       // the app's **own** numbers ✅ ✅ ✅.
       await expect(page.getByTestId('run-classification')).toHaveText(/confirmed_failure/)
     })
+
+    test(`${mission.id}: the Explorer refuses, and says why`, async ({ page }) => {
+      await page.goto(`/arena/${mission.id}`)
+
+      await page.getByTestId('run-prepare').click()
+      await expect(page.getByTestId('run-plan')).toBeVisible()
+      await page.getByTestId('run-confirm-name').fill('the tester')
+      await page.getByTestId('run-confirm').click()
+      await expect(page.getByTestId('run-done')).toBeVisible({ timeout: RUN_TIMEOUT })
+
+      // **The Explorer is asked** ✅ ✅ — and it has nothing to say ✅ ✅: its
+      // eyes are the **target's pages** ✅ ✅, and a mission of another app ✅
+      // ✅ is played on **that** app ✅ ✅, so a suggestion written from them
+      // would be about the **shop** ✅ ⚠️ ✅ ✅.
+      await page.getByTestId('suggest-ask').click()
+
+      // **And it says so** ✅ ✅ — with a reason that names the app ✅ ✅,
+      // because a refusal with no reason teaches nobody anything ✅ ✅ ✅
+      // (D-048 ✅ ✅).
+      await expect(page.getByTestId('suggest-error')).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByTestId('suggest-error')).toContainText(mission.app)
+    })
   }
 })
