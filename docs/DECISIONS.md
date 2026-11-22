@@ -13642,6 +13642,22 @@ So the plan carries **the question's own shape** ✅ — a **write** ✅ (the ba
 changes ✅) and a **read** ✅ — and the id is the **objective's own digest** ✅
 (`objective:…` ✅), not a mission's ✅.
 
+### 4c. And a **re-aim that broke the file** — found by the harness, not by a test ✅
+
+The M11 work touched `src/runner/orchestrator/arena-runs.ts` ✅, and the **m5** proof's
+**M35** ✅ — *"the run is not written down, and the reader is not told"* ✅ — named that
+code ✅. Its anchor was re-aimed at the new lines ✅ — **and the re-aim dropped the
+statement's closing `})`** ✅ ⚠️ ✅, so the mutation left a `})` behind ✅ ⚠️ ✅ and the file
+**could not be parsed** ✅ ⚠️ ✅.
+
+The harness said so ✅ — **`BROKE`** ✅ ⚠️ ✅, not red ✅ ✅ (D-106 ✅ ✅) — and the number was
+**not** counted as a proof ✅ ✅. **A guard that was never exercised is not a guard** ✅ ✅.
+
+The fix ✅ ✅: the anchor takes the **whole statement** again ✅ ✅ — the same shape it had
+before ✅ ✅ — and the mutation was **checked by hand first** ✅ ✅ (in a throwaway worktree
+✅ ✅, where the guarded file's own tests went **red**: **4 failed** ✅ ✅) before the proof
+was run again ✅ ✅. **36 mutations, 36 red** ✅ ✅. **No test was weakened** ✅ ✅.
+
 ### 5. What this does not claim
 
 - **The door needs the model path** ✅ ⚠️ ✅ — the scripted planner refuses ✅

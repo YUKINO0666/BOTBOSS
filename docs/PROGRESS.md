@@ -23403,6 +23403,15 @@ $ python3 -I tools/proofs/m11-mutation-proof.py \
   → broken / other:  0
 ```
 
+**And a finding the harness made, not a test.** The M11 work touched
+`src/runner/orchestrator/arena-runs.ts`, and the **m5** proof's **M35** named that code —
+so its anchor was re-aimed at the new lines. **The re-aim dropped the statement's closing
+`})`**, so the mutation left a `})` behind and the file **could not be parsed**. The
+harness said `BROKE`, not red (D-106), and the number was **not** counted as a proof. The
+anchor takes the **whole statement** again, the mutation was **checked by hand first** (in
+a throwaway worktree, where the guarded file's own tests went red: 4 failed), and the
+proof was run again: **36 mutations, 36 red**. No test was weakened.
+
 **Files changed.** `src/domain/objectives/brief.ts` (new) ·
 `src/domain/plans/planner.ts` · `src/llm/plan-prompt.ts` ·
 `src/llm/model-planner.ts` · `src/app/api/runs/route.ts` ·
@@ -23413,7 +23422,9 @@ $ python3 -I tools/proofs/m11-mutation-proof.py \
 `src/runner/orchestrator/run-progress.ts` ·
 `src/runner/orchestrator/persist-run.ts` · `src/db/migrations.ts` (v9) ·
 `src/db/repositories/runs.ts` · `src/domain/reports/records.ts` ·
-`src/domain/reports/build-report.ts` · `tools/proofs/m11-mutation-proof.py`
+`src/domain/reports/build-report.ts` · `tools/proofs/m11-mutation-proof.py` (new) ·
+`tools/proofs/item-mutation-proof.py` · `tools/proofs/m5-mutation-proof.py` ·
+`tools/proofs/m9-mutation-proof.py`
 (new) · `tests/unit/objective-brief.test.ts` (new) ·
 `tests/unit/llm-model-planner.test.ts` · `tests/unit/planner.test.ts` ·
 `tests/unit/arena-runs.test.ts` · `tests/unit/runs-route.test.ts` ·

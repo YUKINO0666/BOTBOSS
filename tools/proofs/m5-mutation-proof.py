@@ -323,7 +323,8 @@ MUTATIONS = [
         // question ✅, and the report reads it back from there ✅.
         ...(pending.objective === undefined
           ? {}
-          : { objective: pending.objective.objective }),""",
+          : { objective: pending.objective.objective }),
+      })""",
        "      persisted = undefined")]),
 
     ("M36", "src/runner/orchestrator/arena-runs.ts",
