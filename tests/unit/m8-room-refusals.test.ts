@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  BRAND_ACCENTS,
   HOST,
+  MAX_BRAND_NAME_CHARS,
   REFUSED_BIND_HOSTS,
   effectiveBindHost,
   isRoom,
   refusedBindHostReason,
+  refusedBrandReason,
   refusedRoomReason,
 } from '../../tools/run.mjs'
+import {
+  BRAND_ACCENTS as DOMAIN_BRAND_ACCENTS,
+  MAX_BRAND_NAME_CHARS as DOMAIN_MAX_BRAND_NAME_CHARS,
+} from '@/domain/arena/brand'
 
 /**
  * The two refusals the wrapper makes before it starts the arena (D-071 §5).
@@ -105,5 +112,35 @@ describe('the address the arena binds by default', () => {
     if (process.env.BOT_BOSS_BIND_HOST === undefined && process.env.BOT_BOSS_HOST === undefined) {
       expect(HOST).toBe('127.0.0.1')
     }
+  })
+})
+
+
+describe('the identity the wrapper refuses to wear', () => {
+  it('refuses an accent the room does not wear', () => {
+    expect(refusedBrandReason({ BOT_BOSS_ARENA_ACCENT: '#ff0000' })).toMatch(/not one this room wears/)
+    expect(refusedBrandReason({ BOT_BOSS_ARENA_ACCENT: 'chartreuse' })).toMatch(/not one this room wears/)
+  })
+
+  it('accepts every accent the room wears', () => {
+    for (const accent of BRAND_ACCENTS) {
+      expect(refusedBrandReason({ BOT_BOSS_ARENA_ACCENT: accent }), accent).toBeNull()
+    }
+    // **And no accent** ✅ ✅ — the room's own ✅ ✅ ✅.
+    expect(refusedBrandReason({})).toBeNull()
+  })
+
+  it('refuses a name that is too long', () => {
+    expect(
+      refusedBrandReason({ BOT_BOSS_ARENA_NAME: 'x'.repeat(MAX_BRAND_NAME_CHARS + 1) }),
+    ).toMatch(/at most/)
+  })
+
+  it('holds its two copies to the source', () => {
+    // **The wrapper is a copy** ⚠️ ✅ — the list lives in TypeScript ✅ ✅ and
+    // cannot be imported here ✅ ✅ — so a **test** holds the two together ✅ ✅
+    // (the house's rule ✅ ✅: two lists, one test ✅ ✅) ✅ ✅ ✅.
+    expect(BRAND_ACCENTS).toEqual([...DOMAIN_BRAND_ACCENTS])
+    expect(MAX_BRAND_NAME_CHARS).toBe(DOMAIN_MAX_BRAND_NAME_CHARS)
   })
 })

@@ -66,14 +66,14 @@ describe('the deployment', () => {
     expect(DEFAULT_BRAND_NAME_EN).toBe('BOT BOSS ARENA')
   })
 
-  it('refuses to start on an accent the room does not wear', () => {
+  it('refuses on an accent the room does not wear', () => {
     // **The same rule as the bind address** ✅ — a configuration the room
     // cannot honour is a configuration the room must not start with ✅ ✅.
     expect(() => readDeployment({ BOT_BOSS_ARENA_ACCENT: '#ff0000' })).toThrow(DeploymentError)
     expect(() => readDeployment({ BOT_BOSS_ARENA_ACCENT: '#ff0000' })).toThrow(/accent/i)
   })
 
-  it('refuses to start on a name it cannot use', () => {
+  it('refuses on a name it cannot use', () => {
     expect(() =>
       readDeployment({ BOT_BOSS_ARENA_NAME: 'x'.repeat(MAX_BRAND_NAME_CHARS + 1) }),
     ).toThrow(DeploymentError)

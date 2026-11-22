@@ -111,6 +111,54 @@ export function refusedRoomReason(env = process.env) {
 }
 
 /**
+ * The accents the room wears (M11-T3).
+ *
+ * **A copy** ✅ ⚠️ ✅ — the list itself lives in `src/domain/arena/brand.ts` ✅ ✅,
+ * which is TypeScript ✅ ✅ and cannot be imported here ✅ ✅ — so a **test**
+ * holds the two together ✅ ✅ (the house's rule ✅ ✅: two lists, one test
+ * ✅ ✅) ✅ ✅ ✅.
+ */
+export const BRAND_ACCENTS = ['cyan', 'amber', 'violet', 'rose']
+
+/**
+ * How long the room's own name may be.
+ *
+ * **A copy** ✅ ⚠️ ✅ — of `MAX_BRAND_NAME_CHARS` ✅ ✅, held to the source by
+ * the same test ✅ ✅ ✅.
+ */
+export const MAX_BRAND_NAME_CHARS = 60
+
+/**
+ * Does this environment open the room with an identity it cannot wear?
+ *
+ * **The accent is a name from a closed set** ✅ ✅ (M11-T3 ✅ ✅) — never a
+ * colour a person wrote ✅ ✅ — and a name that is too long ✅ ✅ is a
+ * paragraph where a label belongs ✅ ✅ ✅.
+ *
+ * The refusal is here as well as in the application ✅ ✅ — the wrapper
+ * speaks first ✅ ✅, and a refusal at the command line is easier to act on
+ * than a refusal in a log ✅ ✅ ✅.
+ *
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {string | null} the reason it may not start, or null when it may.
+ */
+export function refusedBrandReason(env = process.env) {
+  const accent = env.BOT_BOSS_ARENA_ACCENT?.trim().toLowerCase() ?? ''
+  if (accent !== '' && !BRAND_ACCENTS.includes(accent)) {
+    return `the accent "${accent}" is not one this room wears — the accents are ${BRAND_ACCENTS.join(', ')}`
+  }
+
+  for (const key of ['BOT_BOSS_ARENA_NAME', 'BOT_BOSS_ARENA_NAME_TH']) {
+    const name = env[key]?.trim() ?? ''
+    if (name.length > MAX_BRAND_NAME_CHARS) {
+      return `the arena's name is ${name.length} characters long, and a name may be at most ${MAX_BRAND_NAME_CHARS}`
+    }
+  }
+
+  return null
+}
+
+/**
  * The port the arena listens on.
  *
  * The port is decided here, beside the bind address, and `BOT_BOSS_PORT` moves
@@ -268,6 +316,12 @@ if (invokedDirectly) {
     const refusedRoom = refusedRoomReason(process.env)
     if (refusedRoom !== null) {
       console.error(`[run] refusing to start the arena: ${refusedRoom}`)
+      process.exit(2)
+    }
+
+    const refusedBrand = refusedBrandReason(process.env)
+    if (refusedBrand !== null) {
+      console.error(`[run] refusing to start the arena: ${refusedBrand}`)
       process.exit(2)
     }
   }

@@ -13727,9 +13727,12 @@ and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
 
 - **The deployment** ✅ ✅ (`src/runner/http/deployment.ts` ✅ ✅) — with the
   room's **mode** ✅ ✅, **address** ✅ ✅, **origin** ✅ ✅ and **secret** ✅ ✅ —
-  and **it refuses to start on an identity it cannot wear** ✅ ✅: the same
+  and **it refuses an identity it cannot wear** ✅ ✅: the same
   rule as the **bind address** ✅ ✅ (D-025 ✅ ✅). A configuration the room
-  cannot honour is a configuration the room must not start with ✅ ✅.
+  cannot honour is a configuration the room must not **serve** with ✅ ✅ ✅.
+  And the **wrapper refuses to start** ✅ ✅ — *"[run] refusing to start the
+  arena: the accent \"#ff0000\" is not one this room wears"* ✅ ✅ ✅ — exactly
+  as it refuses a wildcard address ✅ ✅ and a room without a key ✅ ✅ ✅.
 - **The room** ✅ ✅ — the shell's `<html data-accent>` ✅ ✅, the browser's
   title ✅ ✅, and the landing heading ✅ ✅. **The pages ask the brand** ✅ ✅
   and carry **no name of their own** ✅ ✅ — a page with the name written into

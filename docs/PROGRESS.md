@@ -23566,8 +23566,9 @@ the deployment's label ✅.
 - **the brand** (`src/domain/arena/brand.ts`) — pure, with the closed accent
   set, the bounds, and the refusals;
 - **the deployment** carries it (`src/runner/http/deployment.ts`) — with the
-  room's mode, address, origin and secret — and **refuses to start on an
-  identity it cannot wear**, the same rule as the bind address (D-025);
+  room's mode, address, origin and secret — and **refuses an
+  identity it cannot wear**, the same rule as the bind address (D-025) — and **the
+  wrapper refuses to start** too, exactly as it refuses a wildcard address;
 - **the room wears it** — the shell's `<html data-accent>`, the browser's
   title, and the landing heading. **The pages ask the brand** and carry no
   name of their own;

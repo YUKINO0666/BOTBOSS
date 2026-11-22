@@ -1065,8 +1065,11 @@ wrote ✅ ✅: the stylesheet holds the colours ✅ ✅ and a rule for **every**
 catalogue names ✅ ✅, and two lists are held together by a **test** ✅ ✅, D-108's rule ✅ ✅).
 
 **The deployment carries it** ✅ ✅ (`src/runner/http/deployment.ts` ✅ ✅ — with the room's
-**mode** ✅ ✅, **address** ✅ ✅, **origin** ✅ ✅ and **secret** ✅ ✅) and **refuses to start
-on an identity it cannot wear** ✅ ✅ — the same rule as the **bind address** ✅ ✅ (D-025 ✅ ✅).
+**mode** ✅ ✅, **address** ✅ ✅, **origin** ✅ ✅ and **secret** ✅ ✅) and **refuses an
+identity it cannot wear** ✅ ✅ — the same rule as the **bind address** ✅ ✅ (D-025 ✅ ✅). **The
+wrapper refuses to start** ✅ ✅ too ✅ ✅ — *"[run] refusing to start the arena: the accent
+\"#ff0000\" is not one this room wears"* ✅ ✅ ✅ — exactly as it refuses a wildcard address ✅ ✅
+and a room without a key ✅ ✅ ✅.
 **The room wears it** ✅ ✅: the shell's `<html data-accent>` ✅ ✅, the browser's title ✅ ✅
 and the landing heading ✅ ✅ — and **the pages ask the brand** ✅ ✅ and carry **no name of
 their own** ✅ ✅. **The files that leave carry it** ✅ ✅: the run report ✅ ✅ and the hunt
