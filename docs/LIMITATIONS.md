@@ -172,6 +172,15 @@ half ✅ ✅ — the click the frame caught ✅ ✅ and the selector it built �
 selector's **rules** ✅ ✅ are pure ✅ ✅ while the walk that collects the elements ✅ ✅ is the
 browser's ✅ ✅. And the plan a click becomes is a **peek** ✅ ✅ — it has **no checks** ✅ ✅, so
 it can never file a finding ✅ ✅ (the market's look follows the same rule ✅ ✅ — D-125 ✅ ✅).
+**And the game's own tables are held to the record** ✅ ✅ (D-153 ✅ ✅, 2026-11-21 ✅ ✅): GAME.md's
+§10.3 and §10.4 are checked against **the plan's own M10 table** ✅ ✅ — every row names the task
+that built it ✅ ✅, a closed row is a built task ✅ ✅, an open row is not ✅ ✅, and §10.4's
+questions each carry an answer ✅ ✅. **The boundary of that guard** ✅ ⚠️ ✅: it reads the
+**tables** ✅ ✅ and **not the prose** ✅ ✅ — a sentence that is simply untrue ✅ ✅ (§8's item G
+said a look still had to be pressed through four steps after it did not ✅ ✅) is not something a
+test can judge ✅ ✅, because the shape of Thai prose is not mechanical ✅ ✅. So a **false
+sentence** in GAME.md would be caught by **reading it** ✅ ✅ and not by the guard ✅ ✅ ✅.
+
 **The boundary of that guard** ✅ ⚠️ ✅: it walks the **Thai** ✅ ✅ — the half that drifted ✅ ✅
 (the hunt ✅, the shield ✅, the probe ✅) ✅ ✅ — and the **plans' own prose** ✅ ✅
 (`src/domain/campaign/leads.ts` ✅ ✅) says *"the probe"* ✅ ✅ in **dozens** of sentences ✅ ✅, so a

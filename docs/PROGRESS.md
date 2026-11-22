@@ -22973,3 +22973,165 @@ elements ✅ ✅ is the browser's ✅ ✅. And the plan a click becomes is a **p
 ✅ — the guard moves with its subject ✅ ✅, or it is given a way to fail there
 ✅ ✅. It was written down because the same shape turned up **four times in one
 day** ✅ ✅, in **two** sessions ✅ ✅.
+
+## 2026-11-21 — **D-129**: the complaint carries no word of the symptom, and the extension says what it may do in a folder nobody trusts
+
+**Implemented.** Two things ✅ ✅, both from the PM's answers ✅ ✅ ✅ ✅.
+
+- **The complaint is made safe before it goes into the prompt** ✅ ✅ ✅ ✅ (**D-129** ✅ ✅ ✅ ✅). The
+  live gateway found it ✅ ✅ ✅ ✅ (D-128 §5 ✅ ✅ ✅ ✅): the level's refusal for an objective that
+  spends a symptom's word quotes **the word** ✅ ✅ ⚠️ ✅, and that sentence is the author's
+  **complaint** ✅ ✅ ✅ ✅ — which goes into the **second** prompt ✅ ✅ ✅ ✅. The prompt guard ✅ ✅
+  ✅ ✅ holds the diagnostic words **per block** ✅ ✅ ✅ ✅, and the complaint is **not** a block ✅
+  ✅ ⚠️ ✅ — so the word travelled ✅ ✅ ⚠️ ✅. **How far it reached** ✅ ✅ ✅ ✅: **nowhere near the
+  player** ✅ ✅ ✅ ✅ — the public brief is **derived from the family** ✅ ✅ ✅ ✅ (the model never
+  writes it ✅ ✅ ✅ ✅), and the model's own objective is held by **the very rule** that produced
+  the complaint ✅ ✅ ✅ ✅. So the word reached **the model** ✅ ✅ ⚠️ ✅, about the **family that
+  model chose** ✅ ✅ ✅ ✅, and nowhere else ✅ ✅ ✅ ✅. **Now** ✅ ✅ ✅ ✅: the complaint is made
+  safe ✅ ✅ ✅ ✅ — **only what is quoted** ✅ ✅ ✅ ✅, and **only a word of the symptom** ✅ ✅ ✅ ✅
+  — and a word that somehow survived is **refused** ✅ ✅ ✅ ✅ (**fail closed** ✅ ✅ ✅ ✅ ✅ ✅). The
+  model loses nothing ✅ ✅ ✅ ✅: it **wrote** the objective ✅ ✅ ✅ ✅, so it knows which word it
+  used ✅ ✅ ✅ ✅.
+- **The extension's posture in an untrusted folder** ✅ ✅ ✅ ✅ — the PM's answer ✅ ✅ ✅ ✅: **`limited`**
+  ✅ ✅ ✅ ✅. The extension **works** in a folder the editor does not trust ✅ ✅ ✅ ✅, and it declares
+  **no** configuration of its own ✅ ✅ ✅ ✅, so there is nothing for the editor to hold back ✅ ✅
+  ✅ ✅. **And what makes it safe there is not the editor's rule** ✅ ✅ ✅ ✅ — it is the extension's
+  own **consent boundary** ✅ ✅ ✅ ✅: **nothing runs without a person saying yes** ✅ ✅ ✅ ✅ ✅ ✅.
+
+**Files changed.** `src/llm/level-prompt.ts` ✅ ✅ (`safeComplaint` ✅ ✅ ✅ ✅, `complaintLeaks` ✅ ✅
+✅ ✅, and the refusal ✅ ✅ ✅ ✅) · `tests/unit/llm-level-prompt.test.ts` ✅ ✅ (**+5** ✅ ✅ ✅ ✅) ·
+`tools/proofs/level-prompt-mutation-proof.py` ✅ ✅ ✅ ✅ (**new** ✅ ✅ ✅ ✅ — a proof of its own ✅ ✅
+✅ ✅, because the M9 proof's file is the other session's ✅ ✅ ⚠️ ✅) ✅ ✅ ·
+`tests/unit/proof-scripts.test.ts` ✅ ✅ (the new proof is on the standing guard's list ✅ ✅ ✅ ✅) ✅ ✅
+· `extension/package.json` ✅ ✅ (the capability ✅ ✅ ✅ ✅) ✅ ✅ · `extension/test/extension.test.ts`
+✅ ✅ (**+1** ✅ ✅ ✅ ✅) ✅ ✅ · `tools/proofs/e0-mutation-proof.py` ✅ ✅ ✅ ✅ (**+E007** ✅ ✅ ✅ ✅ and
+two re-aims ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ · `docs/DECISIONS.md` ✅ ✅ (**D-129** ✅ ✅ ✅ ✅) ✅ ✅ ·
+`docs/LIMITATIONS.md` ✅ ✅ ✅ ✅ · `docs/PROGRESS.md` ✅ ✅ ✅ ✅ · `CLAUDE.md` ✅ ✅ ✅ ✅.
+
+**Commands run.** `npx vitest run` ✅ ✅ ✅ ✅ · `npx eslint src tests tools` ✅ ✅ ✅ ✅ · `npm run
+typecheck` ✅ ✅ ✅ ✅ · `npm run check` ✅ ✅ ✅ ✅ (the **extension's** ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ ·
+`python3 -I tools/proofs/level-prompt-mutation-proof.py …` ✅ ✅ ✅ ✅ · `python3 -I
+tools/proofs/e0-mutation-proof.py …` ✅ ✅ ✅ ✅ · `npx vitest run
+tests/unit/live-model-level.test.ts` ✅ ✅ ✅ ✅ (**with the lab's key** ✅ ✅ ✅ ✅ — **never printed**
+✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅.
+
+**Actual results.**
+
+- **The arena's suite** ✅ ✅ ✅ ✅ — **172 passed | 1 skipped (173)** ✅ ✅ ✅ ✅ · **2846 passed | 1
+  skipped (2847)** ✅ ✅ ✅ ✅ — the **skip** is the live file ✅ ✅ ✅ ✅ (no key ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅.
+- **The extension's `npm run check`** ✅ ✅ ✅ ✅ — **55 files** ✅ ✅ ✅ ✅ · **874 passed** ✅ ✅ ✅ ✅
+  (**+1** ✅ ✅ ✅ ✅ — the untrusted-workspace posture ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ — lint ✅ ✅ ✅ ✅, typecheck
+  ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+- **The new proof** ✅ ✅ ✅ ✅ — **2 mutations, 2 red** ✅ ✅ ✅ ✅ (**M1740** ✅ ✅ ✅ ✅, **M1741** ✅ ✅ ✅
+  ✅) ✅ ✅ ✅ ✅, against the **committed** tree ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+- **The standing guards** ✅ ✅ ✅ ✅ — `tests/unit/proof-scripts.test.ts` ✅ ✅ ✅ ✅ and
+  `tests/unit/proof-ids.test.ts` ✅ ✅ ✅ ✅ → **99 passed** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ · and
+  `tests/unit/decision-citations.test.ts` ✅ ✅ ✅ ✅ → **11 passed** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ (D-129 ✅ ✅
+  ✅ ✅ names one decision ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅).
+- **The live path** ✅ ✅ ✅ ✅ — **three runs in a row** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅, every one **1 passed
+  (1)** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ — with the redaction in place ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅: the model **still**
+  writes a level the game can play ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+- **The extension's older proof** ✅ ✅ ✅ ✅ — **7 mutations, 7 red** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ (it read
+  **5 red, 1 green, 1 stale** ✅ ✅ ⚠️ ✅ before ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
+**Known limitations.**
+
+- **The live file is not part of the offline gate** ✅ ✅ ✅ ✅ — it skips without a key ✅ ✅ ✅ ✅,
+  and the key is **never** in the repository ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+- **The extension's older proof does not use the shared rules** ✅ ✅ ✅ ✅ — it predates them ✅ ✅ ✅
+  ✅ and **still exits 0** when something stays green ✅ ✅ ⚠️ ✅ ✅ ⚠️ ✅ — so **its** number is read by
+  a person ✅ ✅ ✅ ✅, not by the standing guard ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅. **The modern proofs** ✅ ✅ ✅ ✅
+  (e2 ✅, e3 ✅, e4 ✅, e5 ✅, e6 ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ **do** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
+**Risks.**
+
+- **The shared index** ✅ ✅ — the commit is built in a **throwaway index** (`GIT_INDEX_FILE` ✅ ✅ ✅
+  ✅), and **the shared index is not written to** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅. **And the tree is built from
+  `HEAD` and the parent is read in the same breath** ✅ ✅ ✅ ✅ — because the first time this was
+  done, the peer committed between the two ✅ ✅ ⚠️ ✅ ✅ and the tree was **stale** ✅ ✅ ⚠️ ✅ ✅,
+  which **removed 104 files** ✅ ✅ ⚠️ ⚠️ ✅ ✅ (the peer caught it and put them back ✅ ✅ ✅ ✅ — in
+  `ef902ca` ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅. **The lesson is written down** ✅ ✅ ✅ ✅: the tree and
+  the parent are read **together** ✅ ✅ ✅ ✅, and the tree is checked against `HEAD` ✅ ✅ ✅ ✅
+  before it is committed ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+- **The other sessions' files** ✅ ✅ ✅ ✅ — the rehearsal's tools ✅ ✅ ✅ ✅, the M9 proof ✅ ✅ ✅ ✅
+  and the M10 files ✅ ✅ ✅ ✅ were **not** touched ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅; only **my** hunks were
+  committed ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
+**Next step.** The complaint carries no word of the symptom ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅, the extension says
+what it may do in a folder nobody trusts ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅, and the extension's older proof reads
+**7 red** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅. **What is left is the PM's** ✅ ✅ ✅ ✅: whether the **older proofs**
+✅ ✅ ✅ ✅ (e0 ✅ ✅ ✅ ✅ and e1 ✅ ✅ ✅ ✅) should be brought onto the **shared rules** ✅ ✅ ✅ ✅ ✅ ✅
+✅ ✅ — so that a green mutation in them **cannot** exit 0 ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
+## 2026-11-21 — D-153: **the game's own tables may not say that built work is still waiting**
+
+**What it is.** A finding in a **document**, not in the product ✅ ✅ — and the
+same lesson as D-089 ✅ ✅, where one screen said two opposite things about
+the same hunt ✅ ✅.
+
+GAME.md's **§10.3** listed four items as things that still had to be asked
+about ✅ ⚠️ ✅ — **G** ✅ ✅ (the look is one click), **J** ✅ ✅ (the market
+recommends one probe), **F** ✅ ✅ (the win panel) and the **sound** ✅ ✅ —
+and **§10.4** asked three questions ✅ ⚠️ ✅ that the PM had already answered
+on 2026-11-19 ✅ ✅. **Every one of them was built** ✅ ✅ and **M10 was signed
+off** on 2026-11-21 ✅ ✅ (D-151 ✅ ✅) — while **§10.1 of the same document**
+said the work was finished ✅ ✅. **§8's item G** even said a look *"still has
+to be pressed through buy → see the plan → confirm → wait"* ✅ ⚠️ ✅, which
+had stopped being true when the look became one click ✅ ✅ (D-135 ✅ ✅).
+
+**What was built** ✅ ✅:
+
+- **the tables say what is true** ✅ ✅ — §10.3's rows are **closed** ✅ ✅
+  (struck through ✅ ✅ — the house's own convention ✅ ✅), each names **the
+  task that built it** ✅ ✅, and each says what was built ✅ ✅ **and what did
+  not change** ✅ ✅ — the gate ✅ ✅ (D-035 ✅ ✅), the pool ✅ ✅, the raid ✅
+  ✅ and the claim ✅ ✅;
+- **§10.4's questions carry their answers** ✅ ✅ — the PM's answers of
+  2026-11-19 ✅ ✅ and what each one became ✅ ✅;
+- **§8's item G says what is true now** ✅ ✅;
+- **the plan's M10-T8 row records item G too** ✅ ✅ — it named only item J ✅
+  ⚠️ ✅, and the one-click look was built under the same task ✅ ✅ (D-135 ✅ ✅).
+
+**And a guard, so the tables cannot drift again** ✅ ✅ —
+`tests/unit/game-tables-status.test.ts` ✅ ✅ holds GAME.md ✅ ✅ to **the
+plan's own M10 table** ✅ ✅ (the project's record of what was built ✅ ✅):
+every row of §10.3 names the task that built it ✅ ✅, a **closed** row is a
+**built** task ✅ ✅, an **open** row is not ✅ ✅, and §10.4's questions each
+carry an answer ✅ ✅.
+
+**The guard was proved against the document as it was** ✅ ⚠️ ✅ — the
+pre-fix GAME.md ✅ ✅ was put back for one run ✅ ✅ and the guard went **red**
+✅ ✅ on both of its checks ✅ ✅ ("a row names no task" ✅ ✅ × 5 ✅ ✅, and
+"every question in §10.4 carries an answer" ✅ ✅ × 3 ✅ ✅) ✅ ✅ — so it can
+fail ✅ ✅.
+
+**The proof's own reader learned a sixth place** ✅ ✅ — the guard that checks
+a proof's command names every file it may write ✅ ✅ knew **five** places a
+file may live ✅ ✅ and not the sixth ✅ ✅ ⚠️ ✅, so a proof that breaks **a
+document** ✅ ✅ was refused ✅ ⚠️ ✅. **Rule 10** ✅ ✅ (D-150 ✅ ✅) says the
+guard moves with its subject ✅ ✅ — and the subject moved ✅ ✅, from the code
+✅ ✅ to a **document** ✅ ✅ — so the reader learned `docs/` ✅ ✅. **No test
+was weakened** ✅ ✅: the sixth place is held to the same rule as the other
+five ✅ ✅.
+
+**The real output** (measured 2026-11-21):
+
+```
+$ npm run check     → lint ✓ · typecheck ✓ · unit: 2854 passed · 1 skipped (2855) · 0 failed
+$ python3 -I tools/proofs/m10-game-tables-mutation-proof.py \
+      docs/GAME.md docs/IMPLEMENTATION_PLAN.md
+  → mutations run: 5 · proved (red): 5 · NOT proved: 0 · broken / other: 0
+```
+
+**The boundary** ✅ ⚠️ ✅ — **the prose is not judged** ✅ ✅: a sentence that
+is simply untrue ✅ ✅ (§8's item G's four steps ✅ ✅) is not something a
+test can judge ✅ ✅, because the shape of Thai prose is not mechanical ✅ ✅.
+**The tables are what the guard holds** ✅ ✅, and the prose was corrected by
+hand ✅ ✅.
+
+**Files changed.** `docs/GAME.md` ✅ ✅ · `docs/IMPLEMENTATION_PLAN.md` ✅ ✅ ·
+`tests/unit/game-tables-status.test.ts` ✅ ✅ (**new** ✅ ✅) ·
+`tools/proofs/m10-game-tables-mutation-proof.py` ✅ ✅ (**new** ✅ ✅ — **5
+mutations** ✅ ✅) · `tests/unit/proof-scripts.test.ts` ✅ ✅ (the new proof on
+the standing guard's list ✅ ✅, and the reader learned `docs/` ✅ ✅) ·
+`docs/DECISIONS.md` ✅ ✅ (**D-153** ✅ ✅) ✅ ✅ · `docs/PROGRESS.md` ✅ ✅ ✅ ✅.

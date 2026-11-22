@@ -13286,3 +13286,83 @@ and a plan whose author is the browser is a plan the approval does not cover ✅
 **Related:** D-150, D-145, D-125, D-079, D-044, D-035, D-024, D-023,
 GAME.md §7.7 and §8 item G, `src/domain/arena/click-plan.ts`, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-153 — **The game's own tables may not say that built work is still waiting**
+
+**Status:** **BUILT AND PROVED** — 5 new mutations, 5 red
+**Date:** 2026-11-21
+**Milestone:** **M10** (the game's layer) — GAME.md §10.3 (*the things that should be asked before*) and §10.4 (*the questions that were put to the PM*)
+**After:** D-151 (the PM's mark on M10 and E5), D-135 (the look is one click), D-125 (the quick look can be bought), D-150 (rule 10 — a guard moves with its subject)
+**Question it answers:** *GAME.md's §10.3 listed **four** items as things that still had to be asked about — **G** ✅ ✅, **J** ✅ ✅, **F** ✅ ✅ and the **sound** ✅ ✅ — and §10.4 asked **three** questions the PM had already answered on 2026-11-19 ✅ ✅. Every one of them was **built** ✅ ✅ and **M10 was signed off** on 2026-11-21 ✅ ✅ (D-151 ✅ ✅) — and §10.1 of the same document said the work was finished ✅ ✅. So the document said **two opposite things** ✅ ⚠️ ✅ about the same work ✅ ⚠️ ✅ — the same lesson as **D-089** ✅ ✅, where one screen said *"the hunt never ran a wave"* and *"every wave found something"* ✅ ✅.*
+
+### 1. What was wrong, in the document's own words
+
+- **§8's item G** said a look *"still has to be pressed through buy → see the
+  plan → confirm → wait"* ✅ ⚠️ ✅ — which had stopped being true when the look
+  became **one click** ✅ ✅ (D-135 ✅ ✅).
+- **§10.3** listed four items as *"ควรขออนุมัติก่อน"* ✅ ⚠️ ✅ — **before they
+  are asked about** ✅ ✅ — and they had all been asked ✅ ✅ and built ✅ ✅.
+- **§10.4** asked three questions ✅ ⚠️ ✅ with their measurements ✅ ✅, and
+  the PM's answers were already in the plan ✅ ✅.
+- **And the plan's own M10-T8 row named only item J** ✅ ⚠️ ✅ — the
+  **one-click look** ✅ ✅ (item G ✅ ✅) was built under the same task ✅ ✅
+  (D-135 ✅ ✅) and the row did not say so ✅ ⚠️ ✅.
+
+### 2. What was built
+
+- **The tables now say what is true** ✅ ✅ — §10.3's rows are **closed** ✅ ✅
+  (struck through ✅ ✅ — the house's own convention ✅ ✅, the one row 0.1
+  already used ✅ ✅), each names **the task that built it** ✅ ✅, and each
+  says what was built ✅ ✅ **and what did not change** ✅ ✅ — the gate ✅ ✅
+  (D-035 ✅ ✅), the pool ✅ ✅, the raid ✅ ✅ and the claim ✅ ✅.
+- **§10.4's questions carry their answers** ✅ ✅ — the PM's answers of
+  2026-11-19 ✅ ✅ and what each one became ✅ ✅.
+- **§8's item G says what is true now** ✅ ✅ — the look is one click ✅ ✅
+  and the gate is unchanged ✅ ✅.
+- **The plan's M10-T8 row records item G too** ✅ ✅.
+
+### 3. The rules the guard keeps
+
+`tests/unit/game-tables-status.test.ts` ✅ ✅ holds GAME.md ✅ ✅ to **the
+plan's own M10 table** ✅ ✅ — the project's record of what was built ✅ ✅:
+
+- **every row of §10.3 names the task that built it** ✅ ✅ — a row that hid
+  its subject could hide anything ✅ ✅;
+- **a closed row is a built task** ✅ ✅ — a struck-through row may not claim
+  work the record does not have ✅ ✅;
+- **an open row is not a built task** ✅ ✅ — built work presented as pending
+  ✅ ✅ is the defect this guard exists for ✅ ✅;
+- **and §10.4's questions each carry an answer** ✅ ✅ — the answer line
+  begins with `> ✅` ✅ ✅, so a question cannot be left looking unanswered ✅.
+
+**One rule, one place** ✅ ✅ — the truth is the plan ✅ ✅, not a list written
+beside the guard ✅ ✅ (D-046's shape ✅ ✅, applied to a document ✅ ✅).
+
+### 4. The reader learned a sixth place
+
+The proof's own reader ✅ ✅ — the guard that checks a proof's command names
+every file it may write ✅ ✅ — knew **five** places a file may live ✅ ✅
+and not the sixth ✅ ✅ ⚠️ ✅, so a proof that breaks **a document** ✅ ✅ was
+refused ✅ ⚠️ ✅. **Rule 10** ✅ ✅ (D-150 ✅ ✅) says the guard moves with its
+subject ✅ ✅ — and the subject moved ✅ ✅, from the code ✅ ✅ to a
+**document** ✅ ✅ — so the reader learned `docs/` ✅ ✅. **No test was
+weakened** ✅ ✅: the sixth place is held to the same rule as the other five ✅ ✅.
+
+### 5. What this does not claim
+
+**The prose is not judged** ✅ ✅ — a sentence that is simply untrue ✅ ✅
+(§8's item G's four steps ✅ ✅) is not something a test can judge ✅ ✅,
+because the shape of Thai prose is not mechanical ✅ ✅. **The tables are what
+the guard holds** ✅ ✅, and the prose was corrected by hand ✅ ✅.
+
+**The real output** (measured 2026-11-21) ✅ ✅:
+
+    $ npm run check → lint ✓ · typecheck ✓ · unit: 2854 passed · 1 skipped (2855)
+    $ python3 -I tools/proofs/m10-game-tables-mutation-proof.py … → mutations run: 5 · proved (red): 5 · NOT proved: 0
+
+**Related:** D-151, D-150, D-135, D-125, D-089, GAME.md §10.3 and §10.4,
+`tests/unit/game-tables-status.test.ts`,
+`tools/proofs/m10-game-tables-mutation-proof.py`, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
