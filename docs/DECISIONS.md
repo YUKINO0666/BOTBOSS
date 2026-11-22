@@ -13424,3 +13424,96 @@ proof ✅ ✅: the older proof **exits 0** whatever the run earned ✅ ✅, it
 `tools/proofs/e1-mutation-proof.py`, `tools/proofs/proof_rules.py`,
 `tests/unit/proof-scripts.test.ts`, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-155 — **The arena's older proofs answer the shared rules too**, and a proof that names code that has moved now refuses
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-22
+**Milestone:** **M10** (the game's layer — signed off 2026-11-21) · the arena's own rule-9 proofs, across **M3**, **M4**, **M5**, **M6**, **M7** and **M9** — the nine that predate the shared rules (`m3-t4`, `m3-t5-t7`, `m4`, `m5`, `m6`, `m7`, `item`, `design`, `web-world-loading`) · **After:** D-154 (the extension's older proofs), D-151 (the PM's mark on M10 and E5), D-106 (the failed test is asked for first), D-104 (a proof that has gone stale refuses to run), D-047 (the method)
+**Question it answers:** *the arena's older proofs were written before the shared rules existed ✅ ✅ — and a sweep on 2026-11-22 found that **six of them named code that has moved** ✅ ⚠️ ✅, that **five of them carried on** ✅ ⚠️ ✅ and reported a number that reads like a result while proving nothing ✅ ⚠️ ✅, and that **one of them had a mutation that changed nothing at all** ✅ ⚠️ ✅ — so the guard it names was never exercised ✅ ⚠️ ✅. The PM's standing rule is that a proof which proves nothing must not look like a proof which passed ✅ ✅ (D-154 ✅ ✅), and this is the arena's side of that ✅ ✅.*
+
+### 1. What the sweep found
+
+- **Six proofs named code that has moved** ✅ ⚠️ ✅ — the anchors of
+  `m3-t4` (four), `m4` (twenty-two), `m5` (three), `m7` (six), and one
+  duplicated anchor in `design` ✅ ⚠️ ✅. A mutation names the code it breaks
+  by its **text** ✅ ✅, and the text had moved ✅ ⚠️ ✅.
+- **Five of them carried on** ✅ ⚠️ ✅ — a mutation that could not be applied
+  was reported as a mutation that had run ✅ ⚠️ ✅, and the summary read like
+  a result ✅ ⚠️ ✅.
+- **And one mutation changed nothing** ✅ ⚠️ ✅ — `m3-t4`'s `M31` broke the
+  **first** `const budget` in the file, which is not the one the follow-up
+  run is given ✅ ⚠️ ✅, so the file was rewritten with the same bytes ✅ ⚠️ ✅
+  and the guard was never exercised ✅ ⚠️ ✅. **A mutation that changes
+  nothing cannot fail** ✅ ⚠️ ✅ — and a proof that counts it as green is
+  reading its own bookkeeping ✅ ⚠️ ✅.
+
+### 1b. And the counts the documents claimed were **right** ✅ ✅
+
+`CLAUDE.md` ✅ ✅ says **47** ✅ ✅, **34** ✅ ✅, **163** ✅ ✅, **36** ✅ ✅, **three** ✅ ✅, **38** ✅ ✅
+and **68** ✅ ✅ — and every one of them is what the proofs read **after** the re-aims ✅ ✅. So it
+was the **proofs** that had drifted ✅ ⚠️ ✅, **not the documents** ✅ ✅ — the other way round from
+D-154 ✅ ✅, where the plan and `CLAUDE.md` carried counts the proofs did not hold ✅ ⚠️ ✅.
+
+### 2. What was built
+
+- **Every anchor was re-aimed at the code that decides** ✅ ✅ — cut out of the
+  **source file** rather than typed by hand ✅ ✅, so the anchor is the code as
+  it stands ✅ ✅. Where a line had **two** homes ✅ ⚠️ ✅ (the budget of the
+  *suggestion* and the budget of the *follow-up run* ✅ ✅), the anchor now
+  carries the block it lives in ✅ ✅, so a mutation names **one** place ✅ ✅.
+- **Nine proofs now ask `proof_rules`** ✅ ✅ — the same **pre-flight** ✅ ✅
+  (D-104 ✅ ✅), the same **verdict** ✅ ✅ and the same **exit code** ✅ ✅
+  (D-154 ✅ ✅). A proof that proved nothing exits **non-zero** ✅ ✅.
+- **And they are on the standing guard's list** ✅ ✅
+  (`tests/unit/proof-scripts.test.ts` ✅ ✅) — so the guard that holds them is
+  held by the guard ✅ ✅.
+
+### 3. The proof of the guard
+
+**Every mutation of the nine proofs went red** ✅ ✅ — and the standing guard
+✅ ✅ reads all nine ✅ ✅. **No test was weakened** ✅ ✅: the one test that
+changed ✅ ✅ — the guard's *picture* rule ✅ ✅ — changed because it said that
+**every** proof carries the working tree ✅ ⚠️ ✅, and a proof that carries
+**nothing** ✅ ✅ (the older ones make their worktree of `HEAD` ✅ ✅) cannot be
+stopped by a picture ✅ ✅. The rule now asks about the carry a proof **has**
+✅ ✅, **and** that the reader sees it ✅ ✅ — a blind reader would pass the
+rule without ever asking it ✅ ⚠️ ✅.
+
+**The real output** (measured 2026-11-22) ✅ ✅:
+
+    $ npm run check → lint ✓ · typecheck ✓ · unit: 2915 passed · 1 skipped (2916) · 0 failed
+    $ python3 -I tools/proofs/m3-t4-mutation-proof.py <its six files>
+      → mutations run: 47 · proved (red): 47 · NOT proved: 0 · broken / other: 0
+    $ python3 -I tools/proofs/m3-t5-t7-mutation-proof.py <its twelve files>
+      → mutations run: 34 · proved (red): 34 · NOT proved: 0 · broken / other: 0
+    $ python3 -I tools/proofs/m4-mutation-proof.py <its twenty-five files>
+      → mutations run: 163 · proved (red): 163 · NOT proved: 0 · broken / other: 0
+    $ python3 -I tools/proofs/m5-mutation-proof.py <its ten files>
+      → mutations run: 36 · proved (red): 36 · NOT proved: 0 · broken / other: 0
+    $ python3 -I tools/proofs/m6-mutation-proof.py tools/check-settings.mjs
+      → mutations run: 3 · proved (red): 3 · NOT proved: 0 · broken / other: 0
+    $ python3 -I tools/proofs/m7-mutation-proof.py <its twelve files>
+      → mutations run: 38 · proved (red): 38 · NOT proved: 0 · broken / other: 0
+    $ python3 -I tools/proofs/item-mutation-proof.py
+      → mutations run: 68 · proved (red): 68 · NOT proved: 0 · broken / other: 0
+    $ python3 -I tools/proofs/design-mutation-proof.py
+      → mutations run: 19 · proved (red): 19 · NOT proved: 0 · broken / other: 0
+    $ python3 -I tools/proofs/web-world-loading-mutation-proof.py
+      → mutations run: 8 · proved (red): 8 · NOT proved: 0 · broken / other: 0
+    $ npx vitest run tests/unit/proof-scripts.test.ts → 206 passed
+
+### 4. What this does not claim
+
+- **The proofs still prove `HEAD`** ✅ ✅ — the nine make their worktree of the
+  commit ✅ ✅, so they measure what a person receives ✅ ✅ and not the
+  working tree ✅ ✅.
+- **The re-aims are not new guards** ✅ ✅ — they are the **same** guards,
+  named at the code that decides ✅ ✅. Nothing in the product changed ✅ ✅.
+- **And the sweep is a snapshot** ✅ ✅ — a proof that names code that has
+  moved **after** this commit will go stale again ✅ ✅, and it will now
+  **refuse** ✅ ✅ instead of reporting a number ✅ ✅.
+
+**Related:** D-154, D-151, D-106, D-104, D-047, `tools/proofs/proof_rules.py`,
+`tests/unit/proof-scripts.test.ts`, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).

@@ -23198,3 +23198,121 @@ $ python3 -I tools/proofs/proof-scripts-mutation-proof.py <its seven files>
 and **the verdict guard asked of all three** — **+6 tests**) ·
 `docs/EXTENSION_PLAN.md` (the counts) · `CLAUDE.md` (the counts) ·
 `docs/DECISIONS.md` (**D-154**) · `docs/PROGRESS.md`.
+
+## 2026-11-22 — D-155: the arena's **older proofs** answer the shared rules, and the anchors that had moved were re-aimed
+
+**What it is.** A sweep over **every** proof in `tools/proofs/` — asking each
+mutation whether the code it names is still there, and whether the proof
+**refuses** when it is not — found that **six** of the arena's older proofs
+named code that has moved, that **five** of them carried on and reported a
+number that reads like a result while proving nothing, and that **one
+mutation changed nothing at all**. D-154 did the extension's side of this
+(the **e0** and **e1** proofs); this is the arena's.
+
+**The finding, in numbers.** A mutation names the code it breaks by its
+**text**, and the text had moved:
+
+| proof | the anchors that had moved |
+| --- | --- |
+| `m3-t4` | **four** — two that named a line with **two** homes (`maxActions`, `plannerMode`: the *suggestion's* and the *follow-up run's*), and two that named a call that has **since taken a scope** (M8-T2) |
+| `m4` | **twenty-two** |
+| `m5` | **three** |
+| `m7` | **six** |
+| `design` | **one** that named **two** places (the same span, twice) |
+| `m6` | none — but it did **not refuse** |
+
+**And one mutation changed nothing at all.** `m3-t4`'s **M31** — *"the
+follow-up run is given the whole budget, not what was left"* — broke the
+**first** `const budget` in the file, which is the *suggestion's* budget and
+**not** the one the follow-up run is given. So the file was rewritten with the
+**same bytes**, the guard was **never exercised**, and the proof counted it as
+green. **A mutation that changes nothing cannot fail** — and a proof that
+counts it as green is reading **its own bookkeeping**. It was re-aimed at the
+block the follow-up run is actually given, and it goes **red**. (Checked **by
+hand** first, in a worktree of `HEAD`: the mutation applied took the test from
+green to red — because a proof that says a mutation is green is worth exactly
+as much as the run behind it.)
+
+**And the counts the documents claimed were right.** `CLAUDE.md` says **47**,
+**34**, **163**, **36**, **three**, **38** and **68** — and every one of them is
+what the proofs read **after** the re-aims. So it was the **proofs** that had
+drifted, not the documents — the other way round from D-154, where the plan
+and `CLAUDE.md` carried counts the proofs did not hold.
+
+**What was built.**
+
+- **Every anchor was re-aimed at the code that decides** — cut out of the
+  **source file** rather than typed by hand, so the anchor is the code **as it
+  stands**. Where a line had two homes, the anchor now carries **the block it
+  lives in**, so a mutation names **one** place. One re-aim changed **what**
+  the mutation breaks (`m4`'s **M107**), and the rest changed **where** it
+  lands — and every one of them is written down beside it: `m4`'s
+  **M107** now breaks the **number the refusal carries** (the statement's own
+  bound has its own mutation in the M7 proof, and it stands behind it — a
+  guard that cannot fail on its own is not listed here), and `m4`'s **M54** now
+  breaks **both** protections at once (the live registry **and** the screen's
+  own watch — one guard, two edits, and the reason is written down).
+- **Nine proofs now ask `proof_rules`** — the same **pre-flight** (D-104), the
+  same **verdict** and the same **exit code** (D-154). A proof that proved
+  nothing exits **non-zero**.
+- **And they are on the standing guard's list** (`tests/unit/proof-scripts.test.ts`),
+  so the guard that holds them is held by the guard.
+
+**The one test that changed — and why it is not a weakening.** The standing
+guard's **picture** rule said that **every** proof must carry the working
+tree — and a proof that carries **nothing** (the older ones make their
+worktree of `HEAD` and mutate the files they name in it) **cannot** be stopped
+by a picture. So the rule now asks about the carry a proof **has**, **and**
+that the reader **sees** it: a carry the reader did not find would pass the
+rule **without ever asking it**. **No test was weakened** — the rule is
+**stricter** for the proofs that carry and **explicit** for the ones that do
+not.
+
+**The real output** (measured 2026-11-22):
+
+```
+$ npm run check     → lint ✓ · typecheck ✓ · unit: 2915 passed · 1 skipped (2916) · 0 failed · 173 files passed + 1 skipped
+$ npx vitest run tests/unit/proof-scripts.test.ts  → 206 passed
+$ python3 -I tools/proofs/m3-t4-mutation-proof.py <its six files>
+  → mutations run: 47 · proved (red): 47 · NOT proved: 0 · broken / other: 0
+$ python3 -I tools/proofs/m3-t5-t7-mutation-proof.py <its twelve files>
+  → mutations run: 34 · proved (red): 34 · NOT proved: 0 · broken / other: 0
+$ python3 -I tools/proofs/m4-mutation-proof.py <its twenty-five files>
+  → mutations run: 163 · proved (red): 163 · NOT proved: 0 · broken / other: 0
+$ python3 -I tools/proofs/m5-mutation-proof.py <its ten files>
+  → mutations run: 36 · proved (red): 36 · NOT proved: 0 · broken / other: 0
+$ python3 -I tools/proofs/m6-mutation-proof.py tools/check-settings.mjs
+  → mutations run: 3 · proved (red): 3 · NOT proved: 0 · broken / other: 0
+$ python3 -I tools/proofs/m7-mutation-proof.py <its twelve files>
+  → mutations run: 38 · proved (red): 38 · NOT proved: 0 · broken / other: 0
+$ python3 -I tools/proofs/item-mutation-proof.py
+  → mutations run: 68 · proved (red): 68 · NOT proved: 0 · broken / other: 0
+$ python3 -I tools/proofs/design-mutation-proof.py
+  → mutations run: 19 · proved (red): 19 · NOT proved: 0 · broken / other: 0
+$ python3 -I tools/proofs/web-world-loading-mutation-proof.py
+  → mutations run: 8 · proved (red): 8 · NOT proved: 0 · broken / other: 0
+```
+
+**Files changed.** `tools/proofs/m3-t4-mutation-proof.py` ·
+`tools/proofs/m3-t5-t7-mutation-proof.py` · `tools/proofs/m4-mutation-proof.py` ·
+`tools/proofs/m5-mutation-proof.py` · `tools/proofs/m6-mutation-proof.py` ·
+`tools/proofs/m7-mutation-proof.py` · `tools/proofs/item-mutation-proof.py` ·
+`tools/proofs/design-mutation-proof.py` ·
+`tools/proofs/web-world-loading-mutation-proof.py` ·
+`tests/unit/proof-scripts.test.ts` (**the nine proofs on the standing list**,
+and **the picture rule asked of every proof that carries**) ·
+`docs/DECISIONS.md` (**D-155**) · `docs/PROGRESS.md`.
+
+**สรุปภาษาไทย.** ตรวจทุก proof ใน `tools/proofs/` พบว่า **หก** proof ยังชี้โค้ดที่ย้ายไปแล้ว ✅ ⚠️ ✅
+และ **ห้า** ตัวไม่หยุด แต่รายงานตัวเลขที่ดูเหมือนผลจริงทั้งที่ไม่ได้พิสูจน์อะไรเลย ✅ ⚠️ ✅ — แก้แล้ว
+โดยเล็ง anchor ไปที่ **โค้ดที่ตัดสินจริง** ✅ ✅ (ตัดจากไฟล์ต้นฉบับ ไม่ได้พิมพ์มาเอง ✅ ✅) และให้ทั้ง
+**เก้า** proof ตอบ **กฎกลาง** ✅ ✅ (ตรวจก่อนรัน · คำตัดสิน · exit code เดียวกัน ✅ ✅) และ **เพิ่มทั้งเก้า
+เข้ารายการของการ์ด** ✅ ✅
+
+มี **หนึ่ง mutation ที่ไม่ได้เปลี่ยนอะไรเลย** ✅ ⚠️ ✅ — M31 ของ m3-t4 ✅ ✅ มันแก้บล็อก **ผิดที่** ✅ ⚠️ ✅
+(บล็อกของ *คำแนะนำ* ไม่ใช่ของ *รอบที่ตามมา* ✅ ✅) จึงไม่มีทางแดง ✅ ⚠️ ✅ — เล็งใหม่แล้ว **แดงจริง** ✅ ✅ ✅
+โดย **ตรวจด้วยมือก่อน** ✅ ✅ (เอา mutation ไปใส่ใน worktree ของ `HEAD` แล้วเทสต์แดงจริง ✅ ✅)
+
+เทสต์ที่เปลี่ยนมี**หนึ่ง** ✅ ✅ — กฎของการ์ดที่ว่า *ทุก proof ต้องแบกต้นไม้ทั้งก้อน* ✅ ⚠️ ✅ — แก้เป็น *ถามเรื่อง
+ที่ proof **มี** จริง* ✅ ✅ และ *ถามว่าผู้อ่านเห็นมันหรือไม่* ✅ ✅ เพราะ proof ที่ **ไม่แบกอะไรเลย** ✅ ✅
+เอาพิธีโดยภาพมาโจมตีไม่ได้ ✅ ✅ — **ไม่มีเทสต์ไหนถูกอ่อนลง** ✅ ✅
