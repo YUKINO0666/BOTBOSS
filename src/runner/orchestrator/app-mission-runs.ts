@@ -8,6 +8,7 @@ import { levelScenario } from '@/domain/rogue/level/scenario'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 import { parseScenario } from '@/domain/rogue/scenario'
 import { armDemoScenario } from '@/runner/shop/arm-scenario'
+import { openShopWorld } from '@/runner/shop/open-world'
 import { nameWorld } from '@/runner/orchestrator/shop-worlds'
 
 /**
@@ -71,6 +72,25 @@ export type AppMissionOptions = {
   arm?: (scenario: unknown, worldId: string) => Promise<{ ok: true } | { ok: false; reason: string }>
   /** How a world is named. Injected for the same reason. */
   world?: () => string
+  /**
+   * How the world is **opened** ✅ ✅ — that is, how the store is asked to
+   * stand in it ✅ ✅. Injected ✅ ✅ for the same reason ✅ ✅ ✅.
+   *
+   * **The world has to exist before it can be armed** ✅ ✅ — the store
+   * creates a world when a request carries its cookie ✅ ✅, and the arming
+   * door refuses a world it does not hold ✅ ✅ ✅.
+   */
+  open?: (worldId: string) => Promise<{ ok: true } | { ok: false; reason: string }>
+}
+
+/**
+ * Open the world ✅ ✅ — ask the store to stand in it ✅ ✅ ✅.
+ *
+ * **The world's name goes in a cookie** ✅ ✅ — never in a URL ✅ ✅ and never
+ * in a reason ✅ ✅ (D-079 ✅ ✅: the name is a capability ✅ ✅) ✅ ✅.
+ */
+async function openTheShop(worldId: string): Promise<{ ok: true } | { ok: false; reason: string }> {
+  return openShopWorld(worldId)
 }
 
 /**
@@ -132,6 +152,14 @@ export async function prepareAppMission(
   // **A fresh world** ✅ ✅ — a mission is played in a shop of its own ✅ ✅
   // (D-079 ✅ ✅), so nobody else's basket is in the way ✅ ✅ ✅.
   const worldId = (options.world ?? nameWorld)()
+
+  // **The world is opened first** ✅ ✅ — the store creates a world when a
+  // request carries its cookie ✅ ✅, and the arming door refuses a world it
+  // does not hold ✅ ✅ ✅.
+  const opened = await (options.open ?? openTheShop)(worldId)
+  if (!opened.ok) {
+    return { ok: false, reason: opened.reason }
+  }
 
   // **The store's own door** ✅ ✅ — and the world's name goes in its
   // **options** ✅ ✅, not in its place ✅ ✅ (the door's own shape ✅ ✅) ✅ ✅.

@@ -121,6 +121,7 @@ describe('the plan the board’s mission becomes', () => {
     const prepared = await prepareAppMission(mission, {
       target: DEMO_TARGET,
       arm: async () => ({ ok: true }),
+      open: async () => ({ ok: true }),
       world: () => 'world-for-the-test',
     })
 
@@ -144,14 +145,19 @@ describe('the plan the board’s mission becomes', () => {
     expect(prepared.plan.checks.length).toBeGreaterThan(0)
   })
 
-  it('arms the shop in the world the plan is played in', async () => {
+  it('opens the world, and arms the shop in it', async () => {
     const mission = findMission(MISSION_ID)
     if (mission === undefined) throw new Error('the mission is not in the catalogue')
 
     const armed: { worldId: string; faults: string[] }[] = []
+    const opened: string[] = []
     const prepared = await prepareAppMission(mission, {
       target: DEMO_TARGET,
       world: () => 'world-for-the-test',
+      open: async (worldId) => {
+        opened.push(worldId)
+        return { ok: true }
+      },
       arm: async (scenario, worldId) => {
         armed.push({
           worldId,
@@ -162,6 +168,10 @@ describe('the plan the board’s mission becomes', () => {
     })
 
     expect(prepared.ok).toBe(true)
+    // **The world is opened before it is armed** ✅ ✅ — the store creates a
+    // world when a request carries its cookie ✅ ✅, and the arming door
+    // refuses a world it does not hold ✅ ✅ ✅.
+    expect(opened).toEqual(['world-for-the-test'])
     expect(armed).toHaveLength(1)
     expect(armed[0]?.worldId).toBe('world-for-the-test')
     // **The mission's own fault** ✅ ✅ — and no other ✅ ✅ ✅.
@@ -175,6 +185,7 @@ describe('the plan the board’s mission becomes', () => {
     const prepared = await prepareAppMission(mission, {
       target: DEMO_TARGET,
       arm: async () => ({ ok: false, reason: 'the shop would not arm' }),
+      open: async () => ({ ok: true }),
     })
 
     expect(prepared.ok).toBe(false)
@@ -192,6 +203,7 @@ describe('the mission door plays it', () => {
     const runs = new ArenaRuns({
       target: DEMO_TARGET,
       arm: async () => ({ ok: true }),
+      open: async () => ({ ok: true }),
       world: () => 'world-for-the-test',
       execute: async (input) => {
         worlds.push(input.shop?.worldId ?? '(none)')

@@ -123,6 +123,18 @@ MUTATIONS = [
      [("""        ...(pending.worldId === undefined ? {} : { shop: { worldId: pending.worldId } }),""",
        """        ...(pending.worldId === undefined ? {} : {}),""")]),
 
+    ("M2133", "src/runner/orchestrator/app-mission-runs.ts",
+     "tests/unit/app-mission.test.ts",
+     "the world is never opened, so the shop has nothing to arm",
+     [("""  const opened = await (options.open ?? openTheShop)(worldId)
+  if (!opened.ok) {
+    return { ok: false, reason: opened.reason }
+  }""",
+       """  const opened = { ok: true } as const
+  if (!opened.ok) {
+    return { ok: false, reason: opened.reason }
+  }""")]),
+
     # --- the catalogue: the mission is deployed --------------------------------
     ("M2132", "src/domain/missions/catalog.ts",
      "tests/unit/app-mission.test.ts",

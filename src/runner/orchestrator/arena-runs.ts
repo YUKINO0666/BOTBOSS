@@ -315,6 +315,11 @@ export type ArenaRunsOptions = {
    * a **uuid v4** ✅ ✅ (D-079 ✅ ✅: a world's name is a capability ✅ ✅) ✅ ✅.
    */
   world?: () => string
+  /**
+   * How the world is **opened** (M11-T2) ✅ ✅ — the store is asked to stand
+   * in it ✅ ✅. Injected ✅ ✅, like the arming ✅ ✅ ✅.
+   */
+  open?: (worldId: string) => Promise<{ ok: true } | { ok: false; reason: string }>
 }
 /**
  * The arena's runs.
@@ -336,6 +341,7 @@ export class ArenaRuns {
   readonly #budget: RunBudget | undefined
   readonly #arm: ArenaRunsOptions['arm']
   readonly #world: ArenaRunsOptions['world']
+  readonly #open: ArenaRunsOptions['open']
 
   constructor(options: ArenaRunsOptions) {
     this.#planner = options.planner ?? defaultPlanner()
@@ -343,6 +349,7 @@ export class ArenaRuns {
     this.#budget = options.budget
     this.#arm = options.arm
     this.#world = options.world
+    this.#open = options.open
     this.#execute = options.execute
     this.#now = options.now ?? Date.now
     this.#fingerprint = options.fingerprint ?? fingerprint
@@ -558,6 +565,7 @@ export class ArenaRuns {
       ...(this.#budget === undefined ? {} : { budget: this.#budget }),
       ...(this.#arm === undefined ? {} : { arm: this.#arm }),
       ...(this.#world === undefined ? {} : { world: this.#world }),
+      ...(this.#open === undefined ? {} : { open: this.#open }),
     })
     if (!prepared.ok) {
       return { ok: false, code: 'NO_PLAN', reason: prepared.reason }
