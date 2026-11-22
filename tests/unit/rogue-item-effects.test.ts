@@ -1370,6 +1370,9 @@ describe('one mapper reads a run\'s row', () => {
       max_actions: 30,
       elapsed_ms: 1_000,
       confirmed_by: null,
+      // **The objective a person wrote** (M11-T1) — null for a run that was
+      // not somebody's own question ✅.
+      objective: null,
     }
 
     const run = toRun(row)

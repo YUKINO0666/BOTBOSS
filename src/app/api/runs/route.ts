@@ -1,6 +1,7 @@
 import { DEMO_TARGET } from '@/runner/target/target-url'
 import { checkLocalRequest } from '@/runner/http/same-origin'
 import { scopeOf } from '@/domain/people/scope'
+import { parseObjectiveBrief } from '@/domain/objectives/brief'
 import { defaultCaller, type CallerIdentifier } from '@/app/_lib/caller'
 import { ArenaRuns, type ConfirmOutcome, type PrepareOutcome } from '@/runner/orchestrator/arena-runs'
 import {
@@ -80,6 +81,18 @@ type RunRequestBody =
        * plan ✅ ✅ — the body never carries a plan ✅ ✅ (D-044 ✅ ✅).
        */
       click?: { path: string; selector: string }
+    }
+  | {
+      /**
+       * **The objective door** (M11-T1) — the question a person wrote.
+       *
+       * The browser names **the question** ✅ ✅ and the server builds the
+       * plan ✅ ✅ — the body never carries a plan ✅ ✅ (D-044 ✅ ✅). The
+       * words are the person's ✅ ✅, in the language they wrote them in ✅ ✅.
+       */
+      action: 'prepare'
+      objective: string
+      expectations?: string[]
     }
   | { action: 'confirm'; planId: string; by: string }
   | { action: 'suggest'; runId: string; origin?: SuggestionOrigin }
@@ -178,6 +191,22 @@ export function createRunsHandler(
     }
 
     if (parsed.body.action === 'prepare') {
+      // **The objective door** (M11-T1) — the person's own question ✅.
+      //
+      // The two doors share the action and differ in what the body carries ✅
+      // — a **mission id** ✅ or an **objective** ✅ — and the question is
+      // what tells them apart ✅ ✅.
+      if ('objective' in parsed.body) {
+        const outcome: PrepareOutcome = await runs.prepareObjective(
+          { objective: parsed.body.objective, expectations: parsed.body.expectations ?? [] },
+          scope,
+        )
+        if (!outcome.ok) {
+          return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
+        }
+        return json({ ok: true, prepared: outcome.prepared }, 200)
+      }
+
       const outcome: PrepareOutcome = await runs.prepare(
         parsed.body.missionId,
         scope,
@@ -260,12 +289,74 @@ function parseBody(body: unknown): { ok: true; body: RunRequestBody } | { ok: fa
 
   if (raw.action === 'prepare') {
     const extra = Object.keys(raw).filter(
-      (key) => key !== 'action' && key !== 'missionId' && key !== 'itemId' && key !== 'click',
+      (key) =>
+        key !== 'action' &&
+        key !== 'missionId' &&
+        key !== 'itemId' &&
+        key !== 'click' &&
+        key !== 'objective' &&
+        key !== 'expectations',
     )
     if (extra.length > 0) {
       return {
         ok: false,
         reason: `the request carries ${extra.join(' and ')}, which a prepare request does not have`,
+      }
+    }
+
+    // **The objective door** (M11-T1). The request names **the question** —
+    // the person's own words ✅ — and the server builds the plan for it ✅
+    // (D-044: the browser names, the server looks up ✅).
+    //
+    // **One door or the other** ✅: a request that names a mission **and** an
+    // objective ✅ is a request that does not know which question it is
+    // asking ✅ ✅, and one that names neither ✅ is a request that asks
+    // nothing ✅ ✅.
+    const objective = raw.objective
+    if (objective !== undefined) {
+      if (raw.missionId !== undefined) {
+        return {
+          ok: false,
+          reason:
+            'the request names a mission and an objective, and a run is for one question or the other',
+        }
+      }
+      if (raw.itemId !== undefined || raw.click !== undefined) {
+        return {
+          ok: false,
+          reason:
+            'the request asks for an item to be carried or a click to be looked at, and an objective is the person\'s own question',
+        }
+      }
+      if (typeof objective !== 'string' || objective.trim() === '') {
+        return { ok: false, reason: 'the request carries an objective that says nothing' }
+      }
+
+      // **What the person expects** (M11-T1) — optional ✅, and a list of
+      // lines ✅. The brief's own schema has the last word on what an
+      // expectation may be ✅, so the body is checked there ✅ ✅.
+      const expectations = raw.expectations
+      if (expectations !== undefined && !Array.isArray(expectations)) {
+        return { ok: false, reason: 'the request carries expectations that are not a list' }
+      }
+      if (
+        Array.isArray(expectations) &&
+        expectations.some((line) => typeof line !== 'string')
+      ) {
+        return { ok: false, reason: 'the request carries an expectation that is not a line of text' }
+      }
+
+      const brief = parseObjectiveBrief({
+        objective,
+        expectations: Array.isArray(expectations) ? expectations : [],
+      })
+      if (!brief.ok) {
+        return { ok: false, reason: brief.reason }
+      }
+
+      return {
+        ok: true,
+        body: { action: 'prepare', objective: brief.brief.objective, expectations: brief.brief.expectations },
       }
     }
 

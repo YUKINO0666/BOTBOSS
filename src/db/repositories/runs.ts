@@ -35,9 +35,10 @@ export function saveRun(db: Db, run: StoredRun): void {
     `INSERT INTO test_runs (
        id, person_id, mission_id, campaign_id, parent_run_id, lead_id, look_id, agent_role,
        team_id, level_id, item_id, item_effect, item_effect_count,
+       objective,
        target_url, status, started_at, completed_at, action_count, result_summary,
        planner_mode, stop_reason, stop_detail, max_actions, elapsed_ms, confirmed_by
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
        person_id = excluded.person_id,
        mission_id = excluded.mission_id,
@@ -51,6 +52,7 @@ export function saveRun(db: Db, run: StoredRun): void {
        item_id = excluded.item_id,
        item_effect = excluded.item_effect,
        item_effect_count = excluded.item_effect_count,
+       objective = excluded.objective,
        target_url = excluded.target_url,
        status = excluded.status,
        started_at = excluded.started_at,
@@ -79,6 +81,9 @@ export function saveRun(db: Db, run: StoredRun): void {
       run.itemId ?? null,
       run.itemEffect ?? null,
       run.itemEffectCount ?? null,
+      // **The objective a person wrote** (M11-T1) — null for every run that
+      // was not somebody's own question ✅.
+      run.objective ?? null,
       run.targetUrl,
       run.status,
       run.startedAt,
@@ -268,6 +273,14 @@ export type RunRow = {
   /** The effect that fired, and how much of it. Null means the item did not fire. */
   item_effect: string | null
   item_effect_count: number | null
+  /**
+   * The objective a person wrote (M11-T1).
+   *
+   * Null for every run that was not somebody's own question ✅ — a mission
+   * run ✅, a level run ✅, a market run ✅. The **mission** column stays
+   * empty for an objective run ✅ ✅, so the two cannot be confused ✅ ✅.
+   */
+  objective: string | null
   target_url: string
   status: string
   started_at: number
@@ -302,6 +315,7 @@ export function toRun(row: RunRow): StoredRun {
     ...(row.level_id === null ? {} : { levelId: row.level_id }),
     ...(row.item_id === null ? {} : { itemId: row.item_id }),
     ...(row.item_effect === null ? {} : { itemEffect: row.item_effect }),
+    ...(row.objective === null ? {} : { objective: row.objective }),
     ...(row.item_effect_count === null ? {} : { itemEffectCount: row.item_effect_count }),
     targetUrl: row.target_url,
     status: row.status,

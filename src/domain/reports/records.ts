@@ -98,6 +98,16 @@ export type StoredRun = {
   personId?: string
   /** Absent when the plan was refused before it named a mission. */
   missionId?: string
+  /**
+   * The objective a person wrote (M11-T1).
+   *
+   * **The person's own words** ✅ — the question the run was for ✅ — and it is
+   * here because the report has to **name** it ✅. Absent for every run that
+   * was not somebody's own question ✅ ✅: a mission run ✅, a level run ✅, a
+   * market run ✅ — and the report then says what that run was for ✅ (the
+   * mission's own objective ✅, or the level's ✅).
+   */
+  objective?: string
   /** The campaign the run belongs to, when it belongs to one. */
   campaignId?: string
   /**

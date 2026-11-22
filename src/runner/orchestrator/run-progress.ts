@@ -76,8 +76,11 @@ import type { PreparedCheck, PreparedStep } from '@/domain/plans/plan-view'
 export type ScreenScope = {
   /** The person whose screen this is. */
   personId: string
-  /** Which screen: a mission's door, the hunt, or the level's door (M9-T10). */
-  kind: 'mission' | 'campaign' | 'level'
+  /**
+   * Which screen: a mission's door, the hunt, the level's door (M9-T10), or
+   * **the objective door** (M11-T1).
+   */
+  kind: 'mission' | 'campaign' | 'level' | 'objective'
   /** The mission's id, the campaign's, or the level's. */
   id: string
 }
@@ -112,6 +115,24 @@ export function campaignScope(personId: string, campaignId: string): ScreenScope
  */
 export function levelScope(personId: string, levelId: string): ScreenScope {
   return { personId, kind: 'level', id: levelId }
+}
+
+/**
+ * The scope of the **objective door**, for one person (M11-T1).
+ *
+ * The fourth door beside the mission door, the hunt and the level's door. It
+ * is a scope of its own because a screen is one screen **per person** — two
+ * people in the room may each have their own objective open at the same time,
+ * and a scope that named only the objective would be one screen shared by
+ * everybody.
+ *
+ * **The id is `own`** — a person has **one** objective door ✅ (the question
+ * they are asking right now ✅), and the question itself is never part of a
+ * scope ✅: the scope is a **key** ✅, and a key made of the person's words
+ * would put their question in a map, in a log, and in a URL ✅ ⚠️ ✅.
+ */
+export function objectiveScope(personId: string): ScreenScope {
+  return { personId, kind: 'objective', id: 'own' }
 }
 
 /** A run in flight. */

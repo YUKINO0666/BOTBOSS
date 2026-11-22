@@ -4,6 +4,7 @@ import { anthropicProvider } from '@/llm/anthropic'
 import { modelPlanner } from '@/llm/model-planner'
 import { readLlmConfig } from '@/llm/provider'
 import { fetchTargetPages, plannerPages } from '@/runner/target/target-pages'
+import { fingerprint } from '@/runner/evidence/digest'
 
 /**
  * Which planner the arena uses.
@@ -47,9 +48,17 @@ export function createPlanner(
       model: config.model,
       baseUrl: config.baseUrl,
     }),
-    readPages: async ({ mission, target }) => {
-      const paths = plannerPages(target, mission.targetPath)
+    readPages: async ({ brief, target }) => {
+      // **The pages a planner is shown** (M11-T1). A mission names the page
+      // it is about; an **objective** names no page, so the planner is shown
+      // the target's own front page — and the objective's own words have to
+      // lead it to the rest.
+      const missionPath = brief.kind === 'mission' ? brief.mission.targetPath : '/'
+      const paths = plannerPages(target, missionPath)
       return fetchTargetPages(target, paths)
     },
+    // **The objective's own id** (M11-T1). A digest of the person's words —
+    // the arena holds the fingerprint, so the domain stays pure.
+    fingerprint,
   })
 }

@@ -2927,8 +2927,10 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1403", BUILD_REPORT, LEVEL_REPORT_TEST,
      "the objective does not come from the level",
-     [("""  const objective = mission?.objective ?? level?.objective ?? NO_OBJECTIVE""",
-       """  const objective = mission?.objective ?? NO_OBJECTIVE""")]),
+     [("""  const objective =
+    mission?.objective ?? level?.objective ?? run.objective ?? NO_OBJECTIVE""",
+       """  const objective =
+    mission?.objective ?? run.objective ?? NO_OBJECTIVE""")]),
 
     ("M1404", LEVEL_REPORT, LEVEL_REPORT_TEST,
      "an author this build does not know is called the generator",

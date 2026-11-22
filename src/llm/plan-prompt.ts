@@ -1,4 +1,5 @@
 import type { Mission } from '@/domain/missions/mission'
+import { briefExpectations, type ObjectiveBrief } from '@/domain/objectives/brief'
 import type { TargetPage } from '@/domain/targets/target-page'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 
@@ -92,10 +93,15 @@ THE ANSWER
 
 Every step is an object with "type", the fields of that action, a "why", and optionally a "risk". Every check is an object with "kind", the fields of that kind, and the "step" it is about.`
 
-/** What the model is asked, for one mission and one target. */
+/** What the plan is for: a mission the project ships, or an objective a person wrote. */
+export type PlannerBrief =
+  | { kind: 'mission'; mission: Mission }
+  | { kind: 'objective'; brief: ObjectiveBrief }
+
+/** What the model is asked, for one question and one target. */
 export type PlanPromptContext = {
-  /** The mission. */
-  mission: Mission
+  /** The question the plan is for. */
+  brief: PlannerBrief
   /** Where the run may go. */
   target: TargetDeclaration
   /** The target's real pages. */
@@ -120,19 +126,34 @@ export function buildPlanPrompt(context: PlanPromptContext): { system: string; u
   }
 }
 
-/** The facts, for one mission and one target. */
+/** The facts, for one question and one target. */
 function buildUserPrompt(context: PlanPromptContext): string {
-  const { mission, target, pages } = context
+  const { brief, target, pages } = context
 
   const lines: string[] = []
 
-  lines.push('THE MISSION')
-  lines.push(`id: ${mission.id}`)
-  lines.push(`title: ${mission.titleEn}`)
-  lines.push(`objective: ${mission.objectiveEn}`)
-  lines.push('the store is supposed to guarantee:')
-  for (const criterion of mission.successCriteria) {
-    lines.push(`- ${criterion}`)
+  if (brief.kind === 'mission') {
+    lines.push('THE MISSION')
+    lines.push(`id: ${brief.mission.id}`)
+    lines.push(`title: ${brief.mission.titleEn}`)
+    lines.push(`objective: ${brief.mission.objectiveEn}`)
+    lines.push('the store is supposed to guarantee:')
+    for (const criterion of brief.mission.successCriteria) {
+      lines.push(`- ${criterion}`)
+    }
+  } else {
+    // **The objective a person wrote** (M11-T1). Their words, in the order
+    // they wrote them, and **not** translated and **not** completed — a plan
+    // written for a question nobody asked is a plan about something else.
+    lines.push('THE OBJECTIVE (written by the person who will read the report)')
+    lines.push(`objective: ${brief.brief.objective}`)
+    const expectations = briefExpectations(brief.brief)
+    if (expectations.length > 0) {
+      lines.push('what the person expects:')
+      for (const expectation of expectations) {
+        lines.push(`- ${expectation}`)
+      }
+    }
   }
 
   lines.push('')

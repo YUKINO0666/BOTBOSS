@@ -91,6 +91,15 @@ export type PersistRunInput = {
   campaignId?: string
   /** The run this one follows, when it follows one. */
   parentRunId?: string
+  /**
+   * The objective a person wrote (M11-T1).
+   *
+   * **The person's own words** ✅ — the question the run was for ✅. The run
+   * does not know it ✅: the door knows it ✅ (it is the door the person came
+   * through ✅), and it is written onto the run's row here ✅, where the row
+   * is built ✅.
+   */
+  objective?: string
   /** The lead the run was bought with, when it was bought with one. */
   leadId?: string
   /**
@@ -194,6 +203,9 @@ export function persistRun(input: PersistRunInput): PersistRunResult {
     ...(input.campaignId === undefined ? {} : { campaignId: input.campaignId }),
     ...(input.parentRunId === undefined ? {} : { parentRunId: input.parentRunId }),
     ...(input.leadId === undefined ? {} : { leadId: input.leadId }),
+    // **The objective a person wrote** (M11-T1) — the row keeps the question
+    // ✅, and the report reads it back from there ✅.
+    ...(input.objective === undefined ? {} : { objective: input.objective }),
     ...(input.lookId === undefined ? {} : { lookId: input.lookId }),
     ...(input.agentRole === undefined ? {} : { agentRole: input.agentRole }),
     ...(input.teamId === undefined ? {} : { teamId: input.teamId }),
@@ -343,6 +355,8 @@ function buildRunRow(
     campaignId?: string
     parentRunId?: string
     leadId?: string
+    /** The objective a person wrote (M11-T1). */
+    objective?: string
     /** The quick look the run was bought with (D-125). */
     lookId?: string
     agentRole?: string
@@ -362,6 +376,9 @@ function buildRunRow(
     ...(bookkeeping.campaignId === undefined ? {} : { campaignId: bookkeeping.campaignId }),
     ...(bookkeeping.parentRunId === undefined ? {} : { parentRunId: bookkeeping.parentRunId }),
     ...(bookkeeping.leadId === undefined ? {} : { leadId: bookkeeping.leadId }),
+    // **The objective a person wrote** (M11-T1) — the run's own row keeps the
+    // question ✅, and the **mission** column stays empty ✅ ✅.
+    ...(bookkeeping.objective === undefined ? {} : { objective: bookkeeping.objective }),
     // **A look is written down apart from a probe** (D-125) — the row names
     // the kind of thing that was bought, and never the other one.
     ...(bookkeeping.lookId === undefined ? {} : { lookId: bookkeeping.lookId }),

@@ -313,6 +313,24 @@ describe('the report, built from the records', () => {
     expect(refused.objective).toContain('refused before it named a mission')
   })
 
+  it('names the objective a person wrote (M11-T1)', () => {
+    // **The objective is on the run's own row** ✅ ✅ — the run named no
+    // mission ✅ ✅ (the catalogue does not have this question ✅ ✅), so the
+    // report takes the person's own words from there ✅ ✅.
+    const objective = buildRunReport({
+      run: {
+        ...run,
+        missionId: undefined,
+        objective: 'the discount code is not applied to my basket',
+      },
+      steps: [],
+      checks: [],
+      evidence: [],
+    })
+
+    expect(objective.objective).toBe('the discount code is not applied to my basket')
+  })
+
   it('does not call a failure with no evidence a confirmed failure', () => {
     // The report **recomputes** the classification through the run's own rule
     // rather than copying the strength, so a check with nothing behind it

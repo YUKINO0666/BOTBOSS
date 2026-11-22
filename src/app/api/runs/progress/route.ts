@@ -5,6 +5,7 @@ import {
   consoleInFlight,
   levelScope,
   missionScope,
+  objectiveScope,
   runInFlight,
   screenshotInFlight,
 } from '@/runner/orchestrator/run-progress'
@@ -92,8 +93,13 @@ export function createProgressHandler(
     const mission = url.searchParams.get('mission')
     const campaign = url.searchParams.get('campaign')
     const level = url.searchParams.get('level')
+    // **The objective door** (M11-T1) — the screen the person's own question
+    // runs on ✅ ✅. The value is not the question ✅ ✅: a screen is a **key**
+    // ✅ ✅, and a key made of the person's words would put their question in
+    // a URL ✅ ⚠️ ✅.
+    const objective = url.searchParams.get('objective')
 
-    const named = [mission, campaign, level].filter((value) => value !== null)
+    const named = [mission, campaign, level, objective].filter((value) => value !== null)
     if (named.length === 0) {
       return json(
         { ok: false, reason: 'the request does not say which run to look at' },
@@ -119,7 +125,9 @@ export function createProgressHandler(
         ? missionScope(person, mission)
         : campaign !== null
           ? campaignScope(person, campaign)
-          : levelScope(person, level as string)
+          : objective !== null
+            ? objectiveScope(person)
+            : levelScope(person, level as string)
 
     const run = runInFlight(scope)
     if (run === undefined) {

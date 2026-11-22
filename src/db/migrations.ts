@@ -355,6 +355,22 @@ export const MIGRATIONS: readonly Migration[] = [
     // which is true ✅, not a hole ✅.
     statements: [`ALTER TABLE levels ADD COLUMN objective_th TEXT`],
   },
+  {
+    version: 9,
+    name: 'the objective a person wrote — the run’s own row keeps the question',
+    // **Additive** ✅ — one column, and nothing is dropped ✅. A row written
+    // **before** this migration has no objective ✅ — it was a mission run, a
+    // level run or a market run ✅ — and the report then says what that run
+    // was for ✅ (the mission's own objective ✅, or the level's ✅), which is
+    // true ✅.
+    //
+    // **The objective is a column of its own** ✅ (the PM's answer,
+    // 2026-11-22 ✅ ✅): the **mission** column stays empty for an objective
+    // run ✅ ✅ — the catalogue does not have this question ✅ ✅ — so a row
+    // that named a mission and a row that named an objective cannot be
+    // confused ✅ ✅.
+    statements: [`ALTER TABLE test_runs ADD COLUMN objective TEXT`],
+  },
 ]
 
 /**

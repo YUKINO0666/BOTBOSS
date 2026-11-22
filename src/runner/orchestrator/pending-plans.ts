@@ -1,3 +1,4 @@
+import type { ObjectiveBrief } from '@/domain/objectives/brief'
 import type { PlannerMode, TestPlan } from '@/domain/plans/plan'
 import { scopeOwns, unownedScope, type PersonScope } from '@/domain/people/scope'
 
@@ -56,8 +57,21 @@ export type PendingPlan = {
   digest: string
   /** When the plan was prepared. */
   preparedAt: number
-  /** Where the plan was issued: the mission's own door, the market, or the level's door (M9-T10). */
-  source: 'mission' | 'lead' | 'look' | 'reverify' | 'level'
+  /**
+   * Where the plan was issued: the mission's own door, the market, the
+   * level's door (M9-T10), or **the objective door** (M11-T1).
+   */
+  source: 'mission' | 'lead' | 'look' | 'reverify' | 'level' | 'objective'
+  /**
+   * The objective a person wrote (M11-T1).
+   *
+   * Absent for every other door ✅ — a mission's plan has the mission's own
+   * objective ✅, a level's plan has the level's ✅, and a market plan has
+   * neither ✅. It is here because the run's row needs **the person's own
+   * words** ✅ — the report names them ✅, and the run's own **mission**
+   * column stays empty ✅ (the catalogue does not have this objective ✅).
+   */
+  objective?: ObjectiveBrief
   /**
    * The level the plan is for, when it came from the level's door (M9-T10).
    *

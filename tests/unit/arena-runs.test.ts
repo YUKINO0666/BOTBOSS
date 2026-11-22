@@ -16,6 +16,8 @@ import {
 import type { OrchestratedRun } from '@/runner/orchestrator/run-orchestrator'
 import { fingerprint } from '@/runner/evidence/digest'
 import { isRunInFlight } from '@/runner/orchestrator/run-progress'
+import { findPendingPlan } from '@/runner/orchestrator/pending-plans'
+import { unownedScope } from '@/domain/people/scope'
 
 /**
  * The arena's way in: prepare a plan, then run it once it is confirmed.
@@ -158,6 +160,63 @@ describe('preparing a plan — nothing runs', () => {
     for (const step of writes) {
       expect(step.why).toBeDefined()
     }
+  })
+
+  it('shows the plan written for the objective a person wrote (M11-T1)', async () => {
+    // **The objective door** ✅ ✅ — the person writes the question ✅ ✅ and
+    // the planner writes the plan for it ✅ ✅. Nothing runs ✅ ✅.
+    const { execute, calls } = executorFor()
+    const planner: Planner = {
+      mode: 'llm',
+      async plan() {
+        return {
+          ok: true,
+          mode: 'llm',
+          repaired: [],
+          plan: {
+            missionId: 'objective:abcdef',
+            target: DEMO_TARGET,
+            steps: [
+              {
+                action: { type: 'navigate', url: 'http://127.0.0.1:3101/' },
+                risk: 'read',
+                why: 'to start at the shop',
+              },
+            ],
+            checks: [],
+          },
+        }
+      },
+    }
+    const arena = new ArenaRuns({ target: DEMO_TARGET, execute, planner })
+
+    const outcome = await arena.prepareObjective({
+      objective: 'the discount code is not applied to my basket',
+      expectations: [],
+    })
+
+    expect(outcome.ok).toBe(true)
+    if (!outcome.ok) return
+    expect(outcome.prepared.plannerMode).toBe('llm')
+    expect(outcome.prepared.missionId).toBe('objective:abcdef')
+    expect(calls).toHaveLength(0)
+  })
+
+  it('carries the refusal when the planner cannot write a plan for it', async () => {
+    const { execute } = executorFor()
+    const arena = new ArenaRuns({ target: DEMO_TARGET, execute })
+
+    // **The scripted planner refuses an objective** ✅ ✅ (rule 8 ✅ ✅) — and
+    // the door says why ✅ ✅.
+    const outcome = await arena.prepareObjective({
+      objective: 'the discount code is not applied to my basket',
+      expectations: [],
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('NO_PLAN')
+    expect(outcome.reason).toContain('objective')
   })
 
   it('refuses a mission the project ships no plan for', async () => {
@@ -550,6 +609,103 @@ describe('the scripted planner, through the arena', () => {
  * down? A writer that ran after the run was released would make the answer
  * "no".
  */
+describe('the objective a person wrote — the plan keeps it, and so does the row', () => {
+  it('keeps the question with the plan the server issued', async () => {
+    // Mutation: the brief not being kept with the plan makes this red — the
+    // approval would cover a plan whose question the server had forgotten.
+    const { execute } = executorFor()
+    const arena = new ArenaRuns({
+      target: DEMO_TARGET,
+      execute,
+      planner: {
+        mode: 'llm',
+        async plan() {
+          return {
+            ok: true as const,
+            mode: 'llm' as const,
+            repaired: [],
+            plan: {
+              missionId: 'objective:abcdef',
+              target: DEMO_TARGET,
+              steps: [
+                {
+                  action: { type: 'read_text', selector: 'tr.total td.num' },
+                  risk: 'read',
+                  why: 'to read the total',
+                },
+              ],
+              checks: [{ kind: 'text_contains', step: 0, text: '฿' }],
+            },
+          }
+        },
+      },
+    })
+
+    const prepared = await arena.prepareObjective({
+      objective: 'the discount code is not applied to my basket',
+      expectations: ['the discount shows on the basket'],
+    })
+    if (!prepared.ok) throw new Error(prepared.reason)
+
+    const kept = findPendingPlan(prepared.prepared.id, Date.now(), unownedScope())
+    expect(kept?.objective?.objective).toBe(
+      'the discount code is not applied to my basket',
+    )
+    expect(kept?.objective?.expectations).toEqual([
+      'the discount shows on the basket',
+    ])
+  })
+
+  it('writes the question onto the run\'s row', async () => {
+    // Mutation: the row not keeping the question makes this red — the report
+    // would have nothing to name.
+    let written: string | undefined
+    const { execute } = executorFor()
+    const arena = new ArenaRuns({
+      target: DEMO_TARGET,
+      execute,
+      runId: () => 'run-1',
+      planner: {
+        mode: 'llm',
+        async plan() {
+          return {
+            ok: true as const,
+            mode: 'llm' as const,
+            repaired: [],
+            plan: {
+              missionId: 'objective:abcdef',
+              target: DEMO_TARGET,
+              steps: [
+                {
+                  action: { type: 'read_text', selector: 'tr.total td.num' },
+                  risk: 'read',
+                  why: 'to read the total',
+                },
+              ],
+              checks: [{ kind: 'text_contains', step: 0, text: '฿' }],
+            },
+          }
+        },
+      },
+      persist: (_run, _plan, _by, where) => {
+        written = where?.objective
+        return { saved: true }
+      },
+    })
+
+    const prepared = await arena.prepareObjective({
+      objective: 'the discount code is not applied to my basket',
+      expectations: [],
+    })
+    if (!prepared.ok) throw new Error(prepared.reason)
+
+    const outcome = await arena.confirm(prepared.prepared.id, 'the tester')
+
+    expect(outcome.ok).toBe(true)
+    expect(written).toBe('the discount code is not applied to my basket')
+  })
+})
+
 describe('the run’s row, and the run that is still happening', () => {
   it('writes the row while the run is still in flight', async () => {
     // Mutation: the live entry being released before the row is written makes

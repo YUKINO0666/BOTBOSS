@@ -531,8 +531,8 @@ MUTATIONS = [
     (
         "M2060",
         "src/app/api/runs/route.ts",
-        "      (key) => key !== 'action' && key !== 'missionId' && key !== 'itemId' && key !== 'click',",
-        "      (key) => key !== 'action' && key !== 'missionId' && key !== 'click',",
+        "    const extra = Object.keys(raw).filter(\n      (key) =>\n        key !== 'action' &&\n        key !== 'missionId' &&\n        key !== 'itemId' &&\n        key !== 'click' &&\n        key !== 'objective' &&\n        key !== 'expectations',\n    )",
+        "    const extra = Object.keys(raw).filter(\n      (key) =>\n        key !== 'action' &&\n        key !== 'missionId' &&\n        key !== 'click' &&\n        key !== 'objective' &&\n        key !== 'expectations',\n    )",
         "a prepare request may carry an item of its own making",
         "refuses a prepare that carries an item of its own making",
     ),

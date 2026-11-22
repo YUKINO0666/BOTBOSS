@@ -78,7 +78,7 @@ describe('the model planner', () => {
     const { provider } = providerAnswering([goodAnswer])
     const planner = modelPlanner({ provider, readPages: onePage })
 
-    const outcome = await planner.plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    const outcome = await planner.plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     expect(outcome.ok).toBe(true)
     if (!outcome.ok) return
@@ -91,7 +91,7 @@ describe('the model planner', () => {
     const { provider, requests } = providerAnswering([goodAnswer])
     const planner = modelPlanner({ provider, readPages: onePage })
 
-    await planner.plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    await planner.plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     const request = requests[0]
     expect(request?.user).toContain('The Price is Right')
@@ -107,12 +107,56 @@ describe('the model planner', () => {
     const { provider, requests } = providerAnswering([goodAnswer])
     const planner = modelPlanner({ provider, readPages: onePage })
 
-    await planner.plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    await planner.plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     const request = requests[0]
     expect(request?.user).not.toContain('cart-total-omits-shipping')
     expect(request?.user).not.toContain('vat-includes-shipping')
     // The hint is the player's, for after a failed attempt.
+    expect(request?.user).not.toContain('ทดลอง')
+  })
+
+  it('writes a plan for the objective a person wrote (M11-T1)', async () => {
+    const { provider, requests } = providerAnswering([goodAnswer])
+    const planner = modelPlanner({
+      provider,
+      readPages: onePage,
+      fingerprint: (value) => `digest-${value.length}`,
+    })
+
+    const outcome = await planner.plan({
+      kind: 'objective',
+      brief: {
+        objective: 'the discount code is not applied to my basket',
+        expectations: ['the discount shows on the basket'],
+      },
+      target: DEMO_TARGET,
+    })
+
+    expect(outcome.ok).toBe(true)
+    if (!outcome.ok) return
+    expect(outcome.mode).toBe('llm')
+
+    // **The person's own words are in the prompt** ✅ ✅ — and the plan says
+    // what it is for ✅ ✅.
+    const request = requests[0]
+    expect(request?.user).toContain('the discount code is not applied to my basket')
+    expect(request?.user).toContain('the discount shows on the basket')
+    expect(outcome.plan.missionId.startsWith('objective:')).toBe(true)
+  })
+
+  it('shows the model no defect and no hint for an objective either', async () => {
+    const { provider, requests } = providerAnswering([goodAnswer])
+    const planner = modelPlanner({ provider, readPages: onePage })
+
+    await planner.plan({
+      kind: 'objective',
+      brief: { objective: 'anything at all', expectations: [] },
+      target: DEMO_TARGET,
+    })
+
+    const request = requests[0]
+    expect(request?.user).not.toContain('cart-total-omits-shipping')
     expect(request?.user).not.toContain('ทดลอง')
   })
 
@@ -123,7 +167,7 @@ describe('the model planner', () => {
     ])
     const planner = modelPlanner({ provider, readPages: onePage })
 
-    const outcome = await planner.plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    const outcome = await planner.plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     expect(outcome.ok).toBe(true)
     expect(requests).toHaveLength(2)
@@ -137,7 +181,7 @@ describe('the model planner', () => {
     ])
     const planner = modelPlanner({ provider, readPages: onePage })
 
-    const outcome = await planner.plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    const outcome = await planner.plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -156,7 +200,7 @@ describe('the model planner', () => {
     }
     const planner = modelPlanner({ provider, readPages: onePage })
 
-    const outcome = await planner.plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    const outcome = await planner.plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -168,7 +212,7 @@ describe('the model planner', () => {
     const { provider, requests } = providerAnswering([goodAnswer])
     const planner = modelPlanner({ provider, readPages: onePage })
 
-    const outcome = await planner.plan({ missionId: 'm1-not-a-mission', target: DEMO_TARGET })
+    const outcome = await planner.plan({ kind: 'mission', missionId: 'm1-not-a-mission', target: DEMO_TARGET })
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -186,7 +230,7 @@ describe('the model planner', () => {
       }),
     })
 
-    const outcome = await planner.plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    const outcome = await planner.plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -197,7 +241,7 @@ describe('the model planner', () => {
 
   it('never falls back to the scripted plan', async () => {
     const planner = modelPlanner({ provider: failingProvider, readPages: onePage })
-    const outcome = await planner.plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    const outcome = await planner.plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     expect(outcome.ok).toBe(false)
   })

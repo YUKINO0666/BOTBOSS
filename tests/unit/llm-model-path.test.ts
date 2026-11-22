@@ -167,7 +167,7 @@ function promptOf(index: number): string {
 
 describe('the model path, over a real socket', () => {
   it('produces a plan, and says where the plan came from', async () => {
-    const outcome = await planner().plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    const outcome = await planner().plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     expect(outcome.ok).toBe(true)
     if (!outcome.ok) return
@@ -181,7 +181,7 @@ describe('the model path, over a real socket', () => {
   })
 
   it('really asked the endpoint, and put the key in a header rather than in the prompt', async () => {
-    await planner().plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    await planner().plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     expect(asked).toHaveLength(1)
     expect(asked[0]?.path).toBe('/v1/messages')
@@ -194,7 +194,7 @@ describe('the model path, over a real socket', () => {
   })
 
   it('shows the model the brief and the page, and not the answer', async () => {
-    await planner().plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    await planner().plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     const prompt = promptOf(0)
 
@@ -210,7 +210,7 @@ describe('the model path, over a real socket', () => {
   })
 
   it('never puts the key into the prompt', async () => {
-    await planner().plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    await planner().plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     expect(promptOf(0)).not.toContain(SECRET)
   })
@@ -218,7 +218,7 @@ describe('the model path, over a real socket', () => {
   it('asks once more when the answer cannot be used, and says what was wrong', async () => {
     answers = [JSON.stringify(BAD_PLAN), JSON.stringify(GOOD_PLAN)]
 
-    const outcome = await planner().plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    const outcome = await planner().plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     expect(outcome.ok).toBe(true)
     expect(asked).toHaveLength(2)
@@ -229,7 +229,7 @@ describe('the model path, over a real socket', () => {
   it('refuses a second answer that cannot be used, and says why', async () => {
     answers = [JSON.stringify(BAD_PLAN)]
 
-    const outcome = await planner().plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    const outcome = await planner().plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return

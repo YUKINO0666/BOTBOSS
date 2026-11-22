@@ -68,6 +68,17 @@ export default async function MissionsPage({
             Or open the level’s door — a new level every time →
           </Link>
         </p>
+        {/* The objective door (M11-T1): the fourth door. The person writes
+            their own question, and the planner writes the plan for it. */}
+        <p>
+          <Link
+            href="/objective"
+            className="text-sm text-arena-accent hover:underline"
+            data-testid="missions-the-objective"
+          >
+            Or ask your own question — in your own words →
+          </Link>
+        </p>
       </header>
 
       <MissionFilters query={filter.query} difficulty={filter.difficulty} />

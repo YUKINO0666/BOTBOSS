@@ -162,11 +162,16 @@ export function buildRunReport(input: ReportInput): RunReport {
 
   const status = reportStatusFor(run.status, finding)
   const level = input.level === undefined ? undefined : buildReportLevel(input.level)
-  // **The objective is the level's own sentence** when the run played a level
-  // and named no mission: a level run has no mission (the catalogue's column
-  // stays empty), and an objective of "the plan was refused before it named a
-  // mission" would be true of nothing.
-  const objective = mission?.objective ?? level?.objective ?? NO_OBJECTIVE
+  // **The objective is the run's own sentence** — the mission's own when the
+  // run named a mission ✅, the level's own when it played a level ✅, and
+  // **the question a person wrote** when it is neither ✅ ✅ (M11-T1: an
+  // objective run names no mission ✅ — the catalogue does not have this
+  // question ✅ — and the row keeps the person's own words ✅ ✅).
+  //
+  // The order matters ✅: a run that names a mission is that mission's run ✅,
+  // and only a run that names neither has a person's question ✅ ✅.
+  const objective =
+    mission?.objective ?? level?.objective ?? run.objective ?? NO_OBJECTIVE
   const item = buildItem(run)
   const earnedItem = input.earnedItem === undefined ? undefined : buildEarnedItem(input.earnedItem)
 

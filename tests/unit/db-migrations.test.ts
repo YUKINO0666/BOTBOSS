@@ -68,8 +68,9 @@ describe('the migrations', () => {
     // list. So a migration that was removed is caught here, and a migration
     // that was added does not make the other tests stale.
     // **And v8** ✅ ✅ — the level's Thai objective ✅ ✅ (LIMITATIONS §3.9 ✅
-    // ✅, the PM's word ✅ ✅).
-    expect(MIGRATIONS.map((candidate) => candidate.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    // ✅, the PM's word ✅ ✅) — **and v9** ✅ ✅, the objective a person
+    // wrote ✅ ✅ (M11-T1 ✅ ✅, the PM's answer ✅ ✅).
+    expect(MIGRATIONS.map((candidate) => candidate.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
   })
 
   it(
@@ -250,7 +251,11 @@ describe('the migrations', () => {
       const { db } = await aDatabase()
 
       const destructive: Migration = {
-        version: 9,
+        // **After the last real migration** ✅ — the runner applies them in
+        // order ✅, so a synthetic migration with a version that is already
+        // taken would never run ✅ ✅ (and the refusal below would prove
+        // nothing ✅ ✅).
+        version: latestVersion() + 1,
         name: 'a migration that throws the data away',
         statements: ['DROP TABLE bug_reports'],
       }
@@ -284,13 +289,17 @@ describe('the migrations', () => {
         'TRUNCATE TABLE evidence',
       ]
       for (const statement of cases) {
-        const migration: Migration = { version: 9, name: 'x', statements: [statement] }
+        const migration: Migration = {
+          version: latestVersion() + 1,
+          name: 'x',
+          statements: [statement],
+        }
         expect(assertNonDestructive(migration), statement).toBe(statement)
       }
 
       // And a statement that merely mentions a dropped column is not one.
       const safe: Migration = {
-        version: 9,
+        version: latestVersion() + 1,
         name: 'x',
         statements: ['CREATE TABLE t (dropped_at INTEGER)'],
       }
@@ -305,7 +314,7 @@ describe('the migrations', () => {
       const { db } = await aDatabase()
 
       const broken: Migration = {
-        version: 9,
+        version: latestVersion() + 1,
         name: 'a migration that cannot run',
         statements: ['CREATE TABLE ok_table (id TEXT)', 'THIS IS NOT SQL'],
       }

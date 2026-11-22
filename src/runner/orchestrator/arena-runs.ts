@@ -17,6 +17,7 @@ import {
 } from '@/domain/plans/plan-view'
 import type { ActionLogEntry } from '@/domain/evidence/action-log'
 import { unownedScope, type PersonScope } from '@/domain/people/scope'
+import type { ObjectiveBrief } from '@/domain/objectives/brief'
 import type { EquipOutcome } from '@/domain/rogue/item/inventory'
 import type { ItemEffectRecord } from '@/domain/rogue/item/effect-ledger'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
@@ -28,6 +29,7 @@ import {
   beginRun,
   endRun,
   missionScope,
+  objectiveScope,
   publishAction,
   publishConsole,
   runInFlight,
@@ -163,6 +165,14 @@ export type PersistRun = (
     campaignId?: string
     parentRunId?: string
     leadId?: string
+    /**
+     * The objective a person wrote (M11-T1).
+     *
+     * The **person's own words** ✅ — the question the run was for ✅ — and
+     * the run does not know it ✅: the door the person came through knows it
+     * ✅, and the door writes it onto the row ✅.
+     */
+    objective?: string
     /** The quick look the run was bought with (D-125). */
     lookId?: string
     /** Which agent the run belongs to (D-061, M7). */
@@ -345,6 +355,7 @@ export class ArenaRuns {
     }
 
     const outcome = await this.#planner.plan({
+      kind: 'mission',
       missionId,
       target: this.#target,
     })
@@ -414,6 +425,86 @@ export class ArenaRuns {
     // inventory — so a plan that arrived with an item of its own making is
     // not a plan the arena would run.
     const plan: TestPlan = { ...validation.plan, itemId: equipped }
+
+    return this.#keepPrepared(plan, outcome.mode, scope, { source: 'mission' })
+  }
+
+  /**
+   * The **objective door** (M11-T1) — the question a person wrote themselves.
+   *
+   * The fourth door beside the mission door, the hunt and the level's door.
+   * The person writes the question in their own words; the **model planner**
+   * writes the plan for it (the scripted planner refuses — rule 8: no
+   * fallback, ever); the plan is shown and confirmed by name like any other
+   * plan (D-035); and the run happens against the **authorized target** ✅ —
+   * this door changes the question, not the target.
+   *
+   * **The brief travels with the plan** ✅ — it is kept by the server with
+   * the plan that was shown, and it is written onto the run's row when the
+   * run is over ✅ (a column of its own, D-… the migration) ✅. The browser
+   * never sends the plan back (D-044) ✅, and the brief is the person's own
+   * words ✅ — which is why it is shown to them and to nobody else ✅.
+   */
+  async prepareObjective(
+    brief: ObjectiveBrief,
+    scope?: PersonScope,
+  ): Promise<PrepareOutcome> {
+    const outcome = await this.#planner.plan({
+      kind: 'objective',
+      brief,
+      target: this.#target,
+    })
+
+    if (!outcome.ok) {
+      const code: PrepareRefusalCode =
+        outcome.code === 'NO_PLAN'
+          ? 'NO_PLAN'
+          : outcome.code === 'INVALID_PLAN'
+            ? 'INVALID_PLAN'
+            : outcome.code === 'TARGET_UNREACHABLE'
+              ? 'TARGET_UNREACHABLE'
+              : 'NO_MODEL'
+      return { ok: false, code, reason: outcome.reason }
+    }
+
+    // **The same check the planner's plan gets** (D-043: the planner repairs,
+    // everybody else refuses) — a plan that is not whole is refused, and the
+    // person is told what was missing.
+    const validation = parseTestPlan(outcome.plan)
+    if (!validation.ok) {
+      return {
+        ok: false,
+        code: 'INVALID_PLAN',
+        reason: `the plan is not a plan the runner can run: ${validation.reason}`,
+      }
+    }
+    if (validation.repaired.length > 0) {
+      return {
+        ok: false,
+        code: 'INVALID_PLAN',
+        reason: `the plan is not whole: ${validation.repaired.join('; ')}`,
+      }
+    }
+
+    return this.#keepPrepared(validation.plan, outcome.mode, scope, {
+      source: 'objective',
+      objective: brief,
+    })
+  }
+
+  /**
+   * Keep the plan the server issued, and hand the person what they approve.
+   *
+   * **One place** ✅ — the mission door, the objective door and the click all
+   * end here ✅, so a plan that was shown is kept the same way whatever
+   * asked for it ✅.
+   */
+  #keepPrepared(
+    plan: TestPlan,
+    plannerMode: PlannerMode,
+    scope: PersonScope | undefined,
+    extra: { source: PendingPlan['source']; objective?: ObjectiveBrief },
+  ): PrepareOutcome {
     const preparedAt = this.#now()
     const id = newPlanId(preparedAt)
     const digest = planDigest(plan, this.#fingerprint)
@@ -422,10 +513,11 @@ export class ArenaRuns {
       id,
       missionId: plan.missionId,
       plan,
-      plannerMode: outcome.mode,
+      plannerMode,
       digest,
       preparedAt,
-      source: 'mission',
+      source: extra.source,
+      ...(extra.objective === undefined ? {} : { objective: extra.objective }),
       ...(scope === undefined ? {} : { ownerId: scope.personId }),
     })
 
@@ -435,7 +527,7 @@ export class ArenaRuns {
         id,
         digest,
         preparedAt,
-        plannerMode: outcome.mode,
+        plannerMode,
       }),
     }
   }
@@ -555,7 +647,14 @@ export class ArenaRuns {
     // the **screen** the run is on — the mission's door, and the person
     // standing at it (M8-T5, D-071) — and `scope` is the **person** the run
     // belongs to.
-    const shopScope = missionScope(scope?.personId ?? '', pending.missionId)
+    //
+    // **The objective door has a screen of its own** (M11-T1) — the person's
+    // own objective screen ✅, beside the mission's ✅, the hunt's ✅ and the
+    // level's ✅.
+    const shopScope =
+      pending.source === 'objective'
+        ? objectiveScope(scope?.personId ?? '')
+        : missionScope(scope?.personId ?? '', pending.missionId)
 
     // **The team works one world at a time** (M7-T2, D-061; D-079). A follow-up
     // stands in the same world as the run it follows, so two runs in one world
@@ -618,6 +717,11 @@ export class ArenaRuns {
       persisted = this.#persist?.(run, pending.plan, name, {
         agentRole: 'explorer',
         ...(scope === undefined ? {} : { personId: scope.personId }),
+        // **The objective a person wrote** (M11-T1) — the row keeps the
+        // question ✅, and the report reads it back from there ✅.
+        ...(pending.objective === undefined
+          ? {}
+          : { objective: pending.objective.objective }),
       })
     } finally {
       endRun(runId)

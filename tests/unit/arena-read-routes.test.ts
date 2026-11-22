@@ -16,8 +16,10 @@ import {
   clearRuns,
   endRun,
   missionScope,
+  objectiveScope,
   publishAction,
   publishConsole,
+  screenKey,
 } from '@/runner/orchestrator/run-progress'
 
 /**
@@ -244,6 +246,31 @@ describe('GET /api/runs/progress — what it answers', () => {
     const body = await response.json()
 
     expect(body.runId).toBe('run-campaign')
+  })
+
+  it('answers with the run on the objective\'s own screen (M11-T1)', async () => {
+    // Mutation: the objective's scope being ignored makes this red — the
+    // door's screen would show a mission's run.
+    beginRun(objectiveScope(LOCAL_PERSON_ID), {
+      runId: 'run-objective',
+      missionId: 'objective:abcdef',
+      startedAt: 1_700_000_000_000,
+      steps: [],
+      checks: [],
+      maxActions: 30,
+    })
+
+    const response = await progressGET(aReadRequest('/api/runs/progress?objective=own'))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.runId).toBe('run-objective')
+  })
+
+  it('keeps two people\u2019s objective doors apart (M11-T1)', async () => {
+    // Mutation: the person being dropped from the scope makes this red —
+    // two people in the room would share one screen.
+    expect(screenKey(objectiveScope('ada'))).not.toBe(screenKey(objectiveScope('grace')))
   })
 
   it('never carries the text a plan typed', async () => {

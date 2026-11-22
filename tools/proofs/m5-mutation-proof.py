@@ -319,7 +319,11 @@ MUTATIONS = [
      [("""      persisted = this.#persist?.(run, pending.plan, name, {
         agentRole: 'explorer',
         ...(scope === undefined ? {} : { personId: scope.personId }),
-      })""",
+        // **The objective a person wrote** (M11-T1) — the row keeps the
+        // question ✅, and the report reads it back from there ✅.
+        ...(pending.objective === undefined
+          ? {}
+          : { objective: pending.objective.objective }),""",
        "      persisted = undefined")]),
 
     ("M36", "src/runner/orchestrator/arena-runs.ts",

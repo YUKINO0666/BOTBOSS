@@ -34,7 +34,7 @@ describe('the scripted planner — the no-key path', () => {
 
   it('produces a full mission plan without a key', async () => {
     const planner = scriptedPlanner()
-    const outcome = await planner.plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    const outcome = await planner.plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     expect(outcome.ok).toBe(true)
     if (!outcome.ok) return
@@ -52,6 +52,7 @@ describe('the scripted planner — the no-key path', () => {
 
   it('produces a plan that is already whole, so nothing is repaired', async () => {
     const outcome = await scriptedPlanner().plan({
+      kind: 'mission',
       missionId: 'm1-price-check',
       target: DEMO_TARGET,
     })
@@ -65,6 +66,7 @@ describe('the scripted planner — the no-key path', () => {
     // The two are the same check seen from both sides: the planner validates
     // on the way out, and the validator agrees on the way in.
     const outcome = await scriptedPlanner().plan({
+      kind: 'mission',
       missionId: 'm1-price-check',
       target: DEMO_TARGET,
     })
@@ -74,8 +76,26 @@ describe('the scripted planner — the no-key path', () => {
     expect(validation.ok).toBe(true)
   })
 
+  it('refuses an objective the person wrote (M11-T1)', async () => {
+    // **The scripted planner answers for the project's five missions** ✅ ✅
+    // and for nothing else ✅ ✅. An objective someone wrote has **no shipped
+    // plan** ✅ ✅, and a scripted plan wearing the label of another one would
+    // be a lie the report would carry ✅ ✅ (rule 8 ✅ ✅).
+    const outcome = await scriptedPlanner().plan({
+      kind: 'objective',
+      brief: { objective: 'the discount code is not applied to my basket', expectations: [] },
+      target: DEMO_TARGET,
+    })
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    expect(outcome.code).toBe('NO_PLAN')
+    expect(outcome.reason).toContain('objective')
+  })
+
   it('says so when the project ships no plan for a mission', async () => {
     const outcome = await scriptedPlanner().plan({
+      kind: 'mission',
       missionId: 'm1-not-a-mission',
       target: DEMO_TARGET,
     })
@@ -124,7 +144,7 @@ describe('the model planner', () => {
 
   it('refuses, and says why, when the model cannot be reached', async () => {
     const planner = modelPlanner({ provider: silentProvider, readPages: onePage })
-    const outcome = await planner.plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    const outcome = await planner.plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -137,7 +157,7 @@ describe('the model planner', () => {
     // them a plan would carry selectors nobody has seen, and the person
     // would be asked to approve a page full of guesses.
     const planner = modelPlanner({ provider: silentProvider, readPages: noPages })
-    const outcome = await planner.plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    const outcome = await planner.plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
@@ -150,7 +170,7 @@ describe('the model planner', () => {
     // produced the scripted plan and called itself "llm" would make the label
     // a lie.
     const planner = modelPlanner({ provider: silentProvider, readPages: onePage })
-    const outcome = await planner.plan({ missionId: 'm1-price-check', target: DEMO_TARGET })
+    const outcome = await planner.plan({ kind: 'mission', missionId: 'm1-price-check', target: DEMO_TARGET })
 
     expect(outcome.ok).toBe(false)
   })

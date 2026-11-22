@@ -92,6 +92,48 @@ function fakeArena(): { arena: ArenaRuns; calls: unknown[] } {
 }
 
 /**
+ * An arena whose **planner answers** (M11-T1).
+ *
+ * The scripted planner refuses an objective ✅ ✅ (rule 8 ✅ ✅) — so the route's
+ * own success path needs a planner that writes one ✅ ✅, which is the model
+ * path's shape ✅ ✅. The route's decisions are what this file is about ✅ ✅,
+ * so the planner is a seam ✅ ✅.
+ */
+function objectiveArena(): { arena: ArenaRuns; calls: unknown[] } {
+  const calls: unknown[] = []
+  const arena = new ArenaRuns({
+    target: DEMO_TARGET,
+    execute: async (input) => {
+      calls.push(input)
+      throw new Error('the executor is never called by this test')
+    },
+    planner: {
+      mode: 'llm',
+      async plan(request) {
+        return {
+          ok: true as const,
+          mode: 'llm' as const,
+          repaired: [],
+          plan: {
+            missionId: request.kind === 'objective' ? 'objective:abcdef' : request.missionId,
+            target: DEMO_TARGET,
+            steps: [
+              {
+                action: { type: 'read_text', selector: 'tr.total td.num' },
+                risk: 'read' as const,
+                why: 'to read the total',
+              },
+            ],
+            checks: [{ kind: 'text_contains' as const, step: 0, text: '฿' }],
+          },
+        }
+      },
+    },
+  })
+  return { arena, calls }
+}
+
+/**
  * The arena's suggestions, with a source that never answers.
  *
  * The route's own decisions are what this file is about, and the suggestion
@@ -267,6 +309,97 @@ describe('POST /api/runs — preparing', () => {
 
     const response = await handle(
       browserRequest({ action: 'prepare', missionId: 'm1-not-a-mission' }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(422)
+    expect(body.ok).toBe(false)
+    expect(body.code).toBe('NO_PLAN')
+    expect(calls).toHaveLength(0)
+  })
+})
+
+describe('POST /api/runs — preparing from an objective a person wrote (M11-T1)', () => {
+  it('asks the planner for the question, and returns the plan to approve', async () => {
+    const { arena, calls } = objectiveArena()
+    const handle = createRunsHandler(arena, suggestions)
+
+    const response = await handle(
+      browserRequest({
+        action: 'prepare',
+        objective: 'the discount code is not applied to my basket',
+        expectations: ['the discount shows on the basket'],
+      }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.ok).toBe(true)
+    expect(body.prepared.missionId).toBe('objective:abcdef')
+    expect(body.prepared.plannerMode).toBe('llm')
+    // Nothing ran — the executor opens a browser, and it was never called.
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses a prepare that names a mission and an objective at once', async () => {
+    // **One question or the other** ✅ ✅ — a request that names both does not
+    // know which question it is asking ✅ ✅.
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena, suggestions)
+
+    const response = await handle(
+      browserRequest({
+        action: 'prepare',
+        missionId: 'm1-price-check',
+        objective: 'the discount code is not applied to my basket',
+      }),
+    )
+    const body = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(body.ok).toBe(false)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses an objective that says nothing', async () => {
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena, suggestions)
+
+    const response = await handle(browserRequest({ action: 'prepare', objective: '   ' }))
+    const body = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(body.ok).toBe(false)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('refuses expectations that are not a list of lines', async () => {
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena, suggestions)
+
+    const response = await handle(
+      browserRequest({
+        action: 'prepare',
+        objective: 'the discount code is not applied to my basket',
+        expectations: 'the discount shows on the basket',
+      }),
+    )
+
+    expect(response.status).toBe(400)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('carries the refusal when the planner cannot write a plan for it', async () => {
+    // **The scripted planner refuses an objective** ✅ ✅ (rule 8 ✅ ✅), and
+    // the route says why ✅ ✅ — it does not fall back to a mission's plan ✅ ✅.
+    const { arena, calls } = fakeArena()
+    const handle = createRunsHandler(arena, suggestions)
+
+    const response = await handle(
+      browserRequest({
+        action: 'prepare',
+        objective: 'the discount code is not applied to my basket',
+      }),
     )
     const body = await response.json()
 

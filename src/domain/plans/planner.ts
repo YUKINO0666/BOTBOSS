@@ -1,6 +1,7 @@
 import { missionPlan } from '@/domain/plans/mission-plans'
 import type { PlannerMode, TestPlan } from '@/domain/plans/plan'
 import { parseTestPlan } from '@/domain/plans/plan-schema'
+import type { ObjectiveBrief } from '@/domain/objectives/brief'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 
 /**
@@ -31,12 +32,34 @@ import type { TargetDeclaration } from '@/domain/targets/target-guard'
  */
 
 /** What a planner is asked for. */
-export type PlannerRequest = {
-  /** Which mission the plan is for. */
-  missionId: string
-  /** The target the plan may go to. */
-  target: TargetDeclaration
-}
+export type PlannerRequest =
+  | {
+      /**
+       * The plan is for a **mission** the project ships.
+       *
+       * The mission's own objective and its own success criteria are the
+       * brief; the plan is the one the project wrote and tested.
+       */
+      kind: 'mission'
+      /** Which mission the plan is for. */
+      missionId: string
+      /** The target the plan may go to. */
+      target: TargetDeclaration
+    }
+  | {
+      /**
+       * The plan is for **the objective a person wrote** (M11-T1).
+       *
+       * The brief is the person's own words. The **model** planner writes
+       * the plan for it; the scripted one refuses (rule 8 — see
+       * `scriptedPlanner` below).
+       */
+      kind: 'objective'
+      /** The question, and what the person expects. */
+      brief: ObjectiveBrief
+      /** The target the plan may go to. */
+      target: TargetDeclaration
+    }
 
 /** Why a planner could not produce a plan. */
 export type PlannerRefusalCode =
@@ -100,6 +123,21 @@ export function scriptedPlanner(): Planner {
   return {
     mode: 'scripted',
     async plan(request: PlannerRequest): Promise<PlannerOutcome> {
+      // **An objective the person wrote has no shipped plan** (M11-T1). The
+      // scripted planner answers for the **project's** five missions and for
+      // nothing else — and rule 8 says a plan must say where it came from,
+      // so a scripted plan wearing the label of another one would be a lie
+      // the report would carry to the reader. So the scripted path
+      // **refuses**, and says why.
+      if (request.kind === 'objective') {
+        return {
+          ok: false,
+          code: 'NO_PLAN',
+          reason:
+            'the project ships no plan for an objective someone wrote — the model planner writes one, and this arena is running the scripted planner',
+        }
+      }
+
       const plan = missionPlan(request.missionId, request.target)
 
       if (plan === undefined) {

@@ -1,11 +1,11 @@
 import { findMission } from '@/domain/missions/catalog'
-import type { Mission } from '@/domain/missions/mission'
-import type { Planner, PlannerOutcome } from '@/domain/plans/planner'
+import { objectiveMissionId, type Fingerprint } from '@/domain/objectives/brief'
+import type { Planner, PlannerOutcome, PlannerRequest } from '@/domain/plans/planner'
 import type { TargetPage, TargetPageRefusal } from '@/domain/targets/target-page'
 import type { TargetDeclaration } from '@/domain/targets/target-guard'
 
 import { modelPlanToPlan, ModelPlanWireSchema } from '@/llm/plan-schema'
-import { buildPlanPrompt, type PlanPromptContext } from '@/llm/plan-prompt'
+import { buildPlanPrompt, type PlanPromptContext, type PlannerBrief } from '@/llm/plan-prompt'
 import type { LlmProvider } from '@/llm/provider'
 
 /**
@@ -57,7 +57,8 @@ import type { LlmProvider } from '@/llm/provider'
 
 /** How the target's pages are read. Injected, so this module needs no network. */
 export type PageReader = (context: {
-  mission: Mission
+  /** The question the plan is for. */
+  brief: PlannerBrief
   target: TargetDeclaration
 }) => Promise<{ pages: readonly TargetPage[]; refused: readonly TargetPageRefusal[] }>
 
@@ -66,6 +67,13 @@ export type ModelPlannerOptions = {
   provider: LlmProvider
   /** How the target's pages are read. */
   readPages: PageReader
+  /**
+   * How the **objective's** own id is made (M11-T1).
+   *
+   * A digest, **given** to this module rather than reached for — the domain
+   * is pure, and this module must stay importable by the extension (D-056).
+   */
+  fingerprint?: Fingerprint
   /** The most the answer may cost, in tokens. */
   maxTokens?: number
   /** How much thinking the model should do. */
@@ -87,20 +95,33 @@ export function modelPlanner(options: ModelPlannerOptions): Planner {
   return {
     mode: 'llm',
 
-    async plan(request: {
-      missionId: string
-      target: TargetDeclaration
-    }): Promise<PlannerOutcome> {
-      const mission = findMission(request.missionId)
-      if (mission === undefined) {
-        return {
-          ok: false,
-          code: 'NO_PLAN',
-          reason: `the arena does not know a mission called "${request.missionId}"`,
+    async plan(request: PlannerRequest): Promise<PlannerOutcome> {
+      // **The question** — a mission the project ships, or an objective a
+      // person wrote (M11-T1). A mission the catalogue does not have is
+      // refused: there is nothing to plan for.
+      let brief: PlannerBrief
+      let missionId: string
+
+      if (request.kind === 'objective') {
+        brief = { kind: 'objective', brief: request.brief }
+        missionId = objectiveMissionId(
+          request.brief,
+          options.fingerprint ?? ((value: string) => value),
+        )
+      } else {
+        const mission = findMission(request.missionId)
+        if (mission === undefined) {
+          return {
+            ok: false,
+            code: 'NO_PLAN',
+            reason: `the arena does not know a mission called "${request.missionId}"`,
+          }
         }
+        brief = { kind: 'mission', mission }
+        missionId = request.missionId
       }
 
-      const read = await options.readPages({ mission, target: request.target })
+      const read = await options.readPages({ brief, target: request.target })
 
       if (read.pages.length === 0) {
         // The model's eyes are closed. A plan written from the brief alone
@@ -119,7 +140,7 @@ export function modelPlanner(options: ModelPlannerOptions): Planner {
       }
 
       const context: PlanPromptContext = {
-        mission,
+        brief,
         target: request.target,
         pages: read.pages,
         refused: read.refused,
@@ -151,7 +172,7 @@ export function modelPlanner(options: ModelPlannerOptions): Planner {
         }
 
         const mapping = modelPlanToPlan(answer.value, {
-          missionId: request.missionId,
+          missionId,
           target: request.target,
         })
 

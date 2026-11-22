@@ -348,6 +348,7 @@ describe('the console on a phone', () => {
       'src/app/campaign/page.tsx': 2,
       'src/app/inventory/page.tsx': 1,
       'src/app/level/page.tsx': 1,
+      'src/app/objective/page.tsx': 1,
     })
   })
 })
