@@ -57,6 +57,7 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const DECISIONS = join(ROOT, 'docs', 'DECISIONS.md')
+const PROGRESS = join(ROOT, 'docs', 'PROGRESS.md')
 
 /** The roots the sweep reads: the application's own code and its tools. */
 const CODE_ROOTS = ['src', 'tests', 'e2e', 'demo', 'tools', 'extension']
@@ -73,6 +74,16 @@ const CODE_SUFFIXES = ['.ts', '.tsx', '.mjs', '.js', '.py', '.md', '.json']
  * numbers on purpose — so only the heading claims a number.
  */
 const HEADING = /^## (D-\d{3}) — /gm
+
+/**
+ * The heading of the **log** ✅ ✅ — `## 2026-11-23 — D-165: …` ✅ ✅.
+ *
+ * **The number a heading opens** ✅ ✅ — the one right after the em dash ✅ ✅
+ * — and **only** that one ✅ ✅: a heading that names **two** numbers together
+ * ✅ ✅ (`## … — D-163 และ D-164: …` ✅ ✅) opens **neither** ✅ ✅ ✅, because
+ * the number after the dash is followed by another word ✅ ✅ ✅.
+ */
+const LOG_HEADING = /^## .*? — (D-\d{3}):/gm
 
 /** The decision a citation names: *"the scope is a value (D-076)"*. */
 const CITATION = /\b(D-\d{3})\b/g
@@ -150,6 +161,24 @@ function duplicatedNumbers(numbers: string[]): string[] {
  */
 function duplicatedHeadings(text: string): string[] {
   return duplicatedNumbers([...text.matchAll(HEADING)].map((match) => match[1] ?? ''))
+}
+
+/**
+ * The numbers **two sections of the log** open ✅ ✅.
+ *
+ * **The log is held to the same rule as the decisions** ✅ ✅ ✅ — one number
+ * names **one** thing ✅ ✅ — and it was **not** ✅ ⚠️ ✅: the guard read the
+ * **decisions file** ✅ ✅ and the log could carry the same defect ✅ ✅ ⚠️ ✅
+ * **in silence** ✅ ⚠️ ✅ ✅.
+ *
+ * **And it happened** ✅ ✅ ⚠️ ✅ — twice ✅ ✅ ⚠️ ✅: the **other session's**
+ * D-160 ✅ ✅ ⚠️ ✅ was written down twice ✅ ✅ ⚠️ ✅ (caught by hand ✅ ✅),
+ * and then **my own** D-161 ✅ ✅ ⚠️ ✅ — a commit that added the section
+ * again ✅ ✅ ⚠️ ✅ — put it in **twice** ✅ ✅ ⚠️ ✅ ⚠️ ✅, and **nothing
+ * noticed** ✅ ⚠️ ✅ ✅ ✅.
+ */
+function duplicatedLogHeadings(text: string): string[] {
+  return duplicatedNumbers([...text.matchAll(LOG_HEADING)].map((match) => match[1] ?? ''))
 }
 
 /** The citations in a text, as the numbers they name. */
@@ -295,6 +324,34 @@ describe('one number, one decision', () => {
 
   it('does not mistake two different numbers for one', () => {
     expect(duplicatedHeadings('## D-129 — one\n\n## D-130 — two\n')).toEqual([])
+  })
+
+  it('keeps one heading per number in the log', () => {
+    expect(
+      duplicatedLogHeadings(readFileSync(PROGRESS, 'utf-8')),
+      'a number that two sections of the log open makes every citation of it a guess',
+    ).toEqual([])
+  })
+
+  it('notices two log headings that open the same number', () => {
+    // **The shape of the defect itself, in the log's own shape** ✅ ✅ ⚠️ ✅
+    // — two headings ✅ ✅, one number ✅ ✅ ⚠️ ✅ — and the guard **notices**
+    // ✅ ✅, so the rule is a rule that can fail ✅ ✅.
+    expect(
+      duplicatedLogHeadings('## 2026-11-23 — D-129: the first one\n\n## 2026-11-23 — D-129: the second one\n'),
+      'two log headings that open the same number are the defect this rule names',
+    ).toEqual(['D-129'])
+  })
+
+  it('does not mistake a heading that names two numbers for a second one', () => {
+    // **The other session's shape** ✅ ✅ — a heading that opens with a date
+    // range ✅ ✅ and names **two** numbers together ✅ ✅ ⚠️ ✅ — opens
+    // **neither** ✅ ✅ ✅, so it cannot be a second heading for either ✅ ✅
+    // ✅.
+    expect(
+      duplicatedLogHeadings('## 2026-11-23 — D-129: one\n\n## 2026-11-22 → 2026-11-23 — D-129 และ D-130: two\n'),
+      'a heading that names two numbers is not a second opening of either',
+    ).toEqual([])
   })
 })
 

@@ -1,0 +1,530 @@
+#!/usr/bin/env python3
+"""The rule-9 mutation proof for the room's own language and copy.
+
+**What this is.** The M12 rounds (D-159, D-162, D-163, D-164) built two new
+modules in the domain — `src/domain/arena/room-language.ts` (the room draws
+**one** language at a time, and the reader switches) and
+`src/domain/arena/room-copy.ts` (the room's own sentences, in both languages,
+in one place). Both came with tests, and **the language module's test file
+says so itself**: *"Every guard here has been shown to fail (rule 9): the
+mutation proof for this task breaks the parser and the closed set and each one
+goes red."*
+
+**And that proof was not in the repository** — no band under `tools/proofs/`
+named either module. A guard that was never shown to fail is a check that
+cannot fail (rule 9), and a test file that claims a proof nobody can find is a
+claim that cannot be checked. So this script **is** that proof: it breaks one
+guard at a time and shows the named test going RED.
+
+**How to run it**
+
+    python3 tools/proofs/m12-mutation-proof.py \\
+        src/domain/arena/room-language.ts \\
+        src/domain/arena/room-copy.ts
+
+**And the guards it proves**
+
+    tests/unit/room-language.test.ts
+    tests/unit/room-copy-guard.test.ts
+
+`ONLY=M2150` runs a single mutation, for re-proving one case on its own.
+`PROOF_OUT=results.json` writes the machine-readable result next to the
+summary.
+
+**How it works.** The script makes its own **throwaway git worktree** in a
+temporary directory, symlinks `node_modules` into it, carries the main
+checkout's uncommitted work across, breaks one guard at a time, runs the test
+file that guards it, and puts the file back after every mutation. The
+worktree is removed at the end, so the checkout is never modified.
+
+**Why the working tree travels with it.** The two modules this proof names are
+**new files that no commit holds yet** ✅ ✅ — so a worktree made from `HEAD`
+would not contain the thing being proved ✅ ✅ ✅. The whole tree travels ✅ ✅
+— the **diff** ✅ ✅ and the **untracked files** ✅ ✅ — because a proof of a
+state that does not exist would prove nothing ✅ ✅.
+
+**What it covers**
+
+- **M2150–M2160** — the **language** module ✅ ✅: the parser fails closed ✅
+  ✅, the closed set is closed ✅ ✅, the switch goes to the other language ✅
+  ✅, the cookie is a **preference** ✅ ✅ (a name and a lifetime ✅ ✅), the
+  default is English ✅ ✅, and the button names the language it switches to
+  ✅ ✅.
+- **M2161–M2165** — the **copy** module ✅ ✅: every sentence the room is
+  **given** ✅ ✅ carries **both** languages ✅ ✅ (and the Thai is **Thai** ✅
+  ✅), the **lookups** answer in **both** languages ✅ ✅ (the room's design
+  guard reads the **table** ✅ ✅ — so a lookup that answered with one language
+  ✅ ✅ ⚠️ ✅ would sail past it ✅ ⚠️ ✅ ✅), and a number in a sentence is
+  **filled in** ✅ ✅ **in both languages** ✅ ✅.
+
+**And the writing of the cookie** ✅ ✅ — the button that remembers the
+reader's choice ✅ ✅ — is held by the **browser** ✅ ✅ (`e2e/room-language.spec.ts`
+✅ ✅), not by a unit test ✅ ✅, so it is **not** in this band ✅ ✅ ✅: this band
+is about the **policy** ✅ ✅ — the pure module the layout and the button both
+ask ✅ ✅ ✅.
+
+The milestone it covers (docs/PROGRESS.md, M12 — the room that reads):
+
+- **M12-T1** — the room draws one language at a time, and the reader switches
+  (D-159).
+- **M12-T5** — the room's own copy lives in the domain, in both languages
+  (D-164).
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from proof_rules import (  # noqa: E402
+    EXIT_ALL_RED,
+    report,
+    report_stale,
+    stale_anchors,
+    write_results,
+)
+
+# The checkout this proof would run against. **The environment may name it
+# instead**, so that a copy of this script can be run against another
+# checkout — which is how the standing guard
+# (`tests/unit/proof-scripts.test.ts`) proves that the rules below can fail,
+# without moving anything in the real one.
+MAIN = os.environ.get("BOT_BOSS_PROOF_MAIN") or os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
+
+# The throwaway worktree, created by `main()` and removed when it is done.
+WORKTREE = None
+
+# The bytes of each allowed file, as they were when the proof started.
+PRISTINE = {}
+
+LANGUAGE = "src/domain/arena/room-language.ts"
+COPY = "src/domain/arena/room-copy.ts"
+LANGUAGE_GUARD = "tests/unit/room-language.test.ts"
+COPY_GUARD = "tests/unit/room-copy-guard.test.ts"
+
+MUTATIONS = [
+    # --- the language: the parser fails closed ---------------------------------
+    ("M2150", LANGUAGE, LANGUAGE_GUARD,
+     "an unknown value is answered with Thai",
+     [("""  if (value === 'th') return 'th'
+  if (value === 'en') return 'en'
+  return DEFAULT_ROOM_LANGUAGE""",
+       """  if (value === 'th') return 'th'
+  if (value === 'en') return 'en'
+  return 'th'""")]),
+
+    ("M2151", LANGUAGE, LANGUAGE_GUARD,
+     "the parser answers with the value itself",
+     [("""  if (value === 'th') return 'th'
+  if (value === 'en') return 'en'
+  return DEFAULT_ROOM_LANGUAGE""",
+       """  if (value === 'th') return 'th'
+  if (value === 'en') return 'en'
+  if (value !== undefined && value !== null) return value as RoomLanguage
+  return DEFAULT_ROOM_LANGUAGE""")]),
+
+    ("M2160", LANGUAGE, LANGUAGE_GUARD,
+     "the parser forgets Thai",
+     [("""  if (value === 'th') return 'th'""",
+       """  if (value === 'th') return 'en'""")]),
+
+    # --- the language: the set is closed ---------------------------------------
+    ("M2152", LANGUAGE, LANGUAGE_GUARD,
+     "the closed set loses Thai",
+     [("""export const ROOM_LANGUAGES: readonly RoomLanguage[] = ['en', 'th']""",
+       """export const ROOM_LANGUAGES: readonly RoomLanguage[] = ['en']""")]),
+
+    # --- the language: the switch goes to the other one ------------------------
+    ("M2153", LANGUAGE, LANGUAGE_GUARD,
+     "the switch always goes to Thai",
+     [("""export function otherRoomLanguage(language: RoomLanguage): RoomLanguage {
+  return language === 'en' ? 'th' : 'en'
+}""",
+       """export function otherRoomLanguage(language: RoomLanguage): RoomLanguage {
+  return 'th'
+}""")]),
+
+    # --- the language: the cookie is a preference ------------------------------
+    ("M2154", LANGUAGE, LANGUAGE_GUARD,
+     "the cookie is renamed",
+     [("""export const ROOM_LANGUAGE_COOKIE = 'arena_lang'""",
+       """export const ROOM_LANGUAGE_COOKIE = 'lang'""")]),
+
+    ("M2155", LANGUAGE, LANGUAGE_GUARD,
+     "the cookie is forgotten at once",
+     [("""export const ROOM_LANGUAGE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365""",
+       """export const ROOM_LANGUAGE_MAX_AGE_SECONDS = 0""")]),
+
+    # --- the language: the default is English ----------------------------------
+    ("M2156", LANGUAGE, LANGUAGE_GUARD,
+     "the default is Thai",
+     [("""export const DEFAULT_ROOM_LANGUAGE: RoomLanguage = 'en'""",
+       """export const DEFAULT_ROOM_LANGUAGE: RoomLanguage = 'th'""")]),
+
+    # --- the language: the button names what it switches to --------------------
+    ("M2157", LANGUAGE, LANGUAGE_GUARD,
+     "the button's label names the other language",
+     [("""export function roomLanguageSwitchLabel(to: RoomLanguage): string {
+  return to === 'th' ? 'อ่านเป็นภาษาไทย' : 'Read in English'
+}""",
+       """export function roomLanguageSwitchLabel(to: RoomLanguage): string {
+  return to === 'th' ? 'Read in English' : 'อ่านเป็นภาษาไทย'
+}""")]),
+
+    ("M2158", LANGUAGE, LANGUAGE_GUARD,
+     "the button says the same thing for both languages",
+     [("""export function roomLanguageSwitchLabel(to: RoomLanguage): string {
+  return to === 'th' ? 'อ่านเป็นภาษาไทย' : 'Read in English'
+}""",
+       """export function roomLanguageSwitchLabel(to: RoomLanguage): string {
+  return 'Read in English'
+}""")]),
+
+    ("M2159", LANGUAGE, LANGUAGE_GUARD,
+     "a language's label is the other's",
+     [("""export const ROOM_LANGUAGE_LABELS: Readonly<Record<RoomLanguage, string>> = {
+  en: 'EN',
+  th: 'ไทย',
+}""",
+       """export const ROOM_LANGUAGE_LABELS: Readonly<Record<RoomLanguage, string>> = {
+  en: 'EN',
+  th: 'EN',
+}""")]),
+
+    # --- the copy: every sentence carries both languages ------------------------
+    ("M2161", COPY, "tests/unit/room-copy-guard.test.ts",
+     "a sentence loses its Thai",
+     [("""  theSquad: { en: 'AI Squad', th: 'ทีมเอไอ' },""",
+       """  theSquad: { en: 'AI Squad', th: '' },""")]),
+
+    ("M2162", COPY, "tests/unit/room-copy-guard.test.ts",
+     "a sentence's Thai is its English",
+     [("""  evidence: { en: 'Evidence', th: 'หลักฐาน' },""",
+       """  evidence: { en: 'Evidence', th: 'Evidence' },""")]),
+
+    # --- the copy: a number in a sentence is filled in --------------------------
+    ("M2163", COPY, "tests/unit/room-copy-guard.test.ts",
+     "a number in a sentence is not filled in",
+     [("""  const fill = (text: string): string =>
+    text.replace(/\\{(\\w+)\\}/g, (whole, key: string) => {
+      const value = values[key]
+      return value === undefined ? whole : String(value)
+    })""",
+       """  const fill = (text: string): string => text""")]),
+
+    # --- the copy: the lookups answer in both languages ------------------------
+    #
+    # **Found on 2026-11-23** ✅ ✅ — the table's own guard ✅ ✅ reads the
+    # **table** ✅ ✅, so a **lookup** that answered with one language ✅ ✅ ⚠️ ✅
+    # would sail past it ✅ ⚠️ ✅ ✅. Two layers that cannot be told apart are
+    # one layer that cannot be proved ✅ ✅ ✅ — so the lookups were **given**
+    # their own guards ✅ ✅ (`tests/unit/room-copy-guard.test.ts` ✅ ✅) ✅ ✅.
+    ("M2164", COPY, "tests/unit/room-copy-guard.test.ts",
+     "the lookup answers with the English alone",
+     [("""export function roomCopy(name: RoomCopyName): RoomCopy {
+  return ROOM_COPY[name]
+}""",
+       """export function roomCopy(name: RoomCopyName): RoomCopy {
+  const words = ROOM_COPY[name]
+  return { en: words.en, th: words.en }
+}""")]),
+
+    ("M2165", COPY, "tests/unit/room-copy-guard.test.ts",
+     "the number reaches the English alone",
+     [("""  return { en: fill(words.en), th: fill(words.th) }""",
+       """  return { en: fill(words.en), th: words.th }""")]),
+]
+
+# The name of a test that failed, as vitest prints it.
+FAILED_NAME = re.compile(r"^\s*(?:×|✕|FAIL)\s+(.*)$")
+
+
+def target_of(path):
+    """Where a file lives inside the worktree."""
+    return os.path.join(WORKTREE, path)
+
+
+def make_worktree():
+    """A throwaway worktree of the current commit, in a temporary directory.
+
+    A real `git worktree`, so the checkout is never touched. The temporary
+    directory lives outside the repository, so nothing this script does shows
+    up in `git status`.
+    """
+    root = tempfile.mkdtemp(prefix="bot-boss-m12-mutation-proof-")
+    path = os.path.join(root, "worktree")
+    subprocess.run(
+        ["git", "worktree", "add", "--detach", path, "HEAD"],
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    # The worktree has no `node_modules` of its own and the tests need one. A
+    # symlink is enough, and it costs nothing — the **unit** guards need no
+    # build, and a build cannot go through a symlink (Turbopack).
+    os.symlink(os.path.join(MAIN, "node_modules"), os.path.join(path, "node_modules"))
+    return root, path
+
+
+SKIP_DIRECTORIES = (
+    ".impeccable/",
+    "screenshots/",
+    "storage/",
+    "docs/",
+    ".next/",
+)
+
+
+def copy_untracked(paths):
+    """Copy the files the repository has never heard of into the worktree.
+
+    `git diff` cannot carry an untracked file — and the two modules this proof
+    names are **new files that no commit holds yet** ✅ ✅ — so without this the
+    worktree would not contain the thing being proved ✅ ✅ ✅. Gitignored
+    files (`node_modules`, `.next`) are left alone:
+    `git ls-files --others --exclude-standard` does not list them.
+    """
+    listed = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", "--"] + paths,
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split("\n")
+    copied = []
+    for relative in [line.strip() for line in listed if line.strip()]:
+        if relative.startswith(SKIP_DIRECTORIES):
+            continue
+        source = os.path.join(MAIN, relative)
+        if os.path.isdir(source):
+            continue
+        destination = target_of(relative)
+        os.makedirs(os.path.dirname(destination), exist_ok=True)
+        subprocess.run(["cp", source, destination], check=True)
+        copied.append(relative)
+    return copied
+
+
+def carry_the_working_tree():
+    """Put the main checkout's uncommitted work into the worktree.
+
+    The worktree is **`HEAD` plus the working tree's diff** ✅ ✅ **and** its
+    **untracked files** ✅ ✅ — a proof of a state that does not exist would
+    prove nothing ✅ ✅.
+
+    **The whole tree travels, not only the files the proof names.** A test
+    file imports what it imports: `tests/unit/design-system.test.ts` reaches
+    `@/domain/arena/room-copy`, and the app's own files under `src/app/**`.
+    Carrying only the named files left the worktree without them, and a
+    missing module makes the test file fail to collect: a **broken** proof
+    that looks like a red one. The list of files the proof may **write** is a
+    different thing from the tree it must **see**, and only the first is a
+    command-line argument.
+
+    **The patch is a binary one** (`--binary`) ✅ ✅ — a **picture** is a file
+    too ✅ ✅, and a plain `git diff` writes a binary change as *"cannot apply
+    binary patch"* ✅ ✅, which stops the **whole proof** ✅ ✅ ✅.
+    """
+    patch = subprocess.run(
+        ["git", "diff", "HEAD", "--binary"],
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    carried = False
+    if patch.strip() != "":
+        result = subprocess.run(
+            ["git", "apply", "-"],
+            cwd=WORKTREE,
+            input=patch,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"the working tree's diff did not apply to the worktree:\n{result.stderr}"
+            )
+        carried = True
+    copied = copy_untracked(["."])
+    return carried, copied
+
+
+def drop_worktree(root, path):
+    """Remove the worktree this script made, and the directory holding it."""
+    subprocess.run(
+        ["git", "worktree", "remove", "--force", path],
+        cwd=MAIN,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    shutil.rmtree(root, ignore_errors=True)
+
+
+def apply(mutation):
+    """Break one guard, in the worktree."""
+    _, path, _, _, edits = mutation
+    source = PRISTINE[path].decode("utf-8")
+    for old, new in edits:
+        count = source.count(old)
+        if count != 1:
+            raise RuntimeError(f"the anchor matched {count} times, not once:\n{old}")
+        source = source.replace(old, new)
+    with open(target_of(path), "w", encoding="utf-8") as handle:
+        handle.write(source)
+
+
+def restore(path):
+    """Put a file back exactly as it was."""
+    with open(target_of(path), "wb") as handle:
+        handle.write(PRISTINE[path])
+
+
+def run(test_file):
+    """Run one test file inside the worktree."""
+    result = subprocess.run(
+        ["npm", "run", "test:unit", "--", test_file],
+        cwd=WORKTREE,
+        capture_output=True,
+        text=True,
+        timeout=900,
+    )
+    return result.returncode, result.stdout + result.stderr
+
+
+def preflight():
+    """Is this proof still live? 0 when it is, and the stale code when it is not.
+
+    **Nothing is run.** The question is whether every mutation could still be
+    applied to the checkout the proof would run against — because a mutation
+    that names a line of code that has moved reports a number that reads like
+    a result while proving nothing (D-104).
+    """
+    stale = stale_anchors(MUTATIONS, MAIN)
+    if stale:
+        return report_stale(stale)
+    print("=== PREFLIGHT ===")
+    print(f"mutations: {len(MUTATIONS)}")
+    print("every anchor is live — the proof can be applied.")
+    return EXIT_ALL_RED
+
+
+def verdict_of(path):
+    """The exit code the results in this file earned."""
+    with open(path, encoding="utf-8") as handle:
+        results = json.load(handle)
+    return report(results)
+
+
+def main():
+    global PRISTINE, WORKTREE
+
+    # **The two modes that answer a question without running anything.**
+    arguments = sys.argv[1:]
+    if arguments and arguments[0] == "--verdict":
+        if len(arguments) < 2:
+            raise SystemExit("--verdict needs the file the results were written to")
+        raise SystemExit(verdict_of(arguments[1]))
+    if arguments and arguments[0] == "--preflight":
+        raise SystemExit(preflight())
+
+    # The files this proof may write are named on the command line.
+    allowed = [part for part in arguments if not part.startswith("--")]
+    if not allowed:
+        raise SystemExit("name the files this proof may write")
+
+    # **The proof must be live before it runs** (D-104). A mutation that
+    # names code that has moved would report a number that reads like a
+    # result while proving nothing — so the proof refuses, and says which
+    # mutation went stale and in which file.
+    stale = stale_anchors(MUTATIONS, MAIN)
+    if stale:
+        raise SystemExit(report_stale(stale))
+
+    root, worktree = make_worktree()
+    WORKTREE = worktree
+
+    code = EXIT_ALL_RED
+    try:
+        code = run_proof(allowed)
+    finally:
+        drop_worktree(root, worktree)
+
+    raise SystemExit(code)
+
+
+def run_proof(allowed):
+    carried, copied = carry_the_working_tree()
+    print(
+        "the worktree is HEAD"
+        + (" plus the main checkout's uncommitted diff" if carried else " (the change is committed)"),
+        flush=True,
+    )
+    if copied:
+        print(f"untracked files carried over: {len(copied)}", flush=True)
+
+    for path in allowed:
+        with open(target_of(path), "rb") as handle:
+            PRISTINE[path] = handle.read()
+
+    results = []
+
+    # An optional filter, so a single mutation can be re-proved on its own:
+    # ONLY=M2150 python3 proof/run.py <files>
+    only = [part for part in os.environ.get("ONLY", "").split(",") if part.strip()]
+
+    for mutation in MUTATIONS:
+        mid, path, test_file, what, _ = mutation
+        if only and mid not in only:
+            continue
+        if path not in allowed:
+            print(f"{mid} REFUSED: {path} is not on the list of files this proof may write")
+            results.append({"id": mid, "state": "REFUSED", "what": what, "failed": []})
+            continue
+        try:
+            apply(mutation)
+        except RuntimeError as error:
+            print(f"{mid} ANCHOR: {error}", flush=True)
+            results.append({"id": mid, "state": "ANCHOR", "what": what, "failed": []})
+            restore(path)
+            continue
+
+        code, output = run(test_file)
+        restore(path)
+
+        syntax = "SyntaxError" in output or "Transform failed" in output
+        names = []
+        for line in output.splitlines():
+            match = FAILED_NAME.match(line)
+            if match:
+                name = match.group(1).strip()
+                if name not in names:
+                    names.append(name)
+
+        state = "GREEN" if code == 0 else ("SYNTAX" if syntax else "RED")
+        results.append({"id": mid, "state": state, "what": what, "failed": names[:4]})
+        print(f"{mid} {state} {what}", flush=True)
+        for name in names[:3]:
+            print(f"      - {name}", flush=True)
+
+    out = os.environ.get("PROOF_OUT")
+    if out:
+        write_results(out, results)
+
+    # **The verdict is the shared one** (D-154) — the same summary, and the
+    # same exit code, as every other proof — so a chain of commands cannot
+    # read a proof that proved nothing as a proof that had passed.
+    return report(results)
+
+
+if __name__ == "__main__":
+    main()

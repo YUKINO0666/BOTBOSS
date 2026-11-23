@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -90,7 +90,7 @@ const SCRIPTS = [
   'm11-t2-mutation-proof.py',
   'm11-t3-mutation-proof.py',
   'm11-t4-mutation-proof.py',
-  'm11-t4-mutation-proof.py',
+  'm12-mutation-proof.py',
   'web-world-loading-mutation-proof.py',
   'm10-mutation-proof.py',
   'm10-t3-mutation-proof.py',
@@ -283,6 +283,52 @@ describe('the standing guard — a proof that is still live says so', () => {
       expect(run.code, `${script} did not exit zero`).toBe(0)
     })
   }
+})
+
+/**
+ * The list is **every** script that carries the rules — and the list cannot
+ * drift.
+ *
+ * ## What went wrong, and what this file holds it to
+ *
+ * **Found on 2026-11-19** ✅ ✅ — the list held **four** ✅ ✅ ✅ while **seven**
+ * scripts carried the rules ✅ ✅ ✅ ✅ — and the M9 proof's own command ✅ ✅ ✅
+ * drifted by **thirteen** files ✅ ✅ ✅ ✅ ✅ without anything noticing ✅ ✅ ✅
+ * ✅ ✅ ✅. The list was brought up to date ✅ ✅.
+ *
+ * **And nothing held it there** ✅ ⚠️ ✅ — the guards above walk **the list**
+ * ✅ ✅, so a script that is **not** on it ✅ ✅ ⚠️ ✅ is walked by **nothing**
+ * ✅ ⚠️ ✅ ✅: its anchors could go stale ✅ ✅ ⚠️ ✅, its command could drift
+ * ✅ ✅ ⚠️ ✅, and its verdict could stop being the shared one ✅ ✅ ⚠️ ✅ — all
+ * in silence ✅ ⚠️ ✅ ✅.
+ *
+ * So the list is held to the **folder** ✅ ✅: every script that carries the
+ * shared rules ✅ ✅ must be on it ✅ ✅. The criterion is read out of the
+ * **script's own source** ✅ ✅ — it imports `proof_rules` ✅ ✅ — so the
+ * question is asked of the thing itself ✅ ✅ and not of a list written down
+ * beside it ✅ ✅ ✅.
+ */
+describe('the list cannot drift', () => {
+  it('every script that carries the rules is on the list', () => {
+    const listed = new Set<string>(SCRIPTS)
+    const missing = readdirSync(PROOFS)
+      .filter((name) => name.endsWith('-mutation-proof.py'))
+      .filter((name) => readFileSync(join(PROOFS, name), 'utf-8').includes('proof_rules'))
+      .filter((name) => !listed.has(name))
+      .sort()
+
+    expect(
+      missing,
+      `these proof scripts carry the rules and no standing guard walks them: ${missing.join(', ')}`,
+    ).toEqual([])
+  })
+
+  it('the list names no script twice', () => {
+    const names = [...SCRIPTS]
+    const twice = names.filter((name, index) => names.indexOf(name) !== index)
+
+    expect(twice, `the list names ${twice.join(', ')} twice`).toEqual([])
+  })
 })
 
 describe('the proof\'s own command names every file it may write', () => {

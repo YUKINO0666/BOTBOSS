@@ -23928,80 +23928,6 @@ $ python3 -I tools/proofs/m11-t4-mutation-proof.py \
 was **given** one (the list holds only defects the shop has) and the same
 mutation went red. **No test was weakened.**
 
-**Files changed.** `src/domain/missions/catalog.ts` ·
-`tests/unit/demo-defects.test.ts` · `tools/proofs/m11-t4-mutation-proof.py` ·
-`docs/DECISIONS.md` (**D-161**) · `docs/PROGRESS.md`.
-
-**What this does not claim.** The app's own direction was already there
-(D-160), and the hole was **in the code from M1** — D-160's missions made it
-visible, because their faults are **not** in the shop's registry.
-
-**And the committed tree was red while this was written** ✅ ⚠️ ✅.
-`tests/unit/decision-citations.test.ts` ✅ ✅ holds that **one number names one
-decision** ✅ ✅ — and `HEAD` ✅ ⚠️ ✅ carried **two** sections under **D-160** ✅ ⚠️ ✅:
-the earlier draft ✅ ⚠️ ✅ and the revision ✅ ✅ — and the revision is the one the
-other session's own working tree holds ✅ ✅ ✅. The **stale copy** ✅ ⚠️ ✅ is
-dropped here ✅ ✅, so the committed tree names **D-160 once** ✅ ✅ and the
-**other session's** work stays in the working tree ✅ ✅ ✅. **No test was
-weakened** ✅ ✅.
-
-## 2026-11-22 — D-161: **the catalogue may not name a defect that does not exist**
-
-**What it is.** D-160 gave every app a mission of its own. Two guards around
-the catalogue were **missing**, and both were found by **measuring the
-product's own claim** rather than by reading the code.
-
-**The hole.** The catalogue's docstring says: *"Every `defectIds` entry here is
-checked in both directions by tests/unit/demo-defects.test.ts — a catalogue
-cannot claim a defect that was removed or renamed, and a defect cannot name a
-mission that does not exist."* **One direction was there.** The other was not.
-A catalogue entry could name **a defect no registry holds**, and the whole
-suite stayed green:
-
-```
-$ python3 - <<'PY'   # add a defect id that has never existed
-…'no-such-defect-at-all', in m1-price-check's defectIds…
-PY
-$ npx vitest run
-  → Test Files  177 passed | 2 skipped (179)
-  →      Tests  3036 passed | 2 skipped (3038)      # GREEN — and nothing said so
-```
-
-A mission about **nothing** — the player would look for a defect that does not
-exist, and the mission would be unplayable.
-
-**The fix, and the two kinds told apart.** The missing direction is now in
-`tests/unit/demo-defects.test.ts` — *every defect a mission claims actually
-exists* — beside the direction that was already there. And **a mission of
-another app** is **not** held to the shop's registry, because the shop's
-registry does not hold its defects: it is held to **its own app's** registry,
-in `tests/unit/app-mission.test.ts` (D-160's M2134 … M2136).
-
-**And the list the shop's registry is checked against is the shop's.**
-`liveDefectIds()` was returning every live mission's defects — the app's
-included — so the list's meaning depended on which kind of mission it was.
-It is the shop's now; an app mission's fault is armed by the arena in the
-world the run stands in (D-079), not switched on in the shop's registry.
-
-**The proof** — **ten mutations, ten red** (`tools/proofs/m11-t4-mutation-proof.py`,
-**M2134–M2143** — D-160's band plus **M2142** and **M2143**):
-
-```
-$ python3 -I tools/proofs/m11-t4-mutation-proof.py \
-    src/domain/missions/catalog.ts \
-    src/domain/missions/app-mission.ts \
-    src/domain/exploration/mission-suggestions.ts \
-    src/runner/orchestrator/arena-suggestions.ts
-  → mutations run: 10
-  → proved (red):  10
-  → NOT proved:      0
-  → broken / other:  0
-```
-
-**And M2143 came back green the first time** — the guard did not exist, so it
-was **given** one (the list holds only defects the shop has) and the same
-mutation went red. **No test was weakened.**
-
 **Measured on the committed tree** (`5a9a292`, a clean `git archive` of
 `HEAD` with its own `node_modules` — not the working tree):
 
@@ -24046,3 +23972,106 @@ other session's own working tree holds ✅ ✅ ✅. The **stale copy** ✅ ⚠�
 dropped here ✅ ✅, so the committed tree names **D-160 once** ✅ ✅ and the
 **other session's** work stays in the working tree ✅ ✅ ✅. **No test was
 weakened** ✅ ✅.
+
+## 2026-11-23 — D-165: **the room's own modules are proved, not claimed**
+
+**The finding.** The M12 rounds built two new domain modules — the room's
+language (`src/domain/arena/room-language.ts`) and the room's copy
+(`src/domain/arena/room-copy.ts`) — and the language module's test file says
+**so itself**: *"Every guard here has been **shown to fail** (rule 9): the
+mutation proof for this task breaks the parser and the closed set and each one
+goes red."* **No band under `tools/proofs/` named either module.** Measured,
+not argued:
+
+```
+$ grep -rln "src/domain/arena/room" tools/proofs/
+(no output)
+```
+
+So the room's two new modules were **unproved**: a guard that was never shown
+to fail is a check that cannot fail (rule 9), and a claim that names a proof
+nobody can find is a claim no reader can check.
+
+**The proof.** `tools/proofs/m12-mutation-proof.py` — a band of its own
+(**M2150–M2165**, the gap after D-160's band), in the house's method (D-047):
+a throwaway git worktree, one guard broken at a time, the named test run, the
+file restored from its pristine bytes, and the checkout never written to. The
+**whole tree travels** with it — the diff *and* the untracked files — because
+the two modules it names are new files that no commit holds yet.
+
+```
+$ python3 tools/proofs/m12-mutation-proof.py \
+    src/domain/arena/room-language.ts \
+    src/domain/arena/room-copy.ts
+=== SUMMARY ===
+mutations run:   16
+proved (red):    16
+NOT proved:      0
+broken / other:  0
+```
+
+**What it holds.** The parser **fails closed** (an unknown value is English,
+never Thai) · the closed set is **closed** · the switch goes to the **other**
+language · the cookie is a **preference** (a name and a lifetime) · the default
+is **English** · the button **names the language it switches to**, in both
+languages · every sentence of the room carries **both** languages, and the Thai
+is **Thai** · the **lookups** answer in **both** languages · a number the
+caller gives reaches **both** languages.
+
+**And M2163 came back green the first time** — *"a number in a sentence is not
+filled in"* — because the **lookups had no guard at all**: the table's own
+guard reads the **table**, so a lookup that answered with one language, or that
+dropped a number, would have sailed past it. Two layers that cannot be told
+apart are one layer that cannot be proved. So the lookups were **given** their
+own guards (`tests/unit/room-copy-guard.test.ts`, two tests) and the same
+mutation went red. **No test was weakened.**
+
+**And the standing guard was drifting.** `tests/unit/proof-scripts.test.ts`
+walks **the list**, so a script that is not on the list is walked by nothing:
+its anchors could go stale and its command could drift in silence. The list is
+now held to the **folder** — every script that carries the shared rules must be
+on it — and it may not name a script twice (it named `m11-t4` twice). **Both**
+guards were shown to go red:
+
+```
+# a scratch script that is not on the list
+AssertionError: these proof scripts carry the rules and no standing guard walks them: zz-scratch-mutation-proof.py
+
+# a name written twice
+AssertionError: the list names m12-mutation-proof.py twice
+```
+
+**And the log had no heading guard of its own** — `tests/unit/decision-citations.test.ts`
+held the **decisions file** only, and the log carried the same defect twice
+without anything noticing: the **other session's** D-160 was written down
+twice (found by hand), and then **my own** commit put **D-161** in the log
+twice. The log is now held to the **same rule** — one number opens one section
+— and a heading that names **two** numbers together opens **neither**, so the
+other session's combined heading is not a second opening of either.
+
+**The numbers, at the tree this session measured** (`npm run check`):
+
+```
+ Test Files  178 passed | 2 skipped (180)
+      Tests  3045 passed | 2 skipped (3047)
+
+npx tsc --noEmit          → exit 0
+npx eslint .              → 0 errors, 3 warnings (the extension's vscode stub)
+```
+
+The two skipped tests are the live model calls — they skip because this shell
+holds no `ANTHROPIC_API_KEY`, and **a skip is not a pass**.
+
+**What this does not claim.** The **writing** of the cookie is held by the
+browser (`e2e/room-language.spec.ts`) and is not in this band — this band is
+about the policy, the pure module the layout and the button both ask. The hunt's
+report and the run's report are still outside the cyan walk (D-163 §4). And a
+**placeholder can still survive into a drawn sentence**: `lookCarries` carries
+`{checks}` in the English and not in the Thai, so a caller that gives `{count}`
+alone would draw *"This one carries 3 {checks}."* — a raw placeholder on the
+page. The fix is a design decision, and it belongs to the round that is moving
+the sentences (D-164 §4); it is **recorded here** rather than left to be found.
+
+**Files changed.** `tools/proofs/m12-mutation-proof.py` (new) ·
+`tests/unit/room-copy-guard.test.ts` (new) · `tests/unit/proof-scripts.test.ts`
+· `docs/DECISIONS.md` (**D-165**) · `docs/PROGRESS.md`.

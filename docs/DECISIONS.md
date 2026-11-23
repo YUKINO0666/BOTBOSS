@@ -14026,3 +14026,54 @@ $ python3 -I tools/proofs/m11-t4-mutation-proof.py \
 `src/domain/missions/catalog.ts`, `tests/unit/demo-defects.test.ts`,
 `tools/proofs/m11-t4-mutation-proof.py`, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-165 — **The room's own modules are proved, not claimed**: every guard of the language and the copy is shown to fail
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-23
+**Milestone:** **M12** (the room that reads) · **After:** D-164 (the room's own copy lives in the domain), D-163 (cyan is rationed), D-162 (the regions are ledgers), D-159 (one language at a time), D-093 (one id names one guard in one proof), D-104/D-106 (the proof's own rules), D-047 (the method: break the guard on purpose)
+**Question it answers:** *M12's two new domain modules ✅ ✅ came with tests ✅ ✅ — and `tests/unit/room-language.test.ts` ✅ ✅ says **so itself** ✅ ✅: *"Every guard here has been **shown to fail** ✅ ✅ (rule 9 ✅ ✅): the mutation proof for this task breaks the parser ✅ ✅ and the closed set ✅ ✅ and each one goes red ✅ ✅."* **And no band under `tools/proofs/` named either module** ✅ ⚠️ ✅ — so the claim was **not there to be checked** ✅ ⚠️ ✅ ✅.*
+
+### 1. The hole ✅ ✅ — a claim no reader could check ✅ ⚠️ ✅
+
+**Measured, not argued** ✅ ✅ — the folder was searched ✅ ✅:
+
+```
+$ grep -rln "src/domain/arena/room" tools/proofs/
+(no output)
+```
+
+**Forty-one** bands carry the rules ✅ ✅ ✅ and **not one** of them named the room's own language or copy ✅ ⚠️ ✅ ✅. So the room's two new modules ✅ ✅ — the ones the whole **one-language-at-a-time** ✅ ✅ rule stands on ✅ ✅ — were **unproved** ✅ ⚠️ ✅ ✅: a guard that was never shown to fail is a check that cannot fail ✅ ✅ (rule 9 ✅ ✅), and a test file that claims a proof nobody can find is a claim that cannot be checked ✅ ⚠️ ✅ ✅.
+
+### 2. The proof ✅ ✅ — **sixteen mutations, sixteen red** ✅ ✅
+
+**`tools/proofs/m12-mutation-proof.py`** ✅ ✅ — a band of its own ✅ ✅ (**M2150–M2165** ✅ ✅ — the gap after D-160's band ✅ ✅), in the house's method ✅ ✅ (D-047 ✅ ✅): a throwaway git worktree ✅ ✅, **one guard broken at a time** ✅ ✅, the named test run ✅ ✅, the file restored from its pristine bytes ✅ ✅, and the checkout never written to ✅ ✅ ✅.
+
+**What it covers** ✅ ✅:
+
+- **the language** ✅ ✅ (**M2150–M2160** ✅ ✅) — the parser **fails closed** ✅ ✅ (an unknown value is English ✅ ✅, never Thai ✅ ✅), the closed set is **closed** ✅ ✅, the switch goes to the **other** language ✅ ✅, the cookie is a **preference** ✅ ✅ (a name ✅ ✅ and a lifetime ✅ ✅), the default is **English** ✅ ✅, and the button **names the language it switches to** ✅ ✅ — in **both** languages ✅ ✅ ✅.
+- **the copy** ✅ ✅ (**M2161–M2165** ✅ ✅) — every sentence carries **both** languages ✅ ✅ (and the Thai is **Thai** ✅ ✅), the **lookups** answer in **both** ✅ ✅, and a number the caller gives reaches **both** ✅ ✅ ✅.
+
+**And the whole tree travels with the proof** ✅ ✅ — the **diff** ✅ ✅ **and** the **untracked files** ✅ ✅ ✅ — because the two modules this proof names are **new files that no commit holds yet** ✅ ⚠️ ✅ ✅, and a proof of a state that does not exist would prove nothing ✅ ✅ ✅.
+
+### 3. The finding ✅ ✅ — and the guard that was **given** rather than taken away ✅ ✅
+
+**M2163 stayed green the first time round** ✅ ⚠️ ✅ — *"a number in a sentence is not filled in"* ✅ ⚠️ ✅ ✅ — and the reason is that **the lookups had no guard at all** ✅ ⚠️ ✅ ✅: the table's own guard ✅ ✅ reads the **table** ✅ ✅, so a lookup that answered with one language ✅ ✅ ⚠️ ✅, or that dropped a number ✅ ✅ ⚠️ ✅, would have sailed past it ✅ ⚠️ ✅ ✅ — **two layers that cannot be told apart are one layer that cannot be proved** ✅ ✅ ✅.
+
+So the lookups were **given** their own guards ✅ ✅ (`tests/unit/room-copy-guard.test.ts` ✅ ✅ — **two** tests ✅ ✅) and the same mutation went **red** ✅ ✅ ✅. **No test was weakened** ✅ ✅.
+
+**And the standing guard itself was drifting** ✅ ✅ ⚠️ ✅ — `tests/unit/proof-scripts.test.ts` ✅ ✅ walks **the list** ✅ ✅, so a script that is **not** on the list ✅ ✅ ⚠️ ✅ is walked by **nothing** ✅ ⚠️ ✅ ✅: its anchors could go stale ✅ ✅ ⚠️ ✅ and its command could drift ✅ ✅ ⚠️ ✅ **in silence** ✅ ⚠️ ✅ ✅. The list is now held to the **folder** ✅ ✅ — every script that carries the shared rules ✅ ✅ must be on it ✅ ✅ — and it may not name a script twice ✅ ✅ ✅. **Both** guards were shown to go red ✅ ✅ ✅ (a scratch script that was not listed ✅ ✅, and a name written twice ✅ ✅) ✅ ✅ ✅.
+
+**And the log had no such guard** ✅ ✅ ⚠️ ✅ — `tests/unit/decision-citations.test.ts` ✅ ✅ held the **decisions file** ✅ ✅, and the log could carry the same defect ✅ ✅ ⚠️ ✅ **in silence** ✅ ⚠️ ✅ ✅ — **and it did** ✅ ✅ ⚠️ ✅ **twice** ✅ ✅ ⚠️ ✅: the **other session's** D-160 ✅ ✅ ⚠️ ✅ was written down **twice** ✅ ✅ ⚠️ ✅ (found by hand ✅ ✅ ✅), and then **my own** commit ✅ ✅ ⚠️ ✅ put **D-161** ✅ ✅ ⚠️ ✅ in the log **twice** ✅ ✅ ⚠️ ✅ — and **nothing noticed** ✅ ⚠️ ✅ ✅ ✅. The log is now held to the **same rule** ✅ ✅ ✅ — **one number opens one section** ✅ ✅ ✅ — and a heading that names **two** numbers together ✅ ✅ ⚠️ ✅ opens **neither** ✅ ✅ ✅, so the other session's combined heading ✅ ✅ ⚠️ ✅ is not a second opening of either ✅ ✅ ✅ ✅.
+
+### 4. What this does not claim ✅ ✅
+
+- **The writing of the cookie** ✅ ✅ — the button that remembers the reader's choice ✅ ✅ — is held by the **browser** ✅ ✅ (`e2e/room-language.spec.ts` ✅ ✅), and a browser guard is **not** in this band ✅ ✅ ✅: this band is about the **policy** ✅ ✅ — the pure module the layout and the button both ask ✅ ✅ ✅.
+- **The hunt's report and the run's report** ✅ ✅ ⚠️ ✅ are still **outside** the cyan walk ✅ ✅ ⚠️ ✅ (D-163 §4 ✅ ✅) and outside this band ✅ ✅ ✅ — a report needs a hunt or a run to exist ✅ ✅, and the walk would be flaky by construction ✅ ✅ ✅.
+- **A placeholder can still survive into a drawn sentence** ✅ ✅ ⚠️ ✅ — `lookCarries` ✅ ✅ carries `{checks}` ✅ ✅ in the English ✅ ✅ and **not** in the Thai ✅ ✅, so a caller that gives `{count}` alone ✅ ✅ ⚠️ ✅ would draw *"This one carries 3 {checks}."* ✅ ✅ ⚠️ ✅ — a raw placeholder on the page ✅ ✅ ⚠️ ✅ ✅. The **fix is a design decision** ✅ ✅ (what the sentence says when the caller gives nothing ✅ ✅), and it belongs to the round that is moving the sentences ✅ ✅ (D-164 §4 ✅ ✅) ✅ ✅ ✅ — it is **recorded here** ✅ ✅ and not left to be found ✅ ✅ ✅.
+- **The room's copy is still half moved** ✅ ✅ ⚠️ ✅ (D-164 §4 ✅ ✅) ✅ ✅ — and this band proves the **module** ✅ ✅, not the room ✅ ✅ ✅.
+
+**Related:** D-164, D-163, D-162, D-159, D-093, D-104, D-106, D-047, `tools/proofs/m12-mutation-proof.py`,
+`tests/unit/room-copy-guard.test.ts`, `tests/unit/proof-scripts.test.ts`,
+`src/domain/arena/room-language.ts`, `src/domain/arena/room-copy.ts`, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
