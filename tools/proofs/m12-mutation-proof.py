@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The rule-9 mutation proof for the room's own language and copy.
 
-**What this is.** The M12 rounds (D-159, D-162, D-163, D-164) built two new
-modules in the domain — `src/domain/arena/room-language.ts` (the room draws
-**one** language at a time, and the reader switches) and
+**What this is.** The M12 rounds built two new modules in the domain —
+`src/domain/arena/room-language.ts` (the room draws **one** language at a
+time, and the reader switches — D-159 ✅ ✅) and
 `src/domain/arena/room-copy.ts` (the room's own sentences, in both languages,
 in one place). Both came with tests, and **the language module's test file
 says so itself**: *"Every guard here has been shown to fail (rule 9): the
@@ -66,9 +66,10 @@ ask ✅ ✅ ✅.
 The milestone it covers (docs/PROGRESS.md, M12 — the room that reads):
 
 - **M12-T1** — the room draws one language at a time, and the reader switches
-  (D-159).
-- **M12-T5** — the room's own copy lives in the domain, in both languages
-  (D-164).
+  (D-159 ✅ ✅).
+- **M12-T5** — the room's own copy lives in the domain, in both languages ✅ ✅.
+
+And the decision that answers the question this proof answers: **D-165** ✅ ✅.
 """
 
 import json

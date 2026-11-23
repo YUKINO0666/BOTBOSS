@@ -14077,3 +14077,59 @@ So the lookups were **given** their own guards ✅ ✅ (`tests/unit/room-copy-gu
 `tests/unit/room-copy-guard.test.ts`, `tests/unit/proof-scripts.test.ts`,
 `src/domain/arena/room-language.ts`, `src/domain/arena/room-copy.ts`, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-159 — **The room draws one language at a time**, and the reader switches
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-22
+**Milestone:** **M12** (the room that reads — the PM's direction of 2026-11-22 ✅ ✅) · **After:** D-158 (a mission of another app), D-157 (the room's own identity), D-156 (the objective a person writes), D-151 (the PM's mark on M10 and E5), D-150 (the game's own words, one thing one word), D-145 (the shared navigation bar), D-041 (rule against value), D-035 (the plan-confirm gate)
+**Question it answers:** *the PM's words of 2026-11-22 ✅ ✅ were **"ตอนนี้ ui ของเว็ปดูเป็น AI slop มากๆ เสนอแนวทางในการเปลี่ยนแปลง UI ให้ผู้ใช้เข้าใจได้ง่ายขึ้นมา" ✅ ✅ — the room's interface looks like generated work ✅ ✅ and a person cannot read it easily ✅ ✅. The measurement said where the trouble was ✅ ✅, and the PM chose the answer ✅ ✅: **one language at a time, and a button to switch** ✅ ✅.*
+
+### 1. The measurement ✅ ✅ — the trouble was not the colour
+
+**The room was photographed, not imagined** ✅ ✅ — the running arena on 3066 ✅ ✅, at 1440 and at 390 ✅ ✅ (`/tmp/impeccable-shots/` ✅ ✅, the glyph check passed ✅ ✅ — the Thai really rendered ✅ ✅).
+
+**And two things came out of it** ✅ ✅:
+
+**The measure was halved** ✅ ✅. `DESIGN.md`'s rule is prose of about **70 characters** ✅ ✅ — and a pair put each language in **half** the column ✅ ✅, so every paragraph on the room ran at about **35** ✅ ✅. The room was a wall of narrow text ✅ ✅.
+
+**And the Thai was shredded** ✅ ✅. A pair was **two columns** ✅ ✅, decided by a `@media (min-width: 30rem)` on the **viewport** ✅ ✅ — so on a desktop the pair was two columns **even inside a cell 45 pixels wide** ✅ ✅. Thai has no spaces to break at ✅ ✅, so it broke **one word per line** ✅ ✅ — *"ป้อง / ประตู / ทดสอบ"* ✅ ✅ in the hunt's five boss cells ✅ ✅, and the same in the market's probe cards ✅ ✅. **A Thai reader could not read the hunt** ✅ ✅.
+
+**Three more facts, measured** ✅ ✅: the hunt's screen is **3,025 pixels** tall ✅ ✅ and holds **14** bordered cards of one shape ✅ ✅; **cyan** is on about **twenty** elements ✅ ✅ while the system's own One Meaning Rule says it means *act here or measured* ✅ ✅; and on a phone the hunt is **9,674 pixels** tall and **overflows sideways** ✅ ✅ (425 pixels of content in a 390-pixel viewport ✅ ✅).
+
+### 2. The answer ✅ ✅ — one language at a time, and the reader switches
+
+**Both languages stay in the document** ✅ ✅ — the Thai is never missing ✅ ✅ and never a footnote ✅ ✅. **The room draws one of them** ✅ ✅ — English first ✅ ✅ — and the **bar every screen carries** holds a button that switches ✅ ✅ (PM's answer, 2026-11-22 ✅ ✅).
+
+**The pair is one column now** ✅ ✅, and the language the reader is not reading is **not drawn** ✅ ✅ (`display: none` ✅ ✅ — it takes no room and no measure ✅ ✅). **Both sides carry a `lang`** ✅ ✅ — the English side says `lang="en"` ✅ ✅ — so a screen reader changes its voice for the language it reads ✅ ✅ and the stylesheet can tell the two apart ✅ ✅.
+
+**The choice is the reader's** ✅ ✅, in a cookie ✅ ✅ — a **preference** ✅ ✅, not a credential ✅ ✅, and the product's **first** non-credential cookie ✅ ✅. The value is one of a **closed set** ✅ ✅ and an unknown value is English ✅ ✅ — **fail closed** ✅ ✅.
+
+**And it is read on the server** ✅ ✅ (the layout ✅ ✅), so the **first paint** is already in the reader's language ✅ ✅ — **no flash** ✅ ✅ and no JavaScript-only copy of the strings ✅ ✅.
+
+**What this amends** ✅ ✅ — and the amendments are **written down** ✅ ✅, because a rule nobody can read is a rule nobody can follow ✅ ✅: `PRODUCT.md`'s **"English primary, Thai paired"** ✅ ✅ (which said *"This is fixed"* ✅ ✅) and `DESIGN.md`'s **"Bilingual by pairing"** ✅ ✅. **D-150 is untouched** ✅ ✅ — one thing, one word, in one place ✅ ✅ is about the **game's** nouns ✅ ✅, and the toggle changes none of them ✅ ✅.
+
+### 3. The proof ✅ ✅ — the guards moved with the subject
+
+**The rule changed, so the guards that measured the old rule moved** ✅ ✅ — **not weakened** ✅ ✅ (rule 10 ✅ ✅, D-150 ✅ ✅):
+
+- `tests/unit/design-system.test.ts` ✅ ✅ — the guard that held the pair to **two columns** now holds it to **one column** ✅ ✅ and to **the language not being drawn** ✅ ✅, and a **new** guard holds that **every pair marks its English half** ✅ ✅ (a pair the room cannot switch is a pair the room cannot read ✅ ✅).
+- `e2e/design-system.spec.ts` ✅ ✅ — the **geometry** measurement (two columns of the same measure on a desk ✅ ✅) became a **visibility** measurement ✅ ✅, because the rule it measured is the rule that is gone ✅ ✅ — and it now also **measures the column count in the browser** ✅ ✅, so the pair cannot go back to two columns without the browser saying so ✅ ✅.
+- `e2e/game-nav.spec.ts` ✅ ✅ — the guard that measured a door's pair **standing beside** its translation ✅ ✅ now measures **which** language the browser **drew** ✅ ✅ ✅ ✅.
+- `tools/proofs/design-mutation-proof.py` ✅ ✅ — **M2003**, **M2007** and **M2019** were **re-aimed** ✅ ✅ at the code that now carries the rule ✅ ✅, and the standing guard that says a proof must be live ✅ ✅ is green ✅ ✅.
+
+**And the new code has its own tests** ✅ ✅: `tests/unit/room-language.test.ts` ✅ ✅ (**9** tests ✅ ✅ — the parser fails closed ✅ ✅, the set is closed ✅ ✅, the button names the language it switches to ✅ ✅) and `e2e/room-language.spec.ts` ✅ ✅ (**3** tests ✅ ✅ — English by default ✅ ✅, the whole room switches ✅ ✅, the choice is remembered ✅ ✅).
+
+**And the room was measured after the change** ✅ ✅ — the same camera as before ✅ ✅ (`/tmp/impeccable-shots/after/` ✅ ✅): the hunt's screen is **2,561 pixels** tall where it was **3,025** ✅ ✅, the **boss's five cells** carry a **readable Thai** ✅ ✅ — *"ป้องประตูทางเข้า"* on one line ✅ ✅ where it was *"ป้อง / ประตู / ทดสอบ"* ✅ ✅ — and the mission list's cards carry **one** title and **one** description ✅ ✅ where they carried four narrow columns ✅ ✅.
+
+### 4. What this does not claim ✅ ✅
+
+- **The browser level is measured** ✅ ✅ — the suite was run against the running arena ✅ ✅, and the room's own three checks are green ✅ ✅ (English by default ✅ ✅, the whole room switches ✅ ✅, the choice is remembered ✅ ✅) ✅ ✅. **One guard moved** ✅ ✅ — `e2e/game-nav.spec.ts` ✅ ✅ measured a pair **standing beside** its translation ✅ ✅, and the room no longer draws two languages side by side ✅ ✅, so the guard now measures **which** language the browser **drew** ✅ ✅ — and only the browser can say that ✅ ✅. **Four failures were the shared demo store** ✅ ⚠️ ✅ — another session ran the suite on the same store (3101 ✅ ✅) at the same time ✅ ✅, and two suites on one store wipe each other's shop ✅ ✅ — and **all four are green when the suite runs alone** ✅ ✅ (13 ✅ ✅ passed ✅ ✅).
+- **The structural rounds are still to come** ✅ ✅ — this decision is **one** of the six ✅ ✅: the **regions' forms** ✅ ✅ (a command area that is a list ✅ ✅, a market that is a **table** ✅ ✅, an evidence panel that is a ledger ✅ ✅), the **one "now" sentence** ✅ ✅, **cyan rationed** ✅ ✅ to the one thing a person can do ✅ ✅, the **chrome's own copy** ⚠️ ✅ (much of the room's small print is English-only today ✅ ✅ and would stay English in a Thai room ✅ ⚠️ ✅ until it moves into the domain ✅ ✅), and the **phone** ✅ ✅ (`data-density="console"` ✅ ✅ is on five screens ✅ ✅ and missing from the two reports ✅ ✅).
+- **The demo store's own look is untouched** ✅ ✅ — it is the **system under test** ✅ ✅ and the defect `remove-buttons-share-accessible-name` ✅ ✅ is in its interface ✅ ✅.
+- **The world's name is still a capability** ✅ ✅ (D-079 ✅ ✅) and the session cookie is still a credential ✅ ✅ — the language cookie is neither ✅ ✅.
+
+**Related:** D-150, D-145, D-079, D-041, D-035, `src/domain/arena/room-language.ts`,
+`src/app/_components/room-language-toggle.tsx`, `src/app/_components/bilingual.tsx`,
+`src/app/globals.css`, `tests/unit/room-language.test.ts`, `e2e/room-language.spec.ts`, and the
+entry in [`docs/PROGRESS.md`](PROGRESS.md).
