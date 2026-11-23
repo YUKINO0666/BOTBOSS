@@ -1175,8 +1175,8 @@ mutation went red ✅ ✅ ✅. **No test was weakened** ✅ ✅.
 ⚠️ ✅ and **my own** D-161 ✅ ✅ ⚠️ ✅) **in silence** ✅ ⚠️ ✅ ✅. Both are held now ✅ ✅ ✅, and
 **both were shown to go red** ✅ ✅ ✅.
 
-**And every band in the repository was swept** ✅ ✅ — **1,613** mutations ✅ ✅
-against **1,611** red ✅ ✅ ✅ (2026-11-23 ✅ ✅): each band run with the command
+**And every band in the repository was swept** ✅ ✅ — **1,621** mutations ✅ ✅
+against **1,619** red ✅ ✅ ✅ (2026-11-23 ✅ ✅): each band run with the command
 read out of **its own docstring** ✅ ✅, in the house's method ✅ ✅. **And the two
 that stayed green** ✅ ⚠️ ✅ are **the other session's live work** ✅ ⚠️ ✅ — a
 rewrite that moved the **table's** rule out of the **lookup's** guard ✅ ✅ ⚠️ ✅,

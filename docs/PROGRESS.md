@@ -24069,18 +24069,19 @@ $ PLAYWRIGHT_PORT=3013 npx playwright test --project=chromium
 its own docstring ✅ ✅:
 
 ```
-mutations run: 1613
-proved (red):  1611
+mutations run: 1621
+proved (red):  1619
 ```
 
-**And two bands could not be swept at all** ✅ ⚠️ ✅ — the two that walk the
-**browser** ✅ ✅ (`design` ✅ ✅ and `web-world-loading` ✅ ✅) ✅ ⚠️ ✅: the
-proof **refuses to run on a red copy** ✅ ✅ ✅, and the working tree's copy is
-red ✅ ⚠️ ✅ — the **other session's** live work ✅ ⚠️ ✅ ✅: two more screens
-became **consoles** ✅ ⚠️ ✅ (`/campaigns/[campaignId]` ✅ ✅ and `/runs/[runId]`
-✅ ✅) ✅ ⚠️ ✅ and the guard that **names** the consoles ✅ ✅ ⚠️ ✅ does not name
-them ✅ ⚠️ ✅ ✅ — the same kind of finding as **M2161** and **M2162** ✅ ✅ ⚠️ ✅:
-a rule that **moved** ✅ ✅ ⚠️ ✅ and a guard that **stayed** ✅ ✅ ⚠️ ✅ ✅.
+**And one band could not be swept at all** ✅ ⚠️ ✅ — the one that walks the
+**browser** for the design's own rules ✅ ✅ (`design` ✅ ✅) ✅ ⚠️ ✅: the proof
+**refuses to run on a red copy** ✅ ✅ ✅, and the working tree's copy is red ✅
+⚠️ ✅ — the **other session's** live work ✅ ⚠️ ✅ ✅: two more screens became
+**consoles** ✅ ⚠️ ✅ (`/campaigns/[campaignId]` ✅ ✅ and `/runs/[runId]` ✅ ✅) ✅
+⚠️ ✅ and the guard that **names** the consoles ✅ ✅ ⚠️ ✅ does not name them ✅
+⚠️ ✅ ✅ — the same kind of finding as **M2161** and **M2162** ✅ ✅ ⚠️ ✅: a rule
+that **moved** ✅ ✅ ⚠️ ✅ and a guard that **stayed** ✅ ✅ ⚠️ ✅ ✅. The other
+browser band ✅ ✅ — **web-world-loading** ✅ ✅ — **is** red ✅ ✅ ✅: **8/8** ✅ ✅.
 
 **And the two that stayed green are the other session's live work** ✅ ⚠️ ✅ —
 **M2161** and **M2162** (*"a sentence loses its Thai"* ✅ ⚠️ ✅) ✅ ⚠️ ✅: their
