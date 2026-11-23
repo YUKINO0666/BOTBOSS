@@ -14077,6 +14077,7 @@ So the lookups were **given** their own guards ✅ ✅ (`tests/unit/room-copy-gu
 `tests/unit/room-copy-guard.test.ts`, `tests/unit/proof-scripts.test.ts`,
 `src/domain/arena/room-language.ts`, `src/domain/arena/room-copy.ts`, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
+
 ## D-159 — **The room draws one language at a time**, and the reader switches
 
 **Status:** **BUILT AND PROVED**

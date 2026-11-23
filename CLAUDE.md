@@ -1154,6 +1154,37 @@ of the desk ✅ ✅ is held by the **desk's own registry** ✅ ✅ (in `tests/un
 that does not** ✅ ✅ (`tests/unit/demo-defects.test.ts` ✅ ✅) — and `liveDefectIds()` ✅ ✅ was
 **narrowed to the shop's** ✅ ✅, because the shop's registry does not hold another app's ids ✅ ✅ ✅.
 
+**And the room's own modules are proved, not claimed** (D-165 ✅ ✅, **built and proved**
+2026-11-23). M12's two new domain modules ✅ ✅ — the room's **language** ✅ ✅ and the room's
+**copy** ✅ ✅ — came with tests ✅ ✅, and the language module's test file says **so itself**
+✅ ✅: *"Every guard here has been **shown to fail** ✅ ✅"* ✅ ✅ — and **no band under
+`tools/proofs/` named either module** ✅ ⚠️ ✅ ✅, so the claim was **not there to be checked**
+✅ ⚠️ ✅ ✅. **`tools/proofs/m12-mutation-proof.py`** ✅ ✅ — **M2150–M2165** ✅ ✅, a band of
+its own ✅ ✅ — proves them ✅ ✅: **sixteen mutations, sixteen red** ✅ ✅ ✅.
+
+**And M2163 came back green the first time** ✅ ⚠️ ✅ — the copy's **lookups** had **no guard
+at all** ✅ ⚠️ ✅ ✅, because the room's own guard reads the **table** ✅ ✅ (two layers that
+cannot be told apart are one layer that cannot be proved ✅ ✅ ✅) — so the lookups were
+**given** their own guards ✅ ✅ (`tests/unit/room-copy-guard.test.ts` ✅ ✅) and the same
+mutation went red ✅ ✅ ✅. **No test was weakened** ✅ ✅.
+
+**And two standing guards were drifting** ✅ ✅ ⚠️ ✅ — the list of proof scripts could leave
+**out** a script ✅ ✅ ⚠️ ✅ (nothing walked it ✅ ⚠️ ✅ ✅) and it named `m11-t4` **twice** ✅ ✅
+⚠️ ✅; and the **log** ✅ ✅ had **no heading guard** ✅ ✅ ⚠️ ✅ — the decisions file had one ✅
+✅, and the log carried the same defect **twice** ✅ ✅ ⚠️ ✅ (the other session's D-160 ✅ ✅
+⚠️ ✅ and **my own** D-161 ✅ ✅ ⚠️ ✅) **in silence** ✅ ⚠️ ✅ ✅. Both are held now ✅ ✅ ✅, and
+**both were shown to go red** ✅ ✅ ✅.
+
+**And every band in the repository was swept** ✅ ✅ — **1,613** mutations ✅ ✅
+against **1,611** red ✅ ✅ ✅ (2026-11-23 ✅ ✅): each band run with the command
+read out of **its own docstring** ✅ ✅, in the house's method ✅ ✅. **And the two
+that stayed green** ✅ ⚠️ ✅ are **the other session's live work** ✅ ⚠️ ✅ — a
+rewrite that moved the **table's** rule out of the **lookup's** guard ✅ ✅ ⚠️ ✅,
+and the proof **said so** ✅ ✅ ✅ ✅. **Four bands looked red for a reason that
+was mine** ✅ ⚠️ ✅ — the sweep left `eslint.config.mjs` out of the file list ✅ ✅
+⚠️ ✅ — and run again with it ✅ ✅: **e0 7/7** ✅ ✅, **e1 35/35** ✅ ✅, **e3
+254/254** ✅ ✅, **m9 428/428** ✅ ✅ ✅.
+
 **The Next.js advisory is no longer held — the upgrade is done** (D-116 ✅ ✅ ✅). The build used to
 stop with Next.js's own `SecurityFatalError` ✅ ✅ ✅ (*"your version of Next.js is affected by a known
 security vulnerability"* ✅ ✅) and needed the **same command again** ✅ ✅ ✅; that was **D-116's**

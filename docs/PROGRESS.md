@@ -24064,6 +24064,38 @@ $ PLAYWRIGHT_PORT=3013 npx playwright test --project=chromium
   146 passed (2.0m)
 ```
 
+**And the whole repository's proof bands were swept** ✅ ✅ — every band under
+`tools/proofs/`, one after another ✅ ✅, each with its own command read out of
+its own docstring ✅ ✅:
+
+```
+mutations run: 1613
+proved (red):  1611
+```
+
+**And two bands could not be swept at all** ✅ ⚠️ ✅ — the two that walk the
+**browser** ✅ ✅ (`design` ✅ ✅ and `web-world-loading` ✅ ✅) ✅ ⚠️ ✅: the
+proof **refuses to run on a red copy** ✅ ✅ ✅, and the working tree's copy is
+red ✅ ⚠️ ✅ — the **other session's** live work ✅ ⚠️ ✅ ✅: two more screens
+became **consoles** ✅ ⚠️ ✅ (`/campaigns/[campaignId]` ✅ ✅ and `/runs/[runId]`
+✅ ✅) ✅ ⚠️ ✅ and the guard that **names** the consoles ✅ ✅ ⚠️ ✅ does not name
+them ✅ ⚠️ ✅ ✅ — the same kind of finding as **M2161** and **M2162** ✅ ✅ ⚠️ ✅:
+a rule that **moved** ✅ ✅ ⚠️ ✅ and a guard that **stayed** ✅ ✅ ⚠️ ✅ ✅.
+
+**And the two that stayed green are the other session's live work** ✅ ⚠️ ✅ —
+**M2161** and **M2162** (*"a sentence loses its Thai"* ✅ ⚠️ ✅) ✅ ⚠️ ✅: their
+rewrite of the guard file moved the **table's** rule out of the **lookup's**
+guard ✅ ✅ ⚠️ ✅, so the mutation that breaks the table no longer has a guard
+to break ✅ ⚠️ ✅ ✅ — and the proof **says so** ✅ ✅ ✅, which is what it is for
+✅ ✅ ✅.
+
+**And four bands looked red for a reason that was mine** ✅ ⚠️ ✅ — the sweep
+read each band's file list out of its docstring ✅ ✅ and **left out**
+`eslint.config.mjs` ✅ ⚠️ ✅, so **e0** ✅ ✅, **e1** ✅ ✅, **e3** ✅ ✅ and
+**m9** ✅ ✅ **refused** those mutations ✅ ⚠️ ✅ ✅. Run again with the file
+included ✅ ✅: **e0 7/7** ✅ ✅, **e1 35/35** ✅ ✅, **e3 254/254** ✅ ✅,
+**m9 428/428** ✅ ✅ ✅ — the whole roguelike's band is red ✅ ✅ ✅.
+
 **And the bands, at the committed tree** — each run with
 `BOT_BOSS_PROOF_MAIN` pointing at it ✅ ✅:
 
