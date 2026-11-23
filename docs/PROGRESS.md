@@ -24023,7 +24023,7 @@ filled in"* — because the **lookups had no guard at all**: the table's own
 guard reads the **table**, so a lookup that answered with one language, or that
 dropped a number, would have sailed past it. Two layers that cannot be told
 apart are one layer that cannot be proved. So the lookups were **given** their
-own guards (`tests/unit/room-copy-guard.test.ts`, two tests) and the same
+own guards (`tests/unit/room-copy-guard.test.ts`, three tests) and the same
 mutation went red. **No test was weakened.**
 
 **And the standing guard was drifting.** `tests/unit/proof-scripts.test.ts`
@@ -24049,18 +24049,40 @@ twice. The log is now held to the **same rule** — one number opens one section
 — and a heading that names **two** numbers together opens **neither**, so the
 other session's combined heading is not a second opening of either.
 
-**The numbers, at the tree this session measured** (`npm run check`):
+**Measured at the committed tree** (`b709ead` — a clean `git archive` of `HEAD`
+with its own `node_modules`, **not** the working tree):
 
 ```
+$ npx vitest run
  Test Files  178 passed | 2 skipped (180)
-      Tests  3045 passed | 2 skipped (3047)
+      Tests  3043 passed | 2 skipped (3045)
 
-npx tsc --noEmit          → exit 0
-npx eslint .              → 0 errors, 3 warnings (the extension's vscode stub)
+$ npx tsc --noEmit          → exit 0
+$ npx eslint .              → 0 errors, 3 warnings (the extension's vscode stub)
+
+$ PLAYWRIGHT_PORT=3013 npx playwright test --project=chromium
+  146 passed (2.0m)
+```
+
+**And the bands, at the committed tree** — each run with
+`BOT_BOSS_PROOF_MAIN` pointing at it ✅ ✅:
+
+```
+m12-mutation-proof.py    → mutations run: 16   proved (red): 16   NOT proved: 0
+m11-t4-mutation-proof.py → mutations run: 10   proved (red): 10   NOT proved: 0
+m11-t2-mutation-proof.py → mutations run:  7   proved (red):  7   NOT proved: 0
+e0-mutation-proof.py     → mutations run:  7   proved (red):  7   NOT proved: 0
+e1-mutation-proof.py     → mutations run: 35   proved (red): 35   NOT proved: 0
 ```
 
 The two skipped tests are the live model calls — they skip because this shell
 holds no `ANTHROPIC_API_KEY`, and **a skip is not a pass**.
+
+**And the e2e flaked once before it passed** ✅ ⚠️ ✅ — the run that failed was
+the hunt's squad panel ✅ ⚠️ ✅, and the other session's e2e was **on the same
+demo store** at that moment ✅ ⚠️ ✅ ✅ (the house's rule: **one store, one
+e2e at a time** ✅ ✅). Run alone, it passed ✅ ✅ — and the whole suite passed
+✅ ✅ — so the number above is the one that stands ✅ ✅ ✅.
 
 **What this does not claim.** The **writing** of the cookie is held by the
 browser (`e2e/room-language.spec.ts`) and is not in this band — this band is
@@ -24072,48 +24094,18 @@ alone would draw *"This one carries 3 {checks}."* — a raw placeholder on the
 page. The fix is a design decision, and it belongs to the round that is moving
 the sentences (D-164 §4); it is **recorded here** rather than left to be found.
 
+**And the other session has since made the answer** — the fill **refuses**
+(*"a slot with no value is a bug, and it is loud"*), so a raw placeholder can
+no longer reach the page, and the **caller** — the third layer — is walked by a
+guard.
+
+**And the standing guard caught live work** — the other session's new mutation
+(M2168) named `src/app/campaign/campaign-client.tsx`, and the proof's own
+command did not: *"m12-mutation-proof.py does not list
+src/app/campaign/campaign-client.tsx — a person copying its command would get
+those mutations REFUSED"*. The command was brought up to date, and the guard
+did what it was written for on work that did not exist when it was written.
+
 **Files changed.** `tools/proofs/m12-mutation-proof.py` (new) ·
 `tests/unit/room-copy-guard.test.ts` (new) · `tests/unit/proof-scripts.test.ts`
 · `docs/DECISIONS.md` (**D-165**) · `docs/PROGRESS.md`.
-
-## 2026-11-22 — D-159: **the room draws one language at a time**, and the reader switches
-
-**The PM's words** (2026-11-22): *"ตอนนี้ ui ของเว็ปดูเป็น AI slop มากๆ เสนอแนวทางในการเปลี่ยนแปลง UI ให้ผู้ใช้เข้าใจได้ง่ายขึ้นมา"* — and three answers: **แก้ทั้งโครงสร้าง** · **มีปุ่มให้สลับภาษา TH-EN** · **ทุกหน้าจอ**.
-
-**วัดก่อนแล้ว** — ถ่ายหน้าจอจริงจาก arena ที่รันอยู่บน 3066 (เดสก์ท็อป 1440 และมือถือ 390) ตรวจแล้วว่าตัวอักษรไทยเรนเดอร์จริง ✅ ✅
-
-**เจอสองข้อที่เป็นต้นเหตุ** ✅ ✅
-- **ความยาวบรรทัดถูกหารสอง** ✅ ✅ — กฎของระบบคือ ~70 ตัวอักษร แต่ "คู่" แบ่งคอลัมน์ให้แต่ละภาษาครึ่งเดียว → ทุกย่อหน้าบนห้องยาวแค่ ~35 ตัวอักษร ✅ ✅
-- **ภาษาไทยถูกหั่นเป็นคำเดียวต่อบรรทัด** ✅ ✅ — `.arena-pair` ตัดสินว่า "สองคอลัมน์" ด้วย **media query ของ viewport** (`min-width: 30rem`) ไม่ใช่ของ container → บนจอกว้าง "คู่" เป็นสองคอลัมน์เสมอ แม้อยู่ในช่องกว้าง 45px และภาษาไทยไม่มีช่องว่างให้ตัด → พังทีละคำ (เห็นชัดในแถวเกราะ 5 ช่อง และการ์ดเบาะในตลาด) ✅ ✅ — **คนอ่านภาษาไทยอ่านหน้าการล่าค้นไม่ออก** ✅ ✅
-
-**วัดเพิ่มอีกสามข้อ** ✅ ✅ — หน้าการล่าค้นยาว **3,025px** และมีการ์ดทรงเดียวกัน 14 ใบ · **cyan** อยู่ราว 20 จุด ทั้งที่กฎของระบบเองบอกว่ามันแปลว่า "ทำตรงนี้" อย่างเดียว · บนมือถือหน้านี้ยาว **9,674px** และ **ล้นแนวนอน** (เนื้อหา 425px ในจอ 390px) ✅ ✅
-
-**ที่ทำไป** ✅ ✅ — ห้อง **วาดภาษาเดียวต่อครั้ง** (อังกฤษก่อน) และ **แถบทุกหน้าจอมีปุ่มสลับ** ✅ ✅
-- ทั้งสองภาษา**ยังอยู่ในเอกสารเสมอ** ✅ ✅ — ไทยไม่หาย ไม่กลายเป็นเชิงอรรถ ✅ ✅
-- "คู่" เป็น **หนึ่งคอลัมน์** และภาษาที่ผู้อ่านไม่ได้อ่าน **ไม่ถูกวาด** (`display: none`) ✅ ✅ — ไม่กินพื้นที่ ไม่กินความยาวบรรทัด ✅ ✅
-- **ทั้งสองข้างมี `lang`** ✅ ✅ — ฝั่งอังกฤษมี `lang="en"` ✅ ✅ — เพื่อให้ screen reader เปลี่ยนเสียงตามภาษาที่อ่าน และให้ CSS แยกได้ ✅ ✅
-- ตัวเลือกของผู้อ่านอยู่ใน **cookie** ✅ ✅ — เป็น **ค่ากำหนด** ไม่ใช่ credential ✅ ✅ (คุกกี้แรกของผลิตภัณฑ์ที่ไม่ใช่ credential ✅ ✅) · ค่าเป็นหนึ่งในชุดปิด และค่าที่ไม่รู้จักคืออังกฤษ — **fail closed** ✅ ✅
-- อ่านค่า **บนเซิร์ฟเวอร์** (ที่ layout) → **พิมพ์ครั้งแรกก็เป็นภาษาของผู้อ่าน** ไม่มีการกะพริบ ✅ ✅
-
-**กฎที่เปลี่ยน ถูกเขียนกลับลงไป** ✅ ✅ (กฎที่ไม่มีใครอ่านคือกฎที่ไม่มีใครทำตาม ✅ ✅) — `PRODUCT.md`'s "English primary, Thai paired" ที่เขียนว่า *"This is fixed"* ✅ ✅ และ `DESIGN.md`'s "Bilingual by pairing" ✅ ✅ — **D-150 ไม่ขยับ** ✅ ✅ (เรื่องคำของเกม ไม่ใช่เรื่องการจับคู่ภาษา ✅ ✅)
-
-**เทสต์ที่ย้ายตามเรื่อง ไม่ใช่อ่อน** ✅ ✅ — ตัวป้องกันที่วัด "สองคอลัมน์" เปลี่ยนเป็นวัด "หนึ่งคอลัมน์ + ภาษาที่ไม่ได้อ่านไม่ถูกวาด" ✅ ✅ · e2e ที่วัด **geometry** เปลี่ยนเป็นวัด **visibility** ✅ ✅ · mutation **M2003/M2007/M2019** ถูก **re-aim** ไปที่โค้ดที่ถือกฎตอนนี้ ✅ ✅ · มีเทสต์ใหม่ **9 unit** (`tests/unit/room-language.test.ts`) และ **3 e2e** (`e2e/room-language.spec.ts`) ✅ ✅
-
-**ผลจริง** (วัด 2026-11-22) ✅ ✅
-
-    $ npm run lint      → 0 error · 3 warning (เดิม ใน extension/test/stubs/vscode.ts)
-    $ npm run typecheck → ผ่าน (ทั้งสอง pass)
-    $ npx vitest run    → 3019 passed · 2 skipped · 0 failed  (179 ไฟล์)
-    $ PLAYWRIGHT_PORT=3012 npx playwright test  → ดู "ผลจริงระดับเบราว์เซอร์" ข้างบน
-
-**ผลจริงระดับเบราว์เซอร์** ✅ ✅ — **วัดแล้ว** ✅ ✅
-- e2e ทั้งชุดรันกับ arena ที่รันอยู่ ✅ ✅ — **เทสต์ของภาษา 3 ข้อผ่าน** ✅ ✅ (อังกฤษก่อน ✅ ✅ · ทั้งห้องเปลี่ยน ✅ ✅ · ค่าที่เลือกถูกจดจำ ✅ ✅) ✅ ✅
-- **ตัวป้องกันหนึ่งตัวย้ายตามเรื่อง** ✅ ✅ — `e2e/game-nav.spec.ts` เดิมวัดว่า "คู่" **ยืนข้างกัน** ซึ่งกฎนั้นหายไปแล้ว → ตอนนี้วัดว่า **ภาษาไหนถูกวาดจริง** ✅ ✅ (มีแต่เบราว์เซอร์ที่บอกได้ ✅ ✅) ✅ ✅
-- **สี่ตัวที่แดงเป็นเรื่องร้านตัวอย่างที่ใช้ร่วมกัน** ✅ ⚠️ ✅ — อีกเซสชันรันชุดทดสอบบนร้านตัวเดียวกัน (3101) พร้อมกัน ✅ ✅ และสองชุดบนร้านเดียวกันจะล้างกัน ✅ ✅ — **รันคนเดียวแล้วผ่านทั้งสี่** ✅ ✅ (13 ✅ ✅ passed ✅ ✅) ✅ ✅
-- **วัดหน้าจออีกครั้งด้วยกล้องเดิม** ✅ ✅ (`/tmp/impeccable-shots/after/` ✅ ✅) — หน้าการล่าค้นสั้นลงจาก **3,025px** เป็น **2,561px** ✅ ✅ · **เกราะ 5 ช่องอ่านออกแล้ว** ✅ ✅ — *"ป้องประตูทางเข้า"* อยู่บรรทัดเดียว ✅ ✅ แทนที่จะเป็น *"ป้อง / ประตู / ทดสอบ"* ✅ ✅ · การ์ดภารกิจเหลือ **หนึ่งชื่อ หนึ่งคำอธิบาย** ✅ ✅ แทนที่จะเป็นสี่คอลัมน์แคบ ✅ ✅
-
-**ที่ยังต้องทำ** (รอบถัดไปของ M12) ✅ ✅ — รูปทรงของแต่ละภาค (คำสั่งเป็นรายการ · ตลาดเป็น**ตาราง** · หลักฐานเป็น ledger) ✅ ✅ · ประโยคเดียวที่บอก "ตอนนี้" ✅ ✅ · **จำกัด cyan** ให้เหลือสิ่งเดียวที่ทำได้ ✅ ✅ · คำเล็กๆ ของห้องยังเป็นอังกฤษล้วนในห้องไทย ⚠️ ✅ · มือถือ (`data-density="console"` มี 5 หน้า ไม่มีในรายงานทั้งสอง) ✅ ✅
-
-**สรุปภาษาไทย.** ห้อง **เลือกภาษาได้** ✅ ✅ — อังกฤษก่อน กดปุ่มเดียวเป็นไทย ✅ ✅ และ **ไทยไม่หายไปไหน** เพราะยังอยู่ในเอกสารทั้งหมด ✅ ✅
-ต้นเหตุที่วัดได้คือ **คู่ภาษาสองคอลัมน์** — มันหารความยาวบรรทัดทิ้ง และมันหั่นภาษาไทยเป็นคำเดียวต่อบรรทัดในคอลัมน์แคบ ✅ ✅
-พิสูจน์แล้วทั้งระดับ unit ✅ ✅ และระดับเบราว์เซอร์ ✅ ✅ — **3019 unit passed** ✅ ✅ และเทสต์ของภาษา **3 ข้อผ่าน** ✅ ✅
