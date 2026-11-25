@@ -1,3 +1,4 @@
+import type { RoomCopy } from '@/domain/arena/room-copy'
 import type { ResultClassification, Severity, VerificationStatus } from '@/domain/verification/result-classification'
 
 /**
@@ -45,6 +46,14 @@ export type ReportStep = {
   sequence: number
   /** What the step did. */
   action: string
+  /**
+   * The same sentence in Thai.
+   *
+   * **The selector and the address stay as they are** ✅ ✅ — they are the
+   * **target's** own words ✅ ✅ ✅ ✅ — and only the sentence around them is
+   * translated ✅ ✅.
+   */
+  actionTh: string
   /** What came back, when the step brought something back. */
   outcome?: string
   /** How the step ended: `ok`, `failed`, … */
@@ -113,7 +122,7 @@ export type EvidenceContent =
        *
        * Absent when they were not cut — a file that fits needs no note.
        */
-      note?: string
+      note?: RoomCopy
     }
   /** The report carries no words of this artefact, and says why. */
   | {
@@ -121,7 +130,7 @@ export type EvidenceContent =
       /** Why the report carries none — the word the sentence is looked up by. */
       reason: EvidenceWithoutReason
       /** The sentence that says why. */
-      note: string
+      note: RoomCopy
     }
 
 /** One piece of evidence, by reference — and, where it may be carried, in words. */
@@ -155,6 +164,14 @@ export type ReportFinding = {
   title: string
   /** What the finding is, in a sentence or two. */
   description: string
+  /**
+   * The same sentence in Thai.
+   *
+   * **The reason stays English** ✅ ✅ — it is the **target's** own words ✅
+   * ✅ ✅ ✅ — and only the sentence that says what the strength means ✅ ✅
+   * is translated ✅ ✅ ⇒ so the two halves say the same thing ✅ ✅ ✅ ✅.
+   */
+  descriptionTh: string
   /** How serious the finding stands, from the table in the code. */
   severity: Severity
   /** How sure the run was, from 0 to 1. */
@@ -169,6 +186,8 @@ export type ReportFinding = {
    * come out of a run (M4-T4).
    */
   reviewNote?: string
+  /** The same sentence in Thai. */
+  reviewNoteTh?: string
   /**
    * Who decided, when a person has decided.
    *
@@ -187,6 +206,8 @@ export type ReportFinding = {
   checkKind: string
   /** What the target was supposed to do, in the check kind's own words. */
   expectedBehavior: string
+  /** The same sentence in Thai. */
+  expectedBehaviorTh: string
   /** What the target did, in the target's own words. */
   actualBehavior: string
 }
@@ -208,12 +229,18 @@ export type ReportItem = {
   id: string
   /** The item's name, as the catalogue holds it. */
   name: string
+  /** The item's name, in Thai. */
+  nameTh: string
   /** Whether the item fired. */
   fired: boolean
   /** The sentence about what happened. */
   sentence: string
+  /** The same sentence in Thai. */
+  sentenceTh: string
   /** What the item does not do. */
   boundary?: string
+  /** The same sentence in Thai. */
+  boundaryTh?: string
 }
 
 /**
@@ -236,10 +263,16 @@ export type ReportEarnedItem = {
   id: string
   /** The item's name, as the catalogue holds it. */
   name: string
+  /** The item's name, in Thai. */
+  nameTh: string
   /** The sentence about what happened. */
   sentence: string
+  /** The same sentence in Thai. */
+  sentenceTh: string
   /** What the item does **not** do. */
   boundary?: string
+  /** The same sentence in Thai. */
+  boundaryTh?: string
 }
 
 /**
@@ -300,6 +333,8 @@ export type ReportLevel = {
   objectiveTh?: string
   /** Who wrote the level, in words — looked up, never assembled. */
   modeSentence: string
+  /** The same sentence in Thai. */
+  modeSentenceTh: string
   /**
    * The boss's public face, when the row holds a brief this build can read.
    *
@@ -309,6 +344,8 @@ export type ReportLevel = {
   boss?: ReportBoss
   /** What is said about the boss when it is not shown. */
   bossNote?: string
+  /** The same sentence in Thai. */
+  bossNoteTh?: string
 }
 
 /** The whole report. */
@@ -330,10 +367,25 @@ export type RunReport = {
   campaignId?: string
   /** The mission's objective — what the run was for. */
   objective: string
+  /**
+   * The same sentence in Thai — **when the room's own sentence is what it is**
+   * ✅ ✅.
+   *
+   * A mission's objective ✅ ✅ and a person's own question ✅ ✅ are **the
+   * target's** words ✅ ✅ ✅ ✅ ⇒ and they have no Thai ✅ ✅ ⇒ and they are
+   * shown in English ✅ ✅ ⇒ which is **correct** ✅ ✅ (a report that
+   * translated them ✅ ✅ ⚠️ ✅ would be quoting them in a language they never
+   * used ✅ ✅ ⚠️ ✅ ✅ ✅) ⇒ and the one case where the objective is the
+   * **room's** own sentence ✅ ✅ — a run that named no mission ✅ ✅ — carries
+   * its Thai ✅ ✅.
+   */
+  objectiveTh?: string
   /** The run's outcome, in the spec's vocabulary. */
   status: ReportStatus
   /** The same outcome, in words. */
   statusPhrase: string
+  /** The same sentence in Thai. */
+  statusPhraseTh: string
   /**
    * The run's own lifecycle status, as the record holds it.
    *
@@ -398,6 +450,8 @@ export type RunReport = {
   evidence: readonly ReportEvidence[]
   /** What a reader should do next. */
   nextStep: string
+  /** The same sentence in Thai. */
+  nextStepTh: string
   /** When the run started. */
   startedAt: number
   /** When the run finished, when it did. */

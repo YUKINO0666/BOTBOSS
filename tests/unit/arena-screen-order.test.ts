@@ -148,8 +148,14 @@ describe("the squad's fold", () => {
     expect(chaos.en).toContain('Chaos Tester')
     expect(chaos.en).not.toContain('Explorer')
 
-    const refused = squadFoldSummary({ kind: 'failed', reason: 'the arena could not be reached' })
+    // **The reason comes in both languages** ✅ ✅ — the line under the fold
+    // quotes it ✅ ✅, so a Thai room reads a Thai reason ✅ ✅ ✅ ✅.
+    const refused = squadFoldSummary({
+      kind: 'failed',
+      reason: { en: 'the arena could not be reached', th: 'ติดต่อสนามไม่ได้' },
+    })
     expect(refused.en).toContain('the arena could not be reached')
     expect(refused.th).toContain('ถูกปฏิเสธ')
+    expect(refused.th).toContain('ติดต่อสนามไม่ได้')
   })
 })

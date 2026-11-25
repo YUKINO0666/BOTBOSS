@@ -1,4 +1,6 @@
+import type { RoomCopy } from '@/domain/arena/room-copy'
 import { summariseRisk, type RiskSummary } from '@/domain/plans/plan'
+import { ACTION_KIND_WORDS, whyTh } from '@/domain/plans/plan-words'
 import type { CampaignState } from '@/domain/campaign/campaign'
 import type { Lead, Look } from '@/domain/campaign/leads'
 import {
@@ -63,8 +65,19 @@ export type CampaignMarketLead = {
    * These are the plan's words, and they are the answer to *"why should I
    * spend twelve actions on this?"*. A probe that says only *"look at the
    * basket"* would leave the player with nothing to weigh.
+   *
+   * **Each reason carries the room's Thai** ✅ ✅ — the catalogue's own
+   * catalogue is translated ✅ ✅ (D-173 ✅ ✅) ⇒ so a Thai reader weighs the
+   * same reasons ✅ ✅ ⇒ and **absent** ✅ ✅ means the catalogue has no Thai
+   * for this one ✅ ✅ ⇒ and the reason's **own English** stands alone ✅ ✅ ⇒
+   * which is true ✅ ✅ ⇒ and never a **guess** ✅ ✅ ⚠️ ✅.
    */
-  reasons: string[]
+  reasons: readonly {
+    /** The plan's own sentence, in English. */
+    readonly en: string
+    /** The room's Thai for it — absent when the catalogue has none. */
+    readonly th?: string
+  }[]
 }
 
 /** One quick look. */
@@ -89,7 +102,13 @@ export type CampaignLookView = {
    * plan's steps are on the card, and they are the **plan's own** steps, not
    * a copy somebody could drift from.
    */
-  steps: readonly { readonly action: string; readonly target?: string; readonly why?: string }[]
+  steps: readonly {
+    readonly action: string
+    readonly actionTh?: string
+    readonly target?: string
+    readonly why?: string
+    readonly whyTh?: string
+  }[]
   /**
    * How many checks the look carries.
    *
@@ -123,6 +142,16 @@ export type CampaignCard = {
   says?: string
   /** What the check found. */
   reason: string
+  /**
+   * The **headline** of what the check found ✅ ✅ — the target's own words,
+   * up to the point where the technical detail begins ✅ ✅.
+   *
+   * **The same words, shorter** ✅ ✅ — nothing is rewritten ✅ ✅, only cut ✅
+   * ✅ ⚠️ ✅ ⇒ the **whole** reason ✅ ✅ is still on the hunt ✅ ✅ (behind a
+   * disclosure ✅ ✅) and in the **run's report** ✅ ✅ ⇒ this is a **shorter
+   * way to read** ✅ ✅, never a **different answer** ✅ ✅ ⚠️ ✅ ✅.
+   */
+  reasonHeadline: string
   /**
    * Who approved the run that raised this finding.
    *
@@ -187,8 +216,14 @@ export type CampaignCardView = CampaignCard & {
    * button that would be refused.
    */
   canConfirm: boolean
-  /** Why it cannot be confirmed, when it cannot. */
-  whyNot?: string
+  /**
+   * Why it cannot be confirmed, when it cannot.
+   *
+   * **Both languages** ✅ ✅ — the room draws one language at a time ✅ ✅
+   * (D-159 ✅ ✅) ⇒ a card that showed only the English ✅ ✅ ⚠️ ✅ would
+   * show a Thai player a sentence they cannot read ✅ ✅ ⚠️ ✅.
+   */
+  whyNot?: RoomCopy
   /** May a person reject this finding? */
   canReject: boolean
 }
@@ -298,8 +333,17 @@ export function buildCampaignView(input: {
               // they are shown first ✅ ✅ (GAME.md §8 ข้อ G ✅ ✅).
               steps: plan.steps.map((step) => ({
                 action: step.action.type,
+                // **The action kind's own name** ✅ ✅ — in the room's
+                // vocabulary ✅ ✅ ⇒ in both languages ✅ ✅.
+                actionTh: ACTION_KIND_WORDS[step.action.type].th,
                 ...(step.action.type === 'navigate' ? { target: step.action.url } : {}),
                 ...(step.why === undefined ? {} : { why: step.why }),
+                // **The why's Thai** ✅ ✅ — when the room's catalogue has one
+                // ✅ ✅ ⇒ and **not** otherwise ✅ ✅ ⇒ because a plan the
+                // room cannot translate must not be **guessed at** ✅ ✅ ⚠️ ✅.
+                ...(step.why === undefined || whyTh(step.why) === undefined
+                  ? {}
+                  : { whyTh: whyTh(step.why) as string }),
               })),
               // **And how many checks it carries** ✅ ✅ — a look claims
               // nothing ✅ ✅ (D-125 ✅ ✅), so this is zero ✅ ✅.
@@ -389,6 +433,7 @@ function describeMarketLead(
     risk: summariseRisk(plan),
     reasons: plan.steps
       .map((step) => step.why)
-      .filter((why): why is string => why !== undefined && why !== ''),
+      .filter((why): why is string => why !== undefined && why !== '')
+      .map((why) => ({ en: why, th: whyTh(why) })),
   }
 }

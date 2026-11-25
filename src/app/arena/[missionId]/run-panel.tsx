@@ -213,7 +213,7 @@ export function RunControls() {
     return (
       <div className="mt-3 space-y-3" data-testid="run-controls">
         <p className="text-xs text-arena-warn" data-testid="run-error">
-          {phase.reason}
+          <Bilingual en={phase.reason.en} th={phase.reason.th} />
         </p>
         <button
           type="button"
@@ -394,7 +394,13 @@ export function PlanView({ prepared }: { prepared: PreparedPlan }) {
       <ol className="mt-2 space-y-1" data-testid="run-plan-steps">
         {prepared.steps.map((step) => (
           <li key={step.index} className="max-w-sm text-xs text-slate-300">
-            <span className="text-slate-400">{step.index}.</span> <code>{step.action}</code>
+            <span className="text-slate-400">{step.index}.</span>{' '}
+            {/* **The action kind in the reader's language** ✅ ✅ — the
+                room's own word ✅ ✅ ⇒ and the **target's** own words ✅ ✅
+                (the selector ✅ ✅) stay as they are ✅ ✅ ✅ ✅. */}
+            <code>
+              <Bilingual en={step.action} th={step.actionTh ?? step.action} />
+            </code>
             {step.target ? (
               <>
                 {' '}
@@ -402,7 +408,11 @@ export function PlanView({ prepared }: { prepared: PreparedPlan }) {
               </>
             ) : null}
             <span className="ml-1 text-slate-400">({step.risk})</span>
-            {step.why ? <span className="block text-slate-400">— {step.why}</span> : null}
+            {step.why ? (
+              <span className="block text-slate-400">
+                — <Bilingual en={step.why} th={step.whyTh ?? step.why} />
+              </span>
+            ) : null}
             {step.note ? <span className="block text-slate-400">{step.note}</span> : null}
           </li>
         ))}
@@ -478,7 +488,7 @@ function Suggestions({ name }: { name: string }) {
     return (
       <div className="rounded-lg border border-arena-border p-3" data-testid="run-suggestions">
         <p className="text-xs text-arena-warn" data-testid="suggest-error">
-          {suggestions.reason}
+          <Bilingual en={suggestions.reason.en} th={suggestions.reason.th} />
         </p>
       </div>
     )
@@ -560,10 +570,20 @@ function SuggestionCard({
       <ol className="mt-2 space-y-1" data-testid="suggestion-steps">
         {suggestion.steps.map((step) => (
           <li key={step.index} className="max-w-sm text-xs text-slate-300">
-            <span className="text-slate-400">{step.index}.</span> <code>{step.action}</code>
+            <span className="text-slate-400">{step.index}.</span>{' '}
+            {/* **The action kind in the reader's language** ✅ ✅ — the
+                room's own word ✅ ✅ ⇒ and the **target's** own words ✅ ✅
+                (the selector ✅ ✅) stay as they are ✅ ✅ ✅ ✅. */}
+            <code>
+              <Bilingual en={step.action} th={step.actionTh ?? step.action} />
+            </code>
             {step.target ? <span className="text-slate-400"> {step.target}</span> : null}
             <span className="ml-1 text-slate-400">({step.risk})</span>
-            {step.why ? <span className="block text-slate-400">— {step.why}</span> : null}
+            {step.why ? (
+              <span className="block text-slate-400">
+                — <Bilingual en={step.why} th={step.whyTh ?? step.why} />
+              </span>
+            ) : null}
             {step.note ? <span className="block text-slate-400">{step.note}</span> : null}
           </li>
         ))}
@@ -701,7 +721,13 @@ export function RunSummaryView({
         <ol className="mt-1 space-y-1" data-testid="run-steps">
           {run.steps.map((step) => (
             <li key={step.index} className="max-w-sm text-xs text-slate-300">
-              <span className="text-slate-400">{step.index}.</span> <code>{step.action}</code>
+              <span className="text-slate-400">{step.index}.</span>{' '}
+            {/* **The action kind in the reader's language** ✅ ✅ — the
+                room's own word ✅ ✅ ⇒ and the **target's** own words ✅ ✅
+                (the selector ✅ ✅) stay as they are ✅ ✅ ✅ ✅. */}
+            <code>
+              <Bilingual en={step.action} th={step.actionTh ?? step.action} />
+            </code>
               {step.target ? <span className="text-slate-400"> {step.target}</span> : null}{' '}
               <span className="text-slate-400">({step.status})</span>
               {step.reason ? <span className="block text-slate-400">— {step.reason}</span> : null}

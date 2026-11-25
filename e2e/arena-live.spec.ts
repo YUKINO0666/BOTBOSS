@@ -68,13 +68,13 @@ test.describe('the squad, the commands and the evidence', () => {
 
     // Nothing has happened yet, and the cards say so — in the squad's own
     // words, not in a generic "idle".
-    await expect(page.getByTestId('agent-planner-state')).toHaveText(
+    await expect(page.getByTestId('agent-planner-state').locator('[lang="en"]')).toHaveText(
       'Idle — waiting for a confirmed plan',
     )
-    await expect(page.getByTestId('agent-explorer-state')).toHaveText(
+    await expect(page.getByTestId('agent-explorer-state').locator('[lang="en"]')).toHaveText(
       'Idle — no approved plan to walk yet',
     )
-    await expect(page.getByTestId('agent-verifier-state')).toHaveText(
+    await expect(page.getByTestId('agent-verifier-state').locator('[lang="en"]')).toHaveText(
       'Idle — nothing to check yet',
     )
     await expect(page.getByTestId('agent-planner')).toHaveAttribute('data-status', 'idle')
@@ -82,7 +82,7 @@ test.describe('the squad, the commands and the evidence', () => {
     // A plan on the table is a fact the planner card reports.
     await page.getByTestId('run-prepare').click()
     await expect(page.getByTestId('run-plan')).toBeVisible()
-    await expect(page.getByTestId('agent-planner-state')).toContainText(
+    await expect(page.getByTestId('agent-planner-state').locator('[lang="en"]')).toContainText(
       'waiting for your approval',
     )
     await expect(page.getByTestId('agent-planner')).toHaveAttribute('data-status', 'done')
@@ -93,14 +93,14 @@ test.describe('the squad, the commands and the evidence', () => {
     await page.getByTestId('run-confirm').click()
     await expect(page.getByTestId('run-done')).toBeVisible({ timeout: RUN_TIMEOUT })
 
-    await expect(page.getByTestId('agent-planner-state')).toContainText('that ran')
-    await expect(page.getByTestId('agent-explorer-state')).toContainText(
+    await expect(page.getByTestId('agent-planner-state').locator('[lang="en"]')).toContainText('that ran')
+    await expect(page.getByTestId('agent-explorer-state').locator('[lang="en"]')).toContainText(
       /Performed \d+ actions? in the browser/,
     )
-    await expect(page.getByTestId('agent-verifier-state')).toContainText(
+    await expect(page.getByTestId('agent-verifier-state').locator('[lang="en"]')).toContainText(
       'Judged 1 check — 1 failed',
     )
-    await expect(page.getByTestId('agent-verifier-state')).toContainText('confirmed_failure')
+    await expect(page.getByTestId('agent-verifier-state').locator('[lang="en"]')).toContainText('confirmed_failure')
     await expect(page.getByTestId('agent-explorer')).toHaveAttribute('data-status', 'done')
   })
 

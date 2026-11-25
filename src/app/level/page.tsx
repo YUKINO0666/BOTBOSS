@@ -61,7 +61,7 @@ export default async function LevelPage() {
       data-density="console"
     >
       <header className="space-y-3">
-        <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">The roguelike</p>
+        <p className="text-xs tracking-[0.3em] text-slate-400 uppercase">The roguelike</p>
         <h1 className="text-3xl font-bold">The level’s door</h1>
         <Bilingual
           en="Every playthrough rolls a new level. The app you choose is armed for it, the plan is written down, and you read the plan before anything runs."

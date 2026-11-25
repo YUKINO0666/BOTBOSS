@@ -52,6 +52,8 @@ const ITEM_ID = 'accountants-eye'
 
 /** The item's name, as the catalogue holds it. */
 const ITEM_NAME = 'the accountant’s eye'
+/** The same name, in Thai ✅ ✅ — the catalogue's own ✅ ✅. */
+const ITEM_NAME_TH = 'ตาหน้าสมุดนักสืบ'
 
 /** The level the run played — a run's row points at it. */
 const LEVEL_ID = 'level:seed-0001'
@@ -154,11 +156,22 @@ describe('the item a run earned, in the report', () => {
 
     expect(report.earnedItem?.id).toBe(ITEM_ID)
     expect(report.earnedItem?.name).toBe(ITEM_NAME)
-    expect(report.earnedItem?.sentence).toBe(earnedItemSentence(ITEM_NAME))
+    expect(report.earnedItem?.sentence).toBe(
+      earnedItemSentence({ en: ITEM_NAME, th: ITEM_NAME_TH }).en,
+    )
     // **The sentence is looked up** — the builder assembles no words of its
     // own, and the sentence's only word that is not the report's is the item's
     // own name.
     expect(report.earnedItem?.sentence).toContain(ITEM_NAME)
+    // **And the Thai is there too** ✅ ✅ — the room draws **one** language at
+    // a time ✅ ✅ (D-159 ✅ ✅) ⇒ and the item's **name** is the catalogue's
+    // ✅ ✅ ⇒ so the Thai sentence names the item in **Thai** ✅ ✅ ⇒ and
+    // neither half **translates** the other ✅ ✅ ✅ ✅.
+    expect(report.earnedItem?.sentenceTh).toBe(
+      earnedItemSentence({ en: ITEM_NAME, th: ITEM_NAME_TH }).th,
+    )
+    expect(report.earnedItem?.sentenceTh).toContain(ITEM_NAME_TH)
+    expect(report.earnedItem?.sentenceTh).not.toBe(report.earnedItem?.sentence)
     expect(report.earnedItem?.boundary).toBeDefined()
   })
 
@@ -185,7 +198,12 @@ describe('the item a run earned, in the report', () => {
     // **before** a run starts ✅ — so this run could not have carried it ✅,
     // and a sentence that said "a run" would be a sentence the rows do not
     // support ✅.
-    expect(earnedItemSentence('the item')).toContain('later run')
+    // **Both languages say it** ✅ ✅ — the room draws **one** language at a
+    // time ✅ ✅ ⇒ and the two halves must say the **same** thing ✅ ✅ ⇒ so
+    // the Thai is checked too ✅ ✅.
+    const sentence = earnedItemSentence({ en: 'the item', th: 'ของชิ้นนั้น' })
+    expect(sentence.en).toContain('later run')
+    expect(sentence.th).toContain('รอบถัดไป')
   })
 
   it('says so when the arena will not use the item’s effect', () => {
@@ -222,7 +240,10 @@ describe('the item a run earned, in the report', () => {
 
     expect(report.earnedItem?.id).toBe('an-item-this-build-does-not-know')
     expect(report.earnedItem?.sentence).toBe(
-      unknownEarnedItemSentence('an-item-this-build-does-not-know'),
+      unknownEarnedItemSentence('an-item-this-build-does-not-know').en,
+    )
+    expect(report.earnedItem?.sentenceTh).toBe(
+      unknownEarnedItemSentence('an-item-this-build-does-not-know').th,
     )
     expect(report.earnedItem?.boundary).toBeUndefined()
   })

@@ -57,15 +57,70 @@ of the workspace root are not compiled"* when it is a symlink.
   exceptions to it, the gauge's two homes, the bar's being the gauge's to
   draw, and the gauge's ramp, width and division.
 - **M2017–M2019** — the rendered guard: the console's type on a phone, the
-  weight of prose, and the pair's two columns.
+  weight of prose, and the pair's **one** column (2026-11-22 — the room draws
+  **one** language at a time, so a two-column pair is the defect ✅).
+- **M2090–M2098** — **M12-T2** ✅ ✅, **M12-T3** ✅ ✅, **M12-T4** ✅ ✅, **M12-T5** ✅ ✅ and **M12-T6** ✅ ✅: the regions are **ledgers**, not boxes ✅
+  ✅ — the market is a **table** ✅ ✅ (so its prices line up ✅ ✅), a command
+  ✅ ✅ and a role ✅ ✅ carry **no box** ✅ ✅ (a border is a computed fact ✅
+  ✅, so that half is held by the **browser** ✅ ✅), **no pair draws both
+  languages** ✅ ✅ (a Tailwind **utility** beat the room's own rule ✅ ✅ —
+  found on 2026-11-22 ✅ ✅, in the confirm panel ✅ ✅ and in the command
+  area ✅ ✅), and **cyan is rationed** ✅ ✅ (a colour the browser computed ✅
+  ✅ — a state is not an action ✅ ✅), and **the room's own copy lives in
+  the domain** ✅ ✅ (a heading that writes its own words ✅ ✅ is a heading
+  that will be English in a Thai room ✅ ✅ ⚠️ ✅).
+
+  **A band of its own** ✅ ✅ (D-093 ✅ ✅) — the item proof took **M2020**
+  ✅ ✅ and the M11 proofs took **M2101** ✅ ✅, so these seven live in the gap
+  ✅ ✅ between the two ✅ ✅. **An id that two proofs share says nothing
+  ✅ ✅ about which proof it came from** ✅ ✅ — `tests/unit/proof-ids.test.ts`
+  ✅ ✅ holds that ✅ ✅.
+
+  **M2097** ✅ ✅ is the one guard the **browser** holds ✅ ✅ — the hunt's one
+  sentence ✅ ✅ (M12-T3 ✅ ✅) draws the **English** in the Thai half ✅ ⚠️ ✅,
+  and only the **screen** ✅ ✅ can say so ✅ ✅ ✅.
+
+  **M2098** ✅ ✅ is the phone ✅ ✅ — the market's table ✅ ✅ keeps its columns
+  ✅ ✅ and scrolls **inside** its own box ✅ ✅ ✅, and a page that scrolls
+  sideways ✅ ⚠️ ✅ hides what is on the right of it ✅ ⚠️ ✅ ✅.
+
+  **And the two guards that could not fail** ✅ ✅ ⚠️ ✅ — **M2093** ✅ ✅ and
+  **M2094** ✅ ✅ ⚠️ ✅ — were **moved to where their subject lives** ✅ ✅ ⚠️ ✅,
+  and **not** re-aimed away ✅ ✅ ✅ ✅:
+
+  - **M2093** ✅ ✅ ⚠️ ✅ — the defect lives in the **Thai** room ✅ ✅ ⚠️ ✅ (the
+    English has to be **hidden** there ✅ ✅), so the pair guard now walks
+    **both** rooms ✅ ✅ ✅ ✅ — **the expectation is the same** ✅ ✅ ✅ ✅ ✅
+    — **and it was re-aimed once more on 2026-11-25** ✅ ✅ ⚠️ ✅ ✅ ✅: it
+    used to put a **Tailwind utility** on a pair ✅ ✅ ⚠️ ✅ and relied on it
+    beating the room's rule ✅ ✅ ⚠️ ✅ ⇒ and that is **no longer possible**
+    ✅ ✅ ⚠️ ✅ — the rule is **unlayered** ✅ ✅ ✅ ✅ (**M2088** ✅ ✅ ✅ ✅) ⇒
+    so the mutation **changed nothing** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ and it now takes
+    away the pair's **language mark** ✅ ✅ ⚠️ ✅ ⇒ which is the thing the
+    rule actually **needs** ✅ ✅ ⚠️ ✅ ✅ ✅
+  - **M2094** ✅ ✅ ⚠️ ✅ — the market's advice is drawn **inside a hunt** ✅ ✅
+    ⚠️ ✅ (the market only advises when it has **two** probes to weigh ✅ ✅),
+    so the cyan guard now **opens a hunt** ✅ ✅ before it walks ✅ ✅ — and it
+    **says so** ✅ ✅ when the market draws no advice ✅ ✅ ⚠️ ✅, because a guard
+    that watches nothing ✅ ⚠️ ✅ proves nothing ✅ ⚠️ ✅ ✅
+
+  **M2099** ✅ ✅ is the **table** ✅ ✅ — the guard that reads it ✅ ✅
+  (`tests/unit/design-system.test.ts` ✅ ✅) had **no mutation of its own**
+  ✅ ✅ ⚠️ ✅, so a check nobody had shown to fail ✅ ⚠️ ✅ got one ✅ ✅ ✅ ✅
 
 **The files this proof may write**
 
     src/app/_components/bilingual.tsx
+    src/app/_components/command-area.tsx
     src/app/_components/fuel-gauge.tsx
+    src/app/_components/game-nav.tsx
+    src/app/_components/squad-panel.tsx
     src/app/_components/sign-in-form.tsx
     src/app/arena/[missionId]/page.tsx
     src/app/arena/[missionId]/run-panel.tsx
+    src/app/campaign/campaign-client.tsx
+    src/domain/arena/room-copy.ts
+    src/app/campaign/page.tsx
     src/app/globals.css
     src/app/missions/page.tsx
 """
@@ -101,11 +156,15 @@ COPY = "/tmp/bba-design-proof"
 ALLOWED = {
     "src/app/globals.css",
     "src/app/_components/bilingual.tsx",
+    "src/app/_components/command-area.tsx",
     "src/app/_components/fuel-gauge.tsx",
+    "src/app/_components/game-nav.tsx",
+    "src/app/_components/squad-panel.tsx",
     "src/app/_components/sign-in-form.tsx",
     "src/app/missions/page.tsx",
     "src/app/campaign/page.tsx",
     "src/app/campaign/campaign-client.tsx",
+    "src/domain/arena/room-copy.ts",
     "src/app/campaigns/[campaignId]/page.tsx",
     "src/app/arena/[missionId]/page.tsx",
     "src/app/arena/[missionId]/run-panel.tsx",
@@ -166,8 +225,8 @@ MUTATIONS = [
     (
         "M2003",
         "src/app/missions/page.tsx",
-        '<p className="text-lg font-semibold" lang="th">',
-        '<p className="text-lg font-bold" lang="th">',
+        '<span lang="th">{mission.titleTh}</span>',
+        '<span lang="th" className="font-bold">{mission.titleTh}</span>',
         "bold on a card's Thai title, where only a screen's title may be bold",
         UNIT_CHECK,
     ),
@@ -196,11 +255,19 @@ MUTATIONS = [
         UNIT_CHECK,
     ),
     (
+        "M2088",
+        "src/app/globals.css",
+        "html[data-lang='en'] .arena-pair > [lang='th'] {\n  display: none;\n}",
+        "@layer components {\nhtml[data-lang='en'] .arena-pair > [lang='th'] {\n  display: none;\n}\n}",
+        "the one-language rule goes back inside a layer, where a utility class can draw the language the reader is not reading",
+        UNIT_CHECK,
+    ),
+    (
         "M2007",
         "src/app/globals.css",
-        "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);",
         "grid-template-columns: 1fr;",
-        "the pair is one column, so the Thai sits under the English",
+        "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);",
+        "the pair is two columns again — the measure is halved and the Thai is shredded",
         UNIT_CHECK,
     ),
     (
@@ -294,10 +361,116 @@ MUTATIONS = [
     (
         "M2019",
         "src/app/globals.css",
-        "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);",
         "grid-template-columns: 1fr;",
-        "the rendered pair: the Thai sits under the English on a desk",
+        "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);",
+        "the rendered pair: two columns on a desk — the measure is halved and the Thai is shredded",
         E2E_CHECK,
+    ),
+    # --- M12-T2: the regions are ledgers, not boxes ---------------------------
+    (
+        "M2090",
+        "src/app/campaign/campaign-client.tsx",
+        # **Two places** ✅ ✅ — the element's name and its **closing** tag ✅ ✅
+        # — because a file that does not parse ✅ ✅ never ran ✅ ✅, so it
+        # cannot have a failed test ✅ ✅ (D-104 ✅ ✅, D-106 ✅ ✅).
+        [
+            (
+                '<tr className="border-b border-arena-border align-top" data-testid={`lead-${lead.id}`}>',
+                '<div className="border-b border-arena-border align-top" data-testid={`lead-${lead.id}`}>',
+            ),
+            (
+                "      </td>\n    </tr>\n  )\n}",
+                "      </td>\n    </div>\n  )\n}",
+            ),
+        ],
+        "",
+        "the market's probes are not rows of its table — their prices cannot line up",
+        UNIT_CHECK,
+    ),
+    (
+        "M2091",
+        "src/app/_components/command-area.tsx",
+        "'arena-action block w-full py-2 text-left text-sm text-arena-accent'",
+        "'arena-action block w-full rounded-lg border border-arena-accent px-3 py-2 text-left text-sm text-arena-accent'",
+        "a command is drawn in a box again — the region is a stack of cards, not a list",
+        E2E_CHECK,
+    ),
+    (
+        "M2092",
+        "src/app/_components/squad-panel.tsx",
+        '"grid gap-1 border-b border-arena-border py-2 last:border-b-0 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-3"',
+        '"grid gap-1 rounded-lg border border-arena-border p-3 last:border-b-0 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-3"',
+        "a role is drawn in a box again — the squad is four cards, not one ledger",
+        E2E_CHECK,
+    ),
+    (
+        "M2093",
+        "src/app/_components/bilingual.tsx",
+        '<span className={className} lang="en">',
+        '<span className={className} lang="fr">',
+        "a pair does not mark its language — so the room cannot hide the one the reader is not reading",
+        E2E_CHECK,
+    ),
+    (
+        "M2094",
+        "src/app/campaign/campaign-client.tsx",
+        'className="mt-1 max-w-sm border-l-2 border-arena-warn pl-2 text-xs text-arena-warn"',
+        'className="mt-1 max-w-sm border-l-2 border-arena-accent pl-2 text-xs text-arena-accent"',
+        "a state is painted cyan again — the market's advice is not an action",
+        E2E_CHECK,
+    ),
+    (
+        "M2095",
+        "src/app/_components/game-nav.tsx",
+        "'inline-flex min-h-6 items-center text-sm text-slate-200 hover:underline focus-visible:underline'",
+        "'inline-flex min-h-6 items-center text-sm text-arena-accent hover:underline focus-visible:underline'",
+        "the door the reader is already in is painted cyan again — a place is not an action",
+        E2E_CHECK,
+    ),
+    (
+        "M2096",
+        "src/app/campaign/campaign-client.tsx",
+        '<RoomCopyText name="yourCommand" className="text-sm font-semibold" />',
+        "Your command",
+        "a heading of the hunt writes its own words again — a Thai room shows it in English",
+        UNIT_CHECK,
+    ),
+    # --- M12-T3: the hunt's one sentence, in the room's language --------------
+    (
+        "M2097",
+        "src/app/campaign/page.tsx",
+        "<Bilingual en={now.en} th={now.th} />",
+        "<Bilingual en={now.en} th={now.en} />",
+        "the hunt's one sentence draws the English in the Thai half — a Thai room reads English",
+        ["e2e/hunt-now.spec.ts"],
+    ),
+    # --- M12-T6: the phone ----------------------------------------------------
+    (
+        "M2098",
+        "src/app/campaign/campaign-client.tsx",
+        '<div className="mt-3 overflow-x-auto">',
+        '<div className="mt-3">',
+        "the market's table scrolls the page sideways on a phone — the columns hide off the screen",
+        E2E_CHECK,
+    ),
+    # --- the room's own table: a sentence's Thai is its English ---------------
+    #
+    # **The guard that reads the table** ✅ ✅ — `tests/unit/design-system.test.ts`
+    # ✅ ✅ — is **the design system's own guard** ✅ ✅ ✅ ✅, and it held the
+    # table's rule ✅ ✅ — every sentence carries **both** languages ✅ ✅ and the
+    # Thai is **Thai** ✅ ✅ — with **no mutation of its own** ✅ ✅ ⚠️ ✅: the
+    # copy module's own band ✅ ✅ breaks the same table ✅ ✅ but names the
+    # **lookups'** guard ✅ ✅ (a different layer ✅ ✅ — the words **as the room
+    # is given them** ✅ ✅, through the lookups ✅ ✅ ✅ ✅). So this guard ✅ ✅
+    # — a check nobody had ever shown to fail ✅ ⚠️ ✅ ✅ — gets a mutation of
+    # its own ✅ ✅ ✅ ✅.
+    (
+        "M2099",
+        "src/domain/arena/room-copy.ts",
+        """  evidence: { en: 'Evidence', th: 'หลักฐาน' },""",
+        """  evidence: { en: 'Evidence', th: 'Evidence' },""",
+        "a sentence's Thai is its English — the table the room is given has no Thai",
+        UNIT_CHECK,
     ),
 ]
 
@@ -384,10 +557,20 @@ def run_unit():
     )
 
 
-def run_e2e():
-    """The e2e guard: the same rules as the browser computes them."""
+def run_e2e(check=None):
+    """The e2e guard: the same rules as the browser computes them.
+
+    **A mutation may name its own guard** ✅ ✅ — the hunt's one sentence ✅ ✅
+    is held by a spec of its own ✅ ✅ (it needs a hunt to exist ✅ ✅), and a
+    proof that could only ever run one spec ✅ ⚠️ ✅ could not hold it ✅ ⚠️ ✅
+    ✅.
+    """
     return run(
-        [os.path.join(COPY, "node_modules", ".bin", "playwright"), "test", *E2E_CHECK],
+        [
+            os.path.join(COPY, "node_modules", ".bin", "playwright"),
+            "test",
+            *(check if check is not None else E2E_CHECK),
+        ],
         COPY,
     )
 
@@ -412,6 +595,29 @@ def summary(result):
     return tail[-1] if tail else "(no summary)"
 
 
+def edits_of(old, new):
+    """The pairs one mutation edits.
+
+    **A mutation may edit more than one place** ✅ ✅ — and it says so by
+    holding a **list** of pairs ✅ ✅ instead of a pair ✅ ✅.
+
+    **Why it matters** ✅ ✅ — a mutation that changes an element's name has
+    to change its **closing** tag too ✅ ✅, and a file that does not parse ✅
+    ✅ never ran ✅ ✅ — so it cannot have a failed test ✅ ✅, and a mutation
+    like that would be filed as *broken* rather than as *red* ✅ ✅ (D-104 ✅
+    ✅, D-106 ✅ ✅). The **same rule the M10 proof uses** ✅ ✅ — one rule in
+    one place ✅ ✅.
+    """
+    if isinstance(old, list):
+        return old
+    return [
+        (
+            old if isinstance(old, str) else globals()[old],
+            new if isinstance(new, str) else globals()[new],
+        )
+    ]
+
+
 def the_shared_rule():
     """This proof's mutations, in the shape the shared rule reads.
 
@@ -424,9 +630,7 @@ def the_shared_rule():
     """
     rows = []
     for mid, path, old, new, description, _check in MUTATIONS:
-        old_text = old if isinstance(old, str) else globals()[old]
-        new_text = new if isinstance(new, str) else globals()[new]
-        rows.append((mid, path, None, description, [(old_text, new_text)]))
+        rows.append((mid, path, None, description, edits_of(old, new)))
     return rows
 
 
@@ -507,16 +711,18 @@ def main():
         full = os.path.join(COPY, path)
         with open(full, "r", encoding="utf-8") as handle:
             content = handle.read()
-        if old not in content:
-            sys.exit(f"{mutation_id}: the text to break was not found in {path}")
+        for old_text, new_text in edits_of(old, new):
+            if old_text not in content:
+                sys.exit(f"{mutation_id}: the text to break was not found in {path}")
+            content = content.replace(old_text, new_text)
         with open(full, "w", encoding="utf-8") as handle:
-            handle.write(content.replace(old, new))
+            handle.write(content)
         try:
             if check == UNIT_CHECK:
                 result = run_unit()
             else:
                 build()
-                result = run_e2e()
+                result = run_e2e(check)
             failures = failed_tests(result.stdout)
             red = result.returncode != 0
             say("  " + summary(result))

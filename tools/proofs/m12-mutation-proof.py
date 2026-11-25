@@ -20,12 +20,19 @@ guard at a time and shows the named test going RED.
 
     python3 tools/proofs/m12-mutation-proof.py \\
         src/domain/arena/room-language.ts \\
-        src/domain/arena/room-copy.ts
+        src/domain/arena/room-copy.ts \\
+        src/domain/arena/now-sentence.ts \\
+        src/domain/arena/squad-state.ts \\
+        src/domain/arena/vocabulary.ts \\
+        src/app/campaign/campaign-client.tsx
 
 **And the guards it proves**
 
     tests/unit/room-language.test.ts
     tests/unit/room-copy-guard.test.ts
+    tests/unit/now-sentence.test.ts
+    tests/unit/squad-words.test.ts
+    tests/unit/vocabulary.test.ts
 
 `ONLY=M2150` runs a single mutation, for re-proving one case on its own.
 `PROOF_OUT=results.json` writes the machine-readable result next to the
@@ -37,8 +44,8 @@ checkout's uncommitted work across, breaks one guard at a time, runs the test
 file that guards it, and puts the file back after every mutation. The
 worktree is removed at the end, so the checkout is never modified.
 
-**Why the working tree travels with it.** The two modules this proof names are
-**new files that no commit holds yet** ✅ ✅ — so a worktree made from `HEAD`
+**Why the working tree travels with it.** The two modules this proof names
+**were new files that no commit held** ✅ ✅ — so a worktree made from `HEAD`
 would not contain the thing being proved ✅ ✅ ✅. The whole tree travels ✅ ✅
 — the **diff** ✅ ✅ and the **untracked files** ✅ ✅ — because a proof of a
 state that does not exist would prove nothing ✅ ✅.
@@ -50,12 +57,27 @@ state that does not exist would prove nothing ✅ ✅.
   ✅, the cookie is a **preference** ✅ ✅ (a name and a lifetime ✅ ✅), the
   default is English ✅ ✅, and the button names the language it switches to
   ✅ ✅.
-- **M2161–M2165** — the **copy** module ✅ ✅: every sentence the room is
+- **M2161–M2168** — the **copy** module ✅ ✅: every sentence the room is
   **given** ✅ ✅ carries **both** languages ✅ ✅ (and the Thai is **Thai** ✅
   ✅), the **lookups** answer in **both** languages ✅ ✅ (the room's design
   guard reads the **table** ✅ ✅ — so a lookup that answered with one language
   ✅ ✅ ⚠️ ✅ would sail past it ✅ ⚠️ ✅ ✅), and a number in a sentence is
   **filled in** ✅ ✅ **in both languages** ✅ ✅.
+  **And the two new answers of M12-T3** ✅ ✅ — a slot with **no value** ✅ ✅
+  is **loud** ✅ ✅ (M2167 ✅ ✅ — the fill throws ✅ ✅, so a sentence that
+  cannot be filled is never drawn ✅ ✅ ⚠️ ✅), and the **callers** ✅ ✅ give
+  **every slot** ✅ ✅ (M2168 ✅ ✅ — the third layer ✅ ✅ ✅ ✅, the one that
+  draws ✅ ✅).
+- **M2166** — the hunt's **one sentence** ✅ ✅ (M12-T3 ✅ ✅) carries the
+  hunt's own numbers ✅ ✅ — so a sentence that dropped one ✅ ⚠️ ✅ would let
+  the header and the regions below it say two different things ✅ ⚠️ ✅ ✅.
+- **M2169** — the squad's **card** ✅ ✅ (M12-T5b ✅ ✅) says the same game
+  noun in **both** languages ✅ ✅ — so a Thai that lost the game's word ✅ ✅
+  ⚠️ ✅ would say the same thing in **prose** ✅ ✅ ⚠️ ✅ and the reader would
+  meet **two names** ✅ ✅ ⚠️ ✅ for one thing ✅ ✅ ⚠️ ✅.
+- **M2170** — the room's **other** spelling for a run is **retired** ✅ ✅
+  (D-150 ✅ ✅) — and the registry is what holds it there ✅ ✅, because the
+  guard walks **every file** ✅ ✅ ✅.
 
 **And the writing of the cookie** ✅ ✅ — the button that remembers the
 reader's choice ✅ ✅ — is held by the **browser** ✅ ✅ (`e2e/room-language.spec.ts`
@@ -107,6 +129,7 @@ PRISTINE = {}
 
 LANGUAGE = "src/domain/arena/room-language.ts"
 COPY = "src/domain/arena/room-copy.ts"
+NOW = "src/domain/arena/now-sentence.ts"
 LANGUAGE_GUARD = "tests/unit/room-language.test.ts"
 COPY_GUARD = "tests/unit/room-copy-guard.test.ts"
 
@@ -166,8 +189,8 @@ MUTATIONS = [
     # --- the language: the default is English ----------------------------------
     ("M2156", LANGUAGE, LANGUAGE_GUARD,
      "the default is Thai",
-     [("""export const DEFAULT_ROOM_LANGUAGE: RoomLanguage = 'en'""",
-       """export const DEFAULT_ROOM_LANGUAGE: RoomLanguage = 'th'""")]),
+     [("""export const DEFAULT_ROOM_LANGUAGE: RoomLanguage = 'th'""",
+       """export const DEFAULT_ROOM_LANGUAGE: RoomLanguage = 'en'""")]),
 
     # --- the language: the button names what it switches to --------------------
     ("M2157", LANGUAGE, LANGUAGE_GUARD,
@@ -213,12 +236,8 @@ MUTATIONS = [
     # --- the copy: a number in a sentence is filled in --------------------------
     ("M2163", COPY, "tests/unit/room-copy-guard.test.ts",
      "a number in a sentence is not filled in",
-     [("""  const fill = (text: string): string =>
-    text.replace(/\\{(\\w+)\\}/g, (whole, key: string) => {
-      const value = values[key]
-      return value === undefined ? whole : String(value)
-    })""",
-       """  const fill = (text: string): string => text""")]),
+     [("""    return String(value)""",
+       """    return ''""")]),
 
     # --- the copy: the lookups answer in both languages ------------------------
     #
@@ -239,8 +258,88 @@ MUTATIONS = [
 
     ("M2165", COPY, "tests/unit/room-copy-guard.test.ts",
      "the number reaches the English alone",
-     [("""  return { en: fill(words.en), th: fill(words.th) }""",
-       """  return { en: fill(words.en), th: words.th }""")]),
+     [("""    en: fill(words.en, values, name),
+    th: fill(words.th, values, name),""",
+       """      en: fill(words.en, values, name),
+      th: words.th,""")]),
+
+    # --- the hunt's one sentence: it carries the hunt's own numbers -----------
+    #
+    # **M12-T3** ✅ ✅ — the header carries **one** sentence ✅ ✅ instead of
+    # three tiles ✅ ✅, and the sentence is a function of the rows ✅ ✅ — so a
+    # sentence that dropped a number ✅ ⚠️ ✅ would let the header and the
+    # regions below it say two different things ✅ ⚠️ ✅ ✅.
+    ("M2166", NOW, "tests/unit/now-sentence.test.ts",
+     "the hunt's one sentence drops a number",
+     [("""${facts.remaining} / ${facts.total} actions are left in the ${GAME_WORDS.pool.en}""",
+       """${facts.remaining} actions are left in the ${GAME_WORDS.pool.en}""")]),
+
+    # --- the copy: a slot with no value is loud --------------------------------
+    #
+    # **D-165 §4** ✅ ✅ recorded the hole ✅ ✅ — *"what the sentence says when
+    # the caller gives nothing"* ✅ ✅ — and the answer is that it **refuses**
+    # ✅ ✅: a sentence that cannot be filled is a defect in the room's own
+    # copy ✅ ✅, and a page that hides it is a page that lies ✅ ✅ ✅.
+    ("M2167", COPY, "tests/unit/room-copy-guard.test.ts",
+     "a slot with no value is not loud",
+     [("""    if (value === undefined) {
+      throw new Error(`the room's "${name}" needs "${key}" and the caller did not give it`)
+    }""",
+       """    if (value === undefined) {
+      return `{${key}}`
+    }""")]),
+
+    # --- the copy: the callers give every slot --------------------------------
+    #
+    # **The third layer** ✅ ✅ — the table ✅ ✅, the lookups ✅ ✅ and the
+    # **callers** ✅ ✅ — and the callers are the ones that draw ✅ ✅, so a
+    # caller that forgot a number ✅ ⚠️ ✅ would draw *"This one carries 2
+    # {checks}."* ✅ ✅ ⚠️ ✅ — and both other guards ✅ ✅ would be green ✅ ⚠️ ✅
+    # ✅.
+    ("M2168", "src/app/campaign/campaign-client.tsx",
+     "tests/unit/room-copy-guard.test.ts",
+     "a caller forgets a number",
+     [("""                values={{
+                  count: look.checks,
+                  checks: checkWord(look.checks),
+                }}""",
+       """                values={{
+                  checks: checkWord(look.checks),
+                }}""")]),
+
+    # --- the squad's card: the two languages name the same game noun ---------
+    #
+    # **M12-T5b** ✅ ✅ — the card speaks **both** languages ✅ ✅, and the two
+    # languages have to name the **same** game noun ✅ ✅ — the vocabulary's
+    # own rule ✅ ✅ (M2087 ✅ ✅ — the accountant's eye said *"lead"* ✅ ✅ in
+    # English while its Thai said *"เบาะแส"* ✅ ✅, a **clue** ✅ ✅ — two
+    # different things under two names ✅ ✅ ⚠️ ✅).
+    #
+    # **And the Thai that lost the word** ✅ ✅ ⚠️ ✅ would say the same thing
+    # in **prose** ✅ ✅ ⚠️ ✅ — and the guard would be **green** ✅ ✅ ⚠️ ✅ ✅,
+    # so the reader would meet **two names** ✅ ✅ ⚠️ ✅ for one thing ✅ ✅ ⚠️ ✅
+    # — which is the drift this whole module exists to stop ✅ ✅.
+    ("M2169", "src/domain/arena/squad-state.ts",
+     "tests/unit/squad-words.test.ts",
+     "the card's Thai loses the game's word for a run",
+     [("""            th: `กำลังเขียนแผน — ยังไม่มี${GAME_WORDS.run.th}ไหนเริ่มขึ้นจนกว่าคุณจะเห็นแผน`,""",
+       """            th: 'กำลังเขียนแผน — ยังไม่มีอะไรรันจนกว่าคุณจะเห็นแผน',""")]),
+
+    # --- the retired spelling: the room's other name for a run ----------------
+    #
+    # **One thing, one word, in one place** ✅ ✅ (D-150 ✅ ✅) — so the room's
+    # other spelling for a run is **retired** ✅ ✅, and the registry is what
+    # holds it there ✅ ✅: the guard walks **every file** ✅ ✅, so the name
+    # cannot come back ✅ ✅ ✅.
+    ("M2170", "src/domain/arena/vocabulary.ts",
+     "tests/unit/vocabulary.test.ts",
+     "the run's retired spelling is out of the registry",
+     [("""  {
+    word: 'การรัน',
+    forWord: 'run',
+    why: 'the vocabulary already says "รอบ" for a run — the squad’s card, the fold, the next move, the evidence panel and the name field said the other one',
+  },
+""", "")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

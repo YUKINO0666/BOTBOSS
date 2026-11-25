@@ -12,7 +12,7 @@ fail — and that is a finding, not a pass.
         src/runner/http/deployment.ts \\
         src/app/globals.css \\
         src/app/layout.tsx \\
-        src/app/page.tsx \\
+        src/app/_components/landing-content.tsx \\
         src/domain/reports/export.ts \\
         src/domain/campaign/campaign-export.ts
 
@@ -158,11 +158,11 @@ html[data-accent='crimson'] {
 }""")]),
 
     # --- the pages: they ask the brand ---------------------------------------
-    ("M2125", "src/app/page.tsx",
+    ("M2125", "src/app/_components/landing-content.tsx",
      "tests/unit/arena-brand.test.ts",
      "the landing page carries a name of its own",
-     [("""<h1 className="text-5xl font-bold tracking-tight">{brand.nameEn}</h1>""",
-       """<h1 className="text-5xl font-bold tracking-tight">BOT BOSS ARENA</h1>""")]),
+     [("""<span lang="en">{brand.nameEn}</span>""",
+       """<span lang="en">BOT BOSS ARENA</span>""")]),
 
     # --- the files that leave: they carry the room's name --------------------
     ("M2126", "src/domain/reports/export.ts",

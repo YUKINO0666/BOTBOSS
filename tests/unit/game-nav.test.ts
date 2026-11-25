@@ -16,7 +16,12 @@ import { GAME_WORDS } from '@/domain/arena/vocabulary'
  * is a **client component** ✅ ✅, so the path is the browser's ✅ ✅ — and the
  * test stands in for the browser ✅ ✅.
  */
-vi.mock('next/navigation', () => ({ usePathname: () => '/missions' }))
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/missions',
+  // **The language switch refreshes the room** ✅ ✅ — so the bar's own
+  // button asks the router ✅ ✅, and the test stands in for it ✅ ✅.
+  useRouter: () => ({ refresh: () => {}, push: () => {}, replace: () => {} }),
+}))
 
 /**
  * The shared **navigation bar** (GAME.md §7.9).
@@ -81,7 +86,7 @@ describe('the shared navigation bar', () => {
   it('draws every door, in both languages', () => {
     // Mutation: a door going missing from the bar makes this red — the bar
     // would be the old gap: a screen reached only from its own link.
-    const markup = renderToStaticMarkup(createElement(GameNav))
+    const markup = renderToStaticMarkup(createElement(GameNav, { language: 'en' }))
 
     expect(markup).toContain('data-testid="game-nav"')
     for (const door of ARENA_DOORS) {
@@ -99,7 +104,7 @@ describe('the shared navigation bar', () => {
   it('names the landmark, so a screen reader can tell it from another bar', () => {
     // Mutation: the nav losing its name makes this red — two bars on one
     // page would be two landmarks the reader could not tell apart.
-    const markup = renderToStaticMarkup(createElement(GameNav))
+    const markup = renderToStaticMarkup(createElement(GameNav, { language: 'en' }))
 
     // **The apostrophe is escaped in the rendered markup** ✅ — so the
     // assertion takes either spelling ✅, and still fails when the name is
@@ -126,7 +131,7 @@ describe('the shared navigation bar', () => {
     // player would have to remember where they are. **The rendered markup** ✅
     // ✅, not the source ✅ ✅ — a source that merely mentions the word is not
     // a bar that marks anything ✅ ✅.
-    const markup = renderToStaticMarkup(createElement(GameNav))
+    const markup = renderToStaticMarkup(createElement(GameNav, { language: 'en' }))
 
     expect(markup).toContain('aria-current="page"')
     // **And it is the right door** ✅ ✅ — the one the browser said ✅ ✅.
@@ -138,8 +143,21 @@ describe('the shared navigation bar', () => {
   it('is drawn by the layout, so every screen carries it', () => {
     // Mutation: the layout not drawing the bar makes this red — every screen
     // would have to be reached from its own link again.
-    expect(LAYOUT).toContain('<GameNav />')
+    // **The bar is drawn with the room's language** ✅ ✅ (2026-11-22 ✅ ✅) —
+    // and the guard names the **form the code wears today** ✅ ✅, so it goes
+    // red when the bar stops being drawn ✅ ✅ (D-150 ✅ ✅).
+    expect(LAYOUT).toMatch(/<GameNav\s+language=\{language\}\s*\/>/)
     expect(LAYOUT).toContain("import { GameNav } from './_components/game-nav'")
+  })
+
+  it('carries the language switch, so every screen can change it', () => {
+    // Mutation: the bar losing the switch makes this red — a reader who found
+    // the room in one language would have no way to the other ✅ ✅.
+    const markup = renderToStaticMarkup(createElement(GameNav, { language: 'en' }))
+    expect(markup).toContain('data-testid="room-language-toggle"')
+    // **And the switch names the language it switches to** ✅ ✅ — Thai, from
+    // an English room ✅ ✅.
+    expect(markup).toContain('data-language="th"')
   })
 
   it('follows the design’s own rules for a link', () => {
@@ -150,7 +168,7 @@ describe('the shared navigation bar', () => {
     // **And every door is a target** ✅ ✅ — a 24-pixel hit area ✅ ✅. The
     // **rendered markup** ✅ ✅, so **one** door without it fails ✅ ✅ — a
     // file that merely mentions the class is not a bar with hit areas ✅ ✅.
-    const markup = renderToStaticMarkup(createElement(GameNav))
+    const markup = renderToStaticMarkup(createElement(GameNav, { language: 'en' }))
     for (const door of ARENA_DOORS) {
       const at = markup.indexOf(`data-testid="game-nav-${door.id}"`)
       const link = markup.slice(markup.lastIndexOf('<a', at), at)

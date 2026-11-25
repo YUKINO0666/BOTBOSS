@@ -171,9 +171,19 @@ describe('the room wears what it says', () => {
 
 describe('the pages ask the brand', () => {
   it('the landing page has no name of its own', () => {
+    // **The landing's body** ✅ ✅ — the page ✅ ✅ reads the cookie ✅ ✅ ⇒
+    // and the **content** ✅ ✅ draws the landing ✅ ✅ ⇒ so the name the
+    // deployment gave ✅ ✅ is asked of **the content** ✅ ✅ ⇒ and **neither**
+    // file holds a name of its own ✅ ✅ ⚠️ ✅ ⇒ so a deployment that renames
+    // the room renames it here ✅ ✅ ✅ ✅.
+    const content = readFileSync(
+      join(ROOT, 'src', 'app', '_components', 'landing-content.tsx'),
+      'utf-8',
+    )
     const page = readFileSync(join(ROOT, 'src', 'app', 'page.tsx'), 'utf-8')
 
-    expect(page).toContain('deployment().brand')
+    expect(content).toContain('deployment().brand')
+    expect(content).not.toContain('BOT BOSS ARENA')
     expect(page).not.toContain('BOT BOSS ARENA')
   })
 

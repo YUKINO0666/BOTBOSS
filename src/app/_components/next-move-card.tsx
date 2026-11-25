@@ -54,7 +54,12 @@ export function NextMoveCard({ move }: { move: NextMove }) {
             className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent"
             data-testid="next-move-action"
           >
-            {move.actionLabel.en}
+            <Bilingual
+              en={move.actionLabel.en}
+              th={move.actionLabel.th}
+              className="text-xs font-semibold"
+              wrapClassName="inline-grid"
+            />
           </Link>
         ) : (
           <button
@@ -70,14 +75,24 @@ export function NextMoveCard({ move }: { move: NextMove }) {
             data-testid="next-move-action"
             data-region={action.region}
           >
-            {move.actionLabel.en}
+            <Bilingual
+              en={move.actionLabel.en}
+              th={move.actionLabel.th}
+              className="text-xs font-semibold"
+              wrapClassName="inline-grid"
+            />
           </button>
         )}
 
         {/* **The other options** ✅ ✅ — named ✅ ✅, and behind their own
             button ✅ ✅, so the card still names **one** thing to do ✅ ✅. */}
         <span className="text-xs text-slate-400" data-testid="next-move-other">
-          {move.otherLabel.en}
+          <Bilingual
+            en={move.otherLabel.en}
+            th={move.otherLabel.th}
+            className="text-xs"
+            wrapClassName="inline-grid"
+          />
         </span>
       </div>
     </section>

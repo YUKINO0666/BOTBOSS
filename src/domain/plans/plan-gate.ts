@@ -67,7 +67,18 @@ export type PlanGateVerdict =
       /** The steps that may change the target. */
       stateChangingSteps: readonly number[]
     }
-  | { ok: false; code: PlanGateCode; reason: string }
+  | {
+      ok: false
+      code: PlanGateCode
+      reason: string
+      /**
+       * The same reason, in Thai ✅ ✅.
+       *
+       * **Added, not replaced** ✅ ✅ — the English ✅ ✅ is what the report ✅
+       * ✅ and the tests ✅ ✅ read ✅ ✅ ✅ ✅.
+       */
+      reasonTh: string
+    }
 
 /**
  * Judge a plan.
@@ -84,6 +95,7 @@ export function judgePlan(request: PlanRequest, fingerprint: Fingerprint): PlanG
       ok: false,
       code: 'NOT_CONFIRMED',
       reason: 'the plan was never confirmed, and a plan that was not confirmed does not run',
+      reasonTh: 'แผนไม่เคยถูกยืนยัน และแผนที่ไม่ถูกยืนยันก็ไม่รัน',
     }
   }
 
@@ -92,6 +104,7 @@ export function judgePlan(request: PlanRequest, fingerprint: Fingerprint): PlanG
       ok: false,
       code: 'NOT_CONFIRMED',
       reason: 'the confirmation names nobody, and a confirmation with nobody on it is not one',
+      reasonTh: 'การยืนยันไม่ได้ระบุว่าใครเป็นผู้ยืนยัน และการยืนยันที่ไม่มีใครยืนยันก็ไม่ใช่การยืนยัน',
     }
   }
 
@@ -102,6 +115,7 @@ export function judgePlan(request: PlanRequest, fingerprint: Fingerprint): PlanG
       code: 'PLAN_CHANGED',
       reason:
         'the plan has changed since it was confirmed, so the confirmation covers a different plan',
+      reasonTh: 'แผนเปลี่ยนไปตั้งแต่ที่ถูกยืนยัน การยืนยันจึงครอบคลุมแผนอีกแผนหนึ่ง',
     }
   }
 
@@ -111,6 +125,7 @@ export function judgePlan(request: PlanRequest, fingerprint: Fingerprint): PlanG
       ok: false,
       code: 'RISK_TOO_LOW',
       reason: `step ${low.index} is a "${low.action.type}", which may change the target's state, but the plan calls it "${low.declared}"`,
+      reasonTh: `ขั้นตอนที่ ${low.index} เป็น "${low.action.type}" ซึ่งอาจเปลี่ยนสถานะของเป้าหมาย แต่แผนเรียกมันว่า "${low.declared}"`,
     }
   }
 
@@ -120,7 +135,12 @@ export function judgePlan(request: PlanRequest, fingerprint: Fingerprint): PlanG
   for (const [index] of plan.steps.entries()) {
     const authorisation = judgePlanStep(plan, index)
     if (!authorisation.ok) {
-      return { ok: false, code: authorisation.code, reason: authorisation.reason }
+      return {
+        ok: false,
+        code: authorisation.code,
+        reason: authorisation.reason,
+        reasonTh: authorisation.reasonTh,
+      }
     }
   }
 

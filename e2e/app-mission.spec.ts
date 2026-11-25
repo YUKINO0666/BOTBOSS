@@ -64,40 +64,52 @@ const RUN_TIMEOUT = 180_000
 const APP_MISSIONS: readonly {
   id: string
   title: string
+  /** The mission's name in Thai ✅ ✅ — the room draws **Thai** first ✅ ✅. */
+  titleTh: string
   app: string
   appLabel: string
+  /** The app's name in Thai ✅ ✅ — the room draws **Thai** first ✅ ✅. */
+  appLabelTh: string
   fault: string
   path: string
 }[] = [
   {
     id: 'm1-board-sprint-total',
     title: "The Sprint's Total",
+    titleTh: 'ยอดรวมของสปรินต์',
     app: 'task-board',
     appLabel: 'Task board',
+    appLabelTh: 'บอร์ดงาน',
     fault: 'sprint-total-counts-finished-work',
     path: '/board',
   },
   {
     id: 'm1-desk-day-total',
     title: "The Desk's Total",
+    titleTh: 'ยอดรวมของวัน',
     app: 'booking',
     appLabel: 'Booking desk',
+    appLabelTh: 'ระบบจอง',
     fault: 'schedule-total-skips-the-last-booking',
     path: '/schedule',
   },
   {
     id: 'm1-helpdesk-queue-total',
     title: "The Queue's Count",
+    titleTh: 'จำนวนของคิว',
     app: 'helpdesk',
     appLabel: 'Helpdesk',
+    appLabelTh: 'ฝ่ายช่วยเหลือ',
     fault: 'queue-count-misses-the-last-group',
     path: '/queue',
   },
   {
     id: 'm1-program-statement-total',
     title: "The Statement's Sum",
+    titleTh: 'ผลรวมของรายการ',
     app: 'ledger',
     appLabel: 'Program',
+    appLabelTh: 'โปรแกรม',
     fault: 'statement-total-misses-the-last-line',
     path: '/terminal',
   },
@@ -135,12 +147,17 @@ test.describe('a mission of another app', () => {
       await page.goto(`/arena/${mission.id}`)
 
       await expect(page.getByTestId('arena')).toBeVisible()
-      await expect(page.getByRole('heading', { name: mission.title })).toBeVisible()
+      // **The heading the reader is given** ✅ ✅ — the **Thai** ✅ ✅ (the
+      // room's default ✅ ✅, 2026-11-25 ✅ ✅) ⇒ and the English is **in the
+      // document** ✅ ✅ and **not drawn** ✅ ✅ ⇒ the room draws one ✅ ✅.
+      const heading = page.getByRole('heading', { name: mission.titleTh })
+      await expect(heading).toBeVisible()
+      await expect(heading.locator('[lang="en"]')).toBeHidden()
 
       // **The shop's window is not the thing being tested** ✅ ✅ — the mission
       // is played on the other app ✅ ✅, and the screen says so ✅ ✅.
       await expect(page.getByTestId('web-world')).toHaveCount(0)
-      await expect(page.getByTestId('web-world-other-app')).toContainText(mission.appLabel)
+      await expect(page.getByTestId('web-world-other-app')).toContainText(mission.appLabelTh)
 
       // **And the mission is deployed** ✅ ✅ — the arena arms the shop for it
       // ✅ ✅ — so the notice must not be there ✅ ✅.

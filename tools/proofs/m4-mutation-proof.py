@@ -35,10 +35,19 @@ fail — and that is a finding, not a pass.
         src/runner/orchestrator/run-progress.ts
 
 The script makes its own **throwaway git worktree** in a temporary directory,
-symlinks `node_modules` into it, breaks one guard at a time, runs the test
-file that guards it, and puts the file back after every mutation. The
-worktree is removed at the end, so the checkout is never modified — the
-state under proof is a commit, and nothing else.
+symlinks `node_modules` into it, **carries the main checkout's uncommitted
+work into it** (the files this proof names ✅ ✅ — an **edited** file arrives as
+a patch ✅ ✅, a **new** file as its bytes ✅ ✅), breaks one guard at a time,
+runs the test file that guards it, and puts the file back after every
+mutation. The worktree is removed at the end, so the checkout is never
+modified — and the state under proof is **the tree this proof names** ✅ ✅,
+not a commit ✅ ✅ ⚠️ ✅.
+
+**Why the tree travels with it** ✅ ✅ — a mutation names the code it breaks
+**by its text** ✅ ✅, so the text must be the text of the tree the reader
+gets ✅ ✅ ✅ ✅. A worktree made of `HEAD` ✅ ✅ ⚠️ ✅ would break **older**
+code ✅ ✅ ⚠️ ✅ — and the guard would read as proved ✅ ✅ ⚠️ ✅ while it had
+proved **nothing** ✅ ✅ ⚠️ ✅ ✅ (D-104 ✅ ✅) ✅ ✅.
 
 Two guards the script keeps on itself:
 
@@ -394,30 +403,30 @@ MUTATIONS = [
     ("M37", "src/domain/arena/squad-state.ts",
      "tests/unit/arena-panel-state.test.ts",
      "the planner says \"1 steps\"",
-     [("          return `Proposed the plan of ${steps} step${steps === 1 ? '' : 's'} that ran`",
-       "          return `Proposed the plan of ${steps} steps that ran`")]),
+     [("            en: `Proposed the plan of ${steps} step${steps === 1 ? '' : 's'} that ran`,",
+       "            en: `Proposed the plan of ${steps} steps that ran`,")]),
 
     ("M38", "src/domain/arena/squad-state.ts",
      "tests/unit/arena-panel-state.test.ts",
      "the Explorer says \"1 actions\"",
-     [("          return `Performed ${actions} action${actions === 1 ? '' : 's'} in the browser`",
-       "          return `Performed ${actions} actions in the browser`")]),
+     [("            en: `Performed ${actions} action${actions === 1 ? '' : 's'} in the browser`,",
+       "            en: `Performed ${actions} actions in the browser`,")]),
 
     ("M39", "src/domain/arena/squad-state.ts",
      "tests/unit/arena-panel-state.test.ts",
      "the verifier says \"1 checks\" when none of them failed",
-     [("            return `Judged ${checks} check${checks === 1 ? '' : 's'} — none of them failed`",
-       "            return `Judged ${checks} checks — none of them failed`")]),
+     [("              en: `Judged ${checks} check${checks === 1 ? '' : 's'} — none of them failed`,",
+       "              en: `Judged ${checks} checks — none of them failed`,")]),
 
     ("M40", "src/domain/arena/squad-state.ts",
      "tests/unit/arena-panel-state.test.ts",
      "the sentence that names a failure says \"1 checks\"",
-     [("""          return `Judged ${checks} check${checks === 1 ? '' : 's'} — ${failed} failed${
-            input.classification === undefined ? '' : `, and the run is a ${input.classification}`
-          }`""",
-       """          return `Judged ${checks} checks — ${failed} failed${
-            input.classification === undefined ? '' : `, and the run is a ${input.classification}`
-          }`""")]),
+     [("""            en: `Judged ${checks} check${checks === 1 ? '' : 's'} — ${failed} failed${
+              input.classification === undefined ? '' : `, and the run is a ${input.classification}`
+            }`,""",
+       """            en: `Judged ${checks} checks — ${failed} failed${
+              input.classification === undefined ? '' : `, and the run is a ${input.classification}`
+            }`,""")]),
 
     ("M41", "src/domain/arena/squad-state.ts",
      "tests/unit/arena-panel-state.test.ts",
@@ -427,12 +436,12 @@ MUTATIONS = [
     ("M42", "src/domain/arena/squad-state.ts",
      "tests/unit/arena-panel-state.test.ts",
      "the Chaos Tester says \"1 explorations\"",
-     [("""      return `Offered ${explorer} exploration${explorer === 1 ? '' : 's'} and ${chaos} edge case${
-        chaos === 1 ? '' : 's'
-      }`""",
-       """      return `Offered ${explorer} explorations and ${chaos} edge case${
-        chaos === 1 ? '' : 's'
-      }`""")]),
+     [("""        en: `Offered ${explorer} exploration${explorer === 1 ? '' : 's'} and ${chaos} edge case${
+          chaos === 1 ? '' : 's'
+        }`,""",
+       """        en: `Offered ${explorer} explorations and ${chaos} edge case${
+          chaos === 1 ? '' : 's'
+        }`,""")]),
 
     ("M43", "src/domain/arena/squad-state.ts",
      "tests/unit/arena-panel-state.test.ts",
@@ -442,7 +451,7 @@ MUTATIONS = [
     ("M44", "src/domain/arena/squad-state.ts",
      "tests/unit/arena-panel-state.test.ts",
      "the idle planner card claims a plan is on the table",
-     [("          return 'Idle — waiting for a confirmed plan'", "          return 'Idle'")]),
+     [("            en: 'Idle — waiting for a confirmed plan',", "            en: 'Idle',")]),
 
     ("M45", "src/domain/arena/evidence-view.ts",
      "tests/unit/arena-panel-state.test.ts",
@@ -526,6 +535,7 @@ MUTATIONS = [
       ok: false,
       code: 'NO_REPORT',
       reason: 'nothing was filed about this finding, so there is nothing to confirm',
+      reasonTh: 'ไม่มีรายงานถูกยื่นเกี่ยวกับข้อค้นพบนี้ จึงไม่มีอะไรให้ยืนยัน',
     }
   }""",
        """  const report = subject.report ?? ({ verificationStatus: 'needs_review' } as NonNullable<typeof subject.report>)
@@ -534,6 +544,7 @@ MUTATIONS = [
       ok: false,
       code: 'NO_REPORT',
       reason: 'nothing was filed about this finding, so there is nothing to confirm',
+      reasonTh: 'ไม่มีรายงานถูกยื่นเกี่ยวกับข้อค้นพบนี้ จึงไม่มีอะไรให้ยืนยัน',
     }
   }""")]),
 
@@ -555,10 +566,12 @@ MUTATIONS = [
      "tests/unit/campaign-review.test.ts",
      "a finding a person already rejected can be confirmed",
      [("""      reason: 'this finding is already confirmed — the run’s own evidence settled it',
+      reasonTh: 'ข้อค้นพบนี้ถูกยืนยันแล้ว — หลักฐานของรันนั้นเองตัดสินไปแล้ว',
     }
   }
   if (standing === 'rejected') {""",
        """      reason: 'this finding is already confirmed — the run’s own evidence settled it',
+      reasonTh: 'ข้อค้นพบนี้ถูกยืนยันแล้ว — หลักฐานของรันนั้นเองตัดสินไปแล้ว',
     }
   }
   if (standing === 'never') {""")]),
@@ -571,6 +584,7 @@ MUTATIONS = [
       ok: false,
       code: 'NOT_A_SUSPICION',
       reason: 'this finding is not waiting for a person to look at it',
+      reasonTh: 'ข้อค้นพบนี้ไม่ได้รอคนมาดูอยู่',
     }
   }
 
@@ -580,6 +594,7 @@ MUTATIONS = [
       ok: false,
       code: 'NOT_A_SUSPICION',
       reason: 'this finding is not waiting for a person to look at it',
+      reasonTh: 'ข้อค้นพบนี้ไม่ได้รอคนมาดูอยู่',
     }
   }
 
@@ -593,6 +608,7 @@ MUTATIONS = [
       ok: false,
       code: 'NO_PROOF',
       reason: 'this suspicion has not been proved again yet, so it cannot be marked confirmed',
+      reasonTh: 'ข้อสงสัยนี้ยังไม่เคยถูกพิสูจน์ซ้ำ จึงยืนยันไม่ได้',
     }
   }""",
        """  if (subject.proof === undefined) {
@@ -613,6 +629,7 @@ MUTATIONS = [
       ok: false,
       code: 'NO_REPORT',
       reason: 'nothing was filed about this finding, so there is nothing to reject',
+      reasonTh: 'ไม่มีรายงานถูกยื่นเกี่ยวกับข้อค้นพบนี้ จึงไม่มีอะไรให้ปฏิเสธ',
     }
   }""",
        """  const report = subject.report ?? ({ verificationStatus: 'needs_review' } as NonNullable<typeof subject.report>)
@@ -621,6 +638,7 @@ MUTATIONS = [
       ok: false,
       code: 'NO_REPORT',
       reason: 'nothing was filed about this finding, so there is nothing to reject',
+      reasonTh: 'ไม่มีรายงานถูกยื่นเกี่ยวกับข้อค้นพบนี้ จึงไม่มีอะไรให้ปฏิเสธ',
     }
   }""")]),
 
@@ -642,10 +660,12 @@ MUTATIONS = [
      "tests/unit/campaign-review.test.ts",
      "a finding a person already rejected can be rejected again",
      [("""      reason: 'this finding is already confirmed, so it cannot be rejected',
+      reasonTh: 'ข้อค้นพบนี้ถูกยืนยันแล้ว จึงปฏิเสธไม่ได้',
     }
   }
   if (standing === 'rejected') {""",
        """      reason: 'this finding is already confirmed, so it cannot be rejected',
+      reasonTh: 'ข้อค้นพบนี้ถูกยืนยันแล้ว จึงปฏิเสธไม่ได้',
     }
   }
   if (standing === 'never') {""")]),
@@ -658,6 +678,7 @@ MUTATIONS = [
       ok: false,
       code: 'NOT_A_SUSPICION',
       reason: 'this finding is not waiting for a person to look at it',
+      reasonTh: 'ข้อค้นพบนี้ไม่ได้รอคนมาดูอยู่',
     }
   }
 
@@ -667,6 +688,7 @@ MUTATIONS = [
       ok: false,
       code: 'NOT_A_SUSPICION',
       reason: 'this finding is not waiting for a person to look at it',
+      reasonTh: 'ข้อค้นพบนี้ไม่ได้รอคนมาดูอยู่',
     }
   }
 
@@ -970,7 +992,8 @@ MUTATIONS = [
      "the market does not say why a probe costs what it costs",
      [("""    reasons: plan.steps
       .map((step) => step.why)
-      .filter((why): why is string => why !== undefined && why !== ''),""",
+      .filter((why): why is string => why !== undefined && why !== '')
+      .map((why) => ({ en: why, th: whyTh(why) })),""",
        "    reasons: [],")]),
 
     ("M116", "src/domain/campaign/campaign-view.ts",
@@ -1081,7 +1104,9 @@ MUTATIONS = [
     ("M135", "src/domain/reports/build-report.ts",
      "tests/unit/campaign-review.test.ts",
      "the report does not say what the person's decision was",
-     [("    ...(decided === undefined ? {} : { reviewNote: REVIEW_PHRASES[decided] }),", "")]),
+     [("""    ...(decided === undefined
+      ? {}
+      : { reviewNote: REVIEW_PHRASES[decided].en, reviewNoteTh: REVIEW_PHRASES[decided].th }),""", "")]),
 
     ("M136", "src/domain/reports/build-report.ts",
      "tests/unit/campaign-review.test.ts",
@@ -1305,6 +1330,56 @@ def make_worktree():
     return root, path
 
 
+def carry_the_working_tree(paths):
+    """Put the main checkout's uncommitted work into the worktree.
+
+    Two kinds of uncommitted work, and the team has both:
+
+    - an **edited** file arrives as a patch — `git diff` in the main checkout,
+      `git apply` in the worktree;
+    - a **new** file — one the project has never had — arrives as its bytes.
+
+    When the change is committed the patch is empty and there is nothing to
+    copy, and this step does nothing.
+    """
+    carried = False
+
+    patch = subprocess.run(
+        ["git", "diff", "--"] + paths,
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    if patch.strip() != "":
+        result = subprocess.run(
+            ["git", "apply", "-"],
+            cwd=WORKTREE,
+            input=patch,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"the working tree's diff did not apply to the worktree:\n{result.stderr}")
+        carried = True
+
+    untracked = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", "--"] + paths,
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split("\n")
+    for path in [name for name in untracked if name.strip() != ""]:
+        source = os.path.join(MAIN, path)
+        destination = target_of(path)
+        os.makedirs(os.path.dirname(destination), exist_ok=True)
+        shutil.copyfile(source, destination)
+        carried = True
+
+    return carried
+
+
 def drop_worktree(root, path):
     """Remove the worktree this script made, and the directory holding it."""
     subprocess.run(
@@ -1399,6 +1474,16 @@ def main():
 
     root, worktree = make_worktree()
     WORKTREE = worktree
+
+    # **The tree travels with it** ✅ ✅ — the files this proof names ✅ ✅ —
+    # so the text a mutation breaks by ✅ ✅ is the text of the tree the
+    # reader gets ✅ ✅ ✅ ✅ (D-104 ✅ ✅).
+    carried = carry_the_working_tree(ALLOWED)
+    print(
+        "the worktree is HEAD"
+        + (" plus the main checkout's uncommitted work" if carried else " (the change is committed)"),
+        flush=True,
+    )
 
     code = EXIT_ALL_RED
     try:

@@ -214,8 +214,14 @@ describe('the report carries the evidence', () => {
     if (content?.kind !== 'no words') throw new Error('the evidence was carried')
     expect(content.reason).toBe('a credential')
     // The **label** is named, never the value (D-050).
-    expect(content.note).toContain("the model provider's API key")
-    expect(content.note).not.toContain(SECRET)
+    expect(content.note?.en).toContain("the model provider's API key")
+    expect(content.note?.en).not.toContain(SECRET)
+    // **And the Thai is there too** ✅ ✅ — the room draws **one** language at
+    // a time ✅ ✅ ⇒ and the two halves must say the **same** thing ✅ ✅ ⇒ so
+    // the Thai is checked too ✅ ✅ — and it **never** carries the secret ✅ ✅
+    // (D-050 ✅ ✅).
+    expect(content.note?.th).not.toBe('')
+    expect(content.note?.th).not.toContain(SECRET)
   })
 
   it('never carries a picture’s bytes', () => {
@@ -240,8 +246,12 @@ describe('the report carries the evidence', () => {
     if (content?.kind !== 'words') throw new Error('the evidence was not carried')
     expect(content.truncated).toBe(true)
     expect(content.text).toHaveLength(MAX_CARRIED_EVIDENCE)
-    expect(content.note).toContain(String(MAX_CARRIED_EVIDENCE))
-    expect(content.note).toContain(String(MAX_CARRIED_EVIDENCE + 500))
+    expect(content.note?.en).toContain(String(MAX_CARRIED_EVIDENCE))
+    expect(content.note?.en).toContain(String(MAX_CARRIED_EVIDENCE + 500))
+    // **And the Thai says the same numbers** ✅ ✅ — the numbers are the
+    // record's own ✅ ✅ ⇒ and a Thai reader must see them too ✅ ✅.
+    expect(content.note?.th).toContain(String(MAX_CARRIED_EVIDENCE))
+    expect(content.note?.th).toContain(String(MAX_CARRIED_EVIDENCE + 500))
   })
 
   it('carries nothing when nobody said what to look for', () => {

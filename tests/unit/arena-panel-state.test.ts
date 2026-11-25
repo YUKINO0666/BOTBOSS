@@ -28,7 +28,7 @@ function cards(phase: Parameters<typeof buildSquadState>[0]['phase'], rest: Part
   return buildSquadState({ phase, ...rest })
 }
 
-/** One card's words, by role. */
+/** One card's words, by role — the English half. */
 function wordsOf(members: ReturnType<typeof buildSquadState>, key: string): string {
   const member = members.find((candidate) => candidate.key === key)
   expect(member, `there is no card for "${key}"`).toBeDefined()
@@ -186,10 +186,28 @@ describe('the squad cards', () => {
   it('say what was refused, and refuse every card', () => {
     // Mutation: the failure words being dropped makes this red — a card that
     // says nothing about why the run stopped is a card that hides it.
-    const members = cards('failed', { failureReason: 'the demo store did not answer' })
+    const members = cards('failed', {
+      failureReason: { en: 'the demo store did not answer', th: 'ร้านตัวอย่างไม่ตอบ' },
+    })
     for (const member of members) {
       expect(member.status).toBe('refused')
       expect(member.words).toContain('the demo store did not answer')
+    }
+  })
+
+  it('say the refusal in the room’s other language too', () => {
+    // **The card speaks both languages** ✅ ✅ — and the reason it quotes ✅ ✅
+    // comes with both ✅ ✅, so a Thai room reads a Thai reason ✅ ✅ and not an
+    // English one inside a Thai sentence ✅ ✅ ⚠️ ✅ ✅.
+    //
+    // Mutation: the Thai half losing the reason makes this red.
+    const members = cards('failed', {
+      failureReason: { en: 'the demo store did not answer', th: 'ร้านตัวอย่างไม่ตอบ' },
+    })
+    for (const member of members) {
+      expect(member.wordsTh).not.toBe('')
+      expect(member.wordsTh).toContain('ร้านตัวอย่างไม่ตอบ')
+      expect(member.wordsTh).not.toBe(member.words)
     }
   })
 })

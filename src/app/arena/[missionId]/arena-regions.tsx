@@ -51,7 +51,6 @@ export function SquadRegion() {
       ? {}
       : { checks: (latest.checks ?? []).map((check) => ({ verdict: check.verdict })) }),
     ...(latest?.classification === undefined ? {} : { classification: latest.classification }),
-    ...(phase.kind === 'failed' ? { failureReason: phase.reason } : {}),
     ...(counts === undefined ? {} : { suggestions: counts }),
     ...(team.length === 0 ? {} : { agents: team }),
   }

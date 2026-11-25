@@ -183,6 +183,7 @@ function aReport(overrides: Partial<RunReport> = {}): RunReport {
     objective: 'find the wrong total',
     status: 'suspected_defect',
     statusPhrase: 'the run found a suspected defect',
+    statusPhraseTh: 'รอบนี้พบข้อบกพร่องที่สงสัย: เป้าหมายไม่ตรงกับสิ่งที่เทสต์เขียนไว้',
     runStatus: 'verifying',
     plannerMode: 'scripted',
     resultSummary: 'one check failed',
@@ -192,6 +193,7 @@ function aReport(overrides: Partial<RunReport> = {}): RunReport {
     checks: [],
     evidence: [],
     nextStep: 'look at it',
+    nextStepTh: 'ดูเรื่องนี้',
     startedAt: 1_700_000_000_000,
     completedAt: 1_700_000_000_042,
     elapsedMs: 42,
@@ -276,7 +278,11 @@ describe('the team report builder', () => {
     })
 
     expect(team.status).toBe('confirmed_failure')
-    expect(team.summary).toBe(TEAM_SUMMARIES.confirmed_failure)
+    expect(team.summary).toBe(TEAM_SUMMARIES.confirmed_failure.en)
+    // **And the Thai is there too** ✅ ✅ — the room draws **one** language at
+    // a time ✅ ✅ (D-159 ✅ ✅) ⇒ and the two halves must say the **same**
+    // thing ✅ ✅ ⇒ so the Thai is checked too ✅ ✅.
+    expect(team.summaryTh).toBe(TEAM_SUMMARIES.confirmed_failure.th)
   })
 
   it('says a team that found nothing passed', () => {
@@ -287,7 +293,8 @@ describe('the team report builder', () => {
     })
 
     expect(team.status).toBe('passed')
-    expect(team.summary).toBe(TEAM_SUMMARIES.passed)
+    expect(team.summary).toBe(TEAM_SUMMARIES.passed.en)
+    expect(team.summaryTh).toBe(TEAM_SUMMARIES.passed.th)
   })
 
   it('writes no sentence of its own', () => {
@@ -301,8 +308,10 @@ describe('the team report builder', () => {
         reports: [aReport({ status })],
         checks: [],
       })
-      expect(team.summary).toBe(TEAM_SUMMARIES[status])
-      expect(team.nextStep).toBe(TEAM_NEXT_STEPS[status])
+      expect(team.summary).toBe(TEAM_SUMMARIES[status].en)
+      expect(team.summaryTh).toBe(TEAM_SUMMARIES[status].th)
+      expect(team.nextStep).toBe(TEAM_NEXT_STEPS[status].en)
+      expect(team.nextStepTh).toBe(TEAM_NEXT_STEPS[status].th)
     }
   })
 
@@ -319,6 +328,7 @@ describe('the team report builder', () => {
           finding: {
             title: 'The page did not say what it should',
             description: 'the page did not say what it should.',
+            descriptionTh: 'the page did not say what it should. นี่คือกฎ: ความสัมพันธ์ระหว่างข้อมูลของเป้าหมายเอง ความล้มเหลวจึงแปลว่าเป้าหมายขัดแย้งกับตัวเอง และหลักฐานก็มาจากเป้าหมายเอง',
             severity: 'high',
             confidence: 1,
             verificationStatus: 'verified',
@@ -327,6 +337,7 @@ describe('the team report builder', () => {
             checkId: 'run-2-check-1',
             checkKind: 'element_present',
             expectedBehavior: 'the element was on the page',
+            expectedBehaviorTh: 'องค์ประกอบนั้นอยู่บนหน้านี้',
             actualBehavior: 'the page did not say what it should',
           },
         }),

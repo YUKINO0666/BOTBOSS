@@ -1,3 +1,5 @@
+import { Bilingual } from '@/app/_components/bilingual'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import type { ReportLevel } from '@/domain/reports/report'
 
 /**
@@ -19,9 +21,11 @@ import type { ReportLevel } from '@/domain/reports/report'
 export function RunLevel({ level }: { level: ReportLevel }) {
   return (
     <section className="arena-panel p-5" data-testid="report-level">
-      <h2 className="text-sm font-semibold">The level this run played</h2>
+      <h2 className="text-sm font-semibold">
+        <RoomCopyText name="theLevelThisRunPlayed" />
+      </h2>
       <p className="mt-2 max-w-sm text-sm text-slate-300" data-testid="report-level-mode-sentence">
-        {level.modeSentence}
+        <Bilingual en={level.modeSentence} th={level.modeSentenceTh} />
       </p>
 
       {/* **The objective, in both languages** ✅ ✅ — the report **reads the
@@ -40,13 +44,17 @@ export function RunLevel({ level }: { level: ReportLevel }) {
 
       <dl className="mt-3 grid gap-3 sm:grid-cols-2" data-testid="report-level-facts">
         <div>
-          <dt className="max-w-sm text-xs text-slate-400">Seed</dt>
+          <dt className="max-w-sm text-xs text-slate-400">
+            <RoomCopyText name="theSeedLabel" />
+          </dt>
           <dd className="mt-1 max-w-sm break-all font-mono text-xs" data-testid="report-level-seed">
             {level.seed}
           </dd>
         </div>
         <div>
-          <dt className="max-w-sm text-xs text-slate-400">Project under test</dt>
+          <dt className="max-w-sm text-xs text-slate-400">
+            <RoomCopyText name="theProjectUnderTestLabel" />
+          </dt>
           <dd className="mt-1 font-mono text-sm" data-testid="report-level-app">
             {level.app}
           </dd>
@@ -55,7 +63,7 @@ export function RunLevel({ level }: { level: ReportLevel }) {
 
       {level.boss === undefined ? (
         <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-level-boss-note">
-          {level.bossNote}
+          <Bilingual en={level.bossNote ?? ''} th={level.bossNoteTh ?? level.bossNote ?? ''} />
         </p>
       ) : (
         <div className="mt-3 space-y-2" data-testid="report-level-boss">
@@ -64,10 +72,15 @@ export function RunLevel({ level }: { level: ReportLevel }) {
           </p>
           {/* The pair is written out rather than handed to `Bilingual`: the
               English side is a heading, and a heading is not phrasing content,
-              so it cannot live inside the pair's `span`. The rule is the same
-              one the level's own door follows. */}
+              so it cannot live inside the pair's `span`. **Both sides carry a
+              `lang`** ✅ ✅ (2026-11-22 ✅ ✅) — the room draws **one** of them
+              ✅ ✅, and the `lang` is what tells it which ✅ ✅. */}
           <div className="arena-pair">
-            <h3 className="text-base font-semibold" data-testid="report-level-boss-title">
+            <h3
+              className="text-base font-semibold"
+              lang="en"
+              data-testid="report-level-boss-title"
+            >
               {level.boss.title}
             </h3>
             <p className="text-base font-semibold" lang="th" data-testid="report-level-boss-title-th">
@@ -75,7 +88,11 @@ export function RunLevel({ level }: { level: ReportLevel }) {
             </p>
           </div>
           <div className="arena-pair">
-            <p className="max-w-sm text-xs text-slate-300" data-testid="report-level-boss-guarantee">
+            <p
+              className="max-w-sm text-xs text-slate-300"
+              lang="en"
+              data-testid="report-level-boss-guarantee"
+            >
               {level.boss.guarantee}
             </p>
             <p

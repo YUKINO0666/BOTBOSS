@@ -1,14 +1,20 @@
 import Link from 'next/link'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { arenaDatabase, type Db } from '@/db/database'
 import { readCampaignView } from '@/db/read-campaign'
 import { findActiveCampaign } from '@/db/repositories/campaigns'
+import { huntNowSentence } from '@/domain/arena/now-sentence'
 import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import type { CampaignView } from '@/domain/campaign/campaign-view'
 import type { PersonScope } from '@/domain/people/scope'
 import { DEMO_TARGET } from '@/runner/target/target-url'
 import { pageScope } from '../_lib/scope'
+import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
+
+import { cookies } from 'next/headers'
+
 import { CampaignClient } from './campaign-client'
 
 /**
@@ -44,6 +50,12 @@ export default async function CampaignPage() {
   // somebody else's board, and nobody gets a board at all without an id.
   const personId = scope?.personId ?? ''
 
+  // **The reader's language** ✅ ✅ — read on the **server** ✅ ✅ ⇒ so the
+  // board's **placeholder** ✅ ✅ ⚠️ ✅ (an attribute ✅ ✅ ⚠️ ✅ ⇒ which CSS
+  // cannot hide ✅ ✅ ⚠️ ✅) is drawn in the language the reader is reading
+  // ✅ ✅ ⇒ and there is **no flash** ✅ ✅.
+  const language = parseRoomLanguage((await cookies()).get(ROOM_LANGUAGE_COOKIE)?.value)
+
   if (view === undefined) {
     return (
       <main
@@ -54,7 +66,12 @@ export default async function CampaignPage() {
         data-testid="campaign"
       >
         <header className="arena-panel p-5" data-testid="campaign-header">
-          <h1 className="text-2xl font-bold">No hunt is going</h1>
+          {/* **The title's own weight** ✅ ✅ — the `h1` carries it ✅ ✅ and
+              the sentence inside does not ✅ ✅ ⇒ bold belongs to a screen's
+              title **alone** ✅ ✅ (DESIGN.md ✅ ✅). */}
+          <h1 className="text-2xl font-bold">
+            <RoomCopyText name="noHuntIsGoing" className="text-2xl" />
+          </h1>
           <Bilingual
             en="A hunt is a pool of 150 actions, five raids, and the runs that break their shields. Start one and the market opens."
             th={`${GAME_WORDS.hunt.th}คือ${GAME_WORDS.pool.th} 150 การกระทำ ห้ามัลติภาค และรอบการทดสอบที่ทำลาย${GAME_WORDS.shield.th}ของแต่ละมัลติภาค เริ่ม${GAME_WORDS.hunt.th}เพื่อเปิดตลาด`}
@@ -62,16 +79,29 @@ export default async function CampaignPage() {
           />
         </header>
 
-        <CampaignClient view={undefined} personId={personId} />
+        <CampaignClient view={undefined} personId={personId} language={language} />
 
         <footer className="border-t border-arena-border pt-4 text-sm">
           <Link href="/missions" className="text-arena-accent hover:underline">
-            ← All missions
+            <RoomCopyText name="allMissions" />
           </Link>
         </footer>
       </main>
     )
   }
+
+  /**
+   * **The one sentence** ✅ ✅ (M12-T3 ✅ ✅) — the hunt's state and the
+   * hunt's own numbers ✅ ✅, computed by the domain ✅ ✅.
+   */
+  const now = huntNowSentence({
+    remaining: view.budget.remaining,
+    total: view.budget.total,
+    broken: view.boss.broken,
+    shields: view.boss.shields,
+    findings: view.findings,
+    complete: view.complete,
+  })
 
   return (
     <main
@@ -82,52 +112,41 @@ export default async function CampaignPage() {
       data-testid="campaign"
     >
       <header className="arena-panel p-5" data-testid="campaign-header">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          {/* The pair is written out rather than handed to `Bilingual`: the
-              English side is a heading, and a heading is not phrasing
-              content, so it cannot live inside the pair's span. */}
-          <div className="arena-pair">
-            <h1 className="text-2xl font-bold">{view.name}</h1>
-            <p className="text-2xl font-bold" lang="th">
-              {GAME_WORDS.hunt.th} — {view.boss.broken} จาก {view.boss.shields} {GAME_WORDS.shield.th}ถูกทะลุแล้ว
-            </p>
-          </div>
+        <div className="space-y-2">
+          {/* The title is a **pair** ✅ — both languages are in the document
+              ✅ ✅ — and the room draws **one** of them ✅ ✅ (2026-11-22
+              ✅ ✅). The pair is written out rather than handed to
+              `Bilingual` ✅ because the English side is a **heading** ✅ ✅ —
+              a heading is not phrasing content ✅ ✅. */}
+          <h1 className="arena-pair text-2xl font-bold">
+            <span lang="en">{view.name}</span>
+            <span lang="th">{GAME_WORDS.hunt.th}</span>
+          </h1>
 
-          {/* Three telemetry pairs: one column on a phone, three on a desk. */}
-          <dl className="grid grid-cols-1 gap-4 text-center text-xs sm:grid-cols-3">
-            <div>
-              <dt className="text-slate-400">Shields broken</dt>
-              <dd
-                className="mt-1 font-mono font-semibold tabular-nums text-arena-warn"
-                data-testid="campaign-shields"
-              >
-                {view.boss.broken} / {view.boss.shields}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-slate-400">Actions left</dt>
-              <dd className="mt-1 font-mono font-semibold tabular-nums" data-testid="campaign-remaining">
-                {view.budget.remaining} / {view.budget.total}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-slate-400">Findings</dt>
-              <dd className="mt-1 font-mono font-semibold tabular-nums" data-testid="campaign-findings">
-                {view.findings}
-              </dd>
-            </div>
-          </dl>
+          {/* **The one sentence that says what is happening right now** ✅ ✅
+              (M12-T3 ✅ ✅) — the hunt's state and the hunt's own numbers ✅
+              ✅. It was **three tiles** ✅ ✅ before ✅ ✅ — and each tile's
+              label was English-only ✅ ✅ ⚠️ ✅, so a Thai room read three
+              English words beside its own title ✅ ✅ ⚠️ ✅.
+
+              **The page writes no sentence** ✅ ✅ — the words live in the
+              domain ✅ ✅ (`src/domain/arena/now-sentence.ts` ✅ ✅) and the
+              numbers come from the rows ✅ ✅, so the header cannot say one
+              thing and the regions below it another ✅ ✅ ✅. */}
+          <p className="max-w-xl text-sm text-slate-300" data-testid="campaign-now">
+            <Bilingual en={now.en} th={now.th} />
+          </p>
         </div>
       </header>
 
-      <CampaignClient view={view} personId={personId} />
+      <CampaignClient view={view} personId={personId} language={language} />
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-arena-border pt-4 text-sm">
         <Link href="/missions" className="text-arena-accent hover:underline">
-          ← All missions
+          <RoomCopyText name="allMissions" />
         </Link>
         <Link href={`/campaigns/${view.id}`} className="text-arena-accent hover:underline">
-          Read the campaign report →
+          <RoomCopyText name="readTheCampaignReport" />
         </Link>
       </footer>
     </main>

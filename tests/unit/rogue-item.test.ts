@@ -730,9 +730,12 @@ describe('the panel', () => {
         item: {
           id: 'accountants-eye',
           name: 'the accountant’s eye',
+          nameTh: 'ตาหน้าสมุดนักสืบ',
           fired: false,
           sentence: 'The accountant’s eye did not fire: its condition was not met.',
+          sentenceTh: 'ตาหน้าสมุดนักสืบ ไม่ได้ทำงาน: เงื่อนไขของมันไม่ครบ',
           boundary: 'One more lead about where the level is, and never the boss’s symptom.',
+          boundaryTh: 'ให้เบาะแสเพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน และไม่บอกอาการของบอสเด็ดขาด',
         },
       }),
     )

@@ -415,9 +415,9 @@ export function toExportedMarkdown(report: RunReport, name: string): string {
 function whatItSaid(item: ReportEvidence): string {
   const content = item.content
   if (content === undefined) return ''
-  if (content.kind === 'no words') return content.note
+  if (content.kind === 'no words') return content.note?.en ?? ''
   if (content.note === undefined) return content.text
-  return `${content.text} (${content.note})`
+  return `${content.text} (${content.note.en})`
 }
 
 /**

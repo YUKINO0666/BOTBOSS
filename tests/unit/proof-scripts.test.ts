@@ -91,6 +91,7 @@ const SCRIPTS = [
   'm11-t3-mutation-proof.py',
   'm11-t4-mutation-proof.py',
   'm12-mutation-proof.py',
+  'm12-landing-mutation-proof.py',
   'web-world-loading-mutation-proof.py',
   'm10-mutation-proof.py',
   'm10-t3-mutation-proof.py',
@@ -205,6 +206,68 @@ function mutationTargets(script: string): string[] {
 }
 
 /**
+ * What a proof **carries** — read by **Python's own parser** ✅ ✅.
+ *
+ * **The carry** ✅ ✅ is the command that brings the **working tree** into a
+ * proof's throwaway worktree ✅ ✅ — a `git diff` whose patch it applies ✅
+ * ✅, or a **copy** of the tree ✅ ✅. It is the one thing in a proof that
+ * decides **which tree is under proof** ✅ ✅.
+ *
+ * **And the reader is the language's own** ✅ ✅ — `tools/proofs/proof_carry.py`
+ * ✅ ✅ parses the script with `ast` ✅ ✅, so a **mutation's own text** ✅ ✅
+ * ⚠️ ✅ — which quotes the very line it removes ✅ ✅ ⚠️ ✅ — is never
+ * mistaken for the **live carry** ✅ ✅ ⚠️ ✅ ⚠️ ✅.
+ *
+ * **Found for real on 2026-11-24** ✅ ✅ — the reader scanned the script's
+ * **text** ✅ ✅ ⚠️ ✅ and read a **mutation's own quoted text** ✅ ✅ ⚠️ ✅
+ * as the band's live carry ✅ ✅ ⚠️ ✅ ⚠️ ✅ — and then held a band to a rule
+ * about a command that band **never ran** ✅ ✅ ⚠️ ✅ ⚠️ ✅ — a **false
+ * alarm** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅ (the band was right and the guard was wrong
+ * ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅).
+ */
+type Carry = {
+  /** The `git diff` commands the script runs ✅ ✅. */
+  carries: string[][]
+  /** The commands that **copy** the tree ✅ ✅. */
+  copies: string[][]
+  /** The diffs the reader **could not read** ✅ ✅ ⚠️ ✅. */
+  missed: string[]
+  /** The reason the script could not be parsed at all ✅ ✅ ⚠️ ✅. */
+  error: string | null
+}
+
+/**
+ * Read one proof's carry ✅ ✅ — by asking the **reader** ✅ ✅.
+ *
+ * **The reader is run, not re-implemented** ✅ ✅ — a second reader in this
+ * file would be a second answer to the same question ✅ ✅ ⚠️ ✅ ✅, and two
+ * answers that can disagree ✅ ✅ ⚠️ ✅ are one answer that cannot be
+ * proved ✅ ✅ ⚠️ ✅ ⚠️ ✅.
+ */
+function readCarry(script: string): Carry {
+  const result = spawnSync(
+    PYTHON,
+    ['-I', join(PROOFS, 'proof_carry.py'), join(PROOFS, script)],
+    { cwd: ROOT, encoding: 'utf-8', timeout: 60_000 },
+  )
+
+  expect(
+    result.status,
+    `the carry reader could not read ${script}:\n${result.stderr}`,
+  ).toBe(0)
+
+  const report = JSON.parse(result.stdout) as Record<string, Carry>
+  const carry = report[script]
+  expect(carry, `the carry reader said nothing about ${script}`).toBeDefined()
+  if (carry === undefined) throw new Error(`the carry reader said nothing about ${script}`)
+  expect(
+    carry.error,
+    `${script} could not be parsed — nobody can check a script that cannot be read`,
+  ).toBeNull()
+  return carry
+}
+
+/**
  * The files a script's **own command** names — the list a person copies.
  *
  * **It is read out of the script's docstring**, where the "how to run it"
@@ -282,6 +345,40 @@ describe('the standing guard — a proof that is still live says so', () => {
       ).toContain('every anchor is live')
       expect(run.code, `${script} did not exit zero`).toBe(0)
     })
+
+    /**
+     * **The tree the proof proves is the tree the reader gets** ✅ ✅ ✅ ✅.
+     *
+     * **What went wrong, and what this file holds it to** ✅ ✅ — on
+     * 2026-11-24 ✅ ✅ the **M4** band ✅ ✅ proved **HEAD** ✅ ✅ ⚠️ ✅ while
+     * the **standing guard** ✅ ✅ read the **working tree** ✅ ✅ ⚠️ ✅ — so
+     * **six** ✅ ✅ ⚠️ ✅ mutations whose anchors had **moved** ✅ ✅ ⚠️ ✅
+     * passed the preflight ✅ ✅ ⚠️ ✅ and then **could not be applied** ✅ ✅
+     * ⚠️ ✅ in the band ✅ ✅ ⚠️ ✅ — and the band reported them as
+     * **broken** ✅ ✅ ⚠️ ✅ instead of proving them ✅ ✅ ⚠️ ✅ ✅.
+     *
+     * **A green preflight that the band cannot use** ✅ ✅ ⚠️ ✅ is a
+     * **promise the proof cannot keep** ✅ ✅ ⚠️ ✅ — so the proof now
+     * **carries the working tree** ✅ ✅ ✅ ✅ (the **M4** ✅ ✅, **M3-T4** ✅ ✅,
+     * **M3-T5-T7** ✅ ✅ and **M5** ✅ ✅ bands ✅ ✅ ✅ ✅), and this guard
+     * holds that every band does ✅ ✅ ✅ ✅.
+     *
+     * **A band that copies the tree** ✅ ✅ — `rsync` ✅ ✅ or `copytree` ✅ ✅
+     * — is carrying it ✅ ✅ ✅ ✅ too ✅ ✅ ✅ ✅, and the guard reads that
+     * spelling ✅ ✅ ✅ ✅ as well ✅ ✅ ✅ ✅ — the question is about **the
+     * tree** ✅ ✅ ✅ ✅, not about one command ✅ ✅ ⚠️ ✅ ✅.
+     */
+    it(`${script} proves the tree the reader gets`, () => {
+      const carry = readCarry(script)
+      // **A carry** ✅ ✅ — a `git diff` ✅ ✅ — **or a copy** ✅ ✅ — an
+      // `rsync` ✅ ✅ — brings the **working tree** ✅ ✅ into the worktree
+      // ✅ ✅, and **that** is the tree the proof proves ✅ ✅.
+      const carries = carry.carries.length + carry.copies.length
+      expect(
+        carries,
+        `${script} proves a tree of its own making — the working tree's code would not be the code it proves`,
+      ).toBeGreaterThan(0)
+    })
   }
 })
 
@@ -344,6 +441,92 @@ describe('the proof\'s own command names every file it may write', () => {
       ).toEqual([])
     })
   }
+})
+
+/**
+ * The reader **sees** a diff it cannot read ✅ ✅ ⚠️ ✅ — and **does not**
+ * cry wolf over one it can ✅ ✅ ⚠️ ✅.
+ *
+ * ## Why this is asked of a **fixture** ✅ ✅ ⚠️ ✅
+ *
+ * **No band assembles a command** ✅ ✅ ⚠️ ✅ — every band ✅ ✅ ✅ ✅ writes
+ * its carry as **one list** ✅ ✅ ⚠️ ✅ ⇒ so the rule *"the reader saw it
+ * all"* ✅ ✅ ⚠️ ✅ could not be shown to fail ⚠️ ✅ by breaking a band ✅ ✅
+ * ⚠️ ✅ — **a check that cannot fail is not a check** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅.
+ *
+ * ⇒ **The fixture asks the reader directly** ✅ ✅ ⚠️ ✅ — a command
+ * **assembled from pieces** ✅ ✅ ⚠️ ✅, and a plain `diff -rq` ✅ ✅ ⚠️ ✅
+ * beside it ✅ ✅ ⚠️ ✅ — and the reader must **say** ✅ ✅ ⚠️ ✅ which is
+ * which ✅ ✅ ⚠️ ✅ ✅.
+ */
+describe('the reader sees a diff it cannot read', () => {
+  const scratch: string[] = []
+
+  afterAll(() => {
+    for (const directory of scratch) rmSync(directory, { recursive: true, force: true })
+  })
+
+  /** The reader's own answer about a script the test writes ✅ ✅ ⚠️ ✅. */
+  function ask(source: string): Carry {
+    const directory = mkdtempSync(join(tmpdir(), 'bot-boss-carry-'))
+    scratch.push(directory)
+    const file = join(directory, 'a-proof.py')
+    writeFileSync(file, source, 'utf-8')
+
+    const result = spawnSync(PYTHON, ['-I', join(PROOFS, 'proof_carry.py'), file], {
+      cwd: ROOT,
+      encoding: 'utf-8',
+      timeout: 60_000,
+    })
+    expect(result.status, `the carry reader could not read the fixture:\n${result.stderr}`).toBe(0)
+
+    const report = JSON.parse(result.stdout) as Record<string, Carry>
+    const carry = report['a-proof.py']
+    expect(carry, 'the carry reader said nothing about the fixture').toBeDefined()
+    if (carry === undefined) throw new Error('the carry reader said nothing about the fixture')
+    return carry
+  }
+
+  it('says so when a command is assembled from pieces', () => {
+    const carry = ask(
+      [
+        'import subprocess',
+        '',
+        '',
+        'def carry(paths):',
+        '    command = ["git"] + ["diff", "HEAD", "--"] + paths',
+        '    return subprocess.run(command, check=True).stdout',
+        '',
+      ].join('\n'),
+    )
+
+    expect(
+      carry.carries,
+      'the reader read a command it could not put together — it must not pretend it read it',
+    ).toEqual([])
+    expect(
+      carry.missed,
+      'the reader said nothing about a diff it could not read — and a reader that sees nothing says nothing',
+    ).not.toEqual([])
+  })
+
+  it('does not cry wolf over a plain diff', () => {
+    const carry = ask(
+      [
+        'import subprocess',
+        '',
+        '',
+        'def compare(left, right):',
+        '    return subprocess.run(["diff", "-rq", "--exclude=.git", left, right], check=True)',
+        '',
+      ].join('\n'),
+    )
+
+    expect(
+      carry.missed,
+      'the reader called a plain directory comparison a git diff it could not read',
+    ).toEqual([])
+  })
 })
 
 describe('a proof that has gone stale refuses to run', () => {
@@ -501,83 +684,43 @@ describe('every script takes its verdict from the one rule', () => {
  * ✅ ✅ — the carry ✅ ✅ ✅ — and the data beside it is not read ✅ ✅ ✅.
  */
 describe('a proof that carries the whole tree carries it whole', () => {
-  /**
-   * The carry's own commands — the `git diff` a proof runs to build the patch
-   * it applies to its worktree.
-   *
-   * **Only the code is read** ✅ ✅ — the chunk must be a **function** ✅ ✅
-   * that **runs** the diff ✅ ✅, so a mutation's own text (which quotes the
-   * line it removes ✅ ✅ ✅) is never mistaken for the carry ✅ ✅ ✅.
-   */
-  function carryCommands(source: string): string[] {
-    const commands: string[] = []
-    for (const chunk of source.split(/\n(?=def )/)) {
-      if (!chunk.startsWith('def ')) continue
-      if (!chunk.includes('subprocess.run')) continue
-      for (const match of chunk.matchAll(/\[\s*"git"\s*,\s*"diff"[^\]]*\]/g)) {
-        commands.push(match[0])
-      }
-    }
-    return commands
-  }
-
-  /**
-   * The functions that run a command at all.
-   *
-   * **The same blind spot the docstring reader had** ✅ ✅ — a mutation's
-   * own text quotes the line it removes ✅ ✅ ✅, so a reader that scanned
-   * the whole script was told the guard was held by **the mutation that
-   * takes it out** ✅ ✅ ✅. So the reader reads **the function that runs the
-   * diff** ✅ ✅ ✅ — the carry ✅ ✅ ✅ — and the data beside it is not read
-   * ✅ ✅ ✅.
-   */
-  function commandFunctions(source: string): string[] {
-    return source
-      .split(/\n(?=def )/)
-      .filter((chunk) => chunk.startsWith('def ') && chunk.includes('subprocess.run'))
-  }
-
-  /**
-   * Does this function run a **git diff** — in any spelling?
-   *
-   * **The question is about the command, not the word** ✅ ✅ — a function
-   * that only *mentions* a diff (in a comment, or in the name of a file) is
-   * not a carry ✅ ✅, and the reader must not be asked about it ✅ ✅.
-   */
-  function runsGitDiff(chunk: string): boolean {
-    return /"git"\s*,\s*"diff"/.test(chunk) || /'git'\s*,\s*'diff'/.test(chunk) || /["']git diff/.test(chunk)
-  }
-
   for (const script of SCRIPTS) {
     it(`${script} carries a picture when it carries the tree`, () => {
-      const source = readFileSync(join(PROOFS, script), 'utf-8')
-      const commands = carryCommands(source)
+      const carry = readCarry(script)
 
-      for (const command of commands) {
+      for (const command of carry.carries) {
         // **A diff that names its paths** ✅ ✅ carries only those ✅ ✅.
-        if (command.includes('"--"')) continue
+        if (command.includes('--')) continue
         expect(
-          command,
+          command.join(' '),
           `${script} carries the whole tree with a plain diff — a picture in the tree stops the whole proof`,
-        ).toContain('"--binary"')
+        ).toContain('--binary')
       }
+    })
 
-      // **And the reader is not blind** ✅ ✅ — a carry the reader did not
-      // find would pass the rule above without ever asking it ✅ ⚠️ ✅, so
-      // every function that runs a **git diff** ✅ ✅ must have been seen by
-      // the reader ✅ ✅ — in any spelling ✅ ✅.
-      //
-      // **A proof that carries nothing is not a fault** ✅ ✅ — the older
-      // proofs ✅ ✅ make their worktree of `HEAD` ✅ ✅ and mutate the files
-      // they name in it ✅ ✅, so there is no patch to apply and no picture
-      // to stop them ✅ ✅.  The rule above asks about the carry they
-      // **have** ✅ ✅, and this one asks that the reader sees it ✅ ✅.
-      const diffing = commandFunctions(source).filter((chunk) => runsGitDiff(chunk))
-      const seen = diffing.filter((chunk) => carryCommands(chunk).length > 0)
+    /**
+     * **The reader is not blind** ✅ ✅ — a carry the reader did not find
+     * ✅ ✅ ⚠️ ✅ would pass the rule above **without ever asking it** ✅ ✅
+     * ⚠️ ✅, so the reader must **say** when it could not read a diff ✅ ✅.
+     *
+     * **And the reader is the language's own** ✅ ✅ — `ast` ✅ ✅ reads the
+     * script ✅ ✅ ⚠️ ✅, so a **mutation's own text** ✅ ✅ ⚠️ ✅ — which
+     * quotes the very line it removes ✅ ✅ ⚠️ ✅ — is never mistaken for
+     * the **live carry** ✅ ✅ ⚠️ ✅ ⚠️ ✅.
+     *
+     * **Found for real on 2026-11-24** ✅ ✅ — the reader scanned the
+     * script's **text** ✅ ✅ ⚠️ ✅ and read a **mutation's own quoted
+     * text** ✅ ✅ ⚠️ ✅ as the band's live carry ✅ ✅ ⚠️ ✅ ⚠️ ✅ — and
+     * then held a band to a rule about a command that band **never ran**
+     * ✅ ✅ ⚠️ ✅ ⚠️ ✅ — a **false alarm** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅ (the band was
+     * right and the guard was wrong ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅).
+     */
+    it(`${script} runs no diff the reader could not read`, () => {
+      const carry = readCarry(script)
       expect(
-        seen.length,
-        `${script} runs a diff the reader did not find — the rule above would pass without asking it`,
-      ).toBe(diffing.length)
+        carry.missed,
+        `${script} runs a diff the reader could not read — the rule above would pass without asking it`,
+      ).toEqual([])
     })
   }
 })

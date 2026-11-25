@@ -8,6 +8,8 @@ import type { AgentRole } from '@/domain/arena/agent-role'
 import type { PreparedSuggestion, RefusedSuggestion } from '@/domain/exploration/suggestion-view'
 import type { PlannerMode } from '@/domain/plans/plan'
 import type { PreparedPlan, RunSummary } from '@/domain/plans/plan-view'
+import type { RoomCopy } from '@/domain/arena/room-copy'
+import { ARENA_UNREACHABLE, reasonOf } from '@/domain/arena/failure-reason'
 
 /**
  * The arena's run, and the two things a person does with it.
@@ -61,8 +63,12 @@ export type RunPhase =
     }
   /** The run is over, and what it found is known. */
   | { kind: 'done'; prepared: PreparedPlan; team: readonly TeamRun[] }
-  /** Something was refused, and it is said in words. */
-  | { kind: 'failed'; prepared?: PreparedPlan; reason: string }
+  /**
+   * Something was refused, and it is said in words ✅ ✅ — **in both
+   * languages** ✅ ✅, because the card quotes it ✅ ✅ and the error line ✅ ✅
+   * draws it ✅ ✅ ✅ ✅.
+   */
+  | { kind: 'failed'; prepared?: PreparedPlan; reason: RoomCopy }
 
 /**
  * One run of the team, and the agent that made it (M7).
@@ -96,8 +102,8 @@ export type SuggestionPhase =
       /** How many actions the run had left. */
       remainingActions: number
     }
-  /** Something was refused, and it is said in words. */
-  | { kind: 'failed'; reason: string }
+  /** Something was refused, and it is said in words ✅ ✅ — in both languages ✅ ✅. */
+  | { kind: 'failed'; reason: RoomCopy }
 
 /**
  * The last action, when the player asked to look at it.
@@ -198,20 +204,20 @@ export function RunProvider({
           }),
         })
         const body = (await response.json().catch(() => null)) as
-          | { ok?: boolean; reason?: string; prepared?: PreparedPlan }
+          | { ok?: boolean; reason?: string; reasonTh?: string; prepared?: PreparedPlan }
           | null
 
         if (!response.ok || body?.ok !== true || body.prepared === undefined) {
           setPhase({
             kind: 'failed',
-            reason: body?.reason ?? `the arena answered ${response.status}`,
+            reason: reasonOf(body?.reason, body?.reasonTh, response.status),
           })
           return
         }
 
         setPhase({ kind: 'prepared', prepared: body.prepared })
       } catch {
-        setPhase({ kind: 'failed', reason: 'the arena could not be reached' })
+        setPhase({ kind: 'failed', reason: ARENA_UNREACHABLE })
       }
     },
     [missionId],
@@ -245,21 +251,21 @@ export function RunProvider({
         body: JSON.stringify({ action: 'confirm', planId: prepared.id, by }),
       })
       const body = (await response.json().catch(() => null)) as
-        | { ok?: boolean; reason?: string; run?: RunSummary }
+        | { ok?: boolean; reason?: string; reasonTh?: string; run?: RunSummary }
         | null
 
       if (!response.ok || body?.ok !== true || body.run === undefined) {
         setPhase({
           kind: 'failed',
           prepared,
-          reason: body?.reason ?? `the arena answered ${response.status}`,
+          reason: reasonOf(body?.reason, body?.reasonTh, response.status),
         })
         return
       }
 
       outcome = body.run
     } catch {
-      setPhase({ kind: 'failed', prepared, reason: 'the arena could not be reached' })
+      setPhase({ kind: 'failed', prepared, reason: ARENA_UNREACHABLE })
       return
     }
 
@@ -287,6 +293,7 @@ export function RunProvider({
         | {
             ok?: boolean
             reason?: string
+            reasonTh?: string
             mode?: PlannerMode
             suggestions?: PreparedSuggestion[]
             refused?: RefusedSuggestion[]
@@ -297,7 +304,7 @@ export function RunProvider({
       if (!response.ok || body?.ok !== true) {
         setSuggestions({
           kind: 'failed',
-          reason: body?.reason ?? `the arena answered ${response.status}`,
+          reason: reasonOf(body?.reason, body?.reasonTh, response.status),
         })
         return
       }
@@ -310,7 +317,7 @@ export function RunProvider({
         remainingActions: body.remainingActions ?? 0,
       })
     } catch {
-      setSuggestions({ kind: 'failed', reason: 'the arena could not be reached' })
+      setSuggestions({ kind: 'failed', reason: ARENA_UNREACHABLE })
     }
   }, [phase])
 
@@ -342,14 +349,14 @@ export function RunProvider({
           }),
         })
         const body = (await response.json().catch(() => null)) as
-          | { ok?: boolean; reason?: string; run?: RunSummary }
+          | { ok?: boolean; reason?: string; reasonTh?: string; run?: RunSummary }
           | null
 
         if (!response.ok || body?.ok !== true || body.run === undefined) {
           setPhase({
             kind: 'failed',
             prepared: phase.prepared,
-            reason: body?.reason ?? `the arena answered ${response.status}`,
+            reason: reasonOf(body?.reason, body?.reasonTh, response.status),
           })
           return
         }
@@ -360,7 +367,7 @@ export function RunProvider({
           team: [...team, { agent: body.run.agentRole ?? agent, run: body.run }],
         })
       } catch {
-        setPhase({ kind: 'failed', prepared: phase.prepared, reason: 'the arena could not be reached' })
+        setPhase({ kind: 'failed', prepared: phase.prepared, reason: ARENA_UNREACHABLE })
         return
       }
     },

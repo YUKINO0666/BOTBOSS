@@ -47,8 +47,20 @@ export type RoomLanguage = 'en' | 'th'
 /** Every language the room knows ✅ — the set is **closed** ✅. */
 export const ROOM_LANGUAGES: readonly RoomLanguage[] = ['en', 'th']
 
-/** The language the room reads when the reader has not chosen ✅ — English ✅. */
-export const DEFAULT_ROOM_LANGUAGE: RoomLanguage = 'en'
+/**
+ * The language the room reads when the reader has not chosen ✅ — **Thai** ✅.
+ *
+ * **Why Thai is the default** ✅ ✅ — the PM's answer ✅ ✅ (2026-11-25 ✅ ✅):
+ * the room's readers are Thai ✅ ✅, and a reader who opens the room for the
+ * first time and meets **English** ✅ ✅ has to work out what language they
+ * are reading ✅ ✅ ⚠️ ✅ before they can read anything at all ✅ ✅ ⚠️ ✅ ⇒
+ * *"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ ⚠️ ✅ ⇒ the **default** follows the readers ✅ ✅.
+ *
+ * **The reader may always change it** ✅ ✅ — the button ✅ ✅ is on every
+ * screen ✅ ✅, and the choice is a cookie ✅ ✅ ⇒ a reader who wants English
+ * is **one click** away ✅ ✅ ✅ ✅.
+ */
+export const DEFAULT_ROOM_LANGUAGE: RoomLanguage = 'th'
 
 /** The cookie that carries the reader's choice ✅ — a **preference** ✅, not a credential ✅. */
 export const ROOM_LANGUAGE_COOKIE = 'arena_lang'
@@ -60,8 +72,8 @@ export const ROOM_LANGUAGE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365
  * The language a cookie value means ✅ — and the **default** when the value is
  * absent or is not one of the room's languages ✅.
  *
- * **Fail closed** ✅ — an unknown value is English ✅, never Thai by accident
- * ✅ and never a value that is drawn ✅.
+ * **Fail closed** ✅ — an unknown value is **Thai** ✅ (the room's default ✅
+ * ✅), never a value that is drawn ✅.
  */
 export function parseRoomLanguage(value: string | undefined | null): RoomLanguage {
   if (value === 'th') return 'th'
@@ -81,6 +93,27 @@ export function otherRoomLanguage(language: RoomLanguage): RoomLanguage {
 export const ROOM_LANGUAGE_LABELS: Readonly<Record<RoomLanguage, string>> = {
   en: 'EN',
   th: 'ไทย',
+}
+
+/**
+ * **Which language the reader is reading right now** ✅ ✅ — in both of the
+ * room's languages ✅ ✅.
+ *
+ * **Why this exists** ✅ ✅ — the button said the language it switches **to**
+ * ✅ ✅ (D-159 ✅ ✅), so a reader saw *"ไทย"* ✅ ✅ and could not tell whether
+ * that meant *"you are reading Thai"* ✅ ✅ or *"click to read Thai"* ✅ ✅
+ * ⇒ *"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ ⚠️ ✅ ⇒ the button now shows **both** ✅ ✅
+ * and **marks the one being read** ✅ ✅ ✅ ✅.
+ *
+ * **Each language names itself in its own tongue** ✅ ✅ — so the button is
+ * read the same way in either language ✅ ✅ (the name of a language does not
+ * change when the room's language does ✅ ✅).
+ */
+export const ROOM_LANGUAGE_NAMES: Readonly<
+  Record<RoomLanguage, { readonly en: string; readonly th: string }>
+> = {
+  en: { en: 'English', th: 'อังกฤษ' },
+  th: { en: 'Thai', th: 'ไทย' },
 }
 
 /**

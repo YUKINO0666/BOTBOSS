@@ -16,10 +16,19 @@ fail — and that is a finding, not a pass.
         src/app/api/runs/route.ts
 
 The script makes its own **throwaway git worktree** in a temporary directory,
-symlinks `node_modules` into it, breaks one guard at a time, runs the test
-file that guards it, and puts the file back after every mutation. The
-worktree is removed at the end, so the checkout is never modified — the
-state under proof is a commit, and nothing else.
+symlinks `node_modules` into it, **carries the main checkout's uncommitted
+work into it** (the files this proof names ✅ ✅ — an **edited** file arrives as
+a patch ✅ ✅, a **new** file as its bytes ✅ ✅), breaks one guard at a time,
+runs the test file that guards it, and puts the file back after every
+mutation. The worktree is removed at the end, so the checkout is never
+modified — and the state under proof is **the tree this proof names** ✅ ✅,
+not a commit ✅ ✅ ⚠️ ✅.
+
+**Why the tree travels with it** ✅ ✅ — a mutation names the code it breaks
+**by its text** ✅ ✅, so the text must be the text of the tree the reader
+gets ✅ ✅ ✅ ✅. A worktree made of `HEAD` ✅ ✅ ⚠️ ✅ would break **older**
+code ✅ ✅ ⚠️ ✅ — and the guard would read as proved ✅ ✅ ⚠️ ✅ while it had
+proved **nothing** ✅ ✅ ⚠️ ✅ ✅ (D-104 ✅ ✅) ✅ ✅.
 
 Two guards the script keeps on itself:
 
@@ -333,8 +342,9 @@ def restore(path):
 def make_worktree():
     """A throwaway worktree of the current commit, in a temporary directory.
 
-    The worktree is a real `git worktree`, so the state under proof is a
-    commit and the checkout is never touched. The temporary directory lives
+    The worktree is a real `git worktree`, so the checkout is never
+    touched — and the **uncommitted work travels with it** ✅ ✅, so the state
+    under proof is the tree the reader gets ✅ ✅ ✅ ✅. The temporary directory lives
     outside the repository, so nothing this script does shows up in
     `git status`.
     """
@@ -351,6 +361,56 @@ def make_worktree():
     # symlink is enough, and it costs nothing.
     os.symlink(os.path.join(MAIN, "node_modules"), os.path.join(path, "node_modules"))
     return root, path
+
+
+def carry_the_working_tree(paths):
+    """Put the main checkout's uncommitted work into the worktree.
+
+    Two kinds of uncommitted work, and the team has both:
+
+    - an **edited** file arrives as a patch — `git diff` in the main checkout,
+      `git apply` in the worktree;
+    - a **new** file — one the project has never had — arrives as its bytes.
+
+    When the change is committed the patch is empty and there is nothing to
+    copy, and this step does nothing.
+    """
+    carried = False
+
+    patch = subprocess.run(
+        ["git", "diff", "--"] + paths,
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    if patch.strip() != "":
+        result = subprocess.run(
+            ["git", "apply", "-"],
+            cwd=WORKTREE,
+            input=patch,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"the working tree's diff did not apply to the worktree:\n{result.stderr}")
+        carried = True
+
+    untracked = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", "--"] + paths,
+        cwd=MAIN,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split("\n")
+    for path in [name for name in untracked if name.strip() != ""]:
+        source = os.path.join(MAIN, path)
+        destination = target_of(path)
+        os.makedirs(os.path.dirname(destination), exist_ok=True)
+        shutil.copyfile(source, destination)
+        carried = True
+
+    return carried
 
 
 def drop_worktree(root, path):
@@ -439,6 +499,16 @@ def main():
 
     root, worktree = make_worktree()
     WORKTREE = worktree
+
+    # **The tree travels with it** ✅ ✅ — the files this proof names ✅ ✅ —
+    # so the text a mutation breaks by ✅ ✅ is the text of the tree the
+    # reader gets ✅ ✅ ✅ ✅ (D-104 ✅ ✅).
+    carried = carry_the_working_tree(ALLOWED)
+    print(
+        "the worktree is HEAD"
+        + (" plus the main checkout's uncommitted work" if carried else " (the change is committed)"),
+        flush=True,
+    )
 
     code = EXIT_ALL_RED
     try:

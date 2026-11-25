@@ -1,3 +1,5 @@
+import { Bilingual } from '@/app/_components/bilingual'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import type { ReportEarnedItem } from '@/domain/reports/report'
 
 /**
@@ -19,13 +21,15 @@ import type { ReportEarnedItem } from '@/domain/reports/report'
 export function RunEarnedItem({ earned }: { earned: ReportEarnedItem }) {
   return (
     <section className="arena-panel p-5" data-testid="report-earned-item">
-      <h2 className="text-sm font-semibold">The item this run earned</h2>
+      <h2 className="text-sm font-semibold">
+        <RoomCopyText name="theItemThisRunEarned" />
+      </h2>
       <p className="mt-2 max-w-sm text-sm text-slate-300" data-testid="report-earned-item-sentence">
-        {earned.sentence}
+        <Bilingual en={earned.sentence} th={earned.sentenceTh} />
       </p>
       {earned.boundary === undefined ? null : (
         <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-earned-item-boundary">
-          {earned.boundary}
+          <Bilingual en={earned.boundary} th={earned.boundaryTh ?? earned.boundary} />
         </p>
       )}
     </section>

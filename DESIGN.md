@@ -165,7 +165,9 @@ it.
 - **Instrument type.** Labels at 12px semibold, prose at 14px regular, measurements in mono.
 - **One focus per screen.** Every screen has exactly one thing that is the next action.
 - **Evidence before assertion.** Empty states and inconclusive results look quiet, not loud.
-- **Bilingual by pairing.** English leads; Thai sits with it, never after it in a footnote.
+- **Bilingual by pairing, one at a time.** Every string carries both languages; the room draws
+  **one**, English first, and the reader switches (2026-11-22). The Thai is never missing and
+  never a footnote — it is the whole screen when the reader asks for it.
 
 ## Colors
 
@@ -311,7 +313,9 @@ is Tailwind's: 4, 8, 12, 16, 20, 24, 32.
 wider frame (`max-w-6xl`) because they carry more than one column of content. Prose inside any
 frame is capped to the measure above — and where a panel is much wider than its prose, the panel
 **gains a column** rather than leaving a void beside it: the mission header puts the objective and
-the success criteria side by side, and the missions and the market are two to a row.
+the success criteria side by side, and the missions are two to a row. Where the things on offer can
+be **compared** — the market's probes, each with a price and a risk — the panel becomes a **table**
+rather than a second column of boxes: a column of numbers that cannot line up is not a comparison.
 
 **Density.** Dense by intent and by evidence: 12px labels, 14px prose, rows separated by 4px
 inside a group and 12–16px between groups. A panel's internal padding is 16px (`p-4`), a compact
@@ -320,9 +324,11 @@ one 12px (`p-3`), a page frame 32px (`p-8`).
 **Responsive.** Below the `lg` breakpoint every two-column split collapses to one column and the
 panels reorder **by what the player needs right now**, not by the order the data is stored in: the
 mission's objective and the next action first, the evidence and the budget after, the reference
-material last. Mobile is a requirement, not a courtesy (PM, 2026-11-05). The two-up grids (the
-mission list, the market) collapse to one column below `md`/`lg`; the wider working screens are
-still desktop-density and their collapse is outstanding work, not a done thing.
+material last. Mobile is a requirement, not a courtesy (PM, 2026-11-05). The two-up grid (the
+mission list) collapses to one column below `md`/`lg`; the market's table keeps its columns and
+scrolls sideways inside its panel, because a table that loses its columns is a list of prose; the
+wider working screens are still desktop-density and their collapse is outstanding work, not a done
+thing.
 
 **The command comes first.** The command area — the place where a person *acts* — is the first
 region of a working screen, in the document and on the screen. On a phone it used to sit two
@@ -350,6 +356,13 @@ gives it its context, and there is nothing to hit.
 **The One Focus Rule.** On any screen, exactly one thing is the next action. Everything else is
 reference. A screen that cannot name its next action has a layout problem, not a missing button.
 
+**The Cyan Rule.** Signal Cyan paints **three** things and no others: a **control a person can
+act on** (the commands, the buy buttons, the links), the **gauge** (the one thing the system
+measured), and **the one thing the hunt is on now** (the boss's playing cell). A **state** is
+never cyan — a step label, a path, a broken shield, a verified finding, the door the reader is
+already in — because a state is not an action, and cyan that means "this is a fact" is cyan that
+means two things. (M12-T4, 2026-11-23 ✅ ✅.)
+
 **The Order-of-Need Rule.** On a narrow screen, panels stack in the order the player needs them
 now — never in the order the database happens to hold them.
 
@@ -367,6 +380,13 @@ rather than a void.
 **The Target Size Rule.** A control that stands alone is given a hit area of at least **24×24 CSS
 pixels** — a footer's back link, a page's own "← All missions". A link inside a sentence is text,
 not a target, and keeps its line box.
+
+**The Ledger Rule.** A **row of a list** carries a **hairline** below it and **no box** around it.
+A box says *"this is an object you open"* — and a command that does not open something, a role in
+the squad and a probe on sale are **lines of one thing**, not objects. Where the lines on offer can
+be **compared**, they are a **table**: the same columns for every line, so the numbers line up and
+the eye can weigh them. Six prices in six boxes cannot be weighed; six prices in six rows of one
+table can. (M12-T2, 2026-11-22 ✅ ✅.)
 
 ## Elevation & Depth
 
@@ -567,6 +587,22 @@ The record of what happened: one line per action, each with a mono timestamp or 
 in the sans stack, and its verdict as a chip. It is a list, not a table of cards — a dense column
 of short lines with a 1px divider, because the reader is looking for one line among many.
 
+### The Landing's Pictures (signature)
+
+Three drawn pictures on the landing, one for each of the three things a player meets: the
+target, the game, the evidence. They are **drawings**, not photographs — the drawing *is* the
+action, so it cannot go stale the way a picture of a screen can, and it says what happens in one
+glance instead of making the reader read a screen inside a picture.
+
+**Drawn in one stroke weight**, in the room's own tokens, so a deployment that changes the
+accent changes the pictures with it. **No letter and no word is drawn in them** — every mark is
+a shape — so a picture means the same thing in Thai and in English, and the room's rule of one
+language at a time needs no exception for it.
+
+**No button in them is cyan.** Cyan means one thing — *this was measured* — and the landing's
+three pictures sit side by side, so the gauge (the hunt's pool) and the measured line (the
+evidence) may both be cyan while every button stays the room's own.
+
 ### The Panel Header (signature)
 
 A 16px-padded Panel whose first line is a 12px semibold label — "The pool", "The shields", "The
@@ -590,7 +626,10 @@ not a card with a big number in it.
 - **Do** pair every state color with the state written in words.
 - **Do** keep one corner radius (8px) and one default transition duration (120ms) across the
   product.
-- **Do** pair English with Thai side by side, and let the Thai carry the same weight.
+- **Do** carry both languages in every string, draw one of them at a time, and let the reader
+  switch.
+- **Do** give a row of a list a hairline and no box, and make the things that can be compared a
+  table, so the numbers line up.
 - **Do** hold prose to the measure, and give a panel that is wider than its prose a second column
   rather than a void beside it.
 - **Do** give an interactive element the glow, and give nothing else one.
@@ -609,6 +648,10 @@ not a card with a big number in it.
   is an operations room, not a battlefield.
 - **Don't** build a screen out of equal-weight cards of an icon, a heading, and a paragraph. The
   panels are named regions of a console.
+- **Don't** draw a box around every row of a list. A box says *this is an object you open*; a
+  command, a role and a probe on sale are lines of one thing.
+- **Don't** lay the things on offer out as cards when they can be compared. Six prices in six
+  boxes are six prices that cannot be weighed; six prices in six rows of one table can.
 - **Don't** let a link carry a whole card as its name. The name says where it goes.
 - **Don't** move a panel with CSS alone: a panel that leaves the document order leaves the
   keyboard behind.
@@ -640,6 +683,12 @@ not re-invent them, and so a reader who remembers them knows they are gone:
   budget had no gauge at all. **Closed by one gauge drawn twice** — the hunt's pool and a run's
   budget, one component, one ramp, both draining.
 - **The Thai was always the second line.** Every pair was stacked, so the Thai was the quieter
-  line under the English rather than the English's equal. **Closed by the pair**: two columns of
-  the same measure, and one set of classes for both sides, so the Thai cannot be smaller or
-  dimmer. A heading is not phrasing content, so a title writes its pair out as a grid by hand.
+  line under the English rather than the English's equal. **Closed twice**: first by the pair
+  (two columns of the same measure, and one set of classes for both sides, so the Thai cannot
+  be smaller or dimmer), and then — when the pair was **measured** on the shipped screens
+  (2026-11-22) — by **the room drawing one language at a time**. Two columns halved the measure
+  (about 35 characters instead of the system's 70) and gave the Thai about 45 pixels in a
+  narrow column, which broke it into one word per line, because Thai has no spaces to break at.
+  The Thai is still never smaller and never quieter; it is now the whole screen when the reader
+  asks for it. A heading is not phrasing content, so a title writes its pair out as a grid by
+  hand.

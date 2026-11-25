@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useState } from 'react'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { FuelGauge } from '@/app/_components/fuel-gauge'
 import { useLiveProgress } from '@/app/_components/live-progress'
 import { NextMoveCard } from '@/app/_components/next-move-card'
@@ -18,6 +19,7 @@ import {
   type CommandFacts,
 } from '@/domain/arena/commands'
 import { nextMoveForHunt } from '@/domain/arena/next-move'
+import { checkWord, findingWord, waveWord } from '@/domain/arena/room-copy'
 import type { EvidencePhase, InspectedAction } from '@/domain/arena/evidence-view'
 import { approvePlayerName, DEFAULT_PLAYER_NAME } from '@/domain/arena/player-name'
 import type { SquadInput } from '@/domain/arena/squad-state'
@@ -25,6 +27,8 @@ import { wordingFor } from '@/domain/arena/strength-wording'
 import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import { buildBossBar, type BossCellState } from '@/domain/campaign/boss-bar'
 import { RECOMMENDATION_BADGE } from '@/domain/campaign/market-recommendation'
+import { ARENA_UNREACHABLE, reasonOf } from '@/domain/arena/failure-reason'
+import type { RoomCopy } from '@/domain/arena/room-copy'
 import type {
   CampaignCardView,
   CampaignLookView,
@@ -35,6 +39,8 @@ import type { BoardPin } from '@/domain/campaign/board-store'
 import type { ReverifyComparison } from '@/domain/campaign/reverify'
 import type { PreparedPlan, RunSummary } from '@/domain/plans/plan-view'
 import { CampaignCommands, CampaignEvidence, CampaignSquad } from './campaign-regions'
+import type { RoomLanguage } from '@/domain/arena/room-language'
+
 import { DetectiveBoard, useBoard } from './board'
 
 /**
@@ -83,8 +89,11 @@ type MarketPhase =
   | { kind: 'running'; prepared: PreparedPlan }
   /** The probe ran, and what it found is known. */
   | { kind: 'done'; run: RunSummary; prepared: PreparedPlan }
-  /** Something was refused, and it is said in words. */
-  | { kind: 'failed'; reason: string }
+  /**
+   * Something was refused, and it is said in words ✅ ✅ — **in both
+   * languages** ✅ ✅, because the card quotes it ✅ ✅ ✅ ✅.
+   */
+  | { kind: 'failed'; reason: RoomCopy }
 
 /** What the market says about the thing it is selling. */
 type MarketItemSummary = {
@@ -108,8 +117,11 @@ type ReverifyPhase =
   | { kind: 'running'; card: CampaignCardView }
   /** The two verdicts are side by side. */
   | { kind: 'done'; card: CampaignCardView; comparison: ReverifyComparison; run: RunSummary }
-  /** Something was refused, and it is said in words. */
-  | { kind: 'failed'; reason: string }
+  /**
+   * Something was refused, and it is said in words ✅ ✅ — **in both
+   * languages** ✅ ✅, because the card quotes it ✅ ✅ ✅ ✅.
+   */
+  | { kind: 'failed'; reason: RoomCopy }
 
 /**
  * Where the review of a finding is (M4-T4).
@@ -125,17 +137,24 @@ type ReviewPhase =
   | { kind: 'running'; card: CampaignCardView; decision: 'accept' | 'reject' }
   /** The decision was written down. */
   | { kind: 'done'; card: CampaignCardView; decision: 'accept' | 'reject'; status: string }
-  /** The decision was refused, and it is said in words. */
-  | { kind: 'failed'; reason: string }
+  /** The decision was refused, and it is said in words ✅ ✅ — in both languages ✅ ✅. */
+  | { kind: 'failed'; reason: RoomCopy }
 
 export function CampaignClient({
   view,
   personId,
+  language,
 }: {
   view: CampaignView | undefined
   /** Whose board this is. It comes from the caller's own cookie, never from
    *  the request (M8, D-071) — and the board's key names it. */
   personId: string
+  /**
+   * The reader's language ✅ ✅ — so the board's **placeholder** ✅ ✅ ⚠️ ✅
+   * (an attribute ✅ ✅ ⚠️ ✅ ⇒ which CSS cannot hide ✅ ✅ ⚠️ ✅) is drawn in
+   * the language the reader is reading ✅ ✅.
+   */
+  language: RoomLanguage
 }) {
   const router = useRouter()
   const [market, setMarket] = useState<MarketPhase>({ kind: 'idle' })
@@ -212,19 +231,19 @@ export function CampaignClient({
         body: JSON.stringify({ action: 'start', name: 'the hunt' }),
       })
       const body = (await response.json().catch(() => null)) as
-        | { ok?: boolean; reason?: string }
+        | { ok?: boolean; reason?: string; reasonTh?: string }
         | null
 
       if (!response.ok || body?.ok !== true) {
         setMarket({
           kind: 'failed',
-          reason: body?.reason ?? `the arena answered ${response.status}`,
+          reason: reasonOf(body?.reason, body?.reasonTh, response.status),
         })
         return
       }
       router.refresh()
     } catch {
-      setMarket({ kind: 'failed', reason: 'the arena could not be reached' })
+      setMarket({ kind: 'failed', reason: ARENA_UNREACHABLE })
     } finally {
       setStarting(false)
     }
@@ -246,6 +265,7 @@ export function CampaignClient({
         | {
             ok?: boolean
             reason?: string
+            reasonTh?: string
             item?: MarketItemSummary
             cost?: number
             remainingAfter?: number
@@ -254,7 +274,7 @@ export function CampaignClient({
         | null
 
       if (!response.ok || body?.ok !== true || body.prepared === undefined) {
-        setMarket({ kind: 'failed', reason: body?.reason ?? `the arena answered ${response.status}` })
+        setMarket({ kind: 'failed', reason: reasonOf(body?.reason, body?.reasonTh, response.status) })
         return
       }
 
@@ -273,7 +293,7 @@ export function CampaignClient({
         prepared: body.prepared,
       })
     } catch {
-      setMarket({ kind: 'failed', reason: 'the arena could not be reached' })
+      setMarket({ kind: 'failed', reason: ARENA_UNREACHABLE })
     }
   }, [])
 
@@ -288,7 +308,7 @@ export function CampaignClient({
   const buyChosenProbe = useCallback(
     (chosenId: string | undefined): void => {
       if (chosenId === undefined) {
-        setMarket({ kind: 'failed', reason: NO_PROBE_CHOSEN.en })
+        setMarket({ kind: 'failed', reason: { en: NO_PROBE_CHOSEN.en, th: NO_PROBE_CHOSEN.th } })
         return
       }
       void buyProbe(chosenId)
@@ -336,6 +356,7 @@ export function CampaignClient({
           | {
               ok?: boolean
               reason?: string
+              reasonTh?: string
               run?: RunSummary
               prepared?: PreparedPlan
             }
@@ -344,7 +365,7 @@ export function CampaignClient({
         if (!response.ok || body?.ok !== true || body.run === undefined || body.prepared === undefined) {
           setMarket({
             kind: 'failed',
-            reason: body?.reason ?? `the arena answered ${response.status}`,
+            reason: reasonOf(body?.reason, body?.reasonTh, response.status),
           })
           return
         }
@@ -352,7 +373,7 @@ export function CampaignClient({
         setMarket({ kind: 'done', run: body.run, prepared: body.prepared })
         router.refresh()
       } catch {
-        setMarket({ kind: 'failed', reason: 'the arena could not be reached' })
+        setMarket({ kind: 'failed', reason: ARENA_UNREACHABLE })
       }
     },
     [name, remembered, remember, router],
@@ -385,13 +406,13 @@ export function CampaignClient({
         }),
       })
       const body = (await response.json().catch(() => null)) as
-        | { ok?: boolean; reason?: string; run?: RunSummary }
+        | { ok?: boolean; reason?: string; reasonTh?: string; run?: RunSummary }
         | null
 
       if (!response.ok || body?.ok !== true || body.run === undefined) {
         setMarket({
           kind: 'failed',
-          reason: body?.reason ?? `the arena answered ${response.status}`,
+          reason: reasonOf(body?.reason, body?.reasonTh, response.status),
         })
         return
       }
@@ -399,7 +420,7 @@ export function CampaignClient({
       setMarket({ kind: 'done', run: body.run, prepared: market.prepared })
       router.refresh()
     } catch {
-      setMarket({ kind: 'failed', reason: 'the arena could not be reached' })
+      setMarket({ kind: 'failed', reason: ARENA_UNREACHABLE })
     }
   }, [market, name, remembered, remember, router])
 
@@ -419,13 +440,19 @@ export function CampaignClient({
           }),
         })
         const body = (await response.json().catch(() => null)) as
-          | { ok?: boolean; reason?: string; comparison?: ReverifyComparison; run?: RunSummary }
+          | {
+              ok?: boolean
+              reason?: string
+              reasonTh?: string
+              comparison?: ReverifyComparison
+              run?: RunSummary
+            }
           | null
 
         if (!response.ok || body?.ok !== true || body.comparison === undefined) {
           setReverify({
             kind: 'failed',
-            reason: body?.reason ?? `the arena answered ${response.status}`,
+            reason: reasonOf(body?.reason, body?.reasonTh, response.status),
           })
           return
         }
@@ -438,7 +465,7 @@ export function CampaignClient({
         })
         router.refresh()
       } catch {
-        setReverify({ kind: 'failed', reason: 'the arena could not be reached' })
+        setReverify({ kind: 'failed', reason: ARENA_UNREACHABLE })
       }
     },
     [name, router],
@@ -468,13 +495,13 @@ export function CampaignClient({
           }),
         })
         const body = (await response.json().catch(() => null)) as
-          | { ok?: boolean; reason?: string; status?: string }
+          | { ok?: boolean; reason?: string; reasonTh?: string; status?: string }
           | null
 
         if (!response.ok || body?.ok !== true || body.status === undefined) {
           setReview({
             kind: 'failed',
-            reason: body?.reason ?? `the arena answered ${response.status}`,
+            reason: reasonOf(body?.reason, body?.reasonTh, response.status),
           })
           return
         }
@@ -482,7 +509,7 @@ export function CampaignClient({
         setReview({ kind: 'done', card, decision, status: body.status })
         router.refresh()
       } catch {
-        setReview({ kind: 'failed', reason: 'the arena could not be reached' })
+        setReview({ kind: 'failed', reason: ARENA_UNREACHABLE })
       }
     },
     [name, router],
@@ -530,10 +557,11 @@ export function CampaignClient({
     return (
       <section className="arena-panel p-4" data-testid="campaign-market">
         {soundBanner}
-        <h2 className="text-sm font-semibold">Open the hunt</h2>
+        <h2>
+            <RoomCopyText name="openTheHunt" className="text-sm font-semibold" />
+          </h2>
         <p className="mt-2 max-w-sm text-xs text-slate-400">
-          The hunt has a pool of 150 actions and five raids. A probe that costs more than the pool
-          has left is refused, and the refusal says how much is left.
+          <RoomCopyText name="theHuntInOneSentence" />
         </p>
         <button
           type="button"
@@ -542,11 +570,11 @@ export function CampaignClient({
           className="arena-action mt-3 rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent disabled:opacity-50"
           data-testid="campaign-start"
         >
-          {starting ? 'Opening the hunt…' : 'Open the hunt'}
+          {starting ? <RoomCopyText name="opening" /> : <RoomCopyText name="open" />}
         </button>
         {market.kind === 'failed' ? (
           <p className="mt-3 text-xs text-arena-warn" data-testid="campaign-market-error">
-            {market.reason}
+            <Bilingual en={market.reason.en} th={market.reason.th} />
           </p>
         ) : null}
         {/* The switch is here before the hunt is, so the sound can be turned
@@ -566,9 +594,6 @@ export function CampaignClient({
       ? {}
       : { checks: lastRun.checks.map((check) => ({ verdict: check.verdict })) }),
     ...(lastRun?.classification === undefined ? {} : { classification: lastRun.classification }),
-    ...(failureOf(market, reverify) === undefined
-      ? {}
-      : { failureReason: failureOf(market, reverify) }),
   }
 
   const provable = view.cards.filter((card) => card.canProveAgain)
@@ -655,10 +680,12 @@ export function CampaignClient({
       <section
         id="command"
         tabIndex={-1}
-        className="arena-panel p-4 lg:col-start-1 lg:row-start-1"
+        className="arena-panel min-w-0 p-4 lg:col-start-1 lg:row-start-1"
         data-testid="campaign-command-area"
       >
-        <h2 className="text-sm font-semibold">Your command</h2>
+        <h2>
+          <RoomCopyText name="yourCommand" className="text-sm font-semibold" />
+        </h2>
         <Bilingual
           en="Your command — every option either does a real thing or says why it cannot."
           th="คำสั่งของคุณ — ทุกตัวเลือกใช้งานได้จริง หรือบอกว่าทำไมถึงใช้ไม่ได้"
@@ -703,8 +730,10 @@ export function CampaignClient({
             'ask-suggestions': () => {
               setMarket({
                 kind: 'failed',
-                reason:
-                  'The Explorer and the Chaos Tester speak on the mission door; on the hunt, the market’s probes are the bounded edge cases.',
+                reason: {
+                  en: 'The Explorer and the Chaos Tester speak on the mission door; on the hunt, the market’s probes are the bounded edge cases.',
+                  th: `ผู้สำรวจและผู้ทดสอบพลาดพลาดพูดกันที่ประตูภารกิจ ส่วนใน${GAME_WORDS.hunt.th} ${GAME_WORDS.probe.th}ของ${GAME_WORDS.market.th}คือกรณีขอบเขตที่มีขอบเขต`,
+                },
               })
             },
             'inspect-previous': () => {
@@ -728,7 +757,7 @@ export function CampaignClient({
       {/* The hunt itself: the pool, the market, the cards, the evidence. It
           spans both rows of the grid on a wide screen, so it keeps the whole
           of the right-hand side. */}
-      <div className="flex flex-col gap-6 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+      <div className="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-start-1 lg:row-span-2">
         {/* The next move ---------------------------------------------------
             **One card, and it is built by the domain** ✅ ✅ (GAME.md §8 item A
             ✅ ✅): the state, the one action and the one button's label all
@@ -740,12 +769,21 @@ export function CampaignClient({
         {/* The pool ------------------------------------------------------- */}
         <section className="arena-panel p-4" data-testid="campaign-pool">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-sm font-semibold">The pool</h2>
+            <h2>
+              <Bilingual en="The pool" th={GAME_WORDS.pool.th} className="text-sm font-semibold" />
+            </h2>
             <p className="max-w-sm text-xs text-slate-400" data-testid="campaign-pool-numbers">
-              <span className="font-mono tabular-nums">{view.budget.remaining}</span> left of{' '}
-              <span className="font-mono tabular-nums">{view.budget.total}</span> ·{' '}
-              <span className="font-mono tabular-nums">{view.budget.spent}</span> spent ·{' '}
-              <span className="font-mono tabular-nums">{view.budget.reserved}</span> claimed
+              <RoomCopyText
+                name="poolNumbers"
+                values={{
+                  remaining: view.budget.remaining,
+                  total: view.budget.total,
+                  spent: view.budget.spent,
+                  reserved: view.budget.reserved,
+                }}
+                className="text-xs tabular-nums"
+                wrapClassName="inline-grid"
+              />
             </p>
           </div>
           <FuelGauge
@@ -759,9 +797,16 @@ export function CampaignClient({
         {/* The boss's bar -------------------------------------------------- */}
         <section className="arena-panel p-4" data-testid="campaign-boss-bar">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-sm font-semibold">The boss</h2>
+            <h2>
+              <Bilingual en="The boss" th={GAME_WORDS.boss.th} className="text-sm font-semibold" />
+            </h2>
             <p className="text-xs text-slate-400" data-testid="campaign-boss-count">
-              {boss.broken} / {boss.shields} shields broken
+              <RoomCopyText
+                name="shieldsBroken"
+                values={{ broken: boss.broken, shields: boss.shields }}
+                className="text-xs"
+                wrapClassName="inline-grid"
+              />
             </p>
           </div>
 
@@ -770,7 +815,7 @@ export function CampaignClient({
             says **why** — the finding that broke it, in the target's own
             words — because a colour on its own is not information.
           */}
-          <ol className="mt-3 grid grid-cols-5 gap-2" data-testid="campaign-boss-cells">
+          <ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="campaign-boss-cells">
             {boss.cells.map((cell) => (
               <li
                 key={cell.raidId}
@@ -791,12 +836,12 @@ export function CampaignClient({
                   th={cell.says.th}
                   className={`mt-1 text-xs ${bossCellWordClass(cell.state)}`}
                 />
-                {cell.finding === undefined ? null : (
+                {cell.findingHeadline === undefined ? null : (
                   <p
                     className="mt-1 text-xs text-arena-fail"
                     data-testid={`boss-finding-${cell.raidId}`}
                   >
-                    {cell.finding}
+                    {cell.findingHeadline}
                   </p>
                 )}
               </li>
@@ -807,8 +852,9 @@ export function CampaignClient({
         {/* The market ----------------------------------------------------- */}
         <section className="arena-panel p-4" data-testid="campaign-market">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-sm font-semibold">
-              The market{view.currentRaid ? ` · ${view.currentRaid}` : ''}
+            <h2>
+              <RoomCopyText name="theMarket" className="text-sm font-semibold" />
+              {view.currentRaid ? ` · ${view.currentRaid}` : ''}
             </h2>
             {/* The arena hunts one hunt at a time, and a hunt that is going
                 cannot be abandoned from here — so the page says how to begin
@@ -821,7 +867,7 @@ export function CampaignClient({
               className="rounded-lg border border-arena-border px-3 py-1.5 max-w-sm text-xs text-slate-300 disabled:opacity-50"
               data-testid="campaign-restart"
             >
-              {starting ? 'Opening the hunt…' : 'Start a new hunt (this one ends)'}
+              {starting ? <RoomCopyText name="opening" /> : <RoomCopyText name="startANewHunt" />}
             </button>
           </div>
           <Bilingual
@@ -831,8 +877,8 @@ export function CampaignClient({
           />
 
           {view.complete ? (
-            <p className="mt-3 text-sm font-semibold text-arena-accent" data-testid="campaign-complete">
-              Every shield is broken. The hunt is won.
+            <p className="mt-3 text-sm font-semibold text-arena-pass" data-testid="campaign-complete">
+              <RoomCopyText name="theHuntIsWon" className="text-sm font-semibold" />
             </p>
           ) : null}
 
@@ -840,39 +886,84 @@ export function CampaignClient({
               it in the market, and the page says which one they picked — so
               the command is never a surprise. */}
           <p className="mt-2 max-w-sm text-xs text-slate-400" data-testid="campaign-chosen-probe">
-            {chosenProbe === undefined
-              ? 'No probe is chosen yet — choose one below, and the command will buy that one.'
-              : `The command will buy: ${chosenProbe.titleEn}`}
+            <Bilingual
+              en={
+                chosenProbe === undefined
+                  ? `No ${GAME_WORDS.probe.en} is chosen yet — choose one below, and the command will buy that one.`
+                  : `The command will buy: ${chosenProbe.titleEn}`
+              }
+              th={
+                chosenProbe === undefined
+                  ? `ยังไม่ได้เลือก${GAME_WORDS.probe.th} — เลือกด้านล่าง แล้วคำสั่งนี้จะซื้อ${GAME_WORDS.probe.th}นั้น`
+                  : `คำสั่งนี้จะซื้อ: ${chosenProbe.titleTh}`
+              }
+            />
           </p>
 
-          {/* The probes are a market: two to a row, so each one is read as a
-              card rather than as a line of text running the width of the
-              screen. */}
-          <div className="mt-3 grid gap-3 lg:grid-cols-2">
-            {view.market.map((lead) => (
-              <MarketLeadCard
-                key={lead.id}
-                lead={lead}
-                phase={market}
-                onBuy={buyProbe}
-                chosen={chosenLeadId === lead.id}
-                onChoose={setChosenLeadId}
-                recommendation={
-                  view.recommendation?.leadId === lead.id ? view.recommendation : undefined
-                }
-              />
-            ))}
-            {view.market.length === 0 ? (
-              <p className="max-w-sm text-xs text-slate-400" data-testid="campaign-market-empty">
-                There is nothing on sale right now.
-              </p>
-            ) : null}
-          </div>
+          {/* **The market is a table** ✅ ✅ (M12-T2 ✅ ✅) — a market sells
+              goods with **prices** ✅ ✅, and a price is only a price if the
+              prices **line up** ✅ ✅. Six boxes could not be compared ✅ ✅;
+              six **rows** with the numbers in the same columns can ✅ ✅.
+
+              **What did not change** ✅ ✅ — the probes on sale ✅ ✅, their
+              real price ✅ ✅, their real risk ✅ ✅, their real reasons ✅ ✅,
+              the radio that **chooses** one ✅ ✅ and the button that **buys**
+              one ✅ ✅ — two different things ✅ ✅, so two different controls
+              ✅ ✅ (M10-T2 ✅ ✅). */}
+          {view.market.length === 0 ? (
+            <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="campaign-market-empty">
+              <RoomCopyText name="nothingOnSale" className="text-xs" />
+            </p>
+          ) : (
+            <div className="mt-3 overflow-x-auto">
+              <table
+                className="w-full min-w-[32rem] border-collapse text-left"
+                data-testid="campaign-market-table"
+              >
+                <thead>
+                  <tr className="border-b border-arena-border text-xs text-slate-400">
+                    <th scope="col" className="py-2 pr-3 font-semibold">
+                      <Bilingual en="The probe" th={GAME_WORDS.probe.th} />
+                    </th>
+                    <th scope="col" className="py-2 px-3 font-semibold">
+                      <Bilingual en="What it costs" th="ราคา" />
+                    </th>
+                    <th scope="col" className="py-2 px-3 font-semibold">
+                      <Bilingual en="What it may change" th="สิ่งที่อาจเปลี่ยน" />
+                    </th>
+                    <th scope="col" className="py-2 pl-3 font-semibold">
+                      <Bilingual en="Buy" th="ซื้อ" />
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {view.market.map((lead) => (
+                    <MarketLeadRow
+                      key={lead.id}
+                      lead={lead}
+                      phase={market}
+                      onBuy={buyProbe}
+                      chosen={chosenLeadId === lead.id}
+                      onChoose={setChosenLeadId}
+                      recommendation={
+                        view.recommendation?.leadId === lead.id ? view.recommendation : undefined
+                      }
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           {view.looks.length > 0 ? (
             <>
-              <h3 className="mt-4 text-xs font-semibold text-slate-300">Quick looks</h3>
-              <ul className="mt-1 grid gap-2 sm:grid-cols-2" data-testid="campaign-looks">
+              <h3 className="mt-4">
+                <Bilingual en="Quick looks" th={GAME_WORDS.look.th} className="text-xs font-semibold text-slate-300" />
+              </h3>
+              {/* **The looks are rows too** ✅ ✅ (M12-T2 ✅ ✅) — a look is a
+                  cheap thing to do ✅ ✅, not a card to open ✅ ✅, and five
+                  boxes of the same shape say nothing ✅ ✅. */}
+              <ul className="mt-1" data-testid="campaign-looks">
                 {view.looks.map((look) => (
                   <LookCard key={look.id} look={look} phase={market} onPeek={peek} />
                 ))}
@@ -892,11 +983,11 @@ export function CampaignClient({
 
         {/* The cards ------------------------------------------------------ */}
         <section className="arena-panel p-4" data-testid="campaign-cards">
-          <h2 className="text-sm font-semibold">Cards</h2>
+          <h2>
+            <Bilingual en="Cards" th={GAME_WORDS.card.th} className="text-sm font-semibold" />
+          </h2>
           <p className="mt-1 max-w-sm text-xs text-slate-400">
-            Every failed check is a card. Prove one again from a clean shop and the arena will say
-            whether it happened again. A suspicion that reproduced may then be confirmed by the
-            person who approved the proof.
+            <RoomCopyText name="everyFailedCheckIsACard" className="text-xs" />
           </p>
 
           <div className="mt-3 space-y-2">
@@ -914,7 +1005,7 @@ export function CampaignClient({
             ))}
             {view.cards.length === 0 ? (
               <p className="max-w-sm text-xs text-slate-400" data-testid="campaign-cards-empty">
-                No card yet. A card appears when a check fails.
+                <RoomCopyText name="noCardYet" className="text-xs" />
               </p>
             ) : null}
           </div>
@@ -925,7 +1016,9 @@ export function CampaignClient({
 
         {/* The evidence ---------------------------------------------------- */}
         <section className="arena-panel p-4" data-testid="campaign-evidence">
-          <h2 className="text-sm font-semibold">Evidence</h2>
+          <h2>
+            <RoomCopyText name="evidence" className="text-sm font-semibold" />
+          </h2>
           <CampaignEvidence
             phase={evidencePhase}
             {...(planOf(market) === undefined ? {} : { plan: planOf(market) })}
@@ -936,10 +1029,12 @@ export function CampaignClient({
         </section>
       </div>
 
-      <div className="flex flex-col gap-6 lg:col-start-1 lg:row-start-2">
+      <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-2">
         {/* The squad ------------------------------------------------------- */}
         <section className="arena-panel p-4" data-testid="campaign-squad">
-          <h2 className="text-sm font-semibold">AI Squad</h2>
+          <h2>
+            <RoomCopyText name="theSquad" className="text-sm font-semibold" />
+          </h2>
           <CampaignSquad input={squad} />
         </section>
 
@@ -959,18 +1054,24 @@ export function CampaignClient({
                 data-testid={`shield-${shield.raidId}`}
                 data-broken={shield.broken ? 'yes' : 'no'}
               >
-                <p className="text-xs font-semibold text-slate-200">{shield.title}</p>
+                <p className="text-xs font-semibold text-slate-200">
+                  <Bilingual en={shield.title} th={shield.titleTh} className="text-xs font-semibold" />
+                </p>
                 <p className="mt-1 max-w-sm text-xs text-slate-400">
                   {shield.broken ? (
-                    <span className="text-arena-accent">
-                      Broken — {shield.findings} finding{shield.findings === 1 ? '' : 's'}
-                    </span>
+                    <RoomCopyText
+                      name="brokenWithFindings"
+                      values={{ findings: shield.findings, findingWord: findingWord(shield.findings) }}
+                      className="text-xs text-arena-fail"
+                    />
                   ) : shield.started ? (
-                    <span className="text-arena-warn">
-                      Standing — {shield.runs} wave{shield.runs === 1 ? '' : 's'}, nothing found
-                    </span>
+                    <RoomCopyText
+                      name="standingWithWaves"
+                      values={{ runs: shield.runs, waveWord: waveWord(shield.runs) }}
+                      className="text-xs text-arena-warn"
+                    />
                   ) : (
-                    <span className="text-slate-400">Not entered yet</span>
+                    <RoomCopyText name="notEnteredYet" className="text-slate-400" />
                   )}
                 </p>
               </li>
@@ -980,10 +1081,11 @@ export function CampaignClient({
 
         {/* The clues ------------------------------------------------------ */}
         <section className="arena-panel p-4" data-testid="campaign-clues">
-          <h2 className="text-sm font-semibold">Clues</h2>
+          <h2>
+            <Bilingual en="Clues" th={GAME_WORDS.clue.th} className="text-sm font-semibold" />
+          </h2>
           <p className="mt-1 max-w-sm text-xs text-slate-400">
-            A raid that finishes without a finding gives up a clue. A raid that found something does
-            not.
+            <RoomCopyText name="theClueRule" className="text-xs" />
           </p>
           <ul className="mt-2 space-y-2" data-testid="campaign-clue-list">
             {view.clues.map((clue) => (
@@ -995,7 +1097,7 @@ export function CampaignClient({
             ))}
             {view.clues.length === 0 ? (
               <li className="max-w-sm text-xs text-slate-400" data-testid="campaign-clue-empty">
-                No clue yet.
+                <RoomCopyText name="noClueYet" className="text-xs" />
               </li>
             ) : null}
           </ul>
@@ -1003,7 +1105,9 @@ export function CampaignClient({
 
         {/* The waves ------------------------------------------------------ */}
         <section className="arena-panel p-4" data-testid="campaign-waves">
-          <h2 className="text-sm font-semibold">The waves</h2>
+          <h2>
+            <Bilingual en="The waves" th={GAME_WORDS.wave.th} className="text-sm font-semibold" />
+          </h2>
           <ol className="mt-3 space-y-1" data-testid="campaign-wave-list">
             {/* **The waves are a tree, not a line** (GAME.md §8 item E): a wave
                 that follows another wave hangs under it, and a chain that
@@ -1017,6 +1121,7 @@ export function CampaignClient({
         {/* The board ------------------------------------------------------ */}
         <DetectiveBoard
           board={board}
+          language={language}
           onAddNote={board.addNote}
           onRemoveNote={board.removeNote}
           onUnpin={(pin: BoardPin) => board.unpin(pin.runId, pin.checkIndex)}
@@ -1088,18 +1193,18 @@ function bossCellWordClass(state: BossCellState): string {
   }
 }
 
-/** Why something was refused, when something was. */
-function failureOf(
-  market: MarketPhase,
-  reverify: ReverifyPhase,
-): string | undefined {
-  if (market.kind === 'failed') return market.reason
-  if (reverify.kind === 'failed') return reverify.reason
-  return undefined
-}
-
-/** One probe on sale. */
-function MarketLeadCard({
+/**
+ * One probe on sale — **a row of the market's table** ✅ ✅ (M12-T2 ✅ ✅).
+ *
+ * **Why a row and not a card** ✅ ✅ — the market sells **goods with prices**
+ * ✅ ✅, and six prices that cannot be put side by side are six prices that
+ * cannot be weighed ✅ ✅. The table gives every probe the same columns ✅ ✅,
+ * so the numbers line up ✅ ✅ and the eye can compare them ✅ ✅ — and the
+ * repeated chrome (six *"Choose this probe for the command"* labels ✅ ✅ and
+ * six *"Buy this probe"* buttons ✅ ✅) is gone ✅ ✅, because the **column
+ * head** says it once ✅ ✅.
+ */
+function MarketLeadRow({
   lead,
   phase,
   onBuy,
@@ -1117,7 +1222,7 @@ function MarketLeadCard({
   /**
    * The market's advice about **this** probe, when it has one.
    *
-   * **A recommendation, never a choice** ✅ ✅ — the card keeps its own
+   * **A recommendation, never a choice** ✅ ✅ — the row keeps its own
    * button ✅ ✅, and the badge says what the market would pick and why ✅ ✅
    * (GAME.md §8 ข้อ J ✅ ✅). A player who disagrees still has every probe on
    * sale ✅ ✅.
@@ -1127,95 +1232,152 @@ function MarketLeadCard({
   const busy = phase.kind === 'buying' || phase.kind === 'running'
 
   return (
-    <div className="rounded-lg border border-arena-border p-3" data-testid={`lead-${lead.id}`}>
-      {/* The title is a label, and the Thai carries the same weight as the
-          English — so the two stand together rather than the Thai waiting
-          underneath. */}
-      <Bilingual
-        en={lead.titleEn}
-        th={lead.titleTh}
-        className="text-xs font-semibold text-slate-200"
-      />
-      <Bilingual
-        en={`— ${lead.saysEn}`}
-        th={`— ${lead.saysTh}`}
-        className="mt-1 max-w-sm text-xs text-slate-400"
-      />
-      <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid={`lead-cost-${lead.id}`}>
-        {lead.cost} action{lead.cost === 1 ? '' : 's'} ·{' '}
-        {lead.readOnly
-          ? 'this one only looks'
-          : `this one may change the shop: ${lead.risk.write} write, ${lead.risk.read} read`}
-      </p>
+    <tr className="border-b border-arena-border align-top" data-testid={`lead-${lead.id}`}>
+      <td className="py-3 pr-3">
+        <div className="flex items-start gap-2">
+          {/* **Choosing, not buying** (M10-T2) ✅ ✅. The radio says which
+              probe the *"Investigate this element"* command will buy ✅ ✅;
+              the button in the last column buys this probe straight away ✅ ✅.
+              They are two different things ✅ ✅, so they are two different
+              controls ✅ ✅ — a market where choosing a probe also bought it
+              would be a market with one button wearing two names ✅ ✅.
 
-      {recommendation !== undefined ? (
-        /* **The market's advice** ✅ ✅ — on **this** card ✅ ✅, and with the
-            reason the market weighed it by ✅ ✅. It is **advice** ✅ ✅: the
-            card keeps its own button ✅ ✅, and the words come from the
-            market's own catalogue ✅ ✅ (the page writes none of its own
-            ✅ ✅). */
-        <p
-          className="mt-1 max-w-sm rounded border border-arena-accent px-2 py-1 text-xs text-arena-accent"
-          data-testid={`lead-recommended-${lead.id}`}
-        >
-          <Bilingual en={RECOMMENDATION_BADGE.en} th={RECOMMENDATION_BADGE.th} />
-          <Bilingual en={recommendation.reason.en} th={recommendation.reason.th} />
-        </p>
-      ) : null}
+              **The radio's own name is the probe's name** ✅ ✅ — the label
+              wraps it ✅ ✅, so a screen reader says which probe it is ✅ ✅
+              and clicking the name chooses it ✅ ✅. The six repeated
+              *"Choose this probe for the command"* labels ✅ ✅ are gone ✅ ✅:
+              the table says it once, in the column head ✅ ✅. */}
+          <label className="flex min-w-0 flex-1 items-start gap-2">
+            <input
+              type="radio"
+              name="campaign-chosen-probe"
+              value={lead.id}
+              checked={chosen}
+              onChange={() => onChoose(lead.id)}
+              data-testid={`lead-choose-${lead.id}`}
+              className="mt-1"
+            />
+            <span className="min-w-0">
+              {/* The title is a label, and the Thai carries the same weight as
+                  the English — so the two stand together rather than the Thai
+                  waiting underneath. */}
+              <Bilingual
+                en={lead.titleEn}
+                th={lead.titleTh}
+                className="text-xs font-semibold text-slate-200"
+              />
+              <Bilingual
+                en={lead.saysEn}
+                th={lead.saysTh}
+                className="text-xs text-slate-400"
+                wrapClassName="mt-1"
+              />
+            </span>
+          </label>
+          {chosen ? (
+            <span
+              className="text-xs font-semibold text-slate-200"
+              data-testid={`lead-chosen-${lead.id}`}
+            >
+              <Bilingual en="Chosen" th="เลือกแล้ว" />
+            </span>
+          ) : null}
+        </div>
 
-      {lead.reasons.length > 0 ? (
-        <ul className="mt-1 space-y-0.5" data-testid={`lead-reasons-${lead.id}`}>
-          {lead.reasons.slice(0, 3).map((reason, index) => (
-            <li key={index} className="max-w-sm text-xs text-slate-400">
-              — {reason}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {/* **Choosing, not buying** (M10-T2). The radio says which probe the
-          *"Investigate this element"* command will buy; the button below
-          buys this probe straight away. They are two different things, so
-          they are two different controls — a market where choosing a probe
-          also bought it would be a market with one button wearing two
-          names. */}
-      <label className="mt-2 flex max-w-sm items-center gap-2 text-xs text-slate-300">
-        <input
-          type="radio"
-          name="campaign-chosen-probe"
-          value={lead.id}
-          checked={chosen}
-          onChange={() => onChoose(lead.id)}
-          data-testid={`lead-choose-${lead.id}`}
-        />
-        <span>Choose this probe for the command</span>
-        {chosen ? (
-          <span className="font-semibold text-arena-accent" data-testid={`lead-chosen-${lead.id}`}>
-            Chosen
-          </span>
+        {lead.reasons.length > 0 ? (
+          <ul className="mt-1 space-y-0.5" data-testid={`lead-reasons-${lead.id}`}>
+            {lead.reasons.slice(0, 3).map((reason, index) => (
+              <li key={index} className="max-w-sm text-xs text-slate-400">
+                —{' '}
+                {/* **The reason is the plan's own sentence** ✅ ✅ ⇒ and the
+                    room's Thai for it ✅ ✅ ⇒ so a Thai reader weighs the
+                    same reasons ✅ ✅ ⇒ and a reason the catalogue has no
+                    Thai for ✅ ✅ stands in its own English ✅ ✅ ⇒ which is
+                    true ✅ ✅. */}
+                <Bilingual en={reason.en} th={reason.th ?? reason.en} />
+              </li>
+            ))}
+          </ul>
         ) : null}
-      </label>
 
-      <button
-        type="button"
-        onClick={() => void onBuy(lead.id)}
-        disabled={busy}
-        className="arena-action mt-2 rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
-        data-testid={`lead-buy-${lead.id}`}
+        {recommendation !== undefined ? (
+          /* **The market's advice** ✅ ✅ — on **this** row ✅ ✅, and with the
+              reason the market weighed it by ✅ ✅. It is **advice** ✅ ✅: the
+              row keeps its own button ✅ ✅, and the words come from the
+              market's own catalogue ✅ ✅ (the page writes none of its own
+              ✅ ✅). */
+          <p
+            className="mt-1 max-w-sm border-l-2 border-arena-warn pl-2 text-xs text-arena-warn"
+            data-testid={`lead-recommended-${lead.id}`}
+          >
+            <Bilingual en={RECOMMENDATION_BADGE.en} th={RECOMMENDATION_BADGE.th} />
+            <Bilingual
+              en={recommendation.reason.en}
+              th={recommendation.reason.th}
+              wrapClassName="mt-0.5"
+            />
+          </p>
+        ) : null}
+      </td>
+
+      {/* **The price** ✅ ✅ — a number in a column of numbers ✅ ✅, so it can
+          be weighed against the others ✅ ✅. **And it does not break** ✅ ✅ —
+          a number that wraps is a number that cannot be read at a glance ✅ ✅,
+          and the Thai breaks anywhere ✅ ✅ (D-159's own lesson ✅ ✅). */}
+      <td
+        className="whitespace-nowrap py-3 px-3 text-xs text-slate-300"
+        data-testid={`lead-cost-${lead.id}`}
       >
-        Buy this probe
-      </button>
-    </div>
+        <Bilingual
+          en={`${lead.cost} action${lead.cost === 1 ? '' : 's'}`}
+          th={`${lead.cost} การกระทำ`}
+        />
+      </td>
+
+      {/* **The risk** ✅ ✅ — the same shape for every probe ✅ ✅: how many of
+          its steps **write** ✅ ✅ and how many only **read** ✅ ✅. */}
+      <td
+        className="whitespace-nowrap py-3 px-3 text-xs text-slate-400"
+        data-testid={`lead-risk-${lead.id}`}
+      >
+        <Bilingual
+          en={
+            lead.readOnly
+              ? 'only looks'
+              : `${lead.risk.write} write, ${lead.risk.read} read`
+          }
+          th={
+            lead.readOnly ? 'ดูอย่างเดียว' : `เขียน ${lead.risk.write} อ่าน ${lead.risk.read}`
+          }
+        />
+      </td>
+
+      <td className="py-3 pl-3">
+        <button
+          type="button"
+          onClick={() => void onBuy(lead.id)}
+          disabled={busy}
+          className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
+          data-testid={`lead-buy-${lead.id}`}
+        >
+          <Bilingual en="Buy" th="ซื้อ" />
+        </button>
+      </td>
+    </tr>
   )
 }
 
 /**
- * One quick look.
+ * One quick look — **a row of the market's list** ✅ ✅ (M12-T2 ✅ ✅).
  *
  * **It has a button** (D-125): a look was on sale with a price and nothing
  * to buy it with, so the market showed five things that looked like goods and
  * were not. Now it is bought the way a probe is bought — priced, reserved
  * from the pool, and approved by a person before it walks the shop.
+ *
+ * **Why a row** ✅ ✅ — a look is **one line of the market's list** ✅ ✅, and
+ * the plan it will run sits beside it ✅ ✅ so the click is an approval of
+ * something the player has read ✅ ✅ — not inside a box of its own ✅ ✅.
  */
 function LookCard({
   look,
@@ -1229,49 +1391,87 @@ function LookCard({
   const busy = phase.kind === 'buying' || phase.kind === 'running'
 
   return (
-    <li className="rounded-lg border border-arena-border p-2">
-      <Bilingual
-        en={look.titleEn}
-        th={look.titleTh}
-        className="text-xs font-semibold text-slate-200"
-      />
-      <p className="mt-1 max-w-sm text-xs text-slate-400">— {look.saysEn}</p>
-      <p className="mt-1 max-w-sm text-xs text-slate-400">
-        {look.cost} action{look.cost === 1 ? '' : 's'} ·{' '}
-        {look.readOnly ? 'this one only looks' : 'this one may change the shop'}
-      </p>
+    <li className="grid gap-2 border-b border-arena-border py-2 last:border-b-0 sm:grid-cols-[11rem_1fr_auto] sm:items-start sm:gap-3">
+      <div>
+        <Bilingual
+          en={look.titleEn}
+          th={look.titleTh}
+          className="text-xs font-semibold text-slate-200"
+        />
+        <p className="mt-1 whitespace-nowrap text-xs text-slate-400">
+          <Bilingual
+            en={`${look.cost} action${look.cost === 1 ? '' : 's'}`}
+            th={`${look.cost} การกระทำ`}
+          />
+        </p>
+        <p className="mt-1 text-xs text-slate-400">
+          <Bilingual
+            en={look.readOnly ? 'only looks' : 'may change the shop'}
+            th={look.readOnly ? 'ดูอย่างเดียว' : 'อาจเปลี่ยนร้าน'}
+          />
+        </p>
+      </div>
 
-      {/* **The plan is on the card, before the click** ✅ ✅ — the PM's
-          answer ✅ ✅ (GAME.md §8 ข้อ G ✅ ✅): the click **is** the approval
-          ✅ ✅, so the person must have read what is going to happen ✅ ✅.
-          The steps are the look's **own** steps ✅ ✅ — the plan the server
-          will build ✅ ✅ — and they say **nothing** about the shop's
-          defects ✅ ✅ (D-023 rule 3 ✅ ✅). */}
-      <ul className="mt-1 space-y-0.5" data-testid={`look-plan-${look.id}`}>
-        {look.steps.map((step, index) => (
-          <li key={index} className="max-w-sm text-xs text-slate-400">
-            — {step.action}
-            {step.target === undefined ? '' : ` → ${step.target}`}
-            {step.why === undefined ? '' : `: ${step.why}`}
-          </li>
-        ))}
-      </ul>
-      {/* **And what it claims** ✅ ✅ — nothing ✅ ✅ (D-125 ✅ ✅), so the
-          player is not left wondering why a peek found no defect ✅ ✅. */}
-      <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid={`look-claims-${look.id}`}>
-        {look.checks === 0
-          ? 'This one checks nothing — it shows what the shop said, and claims nothing.'
-          : `This one carries ${look.checks} check${look.checks === 1 ? '' : 's'}.`}
-      </p>
+      <div>
+        <Bilingual
+          en={look.saysEn}
+          th={look.saysTh}
+          className="text-xs text-slate-400"
+        />
+        {/* **The plan is on the row, before the click** ✅ ✅ — the PM's
+            answer ✅ ✅ (GAME.md §8 ข้อ G ✅ ✅): the click **is** the approval
+            ✅ ✅, so the person must have read what is going to happen ✅ ✅.
+            The steps are the look's **own** steps ✅ ✅ — the plan the server
+            will build ✅ ✅ — and they say **nothing** about the shop's
+            defects ✅ ✅ (D-023 rule 3 ✅ ✅). */}
+        <ul className="mt-1 space-y-0.5" data-testid={`look-plan-${look.id}`}>
+          {look.steps.map((step, index) => (
+            <li key={index} className="text-xs text-slate-400">
+              —{' '}
+              {/* **The action kind in the reader's language** ✅ ✅ — the
+                  room's own word ✅ ✅ ⇒ and the **target's** own words ✅ ✅
+                  (the URL ✅ ✅) stay as they are ✅ ✅ ✅ ✅. */}
+              <Bilingual
+                en={step.action}
+                th={step.actionTh ?? step.action}
+              />
+              {step.target === undefined ? '' : ` → ${step.target}`}
+              {/* **The why in the reader's language** ✅ ✅ — and **once**
+                  ✅ ✅ ⇒ because the pair draws one of its two halves ✅ ✅
+                  ⇒ and a sentence drawn twice would be a sentence twice ✅
+                  ✅ ⚠️ ✅. */}
+              {step.why === undefined ? null : (
+                <>
+                  {': '}
+                  <Bilingual en={step.why} th={step.whyTh ?? step.why} />
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+        {/* **And what it claims** ✅ ✅ — nothing ✅ ✅ (D-125 ✅ ✅), so the
+            player is not left wondering why a peek found no defect ✅ ✅. */}
+        <p className="mt-1 text-xs text-slate-400" data-testid={`look-claims-${look.id}`}>
+          {look.checks === 0
+            ? <RoomCopyText name="lookClaimsNothing" />
+            : <RoomCopyText
+                name="lookCarries"
+                values={{
+                  count: look.checks,
+                  checks: checkWord(look.checks),
+                }}
+              />}
+        </p>
+      </div>
 
       <button
         type="button"
         onClick={() => void onPeek(look.id)}
         disabled={busy}
-        className="arena-action mt-2 rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
+        className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
         data-testid={`look-buy-${look.id}`}
       >
-        Peek at this
+        <Bilingual en="Peek" th="มอง" />
       </button>
     </li>
   )
@@ -1300,7 +1500,7 @@ function MarketPhaseView({
   if (phase.kind === 'buying') {
     return (
       <p className="mt-3 text-sm font-semibold text-arena-accent" data-testid="campaign-buying">
-        Looking up the probe…
+        <RoomCopyText name="lookingUpTheProbe" />
       </p>
     )
   }
@@ -1308,7 +1508,7 @@ function MarketPhaseView({
   if (phase.kind === 'failed') {
     return (
       <p className="mt-3 text-xs text-arena-warn" data-testid="campaign-market-error">
-        {phase.reason}
+        <Bilingual en={phase.reason.en} th={phase.reason.th} />
       </p>
     )
   }
@@ -1316,7 +1516,7 @@ function MarketPhaseView({
   if (phase.kind === 'running') {
     return (
       <p className="mt-3 text-sm font-semibold text-arena-accent" data-testid="campaign-running">
-        Running against the demo store…
+        <RoomCopyText name="runningAgainstTheShop" />
       </p>
     )
   }
@@ -1324,11 +1524,15 @@ function MarketPhaseView({
   if (phase.kind === 'done') {
     return (
       <div className="mt-3 space-y-2" data-testid="campaign-run-result">
-        <p className="text-sm font-semibold">The probe finished: {phase.run.status}</p>
+        <p className="text-sm font-semibold">
+          <RoomCopyText name="theProbeFinished" wrapClassName="inline-grid" />{' '}
+          {phase.run.status}
+        </p>
         <p className="max-w-sm text-xs text-slate-400">{phase.run.summary}</p>
         {phase.run.classification ? (
           <p className="text-xs">
-            Classification: <strong>{phase.run.classification}</strong>
+            <RoomCopyText name="theClassificationLabel" />:{' '}
+            <strong>{phase.run.classification}</strong>
           </p>
         ) : null}
         <p className="text-xs">
@@ -1337,7 +1541,7 @@ function MarketPhaseView({
             className="text-arena-accent hover:underline"
             data-testid="campaign-run-report-link"
           >
-            Read the report for this run
+            <RoomCopyText name="readTheReportForThisRun" />
           </Link>
         </p>
       </div>
@@ -1350,28 +1554,58 @@ function MarketPhaseView({
     <div className="mt-3 space-y-3" data-testid="campaign-prepared">
       <div className="rounded-lg border border-arena-border p-3">
         <p className="text-xs font-semibold text-slate-200">
-          {phase.item.titleEn} · {phase.cost} action{phase.cost === 1 ? '' : 's'} ·{' '}
-          {phase.remainingAfter} left after
+          {/* **The probe's own name** ✅ ✅ — the catalogue's ✅ ✅ ⇒ in both
+              languages ✅ ✅ ⇒ and the **price** ✅ ✅ is the room's own words
+              ✅ ✅ ⇒ in both languages ✅ ✅ ⇒ and the numbers ✅ ✅ are the
+              run's own ✅ ✅ ✅ ✅. */}
+          <Bilingual
+            en={phase.item.titleEn}
+            th={phase.item.titleTh}
+            wrapClassName="inline-grid"
+          />{' '}
+          ·{' '}
+          <RoomCopyText
+            name={phase.cost === 1 ? 'theProbeCostsOne' : 'theProbeCostsMany'}
+            values={{ count: phase.cost, remaining: phase.remainingAfter }}
+            wrapClassName="inline-grid"
+          />
         </p>
         <p className="mt-1 max-w-sm text-xs text-slate-400">
           {prepared.readOnly
-            ? 'This probe only looks; it changes nothing.'
-            : `This probe may change the shop: ${prepared.risk.write} write, ${prepared.risk.read} read.`}
+            ? <RoomCopyText name="probeOnlyLooks" />
+            : (
+                <RoomCopyText
+                  name="probeMayChange"
+                  values={{ writes: prepared.risk.write, reads: prepared.risk.read }}
+                />
+              )}
         </p>
 
         <ol className="mt-2 space-y-1" data-testid="campaign-plan-steps">
           {prepared.steps.map((step) => (
             <li key={step.index} className="max-w-sm text-xs text-slate-300">
-              <span className="text-slate-400">{step.index}.</span> <code>{step.action}</code>
+              <span className="text-slate-400">{step.index}.</span>{' '}
+              {/* **The action kind in the reader's language** ✅ ✅ — the
+                  room's own word ✅ ✅ ⇒ and the **target's** own words ✅ ✅
+                  (the URL ✅ ✅) stay as they are ✅ ✅ ✅ ✅. */}
+              <code>
+                <Bilingual en={step.action} th={step.actionTh ?? step.action} />
+              </code>
               {step.target ? <span className="text-slate-400"> {step.target}</span> : null}{' '}
               <span className="text-slate-400">({step.risk})</span>
-              {step.why ? <span className="block text-slate-400">— {step.why}</span> : null}
+              {step.why ? (
+                <span className="block text-slate-400">
+                  — <Bilingual en={step.why} th={step.whyTh ?? step.why} />
+                </span>
+              ) : null}
               {step.note ? <span className="block text-slate-400">{step.note}</span> : null}
             </li>
           ))}
         </ol>
 
-        <p className="mt-2 text-xs font-semibold text-slate-300">What it expects to find</p>
+        <p className="mt-2 text-xs">
+          <RoomCopyText name="whatItExpectsToFind" className="font-semibold text-slate-300" />
+        </p>
         <ul className="mt-1 space-y-1" data-testid="campaign-plan-checks">
           {prepared.checks.map((check) => (
             <li key={check.index} className="max-w-sm text-xs text-slate-300">
@@ -1388,7 +1622,7 @@ function MarketPhaseView({
           ))}
           {prepared.checks.length === 0 ? (
             <li className="max-w-sm text-xs text-slate-400">
-              This probe claims nothing — it shows you what the shop said.
+              <RoomCopyText name="thisProbeClaimsNothing" />
             </li>
           ) : null}
         </ul>
@@ -1398,7 +1632,7 @@ function MarketPhaseView({
 
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex-1 max-w-sm text-xs text-slate-400">
-          Confirmed by
+          <RoomCopyText name="theConfirmedByLabel" />
           <input
             type="text"
             value={name}
@@ -1414,7 +1648,7 @@ function MarketPhaseView({
           className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
           data-testid="campaign-confirm"
         >
-          Buy it and run it
+          <RoomCopyText name="buyItAndRunIt" className="text-sm font-semibold" />
         </button>
       </div>
 
@@ -1465,7 +1699,22 @@ function CardView({
       data-testid={`card-${card.runId}-${card.checkIndex}`}
     >
       <p className="text-xs font-semibold text-slate-200">{card.says ?? card.kind}</p>
-      <p className="mt-1 max-w-sm text-xs text-slate-400">— {card.reason}</p>
+      {/*
+        **The headline** ✅ ✅ — the target's own words ✅ ✅, cut where the
+        technical detail begins ✅ ✅ (a **pure** rule ✅ ✅ in the domain ✅ ✅)
+        ⇒ the card reads as a **fact** ✅ ✅ ⚠️ ✅ instead of a paragraph of a
+        selector ✅ ✅ ⚠️ ✅ ⇒ and the **whole** reason ✅ ✅ is one click away
+        ✅ ✅ ⇒ **nothing is hidden without being asked for** ✅ ✅ ✅ ✅.
+      */}
+      <p className="mt-1 max-w-sm text-xs text-slate-400">— {card.reasonHeadline}</p>
+      {card.reasonHeadline === card.reason ? null : (
+        <details className="mt-1" data-testid={`card-detail-${card.runId}-${card.checkIndex}`}>
+          <summary className="cursor-pointer text-xs text-arena-accent">
+            <RoomCopyText name="showTheDetail" className="text-xs" />
+          </summary>
+          <p className="mt-1 max-w-sm text-xs text-slate-400">{card.reason}</p>
+        </details>
+      )}
       <p className="mt-1 max-w-sm text-xs text-slate-400">
         {/* **The meaning, not the label** (M10-T5): the word "rule" or
             "value" said nothing to a player. A rule says the target
@@ -1479,20 +1728,43 @@ function CardView({
           />
         </span>
         {' · '}
-        {card.kind} · run {card.runId}
+        {card.kind}
+        <RoomCopyText
+          name="theCardRunLabel"
+          values={{ id: card.runId }}
+          wrapClassName="inline-grid"
+        />
       </p>
 
       {card.reviewStatus === undefined ? null : (
         <p className="mt-1 text-xs" data-testid={`card-review-status-${card.runId}-${card.checkIndex}`}>
-          <span className="text-slate-400">stands as:</span>{' '}
-          <strong className={card.reviewStatus === 'verified' ? 'text-arena-accent' : 'text-slate-300'}>
+          <span className="text-slate-400">
+            <RoomCopyText name="standsAs" className="text-slate-400" wrapClassName="inline-grid" />
+          </span>{' '}
+          <strong className={card.reviewStatus === 'verified' ? 'text-arena-pass' : 'text-slate-300'}>
             {card.reviewStatus}
           </strong>
           {card.raisedBy === undefined ? null : (
-            <span className="text-slate-400"> · raised by {card.raisedBy}</span>
+            <span className="text-slate-400">
+              {' · '}
+              <RoomCopyText
+                name="raisedBy"
+                values={{ name: card.raisedBy }}
+                className="text-slate-400"
+                wrapClassName="inline-grid"
+              />
+            </span>
           )}
           {card.proofApprovedBy === undefined ? null : (
-            <span className="text-slate-400"> · proof approved by {card.proofApprovedBy}</span>
+            <span className="text-slate-400">
+              {' · '}
+              <RoomCopyText
+                name="proofApprovedBy"
+                values={{ name: card.proofApprovedBy }}
+                className="text-slate-400"
+                wrapClassName="inline-grid"
+              />
+            </span>
           )}
         </p>
       )}
@@ -1506,12 +1778,11 @@ function CardView({
             className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
             data-testid={`card-prove-${card.runId}-${card.checkIndex}`}
           >
-            {running ? 'Proving it again…' : 'Prove this again'}
+            {running ? <RoomCopyText name="provingItAgain" /> : <RoomCopyText name="proveThisAgain" />}
           </button>
         ) : (
           <p className="max-w-sm text-xs text-slate-400" data-testid={`card-cannot-${card.runId}-${card.checkIndex}`}>
-            This card cannot be proved again: the probe that raised it is not one the market sells
-            any more, so its plan cannot be rebuilt.
+            <RoomCopyText name="cannotBeProvedAgain" className="text-xs" />
           </p>
         )}
 
@@ -1523,7 +1794,7 @@ function CardView({
             className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
             data-testid={`card-confirm-${card.runId}-${card.checkIndex}`}
           >
-            {deciding ? 'Writing it down…' : 'Confirm this finding'}
+            {deciding ? <RoomCopyText name="writingItDown" /> : <RoomCopyText name="confirmThisFinding" />}
           </button>
         ) : null}
 
@@ -1535,13 +1806,13 @@ function CardView({
             className="rounded-lg border border-arena-border px-3 py-1.5 max-w-sm text-xs text-slate-300 disabled:opacity-50"
             data-testid={`card-reject-${card.runId}-${card.checkIndex}`}
           >
-            This is not a bug
+            <RoomCopyText name="thisIsNotABug" className="text-xs" />
           </button>
         ) : null}
 
         {card.whyNot === undefined ? null : (
           <p className="w-full max-w-sm text-xs text-slate-400" data-testid={`card-why-not-${card.runId}-${card.checkIndex}`}>
-            {card.whyNot}
+            <Bilingual en={card.whyNot.en} th={card.whyNot.th} className="text-xs" />
           </p>
         )}
 
@@ -1551,7 +1822,7 @@ function CardView({
           className="rounded-lg border border-arena-border px-3 py-1.5 max-w-sm text-xs text-slate-400"
           data-testid={`card-pin-${card.runId}-${card.checkIndex}`}
         >
-          {pinned ? 'Unpin from my board' : 'Pin to my board'}
+          {pinned ? <RoomCopyText name="unpinFromMyBoard" /> : <RoomCopyText name="pinToMyBoard" />}
         </button>
       </div>
     </div>
@@ -1565,7 +1836,7 @@ function ReverifyView({ phase }: { phase: ReverifyPhase }) {
   if (phase.kind === 'running') {
     return (
       <p className="mt-3 text-sm font-semibold text-arena-accent" data-testid="campaign-reverifying">
-        Proving it again from a clean shop…
+        <RoomCopyText name="provingItAgainFromACleanShop" />
       </p>
     )
   }
@@ -1573,7 +1844,7 @@ function ReverifyView({ phase }: { phase: ReverifyPhase }) {
   if (phase.kind === 'failed') {
     return (
       <p className="mt-3 text-xs text-arena-warn" data-testid="campaign-reverify-error">
-        {phase.reason}
+        <Bilingual en={phase.reason.en} th={phase.reason.th} />
       </p>
     )
   }
@@ -1582,10 +1853,12 @@ function ReverifyView({ phase }: { phase: ReverifyPhase }) {
 
   return (
     <div className="mt-3 space-y-2" data-testid="campaign-reverify-result">
-      <p className="text-xs font-semibold text-slate-300">The two verdicts</p>
+      <p className="text-xs">
+        <RoomCopyText name="theTwoVerdicts" className="font-semibold text-slate-300" />
+      </p>
       <p className="text-xs" data-testid="campaign-reverify-status">
-        <span className="text-slate-400">first run:</span> {comparison.before} →{' '}
-        <span className="text-slate-400">second run:</span> {comparison.after} —{' '}
+        <RoomCopyText name="theFirstRunLabel" /> {comparison.before} →{' '}
+        <RoomCopyText name="theSecondRunLabel" /> {comparison.after} —{' '}
         <strong
           className={
             comparison.status === 'reproduced'
@@ -1609,7 +1882,7 @@ function ReverifyView({ phase }: { phase: ReverifyPhase }) {
           className="text-arena-accent hover:underline"
           data-testid="campaign-reverify-report-link"
         >
-          Read the report for the second run
+          <RoomCopyText name="readTheReportForTheSecondRun" />
         </Link>
       </p>
     </div>
@@ -1623,7 +1896,7 @@ function ReviewView({ phase }: { phase: ReviewPhase }) {
   if (phase.kind === 'running') {
     return (
       <p className="mt-3 text-sm font-semibold text-arena-accent" data-testid="campaign-reviewing">
-        Writing the decision down…
+        <RoomCopyText name="writingTheDecisionDown" />
       </p>
     )
   }
@@ -1631,7 +1904,7 @@ function ReviewView({ phase }: { phase: ReviewPhase }) {
   if (phase.kind === 'failed') {
     return (
       <p className="mt-3 text-xs text-arena-warn" data-testid="campaign-review-error">
-        {phase.reason}
+        <Bilingual en={phase.reason.en} th={phase.reason.th} />
       </p>
     )
   }
@@ -1639,12 +1912,13 @@ function ReviewView({ phase }: { phase: ReviewPhase }) {
   return (
     <div className="mt-3 space-y-2" data-testid="campaign-review-result">
       <p className="text-xs font-semibold text-slate-300" data-testid="campaign-review-status">
-        The finding now stands as <strong>{phase.status}</strong>.
+        <RoomCopyText name="theFindingNowStandsAs" className="text-xs font-semibold" />{' '}
+        <strong>{phase.status}</strong>.
       </p>
       <p className="max-w-sm text-xs text-slate-400">
         {phase.decision === 'accept'
-          ? 'A person looked at the evidence and confirmed it, so the report says so.'
-          : 'A person looked at the evidence and said it is not a bug, so the report says that.'}
+          ? <RoomCopyText name="aPersonConfirmed" />
+          : <RoomCopyText name="aPersonRejected" />}
       </p>
       <p className="text-xs">
         <Link
@@ -1652,7 +1926,7 @@ function ReviewView({ phase }: { phase: ReviewPhase }) {
           className="text-arena-accent hover:underline"
           data-testid="campaign-review-report-link"
         >
-          Read the report for this run
+          <RoomCopyText name="readTheReportForThisRun" />
         </Link>
       </p>
     </div>

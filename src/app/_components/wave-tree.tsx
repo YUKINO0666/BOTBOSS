@@ -1,3 +1,5 @@
+import { RoomCopyText } from '@/app/_components/room-copy-text'
+import { actionWord, findingWord } from '@/domain/arena/room-copy'
 import type { CampaignWave } from '@/domain/campaign/campaign'
 import { buildWaveTree, type WaveNode } from '@/domain/campaign/wave-tree'
 
@@ -41,7 +43,7 @@ export function WaveTree({ waves }: { waves: readonly CampaignWave[] }) {
   if (tree.roots.length === 0) {
     return (
       <li className="max-w-sm text-xs text-slate-400" data-testid="campaign-wave-empty">
-        No wave yet.
+        <RoomCopyText name="noWaveYet" />
       </li>
     )
   }
@@ -68,8 +70,22 @@ function WaveBranch({ node }: { node: WaveNode }) {
       <span className="text-slate-400">#{wave.depth}</span>{' '}
       {/* **A look names itself, and names no raid** (D-125): it was a
           peek, so the raid was never entered. */}
-      {wave.lookId !== undefined ? 'a quick look' : (wave.raidId ?? 'the hunt')} —{' '}
-      {wave.actionsUsed} actions, {wave.findings} finding{wave.findings === 1 ? '' : 's'}
+      {wave.lookId !== undefined ? (
+        <RoomCopyText name="aQuickLook" className="text-xs" wrapClassName="inline-grid" />
+      ) : (
+        <span>{wave.raidId ?? <RoomCopyText name="theHuntItself" className="text-xs" wrapClassName="inline-grid" />}</span>
+      )}{' — '}
+      <RoomCopyText
+        name="waveActionsAndFindings"
+        values={{
+          actions: wave.actionsUsed,
+          actionWord: actionWord(wave.actionsUsed),
+          findings: wave.findings,
+          findingWord: findingWord(wave.findings),
+        }}
+        className="text-xs"
+        wrapClassName="inline-grid"
+      />
       {node.children.length === 0 ? null : (
         <ol className="mt-1 ml-3 space-y-1 border-l border-arena-border pl-3">
           {node.children.map((child) => (

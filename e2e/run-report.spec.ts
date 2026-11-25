@@ -51,6 +51,41 @@ test.describe('the run report', () => {
     await resetTheStore(request)
   })
 
+  test('the report speaks the reader\u2019s language', async ({ page }) => {
+    // **The report was English** ✅ ✅ ⚠️ ✅ ⇒ and the room draws **one**
+    // language at a time ✅ ✅ (D-159 ✅ ✅) ⇒ so a Thai reader met the whole
+    // report in English ✅ ✅ ⚠️ ✅ ⇒ *"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ ⚠️ ✅.
+    //
+    // **The room's own words are drawn in the reader's language** ✅ ✅ ⇒ and
+    // **the target's own** ✅ ✅ ✅ ✅ (the check's reason ✅ ✅) stay English
+    // ✅ ✅ ⇒ because they are **evidence** ✅ ✅ ⇒ and a report that
+    // translated them ✅ ✅ ⚠️ ✅ would be quoting the target in a language it
+    // never used ✅ ✅ ⚠️ ✅ ✅ ✅.
+    await page.goto('/arena/m1-price-check')
+
+    await page.getByTestId('run-prepare').click()
+    await expect(page.getByTestId('run-plan')).toBeVisible()
+    await page.getByTestId('run-confirm').click()
+    await expect(page.getByTestId('run-done')).toBeVisible({ timeout: RUN_TIMEOUT })
+
+    await page.getByTestId('run-report-link').click()
+    await expect(page.getByTestId('report')).toBeVisible()
+
+    // **The room's own headings are in Thai** ✅ ✅ — and the English is in the
+    // document ✅ ✅ but **not drawn** ✅ ✅ ⇒ so the reading is `innerText`
+    // ✅ ✅ (what is drawn ✅ ✅) and not `textContent` ✅ ✅ ⚠️ ✅ (which
+    // includes the language the room hides ✅ ✅ ⚠️ ✅) ⇒ **rule 10** ✅ ✅.
+    const drawn = await page
+      .getByTestId('report')
+      .evaluate((node) => (node as HTMLElement).innerText)
+    expect(drawn, 'the report does not draw its Thai').toContain('ขั้นตอน')
+    expect(drawn, 'the report draws both languages').not.toContain('The steps, in the order they happened')
+
+    // **And the room's own sentences are in Thai too** ✅ ✅ — the outcome ✅ ✅
+    // and the next step ✅ ✅.
+    expect(drawn, "the report's own sentences are not in Thai").toContain('เป้าหมายขัดแย้งกับตัวเอง')
+  })
+
   test('every field of the report is on the page', async ({ page }) => {
     await page.goto('/arena/m1-price-check')
 

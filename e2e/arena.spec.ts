@@ -33,14 +33,27 @@ test.describe('mission selection', () => {
     }
   })
 
-  test('shows the objective in both languages', async ({ page }) => {
+  test('carries the objective in both languages, and draws one', async ({ page }) => {
     await page.goto('/missions')
     const card = page.getByTestId('mission-card-m1-price-check')
 
-    await expect(card.getByRole('heading', { name: 'The Price is Right' })).toBeVisible()
-    await expect(card.getByText('ราคาถูกต้องไหม')).toBeVisible()
-    await expect(card.getByText(MISSIONS[0]!.objectiveEn)).toBeVisible()
+    // **The card carries both languages** ✅ ✅ — the Thai is not missing ✅ ✅
+    // and not a footnote ✅ ✅.
+    await expect(card.getByText(MISSIONS[0]!.objectiveEn)).toHaveCount(1)
+    await expect(card.getByText(MISSIONS[0]!.objectiveTh)).toHaveCount(1)
+
+    // **And the room draws one of them** ✅ ✅ — **Thai first** ✅ ✅ (the
+    // room's default ✅ ✅, 2026-11-25 ✅ ✅). A pair in two columns halved the
+    // measure ✅ ✅ and shredded the Thai ✅ ✅, so the room draws **one** ✅ ✅.
+    await expect(card.getByRole('heading', { name: MISSIONS[0]!.titleTh })).toBeVisible()
     await expect(card.getByText(MISSIONS[0]!.objectiveTh)).toBeVisible()
+    await expect(card.getByText(MISSIONS[0]!.objectiveEn)).toBeHidden()
+
+    // **And the reader switches** ✅ ✅ — the card comes with them ✅ ✅.
+    await page.getByTestId('room-language-toggle').click()
+    await expect(card.getByRole('heading', { name: MISSIONS[0]!.titleEn })).toBeVisible()
+    await expect(card.getByText(MISSIONS[0]!.objectiveEn)).toBeVisible()
+    await expect(card.getByText(MISSIONS[0]!.objectiveTh)).toBeHidden()
   })
 
   test('selecting a mission opens the arena', async ({ page }) => {
@@ -48,7 +61,9 @@ test.describe('mission selection', () => {
     await page.getByTestId('mission-card-m1-guard-the-gate').click()
 
     await expect(page).toHaveURL(/\/arena\/m1-guard-the-gate$/)
-    await expect(page.getByRole('heading', { name: 'Guard the Gate' })).toBeVisible()
+    // **The heading the reader is given** ✅ ✅ — the **Thai** ✅ ✅ (the
+    // room's default ✅ ✅, 2026-11-25 ✅ ✅).
+    await expect(page.getByRole('heading', { name: 'ป้องกันประตูทางเข้า' })).toBeVisible()
   })
 })
 

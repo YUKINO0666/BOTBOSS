@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
+import { roomCopy } from '@/domain/arena/room-copy'
+
 /**
  * The journey's **three steps** (GAME.md §7.9).
  *
@@ -26,7 +28,15 @@ import { describe, expect, it } from 'vitest'
  *   back to.
  */
 
-/** The three screens of the journey, and the step each one claims. */
+/**
+ * The three screens of the journey, and the step each one claims.
+ *
+ * **The third step's words live in the room's copy** ✅ ✅ — since 2026-11-25
+ * ✅ ✅ ⇒ so the guard reads **both** ✅ ✅: the screen asks for the sentence
+ * ✅ ✅ **and** the sentence says what it says ✅ ✅ ⇒ and a screen that drew
+ * a step of its own ✅ ✅ ⚠️ ✅ would be a label no test could fail ✅ ✅ ⚠️ ✅
+ * ⇒ **rule 10** ✅ ✅ — the guard follows the thing ✅ ✅.
+ */
 const JOURNEY: ReadonlyArray<{ file: string; step: string }> = [
   { file: 'src/app/missions/page.tsx', step: 'Step 1 of 3' },
   { file: 'src/app/arena/[missionId]/page.tsx', step: 'Step 2 of 3' },
@@ -42,7 +52,17 @@ describe('the journey, and its three steps', () => {
     // Mutation: the third step's screen going away makes this red — a label
     // that points at a step that is not there is a label that lies.
     for (const { file, step } of JOURNEY) {
-      expect(sourceOf(file), `${file} does not say "${step}"`).toContain(step)
+      const source = sourceOf(file)
+      if (file === 'src/app/runs/[runId]/page.tsx') {
+        // **The third step asks the room's copy** ✅ ✅ — so the guard holds
+        // **both** halves ✅ ✅: the screen asks for it ✅ ✅ and the copy
+        // says it ✅ ✅ ⇒ and neither half alone would prove the label ✅ ✅.
+        expect(source, `${file} does not ask for its step`).toContain('reportStepThree')
+        expect(roomCopy('reportStepThree').en, "the room's copy does not say the step").toBe(step)
+        expect(roomCopy('reportStepThree').th, "the room's copy does not say the step in Thai").not.toBe('')
+        continue
+      }
+      expect(source, `${file} does not say "${step}"`).toContain(step)
     }
   })
 
@@ -63,7 +83,11 @@ describe("the run's report", () => {
     // report is the third step, and a report that does not say so leaves the
     // other two labels pointing at nothing.
     expect(page).toContain('data-testid="report-step"')
-    expect(page).toContain('Step 3 of 3')
+    // **The step's words live in the room's copy** ✅ ✅ ⇒ so the guard reads
+    // the copy ✅ ✅ **and** the screen that asks for it ✅ ✅ ⇒ and a screen
+    // that drew a step of its own ✅ ✅ ⚠️ ✅ is caught here ✅ ✅ ⚠️ ✅ ✅ ✅.
+    expect(page, 'the report does not ask the room for its step').toContain('reportStepThree')
+    expect(roomCopy('reportStepThree').en).toBe('Step 3 of 3')
   })
 
   it('offers the way back to the hunt, and only when there is one', () => {

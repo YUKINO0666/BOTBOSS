@@ -50,6 +50,8 @@
  * Pure: facts in, a decision out.
  */
 
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
+
 /** What the person decided. */
 export type ReviewDecision = 'accept' | 'reject'
 
@@ -79,7 +81,7 @@ export type ReviewRefusalCode =
 /** What a review came to. */
 export type ReviewOutcome =
   | { ok: true; status: 'verified' | 'rejected' }
-  | { ok: false; code: ReviewRefusalCode; reason: string }
+  | { ok: false; code: ReviewRefusalCode; reason: string; reasonTh: string }
 
 /** What the arena knows about a finding, when it is asked to judge it. */
 export type ReviewSubject = {
@@ -102,13 +104,14 @@ export type ReviewSubject = {
  */
 export function confirmEvidence(subject: ReviewSubject): {
   ok: true
-} | { ok: false; code: ReviewRefusalCode; reason: string } {
+} | { ok: false; code: ReviewRefusalCode; reason: string; reasonTh: string } {
   const report = subject.report
   if (report === undefined) {
     return {
       ok: false,
       code: 'NO_REPORT',
       reason: 'nothing was filed about this finding, so there is nothing to confirm',
+      reasonTh: 'ไม่มีรายงานถูกยื่นเกี่ยวกับข้อค้นพบนี้ จึงไม่มีอะไรให้ยืนยัน',
     }
   }
 
@@ -118,6 +121,7 @@ export function confirmEvidence(subject: ReviewSubject): {
       ok: false,
       code: 'ALREADY_VERIFIED',
       reason: 'this finding is already confirmed — the run’s own evidence settled it',
+      reasonTh: 'ข้อค้นพบนี้ถูกยืนยันแล้ว — หลักฐานของรันนั้นเองตัดสินไปแล้ว',
     }
   }
   if (standing === 'rejected') {
@@ -125,6 +129,7 @@ export function confirmEvidence(subject: ReviewSubject): {
       ok: false,
       code: 'ALREADY_REJECTED',
       reason: 'a person has already rejected this finding',
+      reasonTh: 'มีคนหนึ่งคนปฏิเสธข้อค้นพบนี้ไปแล้ว',
     }
   }
   if (standing !== 'needs_review') {
@@ -132,6 +137,7 @@ export function confirmEvidence(subject: ReviewSubject): {
       ok: false,
       code: 'NOT_A_SUSPICION',
       reason: 'this finding is not waiting for a person to look at it',
+      reasonTh: 'ข้อค้นพบนี้ไม่ได้รอคนมาดูอยู่',
     }
   }
 
@@ -140,6 +146,7 @@ export function confirmEvidence(subject: ReviewSubject): {
       ok: false,
       code: 'NO_PROOF',
       reason: 'this suspicion has not been proved again yet, so it cannot be marked confirmed',
+      reasonTh: 'ข้อสงสัยนี้ยังไม่เคยถูกพิสูจน์ซ้ำ จึงยืนยันไม่ได้',
     }
   }
   if (subject.proof.verdict !== 'fail') {
@@ -148,6 +155,7 @@ export function confirmEvidence(subject: ReviewSubject): {
       code: 'NOT_REPRODUCED',
       reason:
         'the second run did not reproduce the finding, so there is no evidence to confirm it with',
+      reasonTh: 'รอบที่สองไม่ทำซ้ำข้อค้นพบ จึงไม่มีหลักฐานที่จะยืนยันด้วย',
     }
   }
 
@@ -164,13 +172,14 @@ export function confirmEvidence(subject: ReviewSubject): {
  */
 export function rejectEvidence(subject: ReviewSubject): {
   ok: true
-} | { ok: false; code: ReviewRefusalCode; reason: string } {
+} | { ok: false; code: ReviewRefusalCode; reason: string; reasonTh: string } {
   const report = subject.report
   if (report === undefined) {
     return {
       ok: false,
       code: 'NO_REPORT',
       reason: 'nothing was filed about this finding, so there is nothing to reject',
+      reasonTh: 'ไม่มีรายงานถูกยื่นเกี่ยวกับข้อค้นพบนี้ จึงไม่มีอะไรให้ปฏิเสธ',
     }
   }
 
@@ -180,6 +189,7 @@ export function rejectEvidence(subject: ReviewSubject): {
       ok: false,
       code: 'ALREADY_VERIFIED',
       reason: 'this finding is already confirmed, so it cannot be rejected',
+      reasonTh: 'ข้อค้นพบนี้ถูกยืนยันแล้ว จึงปฏิเสธไม่ได้',
     }
   }
   if (standing === 'rejected') {
@@ -187,6 +197,7 @@ export function rejectEvidence(subject: ReviewSubject): {
       ok: false,
       code: 'ALREADY_REJECTED',
       reason: 'a person has already rejected this finding',
+      reasonTh: 'มีคนหนึ่งคนปฏิเสธข้อค้นพบนี้ไปแล้ว',
     }
   }
   if (standing !== 'needs_review') {
@@ -194,6 +205,7 @@ export function rejectEvidence(subject: ReviewSubject): {
       ok: false,
       code: 'NOT_A_SUSPICION',
       reason: 'this finding is not waiting for a person to look at it',
+      reasonTh: 'ข้อค้นพบนี้ไม่ได้รอคนมาดูอยู่',
     }
   }
 
@@ -203,6 +215,7 @@ export function rejectEvidence(subject: ReviewSubject): {
       code: 'NOT_THE_APPROVER',
       reason:
         'nobody is recorded as having approved the probe that raised this finding, so nobody may reject it',
+      reasonTh: `ไม่มีใครถูกบันทึกว่าอนุมัติ${GAME_WORDS.probe.th}ที่ยกข้อค้นพบนี้ขึ้น จึงไม่มีใครปฏิเสธได้`,
     }
   }
 
@@ -232,6 +245,7 @@ export function judgeReview(input: {
       ok: false,
       code: 'NO_NAME',
       reason: 'the decision names nobody, and a decision with nobody on it is not one',
+      reasonTh: 'การตัดสินไม่ได้ระบุชื่อใคร และการตัดสินที่ไม่มีใครรับรองก็ไม่ใช่การตัดสิน',
     }
   }
 
@@ -245,6 +259,7 @@ export function judgeReview(input: {
         ok: false,
         code: 'NOT_THE_APPROVER',
         reason: `the person who approved the probe that raised this finding is the one who may reject it — that is ${raisedBy}`,
+        reasonTh: `คนที่อนุมัติ${GAME_WORDS.probe.th}ที่ยกข้อค้นพบนี้ขึ้นคือคนที่ปฏิเสธได้ — คือ ${raisedBy}`,
       }
     }
 
@@ -261,6 +276,7 @@ export function judgeReview(input: {
       ok: false,
       code: 'NOT_THE_APPROVER',
       reason: 'the person who approved the proof is the one who may conclude it, and nobody did',
+      reasonTh: 'คนที่อนุมัติหลักฐานคือคนที่สรุปได้ และไม่มีใครอนุมัติ',
     }
   }
   if (approver !== name) {
@@ -268,6 +284,7 @@ export function judgeReview(input: {
       ok: false,
       code: 'NOT_THE_APPROVER',
       reason: `the person who approved the proof is the one who may conclude it — that is ${approver}`,
+      reasonTh: `คนที่อนุมัติหลักฐานคือคนที่สรุปได้ — คือ ${approver}`,
     }
   }
 

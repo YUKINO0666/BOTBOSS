@@ -2,7 +2,10 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { cookies } from 'next/headers'
+
 import { ObjectiveDoor } from '@/app/objective/objective-door'
+import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { pageScope } from '../_lib/scope'
 
 /**
@@ -44,6 +47,12 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export default async function ObjectivePage() {
+  // **The reader's language** ✅ ✅ — read on the **server** ✅ ✅ ⇒ so the
+  // field's **placeholder** ✅ ✅ ⚠️ ✅ (an attribute ✅ ✅ ⚠️ ✅ ⇒ which CSS
+  // cannot hide ✅ ✅ ⚠️ ✅) is drawn in the language the reader is reading
+  // ✅ ✅ ⇒ and there is **no flash** ✅ ✅.
+  const language = parseRoomLanguage((await cookies()).get(ROOM_LANGUAGE_COOKIE)?.value)
+
   // **Nobody has a door** ✅ ✅ — the scope is `null` ✅ ✅ (M8-T5 ✅ ✅) and
   // the page says so ✅ ✅ rather than showing a form that would be refused.
   const scope = await pageScope()
@@ -58,7 +67,7 @@ export default async function ObjectivePage() {
       data-density="console"
     >
       <header className="space-y-3">
-        <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">Your own question</p>
+        <p className="text-xs tracking-[0.3em] text-slate-400 uppercase">Your own question</p>
         <h1 className="text-3xl font-bold">
           <Bilingual en="Ask your own question" th="ถามคำถามของคุณเอง" />
         </h1>
@@ -70,7 +79,7 @@ export default async function ObjectivePage() {
         </p>
       </header>
 
-      <ObjectiveDoor />
+      <ObjectiveDoor language={language} />
 
       <footer className="max-w-md border-t border-arena-border pt-6 text-sm text-slate-400">
         <p>

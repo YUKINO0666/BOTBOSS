@@ -240,7 +240,10 @@ export function createCampaignsHandler(
         scope,
       })
       if (!review.ok) {
-        return json({ ok: false, code: review.code, reason: review.reason }, 422)
+        return json(
+          { ok: false, code: review.code, reason: review.reason, reasonTh: review.reasonTh },
+          422,
+        )
       }
       return json({ ok: true, status: review.status, campaign: campaignView(service, scope) }, 200)
     }

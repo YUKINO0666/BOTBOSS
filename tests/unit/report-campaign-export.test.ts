@@ -395,7 +395,10 @@ describe('the hunt’s export is a function of the report', () => {
         // the boundary the report holds ✅ ✅, and a fact the report dropped
         // is a fact the file dropped ✅ ✅ ✅.
         sentence:
-          'This wave earned the compass, and it waits in the inventory for a later run.',
+          {
+            en: 'This wave earned the compass, and it waits in the inventory for a later run.',
+            th: 'คลื่นนี้ได้รับเข็มทิศ และมันรออยู่ในของที่คุณมี สำหรับรอบถัดไป',
+          },
         boundary:
           'It lets one blocked path be opened again, and only a path the level already declared.',
       },

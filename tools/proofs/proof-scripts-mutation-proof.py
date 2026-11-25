@@ -21,7 +21,10 @@ turn the suite red.
         tools/proofs/e2-mutation-proof.py \\
         tools/proofs/e3-mutation-proof.py \\
         tools/proofs/e4-mutation-proof.py \\
+        tools/proofs/m4-mutation-proof.py \\
         tools/proofs/m10-mutation-proof.py \\
+        tools/proofs/proof_carry.py \\
+        tools/proofs \\
         tests/unit/proof-scripts.test.ts
 
 The list is **every file the proof may write and every file it needs to carry
@@ -75,6 +78,8 @@ E2 = "tools/proofs/e2-mutation-proof.py"
 E3 = "tools/proofs/e3-mutation-proof.py"
 E4 = "tools/proofs/e4-mutation-proof.py"
 M10 = "tools/proofs/m10-mutation-proof.py"
+M4 = "tools/proofs/m4-mutation-proof.py"
+CARRY = "tools/proofs/proof_carry.py"
 
 # **The test file that holds the guards.** Every mutation names it, because
 # every guard lives in one file: the standing guard, the stale refusal and
@@ -284,6 +289,50 @@ def verdict_of(path):''')]),
     mutation("P124", E0,
      "the older proof's own verdict is not read back from its results file",
      [("        raise SystemExit(verdict_of(arguments[1]))", "        raise SystemExit(0)")]),
+
+    # --- the tree a proof proves ✅ ✅ — and the guard that holds it ✅ ✅ ✅ ✅
+    #
+    # **Found on 2026-11-24** ✅ ✅ — the **M4** band ✅ ✅ proved **HEAD** ✅ ✅
+    # ⚠️ ✅ while the standing guard ✅ ✅ read the **working tree** ✅ ✅ ⚠️ ✅ —
+    # so **six** ✅ ✅ ⚠️ ✅ mutations whose anchors had moved ✅ ✅ ⚠️ ✅ passed
+    # the preflight ✅ ✅ ⚠️ ✅ and could not be applied ✅ ✅ ⚠️ ✅ in the band
+    # ✅ ✅ ⚠️ ✅ ✅.
+    #
+    # **The guard is a test** ✅ ✅ ✅ ✅ — *a proof proves the tree the reader
+    # gets* ✅ ✅ ✅ ✅ — and this mutation takes the **carry** ✅ ✅ away from
+    # the **M4** band ✅ ✅, so the guard is shown to go red ✅ ✅ ✅ ✅.
+    mutation("P125", M4,
+     "a proof proves a tree of its own making, so the working tree's code is not the code it proves",
+     [('''    patch = subprocess.run(
+        ["git", "diff", "--"] + paths,''',
+       '''    patch = subprocess.run(
+        ["git", "diff-tree", "--"] + paths,''')]),
+    # --- the carry reader, which the standing guard now asks --------------
+    mutation("P126", CARRY,
+     "the carry reader cannot see a diff, so the guard it holds would pass without asking it",
+     [('''        if len(words) >= 2 and words[0] == "git" and words[1] == "diff":''',
+       '''        if len(words) >= 2 and words[0] == "git" and words[1] == "diffx":''')]),
+    mutation("P128", CARRY,
+     "the carry reader cannot see a command assembled from pieces, so it would call a diff it cannot read a plain diff",
+     [('''        if not isinstance(node, ast.BinOp):''',
+       '''        if not isinstance(node, ast.Call):''')]),
+    mutation("P127", CARRY,
+     "the carry reader reads a mutation's own text as the band's live carry",
+     [('''    return {"carries": carries, "copies": copies, "missed": missed, "error": None}''',
+       '''    marker = '["git"'
+    at = source.find(marker)
+    while at != -1:
+        end = source.find("]", at)
+        if end == -1:
+            break
+        try:
+            parsed = ast.literal_eval(source[at:end + 1])
+        except Exception:
+            parsed = None
+        if isinstance(parsed, list) and len(parsed) >= 2 and parsed[0] == "git" and parsed[1] == "diff":
+            carries.append(parsed)
+        at = source.find(marker, at + 1)
+    return {"carries": carries, "copies": copies, "missed": missed, "error": None}''')]),
 ]
 # **The state a run earned is decided in `proof_rules`, once.** The markers
 # that tell a failed *test* from a file that never ran are not written here
@@ -334,6 +383,8 @@ def copy_untracked(paths):
         capture_output=True,
         text=True,
     ).stdout.split("\n")
+    # **A directory is carried, not written** ✅ ✅ — the guard this band runs
+    # reads **every** band ✅ ✅, so the whole folder travels ✅ ✅ ✅ ✅.
     copied = []
     for relative in [line.strip() for line in listed if line.strip()]:
         source = os.path.join(MAIN, relative)
@@ -349,22 +400,32 @@ def copy_untracked(paths):
 def carry_the_working_tree(paths):
     """Put the main checkout's uncommitted work into the worktree.
 
-    The rules and the test are new and untracked, and the two scripts are
-    tracked and modified — so both halves have to be carried, or the proof
-    would run against the old version of the thing it is proving.
+    **The whole tree** ✅ ✅ — and that is not tidiness ✅ ✅ ⚠️ ✅, it is
+    **coherence** ✅ ✅ ⚠️ ✅ ✅: this proof proves the **standing guard**
+    ✅ ✅, and that guard reads **every** band ✅ ✅ and runs **their**
+    preflights ✅ ✅ — and a preflight asks whether a band's anchors are
+    live **in the tree it runs in** ✅ ✅ ⚠️ ✅ ⚠️ ✅.
 
-    The diff is taken against **`HEAD`** and not against the index. An index
-    is not always `HEAD` — another session may have staged work that is not
-    committed yet — and a patch taken against the index names lines `HEAD`
-    does not have, so `git apply` refuses it and the proof cannot start.
-    Found for real on 2026-11-12, while proving the level's door (M9-T10):
-    this proof stopped with *"the working tree's diff did not apply to the
-    worktree"* on `eslint.config.mjs`, and the cause was the shared
-    checkout's **stale index**, not the code.
+    **A worktree that carried only the proof scripts** ✅ ✅ ⚠️ ✅ held the
+    **working tree's** bands ✅ ✅ ⚠️ ✅ and **HEAD's** sources ✅ ✅ ⚠️ ✅ ⚠️ ✅
+    — and every band whose anchors name a changed file then found its code
+    **moved** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ the preflights **refused** ✅ ✅ ⚠️ ✅ ⚠️ ✅
+    ⇒ and a guard that reports *"the proof is stale"* ✅ ✅ ⚠️ ✅ said it
+    about a tree **nobody has** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅ (found on 2026-11-24
+    ✅ ✅, while proving the guard that reads the carry ✅ ✅ ⚠️ ✅).
+
+    **The diff is taken against **`HEAD`** and not against the index.** An
+    index is not always `HEAD` — another session may have staged work that
+    is not committed yet — and a patch taken against the index names lines
+    `HEAD` does not have, so `git apply` refuses it and the proof cannot
+    start. Found for real on 2026-11-12, while proving the level's door
+    (M9-T10): this proof stopped with *"the working tree's diff did not
+    apply to the worktree"* on `eslint.config.mjs`, and the cause was the
+    shared checkout's **stale index**, not the code.
     """
 
     patch = subprocess.run(
-        ["git", "diff", "HEAD", "--"] + paths,
+        ["git", "diff", "HEAD", "--binary", "--"] + paths,
         cwd=MAIN,
         check=True,
         capture_output=True,
@@ -466,7 +527,16 @@ def preflight():
 
 
 def run_proof(allowed):
-    carried, copied = carry_the_working_tree(allowed)
+    # **The whole tree travels** ✅ ✅ — the standing guard this band proves
+    # ✅ ✅ reads **every** band ✅ ✅ and runs **their** preflights ✅ ✅, and
+    # a preflight asks whether a band's anchors are live **in the tree it
+    # runs in** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ a worktree that carried only this band's
+    # own files ✅ ✅ ⚠️ ✅ would hold the **working tree's** bands ✅ ✅ ⚠️ ✅
+    # and **HEAD's** sources ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ and every band whose anchors
+    # name a changed file ✅ ✅ ⚠️ ✅ would report its code **moved** ✅ ✅
+    # ⚠️ ✅ ⚠️ ✅ — a tree **nobody has** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅ (found on
+    # 2026-11-24 ✅ ✅) ✅ ✅.
+    carried, copied = carry_the_working_tree([])
     print(
         "the worktree is HEAD"
         + (" plus the main checkout's uncommitted diff" if carried else " (the change is committed)"),
@@ -477,6 +547,10 @@ def run_proof(allowed):
 
     for path in allowed:
         if os.path.isdir(target_of(path)):
+            # **A directory is carried, not written** ✅ ✅ — the guard this
+            # band runs reads **every** proof script ✅ ✅, so the whole folder
+            # travels ✅ ✅, and a folder is not a file to read the pristine
+            # bytes of ✅ ✅ ⚠️ ✅ ✅.
             continue
         with open(target_of(path), "rb") as handle:
             PRISTINE[path] = handle.read()

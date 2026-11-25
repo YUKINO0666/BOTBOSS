@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import { DetectiveBoard, type BoardApi } from '@/app/campaign/board'
-import { BOARD_WORDS, type BoardPin } from '@/domain/campaign/board-store'
+import { type BoardPin } from '@/domain/campaign/board-store'
 
 /**
  * The board **says what it did** (GAME.md §7.9).
@@ -62,6 +62,7 @@ function draw(board: BoardApi): string {
   return renderToStaticMarkup(
     createElement(DetectiveBoard, {
       board,
+      language: 'th',
       onAddNote: () => undefined,
       onRemoveNote: () => undefined,
       onUnpin: () => undefined,
@@ -78,7 +79,17 @@ describe("the board's own answer", () => {
 
     expect(markup).toContain('data-testid="board-pins"')
     expect(markup).toContain('data-testid="board-pins-empty"')
-    expect(markup).toContain(BOARD_WORDS.emptyPins)
+    // **Both languages** ✅ ✅ — the room draws one language at a time ✅ ✅
+    // (D-159 ✅ ✅) ⇒ a board that said only the English ✅ ✅ ⚠️ ✅ would
+    // show a Thai player a sentence they cannot read ✅ ✅ ⚠️ ✅.
+    //
+    // **The words are pinned here** ✅ ✅ — **not** read back from the module
+    // ✅ ✅ ⚠️ ✅ ⇒ a module whose Thai was emptied ✅ ✅ ⚠️ ✅ would still
+    // satisfy a guard that asks the module ✅ ✅ ⚠️ ✅ ⇒ and the guard would
+    // prove nothing ✅ ✅ ⚠️ ✅ ✅ ✅ (the same finding the vocabulary guard
+    // had ✅ ✅ — *"the test now pins the **literal**"* ✅ ✅).
+    expect(markup).toContain('Nothing pinned yet.')
+    expect(markup).toContain('ยังไม่มีอะไรถูกปักหมุด')
   })
 
   it('says nothing is pinned, and lists what is', () => {
@@ -99,7 +110,8 @@ describe("the board's own answer", () => {
     const markup = draw(aBoard({ write: { kept: true } }))
 
     expect(markup).toContain('data-testid="board-kept"')
-    expect(markup).toContain(BOARD_WORDS.kept)
+    expect(markup).toContain('Kept in this browser.')
+    expect(markup).toContain('เก็บไว้ในเบราว์เซอร์นี้')
     expect(markup).not.toContain('data-testid="board-not-kept"')
   })
 
@@ -110,7 +122,8 @@ describe("the board's own answer", () => {
     const markup = draw(aBoard({ write: { kept: false, reason: 'no_storage' } }))
 
     expect(markup).toContain('data-testid="board-not-kept"')
-    expect(markup).toContain(BOARD_WORDS.refused.no_storage)
+    expect(markup).toContain('This browser will not keep a board')
+    expect(markup).toContain('เบราว์เซอร์นี้จะไม่เก็บกระดานไว้')
     expect(markup).not.toContain('data-testid="board-kept"')
   })
 

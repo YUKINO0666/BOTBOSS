@@ -51,7 +51,9 @@ export function Bilingual({
       className={`arena-pair${wrapClassName === undefined ? '' : ` ${wrapClassName}`}`}
       data-bilingual="en-th"
     >
-      <span className={className}>{en}</span>
+      <span className={className} lang="en">
+        {en}
+      </span>
       <span className={className} lang="th">
         {th}
       </span>

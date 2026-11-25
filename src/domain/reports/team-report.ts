@@ -93,10 +93,14 @@ export type TeamReport = {
   status: ReportStatus
   /** One sentence, looked up by the status. */
   summary: string
+  /** The same sentence in Thai. */
+  summaryTh: string
   /** The team's finding, when it has one. */
   finding?: TeamFinding
   /** What to do next, looked up by the status. */
   nextStep: string
+  /** The same sentence in Thai. */
+  nextStepTh: string
 }
 
 /** What the team report is built from. */
@@ -147,7 +151,8 @@ export function buildTeamReport(input: TeamReportInput): TeamReport {
     failed: failed.length,
     findings: findings.length,
     status,
-    summary: TEAM_SUMMARIES[status],
+    summary: TEAM_SUMMARIES[status].en,
+    summaryTh: TEAM_SUMMARIES[status].th,
     ...(strongest?.report.finding === undefined
       ? {}
       : {
@@ -157,7 +162,8 @@ export function buildTeamReport(input: TeamReportInput): TeamReport {
             finding: strongest.report.finding,
           },
         }),
-    nextStep: TEAM_NEXT_STEPS[status],
+    nextStep: TEAM_NEXT_STEPS[status].en,
+    nextStepTh: TEAM_NEXT_STEPS[status].th,
   }
 }
 

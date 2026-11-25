@@ -1,5 +1,6 @@
 import type { Action, ActionType } from '@/domain/actions/action-schema'
 import type { ActionFailureCode, ActionOutcome } from '@/domain/actions/action-outcome'
+import type { RoomCopy } from '@/domain/arena/room-copy'
 import { judgeFailure, type FailureAttribution } from '@/domain/runs/failure'
 
 /**
@@ -277,41 +278,78 @@ export function summariseUnparsedAction(attemptedType?: string): LoggedAction {
  * typed text — so a report can never print a password by describing a step.
  * A `fill` says how many characters went in and nothing else, because that is
  * all the log kept (D-036).
+ *
+ * ## It speaks **both** languages ✅ ✅
+ *
+ * **The sentence is the room's own** ✅ ✅ — the room draws **one** language
+ * at a time ✅ ✅ (D-159 ✅ ✅) ⇒ so a sentence with only English ✅ ✅ ⚠️ ✅
+ * would be one a Thai reader met in English ✅ ✅ ⚠️ ✅.
+ *
+ * **And the selector and the address stay as they are** ✅ ✅ — they are the
+ * **target's** own words ✅ ✅ ✅ ✅ ⇒ so the two halves name the same thing
+ * ✅ ✅ ✅ ✅ and the Thai never **translates** a path ✅ ✅ ⚠️ ✅.
  */
-export function describeLoggedAction(action: LoggedAction): string {
+export function describeLoggedAction(action: LoggedAction): RoomCopy {
   switch (action.type) {
     case 'navigate':
-      return `navigate to ${action.url}`
+      return {
+        en: `navigate to ${action.url}`,
+        th: `ไปที่ ${action.url}`,
+      }
     case 'click':
-      return `click ${action.selector}`
+      return { en: `click ${action.selector}`, th: `คลิก ${action.selector}` }
     case 'fill':
-      return `fill ${action.selector} with ${action.typed?.length ?? 0} characters (not shown)`
+      return {
+        en: `fill ${action.selector} with ${action.typed?.length ?? 0} characters (not shown)`,
+        th: `กรอก ${action.selector} ด้วย ${action.typed?.length ?? 0} ตัวอักษร (ไม่แสดง)`,
+      }
     case 'select':
-      return `choose "${action.value}" in ${action.selector}`
+      return {
+        en: `choose "${action.value}" in ${action.selector}`,
+        th: `เลือก "${action.value}" ใน ${action.selector}`,
+      }
     case 'read_text':
-      return `read the text of ${action.selector}`
+      return {
+        en: `read the text of ${action.selector}`,
+        th: `อ่านข้อความของ ${action.selector}`,
+      }
     case 'screenshot':
-      return action.label === undefined ? 'take a screenshot' : `take a screenshot named "${action.label}"`
+      return action.label === undefined
+        ? { en: 'take a screenshot', th: 'ถ่ายภาพหน้าจอ' }
+        : {
+            en: `take a screenshot named "${action.label}"`,
+            th: `ถ่ายภาพหน้าจอชื่อ "${action.label}"`,
+          }
     case 'wait_for':
-      return action.selector === undefined ? 'wait' : `wait for ${action.selector}`
+      return action.selector === undefined
+        ? { en: 'wait', th: 'รอ' }
+        : { en: `wait for ${action.selector}`, th: `รอ ${action.selector}` }
     case 'read_console':
       return action.level === undefined
-        ? 'read the console'
-        : `read the ${action.level} console messages`
+        ? { en: 'read the console', th: 'อ่านคอนโซล' }
+        : {
+            en: `read the ${action.level} console messages`,
+            th: `อ่านข้อความคอนโซลระดับ ${action.level}`,
+          }
     case 'read_response':
-      return action.of === undefined ? 'read the response' : `read the ${action.of} response`
+      return action.of === undefined
+        ? { en: 'read the response', th: 'อ่านคำตอบ' }
+        : { en: `read the ${action.of} response`, th: `อ่านคำตอบของ ${action.of}` }
     case 'read_source':
       return action.contains === undefined
-        ? 'read the document'
-        : 'read the document around a needle'
+        ? { en: 'read the document', th: 'อ่านเอกสาร' }
+        : { en: 'read the document around a needle', th: 'อ่านเอกสารรอบคำที่ต้องการ' }
     case 'read_cookies':
       return action.domain === undefined
-        ? 'read the cookies'
-        : `read the cookies of ${action.domain}`
+        ? { en: 'read the cookies', th: 'อ่านคุกกี้' }
+        : { en: `read the cookies of ${action.domain}`, th: `อ่านคุกกี้ของ ${action.domain}` }
     case 'unknown':
       return action.attemptedType === undefined
-        ? 'do something the log does not name'
-        : `do "${action.attemptedType}", which is not a permitted action`
+        ? { en: 'do something the log does not name', th: 'ทำสิ่งที่บันทึกไม่ได้บอกชื่อ' }
+        : {
+            en: `do "${action.attemptedType}", which is not a permitted action`,
+            th: `ทำ "${action.attemptedType}" ซึ่งไม่ใช่การกระทำที่อนุญาต`,
+          }
   }
 }
 

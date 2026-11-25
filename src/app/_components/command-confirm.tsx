@@ -53,14 +53,14 @@ export function CommandConfirm({
       <Bilingual
         en={confirmation.what.en}
         th={confirmation.what.th}
-        className="mt-1 block text-sm text-slate-200"
+        className="text-sm text-slate-200"
         wrapClassName="mt-1"
       />
       {confirmation.cost === undefined ? null : (
         <Bilingual
           en={confirmation.cost.en}
           th={confirmation.cost.th}
-          className="mt-1 block text-xs text-slate-400"
+          className="text-xs text-slate-400"
           wrapClassName="mt-1"
         />
       )}

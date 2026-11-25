@@ -1,3 +1,4 @@
+import type { RoomCopy } from '@/domain/arena/room-copy'
 import { MISSIONS } from '@/domain/missions/catalog'
 import { effectAvailability } from '@/domain/rogue/item/effect'
 import { publicItem, type PublicItem } from '@/domain/rogue/item/public-item'
@@ -121,7 +122,7 @@ export type CampaignEarned = {
   /** The item's name, looked up. */
   name: string
   /** The sentence about what the wave earned, looked up. */
-  sentence: string
+  sentence: RoomCopy
   /** What the item does **not** do — the item's own boundary. */
   boundary?: string
 }
@@ -379,7 +380,7 @@ export function buildCampaignReport(input: CampaignReportInput): CampaignReport 
         sentence:
           known === undefined
             ? unknownEarnedByWaveSentence(fact.itemId)
-            : earnedByWaveSentence(known.nameEn),
+            : earnedByWaveSentence({ en: known.nameEn, th: known.nameTh }),
         // **The boundary is the item's own** ✅ ✅ — what it does *not* cross
         // ✅ ✅ — and for the **one** item whose effect the arena refuses ✅ ✅
         // (the **purse** ✅ ✅ — *six more actions* ✅ ✅, a bound change the
@@ -441,5 +442,5 @@ export function raidTitle(raidId: string): string {
  */
 function boundaryOf(item: PublicItem): string {
   const availability = effectAvailability(item.effect)
-  return availability.available ? item.boundary.en : itemGives(item)
+  return availability.available ? item.boundary.en : itemGives(item).en
 }

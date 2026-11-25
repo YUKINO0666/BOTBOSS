@@ -4,8 +4,10 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { RoomLanguageToggle } from '@/app/_components/room-language-toggle'
 
 import { ARENA_DOORS, isCurrentDoor } from '@/domain/arena/doors'
+import type { RoomLanguage } from '@/domain/arena/room-language'
 
 /**
  * The shared **navigation bar**.
@@ -52,7 +54,7 @@ import { ARENA_DOORS, isCurrentDoor } from '@/domain/arena/doors'
  * - **Bold belongs to a title** ✅ ✅ — the doors are labels ✅ ✅, so they
  *   carry no bold ✅ ✅ ✅.
  */
-export function GameNav() {
+export function GameNav({ language }: { language: RoomLanguage }) {
   const pathname = usePathname()
 
   return (
@@ -61,27 +63,30 @@ export function GameNav() {
       data-testid="game-nav"
       className="border-b border-arena-border"
     >
-      <ul className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-1 px-6 py-2">
-        {ARENA_DOORS.map((door) => {
-          const current = isCurrentDoor(pathname, door.href)
-          return (
-            <li key={door.id}>
-              <Link
-                href={door.href}
-                aria-current={current ? 'page' : undefined}
-                className={
-                  current
-                    ? 'inline-flex min-h-6 items-center text-sm text-arena-accent hover:underline focus-visible:underline'
-                    : 'inline-flex min-h-6 items-center text-sm text-slate-400 hover:text-arena-accent hover:underline focus-visible:underline'
-                }
-                data-testid={`game-nav-${door.id}`}
-              >
-                <Bilingual en={door.en} th={door.th} className="text-sm" />
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-2">
+        <ul className="flex flex-wrap items-center gap-x-8 gap-y-1">
+          {ARENA_DOORS.map((door) => {
+            const current = isCurrentDoor(pathname, door.href)
+            return (
+              <li key={door.id}>
+                <Link
+                  href={door.href}
+                  aria-current={current ? 'page' : undefined}
+                  className={
+                    current
+                      ? 'inline-flex min-h-6 items-center text-sm text-slate-200 hover:underline focus-visible:underline'
+                      : 'inline-flex min-h-6 items-center text-sm text-slate-400 hover:text-arena-accent hover:underline focus-visible:underline'
+                  }
+                  data-testid={`game-nav-${door.id}`}
+                >
+                  <Bilingual en={door.en} th={door.th} className="text-sm" />
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+        <RoomLanguageToggle language={language} />
+      </div>
     </nav>
   )
 }

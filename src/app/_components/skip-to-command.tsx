@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Bilingual } from '@/app/_components/bilingual'
+import { roomCopy, type RoomCopy } from '@/domain/arena/room-copy'
 
 /**
  * The skip link.
@@ -24,9 +26,13 @@ import { useEffect, useState } from 'react'
  * link never points at nothing.
  */
 export function SkipToCommand() {
-  const [target, setTarget] = useState<{ href: string; label: string }>({
+  // **Both languages** ✅ ✅ — the room draws one language at a time ✅ ✅
+  // (D-159 ✅ ✅) ⇒ a link that showed only the English ✅ ✅ ⚠️ ✅ would be
+  // English to a Thai reader ✅ ✅ ⚠️ ✅ — and the skip link is the **first**
+  // thing on the page ✅ ✅ ⚠️ ✅ ⇒ it is the first thing a reader meets ✅ ✅.
+  const [target, setTarget] = useState<{ href: string; label: RoomCopy }>({
     href: '#main',
-    label: 'Skip to the main content',
+    label: roomCopy('skipToTheMainContent'),
   })
 
   useEffect(() => {
@@ -36,14 +42,14 @@ export function SkipToCommand() {
     // screen by then — pointing at the main content, which always exists.
     const frame = requestAnimationFrame(() => {
       if (document.getElementById('command') === null) return
-      setTarget({ href: '#command', label: 'Skip to your command' })
+      setTarget({ href: '#command', label: roomCopy('skipToYourCommand') })
     })
     return () => cancelAnimationFrame(frame)
   }, [])
 
   return (
     <a href={target.href} className="arena-skip-link" data-testid="skip-link">
-      {target.label}
+      <Bilingual en={target.label.en} th={target.label.th} />
     </a>
   )
 }

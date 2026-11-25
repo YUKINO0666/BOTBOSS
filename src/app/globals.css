@@ -238,32 +238,68 @@ main > a {
   }
 
   /*
-   * A pair of languages, side by side.
+   * A pair of languages — **one of them drawn**.
    *
-   * The system says English and Thai stand together and that the Thai
-   * carries the same weight. So a pair is **two columns of the same
-   * measure**, not two lines of one column — and the Thai is not a quieter
-   * version of the English: it says the same thing, so it is set in the
-   * same size and the same weight, and the language itself carries the
-   * difference (`lang="th"`).
+   * The pair is still a **pair** ✅: both languages are in the document ✅ ✅,
+   * the Thai is never missing and never a footnote ✅ ✅. But the room
+   * **draws one language at a time** ✅ ✅ — English first ✅ — and the reader
+   * switches ✅ (PM, 2026-11-22 ✅ ✅).
    *
-   * Below 30rem the pair becomes one column, because two columns of Thai on
-   * a phone is two columns of six words. The step is at 30rem and not at
-   * Tailwind's own `sm` (40rem): a phone held upright is below 30rem, and
-   * the pair has to be one column there.
+   * It used to draw **both side by side** ✅ (D-150's *"English primary,
+   * Thai paired"* ✅ ✅), and that cost two things ✅ ✅ — measured on the
+   * shipped screens ✅ ✅:
+   *
+   * - **It halved the measure** ✅ — the system's rule is prose of about **70
+   *   characters** ✅ ✅, and a pair puts each language in **half** the column
+   *   ✅ ✅, so every paragraph ran at about **35** ✅ ✅ — a wall of narrow
+   *   text ✅ ✅.
+   * - **It shredded the Thai** ✅ — a pair in a column narrower than about
+   *   30rem ✅ ✅ (the hunt's five boss cells ✅ ✅, the market's probe cards
+   *   ✅ ✅) gave the Thai about **45 pixels** ✅ ✅, and Thai has no spaces to
+   *   break at ✅ ✅, so it broke **one word per line** ✅ ✅ — unreadable
+   *   ✅ ✅.
+   *
+   * So the pair is **one column** ✅ ✅, and the language the reader is not
+   * reading is **not drawn** ✅ ✅ — `display: none` ✅ ✅, so it takes no room
+   * and no measure ✅ ✅.
+   *
+   * **Both sides carry a `lang`** ✅ ✅ — the English side says `lang="en"`
+   * ✅ ✅ — so a screen reader changes its voice for the language it reads
+   * ✅ ✅, and so the rule below can tell the two apart ✅ ✅.
    */
   .arena-pair {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 0.25rem 1.5rem;
+    gap: 0.25rem;
   }
 
-  @media (min-width: 30rem) {
-    .arena-pair {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      align-items: start;
-    }
-  }
+}
+
+/*
+ * **One language at a time** ✅ ✅ — the room's own rule ✅ ✅.
+ *
+ * The rule is on the **pair's children** ✅ ✅, so a Thai word that lives
+ * inside an English sentence ✅ ✅ (the game's own vocabulary ✅ ✅) is not
+ * hidden by accident ✅ ✅.
+ *
+ * **And these two rules are NOT inside `@layer components`** ✅ ✅ ⚠️ ✅ — they
+ * are **unlayered** ✅ ✅ ⚠️ ✅, and an unlayered rule **beats every layered
+ * one** ✅ ✅ ⚠️ ✅ ⇒ a **utility class** ✅ ✅ ⚠️ ✅ (Tailwind's `block` ✅ ✅
+ * ⚠️ ✅) **cannot** draw the language the reader is not reading ✅ ✅ ⚠️ ✅ ✅.
+ *
+ * **Why that matters** ✅ ✅ — the rule used to live **inside** the components
+ * layer ✅ ✅ ⚠️ ✅ ⇒ Tailwind's **utilities** layer won ✅ ✅ ⚠️ ✅ ⇒ a caller
+ * who wrote `className="block"` ✅ ✅ ⚠️ ✅ drew **both** languages ✅ ✅ ⚠️ ✅
+ * ⇒ *"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ ⚠️ ✅ ⇒ **found while building the landing
+ * page** ✅ ✅ (2026-11-25 ✅ ✅) ⇒ and a rule that a caller can break by
+ * accident is not a rule ✅ ✅ ⚠️ ✅ ✅ ✅.
+ */
+html[data-lang='en'] .arena-pair > [lang='th'] {
+  display: none;
+}
+
+html[data-lang='th'] .arena-pair > [lang='en'] {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

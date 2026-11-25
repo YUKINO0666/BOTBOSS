@@ -142,11 +142,27 @@ The mechanism a neighbouring product could not truthfully copy:
 ## Brand Commitments
 
 - **Name:** BOT BOSS ARENA — the arena and the extension share it.
-- **Voice: English primary, Thai paired.** The Thai sits *with* the English, not after it
-  (2026-11-05). This is fixed, and it is the answer to the inconsistency in the game: two
-  vocabularies for the same thing (`เกราะ` vs `โล่`, `การล่าคืน` vs `การล่าค้น`), and command
-  names that carry a Thai label that is never drawn. The command area, the hunt, the board and the
-  reports all speak one vocabulary now.
+- **Voice: English primary, Thai paired — and the reader switches between them.**
+  The Thai sits *with* the English, not after it (2026-11-05), and it is never a footnote and
+  never missing. What changed on 2026-11-22 is **how many languages are drawn at once**: the
+  room draws **one**, English first, and a button in the bar every screen carries switches to
+  the other. The reason was measured on the shipped screens, not guessed — a pair puts each
+  language in **half** the column, so every paragraph ran at about **35 characters** instead of
+  the system's **70**, and a pair in a narrow column (the hunt's five boss cells, the market's
+  probe cards) gave the Thai about **45 pixels**, which broke it into **one word per line**
+  because Thai has no spaces to break at. Both languages are still in every document; only one
+  is drawn. The game itself is still one vocabulary — two spellings of the same thing
+  (`เกราะ` vs `โล่`, `การล่าคืน` vs `การล่าค้น`) are still a defect, and the command names that
+  carried a Thai label that was never drawn are still fixed.
+- **Form: a region is a ledger, not a stack of boxes.**
+  The room used to draw everything the same way — a rounded rectangle with a border, and the
+  same one inside it — so six probes on sale were six boxes and their prices could not be put
+  side by side. What changed on 2026-11-22: a **row of a list** carries a hairline and **no
+  box**; the **market is a table** (the probe | what it costs | what it may change | buy); the
+  **command area** and the **squad** are lists. A box says *"this is an object you open"*, and a
+  command that does not open something, a role in the squad and a probe on sale are **lines of
+  one thing**. Where the lines on offer can be **compared**, they line up in columns: six prices
+  in six boxes cannot be weighed; six prices in six rows of one table can.
 - The demo shop's own copy is Thai throughout. It is the system under test, not the product's
   chrome, and its language is its own.
 - **The visual direction is fixed in `docs/PRODUCT_SPEC.md` §5**: a dark, futuristic testing arena;
@@ -202,6 +218,6 @@ The mechanism a neighbouring product could not truthfully copy:
 - **Mobile is a requirement** (2026-11-05), not a nicety.
 - **Sound and animation must never be the only channel for information**, and must have an
   off-path (`docs/GAME.md` §10.3).
-- The interface is English-primary with Thai paired, so both languages must be able to grow
-  without one of them being silently truncated, and the Thai must not be the place where meaning
-  is lost.
+- The interface carries **both** languages in every document and **draws one of them**, and the
+  reader switches (2026-11-22), so both languages must be able to grow without one of them being
+  silently truncated, and the Thai must not be the place where meaning is lost.

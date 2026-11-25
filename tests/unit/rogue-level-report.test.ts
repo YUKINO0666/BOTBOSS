@@ -77,7 +77,8 @@ function aReportLevel(overrides: Partial<ReportLevel> = {}): ReportLevel {
     seed: SEED,
     app: 'shop',
     objective: 'the total is the sum of the lines above it',
-    modeSentence: LEVEL_MODE_PHRASES.procedural ?? '',
+    modeSentence: LEVEL_MODE_PHRASES.procedural?.en ?? '',
+    modeSentenceTh: LEVEL_MODE_PHRASES.procedural?.th ?? '',
     boss: {
       code: 'BOSS-07',
       area: 'pricing',
@@ -240,7 +241,11 @@ describe('the report, built from a level’s rows', () => {
     })
 
     expect(report.level?.boss).toBeUndefined()
-    expect(report.level?.bossNote).toBe(UNREADABLE_BOSS_NOTE)
+    expect(report.level?.bossNote).toBe(UNREADABLE_BOSS_NOTE.en)
+    // **And the Thai is there** ✅ ✅ — the room draws **one** language at a
+    // time ✅ ✅ (D-159 ✅ ✅) ⇒ and the two halves must say the **same**
+    // thing ✅ ✅ ⇒ so the Thai is checked too ✅ ✅.
+    expect(report.level?.bossNoteTh).toBe(UNREADABLE_BOSS_NOTE.th)
     expect(JSON.stringify(report)).not.toContain(FAMILY_ID)
   })
 
@@ -256,7 +261,11 @@ describe('the report, built from a level’s rows', () => {
     })
 
     expect(report.level?.boss).toBeUndefined()
-    expect(report.level?.bossNote).toBe(UNREADABLE_BOSS_NOTE)
+    expect(report.level?.bossNote).toBe(UNREADABLE_BOSS_NOTE.en)
+    // **And the Thai is there** ✅ ✅ — the room draws **one** language at a
+    // time ✅ ✅ (D-159 ✅ ✅) ⇒ and the two halves must say the **same**
+    // thing ✅ ✅ ⇒ so the Thai is checked too ✅ ✅.
+    expect(report.level?.bossNoteTh).toBe(UNREADABLE_BOSS_NOTE.th)
     expect(report.level?.seed).toBe(SEED)
     expect(report.level?.app).toBe('shop')
   })
@@ -271,7 +280,8 @@ describe('the report, built from a level’s rows', () => {
       checks: [],
       evidence: [],
     })
-    expect(procedural.level?.modeSentence).toBe(LEVEL_MODE_PHRASES.procedural)
+    expect(procedural.level?.modeSentence).toBe(LEVEL_MODE_PHRASES.procedural?.en)
+    expect(procedural.level?.modeSentenceTh).toBe(LEVEL_MODE_PHRASES.procedural?.th)
 
     const modelled = buildRunReport({
       run: aLevelRun(),
@@ -280,7 +290,8 @@ describe('the report, built from a level’s rows', () => {
       checks: [],
       evidence: [],
     })
-    expect(modelled.level?.modeSentence).toBe(LEVEL_MODE_PHRASES.llm)
+    expect(modelled.level?.modeSentence).toBe(LEVEL_MODE_PHRASES.llm?.en)
+    expect(modelled.level?.modeSentenceTh).toBe(LEVEL_MODE_PHRASES.llm?.th)
 
     // **And the two sentences are not the same words.** The assertions above
     // compare against the table, so a table that said the same thing twice
@@ -301,9 +312,10 @@ describe('the report, built from a level’s rows', () => {
       checks: [],
       evidence: [],
     })
-    expect(unknown.level?.modeSentence).toBe(UNKNOWN_LEVEL_MODE)
-    expect(unknown.level?.modeSentence).not.toBe(LEVEL_MODE_PHRASES.procedural)
-    expect(unknown.level?.modeSentence).not.toBe(LEVEL_MODE_PHRASES.llm)
+    expect(unknown.level?.modeSentence).toBe(UNKNOWN_LEVEL_MODE.en)
+    expect(unknown.level?.modeSentenceTh).toBe(UNKNOWN_LEVEL_MODE.th)
+    expect(unknown.level?.modeSentence).not.toBe(LEVEL_MODE_PHRASES.procedural?.en)
+    expect(unknown.level?.modeSentence).not.toBe(LEVEL_MODE_PHRASES.llm?.en)
   })
 
   it('carries no finding when the run found nothing', () => {
@@ -344,7 +356,8 @@ describe('the panel the reader sees', () => {
     expect(markup).toContain('ค่าจัดส่งที่ถูกลืม')
     expect(markup).toContain('the total is the sum of the lines above it')
     expect(markup).toContain('ยอดรวมเท่ากับผลรวมของบรรทัดด้านบน')
-    expect(markup).toContain(LEVEL_MODE_PHRASES.procedural ?? '')
+    expect(markup).toContain(LEVEL_MODE_PHRASES.procedural?.en ?? '')
+    expect(markup).toContain(LEVEL_MODE_PHRASES.procedural?.th ?? '')
   })
 
   it('says why the boss is not named, rather than leaving a hole', () => {
@@ -353,11 +366,16 @@ describe('the panel the reader sees', () => {
     // sentence and not a word of the panel's own.
     const markup = renderToStaticMarkup(
       createElement(RunLevel, {
-        level: aReportLevel({ boss: undefined, bossNote: UNREADABLE_BOSS_NOTE }),
+        level: aReportLevel({
+          boss: undefined,
+          bossNote: UNREADABLE_BOSS_NOTE.en,
+          bossNoteTh: UNREADABLE_BOSS_NOTE.th,
+        }),
       }),
     )
 
-    expect(markup).toContain(UNREADABLE_BOSS_NOTE)
+    expect(markup).toContain(UNREADABLE_BOSS_NOTE.en)
+    expect(markup).toContain(UNREADABLE_BOSS_NOTE.th)
   })
 })
 
@@ -511,6 +529,10 @@ describe('the level’s rows, read back', () => {
       evidence: [],
     })
     expect(report.level?.boss).toBeUndefined()
-    expect(report.level?.bossNote).toBe(UNREADABLE_BOSS_NOTE)
+    expect(report.level?.bossNote).toBe(UNREADABLE_BOSS_NOTE.en)
+    // **And the Thai is there** ✅ ✅ — the room draws **one** language at a
+    // time ✅ ✅ (D-159 ✅ ✅) ⇒ and the two halves must say the **same**
+    // thing ✅ ✅ ⇒ so the Thai is checked too ✅ ✅.
+    expect(report.level?.bossNoteTh).toBe(UNREADABLE_BOSS_NOTE.th)
   })
 })

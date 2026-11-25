@@ -67,7 +67,14 @@ describe('the next-move card', () => {
     expect(markup).toContain('เลือกเบาะในตลาด')
     // **The pair stands together** ✅ ✅ — the design system's own rule ✅ ✅.
     expect(markup).toContain('data-bilingual="en-th"')
-    expect((markup.match(/lang="th"/g) ?? []).length).toBe(1)
+    // **Three pairs** ✅ ✅ — the card's **sentence** ✅ ✅, the **action's**
+    // label ✅ ✅ and the **other options'** label ✅ ✅ ⇒ every sentence the
+    // card draws carries **both** languages ✅ ✅ ⇒ a card that drew the
+    // action's label in English only ✅ ✅ ⚠️ ✅ would show a Thai player a
+    // button they cannot read ✅ ✅ ⚠️ ✅ (D-159 ✅ ✅).
+    expect((markup.match(/lang="th"/g) ?? []).length).toBe(3)
+    expect((markup.match(/lang="en"/g) ?? []).length).toBe(3)
+    expect((markup.match(/data-bilingual="en-th"/g) ?? []).length).toBe(3)
   })
 
   it('names the one action, and the way back to the others', () => {
@@ -82,7 +89,11 @@ describe('the next-move card', () => {
     // (rule 9) ✅ ✅.
     const button = /<button[^>]*data-testid="next-move-action"[^>]*>(.*?)<\/button>/s.exec(markup)
     expect(button?.[1] ?? '').toContain(NEXT_MOVE_ACTION_LABELS['choose-probe'].en)
+    // **And in Thai** ✅ ✅ — the button's own text ✅ ✅, in both languages ✅
+    // ✅ ⇒ the room draws one language at a time ✅ ✅ (D-159 ✅ ✅).
+    expect(button?.[1] ?? '').toContain(NEXT_MOVE_ACTION_LABELS['choose-probe'].th)
     expect(markup).toContain('See the other options')
+    expect(markup).toContain('ดูตัวเลือกอื่น')
     expect(markup).toContain('data-testid="next-move-action"')
   })
 

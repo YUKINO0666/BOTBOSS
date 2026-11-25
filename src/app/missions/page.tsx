@@ -1,9 +1,12 @@
 import Link from 'next/link'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { MISSIONS, isLiveMission } from '@/domain/missions/catalog'
 import { filterMissions, parseMissionFilter } from '@/domain/missions/filter'
 import { DIFFICULTIES, type Difficulty } from '@/domain/missions/mission'
+import { cookies } from 'next/headers'
+
 import { MissionFilters } from './MissionFilters'
 
 /**
@@ -31,6 +34,12 @@ export default async function MissionsPage({
   searchParams: Promise<{ q?: string | string[]; difficulty?: string | string[] }>
 }) {
   const filter = parseMissionFilter(await searchParams)
+
+  // **The reader's language** ✅ ✅ — read on the **server** ✅ ✅ ⇒ so a
+  // **placeholder** ✅ ✅ ⚠️ ✅ (an attribute ✅ ✅ ⚠️ ✅ ⇒ which CSS cannot
+  // hide ✅ ✅ ⚠️ ✅) is drawn in the language the reader is reading ✅ ✅ ⇒ and
+  // there is **no flash** ✅ ✅ (the first paint is already right ✅ ✅).
+  const language = parseRoomLanguage((await cookies()).get(ROOM_LANGUAGE_COOKIE)?.value)
   const visible = filterMissions(MISSIONS, filter)
   const filtered = filter.query.trim() !== '' || filter.difficulty !== 'all'
 
@@ -42,7 +51,7 @@ export default async function MissionsPage({
       data-testid="missions"
     >
       <header className="space-y-3">
-        <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">Step 1 of 3</p>
+        <p className="text-xs tracking-[0.3em] text-slate-400 uppercase">Step 1 of 3</p>
         <h1 className="text-3xl font-bold">Mission Selection</h1>
         <Bilingual
           en="Choose an investigation. Each mission runs against the controlled demo store and names the evidence you need to collect."
@@ -81,7 +90,11 @@ export default async function MissionsPage({
         </p>
       </header>
 
-      <MissionFilters query={filter.query} difficulty={filter.difficulty} />
+      <MissionFilters
+        query={filter.query}
+        difficulty={filter.difficulty}
+        language={language}
+      />
 
       <p className="max-w-md text-sm text-slate-400" data-testid="mission-count" aria-live="polite">
         {filtered
@@ -103,7 +116,7 @@ export default async function MissionsPage({
                 {filter.query.trim() !== '' ? (
                   <>
                     {' '}
-                    “<span className="text-arena-accent">{filter.query.trim()}</span>”
+                    “<span className="text-slate-200">{filter.query.trim()}</span>”
                   </>
                 ) : null}
                 {filter.difficulty !== 'all' ? ` at ${filter.difficulty} difficulty` : null}. All{' '}
@@ -138,25 +151,26 @@ export default async function MissionsPage({
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  {/* The pair is written out rather than handed to `Bilingual`:
-                      the English side is a heading, and a heading is not
-                      phrasing content, so it cannot live inside the pair's
-                      span. The rule is the same one — two columns of the same
-                      measure, the Thai carrying the weight the title carries. */}
-                  <div className="arena-pair">
-                    <h2 className="text-lg font-semibold">
-                      <Link
-                        href={`/arena/${mission.id}`}
-                        className="after:absolute after:inset-0 after:content-[''] hover:text-arena-accent"
-                        data-testid={`mission-link-${mission.id}`}
-                      >
-                        {mission.titleEn}
-                      </Link>
-                    </h2>
-                    <p className="text-lg font-semibold" lang="th">
-                      {mission.titleTh}
-                    </p>
-                  </div>
+                  {/* The title is a **pair** ✅ — both languages are in the
+                      document ✅ ✅ — and the room draws **one** of them ✅ ✅
+                      (2026-11-22 ✅ ✅). The pair is written out rather than
+                      handed to `Bilingual` ✅ because the English side is a
+                      **link** ✅ ✅ — a heading is not phrasing content ✅ ✅,
+                      and a link may not hold a heading ✅ ✅. The pair sits
+                      **inside** the link ✅ ✅, so the link is never left
+                      without a name ✅ ✅ whichever language is drawn ✅ ✅. */}
+                  <h2 className="text-lg font-semibold">
+                    <Link
+                      href={`/arena/${mission.id}`}
+                      className="after:absolute after:inset-0 after:content-[''] hover:text-arena-accent"
+                      data-testid={`mission-link-${mission.id}`}
+                    >
+                      <span className="arena-pair">
+                        <span lang="en">{mission.titleEn}</span>
+                        <span lang="th">{mission.titleTh}</span>
+                      </span>
+                    </Link>
+                  </h2>
                 </div>
                 <span
                   className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold uppercase ${DIFFICULTY_STYLE[mission.difficulty]}`}
@@ -175,7 +189,7 @@ export default async function MissionsPage({
 
               <p className="mt-3 max-w-sm text-xs text-slate-400">
                 {mission.successCriteria.length} success criteria · target{' '}
-                <code className="text-arena-accent">{mission.targetPath}</code>
+                <code className="text-slate-300">{mission.targetPath}</code>
               </p>
 
               {/* Which environments are ready is deployment state, not a hint.

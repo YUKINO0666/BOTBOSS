@@ -1,6 +1,7 @@
 'use client'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import {
   buildEvidenceView,
   type EvidencePhase,
@@ -59,10 +60,12 @@ export function EvidencePanel({ phase, plan, live, run, runId }: EvidencePanelPr
   if (live === undefined && run === undefined) {
     return (
       <div className="mt-3 rounded-lg border border-dashed border-arena-border p-6 text-center">
-        <p className="text-sm font-semibold">No evidence collected yet</p>
+        <p className="text-sm font-semibold">
+          <RoomCopyText name="noEvidenceCollectedYet" className="text-sm font-semibold" />
+        </p>
         <Bilingual
           en="The screenshot, the action history and the console errors are recorded by the browser runner while the run happens. Nothing is displayed here that was not actually captured."
-          th="หลักฐานทั้งหมดจะถูกเก็บจากการรันจริงเท่านั้น ไม่มีการแสดงผลลัพธ์ที่ไม่ได้เกิดขึ้นจริง"
+          th="หลักฐานทั้งหมดจะถูกเก็บจากรอบจริงเท่านั้น ไม่มีการแสดงผลลัพธ์ที่ไม่ได้เกิดขึ้นจริง"
           className="mt-2 max-w-sm text-xs text-slate-400"
         />
       </div>
@@ -85,10 +88,12 @@ export function EvidencePanel({ phase, plan, live, run, runId }: EvidencePanelPr
 function CurrentAction({ view }: { view: EvidenceView }) {
   return (
     <div data-testid="evidence-current">
-      <p className="text-xs font-semibold text-slate-300">Current browser action</p>
+      <p className="text-xs font-semibold text-slate-300">
+          <RoomCopyText name="currentBrowserAction" className="text-xs font-semibold" />
+        </p>
       {view.current === undefined ? (
         <p className="mt-1 max-w-sm text-xs text-slate-400">
-          Nothing is running, so the browser is not on an action.
+          <RoomCopyText name="nothingIsRunning" className="text-xs" />
         </p>
       ) : (
         <p className="mt-1 max-w-sm text-xs text-slate-200">
@@ -128,10 +133,12 @@ function CurrentAction({ view }: { view: EvidenceView }) {
 function Screenshot({ view, runId }: { view: EvidenceView; runId?: string }) {
   return (
     <div data-testid="evidence-screenshot">
-      <p className="text-xs font-semibold text-slate-300">Screenshot</p>
+      <p className="text-xs font-semibold text-slate-300">
+        <RoomCopyText name="theScreenshot" className="text-xs font-semibold" />
+      </p>
       {view.screenshot === undefined || runId === undefined ? (
         <p className="mt-1 max-w-sm text-xs text-slate-400">
-          There is no picture yet — the store has not written one for this run.
+          <RoomCopyText name="noPictureYet" className="text-xs" />
         </p>
       ) : (
         // `next/image` cannot fetch this one: the picture is served by a route
@@ -153,10 +160,12 @@ function Screenshot({ view, runId }: { view: EvidenceView; runId?: string }) {
 function History({ view }: { view: EvidenceView }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-slate-300">Action history</p>
+      <p className="text-xs font-semibold text-slate-300">
+        <RoomCopyText name="theActionHistory" className="text-xs font-semibold" />
+      </p>
       {view.history.length === 0 ? (
         <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="evidence-history-empty">
-          No action has been performed yet.
+          <RoomCopyText name="noActionYet" className="text-xs" />
         </p>
       ) : (
         <ol className="mt-1 space-y-0.5" data-testid="evidence-history">
@@ -179,10 +188,12 @@ function History({ view }: { view: EvidenceView }) {
 function Errors({ view }: { view: EvidenceView }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-slate-300">Errors and console</p>
+      <p className="text-xs font-semibold text-slate-300">
+        <RoomCopyText name="errorsAndConsole" className="text-xs font-semibold" />
+      </p>
       {view.errors.length === 0 && view.console.length === 0 ? (
         <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="evidence-errors-empty">
-          Nothing failed, and the page printed nothing.
+          <RoomCopyText name="nothingFailed" className="text-xs" />
         </p>
       ) : null}
 
@@ -190,7 +201,12 @@ function Errors({ view }: { view: EvidenceView }) {
         <ul className="mt-1 space-y-0.5" data-testid="evidence-errors">
           {view.errors.map((error) => (
             <li key={error.index} className="text-xs text-arena-fail">
-              step <span className="font-mono tabular-nums">{error.index}</span>: {error.reason}
+              <RoomCopyText
+                name="theFailedStepLabel"
+                values={{ index: error.index }}
+                wrapClassName="inline-grid"
+              />{' '}
+              {error.reason}
             </li>
           ))}
         </ul>
@@ -213,10 +229,12 @@ function Errors({ view }: { view: EvidenceView }) {
 function ExpectedAgainstActual({ view }: { view: EvidenceView }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-slate-300">Expected against actual</p>
+      <p className="text-xs font-semibold text-slate-300">
+        <RoomCopyText name="expectedAgainstActual" className="text-xs font-semibold" />
+      </p>
       {view.expected.length === 0 && view.actual.length === 0 ? (
         <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="evidence-expectations-empty">
-          The plan declared no checks, so there is nothing to compare.
+          <RoomCopyText name="noChecksToCompare" className="text-xs" />
         </p>
       ) : null}
 
@@ -225,13 +243,20 @@ function ExpectedAgainstActual({ view }: { view: EvidenceView }) {
         return (
           <div key={expected.index} className="mt-1" data-testid="evidence-expectation">
             <p className="max-w-sm text-xs text-slate-300">
-              <span className="text-slate-400">expected:</span> {expected.says}{' '}
+              <span className="text-slate-400">
+                <RoomCopyText name="theExpected" className="text-slate-400" wrapClassName="inline-grid" />
+              </span>{' '}
+              {expected.says}{' '}
               <span className="text-slate-400">({expected.strength})</span>
             </p>
             <p className="max-w-sm text-xs text-slate-400">
-              <span className="text-slate-400">actual:</span>{' '}
+              <span className="text-slate-400">
+                <RoomCopyText name="theActual" className="text-slate-400" wrapClassName="inline-grid" />
+              </span>{' '}
               {actual === undefined ? (
-                <span className="text-slate-400">the run has not judged it yet</span>
+                <span className="text-slate-400">
+                  <RoomCopyText name="notJudgedYet" className="text-slate-400" wrapClassName="inline-grid" />
+                </span>
               ) : (
                 <>
                   <strong
@@ -260,10 +285,12 @@ function ExpectedAgainstActual({ view }: { view: EvidenceView }) {
 function Artefacts({ view }: { view: EvidenceView }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-slate-300">Evidence supporting the conclusion</p>
+      <p className="text-xs font-semibold text-slate-300">
+        <RoomCopyText name="evidenceSupportingTheConclusion" className="text-xs font-semibold" />
+      </p>
       {view.artefacts.length === 0 ? (
         <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="evidence-artefacts-empty">
-          The store holds no artefact for this run yet.
+          <RoomCopyText name="noArtefactYet" className="text-xs" />
         </p>
       ) : (
         <ul className="mt-1 space-y-0.5" data-testid="evidence-artefacts">

@@ -349,14 +349,21 @@ MUTATIONS = [
      # changed ✅ ✅ — and the mutation is **the same** ✅ ✅: the button is
      # gone ✅ ✅, so the look cannot be bought at all ✅ ✅. **No test was
      # weakened** ✅ ✅.
+     #
+     # **Re-aimed again on 2026-11-22** ✅ ✅ (M12-T2 ✅ ✅) — the look is now
+     # **a row of the market's list** ✅ ✅ rather than a card of its own ✅ ✅,
+     # so the button lost its `mt-2` ✅ ✅ (the row's own layout spaces it ✅ ✅)
+     # and its label became a pair ✅ ✅ (the room draws one language ✅ ✅).
+     # **The mutation is still the same** ✅ ✅: the button is **gone** ✅ ✅,
+     # so the look cannot be bought at all ✅ ✅. **No test was weakened** ✅ ✅.
      [("""      <button
         type="button"
         onClick={() => void onPeek(look.id)}
         disabled={busy}
-        className="arena-action mt-2 rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
+        className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
         data-testid={`look-buy-${look.id}`}
       >
-        Peek at this
+        <Bilingual en="Peek" th="มอง" />
       </button>
 """,
        "")]),
@@ -471,6 +478,11 @@ MUTATIONS = [
     word: 'การล่าค้น',
     forWord: 'hunt',
     why: 'the hunt’s own pages and the shared navigation bar (D-145) already say "การล่าคืน" — the home page, the next move, the win panel and the loading state said the other one',
+  },
+  {
+    word: 'การรัน',
+    forWord: 'run',
+    why: 'the vocabulary already says "รอบ" for a run — the squad’s card, the fold, the next move, the evidence panel and the name field said the other one',
   },
 ]""",
        """export const RETIRED_GAME_WORDS: readonly RetiredGameWord[] = []""")]),
@@ -618,7 +630,12 @@ MUTATIONS = [
 
     ("M1649", NEXT_MOVE_CARD, NEXT_MOVE_CARD_TEST,
      "the card names no action at all",
-     [("""            {move.actionLabel.en}
+     [("""            <Bilingual
+              en={move.actionLabel.en}
+              th={move.actionLabel.th}
+              className="text-xs font-semibold"
+              wrapClassName="inline-grid"
+            />
           </button>""",
        """            {''}
           </button>""")]),

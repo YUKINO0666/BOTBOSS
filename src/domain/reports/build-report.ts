@@ -1,3 +1,4 @@
+import type { RoomCopy } from '@/domain/arena/room-copy'
 import { describeLoggedAction, type LoggedAction } from '@/domain/evidence/action-log'
 import type { WatchedSecret } from '@/domain/evidence/secret-scan'
 import type {
@@ -170,8 +171,18 @@ export function buildRunReport(input: ReportInput): RunReport {
   //
   // The order matters ✅: a run that names a mission is that mission's run ✅,
   // and only a run that names neither has a person's question ✅ ✅.
+  // **And the one case where the objective is the room's own** ✅ ✅ — a run
+  // that named no mission ✅ ✅ — carries its Thai ✅ ✅ ⇒ and the others ✅ ✅
+  // (a mission's own ✅ ✅, a person's own question ✅ ✅) do not ✅ ✅ ⇒ and
+  // are shown in English ✅ ✅ ⇒ which is **correct** ✅ ✅ ✅ ✅.
   const objective =
-    mission?.objective ?? level?.objective ?? run.objective ?? NO_OBJECTIVE
+    mission?.objective ?? level?.objective ?? run.objective ?? NO_OBJECTIVE.en
+  const objectiveTh =
+    mission?.objective === undefined &&
+    level?.objective === undefined &&
+    run.objective === undefined
+      ? NO_OBJECTIVE.th
+      : undefined
   const item = buildItem(run)
   const earnedItem = input.earnedItem === undefined ? undefined : buildEarnedItem(input.earnedItem)
 
@@ -180,8 +191,10 @@ export function buildRunReport(input: ReportInput): RunReport {
     ...(run.missionId === undefined ? {} : { missionId: run.missionId }),
     ...(run.campaignId === undefined ? {} : { campaignId: run.campaignId }),
     objective,
+    ...(objectiveTh === undefined ? {} : { objectiveTh }),
     status,
-    statusPhrase: REPORT_STATUS_PHRASES[status],
+    statusPhrase: REPORT_STATUS_PHRASES[status].en,
+    statusPhraseTh: REPORT_STATUS_PHRASES[status].th,
     runStatus: run.status,
     plannerMode: run.plannerMode,
     ...(input.level === undefined ? {} : { levelMode: input.level.author }),
@@ -195,7 +208,8 @@ export function buildRunReport(input: ReportInput): RunReport {
     steps: steps.map(describeStoredStep),
     checks: checks.map(describeStoredCheck),
     evidence: evidence.map((item) => describeStoredEvidence(item, input.watchedSecrets)),
-    nextStep: nextStepFor(status),
+    nextStep: nextStepFor(status).en,
+    nextStepTh: nextStepFor(status).th,
     startedAt: run.startedAt,
     ...(run.completedAt === undefined ? {} : { completedAt: run.completedAt }),
     elapsedMs: run.elapsedMs,
@@ -227,40 +241,66 @@ function buildItem(run: StoredRun): ReportItem | undefined {
 
   const known = publicItem(run.itemId)
   if (known === undefined) {
+    const sentence = unknownItemSentence(run.itemId)
     return {
       id: run.itemId,
       name: run.itemId,
+      nameTh: run.itemId,
       fired: false,
-      sentence: capitalise(unknownItemSentence(run.itemId)),
+      sentence: capitalise(sentence.en),
+      sentenceTh: capitalise(sentence.th),
     }
   }
 
+  // **The item's name, in both languages** ✅ ✅ — the catalogue holds them
+  // ✅ ✅ ⇒ so the Thai sentence names the item in **Thai** ✅ ✅ ⇒ and the
+  // English one in English ✅ ✅ ⇒ and neither half **translates** the other
+  // ✅ ✅ ✅ ✅.
+  const name = { en: known.nameEn, th: known.nameTh }
   const boundary = known.boundary.en
+  const boundaryTh = known.boundary.th
 
   if (run.itemEffect === undefined) {
     const availability = effectAvailability(known.effect)
     const sentence = availability.available
-      ? conditionNotMetSentence(known.nameEn)
-      : effectRefusedSentence(known.nameEn, availability.refusal)
-    return { id: known.id, name: known.nameEn, fired: false, sentence: capitalise(sentence), boundary }
-  }
-
-  if (!isEffectKind(run.itemEffect)) {
+      ? conditionNotMetSentence(name)
+      : effectRefusedSentence(name, availability.refusal)
     return {
       id: known.id,
-      name: known.nameEn,
-      fired: true,
-      sentence: unknownEffectSentence(run.itemEffect),
+      name: name.en,
+      nameTh: name.th,
+      fired: false,
+      sentence: capitalise(sentence.en),
+      sentenceTh: capitalise(sentence.th),
       boundary,
+      boundaryTh,
     }
   }
 
+  if (!isEffectKind(run.itemEffect)) {
+    const sentence = unknownEffectSentence(run.itemEffect)
+    return {
+      id: known.id,
+      name: name.en,
+      nameTh: name.th,
+      fired: true,
+      sentence: sentence.en,
+      sentenceTh: sentence.th,
+      boundary,
+      boundaryTh,
+    }
+  }
+
+  const sentence = firedSentence(name, run.itemEffect, run.itemEffectCount)
   return {
     id: known.id,
-    name: known.nameEn,
+    name: name.en,
+    nameTh: name.th,
     fired: true,
-    sentence: capitalise(firedSentence(known.nameEn, run.itemEffect, run.itemEffectCount)),
+    sentence: capitalise(sentence.en),
+    sentenceTh: capitalise(sentence.th),
     boundary,
+    boundaryTh,
   }
 }
 
@@ -283,10 +323,13 @@ function isEffectKind(value: string): value is EffectKind {
 function buildEarnedItem(earned: { id: string }): ReportEarnedItem {
   const known = publicItem(earned.id)
   if (known === undefined) {
+    const sentence = unknownEarnedItemSentence(earned.id)
     return {
       id: earned.id,
       name: earned.id,
-      sentence: capitalise(unknownEarnedItemSentence(earned.id)),
+      nameTh: earned.id,
+      sentence: capitalise(sentence.en),
+      sentenceTh: capitalise(sentence.th),
     }
   }
 
@@ -298,12 +341,17 @@ function buildEarnedItem(earned: { id: string }): ReportEarnedItem {
   // the **carried** item's panel ✅ use ✅ ✅ — and a reader is never told
   // that a promise the arena cannot keep is waiting for them ✅ ✅.
   const availability = effectAvailability(known.effect)
+  const sentence = earnedItemSentence({ en: known.nameEn, th: known.nameTh })
+  const gives = itemGives(known)
 
   return {
     id: known.id,
     name: known.nameEn,
-    sentence: capitalise(earnedItemSentence(known.nameEn)),
-    boundary: availability.available ? known.boundary.en : itemGives(known),
+    nameTh: known.nameTh,
+    sentence: capitalise(sentence.en),
+    sentenceTh: capitalise(sentence.th),
+    boundary: availability.available ? known.boundary.en : gives.en,
+    boundaryTh: availability.available ? known.boundary.th : gives.th,
   }
 }
 
@@ -370,19 +418,29 @@ function buildFinding(
   const ownStatus = verificationStatusFor(classification)
   const decided = review !== undefined && ownStatus === 'needs_review' ? review.status : undefined
 
+  const explanation = explanationFor(strength, classification)
+  const expected = expectedBehaviorFor(check.kind)
+
   return {
     title: capitalise(reason),
-    description: `${reason}. ${explanationFor(strength, classification)}`,
+    // **The reason stays English** ✅ ✅ — it is the **target's** own words ✅
+    // ✅ ✅ ✅ — and only the sentence that says what the strength means ✅ ✅
+    // is translated ✅ ✅.
+    description: `${reason}. ${explanation.en}`,
+    descriptionTh: `${reason}. ${explanation.th}`,
     severity: severityFor({ classification, kind: check.kind }),
     confidence,
     verificationStatus: decided ?? ownStatus,
-    ...(decided === undefined ? {} : { reviewNote: REVIEW_PHRASES[decided] }),
+    ...(decided === undefined
+      ? {}
+      : { reviewNote: REVIEW_PHRASES[decided].en, reviewNoteTh: REVIEW_PHRASES[decided].th }),
     ...(decided === undefined || review?.by === undefined ? {} : { reviewedBy: review.by }),
     classification,
     strength,
     checkId: check.id,
     checkKind: check.kind,
-    expectedBehavior: expectedBehaviorFor(check.kind),
+    expectedBehavior: expected.en,
+    expectedBehaviorTh: expected.th,
     actualBehavior: reason,
   }
 }
@@ -398,7 +456,7 @@ function buildFinding(
 function explanationFor(
   strength: 'rule' | 'value',
   classification: ResultClassification,
-): string {
+): RoomCopy {
   if (!isReportableFailure(classification)) return INCONCLUSIVE_EXPLANATION
   return strength === 'rule' ? RULE_EXPLANATION : VALUE_EXPLANATION
 }
@@ -410,9 +468,12 @@ function explanationFor(
  * plan may name a secret on purpose (D-036). What is quoted is what the
  * *kind* expects, which is a property of the kind and not of the plan.
  */
-function expectedBehaviorFor(kind: string): string {
+function expectedBehaviorFor(kind: string): RoomCopy {
   if (isKnownCheckKind(kind)) return describeCheckKind(kind)
-  return 'what a check of a kind this build does not know expected'
+  return {
+    en: 'what a check of a kind this build does not know expected',
+    th: 'สิ่งที่ข้อตรวจของชนิดที่เวอร์ชันนี้ไม่รู้จักคาดหวังไว้',
+  }
 }
 
 /** Is this a kind of check the code knows? */
@@ -456,9 +517,11 @@ function reportStatusFor(runStatus: string, finding: ReportFinding | undefined):
 
 /** One step, in words. */
 function describeStoredStep(step: StoredStep): ReportStep {
+  const action = describeAction(step)
   return {
     sequence: step.sequence,
-    action: describeAction(step),
+    action: action.en,
+    actionTh: action.th,
     ...(step.actualOutcome === undefined ? {} : { outcome: step.actualOutcome }),
     status: step.status,
     actionType: step.actionType,
@@ -475,9 +538,11 @@ function describeStoredStep(step: StoredStep): ReportStep {
  * action type alone: a report that said "step 4 did something unknown" is
  * honest, and a report that threw would be a page that could not be read.
  */
-function describeAction(step: StoredStep): string {
+function describeAction(step: StoredStep): RoomCopy {
   const parsed = parseLoggedAction(step.sanitizedActionInput)
-  if (parsed === undefined) return `do a "${step.actionType}"`
+  if (parsed === undefined) {
+    return { en: `do a "${step.actionType}"`, th: `ทำ "${step.actionType}"` }
+  }
   return describeLoggedAction(parsed)
 }
 

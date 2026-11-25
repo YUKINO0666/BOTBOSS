@@ -1,3 +1,4 @@
+import type { RoomCopy } from '@/domain/arena/room-copy'
 import { z } from 'zod'
 
 import type { ActionType } from '@/domain/actions/action-schema'
@@ -482,42 +483,89 @@ export function checkStrength(check: PlanCheck): 'rule' | 'value' {
  * alone — which is what the report needs, because the report is built from
  * the stored rows, and a row holds the kind and not the check.
  */
-export function describeCheckKind(kind: PlanCheckKind): string {
+export function describeCheckKind(kind: PlanCheckKind): RoomCopy {
   switch (kind) {
     case 'amounts_match':
-      return 'the total equals the sum of the lines above it'
+      return {
+        en: 'the total equals the sum of the lines above it',
+        th: 'ยอดรวมเท่ากับผลบวกของบรรทัดเหนือบน',
+      }
     case 'text_is':
-      return 'the text of the element is exactly as expected'
+      return {
+        en: 'the text of the element is exactly as expected',
+        th: 'ข้อความขององค์ประกอบตรงกับที่คาดไว้พอดี',
+      }
     case 'text_contains':
-      return 'the text of the element contains what was expected'
+      return {
+        en: 'the text of the element contains what was expected',
+        th: 'ข้อความขององค์ประกอบมีสิ่งที่คาดไว้อยู่',
+      }
     case 'text_lacks':
-      return 'the text of the element does not contain what must not be there'
+      return {
+        en: 'the text of the element does not contain what must not be there',
+        th: 'ข้อความขององค์ประกอบไม่มีสิ่งที่ห้ามมีอยู่',
+      }
     case 'amount_is':
-      return 'the amount printed is the amount expected'
+      return {
+        en: 'the amount printed is the amount expected',
+        th: 'จำนวนเงินที่พิมพ์ออกมาเป็นจำนวนที่คาดไว้',
+      }
     case 'url_is':
-      return 'the page ended up at the expected URL'
+      return {
+        en: 'the page ended up at the expected URL',
+        th: 'หน้านี้จบที่ URL ที่คาดไว้',
+      }
     case 'element_present':
-      return 'the element was on the page'
+      return { en: 'the element was on the page', th: 'องค์ประกอบนั้นอยู่บนหน้านี้' }
     case 'header_present':
-      return 'the response carried the header that was expected'
+      return {
+        en: 'the response carried the header that was expected',
+        th: 'คำตอบมีเฮดเดอร์ที่คาดไว้อยู่',
+      }
     case 'header_absent':
-      return 'the response did not carry the header it must not carry'
+      return {
+        en: 'the response did not carry the header it must not carry',
+        th: 'คำตอบไม่มีเฮดเดอร์ที่ห้ามมี',
+      }
     case 'status_is':
-      return 'the response answered with the status that was expected'
+      return {
+        en: 'the response answered with the status that was expected',
+        th: 'คำตอบตอบกลับด้วยสถานะที่คาดไว้',
+      }
     case 'location_within_origin':
-      return 'the redirect stayed inside the origin that was expected'
+      return {
+        en: 'the redirect stayed inside the origin that was expected',
+        th: 'การเปลี่ยนหน้าอยู่ภายใน origin ที่คาดไว้',
+      }
     case 'cookie_secure_on_https':
-      return 'every cookie the response set over https is marked Secure'
+      return {
+        en: 'every cookie the response set over https is marked Secure',
+        th: 'คุกกี้ทุกตัวที่คำตอบตั้งผ่าน https ถูกทำเครื่องหมาย Secure',
+      }
     case 'cookie_flagged':
-      return 'the cookie carries the flag that was expected'
+      return {
+        en: 'the cookie carries the flag that was expected',
+        th: 'คุกกี้มีแฟล็กที่คาดไว้',
+      }
     case 'cookie_samesite':
-      return "the cookie's SameSite is what was expected"
+      return {
+        en: "the cookie's SameSite is what was expected",
+        th: 'ค่า SameSite ของคุกกี้เป็นค่าที่คาดไว้',
+      }
     case 'source_lacks':
-      return 'the document does not contain what must not be there'
+      return {
+        en: 'the document does not contain what must not be there',
+        th: 'เอกสารไม่มีสิ่งที่ห้ามมีอยู่',
+      }
   }
 }
 
-/** What a check expects, in words. The kind decides the wording. */
+/**
+ * What a check expects, in words. The kind decides the wording.
+ *
+ * **The English half** ✅ ✅ — the runner writes it into the stored row ✅ ✅ ⇒
+ * and the row is English ✅ ✅ ⇒ so the row and the report agree ✅ ✅ ✅ ✅.
+ */
 export function describeCheck(check: PlanCheck): string {
-  return describeCheckKind(check.kind)
+  return describeCheckKind(check.kind).en
 }

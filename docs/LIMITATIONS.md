@@ -302,7 +302,71 @@ them a mission of **another app** ✅ ✅, and each with **no new seeded defect*
   ⚠️ ✅ (D-023 rule 3 ✅ ✅), so a new *shop* mission is a **new seeded defect** ✅ ✅, and
   that is the PM's to approve ✅ ✅ ✅.
 
+### 1.9 · The hunt's screen says **the boss twice** *(D-169 — a gap, written down on 2026-11-25; three of its four parts closed on the same day)*
+
+The hunt's screen was rebuilt on **2026-11-25** ✅ ✅ — the room's own sentences moved into the
+room's copy ✅ ✅, and the screen lost **six hundred words** ✅ ✅. Four things were **measured**
+✅ ✅ — **one is still open** ✅ ✅ ⚠️ ✅ and **three are closed** ✅ ✅ ✅ ✅:
+
+- **The boss is shown twice** ✅ ✅ ⚠️ ✅ — the **bar** ✅ ✅ (five cells ✅ ✅, M10-T7 ✅ ✅) and the
+  **shield list** ✅ ✅ ⚠️ ✅ (five rows ✅ ✅) ⇒ the same five raids ✅ ✅ ⚠️ ✅, said twice ✅ ✅
+  ⚠️ ✅ ⇒ and a reader meets the same fact **two ways** ✅ ✅ ⚠️ ✅. Removing one of them is a
+  **change to the hunt's screen** ✅ ✅ — and the e2e ✅ ✅ holds the shield list ✅ ✅ — so it is
+  **not** done in a round about the language ✅ ✅ ✅ ✅. **This one is still open** ✅ ✅ ⚠️ ✅.
+- ~~**The placeholders are English**~~ ✅ ✅ ✅ ✅ — **closed** ✅ ✅ by **D-172** ✅ ✅ ✅ ✅ ⇒ the
+  three fields ✅ ✅ (the board's note ✅ ✅, the missions' search ✅ ✅, the objective's ✅ ✅) are
+  **chosen** in the reader's language ✅ ✅ ⇒ on the **server** ✅ ✅ ⇒ so there is **no flash**
+  ✅ ✅ (the first paint is already right ✅ ✅) ⇒ and a page writes **no placeholder of its own**
+  ✅ ✅ ⚠️ ✅ ⇒ because a word the room cannot change ✅ ✅ ⚠️ ✅ is a word **no test could fail**
+  ✅ ✅ ⚠️ ✅ ✅ ✅.
+- ~~**The plan's own words are still English**~~ ✅ ✅ ✅ ✅ — **closed** ✅ ✅ by **D-173** ✅ ✅ ✅ ✅
+  ⇒ the **action kinds** ✅ ✅ (eleven ✅ ✅), the **risks** ✅ ✅ (three ✅ ✅) and **every why** ✅ ✅
+  the room's catalogue writes ✅ ✅ live in **one table** ✅ ✅ ⇒ looked up by the sentence ✅ ✅ ⇒
+  and the **market's cards** ✅ ✅ — the reason a probe costs what it costs ✅ ✅ ⚠️ ✅ — carry that
+  same Thai ✅ ✅ ✅ ✅ ⇒ so a Thai player **weighs the same reasons** ✅ ✅ ✅ ✅.
+- ~~**The run's report page is still English**~~ ✅ ✅ ✅ ✅ — **closed** ✅ ✅ by **D-171** ✅ ✅ ✅ ✅
+  ⇒ the report's **own labels** ✅ ✅ speak both languages ✅ ✅ ⇒ and the **target's** own words ✅ ✅
+  — the finding's reason ✅ ✅, the check's own line ✅ ✅ — stay English ✅ ✅ ✅ ✅ **correctly**
+  ✅ ✅ ✅ ✅ ⇒ because they are **evidence** ✅ ✅, not the room's speech ✅ ✅.
+
+**And what is still English on the hunt's screen** ✅ ✅ ⚠️ ✅ is **the target's** ✅ ✅ — the
+**check's own line** ✅ ✅ ⚠️ ✅ (*"the total equals the sum of the lines above it"* ✅ ✅ ⚠️ ✅) ⇒
+and the **finding's** **own reason** ✅ ✅ ⚠️ ✅ ⇒ and a **model-written** plan's **own why** ✅ ✅
+⚠️ ✅ ⇒ and all three are **true** ✅ ✅ ✅ ✅ ⇒ because the room does not **translate the
+target's words** ✅ ✅ ⚠️ ✅ nor **guess at a model's** ✅ ✅ ⚠️ ✅ ⇒ and the **check kind's**
+**technical name** ✅ ✅ ⚠️ ✅ (*`amounts_match`* ✅ ✅ ⚠️ ✅) is a **machine's** name ✅ ✅ ⇒ the
+same kind of thing as a **run's id** ✅ ✅ ⇒ so it stays English ✅ ✅ ✅ ✅.
+
+**And the room's own words** ✅ ✅ — every heading ✅ ✅, every label ✅ ✅, every sentence ✅ ✅
+the hunt's pages ✅ ✅ and the run's report ✅ ✅ wrote by hand ✅ ✅ — are **none of them** ✅ ✅
+✅ ✅ ⇒ **zero** ✅ ✅ ✅ ✅ ⇒ measured on the **source** ✅ ✅ ✅ ✅ ⇒ because the **finder** ✅ ✅
+that holds them ✅ ✅ could not see a sentence **inside a block** ✅ ✅ ⚠️ ✅ ⇒ and that blind
+spot ✅ ✅ ⚠️ ✅ was **found and closed** ✅ ✅ ⇒ see **D-174** ✅ ✅ ✅ ✅.
+
 ---
+
+### 1.10 · The landing's pictures are **drawings**, so the landing no longer shows the room *(D-170 — a gap, written down on 2026-11-25)*
+
+The landing's three pictures were **screenshots of this room** ✅ ✅ ⚠️ ✅ and are now
+**drawings of the actions** ✅ ✅ ✅ ✅ — the PM's word ✅ ✅ (*"เปลี่ยนจากหน้าต่างของจริงเป็นรูปภาพที่สื่อถึงการกระทำนั้นๆ"*
+✅ ✅) ⇒ and a drawing is the better picture ✅ ✅ (it says **what happens** ✅ ✅ and it **cannot go
+stale** ✅ ✅ ✅ ✅) ⇒ but two things were **given up** ✅ ✅ ⚠️ ✅, and both are written down here ✅ ✅ ⚠️ ✅ ✅ ✅:
+
+- **The landing no longer shows the room itself** ✅ ✅ ⚠️ ✅ — D-169's *"evidence before claims"* ✅ ✅ used to
+  apply to the landing ✅ ✅ ⇒ and a **drawing** ✅ ✅ cannot prove what the room looks like ✅ ✅ ⚠️ ✅ ⇒ so the
+  room's **real** pictures live in `screenshots/play/` ✅ ✅ ✅ ✅ (four screens, photographed from the running
+  room ✅ ✅) ⇒ and **the landing links to nothing** ✅ ✅ ⚠️ ✅ ⇒ a person shown the landing is shown **a
+  diagram** ✅ ✅ ⚠️ ✅ ⇒ **not the product** ✅ ✅ ⚠️ ✅ ✅ ✅.
+- **The drawings are the room's ideas, not the room's screens** ✅ ✅ ⚠️ ✅ — five shields ✅ ✅, a pool ✅ ✅, a
+  basket ✅ ✅ ⇒ and the hunt's **pool** ✅ ✅ and **shields** ✅ ✅ are **the room's own** ✅ ✅ ✅ ✅ ⇒ but the
+  **evidence** picture shows **one shape of report** ✅ ✅ ⚠️ ✅ ⇒ and the room's findings are **not all of that
+  shape** ✅ ✅ ⚠️ ✅ ⇒ so the picture says **what a report is** ✅ ✅ ⇒ not **every report** ✅ ✅ ⚠️ ✅ ✅ ✅.
+
+**And the room's own accent wears them** ✅ ✅ — every colour in a drawing is the room's **token** ✅ ✅ ⇒ so a
+deployment that changes the accent ✅ ✅ (M11-T3 ✅ ✅) changes the pictures ✅ ✅ ✅ ✅ ⇒ and the drawings carry
+**no word** ✅ ✅ ⇒ so they mean the same thing in both languages ✅ ✅ ✅ ✅ ⇒ and the room's rule of **one
+language at a time** ✅ ✅ (D-159 ✅ ✅) holds on the landing ✅ ✅ ✅ ✅.
+
 
 ## 2 · The runner's reach
 

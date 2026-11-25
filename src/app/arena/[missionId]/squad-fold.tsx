@@ -4,6 +4,7 @@ import { useSyncExternalStore, type ReactNode } from 'react'
 
 import { Bilingual } from '@/app/_components/bilingual'
 import { agentNameOf, type AgentRole } from '@/domain/arena/agent-role'
+import type { RoomCopy } from '@/domain/arena/room-copy'
 import { useRun, type RunPhase } from './run-context'
 
 /**
@@ -121,13 +122,13 @@ function writeFold(folded: boolean): void {
 export function squadFoldSummary(phase: {
   kind: RunPhase['kind']
   agent?: AgentRole
-  reason?: string
+  reason?: RoomCopy
 }): { en: string; th: string } {
   switch (phase.kind) {
     case 'idle':
       return {
         en: 'Nothing has run yet — the four roles are waiting.',
-        th: 'ยังไม่มีการรัน — ทั้งสี่บทบาทกำลังรออยู่',
+        th: 'ยังไม่มีรอบ — ทั้งสี่บทบาทกำลังรออยู่',
       }
     case 'preparing':
       return {
@@ -147,18 +148,18 @@ export function squadFoldSummary(phase: {
     case 'done':
       return {
         en: 'The last run is over.',
-        th: 'การรันครั้งสุดท้ายจบแล้ว',
+        th: 'รอบครั้งสุดท้ายจบแล้ว',
       }
     case 'failed':
       return {
         en:
           phase.reason === undefined
             ? 'The last run was refused, so nothing ran.'
-            : `The last run was refused: ${phase.reason}`,
+            : `The last run was refused: ${phase.reason.en}`,
         th:
           phase.reason === undefined
-            ? 'การรันครั้งสุดท้ายถูกปฏิเสธ จึงไม่มีอะไรได้รัน'
-            : `การรันครั้งสุดท้ายถูกปฏิเสธ: ${phase.reason}`,
+            ? 'รอบครั้งสุดท้ายถูกปฏิเสธ จึงไม่มีอะไรได้รัน'
+            : `รอบครั้งสุดท้ายถูกปฏิเสธ: ${phase.reason.th}`,
       }
   }
 }

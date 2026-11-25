@@ -104,7 +104,7 @@ export function describeInventory(owned: readonly OwnedItemFact[]): InventoryIte
       return {
         id: entry.itemId,
         name: entry.itemId,
-        when: unknownHeldItemSentence(entry.itemId),
+        when: unknownHeldItemSentence(entry.itemId).en,
         earnedAt: new Date(entry.unlockedAt).toISOString(),
         ...(entry.unlockedByRunId === undefined ? {} : { earnedByRunId: entry.unlockedByRunId }),
       }
@@ -119,7 +119,7 @@ export function describeInventory(owned: readonly OwnedItemFact[]): InventoryIte
       when: known.condition.map(conditionPhrase).join(' and '),
       // **What it gives** ✅ ✅ — and the refusal ✅ ✅, when the arena will
       // not use that effect ✅ ✅ ✅.
-      gives: itemGives(known),
+      gives: itemGives(known).en,
       // **The boundary** ✅ ✅ — what it does *not* do ✅ ✅ ✅.
       boundary: known.boundary.en,
       earnedAt: new Date(entry.unlockedAt).toISOString(),

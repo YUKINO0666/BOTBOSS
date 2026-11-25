@@ -411,11 +411,11 @@ function LevelBrief({ level }: { level: PublicLevel }) {
       </p>
       {/* The pair is written out rather than handed to `Bilingual`: the English
           side is a heading, and a heading is not phrasing content, so it
-          cannot live inside the pair's `span`. The rule is the same one — two
-          columns of the same measure, the Thai carrying the weight the title
-          carries. */}
+          cannot live inside the pair's `span`. **Both sides carry a `lang`**
+          ✅ ✅ (2026-11-22 ✅ ✅) — the room draws **one** of them ✅ ✅, and
+          the `lang` is what tells it which ✅ ✅. */}
       <div className="arena-pair">
-        <h2 className="text-lg font-semibold" data-testid="level-brief-title">
+        <h2 className="text-lg font-semibold" lang="en" data-testid="level-brief-title">
           {brief.titleEn}
         </h2>
         <p className="text-lg font-semibold" lang="th" data-testid="level-brief-title-th">
@@ -459,9 +459,17 @@ function LevelPlanView({ prepared }: { prepared: PreparedPlan }) {
       <ol className="mt-2 space-y-1" data-testid="level-plan-steps">
         {steps.map((step) => (
           <li key={step.index} className="max-w-md text-xs text-slate-300">
-            <span className="text-slate-400">{step.index}.</span> <code>{step.action}</code>
+            <span className="text-slate-400">{step.index}.</span>{' '}
+            <code>
+              <Bilingual en={step.action} th={step.actionTh ?? step.action} />
+            </code>
             {step.target ? <span className="text-slate-400"> — {step.target}</span> : null}
-            {step.why ? <span className="text-slate-400"> · {step.why}</span> : null}
+            {step.why ? (
+              <span className="text-slate-400">
+                {' · '}
+                <Bilingual en={step.why} th={step.whyTh ?? step.why} />
+              </span>
+            ) : null}
           </li>
         ))}
       </ol>

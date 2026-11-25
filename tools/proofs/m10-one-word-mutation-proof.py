@@ -15,7 +15,7 @@ fail — and that is a finding, not a pass.
         src/domain/campaign/win-panel.ts \
         src/domain/campaign/market-recommendation.ts \
         src/domain/rogue/item/public-item.ts \
-        src/app/page.tsx \
+        src/app/_components/landing-content.tsx \
         src/app/campaign/page.tsx \
         src/app/campaign/loading.tsx \
         src/app/campaign/campaign-client.tsx \
@@ -104,7 +104,7 @@ SOUND_SETTING = "src/domain/arena/sound-setting.ts"
 WIN_PANEL = "src/domain/campaign/win-panel.ts"
 MARKET_RECOMMENDATION = "src/domain/campaign/market-recommendation.ts"
 PUBLIC_ITEM = "src/domain/rogue/item/public-item.ts"
-HOME_PAGE = "src/app/page.tsx"
+HOME_CONTENT = "src/app/_components/landing-content.tsx"
 CAMPAIGN_PAGE = "src/app/campaign/page.tsx"
 LOADING = "src/app/campaign/loading.tsx"
 MARKET = "src/app/campaign/campaign-client.tsx"
@@ -127,10 +127,10 @@ MUTATIONS = [
      [('th={`กำลังโหลด${GAME_WORDS.hunt.th}… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา`}',
        'th="กำลังโหลดการล่าคืน… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา"')]),
 
-    ("M1904", HOME_PAGE, VOCABULARY_TEST,
+    ("M1904", HOME_CONTENT, VOCABULARY_TEST,
      "the home page writes the hunt's word by hand again",
-     [("th={`${GAME_WORDS.hunt.th}ทั้งรอบ เล่นเป็นเกม",
-       'th="การล่าคืนทั้งรอบ เล่นเป็นเกม')]),
+     [("th: GAME_WORDS.hunt.th }",
+       "th: 'การล่าคืน' }")]),
 
     ("M1905", CAMPAIGN_REPORT_PAGE, VOCABULARY_TEST,
      "the hunt's report writes the hunt's word by hand again",
@@ -164,7 +164,7 @@ MUTATIONS = [
        "th: 'เลือกเบาะ 1 อันจากตลาด — เหลือ {actions} การกระทำ',")]),
 
     # --- and the rest of the game's own words -------------------------------
-    ("M1911", HOME_PAGE, VOCABULARY_TEST,
+    ("M1911", HOME_CONTENT, VOCABULARY_TEST,
      "the home page writes the pool's word by hand again",
      [("ห้ามัลติภาค ${GAME_WORDS.pool.th} 150 การกระทำ",
        "ห้ามัลติภาค กองกำลัง 150 การกระทำ")]),

@@ -149,7 +149,7 @@ export const NEXT_MOVE_PHRASES: Readonly<Record<NextMoveState, NextMovePhrase>> 
   },
   running: {
     en: 'The run is going — {progress}.',
-    th: 'การรันกำลังเกิดขึ้น — {progress}',
+    th: 'รอบกำลังเกิดขึ้น — {progress}',
   },
   'approve-plan': {
     en: 'A plan is on the table — read it and approve it before anything runs.',
@@ -222,7 +222,7 @@ export const NEXT_MOVE_ACTION_LABELS: Readonly<
   'choose-probe': { en: `Choose a ${GAME_WORDS.probe.en}`, th: `เลือก${GAME_WORDS.probe.th}` },
   'approve-plan': { en: 'Read the plan and approve it', th: 'อ่านแผนแล้วอนุมัติ' },
   'prove-card': { en: 'Prove it again', th: 'พิสูจน์อีกครั้ง' },
-  watch: { en: 'Watch the run', th: 'ดูการรัน' },
+  watch: { en: 'Watch the run', th: 'ดูรอบ' },
   'prepare-run': { en: 'Prepare the run', th: 'เตรียมแผนก่อนรัน' },
   'next-raid': { en: 'Go to the next raid', th: 'ไปที่ raid ถัดไป' },
   'read-the-report': { en: 'Read the hunt’s report', th: `อ่านรายงาน${GAME_WORDS.hunt.th}` },

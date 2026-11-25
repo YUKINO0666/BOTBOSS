@@ -46,7 +46,7 @@ export default function SignInPage() {
       data-testid="sign-in"
     >
       <header className="space-y-3">
-        <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">The room</p>
+        <p className="text-xs tracking-[0.3em] text-slate-400 uppercase">The room</p>
         <h1 className="text-3xl font-bold">Sign in</h1>
         {/* One sentence per room mode, in two languages, side by side. The
             Thai is not a quieter second line under the English — it is the

@@ -62,10 +62,11 @@ export default async function CampaignReportPage({
       id="main"
       tabIndex={-1}
       className="mx-auto flex min-h-screen max-w-5xl flex-col gap-6 p-6"
+      data-density="console"
       data-testid="campaign-report"
     >
       <header className="arena-panel p-5" data-testid="campaign-report-header">
-        <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">The campaign report</p>
+        <p className="text-xs tracking-[0.3em] text-slate-400 uppercase">The campaign report</p>
         <h1 className="text-2xl font-bold">{report.name}</h1>
         {/* The hunt's own name is the player's own words, so it stands alone.
             The line under it is a sentence in two languages, and the Thai is

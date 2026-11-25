@@ -97,7 +97,8 @@ MUTATIONS = [
     # --- the journey has three steps, and no more ---------------------------
     ("M1706", RUN_REPORT_PAGE, STEP_TEST,
      "the report claims to be the second step, so the journey loses its third",
-     [("          Step 3 of 3\n", "          Step 2 of 3\n")]),
+     [("""          <RoomCopyText name="reportStepThree" />""",
+       """          Step 2 of 3""")]),
 
     ("M1710", MISSIONS_PAGE, STEP_TEST,
      "the first step claims there are four steps",
@@ -116,7 +117,7 @@ MUTATIONS = [
             className="text-arena-accent hover:underline"
             data-testid="report-back-to-hunt"
           >
-            ← Back to the hunt
+            <RoomCopyText name="backToTheHunt" />
           </Link>
         )}\n""",
        "        {null}\n")]),

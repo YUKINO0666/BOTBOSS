@@ -1,3 +1,4 @@
+import type { RoomCopy } from '@/domain/arena/room-copy'
 import { isFaultBrief, type FaultBrief } from '@/domain/rogue/level-brief'
 import type { StoredLevel } from '@/domain/reports/records'
 import type { ReportBoss, ReportLevel } from '@/domain/reports/report'
@@ -48,8 +49,11 @@ export function buildReportLevel(level: StoredLevel): ReportLevel {
     // **The Thai objective, when the row holds one** ✅ ✅ — and the report
     // shows what the row says ✅ ✅ (D-072 §7 rule 4 ✅ ✅).
     ...(level.objectiveTh === undefined ? {} : { objectiveTh: level.objectiveTh }),
-    modeSentence: modeSentenceFor(level.author),
-    ...(boss === undefined ? { bossNote: UNREADABLE_BOSS_NOTE } : { boss }),
+    modeSentence: modeSentenceFor(level.author).en,
+    modeSentenceTh: modeSentenceFor(level.author).th,
+    ...(boss === undefined
+      ? { bossNote: UNREADABLE_BOSS_NOTE.en, bossNoteTh: UNREADABLE_BOSS_NOTE.th }
+      : { boss }),
   }
 }
 
@@ -60,7 +64,7 @@ export function buildReportLevel(level: StoredLevel): ReportLevel {
  * gets its own sentence rather than one of the two known ones (rule 8: a
  * label that can lie is worse than no label).
  */
-export function modeSentenceFor(author: string): string {
+export function modeSentenceFor(author: string): RoomCopy {
   return LEVEL_MODE_PHRASES[author] ?? UNKNOWN_LEVEL_MODE
 }
 

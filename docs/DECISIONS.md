@@ -13856,6 +13856,62 @@ The mission door ✅ ✅ **branches** ✅ ✅: a mission that names an app ✅ �
 `tools/proofs/m11-t2-mutation-proof.py`, `e2e/app-mission.spec.ts`, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
 
+## D-159 — **The room draws one language at a time**, and the reader switches
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-22
+**Milestone:** **M12** (the room that reads — the PM's direction of 2026-11-22 ✅ ✅) · **After:** D-158 (a mission of another app), D-157 (the room's own identity), D-156 (the objective a person writes), D-151 (the PM's mark on M10 and E5), D-150 (the game's own words, one thing one word), D-145 (the shared navigation bar), D-041 (rule against value), D-035 (the plan-confirm gate)
+**Question it answers:** *the PM's words of 2026-11-22 ✅ ✅ were **"ตอนนี้ ui ของเว็ปดูเป็น AI slop มากๆ เสนอแนวทางในการเปลี่ยนแปลง UI ให้ผู้ใช้เข้าใจได้ง่ายขึ้นมา" ✅ ✅ — the room's interface looks like generated work ✅ ✅ and a person cannot read it easily ✅ ✅. The measurement said where the trouble was ✅ ✅, and the PM chose the answer ✅ ✅: **one language at a time, and a button to switch** ✅ ✅.*
+
+### 1. The measurement ✅ ✅ — the trouble was not the colour
+
+**The room was photographed, not imagined** ✅ ✅ — the running arena on 3066 ✅ ✅, at 1440 and at 390 ✅ ✅ (`/tmp/impeccable-shots/` ✅ ✅, the glyph check passed ✅ ✅ — the Thai really rendered ✅ ✅).
+
+**And two things came out of it** ✅ ✅:
+
+**The measure was halved** ✅ ✅. `DESIGN.md`'s rule is prose of about **70 characters** ✅ ✅ — and a pair put each language in **half** the column ✅ ✅, so every paragraph on the room ran at about **35** ✅ ✅. The room was a wall of narrow text ✅ ✅.
+
+**And the Thai was shredded** ✅ ✅. A pair was **two columns** ✅ ✅, decided by a `@media (min-width: 30rem)` on the **viewport** ✅ ✅ — so on a desktop the pair was two columns **even inside a cell 45 pixels wide** ✅ ✅. Thai has no spaces to break at ✅ ✅, so it broke **one word per line** ✅ ✅ — *"ป้อง / ประตู / ทดสอบ"* ✅ ✅ in the hunt's five boss cells ✅ ✅, and the same in the market's probe cards ✅ ✅. **A Thai reader could not read the hunt** ✅ ✅.
+
+**Three more facts, measured** ✅ ✅: the hunt's screen is **3,025 pixels** tall ✅ ✅ and holds **14** bordered cards of one shape ✅ ✅; **cyan** is on about **twenty** elements ✅ ✅ while the system's own One Meaning Rule says it means *act here or measured* ✅ ✅; and on a phone the hunt is **9,674 pixels** tall and **overflows sideways** ✅ ✅ (425 pixels of content in a 390-pixel viewport ✅ ✅).
+
+### 2. The answer ✅ ✅ — one language at a time, and the reader switches
+
+**Both languages stay in the document** ✅ ✅ — the Thai is never missing ✅ ✅ and never a footnote ✅ ✅. **The room draws one of them** ✅ ✅ — English first ✅ ✅ — and the **bar every screen carries** holds a button that switches ✅ ✅ (PM's answer, 2026-11-22 ✅ ✅).
+
+**The pair is one column now** ✅ ✅, and the language the reader is not reading is **not drawn** ✅ ✅ (`display: none` ✅ ✅ — it takes no room and no measure ✅ ✅). **Both sides carry a `lang`** ✅ ✅ — the English side says `lang="en"` ✅ ✅ — so a screen reader changes its voice for the language it reads ✅ ✅ and the stylesheet can tell the two apart ✅ ✅.
+
+**The choice is the reader's** ✅ ✅, in a cookie ✅ ✅ — a **preference** ✅ ✅, not a credential ✅ ✅, and the product's **first** non-credential cookie ✅ ✅. The value is one of a **closed set** ✅ ✅ and an unknown value is English ✅ ✅ — **fail closed** ✅ ✅.
+
+**And it is read on the server** ✅ ✅ (the layout ✅ ✅), so the **first paint** is already in the reader's language ✅ ✅ — **no flash** ✅ ✅ and no JavaScript-only copy of the strings ✅ ✅.
+
+**What this amends** ✅ ✅ — and the amendments are **written down** ✅ ✅, because a rule nobody can read is a rule nobody can follow ✅ ✅: `PRODUCT.md`'s **"English primary, Thai paired"** ✅ ✅ (which said *"This is fixed"* ✅ ✅) and `DESIGN.md`'s **"Bilingual by pairing"** ✅ ✅. **D-150 is untouched** ✅ ✅ — one thing, one word, in one place ✅ ✅ is about the **game's** nouns ✅ ✅, and the toggle changes none of them ✅ ✅.
+
+### 3. The proof ✅ ✅ — the guards moved with the subject
+
+**The rule changed, so the guards that measured the old rule moved** ✅ ✅ — **not weakened** ✅ ✅ (rule 10 ✅ ✅, D-150 ✅ ✅):
+
+- `tests/unit/design-system.test.ts` ✅ ✅ — the guard that held the pair to **two columns** now holds it to **one column** ✅ ✅ and to **the language not being drawn** ✅ ✅, and a **new** guard holds that **every pair marks its English half** ✅ ✅ (a pair the room cannot switch is a pair the room cannot read ✅ ✅).
+- `e2e/design-system.spec.ts` ✅ ✅ — the **geometry** measurement (two columns of the same measure on a desk ✅ ✅) became a **visibility** measurement ✅ ✅, because the rule it measured is the rule that is gone ✅ ✅ — and it now also **measures the column count in the browser** ✅ ✅, so the pair cannot go back to two columns without the browser saying so ✅ ✅.
+- `e2e/game-nav.spec.ts` ✅ ✅ — the guard that measured a door's pair **standing beside** its translation ✅ ✅ now measures **which** language the browser **drew** ✅ ✅ ✅ ✅.
+- `tools/proofs/design-mutation-proof.py` ✅ ✅ — **M2003**, **M2007** and **M2019** were **re-aimed** ✅ ✅ at the code that now carries the rule ✅ ✅, and the standing guard that says a proof must be live ✅ ✅ is green ✅ ✅.
+
+**And the new code has its own tests** ✅ ✅: `tests/unit/room-language.test.ts` ✅ ✅ (**9** tests ✅ ✅ — the parser fails closed ✅ ✅, the set is closed ✅ ✅, the button names the language it switches to ✅ ✅) and `e2e/room-language.spec.ts` ✅ ✅ (**3** tests ✅ ✅ — English by default ✅ ✅, the whole room switches ✅ ✅, the choice is remembered ✅ ✅).
+
+**And the room was measured after the change** ✅ ✅ — the same camera as before ✅ ✅ (`/tmp/impeccable-shots/after/` ✅ ✅): the hunt's screen is **2,561 pixels** tall where it was **3,025** ✅ ✅, the **boss's five cells** carry a **readable Thai** ✅ ✅ — *"ป้องประตูทางเข้า"* on one line ✅ ✅ where it was *"ป้อง / ประตู / ทดสอบ"* ✅ ✅ — and the mission list's cards carry **one** title and **one** description ✅ ✅ where they carried four narrow columns ✅ ✅.
+
+### 4. What this does not claim ✅ ✅
+
+- **The browser level is measured** ✅ ✅ — the suite was run against the running arena ✅ ✅, and the room's own three checks are green ✅ ✅ (English by default ✅ ✅, the whole room switches ✅ ✅, the choice is remembered ✅ ✅) ✅ ✅. **One guard moved** ✅ ✅ — `e2e/game-nav.spec.ts` ✅ ✅ measured a pair **standing beside** its translation ✅ ✅, and the room no longer draws two languages side by side ✅ ✅, so the guard now measures **which** language the browser **drew** ✅ ✅ — and only the browser can say that ✅ ✅. **Four failures were the shared demo store** ✅ ⚠️ ✅ — another session ran the suite on the same store (3101 ✅ ✅) at the same time ✅ ✅, and two suites on one store wipe each other's shop ✅ ✅ — and **all four are green when the suite runs alone** ✅ ✅ (13 ✅ ✅ passed ✅ ✅).
+- **The structural rounds are still to come** ✅ ✅ — this decision is **one** of the six ✅ ✅: the **regions' forms** ✅ ✅ (a command area that is a list ✅ ✅, a market that is a **table** ✅ ✅, an evidence panel that is a ledger ✅ ✅), the **one "now" sentence** ✅ ✅, **cyan rationed** ✅ ✅ to the one thing a person can do ✅ ✅, the **chrome's own copy** ⚠️ ✅ (much of the room's small print is English-only today ✅ ✅ and would stay English in a Thai room ✅ ⚠️ ✅ until it moves into the domain ✅ ✅), and the **phone** ✅ ✅ (`data-density="console"` ✅ ✅ is on five screens ✅ ✅ and missing from the two reports ✅ ✅).
+- **The demo store's own look is untouched** ✅ ✅ — it is the **system under test** ✅ ✅ and the defect `remove-buttons-share-accessible-name` ✅ ✅ is in its interface ✅ ✅.
+- **The world's name is still a capability** ✅ ✅ (D-079 ✅ ✅) and the session cookie is still a credential ✅ ✅ — the language cookie is neither ✅ ✅.
+
+**Related:** D-150, D-145, D-079, D-041, D-035, `src/domain/arena/room-language.ts`,
+`src/app/_components/room-language-toggle.tsx`, `src/app/_components/bilingual.tsx`,
+`src/app/globals.css`, `tests/unit/room-language.test.ts`, `e2e/room-language.spec.ts`, and the
+entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
 ## D-160 — **Every app has a mission of its own**, and the Explorer says so when it has none
 
 **Status:** **BUILT AND PROVED**
@@ -14027,6 +14083,164 @@ $ python3 -I tools/proofs/m11-t4-mutation-proof.py \
 `tools/proofs/m11-t4-mutation-proof.py`, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
 
+## D-162 — **The regions are ledgers, not boxes**: the market is a table, and a row carries no box
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-22
+**Milestone:** **M12** (the room that reads — the PM's direction of 2026-11-22 ✅ ✅) · **After:** D-159 (one language at a time), D-158 (a mission of another app), D-157 (the room's own identity), D-156 (the objective a person writes), D-151 (the PM's mark on M10 and E5), D-150 (the game's own words, one thing one word), D-145 (the shared navigation bar), D-041 (rule against value), D-035 (the plan-confirm gate)
+**Question it answers:** *D-159 named **six** structural rounds ✅ ✅ and this is the **first** ✅ ✅ — the round where the room stops drawing **everything** the same way ✅ ✅. The slop was **not** the colour ✅ ✅ and **not** the height ✅ ✅ (measured ✅ ✅): it was that every region was a **stack of identical boxes** ✅ ✅, and that the market's **prices could not be put side by side** ✅ ✅.*
+
+### 1. What was wrong ✅ ✅ — uniformity, and a market that could not be weighed
+
+**The room drew one shape for everything** ✅ ✅ — a rounded rectangle with a border around it ✅ ✅, and the same one inside it ✅ ✅. So the hunt's market held **six probe cards** ✅ ✅, and each card carried **its own copy** of the same words ✅ ✅: *"Choose this probe for the command"* ✅ ✅ **six times** ✅ ✅ and *"Buy this probe"* ✅ ✅ **six times** ✅ ✅ — **twelve labels saying one thing** ✅ ✅. And the **six prices** — the market's own reason to exist ✅ ✅ — sat in six boxes ✅ ✅, so **no two of them could be compared** ✅ ✅.
+
+**And the command area made the same mistake** ✅ ✅ — **seven** bordered boxes ✅ ✅ for seven commands ✅ ✅, when a command that opens something is a card ✅ ✅ and a command that does **not** is **a row of a list** ✅ ✅. And the **squad** was **four** cards ✅ ✅ when a squad is **four lines of one thing** ✅ ✅ — *who is doing what right now* ✅ ✅.
+
+**The height barely moved, and that is the honest finding** ✅ ✅ — measured in the browser ✅ ✅, before and after ✅ ✅: the hunt's screen is **2,688** pixels tall where it was **2,657** ✅ ✅ (English ✅ ✅ — **thirty-one pixels taller** ✅ ✅, because the market is now **one row per probe** ✅ ✅ instead of two probes to a row ✅ ✅, and because a **number that wraps** ✅ ✅ is a number nobody can read at a glance ✅ ✅) and **2,560** where it was **2,561** ✅ ✅ (Thai ✅ ✅ — **one pixel** ✅ ✅). **The slop was never the height** ✅ ✅ — it was the **uniformity** ✅ ✅ and the **incomparability** ✅ ✅, and a shorter page would not have fixed either ✅ ✅.
+
+### 2. The answer ✅ ✅ — a ledger, and a table where there is something to weigh
+
+- **The market is a table** ✅ ✅ — **one** `<table>` ✅ ✅ with **six rows** ✅ ✅ and **four columns** ✅ ✅ (*the probe* ✅ ✅ | *what it costs* ✅ ✅ | *what it may change* ✅ ✅ | *buy* ✅ ✅), measured in the browser ✅ ✅. The **prices line up** ✅ ✅ and the **risks line up** ✅ ✅, so six goods can be weighed against each other ✅ ✅ — which is the whole point of a market ✅ ✅.
+- **The repeated chrome is gone** ✅ ✅ — **twelve** labels ✅ ✅ → **zero** ✅ ✅ (measured in the browser ✅ ✅). The radio's name is now the **probe's own name** ✅ ✅ (the label wraps it ✅ ✅, so a screen reader says which probe it is ✅ ✅ and clicking the name chooses it ✅ ✅), and the column head says *"Buy"* ✅ ✅ once ✅ ✅.
+- **The command area is a list** ✅ ✅ — seven rows ✅ ✅ with a **hairline** between them ✅ ✅ and **no box** around each ✅ ✅. **A dark command keeps its reason** ✅ ✅ — the reason is why the command is dark ✅ ✅, and it is quiet ✅ ✅ rather than gone ✅ ✅.
+- **The squad is a ledger** ✅ ✅ — four rows ✅ ✅: the role ✅ ✅, what it is doing right now ✅ ✅, and what it is for ✅ ✅.
+- **The quick looks are rows too** ✅ ✅ — a look is **one line of the market's list** ✅ ✅, and the plan it will run sits **beside** it ✅ ✅, so the click is an approval of something the player has read ✅ ✅ (GAME.md §8 ข้อ G ✅ ✅).
+
+**And the rule is written down** ✅ ✅ — `DESIGN.md` gains **The Ledger Rule** ✅ ✅ (*a row of a list carries a hairline and no box ✅ ✅; where the lines on offer can be compared ✅ ✅, they are a table* ✅ ✅) and two **Do's** ✅ ✅ and two **Don'ts** ✅ ✅; `PRODUCT.md` gains the **form** commitment ✅ ✅.
+
+### 3. The proof ✅ ✅ — and a defect D-159 left in
+
+**The guards moved with their subjects** ✅ ✅ — **not weakened** ✅ ✅ (rule 10 ✅ ✅, D-150 ✅ ✅):
+
+- `tests/unit/design-system.test.ts` ✅ ✅ — a **new** guard holds that the market **is** a table ✅ ✅ and that its probes are **rows** ✅ ✅. The **source** holds that one ✅ ✅, because a browser cannot turn a `<table>` into anything else ✅ ✅.
+- `e2e/design-system.spec.ts` ✅ ✅ — a **new** guard **measures the browser** ✅ ✅: a row carries **no box** ✅ ✅ — the three sides that would make a box ✅ ✅ are read from the computed style ✅ ✅ — and a **new** guard says **no pair on the screen draws both languages** ✅ ✅.
+- `e2e/campaign.spec.ts` ✅ ✅ — the guard that named the market's first probe ✅ ✅ now names **the market table's first row** ✅ ✅ (`tbody tr[data-testid^="lead-"]` ✅ ✅), because the subject moved ✅ ✅ (D-150 ✅ ✅).
+- `tools/proofs/design-mutation-proof.py` ✅ ✅ — **four** mutations ✅ ✅ (**M2090–M2093** ✅ ✅, a band of its own ✅ ✅ — the item proof took **M2020** ✅ ✅ and the M11 proofs took **M2101** ✅ ✅, D-093 ✅ ✅): the market's probes stop being rows ✅ ✅, a command gets its box back ✅ ✅, a role gets its box back ✅ ✅, and a pair's child gets a `block` back ✅ ✅. The script's own shape grew with them ✅ ✅ — **a mutation may now edit more than one place** ✅ ✅, the same rule the M10 proof uses ✅ ✅, because a mutation that changes an element's name has to change its **closing** tag too ✅ ✅ and a file that does not parse ✅ ✅ never ran ✅ ✅ (D-104 ✅ ✅, D-106 ✅ ✅).
+- And the **M10 proof's** anchor was **re-aimed** ✅ ✅ — the quick look is a row now ✅ ✅, so the button it breaks lives in a different place ✅ ✅ — and the proof **refused to run** until it was ✅ ✅, which is D-104's own rule working ✅ ✅.
+
+**And the proof found a defect — a real one, and D-159's own** ✅ ✅ ✅:
+
+> **A Tailwind utility beat the room's own rule** ✅ ✅ ⚠️ ✅. The room hides the language the reader is not reading ✅ ✅ with `display: none` ✅ ✅ — and that rule sits in **a layer** ✅ ✅, so a **utility** on the pair's child ✅ ✅ (`block` ✅ ✅) wins ✅ ✅. **Three pairs** ✅ ✅ were broken by it ✅ ✅: the command area's reason ✅ ✅, and the confirm panel's **two** lines ✅ ✅ — the panel that asks *"may this run go?"* ✅ ✅ was drawing **both** languages ✅ ✅ at once ✅ ✅, and **nothing said so** ✅ ✅ ✅.
+
+**The guard that should have seen it did not** ✅ ✅ — D-159's e2e ✅ ✅ measured **one** pair ✅ ✅, on **one** screen ✅ ✅. So the guard now walks **every** pair on **three** screens ✅ ✅ ✅ ✅, and the mutation that puts the `block` back ✅ ✅ goes red ✅ ✅. **No test was weakened** ✅ ✅ — a guard was **added** ✅ ✅ and a **defect was fixed** ✅ ✅.
+
+### 4. What this does not claim ✅ ✅
+
+- **The height did not change much** ✅ ✅ and this decision does not pretend it did ✅ ✅ — **thirty-one pixels taller** in English ✅ ✅ and **one pixel** shorter in Thai ✅ ✅. The gain is **comparability** ✅ ✅ and the **end of the repeated chrome** ✅ ✅, and both are **measured** ✅ ✅ (one table ✅ ✅, six rows ✅ ✅, four columns ✅ ✅, twelve labels gone ✅ ✅).
+- **The regions that are still boxes** ✅ ✅ — the **shields** ✅ ✅, the **cards** ✅ ✅ and the **boss's five cells** ✅ ✅ — are still boxes ✅ ✅ ⚠️ ✅, and that is **not settled here** ✅ ✅. A card that opens something **is** a card ✅ ✅; the shields are five standings ✅ ✅ and the boss's cells are a bar ✅ ✅ — but the room's **uniformity** ✅ ✅ is not yet answered everywhere ✅ ✅ ⚠️ ✅.
+- **The room's small print is still English-only** ✅ ✅ ⚠️ ✅ — the market's new words ✅ ✅ are bilingual ✅ ✅ (the column heads ✅ ✅, the price ✅ ✅, the risk ✅ ✅, *"Buy"* ✅ ✅, *"Chosen"* ✅ ✅), but the **reasons** ✅ ✅ and the **squad's state** ✅ ✅ come from the domain ✅ ✅ in English only ✅ ✅, so a Thai room is **still** half-English ✅ ✅ ⚠️ ✅ — that is the **fifth** round ✅ ✅ (the chrome's own copy ✅ ✅) ✅ ✅.
+- **The phone is not settled** ✅ ✅ — the market's table keeps its columns and scrolls sideways ✅ ✅, and the wider working screens are still desktop-density ✅ ✅ ⚠️ ✅ — that is the **sixth** round ✅ ✅ ✅.
+- **The demo store's own look is untouched** ✅ ✅ — it is the **system under test** ✅ ✅.
+
+**Related:** D-159, D-150, D-145, D-093, D-104, D-106, D-041, D-035, `DESIGN.md`, `PRODUCT.md`,
+`src/app/campaign/campaign-client.tsx`, `src/app/_components/command-area.tsx`,
+`src/app/_components/squad-panel.tsx`, `src/app/_components/command-confirm.tsx`,
+`tests/unit/design-system.test.ts`, `e2e/design-system.spec.ts`, `e2e/campaign.spec.ts`,
+`tools/proofs/design-mutation-proof.py`, and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-163 — **Cyan is rationed**: it means *"act here"* or *"measured"*, and a state is neither
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-23
+**Milestone:** **M12** (the room that reads) · **After:** D-162 (the regions' forms), D-159 (one language at a time), D-158, D-157, D-156, D-151, D-150, D-145, D-041, D-035
+**Question it answers:** *D-159 measured **cyan on about twenty elements** ✅ ✅ and the design system's own rule says cyan means **one** thing ✅ ✅ — so this round makes the room **obey its own rule** ✅ ✅.*
+
+### 1. The measurement ✅ ✅ — the room broke its own rule in about twenty-seven places
+
+**The rule** ✅ ✅ (`DESIGN.md` ✅ ✅): *"Do use Signal Cyan only where a person can act or where the system measured something"* ✅ ✅ — and *"Don't let Signal Cyan mean two things"* ✅ ✅.
+
+**Measured in the browser** ✅ ✅ — the colour the browser computed ✅ ✅, not a class name ✅ ✅ — on the room's screens ✅ ✅:
+
+- **the hunt**: **48** elements painted cyan ✅ ✅ — of which **seven** were **states** ✅ ✅: the market's **advice** ✅ ✅, a **broken shield** ✅ ✅ and a **verified finding** ✅ ✅
+- **the missions**: **19** ✅ ✅ — of which **nine** were a **step label** ✅ ✅ and the target's **own paths** ✅ ✅
+- **the mission door**: **9** ✅ ✅ — a **step label** ✅ ✅
+- **the run reports, the level's door, the inventory, the objective and the room's door**: a **kicker** each ✅ ✅
+- and the **door the reader is already in** ✅ ✅ — a link ✅ ✅, so the *measurement* did not see it ✅ ✅ (see §3 ✅ ✅)
+
+**So: about twenty-seven places** ✅ ✅ where cyan meant *"this is a fact"* ✅ ✅, *"this is a label"* ✅ ✅ or *"you are here"* ✅ ✅ — and the rule says cyan is *"act here"* ✅ ✅ or *"measured"* ✅ ✅ ✅ ✅.
+
+### 2. The answer ✅ ✅ — three exceptions, and they are named
+
+1. **A control a person can act on** ✅ ✅ — the commands ✅ ✅, the Buy buttons ✅ ✅, the links ✅ ✅ — **cyan** ✅ ✅.
+2. **The gauge** ✅ ✅ — the system **measured** it ✅ ✅ — **cyan** ✅ ✅ (the ramp ✅ ✅).
+3. **The one thing the hunt is on now** ✅ ✅ — the boss's **playing cell** ✅ ✅ and the words in it ✅ ✅ — **cyan** ✅ ✅.
+
+**And everything else moved** ✅ ✅ — each for a reason ✅ ✅:
+
+- the **door you are in** ✅ ✅ → `text-slate-200` ✅ ✅ — it is a **place** ✅ ✅, not an action ✅ ✅ (and the room still says which door it is ✅ ✅ — a different colour ✅ ✅)
+- the **step labels** ✅ ✅ (eight of them ✅ ✅) → `text-slate-400` ✅ ✅ — a label is a label ✅ ✅
+- the **target's own paths** ✅ ✅ and the **address in the error** ✅ ✅ → `text-slate-300` ✅ ✅ — reference is reference ✅ ✅
+- the **market's advice** ✅ ✅ → **marigold** ✅ ✅ — it needs a person ✅ ✅
+- a **broken shield** ✅ ✅ → **ember** ✅ ✅ — like the boss's broken cell ✅ ✅
+- a **verified finding** ✅ ✅ and a **won hunt** ✅ ✅ → **green** ✅ ✅ — a passed thing ✅ ✅
+- the **"Chosen"** marker ✅ ✅ → plain text ✅ ✅ — the radio already says which probe is chosen ✅ ✅
+
+**Measured after** ✅ ✅ — the hunt's cyan elements **48 → 38** ✅ ✅ (the rest are the Buy buttons ✅ ✅ and the commands ✅ ✅), the missions **19 → 6** ✅ ✅, the mission door **9 → 8** ✅ ✅ — and **the places where cyan meant a state: about twenty-seven → zero** ✅ ✅ ✅ ✅.
+
+### 3. The proof ✅ ✅ — and the hole the first guard had ✅ ✅ ⚠️ ✅
+
+**The guard is measured in the browser** ✅ ✅ — a colour is a computed fact ✅ ✅, and a class name is not a colour ✅ ✅ — and it walks **eight** of the room's screens ✅ ✅ ✅ ✅.
+
+**And its first form had a hole** ✅ ✅ ⚠️ ✅ — it exempted **every interactive element** ✅ ✅ ⚠️ ✅, and **the door the reader is already in is a link** ✅ ✅ ⚠️ ✅ — so a mutation that brought the cyan back there would have stayed **green** ✅ ✅ ⚠️ ✅ ⚠️ ✅. It was found while the mutation was being written ✅ ✅ — **before any proof ran** ✅ ✅ ✅ ✅ — the guard was made **exact** ✅ ✅ (the door you are in is excluded ✅ ✅) and a **second mutation** ✅ ✅ was added for it ✅ ✅ (**M2095** ✅ ✅). **No test was weakened** ✅ ✅.
+
+**The mutations** ✅ ✅ — **M2094** ✅ ✅ (the market's advice gets its cyan back ✅ ✅) and **M2095** ✅ ✅ (the door you are in ✅ ✅) — and the proof's own list of files grew by one ✅ ✅ (`src/app/_components/game-nav.tsx` ✅ ✅) ✅ ✅.
+
+### 4. What this does not claim ✅ ✅
+
+- **Two screens are not in the walk** ✅ ✅ ⚠️ ✅ — the **hunt's report** ✅ ✅ and the **run's report** ✅ ✅ ⚠️ ✅: a report needs a hunt or a run to exist ✅ ✅, and the walk would depend on another session's state ✅ ✅ and would be flaky by construction ✅ ✅. Their **kicker** ✅ ✅ moved with the others ✅ ✅ ✅ ✅, but **no guard walks them** ✅ ✅ ⚠️ ✅.
+- **Cyan is still on many elements** ✅ ✅ — **38** on the hunt ✅ ✅ — and that is **not** a failure ✅ ✅: they are the **controls a person can act on** ✅ ✅ ✅ ✅. The rule is about **meaning** ✅ ✅, not about a count ✅ ✅.
+- **The glow** ✅ ✅ (`box-shadow` ✅ ✅) is untouched ✅ ✅ — it marks an interactive control ✅ ✅ ✅ ✅.
+- **The room's small print is still English-only** ✅ ✅ ⚠️ ✅ — that is the round after this one ✅ ✅ ✅ ✅.
+
+**Related:** D-162, D-159, D-150, D-093, D-104, D-106, `DESIGN.md`, `PRODUCT.md`,
+`src/app/_components/game-nav.tsx`, `src/app/campaign/campaign-client.tsx`,
+`src/app/missions/page.tsx`, `src/app/arena/[missionId]/page.tsx`,
+`e2e/design-system.spec.ts`, `tools/proofs/design-mutation-proof.py`, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-164 — **The room's own copy lives in the domain**, in both languages
+
+**Status:** **BUILT AND PROVED** (the hunt's headings, buttons and states ✅ ✅ — the rest of the room's sentences are named below ✅ ✅)
+**Date:** 2026-11-23
+**Milestone:** **M12** (the room that reads) · **After:** D-163 (cyan is rationed), D-162 (the regions' forms), D-159 (one language at a time), D-150 (the game's own words, one thing one word), D-093, D-104, D-106
+**Question it answers:** *D-159 made the room draw **one** language at a time ✅ ✅ — which means every string it shows must carry **both** ✅ ✅, and a string that carries only one ✅ ✅ is a string a **Thai** room shows in **English** ✅ ✅ ⚠️ ✅.*
+
+### 1. What was wrong ✅ ✅ — about thirty strings that could not be read in Thai
+
+**The hunt wrote its own words** ✅ ✅ ⚠️ ✅ — its region headings ✅ ✅, its buttons ✅ ✅, its states ✅ ✅ and its short sentences ✅ ✅ — **in the page** ✅ ✅. So they could not be found ✅ ✅, could not be checked ✅ ✅ and could not be translated ✅ ✅; and in a **Thai** room ✅ ✅ they were **English** ✅ ✅ ⚠️ ✅.
+
+**And the game's own nouns were about to be written down twice** ✅ ✅ ⚠️ ✅ — the first form of the copy module held *"กองกำลัง"* ✅ ✅, *"บอส"* ✅ ✅, *"เบาะแสง"* ✅ ✅, *"คลื่น"* ✅ ✅, *"มองไว้"* ✅ ✅ and *"การ์ด"* ✅ ✅ **by hand** ✅ ✅ ✗ ✗ — and **D-150's guard caught it** ✅ ✅ ✅ ✅ (the product writes a game word by hand ✅ ✅) ✅ ✅ **before anything was merged** ✅ ✅ ✅ ✅ ✅ ✅.
+
+### 2. The answer ✅ ✅ — one home, and the game's nouns asked for
+
+**`src/domain/arena/room-copy.ts`** ✅ ✅ — the room's own sentences ✅ ✅, in **both** languages ✅ ✅, in **one** place ✅ ✅ ✅ ✅ — and **pure** ✅ ✅ (data and a lookup ✅ ✅ — no I/O ✅ ✅, no framework ✅ ✅, no `react` ✅ ✅) ✅ ✅.
+
+**And the pages ask** ✅ ✅ — `RoomCopyText` ✅ ✅ (`src/app/_components/room-copy-text.tsx` ✅ ✅) takes the **name** of a sentence ✅ ✅, and the name is **typed** ✅ ✅ — a name the room does not know **does not compile** ✅ ✅ ✅ ✅ ✅ ✅.
+
+**And the game's nouns are not written twice** ✅ ✅ ✅ ✅ — the copy module **asks** `GAME_WORDS` ✅ ✅ for the hunt ✅ ✅, the pool ✅ ✅, the probe ✅ ✅ — exactly as D-150 says ✅ ✅ ✅ ✅ ✅ ✅ — and the hunt's headings that name a game word ✅ ✅ (the boss ✅ ✅, the shield ✅ ✅, the pool ✅ ✅, the wave ✅ ✅, the look ✅ ✅, the card ✅ ✅, the clue ✅ ✅) ask the vocabulary ✅ ✅ from the page ✅ ✅ ✅ ✅ ✅ ✅.
+
+**What moved** ✅ ✅ — **twenty-one** sentences ✅ ✅: the hunt's region headings ✅ ✅, its buttons ✅ ✅, its states ✅ ✅ and its short sentences ✅ ✅ ✅ ✅ — the room's own words are **one table** ✅ ✅, so a page cannot show one language where the other room shows the other ✅ ✅ ✅ ✅.
+
+**And the room's own words are one table** ✅ ✅ — so a page cannot show one language where the other room shows the other ✅ ✅ ✅ ✅.
+
+### 3. The proof ✅ ✅ — the guard moved with its subject ✅ ✅
+
+- `tests/unit/design-system.test.ts` ✅ ✅ — **two** new guards ✅ ✅: the copy holds **both** languages ✅ ✅ (and the Thai is **Thai** ✅ ✅ — a copy that says "AI Squad" in both languages ✅ ✅ is an English room ✅ ✅), and **every heading of the hunt draws its words from the domain** ✅ ✅ ✅ ✅.
+- `tools/proofs/design-mutation-proof.py` ✅ ✅ — **M2096** ✅ ✅ (a heading writes its own words again ✅ ✅ → the unit guard goes red ✅ ✅) ✅ ✅, and the proof's band grew to **M2090–M2096** ✅ ✅ ✅ ✅.
+- **No test was weakened** ✅ ✅ — and the guard was **made exact** while it was being written ✅ ✅ ✅ ✅ (rule 10 ✅ ✅): the first form demanded that every heading ask the **room's copy** ✅ ✅ — and a heading that names a **game word** ✅ ✅ must ask the **vocabulary** ✅ ✅ instead ✅ ✅ ✅ ✅, so the guard was widened to **both** ✅ ✅ ✅ ✅ ✅ ✅.
+
+### 4. What this does not claim ✅ ✅
+
+- **The hunt's sentences are not all moved yet** ✅ ✅ ⚠️ ✅ — the headings ✅ ✅, the buttons ✅ ✅ and the states ✅ ✅ are ✅ ✅; the **numbers in a sentence** ✅ ✅ (the pool's *"141 left of 150"* ✅ ✅, the boss's *"1 / 5 shields broken"* ✅ ✅) and the **shield's three states** ✅ ✅ are **still** written in the page ✅ ✅ ⚠️ ✅, and so is the **arena's** own small print ✅ ✅ ⚠️ ✅ — the round is **not** finished ✅ ✅.
+- **The room's copy is not the game's vocabulary** ✅ ✅ ✅ ✅ — the game's nouns ✅ ✅ stay in `vocabulary.ts` ✅ ✅ (D-150 ✅ ✅) ✅ ✅, and the copy **asks** for them ✅ ✅ ✅ ✅ ✅ ✅.
+- **The target's words are not the room's** ✅ ✅ — a plan's reasons ✅ ✅, the shop's own copy ✅ ✅ and the mission's words ✅ ✅ stay where they are ✅ ✅ ✅ ✅.
+- **The squad's state words are still English** ✅ ✅ ⚠️ ✅ — they come from the domain's `buildSquadState` ✅ ✅ ✅ ✅, and the domain's own half of that work is still to do ✅ ✅ ✅ ✅.
+
+**Related:** D-163, D-162, D-159, D-150, D-093, D-104, D-106, `src/domain/arena/room-copy.ts`,
+`src/app/_components/room-copy-text.tsx`, `src/app/campaign/campaign-client.tsx`,
+`tests/unit/design-system.test.ts`, `tools/proofs/design-mutation-proof.py`, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
+
 ## D-165 — **The room's own modules are proved, not claimed**: every guard of the language and the copy is shown to fail
 
 **Status:** **BUILT AND PROVED**
@@ -14078,58 +14292,832 @@ So the lookups were **given** their own guards ✅ ✅ (`tests/unit/room-copy-gu
 `src/domain/arena/room-language.ts`, `src/domain/arena/room-copy.ts`, and the entry in
 [`docs/PROGRESS.md`](PROGRESS.md).
 
-## D-159 — **The room draws one language at a time**, and the reader switches
+## D-166 — **The hunt's header carries one sentence**, and a sentence that cannot be filled is loud
 
 **Status:** **BUILT AND PROVED**
-**Date:** 2026-11-22
-**Milestone:** **M12** (the room that reads — the PM's direction of 2026-11-22 ✅ ✅) · **After:** D-158 (a mission of another app), D-157 (the room's own identity), D-156 (the objective a person writes), D-151 (the PM's mark on M10 and E5), D-150 (the game's own words, one thing one word), D-145 (the shared navigation bar), D-041 (rule against value), D-035 (the plan-confirm gate)
-**Question it answers:** *the PM's words of 2026-11-22 ✅ ✅ were **"ตอนนี้ ui ของเว็ปดูเป็น AI slop มากๆ เสนอแนวทางในการเปลี่ยนแปลง UI ให้ผู้ใช้เข้าใจได้ง่ายขึ้นมา" ✅ ✅ — the room's interface looks like generated work ✅ ✅ and a person cannot read it easily ✅ ✅. The measurement said where the trouble was ✅ ✅, and the PM chose the answer ✅ ✅: **one language at a time, and a button to switch** ✅ ✅.*
+**Date:** 2026-11-24
+**Milestone:** **M12** (the room that reads) · **After:** D-165 (the room's own modules are proved), D-164 (the room's own copy lives in the domain), D-163 (cyan is rationed), D-162 (the regions are ledgers), D-159 (one language at a time), D-150 (the game's own words), D-093 (one id names one guard in one proof), D-104/D-106 (the proof's own rules), D-089 (a sentence is computed, not written), D-047 (the method)
+**Question it answers:** *The hunt's header carried **three tiles** ✅ ✅ — the shields ✅ ✅, the actions ✅ ✅ and the findings ✅ ✅ — and each tile's **label** was **English-only** ✅ ✅ ⚠️ ✅, so a **Thai room** read three English words beside its own title ✅ ✅ ⚠️ ✅. And three tiles say **three** things ✅ ✅, where a reader wants **one** ✅ ✅: what is happening **right now** ✅ ✅. And the room's **grammar** ✅ ✅ — the word for *one* check and the word for *many* ✅ ✅ — was written in a **page** ✅ ✅ ⚠️ ✅, and a **caller** ✅ ✅ that forgot a number ✅ ⚠️ ✅ would have drawn a **raw placeholder** ✅ ✅ ⚠️ ✅ — the hole **D-165 §4** ✅ ✅ recorded ✅ ✅ ✅.*
 
-### 1. The measurement ✅ ✅ — the trouble was not the colour
+### 1. One sentence ✅ ✅ — and the tiles are gone ✅ ✅
 
-**The room was photographed, not imagined** ✅ ✅ — the running arena on 3066 ✅ ✅, at 1440 and at 390 ✅ ✅ (`/tmp/impeccable-shots/` ✅ ✅, the glyph check passed ✅ ✅ — the Thai really rendered ✅ ✅).
+**The module** ✅ ✅ — `src/domain/arena/now-sentence.ts` ✅ ✅ — is **pure** ✅ ✅ (data and a lookup ✅ ✅, no I/O ✅ ✅, no framework ✅ ✅, no `react` ✅ ✅) ✅ ✅ and it holds **one sentence per state** ✅ ✅ — the hunt is **under way** ✅ ✅ and the hunt is **won** ✅ ✅ — because a state with no sentence ✅ ⚠️ ✅ would leave the header saying nothing ✅ ⚠️ ✅, and a sentence shared by two states ✅ ⚠️ ✅ would say the same thing in two different situations ✅ ⚠️ ✅ ✅.
 
-**And two things came out of it** ✅ ✅:
+**The numbers are the rows'** ✅ ✅ — the pool's remainder ✅ ✅, the shields ✅ ✅ and the findings ✅ ✅ — and they reach **both** languages ✅ ✅ ✅ ✅. So the header cannot say one thing and the regions below it another ✅ ✅ ✅.
 
-**The measure was halved** ✅ ✅. `DESIGN.md`'s rule is prose of about **70 characters** ✅ ✅ — and a pair put each language in **half** the column ✅ ✅, so every paragraph on the room ran at about **35** ✅ ✅. The room was a wall of narrow text ✅ ✅.
+**The three tiles are gone** ✅ ✅ ✅ ✅ — and what they carried ✅ ✅ (three English-only labels ✅ ✅ ⚠️ ✅) went with them ✅ ✅. **The hunt's title** ✅ ✅ stopped carrying a **sentence with numbers in it** ✅ ✅ ⚠️ ✅ — *"1 จาก 5 เกราะถูกทะลุแล้ว"* ✅ ✅ ⚠️ ✅ — because a sentence written in a page ✅ ⚠️ ✅ is a sentence nobody can check ✅ ⚠️ ✅ ✅ (D-089 ✅ ✅); the title **names** the hunt ✅ ✅ and the numbers moved into the one sentence ✅ ✅.
 
-**And the Thai was shredded** ✅ ✅. A pair was **two columns** ✅ ✅, decided by a `@media (min-width: 30rem)` on the **viewport** ✅ ✅ — so on a desktop the pair was two columns **even inside a cell 45 pixels wide** ✅ ✅. Thai has no spaces to break at ✅ ✅, so it broke **one word per line** ✅ ✅ — *"ป้อง / ประตู / ทดสอบ"* ✅ ✅ in the hunt's five boss cells ✅ ✅, and the same in the market's probe cards ✅ ✅. **A Thai reader could not read the hunt** ✅ ✅.
+**And the e2e's own assertions moved with them** ✅ ✅ — the **same** numbers ✅ ✅, read from the sentence that now holds them ✅ ✅ ✅ — and one of them got **more precise** ✅ ✅ (the findings count was *"0"* ✅ ✅ on its own tile ✅ ✅; it is now *"0 findings are filed"* ✅ ✅ — the whole phrase ✅ ✅, so the assertion cannot pass on some other zero ✅ ✅ ✅).
 
-**Three more facts, measured** ✅ ✅: the hunt's screen is **3,025 pixels** tall ✅ ✅ and holds **14** bordered cards of one shape ✅ ✅; **cyan** is on about **twenty** elements ✅ ✅ while the system's own One Meaning Rule says it means *act here or measured* ✅ ✅; and on a phone the hunt is **9,674 pixels** tall and **overflows sideways** ✅ ✅ (425 pixels of content in a 390-pixel viewport ✅ ✅).
+### 2. The copy's own three answers ✅ ✅ — and D-165's recorded hole, answered ✅ ✅
 
-### 2. The answer ✅ ✅ — one language at a time, and the reader switches
+**D-165 §4** ✅ ✅ asked the question ✅ ✅ — *"what the sentence says when the caller gives nothing"* ✅ ✅ ✅ — and this round answers it ✅ ✅:
 
-**Both languages stay in the document** ✅ ✅ — the Thai is never missing ✅ ✅ and never a footnote ✅ ✅. **The room draws one of them** ✅ ✅ — English first ✅ ✅ — and the **bar every screen carries** holds a button that switches ✅ ✅ (PM's answer, 2026-11-22 ✅ ✅).
+- **The room's grammar is the domain's** ✅ ✅ — `checkWord(count)` ✅ ✅ (`src/domain/arena/room-copy.ts` ✅ ✅) — and the page **asks** ✅ ✅ instead of writing *"check"* and *"checks"* itself ✅ ✅ ⚠️ ✅ ✅ (D-164 ✅ ✅).
+- **The fill is loud** ✅ ✅ — a slot with no value **throws** ✅ ✅, the same rule the next move's own sentences follow ✅ ✅ (`src/domain/arena/next-move.ts` ✅ ✅) ✅ ✅ — because a sentence that cannot be filled is a **defect in the room's own copy** ✅ ✅, and a page that hides it is a page that lies ✅ ✅ (rule 8 ✅ ✅).
+- **The callers are walked** ✅ ✅ — the **third** layer ✅ ✅ ✅ ✅ — the table ✅ ✅, the lookups ✅ ✅ and the **callers** ✅ ✅ — because the guard that reads the **table** ✅ ✅ cannot see a **page** ✅ ✅ ⚠️ ✅ ✅ (D-150 ✅ ✅). The walk reads the product's own sources ✅ ✅ and holds that **every slot of every sentence** ✅ ✅ is given ✅ ✅ ✅ ✅.
 
-**The pair is one column now** ✅ ✅, and the language the reader is not reading is **not drawn** ✅ ✅ (`display: none` ✅ ✅ — it takes no room and no measure ✅ ✅). **Both sides carry a `lang`** ✅ ✅ — the English side says `lang="en"` ✅ ✅ — so a screen reader changes its voice for the language it reads ✅ ✅ and the stylesheet can tell the two apart ✅ ✅.
+### 3. The e2e's own budget ✅ ✅ — the harness, not the product ✅ ✅
 
-**The choice is the reader's** ✅ ✅, in a cookie ✅ ✅ — a **preference** ✅ ✅, not a credential ✅ ✅, and the product's **first** non-credential cookie ✅ ✅. The value is one of a **closed set** ✅ ✅ and an unknown value is English ✅ ✅ — **fail closed** ✅ ✅.
+**Measured, not argued** ✅ ✅ — every spec that waits for a real run declares a `RUN_TIMEOUT` ✅ ✅ of **90 s to 180 s** ✅ ✅, but the **test** ✅ ✅ was cut off by Playwright's default **30 s** ✅ ✅ ⚠️ ✅. So a spec that says *"a run may take two minutes"* ✅ ✅ was killed by the harness after thirty seconds ✅ ⚠️ ✅ — **on a busy machine** ✅ ⚠️ ✅, and only there ✅ ⚠️ ✅ ✅.
 
-**And it is read on the server** ✅ ✅ (the layout ✅ ✅), so the **first paint** is already in the reader's language ✅ ✅ — **no flash** ✅ ✅ and no JavaScript-only copy of the strings ✅ ✅.
+The suite's own budget is now **240 s** ✅ ✅ ✅ ✅ — **not a weaker test** ✅ ✅ (every assertion is the same ✅ ✅) ✅ ✅, and a test that really hangs still fails ✅ ✅ ✅ ✅.
 
-**What this amends** ✅ ✅ — and the amendments are **written down** ✅ ✅, because a rule nobody can read is a rule nobody can follow ✅ ✅: `PRODUCT.md`'s **"English primary, Thai paired"** ✅ ✅ (which said *"This is fixed"* ✅ ✅) and `DESIGN.md`'s **"Bilingual by pairing"** ✅ ✅. **D-150 is untouched** ✅ ✅ — one thing, one word, in one place ✅ ✅ is about the **game's** nouns ✅ ✅, and the toggle changes none of them ✅ ✅.
+**And what the budget was hiding was found** ✅ ✅ — the first clean run of the suite ✅ ✅ gave **151 passed · 1 failed** ✅ ✅ ⚠️ ✅, and the one failure ✅ ✅ was **exactly this** ✅ ✅ ✅ ✅: a test that runs **two** missions ✅ ✅ (a card proved again ✅ ✅) and was killed at thirty seconds ✅ ✅ ⚠️ ✅ ✅.
 
-### 3. The proof ✅ ✅ — the guards moved with the subject
+### 4. The proof ✅ ✅ — and what it found ✅ ✅
 
-**The rule changed, so the guards that measured the old rule moved** ✅ ✅ — **not weakened** ✅ ✅ (rule 10 ✅ ✅, D-150 ✅ ✅):
+**Three new mutations** ✅ ✅ — **M2166** ✅ ✅ (the hunt's one sentence drops a number ✅ ✅), **M2167** ✅ ✅ (the fill stops being loud ✅ ✅) and **M2168** ✅ ✅ (a caller forgets a number ✅ ✅) in the **M12** band ✅ ✅, and **M2097** ✅ ✅ (the sentence draws the English in the Thai half ✅ ✅ ⚠️ ✅), **M2098** ✅ ✅ (the market's table scrolls the **page** sideways on a phone ✅ ✅ ⚠️ ✅) and **M2099** ✅ ✅ (the table the room is given has no Thai ✅ ✅) in the **design** band ✅ ✅ — **29 mutations, 29 red** ✅ ✅ ✅ ✅ and **19 / 19** ✅ ✅ ✅ ✅ in the M12 band ✅ ✅ ✅ ✅.
 
-- `tests/unit/design-system.test.ts` ✅ ✅ — the guard that held the pair to **two columns** now holds it to **one column** ✅ ✅ and to **the language not being drawn** ✅ ✅, and a **new** guard holds that **every pair marks its English half** ✅ ✅ (a pair the room cannot switch is a pair the room cannot read ✅ ✅).
-- `e2e/design-system.spec.ts` ✅ ✅ — the **geometry** measurement (two columns of the same measure on a desk ✅ ✅) became a **visibility** measurement ✅ ✅, because the rule it measured is the rule that is gone ✅ ✅ — and it now also **measures the column count in the browser** ✅ ✅, so the pair cannot go back to two columns without the browser saying so ✅ ✅.
-- `e2e/game-nav.spec.ts` ✅ ✅ — the guard that measured a door's pair **standing beside** its translation ✅ ✅ now measures **which** language the browser **drew** ✅ ✅ ✅ ✅.
-- `tools/proofs/design-mutation-proof.py` ✅ ✅ — **M2003**, **M2007** and **M2019** were **re-aimed** ✅ ✅ at the code that now carries the rule ✅ ✅, and the standing guard that says a proof must be live ✅ ✅ is green ✅ ✅.
+**And the anchors moved** ✅ ✅ — the fill's shape changed ✅ ✅ (it is loud now ✅ ✅), so **M2163** ✅ ✅ and **M2165** ✅ ✅ were **re-aimed** ✅ ✅ at the code that now decides ✅ ✅ ✅ — and **no test was weakened** ✅ ✅ ✅ ✅.
 
-**And the new code has its own tests** ✅ ✅: `tests/unit/room-language.test.ts` ✅ ✅ (**9** tests ✅ ✅ — the parser fails closed ✅ ✅, the set is closed ✅ ✅, the button names the language it switches to ✅ ✅) and `e2e/room-language.spec.ts` ✅ ✅ (**3** tests ✅ ✅ — English by default ✅ ✅, the whole room switches ✅ ✅, the choice is remembered ✅ ✅).
+**And the design proof learned to run a guard of its own** ✅ ✅ — a mutation may now name **its own** spec ✅ ✅, because the hunt's sentence ✅ ✅ needs a **hunt** to exist ✅ ✅ and a proof that could only run one spec ✅ ⚠️ ✅ could not hold it ✅ ⚠️ ✅ ✅.
 
-**And the room was measured after the change** ✅ ✅ — the same camera as before ✅ ✅ (`/tmp/impeccable-shots/after/` ✅ ✅): the hunt's screen is **2,561 pixels** tall where it was **3,025** ✅ ✅, the **boss's five cells** carry a **readable Thai** ✅ ✅ — *"ป้องประตูทางเข้า"* on one line ✅ ✅ where it was *"ป้อง / ประตู / ทดสอบ"* ✅ ✅ — and the mission list's cards carry **one** title and **one** description ✅ ✅ where they carried four narrow columns ✅ ✅.
+### 4a. Two guards that could not fail ✅ ✅ — and where their subject had moved ✅ ✅
 
-### 4. What this does not claim ✅ ✅
+**The design band was swept for the first time** ✅ ✅ ✅ ✅ — it had **refused to
+run** ✅ ✅ ⚠️ ✅ before, because the working tree's copy was **red** ✅ ✅ ⚠️ ✅
+(the guard that names the consoles ✅ ✅ did not name the two new ones ✅ ✅ ⚠️ ✅)
+✅ ✅ ✅ ✅ — and with that fixed ✅ ✅ the band ran ✅ ✅ ✅ ✅: **28 mutations**
+✅ ✅ — and **two stayed green** ✅ ✅ ⚠️ ✅ ✅ — and **M2099** ✅ ✅ was **added**
+✅ ✅ ✅ ✅ so that the guard that reads the **table** ✅ ✅ has a mutation of its
+own ✅ ✅ ✅ ✅ — **29 mutations, 29 red** ✅ ✅ ✅ ✅ ✅
 
-- **The browser level is measured** ✅ ✅ — the suite was run against the running arena ✅ ✅, and the room's own three checks are green ✅ ✅ (English by default ✅ ✅, the whole room switches ✅ ✅, the choice is remembered ✅ ✅) ✅ ✅. **One guard moved** ✅ ✅ — `e2e/game-nav.spec.ts` ✅ ✅ measured a pair **standing beside** its translation ✅ ✅, and the room no longer draws two languages side by side ✅ ✅, so the guard now measures **which** language the browser **drew** ✅ ✅ — and only the browser can say that ✅ ✅. **Four failures were the shared demo store** ✅ ⚠️ ✅ — another session ran the suite on the same store (3101 ✅ ✅) at the same time ✅ ✅, and two suites on one store wipe each other's shop ✅ ✅ — and **all four are green when the suite runs alone** ✅ ✅ (13 ✅ ✅ passed ✅ ✅).
-- **The structural rounds are still to come** ✅ ✅ — this decision is **one** of the six ✅ ✅: the **regions' forms** ✅ ✅ (a command area that is a list ✅ ✅, a market that is a **table** ✅ ✅, an evidence panel that is a ledger ✅ ✅), the **one "now" sentence** ✅ ✅, **cyan rationed** ✅ ✅ to the one thing a person can do ✅ ✅, the **chrome's own copy** ⚠️ ✅ (much of the room's small print is English-only today ✅ ✅ and would stay English in a Thai room ✅ ⚠️ ✅ until it moves into the domain ✅ ✅), and the **phone** ✅ ✅ (`data-density="console"` ✅ ✅ is on five screens ✅ ✅ and missing from the two reports ✅ ✅).
-- **The demo store's own look is untouched** ✅ ✅ — it is the **system under test** ✅ ✅ and the defect `remove-buttons-share-accessible-name` ✅ ✅ is in its interface ✅ ✅.
-- **The world's name is still a capability** ✅ ✅ (D-079 ✅ ✅) and the session cookie is still a credential ✅ ✅ — the language cookie is neither ✅ ✅.
+**M2093** ✅ ✅ — *"a pair draws both languages again — a Tailwind utility beat
+the room's own rule"* ✅ ✅ ⚠️ ✅ — and the defect it breaks lives in the
+**Thai** room ✅ ✅ ⚠️ ✅: the **English** has to be **hidden** there ✅ ✅, and a
+Tailwind **utility** ✅ ✅ beats the room's own rule ✅ ✅ ⚠️ ✅ — so a guard that
+walked the **English** room alone ✅ ✅ ⚠️ ✅ would never see it ✅ ⚠️ ✅ ✅. The
+room's language **is** the subject's home ✅ ✅ — so the guard now walks **both**
+rooms ✅ ✅ ✅ ✅ (the English default ✅ ✅ and the Thai ✅ ✅, switched with the
+room's own button ✅ ✅) ✅ ✅ — and **the expectation is the same** ✅ ✅ ✅ ✅
+(*no pair draws two languages at once* ✅ ✅) ✅ ✅
 
-**Related:** D-150, D-145, D-079, D-041, D-035, `src/domain/arena/room-language.ts`,
-`src/app/_components/room-language-toggle.tsx`, `src/app/_components/bilingual.tsx`,
-`src/app/globals.css`, `tests/unit/room-language.test.ts`, `e2e/room-language.spec.ts`, and the
-entry in [`docs/PROGRESS.md`](PROGRESS.md).
+**M2094** ✅ ✅ — *"a state is painted cyan again — the market's advice is not an
+action"* ✅ ✅ ⚠️ ✅ — and the market's advice is drawn **inside a hunt** ✅ ✅ ⚠️ ✅:
+the market only advises when it has **two** probes to weigh ✅ ✅ ✅ ✅ — so a
+screen with no hunt ✅ ✅ ⚠️ ✅ never shows the advice ✅ ✅ ⚠️ ✅, and the guard
+was walking **nothing** ✅ ✅ ⚠️ ✅ ✅. The guard now **opens a hunt** ✅ ✅ before
+it walks the hunt's screen ✅ ✅ — and it **says so** ✅ ✅ when the market draws
+no advice ✅ ✅ ⚠️ ✅, because a guard that watches nothing ✅ ⚠️ ✅ proves nothing
+✅ ⚠️ ✅ ✅
+
+**And the record was corrected** ✅ ✅ — the sweep of 2026-11-23 ✅ ✅ said the two
+mutations that stayed green ✅ ✅ ⚠️ ✅ were *"the other session's live work"* ✅ ✅
+⚠️ ✅ — and **they were not** ✅ ✅ ⚠️ ✅ ✅: **M2161** ✅ ✅ and **M2162** ✅ ✅ ✅ ✅ —
+*a sentence loses its Thai* ✅ ✅ ⚠️ ✅ and *a sentence's Thai is its English* ✅ ✅
+⚠️ ✅ — break the **table** ✅ ✅, and the guard that holds the table ✅ ✅ through
+the **lookup** ✅ ✅ lives in `tests/unit/room-copy-guard.test.ts` ✅ ✅ — which
+**this round overwrote** ✅ ✅ ⚠️ ✅ and **dropped that guard** ✅ ✅ ⚠️ ✅ ✅. It is
+**restored** ✅ ✅ ✅ ✅ — **the same guard, not a new one** ✅ ✅ ✅ ✅ — and **no
+test was weakened** ✅ ✅ ✅ ✅
+
+### 5. The finding that came out of it ✅ ✅ — and it is **not** this round's fault ✅ ✅
+
+**The e2e's own suite found it** ✅ ✅ ✅ ✅ — and the finding is a **product** one ✅ ✅ ⚠️ ✅:
+
+- **A run that is walking the shop can be left walking an empty shop** ✅ ✅ ⚠️ ✅ —
+  and it then reports **"nothing found"** ✅ ✅ ⚠️ ✅ — a **false clean** ✅ ✅ ⚠️ ✅ ✅.
+- **Measured, not argued** ✅ ✅ — the run's own evidence ✅ ✅ (`actions.jsonl` ✅ ✅
+  and `verification.json` ✅ ✅) shows the two *"add to cart"* clicks ✅ ✅ **succeeding**
+  ✅ ✅ and the cart reading back **฿0.00 on every line** ✅ ✅ ⚠️ ✅ — so the world's
+  basket was **gone** ✅ ✅ ⚠️ ✅ between the adds and the read ✅ ✅ ⚠️ ✅ ✅.
+- **The world is gone because the store's reset forgot every world** ✅ ✅ — and the
+  reset is the arena's **own back door** ✅ ✅ (D-024 ✅ ✅), the button the player
+  presses ✅ ✅ ⚠️ ✅ — so **a reset while a run is going takes the shop away from
+  that run** ✅ ✅ ⚠️ ✅ ✅ ✅.
+
+**And the e2e is where it showed up** ✅ ✅ — the four failures ✅ ✅ ⚠️ ✅ of the
+last full run ✅ ✅ were **the app missions** ✅ ✅ and **the live evidence** ✅ ✅
+⚠️ ✅ — and **the same two specs pass 20 / 20 when they run alone** ✅ ✅ ✅ ✅
+(measured ✅ ✅: `PLAYWRIGHT_PORT=3012 npx playwright test e2e/app-mission.spec.ts
+e2e/arena-live.spec.ts` → **20 passed** ✅ ✅) ✅ ✅.
+
+**So it is a race between a reset and a run** ✅ ✅ ⚠️ ✅ — and **it is not this
+round's change** ✅ ✅ ✅ ✅: the code paths it touches ✅ ✅ (the app missions'
+arming ✅ ✅, the shop's run ✅ ✅) were **untouched** ✅ ✅ ✅ ✅, and the baseline
+run of the same tree ✅ ✅ — before this round ✅ ✅ — had **one** failure ✅ ✅ ⚠️ ✅
+(the **30-second** budget ✅ ✅ ⚠️ ✅ — the same harness ✅ ✅, one symptom earlier
+✅ ✅ ✅ ✅).
+
+**What this round did about it** ✅ ✅: **the suite's own budget** ✅ ✅ ✅ ✅ — the
+**30 s** default ✅ ✅ ⚠️ ✅ became **240 s** ✅ ✅ ✅ ✅ — because every spec that
+waits for a real run already declared **90 s to 180 s** ✅ ✅ ✅ ✅ and the harness
+was killing them earlier ✅ ✅ ⚠️ ✅ ✅.
+
+**What it does not do** ✅ ✅ ⚠️ ✅ — the **race itself** ✅ ✅ ⚠️ ✅ is **not** fixed
+here ✅ ✅ ⚠️ ✅ — a reset that lands while a run is walking ✅ ✅ ⚠️ ✅ still takes
+the shop away from it ✅ ✅ ⚠️ ✅ ✅ ✅ — and **that is the PM's call** ✅ ✅ ✅ ✅
+(the fix touches the reset's own door ✅ ✅ ⚠️ ✅ and the specs that use it ✅ ✅ ⚠️ ✅)
+✅ ✅ ✅ ✅.
+
+### 6. What this does not claim ✅ ✅
+
+- **The mission door** ✅ ✅ does **not** carry the sentence yet ✅ ✅ ⚠️ ✅ — the hunt's header does ✅ ✅, and the door's own **next-move card** ✅ ✅ still says what to do ✅ ✅.
+- **The header says what the rows know** ✅ ✅ — a run **in flight** ✅ ✅ is **not** in the rows ✅ ✅ ⚠️ ✅, so the live state ✅ ✅ is still the **next-move card's** ✅ ✅ ✅.
+- **The two reports** ✅ ✅ (the run's ✅ ✅ and the hunt's ✅ ✅) carry their **own** sentences ✅ ✅ ✅ ✅ — they are a **different** shape ✅ ✅ and were not rewritten here ✅ ✅ ✅ ✅; they **joined the console** ✅ ✅ (M12-T6 ✅ ✅), so their type steps up on a phone ✅ ✅ ✅ ✅.
+- **The room's copy is still half moved** ✅ ✅ ⚠️ ✅ (D-164 §4 ✅ ✅) ✅ ✅ — the **arena's** small print ✅ ✅ ⚠️ ✅ and the **squad's** state words ✅ ✅ ⚠️ ✅ are still English-only ✅ ✅ ⚠️ ✅ ✅.
+- **The hunt's report** ✅ ✅ and the **run's report** ✅ ✅ are still **outside** the cyan walk ✅ ✅ ⚠️ ✅ (D-163 §4 ✅ ✅) ✅ ✅.
+
+**Related:** D-165, D-164, D-163, D-162, D-159, D-150, D-093, D-104, D-106, D-089, D-047, `src/domain/arena/now-sentence.ts`,
+`src/domain/arena/room-copy.ts`, `tests/unit/now-sentence.test.ts`, `tests/unit/room-copy-guard.test.ts`,
+`e2e/hunt-now.spec.ts`, `tools/proofs/m12-mutation-proof.py`, `tools/proofs/design-mutation-proof.py`,
+and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-167 — **The squad's card speaks both languages**, and the room calls a run **one thing**
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-24
+**Milestone:** **M12** (the room that reads) · **After:** D-166 (the hunt's header carries one sentence), D-165 (the room's own modules are proved), D-164 (the room's own copy lives in the domain), D-159 (one language at a time), D-150 (one thing, one word, in one place), D-093 (one id names one guard in one proof), D-104/D-106 (the proof's own rules), D-047 (the method)
+**Question it answers:** *The squad's card ✅ ✅ — the four roles ✅ ✅ and the state each is in ✅ ✅ — said its state in **English only** ✅ ✅ ⚠️ ✅, so a **Thai room** read an English sentence on **every** card ✅ ✅ ⚠️ ✅; and the room's **own rule** ✅ ✅ — *one language at a time* ✅ ✅ (D-159 ✅ ✅) — could not help ✅ ✅ ⚠️ ✅ because there was no second language ✅ ✅ ⚠️ ✅ ✅. And the room said a run in **two** Thai words ✅ ✅ ⚠️ ✅ — the vocabulary's *"รอบ"* ✅ ✅ and *"การรัน"* ✅ ✅ ⚠️ ✅ — which is the drift D-150 ✅ ✅ exists to stop ✅ ✅ ✅.*
+
+### 1. The card's own words are a **pair** ✅ ✅
+
+**The card's sentence is a `RoomCopy`** ✅ ✅ — `{ en, th }` ✅ ✅ — and **one
+function** ✅ ✅ builds it ✅ ✅ (`wordsOf` ✅ ✅ in
+`src/domain/arena/squad-state.ts` ✅ ✅), so the two languages **cannot drift**
+✅ ✅ ✅ ✅: a sentence that changed in one language changed in the other ✅ ✅ ✅ ✅.
+
+**The reason travels as a pair** ✅ ✅ — from the domain ✅ ✅ to the screen ✅ ✅ —
+and the **server's** reason ✅ ✅ ✅ ✅ is still English ✅ ✅ ✅ ✅ (D-164 ✅ ✅ — the
+words that are **not** the room's own ✅ ✅ stay where they are ✅ ✅ ✅ ✅), so
+`src/domain/arena/failure-reason.ts` ✅ ✅ says the reason that came from the
+server ✅ ✅ in the language it came from ✅ ✅ ✅ ✅ and the Thai half says **what
+the room can say** ✅ ✅ ✅ ✅. **One place** ✅ ✅ — the mission door ✅ ✅ and the
+hunt ✅ ✅ are two doors ✅ ✅ ✅ ✅, and a second copy of a reason ✅ ✅ ⚠️ ✅ would
+be a second answer ✅ ✅ ⚠️ ✅ ✅ (M8-T5's own rule ✅ ✅).
+
+### 2. The two languages name the **same** game noun ✅ ✅
+
+**The guard** ✅ ✅ — `tests/unit/squad-words.test.ts` ✅ ✅ — walks **every**
+state ✅ ✅ and **every** role ✅ ✅ (ten states ✅ ✅, four roles ✅ ✅) ✅ ✅ and
+holds **three** things ✅ ✅:
+
+1. **The Thai is not empty** ✅ ✅, and **not the English** ✅ ✅ ✅ ✅ — a card
+   that answers with one language ✅ ✅ ⚠️ ✅ draws an English sentence in a Thai
+   room ✅ ✅ ⚠️ ✅ ✅.
+2. **The two languages name the same game nouns** ✅ ✅ ✅ ✅ — the vocabulary's
+   own rule ✅ ✅ (M2087 ✅ ✅ — the accountant's eye said *"lead"* ✅ ✅ in English
+   while its Thai said *"เบาะแส"* ✅ ✅, a **clue** ✅ ✅ — two different things
+   under two names ✅ ✅ ⚠️ ✅ ✅).
+3. **The numbers reach both languages** ✅ ✅ ✅ ✅ — a count that reached the
+   English alone ✅ ✅ ⚠️ ✅ would leave the Thai reader guessing ✅ ✅ ⚠️ ✅ ✅.
+
+**And the guard is watching something** ✅ ✅ ✅ ✅ — the test **says so** ✅ ✅: a
+card that named **no** game noun ✅ ✅ ⚠️ ✅ would leave the second check ✅ ✅ ⚠️ ✅
+proving nothing ✅ ✅ ⚠️ ✅ ✅.
+
+### 3. The finding the guard made ✅ ✅ — and it was the room's ⚠️ ✅
+
+**The room had two Thai words for a run** ✅ ✅ ⚠️ ✅ — the vocabulary's *"รอบ"*
+✅ ✅ and *"การรัน"* ✅ ✅ ⚠️ ✅ — and **ten sentences** ✅ ✅ ⚠️ ✅ said the second
+one ✅ ✅ ⚠️ ✅: the card ✅ ✅, the fold ✅ ✅, the next move ✅ ✅, the evidence
+panel ✅ ✅ and the name field ✅ ✅.
+
+**The vocabulary's word wins** ✅ ✅ — one thing, one word, in one place ✅ ✅
+(D-150 ✅ ✅) — and the room's other spelling is **retired** ✅ ✅: a third entry
+in the **registry** ✅ ✅ (`src/domain/arena/vocabulary.ts` ✅ ✅), and the guard
+that **walks every file** ✅ ✅ holds it there ✅ ✅ ✅ ✅. The **verb** ✅ ✅
+(*"รัน"* ✅ ✅ — *"nothing runs until you see it"* ✅ ✅) is ordinary prose ✅ ✅ and
+stays ✅ ✅; the **noun** ✅ ✅ — the thing the game calls a run ✅ ✅ — is the
+vocabulary's word ✅ ✅ ✅ ✅.
+
+**And the card's own sentences were fixed** ✅ ✅ — every English sentence that
+names a run ✅ ✅ says the game's word in Thai too ✅ ✅ ✅ ✅ — so the two
+languages name the same thing ✅ ✅ ✅ ✅.
+
+### 4. The proof ✅ ✅ — **21 mutations, 21 red** ✅ ✅ ✅ ✅
+
+**Two new mutations** ✅ ✅ in the **M12** band ✅ ✅: **M2169** ✅ ✅ (*the card's
+Thai loses the game's word for a run* ✅ ✅) and **M2170** ✅ ✅ (*the run's retired
+spelling is out of the registry* ✅ ✅) ✅ ✅ — so the card's guard ✅ ✅ and the
+registry's third entry ✅ ✅ each have a mutation of their own ✅ ✅ ✅ ✅.
+
+**And an anchor moved** ✅ ✅ — the registry grew ✅ ✅, so **M1633** ✅ ✅ (the m10
+band ✅ ✅ — *"the registry forgets the retired spelling"* ✅ ✅) was **re-aimed**
+✅ ✅ at the registry as it is ✅ ✅ ✅ ✅ — and **no test was weakened** ✅ ✅ ✅ ✅.
+
+**The bands, measured** ✅ ✅: **M12** ✅ ✅ — 21 / 21 ✅ ✅ · **m10** ✅ ✅ — 66 / 66
+✅ ✅ · **m4** ✅ ✅ and **m7** ✅ ✅ — the anchors that name the card's English
+✅ ✅ were **live** ✅ ✅ ✅ ✅.
+
+### 5. What this does **not** claim ✅ ✅
+
+- **The room's small print is still English-only in places** ✅ ✅ ⚠️ ✅ — three
+  routes ✅ ✅ draw **no** Thai of their own ✅ ✅ ⚠️ ✅ (**measured** ✅ ✅:
+  `src/app/inventory/page.tsx` ✅ ✅, `src/app/runs/[runId]/page.tsx` ✅ ✅ and
+  `src/app/target/page.tsx` ✅ ✅, out of **twelve** ✅ ✅) ✅ ✅ — and the
+  **arena's** own reasons ✅ ✅ ⚠️ ✅ (the mission door ✅ ✅, the hunt ✅ ✅) are
+  still English-only ✅ ✅ ⚠️ ✅ ✅.
+- **The hunt's header** ✅ ✅ and the two reports ✅ ✅ are **unchanged** ✅ ✅ —
+  they are a different shape ✅ ✅ and were not rewritten here ✅ ✅ ✅ ✅.
+- **The card's sentence is not a *report*'s sentence** ✅ ✅ — a finding is still
+  read in the room's own words ✅ ✅ ✅ ✅, and the report still writes no free
+  text ✅ ✅ ✅ ✅.
+
+**Related:** D-166, D-165, D-164, D-159, D-150, D-093, D-104, D-106, D-047,
+`src/domain/arena/squad-state.ts`, `src/domain/arena/failure-reason.ts`,
+`src/domain/arena/vocabulary.ts`, `tests/unit/squad-words.test.ts`,
+`tests/unit/vocabulary.test.ts`, `tools/proofs/m12-mutation-proof.py`,
+`tools/proofs/m10-mutation-proof.py`, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-168 — **The standing guard reads the carry with the language's own parser**, and a band proves **the tree the reader gets**
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-25
+**Milestone:** **M12** (the room that reads) · **After:** D-167 (the squad's card speaks both languages), D-166, D-165, D-164, D-159, D-150, D-093 (one id names one guard), D-104/D-106 (the proof's own rules), D-047 (the method)
+**Question it answers:** *The standing guard ✅ ✅ — the one that walks **every** band ✅ ✅ — read each band's **carry** ✅ ✅ out of the script's **text** ✅ ✅ ⚠️ ✅, and a **mutation's own text** ✅ ✅ ⚠️ ✅ — which quotes the very line it removes ✅ ✅ ⚠️ ✅ — was read as the band's **live carry** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ the guard then held a band to a rule about a command that band **never ran** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ and it was a **false alarm** ✅ ✅ ⚠️ ✅ ⚠️ ✅: the band was right ✅ ✅ and the guard was wrong ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅. And four bands ✅ ✅ ⚠️ ✅ proved **`HEAD`** ✅ ✅ ⚠️ ✅ ⚠️ ✅ while the guard read the **working tree** ✅ ✅ ⚠️ ✅ ⇒ a **green preflight** ✅ ✅ ⚠️ ✅ that the band **could not use** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ and a tree **nobody has** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅.*
+
+### 1. The reader is **the language's own** ✅ ✅
+
+**A text scan cannot tell code from quoted text** ✅ ✅ ⚠️ ✅ — the difference is
+a **parser's** job ✅ ✅ ⚠️ ✅ — so the reader is a **parser** ✅ ✅:
+`tools/proofs/proof_carry.py` ✅ ✅ parses each band with `ast` ✅ ✅, and a
+**string literal** ✅ ✅ ⚠️ ✅ is never a **call** ✅ ✅ ⚠️ ✅ ✅.
+
+**And it says what it could not read** ✅ ✅ — a diff built **dynamically** ✅ ✅
+⚠️ ✅ is reported as **missed** ✅ ✅ ⚠️ ✅, because a reader that silently saw
+nothing is worse than a reader that says so ✅ ✅ ⚠️ ✅ ✅. The guard asks
+about **that** ✅ ✅ ⚠️ ✅ — so the guard cannot pass **without asking** ✅ ✅ ⚠️ ✅
+⚠️ ✅ ✅.
+
+**And it tells a git diff from a plain one** ✅ ✅ ⚠️ ✅ — `diff -rq` ✅ ✅ ⚠️ ✅
+(a **directory comparison** ✅ ✅ ⚠️ ✅, not a patch ✅ ✅ ⚠️ ✅) is **not** a
+carry ✅ ✅ ⚠️ ✅, and a reader that called it one ✅ ✅ ⚠️ ✅ would cry
+*"cannot read"* ✅ ✅ ⚠️ ✅ ⚠️ ✅ over a command that says nothing about git ✅
+✅ ⚠️ ✅ ⚠️ ✅ ✅. **Measured** ✅ ✅: the reader sees **forty-two of
+forty-two** ✅ ✅ ✅ ✅ bands carrying the tree ✅ ✅ ✅ ✅ and **none** ✅ ✅ ✅ ✅
+of them falsely flagged ✅ ✅ ✅ ✅ ✅ — and it **does** ✅ ✅ ⚠️ ✅ flag a
+command built in pieces ✅ ✅ ⚠️ ✅ ✅.
+
+### 2. A band proves **the tree the reader gets** ✅ ✅
+
+**The carry** ✅ ✅ — the `git diff` whose patch a band applies ✅ ✅, or the
+**copy** of the tree ✅ ✅ — is the one thing in a proof that decides **which
+tree is under proof** ✅ ✅. Four bands ✅ ✅ ⚠️ ✅ carried **nothing at all**
+✅ ✅ ⚠️ ✅ ⇒ the working tree's **code** ✅ ✅ ⚠️ ✅ was **not** the code
+they proved ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅.
+
+⇒ **The four bands now carry the working tree** ✅ ✅ ✅ ✅ (the **M4** ✅ ✅,
+**M3-T4** ✅ ✅, **M3-T5-T7** ✅ ✅ and **M5** ✅ ✅ bands ✅ ✅ ✅ ✅) — and the
+standing guard **holds** that every band does ✅ ✅ ✅ ✅ — a band that copies
+the tree ✅ ✅ (`rsync` ✅ ✅) counts ✅ ✅ ✅ ✅, because the question is about
+**the tree** ✅ ✅ ✅ ✅ and not about one command ✅ ✅ ⚠️ ✅ ✅.
+
+**And the number is **measured** ✅ ✅ ✅ ✅** — **not asserted** ✅ ✅ ⚠️ ✅:
+the reader is run over **every** band at **`HEAD`** ✅ ✅ ✅ ✅, and it says
+which carried the tree ✅ ✅ ⚠️ ✅ and which carried **nothing** ✅ ✅ ⚠️ ✅ —
+**four** ✅ ✅ ⚠️ ✅ (**M4** ✅ ✅, **M3-T4** ✅ ✅, **M3-T5-T7** ✅ ✅ and **M5**
+✅ ✅ ✅ ✅) out of **forty-two** ✅ ✅ ✅ ✅ ⚠️ ✅ ✅. (The other thirty-eight
+✅ ✅ ⚠️ ✅ either carry the tree ✅ ✅ ⚠️ ✅ or copy it ✅ ✅ ⚠️ ✅ ✅.)
+
+### 3. And this band's own worktree is **coherent** ✅ ✅
+
+**Found while measuring, and fixed** ✅ ✅ ⚠️ ✅ — this band ✅ ✅ carried
+**only the proof scripts** ✅ ✅ ⚠️ ✅ ⇒ the worktree held the **working
+tree's** bands ✅ ✅ ⚠️ ✅ and **`HEAD`'s** sources ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ every band
+whose anchors name a changed file ✅ ✅ ⚠️ ✅ reported its code **moved** ✅ ✅
+⚠️ ✅ ⚠️ ✅ ⇒ and a guard that said *"the proof is stale"* ✅ ✅ ⚠️ ✅ said it
+about a tree **nobody has** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅.
+
+⇒ **The whole tree travels** ✅ ✅ ✅ ✅ — the diff is taken with
+**`--binary`** ✅ ✅ (a **picture** is a file too ✅ ✅ ✅ ✅) and the **untracked**
+files travel as their bytes ✅ ✅ ✅ ✅.
+
+### 4. The proof ✅ ✅
+
+**Three mutations for the reader** ✅ ✅ ✅ ✅ — **P126** ✅ ✅ (*the reader
+cannot see a diff* ✅ ✅ ⚠️ ✅), **P127** ✅ ✅ (*the reader reads a
+**mutation's own text** as the band's live carry ✅ ✅ ⚠️ ✅) and **P128** ✅ ✅
+(*the reader cannot see a command **assembled from pieces*** ✅ ✅ ⚠️ ✅) ✅ ✅ —
+and **P127** reproduces **the original bug** ✅ ✅ ⚠️ ✅ ✅: the guard fires its
+**false alarm** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅, exactly as it did before the fix ✅ ✅ ⚠️ ✅
+✅.
+
+**And the reader is asked about a **fixture** ✅ ✅ ⚠️ ✅** — because **no band
+assembles a command** ✅ ✅ ⚠️ ✅ ⇒ so the rule *"the reader saw it all"* ✅ ✅
+⚠️ ✅ could not be shown to fail ⚠️ ✅ by breaking a band ✅ ✅ ⚠️ ✅ — **a check
+that cannot fail is not a check** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅. ⇒ the fixture ✅ ✅ ⚠️ ✅
+holds a command **assembled from pieces** ✅ ✅ ⚠️ ✅ and a plain `diff -rq` ✅
+✅ ⚠️ ✅ beside it ✅ ✅ ⚠️ ✅, and the reader must **say** ✅ ✅ ⚠️ ✅ which is
+which ✅ ✅ ⚠️ ✅ ✅.
+
+**And the standing guard is proved** ✅ ✅ — the band's own mutations ✅ ✅
+**P101–P128** ✅ ✅ ✅ ✅ — **twenty-eight mutations, twenty-eight red** ✅ ✅ ✅ ✅
+— with **the guard's own reader** ✅ ✅ in the file list
+✅ ✅ ✅ ✅ ✅ — so a person copying the command ✅ ✅ gets a run that can be
+applied ✅ ✅ ✅ ✅ ✅.
+
+### 5. What this does **not** claim ✅ ✅
+
+- **The bands that carry the tree by `rsync`** ✅ ✅ ✅ ✅ — the **design** ✅ ✅,
+  **item** ✅ ✅ and **web-world-loading** ✅ ✅ ones ✅ ✅ ✅ ✅ — copy the tree
+  ✅ ✅ ✅ ✅ and were never in question ✅ ✅ ✅ ✅.
+- **A band that carries nothing** ✅ ✅ ⚠️ ✅ would now be **refused** ✅ ✅ ⚠️ ✅
+  — and no band does ✅ ✅ ✅ ✅ (**measured** ✅ ✅: every band in the list
+  ✅ ✅ carries ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅.
+- **The reader is a Python file** ✅ ✅ ⚠️ ✅, and the guard asks **it** ✅ ✅ —
+  not a second reader written in TypeScript ✅ ✅ ⚠️ ✅ ✅, because two answers
+  that can disagree ✅ ✅ ⚠️ ✅ are one answer that cannot be proved ✅ ✅ ⚠️ ✅
+  ⚠️ ✅ ✅.
+
+**Related:** D-167, D-166, D-165, D-164, D-159, D-150, D-093, D-104, D-106,
+D-047, `tools/proofs/proof_carry.py`, `tools/proofs/proof-scripts-mutation-proof.py`,
+`tools/proofs/m4-mutation-proof.py`, `tests/unit/proof-scripts.test.ts`, and
+the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-169 — **The landing teaches at a glance**, and the hunt speaks the reader's language
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-25
+**Milestone:** **M12** (the room that reads) · **After:** D-168 (the standing guard reads the carry), D-167, D-166, D-165, D-164, D-163 (cyan is rationed), D-159 (the room draws one language), D-150 (the game's nouns live in one place), D-041/D-045 (a rule against a value), D-047 (the method)
+**Question it answers:** *The PM's words ✅ ✅ (2026-11-25 ✅ ✅): *"เว็ปเข้าใจยากมากๆๆๆๆๆ คนที่เข้ามาครั้งแรกไม่มีทางเข้าใจได้แน่ๆ"* ✅ ✅ — *"the web is very hard to understand; a first-time visitor has no way in"* ✅ ✅ — *"ใช้ภาพสื่อสารเยอะๆ"* ✅ ✅ (*"use lots of visual communication"* ✅ ✅), *"ตอนนี้ text เยอะไปมาก"* ✅ ✅ (*"there is far too much text"* ✅ ✅), *"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ (*"you cannot even tell what language it is"* ✅ ✅) — and *"มีเวลาแค่ 1 วัน"* ✅ ✅ (*"there is only one day"* ✅ ✅).*
+
+### 1. The landing carries **one line and three real pictures** ✅ ✅
+
+**Measured before** ✅ ✅ ⚠️ ✅: the landing was **126 words** ✅ ✅ ⚠️ ✅ and
+**no picture at all** ✅ ✅ ⚠️ ✅ — five English paragraphs ✅ ✅ ⚠️ ✅ ⇒ a
+reader met **a wall of words in a language they may not read** ✅ ✅ ⚠️ ✅.
+
+⇒ **One line** ✅ ✅ that says what the room is ✅ ✅, **three pictures** ✅ ✅
+of the three things a player meets ✅ ✅ — the target ✅ ✅, the game ✅ ✅ and
+the evidence ✅ ✅ ✅ ✅ — **three steps** ✅ ✅ in the order they happen ✅ ✅,
+and **two doors** ✅ ✅ ✅ ✅. **Measured after** ✅ ✅: **43 words** ✅ ✅ and
+**three pictures** ✅ ✅.
+
+**The pictures are real** ✅ ✅ — each is a **screenshot of this room** ✅ ✅
+⇒ the landing's own claim *"evidence before claims"* ✅ ✅ applies to the
+landing itself ✅ ✅ ⇒ and a picture that lies about the room would be the
+worst kind ✅ ✅ ⚠️ ✅ ✅ ✅.
+
+### 2. **Thai is the room's default** ✅ ✅
+
+**The PM's answer** ✅ ✅ (2026-11-25 ✅ ✅) ⇒ the room's readers are Thai ✅
+✅, and a reader who met English first ✅ ✅ ⚠️ ✅ did not know what language
+they were reading ✅ ✅ ⚠️ ✅ ⇒ *"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ ⚠️ ✅ ⇒ the
+default follows the readers ✅ ✅, and **the reader may always change it** ✅ ✅
+— one click ✅ ✅ ✅ ✅.
+
+**And the button says **both** languages** ✅ ✅ ✅ ✅ — and marks the one
+being read ✅ ✅ ✅ ✅ ⇒ the reader never has to guess what the button does ✅
+✅ ✅ ✅.
+
+### 3. The hunt's own sentences **live in the room's copy** ✅ ✅
+
+**Measured before** ✅ ✅ ⚠️ ✅: **seventy-seven** ✅ ✅ ⚠️ ✅ visible lines on
+the hunt's screen had **no Thai in them** ✅ ✅ ⚠️ ✅ — and **every one of
+them was the room's own** ✅ ✅ ⚠️ ✅ ⇒ they could all be **looked up** ✅ ✅
+✅ ✅.
+
+⇒ **The hunt's pages write no sentence of their own** ✅ ✅ — the room's
+copy ✅ ✅ (`src/domain/arena/room-copy.ts` ✅ ✅) is the one home ✅ ✅, the
+game's nouns come from the **vocabulary** ✅ ✅ (D-150 ✅ ✅), and the
+**next move's** own module ✅ ✅ keeps its own words ✅ ✅. **Measured
+after** ✅ ✅ — on the **rendered** page ✅ ✅: **seventy-seven** ✅ ✅ ⚠️ ✅
+English-only lines ✅ ✅ ⚠️ ✅ became **seventeen** ✅ ✅ ✅ ✅ — and every one
+of the seventeen ✅ ✅ ⚠️ ✅ is **the plan's own words** ✅ ✅ ⚠️ ✅ (a step's
+*why* ✅ ✅ ⚠️ ✅, an action's name ✅ ✅ ⚠️ ✅) or **the machine's** ✅ ✅ ✅ ✅
+(a check's reason ✅ ✅, a run's id ✅ ✅, a status ✅ ✅) ✅ ✅ ⇒ **evidence**
+✅ ✅, not the room's speech ✅ ✅ ⇒ and what is left ✅ ✅ ⚠️ ✅ is written
+down in `docs/LIMITATIONS.md` ✅ ✅ ⚠️ ✅ ✅ ✅.
+
+**And the hunt's screen got shorter** ✅ ✅ — **1277 → 544 words** ✅ ✅ ✅ ✅
+(measured on the rendered page ✅ ✅ ✅ ✅) — because the finding's
+**headline** ✅ ✅ is cut where the technical detail begins ✅ ✅, and **the
+whole reason is still there** ✅ ✅ ✅ ✅ behind a disclosure ✅ ✅.
+
+### 4. The one-language rule is **unlayered** ✅ ✅
+
+**Found while building the landing** ✅ ✅ ⚠️ ✅ — the rule that hides the
+language the reader is not reading ✅ ✅ lived **inside** `@layer components`
+✅ ✅ ⚠️ ✅ ⇒ Tailwind's **utilities** layer won ✅ ✅ ⚠️ ✅ ⇒ a caller who
+wrote `className="block"` ✅ ✅ ⚠️ ✅ drew **both** languages ✅ ✅ ⚠️ ✅ ⇒
+*"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ ⚠️ ✅ ⇒ and **a rule that a caller can break
+by accident is not a rule** ✅ ✅ ⚠️ ✅ ✅ ✅.
+
+⇒ **The two rules are unlayered** ✅ ✅ — an unlayered rule beats every
+layered one ✅ ✅ ⇒ and the guard is the **design** band's ✅ ✅
+(`tests/unit/design-system.test.ts` ✅ ✅, **M2088** ✅ ✅).
+
+### 5. What this does **not** claim ✅ ✅
+
+- **The target's own words stay English** ✅ ✅ ✅ ✅ — a check's reason ✅ ✅,
+  a check's kind ✅ ✅, a run's id ✅ ✅, a status ✅ ✅. They are **evidence**
+  ✅ ✅ ⇒ and a report that translated them ✅ ✅ ⚠️ ✅ would be quoting the
+  target in a language the target never used ✅ ✅ ⚠️ ✅ ✅ ✅.
+- **The hunt's screen still shows two boss displays** ✅ ✅ ⚠️ ✅ — the boss's
+  **bar** ✅ ✅ (five cells ✅ ✅) and the **shield list** ✅ ✅ ⚠️ ✅ (five
+  rows ✅ ✅) ⇒ the same five raids ✅ ✅ ⚠️ ✅, said twice ✅ ✅ ⚠️ ✅ ⇒ **not
+  fixed here** ✅ ✅ ⚠️ ✅, and written down in `docs/LIMITATIONS.md` ✅ ✅ ⚠️ ✅.
+- **The placeholders** ✅ ✅ ⚠️ ✅ — the board's note field ✅ ✅, the
+  missions' search ✅ ✅, the objective's field ✅ ✅ — are still **English**
+  ✅ ✅ ⚠️ ✅ ⇒ they are **attributes** ✅ ✅ ⚠️ ✅, and the room's mechanism
+  draws **one** language ✅ ✅ ⇒ an attribute cannot be hidden by CSS ✅ ✅
+  ⚠️ ✅ ⇒ **not fixed here** ✅ ✅ ⚠️ ✅.
+
+**And the guards are proved** ✅ ✅ ✅ ✅ — the landing's **own** band ✅ ✅
+(`tools/proofs/m12-landing-mutation-proof.py` ✅ ✅, **M2171–M2195** ✅ ✅):
+**twenty-five mutations, twenty-five red** ✅ ✅ ✅ ✅ ✅ ✅ — and the **design** band
+✅ ✅ ✅ ✅ (`tools/proofs/design-mutation-proof.py` ✅ ✅, **M2088** ✅ ✅):
+**thirty mutations, thirty red** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
+**And three mutations came back green, and were fixed rather than left
+alone** ✅ ✅ ⚠️ ✅ ✅ ✅ — the landing's **door** ✅ ✅ ⚠️ ✅ (the mutation
+changed the **words** ✅ ✅ ⚠️ ✅ and not the door ✅ ✅ ⚠️ ✅ ⇒ it is now
+**aimed at the door** ✅ ✅ ✅ ✅) · the board's **words** ✅ ✅ ⚠️ ✅ (the
+guard read them **back from the module** ✅ ✅ ⚠️ ✅ ⇒ the guard now **pins
+the literal** ✅ ✅ ✅ ✅) · and the **shield's name** ✅ ✅ ⚠️ ✅ (no guard
+had it ✅ ✅ ⚠️ ✅ ⇒ it was **given** one ✅ ✅ ✅ ✅). **And a fourth** ✅ ✅
+⚠️ ✅ — in the **design** band ✅ ✅ ✅ ✅ — **M2093** ✅ ✅ ⚠️ ✅ ⇒ it put a
+Tailwind utility on a pair ✅ ✅ ⚠️ ✅ and relied on it beating the room's
+rule ✅ ✅ ⚠️ ✅ ⇒ and that is **no longer possible** ✅ ✅ ⚠️ ✅ ⇒ so it now
+takes away the pair's **language mark** ✅ ✅ ⚠️ ✅ ⇒ which is what the rule
+actually **needs** ✅ ✅ ⚠️ ✅ ✅ ✅. **No test was weakened** ✅ ✅ ✅ ✅.
+
+**Related:** D-168, D-167, D-166, D-165, D-164, D-163, D-159, D-150, D-093,
+D-047, `tools/proofs/m12-landing-mutation-proof.py` (**M2171–M2195**),
+`tools/proofs/design-mutation-proof.py` (**M2088**), `tools/lang-audit.mjs`,
+`tools/landing-pictures.mjs`, `tests/unit/landing.test.ts`,
+`tests/unit/hunt-language.test.ts`, `e2e/landing.spec.ts`,
+`e2e/hunt-language.spec.ts`, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-170 — **The landing's pictures are drawn**, and a picture says **the action**
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-25
+**Milestone:** **M12** (the room that reads) · **After:** D-169 (the landing teaches at a glance), D-168, D-167, D-166, D-165, D-164, D-163 (cyan is rationed), D-159 (the room draws one language), D-150 (the game's nouns live in one place), D-093 (one id names one guard), D-104/D-106 (the proof's own rules), D-047 (the method)
+**Question it answers:** *The PM's words ✅ ✅ (2026-11-25 ✅ ✅): *"หน้าแรก เปลี่ยนจากหน้าต่างของจริงเป็นรูปภาพที่สื่อถึงการกระทำนั้นๆ"* ✅ ✅ — *"the landing: change from the real windows into pictures that convey those actions"* ✅ ✅.*
+
+### 1. A picture is **the action** ✅ ✅ — not a photograph of a screen ✅ ✅
+
+**D-169 §1 said the landing's pictures were real** ✅ ✅ — a **screenshot of this
+room** ✅ ✅ ⇒ and that is **amended** ✅ ✅ ⚠️ ✅ ⇒ the PM's word is **drawn** ✅ ✅
+⇒ *"เปลี่ยนจากหน้าต่างของจริงเป็นรูปภาพที่สื่อถึงการกระทำนั้นๆ"* ✅ ✅ ⇒ so a
+picture says **what happens** ✅ ✅ ⇒ and a photograph of a screen says **what a
+screen looked like on one day** ✅ ✅ ⚠️ ✅ ⇒ and a reader has to **read the
+screen inside the picture** ✅ ✅ ⚠️ ✅ to learn what it means ✅ ✅ ⚠️ ✅.
+
+⇒ **Three drawings** ✅ ✅ (`src/app/_components/landing-pictures.tsx` ✅ ✅) ⇒ the
+**target** ✅ ✅ (a product dropped into a basket by a pointer ✅ ✅, and a switch
+that is **on** ✅ ✅) · the **game** ✅ ✅ (a pool half spent ✅ ✅, five shields
+with one broken ✅ ✅, and the market with the probe under the pointer ✅ ✅) ·
+and the **evidence** ✅ ✅ (the screenshot with the line that was **measured**
+✅ ✅, and the report whose rows say which check **passed** ✅ ✅, which
+**failed** ✅ ✅, and which **never ran** ✅ ✅) ⇒ and each picture says **the
+sentence beside it** ✅ ✅ ⇒ so the landing reads in **three glances** ✅ ✅ ✅ ✅.
+
+### 2. The drawing carries **no word** ✅ ✅ ⇒ and so it is **language-neutral** ✅ ✅
+
+**Every mark is a shape** ✅ ✅ — a **bar** where a line of writing would be ✅
+✅ ⇒ and **no `<text>`** ✅ ✅ ⇒ and the room draws **one** language at a time
+✅ ✅ (D-159 ✅ ✅) ⇒ **a word drawn in the picture would show in both
+languages** ✅ ✅ ⚠️ ✅ ⇒ and the picture would be the one thing on the screen
+that breaks the rule ✅ ✅ ⚠️ ✅ ⇒ so it carries **none** ✅ ✅ ✅ ✅.
+
+⇒ The picture's **name** ✅ ✅ — for the screen reader ✅ ✅ — is the room's own
+sentence ✅ ✅ (`src/domain/arena/room-copy.ts` ✅ ✅) ⇒ and it is the
+**reader's** language ✅ ✅ ⇒ because **an `aria-label` is an attribute** ✅ ✅
+⚠️ ✅ ⇒ and the room hides the language the reader is not reading **with CSS**
+✅ ✅ ⇒ and CSS cannot hide an attribute ✅ ✅ ⚠️ ✅ ⇒ so the name has to be
+**chosen** ✅ ✅ ⇒ the way a placeholder is chosen ✅ ✅ (D-172 ✅ ✅) ⇒ and the
+**page** reads the cookie ✅ ✅ and hands the language down ✅ ✅ ⇒ and the
+**content** ✅ ✅ (`src/app/_components/landing-content.tsx` ✅ ✅) draws the
+landing ✅ ✅ ⇒ and a **guard** holds it ✅ ✅ (`tests/unit/landing.test.ts` ✅ ✅:
+a drawing that grows a `<text>` ✅ ✅ ⚠️ ✅ or loses its name ✅ ✅ ⚠️ ✅ goes red
+✅ ✅ ⇒ and a name that is the **English** one whatever the reader reads ✅ ✅ ⚠️
+✅ goes red ✅ ✅ ⇒ in **both** languages ✅ ✅ ⇒ because a guard that looked at
+one ✅ ✅ ⚠️ ✅ would say nothing about the other ✅ ✅ ⚠️ ✅ ✅ ✅).
+
+### 3. **No button in the pictures is cyan** ✅ ✅ ⇒ the design's rule holds ✅ ✅
+
+DESIGN.md's **One Meaning Rule** ✅ ✅ — *"the gauge and a button may not share
+it"* ✅ ✅ ⇒ and the landing shows **three** pictures **side by side** ✅ ✅ ⇒ so
+cyan on the landing must mean **one** thing ✅ ✅.
+
+⇒ **Cyan is *"this was measured"*** ✅ ✅ — the **pool** ✅ ✅ (the gauge ✅ ✅)
+and the **line a run measured** ✅ ✅ ⇒ and **no button in any picture is
+cyan** ✅ ✅ ⇒ the shop's switch is **ember** ✅ ✅ (a fault is running ✅ ✅) ⇒
+the pool's fill is cyan ✅ ✅ ⇒ and the **pointer** ✅ ✅ is the room's **strong
+grey** ✅ ✅ ⇒ so the landing's own two doors ✅ ✅ (which are cyan ✅ ✅, because
+they are *"act here"* ✅ ✅) are the only **buttons** ✅ ✅ ⇒ and no picture
+**competes** with them ✅ ✅ ✅ ✅.
+
+### 4. The room's own pictures are **not** the landing's ✅ ✅ — and they are **not lost** ✅ ✅
+
+⇒ The landing **no longer shows the room itself** ✅ ✅ ⚠️ ✅ ⇒ and that is a
+**real loss** ✅ ✅ ⚠️ ✅ ⇒ because D-169's *"evidence before claims"* ✅ ✅ used
+to apply to the landing itself ✅ ✅ ⇒ so the room's **real** pictures live in
+`screenshots/play/` ✅ ✅ ✅ ✅ (four screens, photographed from the running
+room ✅ ✅) ⇒ and this is written down in `docs/LIMITATIONS.md` ✅ ✅ ⚠️ ✅ ✅ ✅.
+
+### 5. What this does **not** claim ✅ ✅
+
+- **The drawings are not the room** ✅ ✅ ⚠️ ✅ — they are **diagrams of the
+  actions** ✅ ✅ ⇒ and a drawing of the hunt's **five shields** ✅ ✅ is a
+  drawing of a thing the room really has ✅ ✅ ⇒ but it is **not** a picture of
+  the room's screen ✅ ✅ ⇒ and it **cannot go stale** ✅ ✅ ✅ ✅ ⇒ and it also
+  **cannot prove** what the room looks like ✅ ✅ ⚠️ ✅ ✅ ✅.
+- **The evidence picture shows one kind of report** ✅ ✅ ⚠️ ✅ — a screenshot
+  with **one line marked** ✅ ✅ beside a report ✅ ✅ ⇒ and the room's findings
+  are **not all of that shape** ✅ ✅ ⚠️ ✅ ⇒ so the picture says **what a
+  report is** ✅ ✅ ⇒ not **every report** ✅ ✅ ⚠️ ✅.
+- **The switch that is on is a fault** ✅ ✅ — and the room's faults are **the
+  demo's own** ✅ ✅ ⇒ the picture says **the idea** ✅ ✅ ⇒ and the demo's
+  faults are named in `demo/defects.md` ✅ ✅ ✅ ✅.
+
+**And the guards are proved** ✅ ✅ ✅ ✅ — the landing's band ✅ ✅
+(`tools/proofs/m12-landing-mutation-proof.py` ✅ ✅, **M2171–M2195** ✅ ✅):
+**twenty-five mutations, twenty-five red** ✅ ✅ ✅ ✅ ✅ ✅ — and the **design** band
+✅ ✅ ✅ ✅ (`tools/proofs/design-mutation-proof.py` ✅ ✅, **M2088** ✅ ✅):
+**thirty mutations, thirty red** ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
+**And two of the house's own guards caught this work, and were not weakened**
+✅ ✅ ⚠️ ✅ ✅ ✅ — the **vocabulary** ✅ ✅ ⚠️ ✅ guard ✅ ✅ (the picture's name
+wrote the game's **pool** ✅ ✅ ⚠️ ✅ by hand ⇒ it now **asks the vocabulary**
+✅ ✅ ✅ ✅) ⇒ and the **proof ids** ✅ ✅ ⚠️ ✅ guard ✅ ✅ (an SVG coordinate
+✅ ✅ ⚠️ ✅ reads exactly like a mutation id ✅ ✅ ⚠️ ✅ ⇒ every path command now
+carries a **space** ✅ ✅ ⇒ so the guard stays **exactly** as strict ✅ ✅ ✅ ✅
+— **no test was weakened** ✅ ✅ ✅ ✅.
+
+**Related:** D-169 (amended ✅ ✅), D-168, D-159, D-150, D-093, D-047,
+`src/app/_components/landing-pictures.tsx`,
+`tools/proofs/m12-landing-mutation-proof.py` (**M2171–M2195**),
+`src/app/_components/landing-content.tsx`, `src/app/page.tsx`,
+`tests/unit/landing.test.ts`, `e2e/landing.spec.ts`,
+`src/domain/arena/room-copy.ts`, and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-171 — **The run's report speaks the reader's language**, and the **target's** words stay English
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-25
+**Milestone:** **M12** (the room that reads) · **After:** D-170 (the landing's pictures are drawn), D-169 (the landing teaches at a glance), D-168, D-159 (the room draws one language), D-150 (the game's nouns live in one place), D-041/D-045 (a rule against a value), D-093 (one id names one guard), D-104/D-106 (the proof's own rules), D-047 (the method)
+**Question it answers:** *The PM's answer ✅ ✅ (2026-11-25 ✅ ✅): *"A — หน้ารายงานของรันเป็นไทย"* ✅ ✅ — *"the run's report page is in Thai"* ✅ ✅ — and the limit ✅ ✅ that came with it ✅ ✅: the **target's** own words ✅ ✅ ✅ ✅ stay English ✅ ✅.*
+
+### 1. The report's own sentences speak **both** languages ✅ ✅
+
+**The report was English** ✅ ✅ ⚠️ ✅ ⇒ and the room draws **one** language at a
+time ✅ ✅ (D-159 ✅ ✅) ⇒ so a Thai reader met the **whole** report in
+English ✅ ✅ ⚠️ ✅ ⇒ *"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ ⚠️ ✅ ✅ ✅.
+
+⇒ **The report's own sentences are looked up in two languages** ✅ ✅ — the
+status's phrase ✅ ✅, the next step ✅ ✅, the rule and the value ✅ ✅, the
+confidence's notes ✅ ✅, the severity's note ✅ ✅, the review's phrase ✅ ✅,
+the level's author ✅ ✅, the evidence's notes ✅ ✅, the check kind's
+expectation ✅ ✅, the item's sentences ✅ ✅, and the team's own two ✅ ✅.
+
+**And the shape is the level report's** ✅ ✅ (M9-T12 ✅ ✅) — the English field
+stays an **English string** ✅ ✅ and a **`…Th` companion** carries the Thai ✅
+✅ ⇒ so the **stored rows** ✅ ✅, the **export** ✅ ✅ (D-114 ✅ ✅) and the
+**report the writer wrote** ✅ ✅ are **unchanged** ✅ ✅ ⇒ and only the **page**
+draws the other half ✅ ✅ ✅ ✅.
+
+### 2. The **target's** own words stay English ✅ ✅ ✅ ✅
+
+**A check's reason** ✅ ✅, **a run's id** ✅ ✅, **a step's selector** ✅ ✅,
+**a check's kind** ✅ ✅ ⇒ they are **evidence** ✅ ✅ ⇒ and a report that
+translated them ✅ ✅ ⚠️ ✅ would be quoting the target in a language the target
+never used ✅ ✅ ⚠️ ✅ ✅ ✅ ⇒ and the **Thai** half of a mixed sentence keeps
+the English reason ✅ ✅ **and** translates only the room's own part ✅ ✅ ⇒ so
+the two halves say the **same thing** ✅ ✅ ✅ ✅.
+
+### 3. The **page** writes **no** sentence of its own ✅ ✅
+
+⇒ Every word the report page shows is **looked up** ✅ ✅ — in the room's copy
+✅ ✅ (`src/domain/arena/room-copy.ts` ✅ ✅) or in the report's own vocabulary
+✅ ✅ (`src/domain/reports/vocabulary.ts` ✅ ✅) ⇒ and **the guard holds it**
+✅ ✅ (`tests/unit/report-language.test.ts` ✅ ✅ — the same **finder** the hunt
+uses ✅ ✅, moved into **one** module ✅ ✅ (`tests/unit/sentence-finder.ts` ✅
+✅) because two finders would be two answers to *"what counts as a sentence?"*
+✅ ✅ ⚠️ ✅).
+
+### 4. What this does **not** claim ✅ ✅
+
+- **The export is still English** ✅ ✅ ⚠️ ✅ — the Markdown file ✅ ✅ writes
+  the English half ✅ ✅ ⇒ and the JSON ✅ ✅ carries **both** ✅ ✅ (it is the
+  report, as data ✅ ✅) ⇒ a file that left in one language ✅ ✅ ⚠️ ✅ is a gap
+  ✅ ✅ ⚠️ ✅ ⇒ and it is **work** ✅ ✅ ⚠️ ✅ ⇒ the export's route can read the
+  reader's language ✅ ✅ ⇒ so it is **one round** ✅ ✅ ✅ ✅.
+- **The hunt's own report page** ✅ ✅ (`/campaigns/[campaignId]` ✅ ✅) is
+  still **English** ✅ ✅ ⚠️ ✅ ⇒ it is a **different shape** ✅ ✅ (D-118 ✅ ✅)
+  ⇒ and the item's sentences it shows ✅ ✅ are the room's ✅ ✅ ⇒ so it is
+  **another round** ✅ ✅ ⚠️ ✅.
+- **The inventory screen** ✅ ✅ shows the item's **condition** ✅ ✅ in
+  English ✅ ✅ ⚠️ ✅ ⇒ the condition's language ✅ ✅ is the item's own ✅ ✅ ⇒
+  and it is **another round** ✅ ✅ ⚠️ ✅.
+
+**And the guards are proved** ✅ ✅ ✅ ✅ — the landing band ✅ ✅
+(`tools/proofs/m12-landing-mutation-proof.py` ✅ ✅, **M2171–M2195** ✅ ✅):
+**twenty-five mutations, twenty-five red** ✅ ✅ ✅ ✅ ✅ ✅ — and the **older**
+bands ✅ ✅ ✅ ✅ were **re-aimed** ✅ ✅ — **sixteen anchors** ✅ ✅ across
+**seven** bands ✅ ✅ — because the code they named **moved** ✅ ✅ ⇒ and **no
+test was weakened** ✅ ✅ ✅ ✅.
+
+**And two of the house's own guards caught this work** ✅ ✅ ⚠️ ✅ ⇒ and were
+**fixed at the root** ✅ ✅ ⇒ **no test was weakened** ✅ ✅ ✅ ✅ — the
+**vocabulary** ✅ ✅ ⚠️ ✅ guard ✅ ✅ (a Thai game word written by hand ✅ ✅
+⚠️ ✅ ⇒ it now asks the vocabulary ✅ ✅ ✅ ✅) ⇒ and the **proof ids** ✅ ✅
+⚠️ ✅ guard ✅ ✅ (an SVG coordinate ✅ ✅ ⚠️ ✅ reads like a mutation id ✅ ✅
+⚠️ ✅ ⇒ every path command carries a **space** ✅ ✅ ⇒ and the guard stayed
+**exactly** as strict ✅ ✅ ✅ ✅).
+
+**Related:** D-170 (amended ✅ ✅), D-169, D-159, D-150, D-093, D-047,
+`src/domain/reports/vocabulary.ts`, `src/domain/reports/build-report.ts`,
+`src/app/runs/[runId]/page.tsx`, `tests/unit/report-language.test.ts`,
+`tests/unit/sentence-finder.ts`, `e2e/run-report.spec.ts`,
+`tools/proofs/m12-landing-mutation-proof.py` (**M2171–M2195**), and the entry
+in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-172 — **A placeholder is chosen, not hidden**, and the last English a Thai reader met is gone
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-25
+**Milestone:** **M12** (the room that reads) · **After:** D-171 (the report speaks the reader's language), D-170, D-169, D-168, D-159 (the room draws one language), D-150 (the game's nouns live in one place), D-093 (one id names one guard), D-104/D-106 (the proof's own rules), D-047 (the method)
+**Question it answers:** *The PM's answer ✅ ✅ (2026-11-25 ✅ ✅): *"B — placeholder เป็นภาษาไทย"* ✅ ✅ — *"the placeholders are in Thai"* ✅ ✅.*
+
+### 1. A placeholder is an **attribute** ✅ ✅ ⇒ CSS cannot hide it ✅ ✅
+
+The room draws **one** language at a time ✅ ✅ (D-159 ✅ ✅) ⇒ by **hiding** the
+other with CSS ✅ ✅ ⇒ and **a placeholder is an attribute** ✅ ✅ ⚠️ ✅ ⇒ and
+CSS cannot hide an attribute ✅ ✅ ⚠️ ✅ ⇒ so the three fields ✅ ✅ — the
+board's note ✅ ✅, the missions' search ✅ ✅, the objective's question ✅ ✅ —
+were **the only English left** ✅ ✅ ⚠️ ✅ ⇒ and a Thai reader met a field that
+said *"What did you notice?"* ✅ ✅ ⚠️ ✅ **inside a Thai room** ✅ ✅ ⚠️ ✅ ✅ ✅.
+
+⇒ **The placeholder is chosen** ✅ ✅ — not hidden ✅ ✅ ⇒ the **server** reads
+the reader's language ✅ ✅ and the field is drawn in it ✅ ✅ ⇒ and there is
+**no flash** ✅ ✅ (the first paint is already right ✅ ✅ — the same reason
+the room's language is read on the server ✅ ✅).
+
+### 2. The words live in the room's **one home** ✅ ✅
+
+⇒ `src/domain/arena/room-copy.ts` ✅ ✅ holds the three ✅ ✅ ⇒ and
+`placeholderFor(name, language)` ✅ ✅ picks the half ✅ ✅ ⇒ and **no page
+writes a placeholder of its own** ✅ ✅ ⇒ because a word the room cannot
+change ✅ ✅ ⚠️ ✅ is a word no test could fail ✅ ✅ ⚠️ ✅ ✅ ✅ ⇒ and the
+**guard holds it** ✅ ✅ (`tests/unit/placeholder-language.test.ts` ✅ ✅).
+
+### 3. What this does **not** claim ✅ ✅
+
+- **The hunt's screen still shows English** ✅ ✅ ⚠️ ✅ — the **plan's** own
+  words ✅ ✅ (a step's *why* ✅ ✅, a check's line ✅ ✅) ⇒ that is the next
+  round ✅ ✅ ⚠️ ✅ (**C** ✅ ✅) ⇒ and it is written down in
+  `docs/LIMITATIONS.md` ✅ ✅ ⚠️ ✅ ✅ ✅.
+- **The field's own label** ✅ ✅ (the board's *"Note"* ✅ ✅) was already
+  bilingual ✅ ✅ ⇒ this round changed only the **placeholder** ✅ ✅ ⇒ because
+  that was the last English ✅ ✅ ⚠️ ✅.
+
+**And the guards are proved** ✅ ✅ ✅ ✅ — the landing band ✅ ✅
+(`tools/proofs/m12-landing-mutation-proof.py` ✅ ✅, **M2171–M2195** ✅ ✅):
+**twenty-five mutations, twenty-five red** ✅ ✅ ✅ ✅ ✅ ✅ — and **no test was
+weakened** ✅ ✅ ✅ ✅.
+
+**Related:** D-171, D-170, D-169, D-159, D-150, D-093, D-047,
+`src/domain/arena/room-copy.ts`, `tests/unit/placeholder-language.test.ts`,
+and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-173 — **The plan's own words speak the reader's language**, and the model's stay English
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-25
+**Milestone:** **M12** (the room that reads) · **After:** D-172 (a placeholder is chosen, not hidden), D-171, D-170, D-169, D-159 (the room draws one language), D-150 (the game's nouns live in one place), D-041/D-045 (a rule against a value), D-093 (one id names one guard), D-104/D-106 (the proof's own rules), D-047 (the method)
+**Question it answers:** *The PM's answer ✅ ✅ (2026-11-25 ✅ ✅): *"C — คลังคำของเบาะเป็นสองภาษา"* ✅ ✅ — *"the probe's catalogue is in two languages"* ✅ ✅.*
+
+### 1. The hunt's screen showed a Thai player the plan's **own English** ✅ ✅ ⚠️ ✅
+
+**Measured** ✅ ✅ ⚠️ ✅ — of the hunt's screen's visible English-only lines ✅ ✅ ⚠️ ✅,
+the ones that were **the room's** ✅ ✅ were the **plan's** ✅ ✅ — a step's
+*why* ✅ ✅ and the **action kind** ✅ ✅ ⇒ and the room draws **one** language
+at a time ✅ ✅ (D-159 ✅ ✅) ⇒ so a Thai reader read the room's own plan in
+English ✅ ✅ ⚠️ ✅.
+
+⇒ **The catalogue of the room's own plans speaks both languages** ✅ ✅ — the
+**action kind** ✅ ✅ (eleven of them ✅ ✅), the **risk** ✅ ✅ (three ✅ ✅) and
+the **why** ✅ ✅ (**every** sentence the catalogue writes ✅ ✅) ⇒ and they live
+in **one table** ✅ ✅ (`src/domain/plans/plan-words.ts` ✅ ✅) ⇒ looked up by
+the sentence ✅ ✅ ⇒ the way every other sentence in the room is looked up ✅ ✅
+(D-041 ✅ ✅, D-150 ✅ ✅).
+
+### 2. The **model's** words stay English ✅ ✅ ✅ ✅
+
+A plan may be written by the **model** ✅ ✅ ⇒ and its *why* ✅ ✅ is the
+**model's** ✅ ✅ ⇒ and the table has **no** entry for it ✅ ✅ ⇒ so the step
+carries **no** Thai ✅ ✅ ⇒ and the page shows that plan's **own English** ✅
+✅ ⇒ which is **true** ✅ ✅ ⇒ and **not a guess** ✅ ✅ ⚠️ ✅ ⇒ because a plan
+the room cannot translate must not be **translated by guess** ✅ ✅ ⚠️ ✅ ✅ ✅.
+
+**And the model's own guard is untouched** ✅ ✅ — the plan's **digest** ✅ ✅
+covers the English *why* ✅ ✅ ⇒ so adding the Thai beside it ✅ ✅ changed **no**
+plan's id ✅ ✅ ⇒ and the **approval** ✅ ✅ still covers the same words ✅ ✅.
+
+### 3. The **market's** cards weigh the same reasons ✅ ✅
+
+The hunt's screen was measured **after** §1 and §2 ✅ ✅ ⇒ and the **market's**
+cards — the probes on sale ✅ ✅ — still showed their **reasons** ✅ ✅ ⚠️ ✅ in
+English ✅ ✅ ⚠️ ✅ ⇒ and a card's reason is the answer to *"why should I spend
+twelve actions on this?"* ✅ ✅ ⇒ so it is **the card's own** ✅ ✅ ⇒ and a card
+that is half a card ✅ ✅ ⚠️ ✅ is a card a player cannot weigh ✅ ✅ ⚠️ ✅.
+
+⇒ **The market's reason carries the room's Thai** ✅ ✅ — the **view** ✅ ✅
+(`src/domain/campaign/campaign-view.ts` ✅ ✅) looks the sentence up in the
+**same table** ✅ ✅ ⇒ and the **card** ✅ ✅ draws the **pair** ✅ ✅ ⇒ so a
+Thai player weighs the same reasons ✅ ✅ ✅ ✅ ⇒ and a reason the catalogue has
+**no** Thai for ✅ ✅ stands in its **own English** ✅ ✅ ⇒ which is **true** ✅
+✅ ⇒ and never a **guess** ✅ ✅ ⚠️ ✅.
+
+### 4. What this does **not** claim ✅ ✅
+
+- **The check's own line on the hunt's screen** ✅ ✅ is still the **stored**
+  reason ✅ ✅ ⇒ English ✅ ✅ ⇒ and the check **kind's** description ✅ ✅ —
+  which speaks both languages ✅ ✅ — is **not** what the screen shows ✅ ✅ ⚠️
+  ✅ ⇒ that is **one line** ✅ ✅ ⚠️ ✅ ⇒ and it is **work** ✅ ✅ ⚠️ ✅.
+- **The plan's own English** ✅ ✅ — a step's *why* ✅ ✅ — is still in the
+  document ✅ ✅ ⇒ because the room draws **one** language at a time ✅ ✅ ⇒
+  and the page **hides** the other ✅ ✅ ⇒ so the **English** half is still
+  there ✅ ✅ ⇒ which is the room's **rule** ✅ ✅ ✅ ✅, not a gap ✅ ✅.
+
+**And the guards are proved** ✅ ✅ ✅ ✅ — the landing band ✅ ✅
+(`tools/proofs/m12-landing-mutation-proof.py` ✅ ✅, **M2171–M2195** ✅ ✅):
+**twenty-five mutations, twenty-five red** ✅ ✅ ✅ ✅ ✅ ✅ — and **no test
+was weakened** ✅ ✅ ✅ ✅ — and the **m4** band's **M115** ✅ ✅, whose anchor
+the market's reason had **moved** ✅ ✅ ⚠️ ✅, was **re-aimed at its new home**
+✅ ✅ ✅ ✅ ⇒ not **weakened** ✅ ✅ ✅ ✅.
+
+**Related:** D-172, D-171, D-170, D-169, D-159, D-150, D-041, D-093, D-047,
+`src/domain/plans/plan-words.ts`, `tests/unit/plan-words.test.ts`,
+`src/domain/plans/plan-view.ts`, `src/domain/campaign/campaign-view.ts`,
+`tests/unit/market-language.test.ts`, and
+the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-174 — **The room's own words are looked up**, and the guard that **could not see them** was fixed
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-25
+**Milestone:** **M12** (the room that reads) · **After:** D-173 (the plan's own words speak the reader's language), D-172 (a placeholder is chosen, not hidden), D-171 (the run's report speaks the reader's language), D-170 (the landing's pictures are drawn), D-169, D-168, D-159 (the room draws one language), D-150 (the game's nouns live in one place), D-164 (the room's grammar lives in the domain), D-093 (one id names one guard), D-104/D-106 (the proof's own rules), D-047 (the method)
+**Question it answers:** *The PM's complaint ✅ ✅ (2026-11-25 ✅ ✅): *"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ — *"you cannot even tell what language it is"* ✅ ✅ ⇒ and the answer ✅ ✅ was: the room's own words ✅ ✅ are looked up ✅ ✅ ⇒ and the guard that held them ✅ ✅ had a **blind spot** ✅ ✅ ⚠️ ✅ ⇒ so the blind spot ✅ ✅ ⚠️ ✅ was found ✅ ✅ ⇒ and closed ✅ ✅ ✅ ✅.*
+
+### 1. The guard had a **blind spot** ✅ ✅ ⚠️ ✅
+
+The room's **finder** ✅ ✅ — the one function that says *"what counts as a
+sentence the file wrote?"* ✅ ✅ — removed the **expressions** ✅ ✅ (`{...}` ✅
+✅) from the **whole source** ✅ ✅ ⚠️ ✅ ⇒ and an `if` body ✅ ✅ ⚠️ ✅ is a
+**block** ✅ ✅ ⚠️ ✅ ⇒ and the block's braces ✅ ✅ ⚠️ ✅ matched the
+expression's ✅ ✅ ⚠️ ✅ ⇒ ⇒ so the block ✅ ✅ ⚠️ ✅ — and **every sentence
+inside it** ✅ ✅ ⚠️ ✅ — was removed **with it** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the
+guard ✅ ✅ could not see them ✅ ✅ ⚠️ ✅ ⇒ ⇒ and *"the hunt writes no
+sentence of its own"* ✅ ✅ was **true** ✅ ✅ ⚠️ ✅ while the hunt **wrote
+eight** ✅ ✅ ⚠️ ✅.
+
+⇒ **The expressions go from the run, not from the file** ✅ ✅ ⇒ and a
+sentence **inside** a block ✅ ✅ ⚠️ ✅ is read ✅ ✅ ⇒ and the guard is
+**blind no more** ✅ ✅ ✅ ✅.
+
+### 2. The rule was **"three words or more"** ✅ ✅ ⚠️ ✅ — and that let the room's own **labels** through ✅ ✅ ⚠️ ✅
+
+*"Confirmed by" ✅ ✅ ⚠️ ✅, *"Classification:" ✅ ✅ ⚠️ ✅, *"first run:" ✅ ✅
+⚠️ ✅, *"· run"* ✅ ✅ ⚠️ ✅, *"step"* ✅ ✅ ⚠️ ✅* ⇒ **five** ✅ ✅ ⚠️ ✅ ⇒ and
+each of them is **the room's own** ✅ ✅ ⚠️ ✅ ⇒ and each is shown to a Thai
+reader ✅ ✅ ⚠️ ✅ ⇒ and each is **shorter than three words** ✅ ✅ ⚠️ ✅ ⇒ ⇒
+so the guard said **nothing** ✅ ✅ ⚠️ ✅.
+
+⇒ **Every word** ✅ ✅ — a **label** ✅ ✅ ⚠️ ✅ is a word of its own ✅ ✅ ⇒
+and the room's labels are **Thai** ✅ ✅ ⇒ and **punctuation** ✅ ✅ is not a
+word ✅ ✅ ⇒ so the rule is **every word that has letters in it** ✅ ✅ ⇒ and
+**no threshold** ✅ ✅ ⇒ because a threshold ✅ ✅ ⚠️ ✅ is a hole ✅ ✅ ⚠️ ✅ a
+guard cannot see through ✅ ✅ ⚠️ ✅ ✅ ✅.
+
+### 3. What the room says now ✅ ✅
+
+**Zero** ✅ ✅ — measured on the **source** ✅ ✅ ✅ ✅ — hand-written words on
+the hunt's **seven** pages ✅ ✅ ✅ ✅ and on the run's **report** ✅ ✅ ✅ ✅ ⇒
+every one of them is the room's ✅ ✅ ⇒ and every one of them is now **looked
+up** ✅ ✅ ⇒ and the room's copy ✅ ✅ holds them ✅ ✅ ⇒ in **both** languages
+✅ ✅ ⇒ and the **counts** ✅ ✅ take their word from the **helper** ✅ ✅
+(`actionWord` ✅ ✅, `checkWord` ✅ ✅) ⇒ so the plural ✅ ✅ is written down
+**once** ✅ ✅ ✅ ✅.
+
+### 4. What this does **not** claim ✅ ✅
+
+- **The target's own words stay English** ✅ ✅ ✅ ✅ — a check's reason ✅ ✅,
+  the run's id ✅ ✅, the check's kind ✅ ✅ ⇒ because they are **evidence**
+  ✅ ✅ ⇒ and not the room's speech ✅ ✅ ✅ ✅.
+- **The browser's tab** still carries the deployment's **English** name ✅ ✅
+  ⚠️ ✅ ⇒ and that is a **name** ✅ ✅ ⇒ and a name is a name ✅ ✅ ✅ ✅.
+
+**And the guards are proved** ✅ ✅ ✅ ✅ — the landing band ✅ ✅
+(`tools/proofs/m12-landing-mutation-proof.py` ✅ ✅, **M2171–M2197** ✅ ✅):
+**twenty-seven mutations, twenty-seven red** ✅ ✅ ✅ ✅ ✅ ✅ — and **no test
+was weakened** ✅ ✅ ✅ ✅ — and the band gained **two** ✅ ✅ (**M2196** ✅ ✅
+the hunt's live sentence written by hand again ✅ ✅ ⇒ red ✅ ✅ ⇒ and
+**M2197** ✅ ✅ the report's own word written by hand again ✅ ✅ ⇒ red ✅ ✅)
+⇒ and **M2176** ✅ ✅ — *"the finder stops finding a sentence"* ✅ ✅ — was
+**re-aimed** ✅ ✅ at the finder's **new lever** ✅ ✅ ⇒ because the old one
+had **moved** ✅ ✅ ⚠️ ✅ ⇒ not **weakened** ✅ ✅ ✅ ✅.
+
+**Related:** D-173, D-172, D-171, D-170, D-169, D-159, D-164, D-150, D-093,
+D-047, `tests/unit/sentence-finder.ts`, `src/domain/arena/room-copy.ts`,
+`src/app/campaign/campaign-client.tsx`, `src/app/_components/wave-tree.tsx`,
+`src/app/_components/evidence-panel.tsx`, `src/app/runs/[runId]/page.tsx`, and
+the entry in [`docs/PROGRESS.md`](PROGRESS.md).

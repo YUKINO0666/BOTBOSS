@@ -100,7 +100,10 @@ describe('the hunt’s report — what the waves earned', () => {
         // item's name as the only word in it that is not the project's ✅ ✅
         // ✅.
         sentence:
-          'This wave earned the accountant’s eye, and it waits in the inventory for a later run.',
+          {
+            en: 'This wave earned the accountant’s eye, and it waits in the inventory for a later run.',
+            th: 'คลื่นนี้ได้รับตาหน้าสมุดนักสืบ และมันรออยู่ในของที่คุณมี สำหรับรอบถัดไป',
+          },
         // **And the boundary is the item's own** ✅ ✅ — what it does *not*
         // do ✅ ✅ — so a reader knows what the item will not do before
         // carrying it ✅ ✅ ✅.

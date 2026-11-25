@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 
 import { deployment } from '@/runner/http/deployment'
 import { GameNav } from './_components/game-nav'
 import { SkipToCommand } from './_components/skip-to-command'
+import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import './globals.css'
 
 /**
@@ -34,22 +36,26 @@ export function generateMetadata(): Metadata {
   }
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   // **The room's identity** ✅ (M11-T3 ✅) — read here ✅, so the accent the
   // stylesheet wears is the accent the deployment named ✅ ✅.
   const brand = deployment().brand
 
+  // **The room's language** ✅ — the reader's own choice ✅ ✅, read on the
+  // **server** ✅ ✅ so the first paint is already in their language ✅ ✅.
+  const language = parseRoomLanguage((await cookies()).get(ROOM_LANGUAGE_COOKIE)?.value)
+
   return (
-    <html lang="en" data-accent={brand.accent}>
+    <html lang={language} data-accent={brand.accent} data-lang={language}>
       <body>
         {/* The first thing in the document, so the first thing a keyboard
             reaches. It is invisible until it is focused. */}
         <SkipToCommand />
         {/* **The shared navigation bar** (GAME.md §7.9) — every screen carries
             the same doors, so no screen has to be reached from its own link. */}
-        <GameNav />
+        <GameNav language={language} />
         {children}
       </body>
     </html>

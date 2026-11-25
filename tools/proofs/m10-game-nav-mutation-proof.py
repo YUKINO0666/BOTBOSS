@@ -116,7 +116,7 @@ MUTATIONS = [
     # --- the layout, and every screen it holds ----------------------------
     ("M1825", LAYOUT, NAV_TEST,
      "the layout stops drawing the bar, so every screen is reached from its own link again",
-     [("        <GameNav />\n", "")]),
+     [("        <GameNav language={language} />\n", "")]),
 
     # --- the bar, and what it draws ----------------------------------------
     ("M1826", BAR, NAV_TEST,

@@ -1,3 +1,5 @@
+import type { RoomCopy } from '@/domain/arena/room-copy'
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import { effectAvailability, type EffectKind, type EffectRefusal } from '@/domain/rogue/item/effect'
 import type { PublicItem } from '@/domain/rogue/item/public-item'
 import type { ComparisonOp, Condition } from '@/domain/rogue/item/condition'
@@ -33,6 +35,8 @@ export type EffectPhrase = {
   one: string
   /** What it did, when it was more than once. The `{n}` is the row's number. */
   many: string
+  /** The same words, in Thai. */
+  th: { one: string; many: string }
 }
 
 /**
@@ -46,26 +50,35 @@ export const EFFECT_PHRASES: Readonly<Record<EffectKind, EffectPhrase>> = {
   extraLeads: {
     one: 'one more clue',
     many: '{n} more clues',
+    th: { one: `เพิ่ม${GAME_WORDS.clue.th}อีกหนึ่งเรื่อง`, many: `เพิ่ม${GAME_WORDS.clue.th}อีก {n} เรื่อง` },
   },
   retryFailedAction: {
     one: 'one failed action may be tried again',
     many: '{n} failed actions may be tried again',
+    th: {
+      one: 'ลองการกระทำที่ล้มเหลวอีกครั้งได้หนึ่งครั้ง',
+      many: 'ลองการกระทำที่ล้มเหลวซ้ำได้อีก {n} ครั้ง',
+    },
   },
   freeSourcePeek: {
     one: 'one read of the document for free',
     many: '{n} reads of the document for free',
+    th: { one: 'อ่านเอกสารได้ฟรีหนึ่งครั้ง', many: 'อ่านเอกสารได้ฟรีอีก {n} ครั้ง' },
   },
   freeReverify: {
     one: 'one re-verification',
     many: '{n} re-verifications',
+    th: { one: 'พิสูจน์ซ้ำได้หนึ่งครั้ง', many: 'พิสูจน์ซ้ำได้อีก {n} ครั้ง' },
   },
   extraActions: {
     one: 'one more action',
     many: '{n} more actions',
+    th: { one: 'การกระทำอีกหนึ่งครั้ง', many: 'การกระทำอีก {n} ครั้ง' },
   },
   forgiveOneInconclusive: {
     one: 'one inconclusive check is forgiven',
     many: 'one inconclusive check is forgiven',
+    th: { one: 'ข้อตรวจที่ยังไม่ชัดเจนหนึ่งข้อถูกยกเว้น', many: 'ข้อตรวจที่ยังไม่ชัดเจนหนึ่งข้อถูกยกเว้น' },
   },
 }
 
@@ -175,25 +188,52 @@ function countedPhrase(
  * (D-073 §5), so the number here is the number that happened, not a number
  * the catalogue assumed.
  */
-export function effectPhrase(kind: EffectKind, count: number | undefined): string {
+export function effectPhrase(kind: EffectKind, count: number | undefined): RoomCopy {
   const phrase = EFFECT_PHRASES[kind]
-  if (count === undefined || count === 1) return phrase.one
-  return phrase.many.replace('{n}', String(count))
+  if (count === undefined || count === 1) {
+    return { en: phrase.one, th: phrase.th.one }
+  }
+  return {
+    en: phrase.many.replace('{n}', String(count)),
+    th: phrase.th.many.replace('{n}', String(count)),
+  }
 }
 
-/** The sentence about an item that fired. */
-export function firedSentence(name: string, kind: EffectKind, count: number | undefined): string {
-  return `${name} fired: ${effectPhrase(kind, count)}.`
+/**
+ * The sentence about an item that fired.
+ *
+ * **The name is a pair** ✅ ✅ — the catalogue holds the item's name in both
+ * languages ✅ ✅ ⇒ so the Thai sentence names the item in **Thai** ✅ ✅ ⇒ and
+ * the English one in English ✅ ✅ ⇒ and neither half **translates** the
+ * other ✅ ✅ ✅ ✅.
+ */
+export function firedSentence(
+  name: RoomCopy,
+  kind: EffectKind,
+  count: number | undefined,
+): RoomCopy {
+  const effect = effectPhrase(kind, count)
+  return {
+    en: `${name.en} fired: ${effect.en}.`,
+    th: `${name.th} ทำงาน: ${effect.th}.`,
+  }
 }
 
 /** The sentence about an item whose condition did not hold. */
-export function conditionNotMetSentence(name: string): string {
-  return `${name} did not fire: its condition was not met.`
+export function conditionNotMetSentence(name: RoomCopy): RoomCopy {
+  return {
+    en: `${name.en} did not fire: its condition was not met.`,
+    th: `${name.th} ไม่ได้ทำงาน: เงื่อนไขของมันไม่ครบ`,
+  }
 }
 
 /** The sentence about an item whose effect the arena will not use. */
-export function effectRefusedSentence(name: string, refusal: EffectRefusal): string {
-  return `${name} did not fire: ${refusalPhrase(refusal)}.`
+export function effectRefusedSentence(name: RoomCopy, refusal: EffectRefusal): RoomCopy {
+  const reason = refusalPhrase(refusal)
+  return {
+    en: `${name.en} did not fire: ${reason.en}.`,
+    th: `${name.th} ไม่ได้ทำงาน: ${reason.th}.`,
+  }
 }
 
 /**
@@ -203,19 +243,24 @@ export function effectRefusedSentence(name: string, refusal: EffectRefusal): str
  * would have to bring its own sentence — the compiler says so rather than a
  * reader finding an empty one.
  */
-const REFUSAL_PHRASES: Readonly<Record<EffectRefusal['kind'], string>> = {
-  boundChangeNeedsApproval:
-    'it would change the run’s action budget, and that bound is the PM’s word to give',
+const REFUSAL_PHRASES: Readonly<Record<EffectRefusal['kind'], RoomCopy>> = {
+  boundChangeNeedsApproval: {
+    en: 'it would change the run’s action budget, and that bound is the PM’s word to give',
+    th: 'มันจะเปลี่ยนงบการกระทำของรอบ และขอบเขตนั้นเป็นคำสั่งของ PM',
+  },
 }
 
 /** Why an effect is refused, in words. */
-export function refusalPhrase(refusal: EffectRefusal): string {
+export function refusalPhrase(refusal: EffectRefusal): RoomCopy {
   return REFUSAL_PHRASES[refusal.kind]
 }
 
 /** The sentence about an item this build does not know. */
-export function unknownItemSentence(id: string): string {
-  return `This run carried an item this build does not know: ${id}.`
+export function unknownItemSentence(id: string): RoomCopy {
+  return {
+    en: `This run carried an item this build does not know: ${id}.`,
+    th: `รอบนี้ถือของที่เวอร์ชันนี้ไม่รู้จัก: ${id}`,
+  }
 }
 
 /**
@@ -226,8 +271,11 @@ export function unknownItemSentence(id: string): string {
  * — a reader that hid history would be a reader that lies ✅ ✅ ✅ — and the
  * one sentence about it says what the arena knows ✅ ✅ ✅.
  */
-export function unknownHeldItemSentence(id: string): string {
-  return `This inventory holds an item this build does not know: ${id}.`
+export function unknownHeldItemSentence(id: string): RoomCopy {
+  return {
+    en: `This inventory holds an item this build does not know: ${id}.`,
+    th: `ของที่คุณมีชิ้นนี้เป็นของที่เวอร์ชันนี้ไม่รู้จัก: ${id}`,
+  }
 }
 
 /**
@@ -242,8 +290,11 @@ export function unknownHeldItemSentence(id: string): string {
  * sentence says what is true ✅, and a sentence that was merely close would be
  * a sentence the rows do not support ✅.
  */
-export function earnedItemSentence(name: string): string {
-  return `This run earned ${name}, and it waits in the inventory for a later run.`
+export function earnedItemSentence(name: RoomCopy): RoomCopy {
+  return {
+    en: `This run earned ${name.en}, and it waits in the inventory for a later run.`,
+    th: `รอบนี้ได้รับ${name.th} และมันรออยู่ในของที่คุณมี สำหรับรอบถัดไป`,
+  }
 }
 
 /**
@@ -259,8 +310,11 @@ export function earnedItemSentence(name: string): string {
  * and it is equipped **before** a run starts ✅ ✅ — so the wave that earned
  * it could not have carried what it earned ✅ ✅ ✅.
  */
-export function earnedByWaveSentence(name: string): string {
-  return `This wave earned ${name}, and it waits in the inventory for a later run.`
+export function earnedByWaveSentence(name: RoomCopy): RoomCopy {
+  return {
+    en: `This wave earned ${name.en}, and it waits in the inventory for a later run.`,
+    th: `${GAME_WORDS.wave.th}นี้ได้รับ${name.th} และมันรออยู่ในของที่คุณมี สำหรับรอบถัดไป`,
+  }
 }
 
 /**
@@ -270,8 +324,11 @@ export function earnedByWaveSentence(name: string): string {
  * the code does not know ✅, and a reader that refused to show it would be a
  * reader that hides history ✅ ✅ — so the item is shown **by its id** ✅ ✅.
  */
-export function unknownEarnedByWaveSentence(id: string): string {
-  return `This wave earned an item this build does not know: ${id}.`
+export function unknownEarnedByWaveSentence(id: string): RoomCopy {
+  return {
+    en: `This wave earned an item this build does not know: ${id}.`,
+    th: `${GAME_WORDS.wave.th}นี้ได้รับของที่เวอร์ชันนี้ไม่รู้จัก: ${id}`,
+  }
 }
 
 /**
@@ -282,8 +339,11 @@ export function unknownEarnedByWaveSentence(id: string): string {
  * would be a reader that hides history ✅ — the rule the records themselves
  * follow ✅.
  */
-export function unknownEarnedItemSentence(id: string): string {
-  return `This run earned an item this build does not know: ${id}.`
+export function unknownEarnedItemSentence(id: string): RoomCopy {
+  return {
+    en: `This run earned an item this build does not know: ${id}.`,
+    th: `รอบนี้ได้รับของที่เวอร์ชันนี้ไม่รู้จัก: ${id}`,
+  }
 }
 
 /**
@@ -294,10 +354,14 @@ export function unknownEarnedItemSentence(id: string): string {
  * so a person shown the item is told the arena will not use it — a line that
  * said "six more actions" would be a promise the run cannot keep.
  */
-export function itemGives(item: PublicItem): string {
+export function itemGives(item: PublicItem): RoomCopy {
   const availability = effectAvailability(item.effect)
   if (!availability.available) {
-    return `the arena will not use this one yet — ${refusalPhrase(availability.refusal)}`
+    const reason = refusalPhrase(availability.refusal)
+    return {
+      en: `the arena will not use this one yet — ${reason.en}`,
+      th: `สนามยังไม่ใช้ของชิ้นนี้ — ${reason.th}`,
+    }
   }
 
   const count = 'count' in item.effect ? item.effect.count : undefined
@@ -305,6 +369,9 @@ export function itemGives(item: PublicItem): string {
 }
 
 /** The sentence about an effect this build does not know. */
-export function unknownEffectSentence(effect: string): string {
-  return `The item fired with an effect this build does not know: ${effect}.`
+export function unknownEffectSentence(effect: string): RoomCopy {
+  return {
+    en: `The item fired with an effect this build does not know: ${effect}.`,
+    th: `ของชิ้นนั้นทำงานด้วยผลที่เวอร์ชันนี้ไม่รู้จัก: ${effect}`,
+  }
 }

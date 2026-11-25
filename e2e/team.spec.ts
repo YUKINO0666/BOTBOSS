@@ -122,7 +122,7 @@ test.describe('the team, on the mission door', () => {
     await expect(page.getByTestId('run-done')).toBeVisible({ timeout: RUN_TIMEOUT })
 
     // The Explorer's card says what the Explorer did.
-    await expect(page.getByTestId('agent-explorer-state')).toContainText(
+    await expect(page.getByTestId('agent-explorer-state').locator('[lang="en"]')).toContainText(
       /Performed \d+ actions? in the browser/,
     )
     // And the Chaos Tester's card says it is waiting for something to push
@@ -153,7 +153,7 @@ test.describe('the team, on the mission door', () => {
     await expect(page.getByTestId('run-summary-view')).toHaveCount(2, { timeout: RUN_TIMEOUT })
 
     // **Each agent's card carries its own numbers.**
-    await expect(page.getByTestId('agent-explorer-state')).toContainText(
+    await expect(page.getByTestId('agent-explorer-state').locator('[lang="en"]')).toContainText(
       /Performed \d+ actions? in the browser/,
     )
     await expect(page.getByTestId('agent-chaos-tester-state')).toContainText(
@@ -170,7 +170,7 @@ test.describe('the team, on the mission door', () => {
     // The Explorer found a confirmed failure in this mission, and the Chaos
     // Tester's own check is judged separately: the Verifier's card is about
     // **the team's** checks.
-    await expect(page.getByTestId('agent-verifier-state')).toContainText(
+    await expect(page.getByTestId('agent-verifier-state').locator('[lang="en"]')).toContainText(
       /Judged \d+ checks? from 2 agents/,
     )
   })

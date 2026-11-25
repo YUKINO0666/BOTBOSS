@@ -3,6 +3,8 @@
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
 
+import { placeholderFor } from '@/domain/arena/room-copy'
+import type { RoomLanguage } from '@/domain/arena/room-language'
 import { DIFFICULTIES, type Difficulty } from '@/domain/missions/mission'
 
 /**
@@ -22,9 +24,15 @@ import { DIFFICULTIES, type Difficulty } from '@/domain/missions/mission'
  */
 export function MissionFilters({
   query,
+  language,
   difficulty,
 }: {
   query: string
+  /**
+   * The reader's language ✅ ✅ — so the **placeholder** ✅ ✅ ⚠️ ✅ says what
+   * the rest of the field says ✅ ✅.
+   */
+  language: RoomLanguage
   difficulty: Difficulty | 'all'
 }) {
   const router = useRouter()
@@ -69,7 +77,7 @@ export function MissionFilters({
         <input
           type="search"
           value={text}
-          placeholder="Search missions…"
+          placeholder={placeholderFor('theMissionSearchPlaceholder', language)}
           data-testid="mission-search"
           onChange={(event) => {
             const value = event.target.value

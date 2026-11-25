@@ -51,12 +51,24 @@ export type StepAuthorisationCode = PlanStepCode | 'READ_ONLY'
 /** What the judgement decided. */
 export type StepAuthorisation =
   | { ok: true }
-  | { ok: false; code: StepAuthorisationCode; reason: string }
+  | {
+      ok: false
+      code: StepAuthorisationCode
+      reason: string
+      /**
+       * The same reason, in Thai ✅ ✅.
+       *
+       * **Added, not replaced** ✅ ✅ — the English ✅ ✅ is what the report ✅
+       * ✅ and the tests ✅ ✅ read ✅ ✅, and a card that quotes this reason ✅
+       * ✅ reads it in the reader's own language ✅ ✅ ✅ ✅.
+       */
+      reasonTh: string
+    }
 
 /** What the judgement decided about a step of a plan. */
 export type PlanStepAuthorisation =
   | { ok: true }
-  | { ok: false; code: PlanStepCode; reason: string }
+  | { ok: false; code: PlanStepCode; reason: string; reasonTh: string }
 
 /**
  * May this step of this **plan** be performed at all?
@@ -72,6 +84,7 @@ export function judgePlanStep(plan: TestPlan, index: number): PlanStepAuthorisat
       ok: false,
       code: 'MISSING_REASON',
       reason: `the plan has no step ${index}`,
+      reasonTh: `แผนไม่มีขั้นตอนที่ ${index}`,
     }
   }
 
@@ -83,6 +96,7 @@ export function judgePlanStep(plan: TestPlan, index: number): PlanStepAuthorisat
       ok: false,
       code: 'MISSING_REASON',
       reason: `step ${index} may change the target's state, but the plan does not say why`,
+      reasonTh: `ขั้นตอนที่ ${index} อาจเปลี่ยนสถานะของเป้าหมาย แต่แผนไม่ได้บอกว่าทำไม`,
     }
   }
 
@@ -91,6 +105,7 @@ export function judgePlanStep(plan: TestPlan, index: number): PlanStepAuthorisat
       ok: false,
       code: 'DESTRUCTIVE_NOT_AUTHORISED',
       reason: `step ${index} may destroy something, and the plan does not allow destructive steps`,
+      reasonTh: `ขั้นตอนที่ ${index} อาจทำลายสิ่งบางอย่าง และแผนไม่อนุญาตให้ทำขั้นตอนที่ทำลาย`,
     }
   }
 
@@ -115,6 +130,7 @@ export function judgeStepAuthorisation(
       ok: false,
       code: 'MISSING_REASON',
       reason: `the plan has no step ${index}`,
+      reasonTh: `แผนไม่มีขั้นตอนที่ ${index}`,
     }
   }
 
@@ -123,6 +139,7 @@ export function judgeStepAuthorisation(
       ok: false,
       code: 'READ_ONLY',
       reason: `step ${index} may change the target's state, and this run may not change anything`,
+      reasonTh: `ขั้นตอนที่ ${index} อาจเปลี่ยนสถานะของเป้าหมาย และรอบนี้ห้ามเปลี่ยนอะไร`,
     }
   }
 

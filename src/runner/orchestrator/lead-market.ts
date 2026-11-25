@@ -861,6 +861,7 @@ export class LeadMarket {
         ok: false,
         code: 'UNKNOWN_FINDING',
         reason: 'there is no finding of that run to review',
+        reasonTh: 'ไม่มีข้อค้นพบของรันนั้นให้ตรวจสอบ',
       }
     }
 
@@ -870,6 +871,7 @@ export class LeadMarket {
         ok: false,
         code: 'UNKNOWN_FINDING',
         reason: `the run has no check number ${input.checkIndex + 1}, so there is nothing to review`,
+        reasonTh: `รันนี้ไม่มีข้อตรวจหมายเลข ${input.checkIndex + 1} จึงไม่มีอะไรให้ตรวจสอบ`,
       }
     }
     if (check.verdict !== 'fail') {
@@ -877,6 +879,7 @@ export class LeadMarket {
         ok: false,
         code: 'UNKNOWN_FINDING',
         reason: `check number ${input.checkIndex + 1} did not fail, so it found nothing to review`,
+        reasonTh: `ข้อตรวจหมายเลข ${input.checkIndex + 1} ไม่ได้ล้มเหลว จึงไม่พบอะไรให้ตรวจสอบ`,
       }
     }
 
@@ -901,6 +904,7 @@ export class LeadMarket {
         ok: false,
         code: 'NOT_THE_FINDING',
         reason: 'this run found more than one thing, and its report is about another check',
+        reasonTh: 'รันนี้พบมากกว่าหนึ่งอย่าง และรายงานของมันเป็นเรื่องของข้อตรวจอื่น',
       }
     }
 
@@ -916,6 +920,7 @@ export class LeadMarket {
         ok: false,
         code: 'NO_REPORT',
         reason: 'the report could not be written to, so the decision was not recorded',
+        reasonTh: 'เขียนรายงานไม่ได้ การตัดสินจึงไม่ถูกบันทึก',
       }
     }
 

@@ -42,6 +42,26 @@
  */
 
 import { AGENT_ROLES, type AgentRole } from '@/domain/arena/agent-role'
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
+import { type RoomCopy } from '@/domain/arena/room-copy'
+
+/**
+ * The room's own reason when **nothing** said why ✅ ✅.
+ *
+ * **Both languages** ✅ ✅ — because the card quotes it ✅ ✅, and a Thai
+ * reader who reads *"รอบนี้ไม่ได้รัน: the run was refused"* ✅ ✅ ⚠️ ✅ reads an
+ * English sentence in the middle of a Thai one ✅ ✅ ⚠️ ✅ ✅.
+ */
+const REFUSED_RUN: RoomCopy = {
+  en: 'the run was refused',
+  th: `${GAME_WORDS.run.th}ถูกปฏิเสธ`,
+}
+
+/** The same, for the plan that could not be prepared ✅ ✅. */
+const REFUSED_PLAN: RoomCopy = {
+  en: 'the plan could not be prepared',
+  th: 'แผนทำไม่ได้',
+}
 
 /** The four roles, as they are named in the spec. */
 export const SQUAD_ROLES = [
@@ -105,6 +125,13 @@ export type SquadMember = {
   status: SquadStatus
   /** One sentence: what this role is doing right now. */
   words: string
+  /**
+   * The same sentence, in Thai.
+   *
+   * **The room draws one language at a time** ✅ ✅ (D-159 ✅ ✅) — so the card
+   * carries **both** ✅ ✅, and the reader's own language is the one drawn ✅ ✅.
+   */
+  wordsTh: string
 }
 
 /** Where the run is. */
@@ -140,8 +167,14 @@ export type AgentFacts = {
   checks?: readonly { verdict: 'pass' | 'fail' | 'inconclusive' }[]
   /** What that agent's run found, when it found something. */
   classification?: string
-  /** Why that agent's run did not happen, when it did not. */
-  failureReason?: string
+  /**
+   * Why that agent's run did not happen, when it did not.
+   *
+   * **Both languages** ✅ ✅ — the card quotes it ✅ ✅, and a quote in one
+   * language inside a sentence in another ✅ ✅ ⚠️ ✅ is the thing this round
+   * is fixing ✅ ✅ ✅ ✅.
+   */
+  failureReason?: RoomCopy
 }
 
 /**
@@ -162,8 +195,12 @@ export type SquadInput = {
   checks?: readonly { verdict: 'pass' | 'fail' | 'inconclusive' }[]
   /** What the run found, when it found something. */
   classification?: string
-  /** Why the run did not happen, when it did not. */
-  failureReason?: string
+  /**
+   * Why the run did not happen, when it did not.
+   *
+   * **Both languages** ✅ ✅ — the same reason as the agent's own ✅ ✅.
+   */
+  failureReason?: RoomCopy
   /** How many suggestions the Explorer and the Chaos Tester offered. */
   suggestions?: { explorer: number; chaos: number }
   /**
@@ -184,15 +221,21 @@ export type SquadInput = {
  * Verifier about the checks.
  */
 export function buildSquadState(input: SquadInput): SquadMember[] {
-  return SQUAD_ROLES.map((role) => ({
-    key: role.key,
-    role: role.role,
-    roleTh: role.roleTh,
-    duty: role.duty,
-    dutyTh: role.dutyTh,
-    status: statusOf(role.key, input),
-    words: wordsOf(role.key, input),
-  }))
+  return SQUAD_ROLES.map((role) => {
+    // **One call, two languages** ✅ ✅ — the card's sentence is built **once**
+    // ✅ ✅ and split ✅ ✅, so the two languages cannot drift apart ✅ ✅.
+    const words = wordsOf(role.key, input)
+    return {
+      key: role.key,
+      role: role.role,
+      roleTh: role.roleTh,
+      duty: role.duty,
+      dutyTh: role.dutyTh,
+      status: statusOf(role.key, input),
+      words: words.en,
+      wordsTh: words.th,
+    }
+  })
 }
 
 /** What the card's state is. */
@@ -254,8 +297,8 @@ function agentOf(input: SquadInput, role: AgentRole): AgentFacts | undefined {
   return input.agents?.find((agent) => agent.role === role)
 }
 
-/** What the card says. */
-function wordsOf(key: SquadRoleKey, input: SquadInput): string {
+/** What the card says, in the room's two languages. */
+function wordsOf(key: SquadRoleKey, input: SquadInput): RoomCopy {
   const steps = input.planSteps ?? 0
   const actions = input.actionsUsed ?? 0
   const failed = (input.checks ?? []).filter((check) => check.verdict === 'fail').length
@@ -265,17 +308,35 @@ function wordsOf(key: SquadRoleKey, input: SquadInput): string {
     case 'planner':
       switch (input.phase) {
         case 'idle':
-          return 'Idle — waiting for a confirmed plan'
+          return {
+            en: 'Idle — waiting for a confirmed plan',
+            th: 'ว่าง — รอแผนที่ยืนยันแล้ว',
+          }
         case 'preparing':
-          return 'Writing the plan — nothing runs until it is shown to you'
+          return {
+            en: 'Writing the plan — nothing runs until it is shown to you',
+            th: `กำลังเขียนแผน — ยังไม่มี${GAME_WORDS.run.th}ไหนเริ่มขึ้นจนกว่าคุณจะเห็นแผน`,
+          }
         case 'prepared':
-          return `Proposed a plan of ${steps} step${steps === 1 ? '' : 's'} — waiting for your approval`
+          return {
+            en: `Proposed a plan of ${steps} step${steps === 1 ? '' : 's'} — waiting for your approval`,
+            th: `เสนอแผนที่มี ${steps} ขั้นตอน — รอการอนุมัติของคุณ`,
+          }
         case 'running':
-          return `Proposed the plan of ${steps} step${steps === 1 ? '' : 's'} that is running now`
+          return {
+            en: `Proposed the plan of ${steps} step${steps === 1 ? '' : 's'} that is running now`,
+            th: `เสนอแผนที่มี ${steps} ขั้นตอนซึ่งกำลังรันอยู่ใน${GAME_WORDS.run.th}นี้`,
+          }
         case 'done':
-          return `Proposed the plan of ${steps} step${steps === 1 ? '' : 's'} that ran`
+          return {
+            en: `Proposed the plan of ${steps} step${steps === 1 ? '' : 's'} that ran`,
+            th: `เสนอแผนที่มี ${steps} ขั้นตอนซึ่งรันไปแล้ว`,
+          }
         case 'failed':
-          return `Refused: ${input.failureReason ?? 'the plan could not be prepared'}`
+          return {
+            en: `Refused: ${input.failureReason?.en ?? REFUSED_PLAN.en}`,
+            th: `ปฏิเสธ: ${input.failureReason?.th ?? REFUSED_PLAN.th}`,
+          }
       }
       break
 
@@ -286,13 +347,25 @@ function wordsOf(key: SquadRoleKey, input: SquadInput): string {
         case 'idle':
         case 'preparing':
         case 'prepared':
-          return 'Idle — no approved plan to walk yet'
+          return {
+            en: 'Idle — no approved plan to walk yet',
+            th: 'ว่าง — ยังไม่มีแผนที่อนุมัติให้เดิน',
+          }
         case 'running':
-          return 'Walking the plan against the demo store'
+          return {
+            en: 'Walking the plan against the demo store',
+            th: 'กำลังเดินแผนทดสอบกับร้านตัวอย่าง',
+          }
         case 'done':
-          return `Performed ${actions} action${actions === 1 ? '' : 's'} in the browser`
+          return {
+            en: `Performed ${actions} action${actions === 1 ? '' : 's'} in the browser`,
+            th: `ทำ ${actions} การกระทำในเบราว์เซอร์`,
+          }
         case 'failed':
-          return `Did not run: ${input.failureReason ?? 'the run was refused'}`
+          return {
+            en: `Did not run: ${input.failureReason?.en ?? REFUSED_RUN.en}`,
+            th: `${GAME_WORDS.run.th}นี้ไม่ได้รัน: ${input.failureReason?.th ?? REFUSED_RUN.th}`,
+          }
       }
       break
     }
@@ -305,21 +378,36 @@ function wordsOf(key: SquadRoleKey, input: SquadInput): string {
       if (input.agents !== undefined) {
         const chaos = input.suggestions?.chaos ?? 0
         if (chaos > 0) {
-          return `Offered ${chaos} edge case${chaos === 1 ? '' : 's'} — waiting for your approval`
+          return {
+            en: `Offered ${chaos} edge case${chaos === 1 ? '' : 's'} — waiting for your approval`,
+            th: `เสนอกรณีขอบเขต ${chaos} รายการ — รอการอนุมัติของคุณ`,
+          }
         }
-        return 'Waiting for the Explorer to finish, so there is something to push at'
+        return {
+          en: 'Waiting for the Explorer to finish, so there is something to push at',
+          th: 'รอผู้สำรวจทำงานให้จบ เพื่อจะได้มีอะไรมาดัน',
+        }
       }
       const chaos = input.suggestions?.chaos ?? 0
       const explorer = input.suggestions?.explorer ?? 0
       if (input.phase === 'failed') {
-        return `Did not run: ${input.failureReason ?? 'the run was refused'}`
+        return {
+          en: `Did not run: ${input.failureReason?.en ?? REFUSED_RUN.en}`,
+          th: `${GAME_WORDS.run.th}นี้ไม่ได้รัน: ${input.failureReason?.th ?? REFUSED_RUN.th}`,
+        }
       }
       if (chaos === 0 && explorer === 0) {
-        return 'Idle — the Explorer and the Chaos Tester speak after a run'
+        return {
+          en: 'Idle — the Explorer and the Chaos Tester speak after a run',
+          th: `ว่าง — ผู้สำรวจและผู้ทดสอบพลาดพลาดจะพูดหลังจากมี${GAME_WORDS.run.th}`,
+        }
       }
-      return `Offered ${explorer} exploration${explorer === 1 ? '' : 's'} and ${chaos} edge case${
-        chaos === 1 ? '' : 's'
-      }`
+      return {
+        en: `Offered ${explorer} exploration${explorer === 1 ? '' : 's'} and ${chaos} edge case${
+          chaos === 1 ? '' : 's'
+        }`,
+        th: `เสนอการสำรวจ ${explorer} รายการ และกรณีขอบเขต ${chaos} รายการ`,
+      }
     }
 
     case 'verifier':
@@ -327,9 +415,15 @@ function wordsOf(key: SquadRoleKey, input: SquadInput): string {
         case 'idle':
         case 'preparing':
         case 'prepared':
-          return 'Idle — nothing to check yet'
+          return {
+            en: 'Idle — nothing to check yet',
+            th: 'ว่าง — ยังไม่มีอะไรให้ตรวจ',
+          }
         case 'running':
-          return 'Waiting for the run to finish'
+          return {
+            en: 'Waiting for the run to finish',
+            th: `รอให้${GAME_WORDS.run.th}จบ`,
+          }
         case 'done': {
           // With **two** agents, the Verifier judged **both** agents' checks —
           // so the counts are the team's, and the card says whose finding it
@@ -340,51 +434,85 @@ function wordsOf(key: SquadRoleKey, input: SquadInput): string {
             const teamChecks = team.flatMap((member) => member.checks ?? [])
             const teamFailed = teamChecks.filter((check) => check.verdict === 'fail').length
             const found = team.find((member) => member.classification !== undefined)
-            return `Judged ${teamChecks.length} check${teamChecks.length === 1 ? '' : 's'} from ${
-              team.length
-            } agent${team.length === 1 ? '' : 's'} — ${teamFailed} failed${
-              found === undefined
-                ? ''
-                : `, and the ${nameOf(found.role)} is a ${found.classification}`
-            }`
+            return {
+              en: `Judged ${teamChecks.length} check${teamChecks.length === 1 ? '' : 's'} from ${
+                team.length
+              } agent${team.length === 1 ? '' : 's'} — ${teamFailed} failed${
+                found === undefined
+                  ? ''
+                  : `, and the ${nameOf(found.role)} is a ${found.classification}`
+              }`,
+              th: `ตรวจ ${teamChecks.length} ข้อตรวจจาก ${team.length} เอเจนต์ — ล้มเหลว ${teamFailed} ข้อ${
+                found === undefined ? '' : ` และ${nameThOf(found.role)}คือ ${found.classification}`
+              }`,
+            }
           }
           if (checks === 0) {
-            return 'The plan declared no checks, so there was nothing to judge'
+            return {
+              en: 'The plan declared no checks, so there was nothing to judge',
+              th: 'แผนไม่ได้ประกาศข้อตรวจเลย จึงไม่มีอะไรให้ตรวจสอบ',
+            }
           }
           if (failed === 0) {
-            return `Judged ${checks} check${checks === 1 ? '' : 's'} — none of them failed`
+            return {
+              en: `Judged ${checks} check${checks === 1 ? '' : 's'} — none of them failed`,
+              th: `ตรวจ ${checks} ข้อตรวจ — ไม่มีข้อไหนล้มเหลว`,
+            }
           }
-          return `Judged ${checks} check${checks === 1 ? '' : 's'} — ${failed} failed${
-            input.classification === undefined ? '' : `, and the run is a ${input.classification}`
-          }`
+          return {
+            en: `Judged ${checks} check${checks === 1 ? '' : 's'} — ${failed} failed${
+              input.classification === undefined ? '' : `, and the run is a ${input.classification}`
+            }`,
+            th: `ตรวจ ${checks} ข้อตรวจ — ล้มเหลว ${failed} ข้อ${
+              input.classification === undefined ? '' : ` และ${GAME_WORDS.run.th}นี้คือ ${input.classification}`
+            }`,
+          }
         }
         case 'failed':
-          return `Did not run: ${input.failureReason ?? 'the run was refused'}`
+          return {
+            en: `Did not run: ${input.failureReason?.en ?? REFUSED_RUN.en}`,
+            th: `${GAME_WORDS.run.th}นี้ไม่ได้รัน: ${input.failureReason?.th ?? REFUSED_RUN.th}`,
+          }
       }
       break
   }
 
-  return ''
+  return { en: '', th: '' }
 }
 
 /** What the Explorer's card says, when it has a run of its own (M7). */
-function explorerWords(agent: AgentFacts): string {
+function explorerWords(agent: AgentFacts): RoomCopy {
   const actions = agent.actionsUsed ?? 0
   const runs = agent.runs ?? 1
   switch (agent.phase) {
     case 'idle':
     case 'preparing':
     case 'prepared':
-      return 'Idle — no approved plan to walk yet'
+      return {
+        en: 'Idle — no approved plan to walk yet',
+        th: 'ว่าง — ยังไม่มีแผนที่อนุมัติให้เดิน',
+      }
     case 'running':
-      return 'Walking the plan against the demo store'
+      return {
+        en: 'Walking the plan against the demo store',
+        th: 'กำลังเดินแผนทดสอบกับร้านตัวอย่าง',
+      }
     case 'done':
       if (runs > 1) {
-        return `Performed ${actions} actions in the browser, across ${runs} runs`
+        return {
+          en: `Performed ${actions} actions in the browser, across ${runs} runs`,
+          th: `ทำ ${actions} การกระทำในเบราว์เซอร์ รวม ${runs} ${GAME_WORDS.run.th}`,
+        }
       }
-      return `Performed ${actions} action${actions === 1 ? '' : 's'} in the browser`
+      return {
+        en: `Performed ${actions} action${actions === 1 ? '' : 's'} in the browser`,
+        th: `ทำ ${actions} การกระทำในเบราว์เซอร์`,
+      }
     case 'failed':
-      return `Did not run: ${agent.failureReason ?? 'the run was refused'}`
+      return {
+        en: `Did not run: ${agent.failureReason?.en ?? REFUSED_RUN.en}`,
+        th: `${GAME_WORDS.run.th}นี้ไม่ได้รัน: ${agent.failureReason?.th ?? REFUSED_RUN.th}`,
+      }
   }
 }
 
@@ -396,25 +524,46 @@ function explorerWords(agent: AgentFacts): string {
  * "walking the plan" for both agents would describe a team that did the same
  * work twice.
  */
-function chaosWords(agent: AgentFacts): string {
+function chaosWords(agent: AgentFacts): RoomCopy {
   const actions = agent.actionsUsed ?? 0
   const runs = agent.runs ?? 1
   switch (agent.phase) {
     case 'idle':
-      return 'Idle — waiting for the Explorer to finish, so there is something to push at'
+      return {
+        en: 'Idle — waiting for the Explorer to finish, so there is something to push at',
+        th: 'ว่าง — รอผู้สำรวจทำงานให้จบ เพื่อจะได้มีอะไรมาดัน',
+      }
     case 'preparing':
-      return 'Writing its own plan — nothing runs until it is shown to you'
+      return {
+        en: 'Writing its own plan — nothing runs until it is shown to you',
+        th: `กำลังเขียนแผนของตัวเอง — ยังไม่มี${GAME_WORDS.run.th}ไหนเริ่มขึ้นจนกว่าคุณจะเห็นแผน`,
+      }
     case 'prepared':
-      return 'Proposed a plan of its own — waiting for your approval'
+      return {
+        en: 'Proposed a plan of its own — waiting for your approval',
+        th: 'เสนอแผนของตัวเอง — รอการอนุมัติของคุณ',
+      }
     case 'running':
-      return 'Pushing at the seams the Explorer found'
+      return {
+        en: 'Pushing at the seams the Explorer found',
+        th: 'กำลังดันตรงรอยต่อที่ผู้สำรวจพบ',
+      }
     case 'done':
       if (runs > 1) {
-        return `Tried ${actions} actions against the seams the Explorer found, across ${runs} runs`
+        return {
+          en: `Tried ${actions} actions against the seams the Explorer found, across ${runs} runs`,
+          th: `ลอง ${actions} การกระทำกับรอยต่อที่ผู้สำรวจพบ รวม ${runs} ${GAME_WORDS.run.th}`,
+        }
       }
-      return `Tried ${actions} action${actions === 1 ? '' : 's'} against the seams the Explorer found`
+      return {
+        en: `Tried ${actions} action${actions === 1 ? '' : 's'} against the seams the Explorer found`,
+        th: `ลอง ${actions} การกระทำกับรอยต่อที่ผู้สำรวจพบ`,
+      }
     case 'failed':
-      return `Did not run: ${agent.failureReason ?? 'the run was refused'}`
+      return {
+        en: `Did not run: ${agent.failureReason?.en ?? REFUSED_RUN.en}`,
+        th: `${GAME_WORDS.run.th}นี้ไม่ได้รัน: ${agent.failureReason?.th ?? REFUSED_RUN.th}`,
+      }
   }
 }
 
@@ -422,6 +571,12 @@ function chaosWords(agent: AgentFacts): string {
 function nameOf(role: AgentRole): string {
   const card = SQUAD_ROLES.find((member) => member.key === role)
   return card?.role ?? role
+}
+
+/** An agent's name, in Thai — the same name, in the room's other language. */
+function nameThOf(role: AgentRole): string {
+  const card = SQUAD_ROLES.find((member) => member.key === role)
+  return card?.roleTh ?? role
 }
 
 /** The agents, in the order the panel shows them. */

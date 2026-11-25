@@ -664,7 +664,11 @@ describe('the card', () => {
     const card = view?.cards[0]
 
     expect(card?.canConfirm).toBe(false)
-    expect(card?.whyNot).toContain('not been proved again')
+    // **Both languages** ✅ ✅ — the room draws one language at a time ✅ ✅
+    // (D-159 ✅ ✅) ⇒ a reason that carried only the English ✅ ✅ ⚠️ ✅
+    // would show a Thai player a sentence they cannot read ✅ ✅ ⚠️ ✅.
+    expect(card?.whyNot?.en).toContain('not been proved again')
+    expect(card?.whyNot?.th, 'the reason has no Thai').not.toBe('')
   })
 
   it('offers a confirmation once the suspicion has been proved again', () => {
@@ -742,7 +746,8 @@ describe('the card', () => {
 
     // The rule is the stronger failure, so the report is about **it** — and
     // the value card cannot change it.
-    expect(card?.whyNot).toContain('another check')
+    expect(card?.whyNot?.en).toContain('another check')
+    expect(card?.whyNot?.th, 'the reason has no Thai').not.toBe('')
     expect(card?.canConfirm).toBe(false)
   })
 })

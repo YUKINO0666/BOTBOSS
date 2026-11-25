@@ -3,6 +3,9 @@
 import { useCallback, useState, useSyncExternalStore } from 'react'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
+import { placeholderFor } from '@/domain/arena/room-copy'
+import type { RoomLanguage } from '@/domain/arena/room-language'
 
 import {
   BOARD_WORDS,
@@ -266,11 +269,17 @@ export function useBoard(campaignId: string, personId: string): BoardApi {
  */
 export function DetectiveBoard({
   board,
+  language,
   onAddNote,
   onRemoveNote,
   onUnpin,
 }: {
   board: BoardApi
+  /**
+   * The reader's language ✅ ✅ — so the **placeholder** ✅ ✅ ⚠️ ✅ says what
+   * the rest of the field says ✅ ✅.
+   */
+  language: RoomLanguage
   onAddNote: (text: string) => void
   onRemoveNote: (id: string) => void
   onUnpin: (pin: BoardPin) => void
@@ -279,7 +288,9 @@ export function DetectiveBoard({
 
   return (
     <section className="arena-panel p-4" data-testid="campaign-board">
-      <h2 className="text-sm font-semibold">The detective&rsquo;s board</h2>
+      <h2 className="text-sm font-semibold">
+        <RoomCopyText name="theDetectiveBoard" className="text-sm font-semibold" />
+      </h2>
       <Bilingual
         en="Your own notes and pinned evidence. They live in this browser only — the arena’s records never see them, and the report cannot read them."
         th="โน้ตและหลักฐานที่คุณกระดาษไว้ — อยู่ในเบราว์เซอร์นี้เท่านั้น รายงานอ่านไม่ได้"
@@ -291,7 +302,7 @@ export function DetectiveBoard({
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           rows={2}
-          placeholder="What did you notice?"
+          placeholder={placeholderFor('theBoardNotePlaceholder', language)}
           className="w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
           data-testid="board-note-input"
           aria-label="A note for your board"
@@ -306,7 +317,7 @@ export function DetectiveBoard({
           className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
           data-testid="board-add-note"
         >
-          Pin the note
+          <RoomCopyText name="pinTheNote" className="text-xs font-semibold" />
         </button>
       </div>
 
@@ -327,7 +338,7 @@ export function DetectiveBoard({
         ))}
         {board.notes.length === 0 ? (
           <li className="max-w-sm text-xs text-slate-400" data-testid="board-notes-empty">
-            No note yet.
+            <RoomCopyText name="noNoteYet" className="text-xs" />
           </li>
         ) : null}
       </ul>
@@ -336,7 +347,9 @@ export function DetectiveBoard({
           has something in it tells the player nothing: the section was there
           and it was not, and the player cannot tell whether the board lost
           their pins or never had any. */}
-      <h3 className="mt-3 text-xs font-semibold text-slate-300">Pinned</h3>
+      <h3 className="mt-3 text-xs font-semibold text-slate-300">
+        <RoomCopyText name="pinned" className="text-xs font-semibold" />
+      </h3>
       <ul className="mt-1 space-y-1" data-testid="board-pins">
         {board.pins.map((pin) => (
           <li key={pin.id} className="flex items-start gap-2 max-w-sm text-xs text-slate-300">
@@ -354,7 +367,7 @@ export function DetectiveBoard({
         ))}
         {board.pins.length === 0 ? (
           <li className="max-w-sm text-xs text-slate-400" data-testid="board-pins-empty">
-            {BOARD_WORDS.emptyPins}
+            <Bilingual en={BOARD_WORDS.emptyPins.en} th={BOARD_WORDS.emptyPins.th} className="text-xs" />
           </li>
         ) : null}
       </ul>
@@ -364,11 +377,15 @@ export function DetectiveBoard({
           in the browser, and they were gone when the page closed. */}
       {board.write === undefined ? null : board.write.kept ? (
         <p className="mt-2 max-w-sm text-xs text-slate-400" data-testid="board-kept">
-          {BOARD_WORDS.kept}
+          <Bilingual en={BOARD_WORDS.kept.en} th={BOARD_WORDS.kept.th} className="text-xs" />
         </p>
       ) : (
         <p className="mt-2 max-w-sm text-xs text-arena-warn" data-testid="board-not-kept">
-          {BOARD_WORDS.refused[board.write.reason]}
+          <Bilingual
+            en={BOARD_WORDS.refused[board.write.reason].en}
+            th={BOARD_WORDS.refused[board.write.reason].th}
+            className="text-xs"
+          />
         </p>
       )}
     </section>

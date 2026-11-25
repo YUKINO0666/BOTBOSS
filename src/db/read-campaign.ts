@@ -7,6 +7,7 @@ import { listChildRuns, toRun, type RunRow } from '@/db/repositories/runs'
 import { personPredicate } from '@/db/scope'
 import { confirmEvidence, rejectEvidence, type ReviewSubject } from '@/domain/campaign/accept-finding'
 import { buildCampaignState, type CampaignState } from '@/domain/campaign/campaign'
+import { findingHeadline } from '@/domain/campaign/finding-headline'
 import {
   buildCampaignReport,
   type CampaignReport,
@@ -137,6 +138,10 @@ export function readCampaignCards(db: Db, campaignId: string, scope: PersonScope
     // The row counts from one; the plan counts from zero.
     checkIndex: row.check_index - 1,
     kind: row.kind,
+    // **The headline** ✅ ✅ — the target's own words, cut where the technical
+    // detail begins ✅ ✅ (a **pure** rule ✅ ✅, in the domain ✅ ✅ ⇒ a page
+    // cannot cut the words itself ✅ ✅ — rule 9 ✅ ✅).
+    reasonHeadline: findingHeadline(row.reason),
     strength: row.strength,
     ...(row.says === null ? {} : { says: row.says }),
     reason: row.reason,
@@ -227,11 +232,18 @@ function describeCard(
   // A run files **one** report, and the report is about the run's strongest
   // failure. So a card for another check cannot change that report — and it
   // says so rather than offering a button that would be refused.
+  //
+  // **Both languages** ✅ ✅ — the room draws one language at a time ✅ ✅
+  // (D-159 ✅ ✅) ⇒ a reason that carried only the English ✅ ✅ ⚠️ ✅ would
+  // show a Thai player a sentence they cannot read ✅ ✅ ⚠️ ✅.
   const whyNot = !facts.isTheFinding
-    ? 'this run found more than one thing, and its report is about another check'
+    ? {
+        en: 'this run found more than one thing, and its report is about another check',
+        th: 'รันนี้พบมากกว่าหนึ่งอย่าง และรายงานของมันเป็นเรื่องของข้อตรวจอื่น',
+      }
     : confirmation.ok
       ? undefined
-      : confirmation.reason
+      : { en: confirmation.reason, th: confirmation.reasonTh }
 
   return {
     ...card,

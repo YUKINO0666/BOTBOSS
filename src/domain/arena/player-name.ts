@@ -119,7 +119,7 @@ export const PLAYER_NAME_ERROR: PlayerNamePhrase = {
     'That is not a name. A run is recorded under the name that approves it, so the name cannot be ' +
     'empty.',
   thai:
-    'นั่นไม่ใช่ชื่อ การรันถูกบันทึกไว้ใต้ชื่อของผู้อนุมัติ ดังนั้นชื่อจึงต้องไม่ว่างเปล่า',
+    'นั่นไม่ใช่ชื่อ รอบถูกบันทึกไว้ใต้ชื่อของผู้อนุมัติ ดังนั้นชื่อจึงต้องไม่ว่างเปล่า',
 }
 
 /**

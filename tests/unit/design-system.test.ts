@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 import { Bilingual } from '@/app/_components/bilingual'
 import { FuelGauge } from '@/app/_components/fuel-gauge'
+import { ROOM_COPY } from '@/domain/arena/room-copy'
 
 /**
  * The design system's own rules, guarded.
@@ -122,9 +123,21 @@ function cssRule(css: string, selector: string): string {
  */
 function layerRanges(css: string): Array<{ from: number; to: number }> {
   const ranges: Array<{ from: number; to: number }> = []
+  // **A comment is not a layer** ✅ ✅ ⚠️ ✅ — and the stylesheet explains
+  // itself in comments ✅ ✅ ⇒ a comment that says *"`@layer components`"* ✅ ✅
+  // used to be read as the **opening** of a layer ✅ ✅ ⚠️ ✅ ⇒ every rule
+  // after it was counted as layered ✅ ✅ ⚠️ ✅ ⇒ the guard said a rule that
+  // is **outside** every layer ✅ ✅ ⚠️ ✅ was **inside** one ✅ ✅ ⚠️ ✅ ⚠️ ✅
+  // ⇒ **found while building the landing page** ✅ ✅ (2026-11-25 ✅ ✅) ⇒
+  // and a guard that a **comment** can fool ✅ ✅ ⚠️ ✅ is a guard that cannot
+  // fail ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅.
   const opening = /@layer\s/g
   let match = opening.exec(css)
   while (match !== null) {
+    if (insideAComment(css, match.index)) {
+      match = opening.exec(css)
+      continue
+    }
     const open = css.indexOf('{', match.index)
     if (open < 0) break
     let depth = 0
@@ -141,6 +154,14 @@ function layerRanges(css: string): Array<{ from: number; to: number }> {
     match = opening.exec(css)
   }
   return ranges
+}
+
+/** Is the character at `index` inside a CSS comment? ✅ ✅ */
+function insideAComment(css: string, index: number): boolean {
+  const before = css.slice(0, index)
+  const lastOpen = before.lastIndexOf('/*')
+  const lastClose = before.lastIndexOf('*/')
+  return lastOpen > lastClose
 }
 
 /** The opening tag that holds the character at `index`. */
@@ -204,6 +225,11 @@ const THAI_MARKINGS: Array<{ file: string; count: number; reason: string }> = [
     file: 'src/app/_components/bilingual.tsx',
     count: 1,
     reason: 'the component marks the Thai half of every pair it draws',
+  },
+  {
+    file: 'src/app/_components/landing-content.tsx',
+    count: 1,
+    reason: "the room's own name, in Thai — the English side is a heading, so the pair grid is written by hand",
   },
   {
     file: 'src/app/arena/[missionId]/page.tsx',
@@ -335,6 +361,13 @@ describe('the console on a phone', () => {
   })
 
   it('marks exactly the working screens as consoles', () => {
+    // **The list is the rule** ✅ ✅ — a working screen that is not on it ✅ ✅
+    // is an accident ✅ ✅ ⚠️ ✅, and a screen that is on it and does not carry
+    // the mark ✅ ✅ ⚠️ ✅ is one too ✅ ✅ ⚠️ ✅.
+    //
+    // **The two reports joined the console in M12-T6** ✅ ✅ — the run's report
+    // ✅ ✅ and the hunt's report ✅ ✅ — because their type was the desk's size
+    // on a phone ✅ ✅ ⚠️ ✅ while every other working screen stepped up ✅ ✅ ✅.
     const densities: Record<string, number> = {}
     for (const [file, text] of appFiles(APP)) {
       const count = (text.match(/data-density="console"/g) ?? []).length
@@ -346,23 +379,96 @@ describe('the console on a phone', () => {
     ).toEqual({
       'src/app/arena/[missionId]/page.tsx': 1,
       'src/app/campaign/page.tsx': 2,
+      'src/app/campaigns/[campaignId]/page.tsx': 1,
       'src/app/inventory/page.tsx': 1,
       'src/app/level/page.tsx': 1,
       'src/app/objective/page.tsx': 1,
+      'src/app/runs/[runId]/page.tsx': 1,
     })
   })
 })
 
 describe('a pair of languages', () => {
-  it('draws the pair as two columns of the same measure', () => {
+  it('draws one language at a time, and never two columns', () => {
     const pair = cssRule(stylesheet, '.arena-pair')
     expect(/display:\s*grid/.test(pair), 'the pair is not a grid').toBe(true)
-    expect(/grid-template-columns:\s*1fr/.test(pair), 'the pair does not start as one column').toBe(true)
-    const wide = cssRule(cssRule(stylesheet, '@media (min-width: 30rem)'), '.arena-pair')
+    expect(/grid-template-columns:\s*1fr/.test(pair), 'the pair is not one column').toBe(true)
+    // **And never two** ✅ ✅ — a two-column pair halved the measure ✅ ✅
+    // (about 35 characters instead of the system's 70 ✅ ✅) and gave the Thai
+    // about 45 pixels in a narrow column ✅ ✅, which broke it into one word
+    // per line ✅ ✅ (the room drew one language at a time instead ✅ ✅ —
+    // PM, 2026-11-22 ✅ ✅).
     expect(
-      /grid-template-columns:\s*minmax\(0,\s*1fr\)\s*minmax\(0,\s*1fr\)/.test(wide),
-      'the pair does not become two columns of the same measure',
+      /grid-template-columns:\s*minmax\(0,\s*1fr\)\s*minmax\(0,\s*1fr\)/.test(stylesheet),
+      'the pair is two columns again — the measure is halved and the Thai is shredded',
+    ).toBe(false)
+  })
+
+  it('does not draw the language the reader is not reading', () => {
+    // **An English room draws the English** ✅ ✅ — and the Thai is in the
+    // document ✅ ✅ but **not drawn** ✅ ✅.
+    expect(
+      /html\[data-lang='en'\][^{]*\.arena-pair[^{]*\[lang='th'\][^{]*\{[^}]*display:\s*none/.test(
+        stylesheet,
+      ),
+      'an English room still draws its Thai',
     ).toBe(true)
+    expect(
+      /html\[data-lang='th'\][^{]*\.arena-pair[^{]*\[lang='en'\][^{]*\{[^}]*display:\s*none/.test(
+        stylesheet,
+      ),
+      'a Thai room still draws its English',
+    ).toBe(true)
+  })
+
+  /**
+   * **The rule must not be breakable by a utility class** ✅ ✅ ⚠️ ✅.
+   *
+   * **Found while building the landing page** ✅ ✅ ⚠️ ✅ (2026-11-25 ✅ ✅) —
+   * the rule lived **inside** `@layer components` ✅ ✅ ⚠️ ✅ ⇒ Tailwind's
+   * **utilities** layer ✅ ✅ ⚠️ ✅ won ✅ ✅ ⚠️ ✅ ⇒ a caller who wrote
+   * `className="block"` ✅ ✅ ⚠️ ✅ drew **both** languages ✅ ✅ ⚠️ ✅ ⇒
+   * *"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ ⚠️ ✅ ⇒ and **the guard above passed
+   * while the room was broken** ✅ ✅ ⚠️ ✅ ⇒ a guard that reads the **text**
+   * of the rule ✅ ✅ ⚠️ ✅ and not its **place** ✅ ✅ ⚠️ ✅ is a guard that
+   * cannot fail ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅.
+   *
+   * **So the rule sits outside every layer** ✅ ✅ ⚠️ ✅ — an unlayered rule
+   * beats a layered one whatever its specificity ✅ ✅ ⚠️ ✅ ⇒ **no** utility
+   * class can draw the language the reader is not reading ✅ ✅ ⚠️ ✅ ✅ ✅.
+   */
+  it('keeps the one-language rule outside every layer', () => {
+    const layers = layerRanges(stylesheet)
+    for (const selector of [
+      "html[data-lang='en'] .arena-pair > [lang='th']",
+      "html[data-lang='th'] .arena-pair > [lang='en']",
+    ]) {
+      const at = stylesheet.indexOf(`${selector} {`)
+      expect(at, `${selector} is not in the stylesheet at all`).toBeGreaterThan(-1)
+      const inside = layers.find((range) => at >= range.from && at <= range.to)
+      expect(
+        inside,
+        `${selector} is inside a layer — a utility class can draw the language the reader is not reading`,
+      ).toBeUndefined()
+    }
+  })
+
+  it('marks the English half of every pair it draws', () => {
+    // **The room knows which half to draw** ✅ ✅ — by the `lang` ✅ ✅ — so a
+    // pair whose English half is unmarked ✅ ✅ is a pair the room cannot
+    // switch ✅ ✅.
+    const pairs: string[] = []
+    for (const [file, text] of appFiles(APP)) {
+      if (!text.includes('arena-pair')) continue
+      // **The component itself** ✅ ✅ — it marks both halves ✅ ✅.
+      if (file.endsWith('bilingual.tsx')) continue
+      pairs.push(file)
+      expect(
+        text,
+        `${file} draws a pair but never marks its English half — the room cannot switch it away`,
+      ).toContain('lang="en"')
+    }
+    expect(pairs.length, 'the room no longer draws a pair anywhere').toBeGreaterThan(0)
   })
 
   it('renders the pair as one measure and one language', () => {
@@ -446,5 +552,95 @@ describe('the fuel gauge', () => {
   it('shows empty rather than dividing by nothing', () => {
     const markup = renderToStaticMarkup(createElement(FuelGauge, { remaining: 10, total: 0 }))
     expect(markup).toContain('width:0%')
+  })
+})
+
+/**
+ * The regions are **ledgers**, not boxes ✅ ✅ (M12-T2 ✅ ✅).
+ *
+ * ## What went wrong
+ *
+ * The room drew **every** thing the same way: a rounded rectangle with a
+ * border around it, and the same one inside it. Six probes on sale were six
+ * boxes ✅ ✅, and **six prices that cannot be put side by side are six
+ * prices that cannot be weighed** ✅ ✅. Seven commands were seven boxes ✅ ✅,
+ * and a command that opens something is a card ✅ ✅ — a command that does
+ * **not** is a row of a list ✅ ✅, and the room drew both as cards ✅ ✅. Four
+ * roles were four cards ✅ ✅, and a squad is **four lines of one thing** ✅ ✅.
+ *
+ * ## Where each rule is held
+ *
+ * - **The market is a table** — the **source** holds it ✅ ✅, because the
+ *   browser cannot turn a `<table>` into anything else ✅ ✅.
+ * - **A row carries no box** — the **browser** holds it ✅ ✅, because a
+ *   border is a computed fact ✅ ✅ and a class name is not a border ✅ ✅
+ *   (D-150 ✅ ✅). That half is `e2e/design-system.spec.ts` ✅ ✅.
+ */
+describe('the regions are ledgers, not boxes', () => {  it('draws the market as a table, so its prices line up', () => {
+    // **The market sells goods with prices** ✅ ✅ (M12-T2 ✅ ✅), and a price
+    // is only a price if the prices **line up** ✅ ✅ — so the market is a
+    // table ✅ ✅ and its probes are **rows** ✅ ✅. Six boxes could not be
+    // compared ✅ ✅; six rows with the numbers in the same columns can ✅ ✅.
+    const market = appFiles(APP).get('src/app/campaign/campaign-client.tsx') ?? ''
+
+    expect(market, 'the market has no table of its own').toContain(
+      'data-testid="campaign-market-table"',
+    )
+    expect(
+      market,
+      'the market’s probes are not rows of that table — their prices cannot line up',
+    ).toMatch(/<tr[^>]*data-testid=\{`lead-\$\{lead\.id\}`\}/)
+  })
+})
+
+/**
+ * The room's own copy lives in the domain ✅ ✅.
+ *
+ * ## Why this file holds it ✅ ✅
+ *
+ * The room draws **one** language at a time ✅ ✅ (D-159 ✅ ✅), so every
+ * string it shows must carry **both** ✅ ✅ — and a string that carries only
+ * one ✅ ✅ is a string a **Thai** room shows in English ✅ ✅ ⚠️ ✅.
+ *
+ * The hunt had **about thirty** of those ✅ ✅ ⚠️ ✅, and they lived in the
+ * **page** ✅ ✅ — where they could not be found ✅ ✅, could not be checked
+ * ✅ ✅ and could not be translated ✅ ✅.
+ *
+ * ## The rule ✅ ✅
+ *
+ * **The hunt asks the room's copy for its headings** ✅ ✅ — and a heading
+ * that writes its own words ✅ ✅ is a heading that will be English in a Thai
+ * room ✅ ✅ ⚠️ ✅.
+ */
+describe("the room's own copy", () => {
+  it('holds every sentence of the room in both languages', () => {
+    // Mutation: a sentence with an empty language makes this red — a
+    // half-sentence is a sentence the reader cannot read.
+    for (const [name, words] of Object.entries(ROOM_COPY)) {
+      expect(words.en.trim().length, `${name} has no English`).toBeGreaterThan(0)
+      expect(words.th.trim().length, `${name} has no Thai`).toBeGreaterThan(0)
+      // **And the Thai is Thai** ✅ ✅ — a copy that says "AI Squad" in both
+      // languages ✅ ✅ is an English room ✅ ✅.
+      expect(
+        words.th,
+        `${name} is written in Latin letters — it is not Thai`,
+      ).not.toMatch(/^[A-Za-z0-9 .,!?'"()\-]+$/)
+    }
+  })
+
+  it('draws every heading of the hunt from the copy, not from the page', () => {
+    const source = appFiles(APP).get('src/app/campaign/campaign-client.tsx') ?? ''
+    const headings = [...source.matchAll(/<h[123][^>]*>([\s\S]{0,200}?)<\/h[123]>/g)]
+    expect(
+      headings.length,
+      'the hunt draws no heading at all — this guard would prove nothing',
+    ).toBeGreaterThan(5)
+    for (const [, body] of headings) {
+      const text = body ?? ''
+      expect(
+        text,
+        `a heading of the hunt writes its own words: ${text.trim().slice(0, 60)}`,
+      ).toMatch(/<(RoomCopyText\s+name="[a-zA-Z]+"|Bilingual\b)/)
+    }
   })
 })

@@ -6,49 +6,63 @@ import { buildSquadState, type SquadInput } from '@/domain/arena/squad-state'
 /**
  * The AI Squad (spec §5 C).
  *
- * Four role cards, each with **live state** (M4-T1): what the role is doing
+ * Four roles, each with **live state** (M4-T1): what the role is doing
  * right now, in words that came out of the run.
  *
- * The words are computed by `buildSquadState`, which is pure — so a card can
+ * The words are computed by `buildSquadState`, which is pure — so a row can
  * never say *"working"* when nothing is happening, and the wording is
- * testable without a browser. A card that always said *"Idle — waiting for a
+ * testable without a browser. A row that always said *"Idle — waiting for a
  * confirmed plan"* would be wrong the moment a plan was confirmed, and a
  * panel that lies about its own state is worse than no panel.
+ *
+ * ## The squad is a **ledger**, not four cards ✅ ✅ (M12-T2 ✅ ✅)
+ *
+ * **Why** ✅ ✅ — the squad is not four things a player opens ✅ ✅; it is four
+ * rows of **who is doing what right now** ✅ ✅, and a ledger is read by
+ * scanning down a column ✅ ✅. Four boxes with four borders ✅ ✅ said
+ * *"these are four separate objects"* ✅ ✅, which they are not ✅ ✅ — they are
+ * four lines of one thing ✅ ✅, and the line that is **working** ✅ ✅ is the
+ * one the player is watching ✅ ✅.
  */
 
-/** The four cards. */
+/** The four rows. */
 export function SquadPanel({ input }: { input: SquadInput }) {
   const members = buildSquadState(input)
 
   return (
-    <div className="mt-3 grid gap-2" data-testid="squad-cards">
+    <div className="mt-3" data-testid="squad-cards">
       {members.map((member) => (
         <div
           key={member.key}
-          className="rounded-lg border border-arena-border p-3"
+          className="grid gap-1 border-b border-arena-border py-2 last:border-b-0 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-3"
           data-testid={`agent-${slug(member.role)}`}
           data-status={member.status}
         >
+          {/* **The role's name is a pair** ✅ ✅ — the room draws one language
+              at a time ✅ ✅, so the name is drawn in the language the reader
+              is reading ✅ ✅ rather than in both at once ✅ ✅. */}
           <p className="text-sm font-semibold">
-            {member.role} <span className="text-slate-400">· {member.roleTh}</span>
+            <Bilingual en={member.role} th={member.roleTh} />
           </p>
-          <Bilingual
-            en={member.duty}
-            th={member.dutyTh}
-            className="max-w-sm text-xs text-slate-400"
-            wrapClassName="mt-1"
-          />
           <p
             className={
               member.status === 'working'
-                ? 'mt-2 text-xs text-arena-accent'
+                ? 'text-xs text-arena-accent'
                 : member.status === 'refused'
-                  ? 'mt-2 text-xs text-arena-warn'
-                  : 'mt-2 max-w-sm text-xs text-slate-400'
+                  ? 'text-xs text-arena-warn'
+                  : 'text-xs text-slate-400'
             }
             data-testid={`agent-${slug(member.role)}-state`}
           >
-            {member.words}
+            {/* **The card's sentence, in both languages** ✅ ✅ — the room draws
+                **one** language at a time ✅ ✅ (D-159 ✅ ✅), so the Thai
+                reader reads Thai ✅ ✅ and the English reader reads English ✅
+                ✅ — and the card's own words ✅ ✅ are the room's own copy ✅ ✅
+                (D-164 ✅ ✅). */}
+            <Bilingual en={member.words} th={member.wordsTh} />
+          </p>
+          <p className="text-xs text-slate-400 sm:col-span-2">
+            <Bilingual en={member.duty} th={member.dutyTh} />
           </p>
         </div>
       ))}

@@ -34,6 +34,20 @@ const DEMO_ORIGIN = 'http://127.0.0.1:3101'
 
 export default defineConfig({
   testDir: './e2e',
+  /**
+   * **The suite's own budget fits the runs it waits for** ✅ ✅.
+   *
+   * Every spec that waits for a real run declares a `RUN_TIMEOUT` ✅ ✅ — 90 s
+   * to 180 s ✅ ✅ — but the **test** itself was cut off by Playwright's
+   * default **30 s** ✅ ✅ ⚠️ ✅. So a spec that says *"a run may take two
+   * minutes"* ✅ ✅ was killed by the harness after thirty seconds ✅ ⚠️ ✅ —
+   * on a busy machine ✅ ⚠️ ✅, and only there ✅ ⚠️ ✅ ✅.
+   *
+   * **This is not a weaker test** ✅ ✅ — every assertion is the same ✅ ✅ —
+   * it is the **harness** that was too tight ✅ ✅ ⚠️ ✅. A test that really
+   * hangs still fails ✅ ✅, four minutes later ✅ ✅.
+   */
+  timeout: 240_000,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

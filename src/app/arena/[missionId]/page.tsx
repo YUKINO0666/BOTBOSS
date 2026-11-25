@@ -127,7 +127,7 @@ async function WebWorld({ mission }: { mission: Mission }): Promise<ReactElement
         en={
           <>
             {state.detailEn} The Web World cannot load because nothing usable is listening at{' '}
-            <code className="text-arena-accent">{DEMO_ORIGIN}</code>. This is a missing dependency,
+            <code className="text-slate-300">{DEMO_ORIGIN}</code>. This is a missing dependency,
             not a defect in the site under test — nothing here is simulated.
           </>
         }
@@ -177,18 +177,17 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
         <header className="arena-panel p-5" data-testid="arena-header">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
-              <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">Step 2 of 3</p>
-              {/* The pair is written out rather than handed to `Bilingual`: the
-                  English side is a heading, and a heading is not phrasing
-                  content, so it cannot live inside the pair's span. The rule
-                  is the same one — two columns of the same measure, the Thai
-                  carrying the same weight as the title it translates. */}
-              <div className="arena-pair">
-                <h1 className="text-2xl font-bold">{mission.titleEn}</h1>
-                <p className="text-2xl font-bold" lang="th">
-                  {mission.titleTh}
-                </p>
-              </div>
+              <p className="text-xs tracking-[0.3em] text-slate-400 uppercase">Step 2 of 3</p>
+              {/* The title is a **pair** ✅ — both languages are in the
+                  document ✅ ✅ — and the room draws **one** of them ✅ ✅
+                  (2026-11-22 ✅ ✅). The pair is written out rather than
+                  handed to `Bilingual` ✅ because the English side is a
+                  **heading** ✅ ✅ — a heading is not phrasing content ✅ ✅,
+                  so it cannot live inside the pair's span ✅ ✅. */}
+              <h1 className="arena-pair text-2xl font-bold">
+                <span lang="en">{mission.titleEn}</span>
+                <span lang="th">{mission.titleTh}</span>
+              </h1>
             </div>
 
             <RunStatusStrip />

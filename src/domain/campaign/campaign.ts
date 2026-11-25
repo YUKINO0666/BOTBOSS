@@ -90,8 +90,18 @@ export function isRaid(missionId: string): boolean {
 export type CampaignShield = {
   /** The raid the shield belongs to. */
   raidId: string
-  /** The raid's title. */
+  /** The raid's title, in English. */
   title: string
+  /**
+   * The raid's title, in Thai ✅ ✅.
+   *
+   * **The raid's own names come from the catalogue** ✅ ✅ (`titleEn` ✅ ✅
+   * and `titleTh` ✅ ✅) ⇒ the hunt's two places that name a raid ✅ ✅
+   * (the boss's bar ✅ ✅ and the shield list ✅ ✅) say the same names ✅ ✅
+   * ⇒ and a Thai reader ✅ ✅ is not left with an English raid name ✅ ✅
+   * ⚠️ ✅ ✅ ✅.
+   */
+  titleTh: string
   /** Has the shield been broken? */
   broken: boolean
   /** How many findings the raid produced. */
@@ -348,6 +358,7 @@ function buildShield(
   return {
     raidId,
     title: mission?.titleEn ?? raidId,
+    titleTh: mission?.titleTh ?? raidId,
     broken: findings > 0,
     findings,
     runs: own.length,

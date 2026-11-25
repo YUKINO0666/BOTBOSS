@@ -151,6 +151,10 @@ function aCard(overrides: Partial<CampaignCardView> = {}): CampaignCardView {
     strength: 'rule',
     says: 'the total equals the lines above it',
     reason: 'the total is 470 and the lines add up to 420',
+    // **The headline** ✅ ✅ — the same words, cut where the technical detail
+    // begins ✅ ✅ ⇒ a card with no detail has no cut ✅ ✅ ⇒ the headline is
+    // the reason itself ✅ ✅.
+    reasonHeadline: 'the total is 470 and the lines add up to 420',
     canProveAgain: true,
     canConfirm: canConfirm ?? false,
     canReject: canReject ?? false,

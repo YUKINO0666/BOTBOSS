@@ -68,7 +68,7 @@ export default async function RunsPage({
       data-testid="runs"
     >
       <header className="space-y-3">
-        <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">Run reports</p>
+        <p className="text-xs tracking-[0.3em] text-slate-400 uppercase">Run reports</p>
         <h1 className="text-3xl font-bold">Your runs</h1>
         <Bilingual
           en="Every run you have made, newest first. Each one links to the report it wrote — the same report a reader with the database open would find."
@@ -229,7 +229,7 @@ function RunRow({ run }: { run: RunListItem }) {
 
       {/* The report's own phrase — looked up, never assembled. */}
       <p className="mt-1 text-xs text-slate-300" data-testid={`run-status-${run.runId}`}>
-        {run.statusPhrase}
+        <Bilingual en={run.statusPhrase} th={run.statusPhraseTh} />
       </p>
 
       {run.classification === undefined ? null : (

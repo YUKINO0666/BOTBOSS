@@ -6,6 +6,7 @@ import type { RunStatus } from '@/domain/runs/run-status'
 import type { RetentionOutcome } from '@/domain/runs/retention'
 import { publicItem } from '@/domain/rogue/item/public-item'
 import { itemGives } from '@/domain/rogue/item/wording'
+import { ACTION_KIND_WORDS, whyTh } from '@/domain/plans/plan-words'
 import { checkStrength, describeCheck, type PlanCheck, type PlanCheckKind } from '@/domain/verification/checks'
 
 /**
@@ -37,6 +38,11 @@ export type PreparedStep = {
   /** The action's type, e.g. `navigate`, `click`, `read_text`. */
   action: string
   /**
+   * The same word in Thai ✅ ✅ — the action kind's own name ✅ ✅, in the
+   * room's vocabulary ✅ ✅ ⇒ in both languages ✅ ✅.
+   */
+  actionTh?: string
+  /**
    * What the step acts on: the URL for a navigation, the selector for
    * anything that acts on an element.
    */
@@ -45,6 +51,16 @@ export type PreparedStep = {
   risk: RiskClass
   /** Why the step is there, when the step says. */
   why?: string
+  /**
+   * The same sentence in Thai ✅ ✅ — when the room's catalogue has one ✅ ✅.
+   *
+   * **Absent when it does not** ✅ ✅ ⇒ and then the step's own English
+   * stands alone ✅ ✅ ⇒ which is **true** ✅ ✅ ⇒ and it happens when the
+   * **model** wrote the plan ✅ ✅ ⇒ because the model's words are the
+   * **model's** ✅ ✅ ⇒ and a plan the room cannot translate must not be
+   * **guessed at** ✅ ✅ ⚠️ ✅.
+   */
+  whyTh?: string
   /**
    * A note the step needs in order to be read honestly — e.g. that the text it
    * types is not shown here.
@@ -127,6 +143,13 @@ export type RunStepSummary = {
   index: number
   /** The action's type. */
   action: string
+  /**
+   * The same word in Thai ✅ ✅ — when the room knows the kind ✅ ✅ ⇒ and a
+   * row may hold a kind from a newer build ✅ ✅ ⇒ so it may be **absent**
+   * ✅ ✅ ⇒ and then the kind's own English stands alone ✅ ✅ ⇒ which is
+   * **true** ✅ ✅.
+   */
+  actionTh?: string
   /** What the step acted on. */
   target?: string
   /** Whether the action did what it was asked to do. */
@@ -293,6 +316,13 @@ export function describePlanForApproval(
       ...describeActionTarget(step.action),
       risk: effectiveRisk(step),
       ...(step.why === undefined ? {} : { why: step.why }),
+      // **The Thai, when the room's catalogue has one** ✅ ✅ ⇒ and the
+      // **action kind's** own name ✅ ✅ ⇒ which the room's vocabulary holds
+      // ✅ ✅ ⇒ in both languages ✅ ✅.
+      ...(step.why === undefined || whyTh(step.why) === undefined
+        ? {}
+        : { whyTh: whyTh(step.why) as string }),
+      actionTh: ACTION_KIND_WORDS[step.action.type].th,
     })),
     checks: plan.checks.map((check, index) => describeCheckForApproval(check, index)),
     ...describeItemForApproval(plan),
@@ -318,7 +348,7 @@ function describeItemForApproval(plan: TestPlan): { item?: PreparedItem } {
     item: {
       id: known.id,
       name: known.nameEn,
-      gives: itemGives(known),
+      gives: itemGives(known).en,
       boundary: known.boundary.en,
     },
   }

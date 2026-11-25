@@ -1,9 +1,12 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { Bilingual } from '@/app/_components/bilingual'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { arenaDatabase } from '@/db/database'
 import { readRunReport } from '@/db/read-report'
 import { readTeamReport } from '@/db/read-team'
+import { actionWord, checkWord, type RoomCopy } from '@/domain/arena/room-copy'
 import { wordingFor } from '@/domain/arena/strength-wording'
 import type { RunReport } from '@/domain/reports/report'
 import type { TeamReport } from '@/domain/reports/team-report'
@@ -75,6 +78,7 @@ export default async function RunReportPage({
       id="main"
       tabIndex={-1}
       className="mx-auto flex min-h-screen max-w-4xl flex-col gap-6 p-6"
+      data-density="console"
       data-testid="report"
     >
       <header className="arena-panel p-5" data-testid="report-header">
@@ -85,14 +89,19 @@ export default async function RunReportPage({
           pointed at a step that was not there ✅ ✅. The report **is** that
           step ✅: the run happens, and this is what it found ✅ ✅.
         */}
-        <p className="text-xs tracking-[0.3em] text-arena-accent uppercase" data-testid="report-step">
-          Step 3 of 3
+        <p className="text-xs tracking-[0.3em] text-slate-400 uppercase" data-testid="report-step">
+          <RoomCopyText name="reportStepThree" />
         </p>
         <h1 className="mt-1 text-2xl font-bold" data-testid="report-title">
           {report.finding?.title ?? report.statusPhrase}
         </h1>
         <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-run-id">
-          Run <span className="font-mono">{report.runId}</span> ·{' '}
+          {/* **The run's own name** ✅ ✅ — the room's word ✅ ✅ ⇒ in both
+              languages ✅ ✅ ⇒ and the **numbers** ✅ ✅ are the run's own ✅ ✅
+              ✅ ✅ ⇒ and the **count's** word ✅ ✅ comes from the room's own
+              helper ✅ ✅ ⇒ so it is written down **once** ✅ ✅ ✅ ✅. */}
+          <RoomCopyText name="theRunName" wrapClassName="inline-grid" />{' '}
+          <span className="font-mono">{report.runId}</span> ·{' '}
           <span className="font-mono">{report.plannerMode}</span>
           {report.levelMode === undefined ? null : (
             <>
@@ -101,11 +110,28 @@ export default async function RunReportPage({
             </>
           )}{' '}
           ·{' '}
-          <span className="font-mono tabular-nums">
-            {report.actionCount} of {report.maxActions}
-          </span>{' '}
-          actions · <span className="font-mono tabular-nums">{report.elapsedMs}</span> ms
-          {report.confirmedBy === undefined ? '' : ` · confirmed by ${report.confirmedBy}`}
+          <RoomCopyText
+            name="theActionsUsed"
+            values={{
+              count: report.actionCount,
+              max: report.maxActions,
+              word: actionWord(report.actionCount),
+            }}
+            wrapClassName="inline-grid"
+          />{' '}
+          · <span className="font-mono tabular-nums">{report.elapsedMs}</span> ms
+          {report.confirmedBy === undefined ? (
+            ''
+          ) : (
+            <>
+              {' · '}
+              <RoomCopyText
+                name="confirmedByName"
+                values={{ name: report.confirmedBy }}
+                wrapClassName="inline-grid"
+              />
+            </>
+          )}
         </p>
 
         <p className="mt-4 max-w-md text-sm text-slate-300" data-testid="report-objective">
@@ -116,7 +142,7 @@ export default async function RunReportPage({
           {report.status}
         </p>
         <p className="max-w-sm text-xs text-slate-400" data-testid="report-status-phrase">
-          {report.statusPhrase}
+          <Bilingual en={report.statusPhrase} th={report.statusPhraseTh} />
         </p>
         <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-summary">
           {report.resultSummary}
@@ -133,14 +159,14 @@ export default async function RunReportPage({
             className="text-arena-accent hover:underline"
             data-testid="report-export-markdown"
           >
-            Export as Markdown
+            <RoomCopyText name="exportAsMarkdown" />
           </a>
           <a
             href={`/api/runs/${runId}/export/json`}
             className="text-arena-accent hover:underline"
             data-testid="report-export-json"
           >
-            Export as JSON
+            <RoomCopyText name="exportAsJson" />
           </a>
         </p>
       </header>
@@ -155,11 +181,11 @@ export default async function RunReportPage({
 
       {report.finding === undefined ? (
         <section className="arena-panel p-5" data-testid="report-no-finding">
-          <p className="text-sm font-semibold">This run found nothing to report.</p>
+          <p className="text-sm font-semibold">
+            <RoomCopyText name="thisRunFoundNothing" />
+          </p>
           <p className="mt-2 max-w-sm text-xs text-slate-400">
-            The vocabulary of a failure does not apply to a clean run, so there is no finding, no
-            severity and no confidence here. The run itself is on the record, and the next step
-            says what to do with it.
+            <RoomCopyText name="noFindingParagraph" />
           </p>
         </section>
       ) : (
@@ -167,11 +193,14 @@ export default async function RunReportPage({
       )}
 
       <section className="arena-panel p-5" data-testid="report-steps-panel">
-        <h2 className="text-sm font-semibold">The steps, in the order they happened</h2>
+        <h2 className="text-sm font-semibold">
+          <RoomCopyText name="theStepsHeading" />
+        </h2>
         <ol className="mt-2 space-y-1" data-testid="report-steps">
           {report.steps.map((step) => (
             <li key={step.sequence} className="max-w-sm text-xs text-slate-300">
-              <span className="font-mono tabular-nums text-slate-400">{step.sequence}.</span> {step.action}{' '}
+              <span className="font-mono tabular-nums text-slate-400">{step.sequence}.</span>{' '}
+              <Bilingual en={step.action} th={step.actionTh} />{' '}
               <span className="text-slate-400">({step.status})</span>
               {step.outcome === undefined ? null : (
                 <span className="block text-slate-400">— {step.outcome}</span>
@@ -179,28 +208,37 @@ export default async function RunReportPage({
             </li>
           ))}
           {report.steps.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400">The run performed no steps.</li>
+            <li className="max-w-sm text-xs text-slate-400">
+              <RoomCopyText name="theRunPerformedNoSteps" />
+            </li>
           ) : null}
         </ol>
       </section>
 
       <section className="arena-panel p-5" data-testid="report-repro-panel">
-        <h2 className="text-sm font-semibold">How to reproduce it</h2>
+        <h2 className="text-sm font-semibold">
+          <RoomCopyText name="howToReproduceIt" />
+        </h2>
         <ol className="mt-2 space-y-1" data-testid="report-repro-steps">
           {report.steps.map((step) => (
             <li key={step.sequence} className="max-w-sm text-xs text-slate-300">
-              {step.sequence}. {step.action}
+              {step.sequence}.{' '}
+              <Bilingual en={step.action} th={step.actionTh} />
               {step.outcome === undefined ? '' : ` — ${step.outcome}`}
             </li>
           ))}
           {report.steps.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400">There is nothing to reproduce: the run did nothing.</li>
+            <li className="max-w-sm text-xs text-slate-400">
+              <RoomCopyText name="nothingToReproduce" />
+            </li>
           ) : null}
         </ol>
       </section>
 
       <section className="arena-panel p-5" data-testid="report-checks-panel">
-        <h2 className="text-sm font-semibold">The checks, and what came of them</h2>
+        <h2 className="text-sm font-semibold">
+          <RoomCopyText name="theChecksHeading" />
+        </h2>
         <ul className="mt-2 space-y-1" data-testid="report-checks">
           {report.checks.map((check) => (
             <li key={check.index} className="max-w-sm text-xs text-slate-300">
@@ -221,13 +259,17 @@ export default async function RunReportPage({
             </li>
           ))}
           {report.checks.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400">The plan declared no checks.</li>
+            <li className="max-w-sm text-xs text-slate-400">
+              <RoomCopyText name="thePlanDeclaredNoChecks" />
+            </li>
           ) : null}
         </ul>
       </section>
 
       <section className="arena-panel p-5" data-testid="report-evidence-panel">
-        <h2 className="text-sm font-semibold">The evidence this leans on</h2>
+        <h2 className="text-sm font-semibold">
+          <RoomCopyText name="theEvidenceHeading" />
+        </h2>
         <ul className="mt-2 space-y-1" data-testid="report-evidence">
           {report.evidence.map((item) => (
             <li key={item.id} className="max-w-sm text-xs text-slate-300">
@@ -236,22 +278,28 @@ export default async function RunReportPage({
             </li>
           ))}
           {report.evidence.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400">This run kept no evidence files.</li>
+            <li className="max-w-sm text-xs text-slate-400">
+              <RoomCopyText name="thisRunKeptNoEvidenceFiles" />
+            </li>
           ) : null}
         </ul>
         <p className="mt-2 max-w-sm text-xs text-slate-400">
-          The files are in the evidence store, under its quota. The paths are relative to that
-          store&rsquo;s root — they never name a machine.
+          <RoomCopyText name="theEvidenceStoreNote" />
         </p>
       </section>
 
       <section className="arena-panel p-5" data-testid="report-next-panel">
-        <h2 className="text-sm font-semibold">What to do next</h2>
+        <h2 className="text-sm font-semibold">
+          <RoomCopyText name="whatToDoNext" />
+        </h2>
         <p className="mt-2 max-w-md text-sm text-slate-300" data-testid="report-next-step">
-          {report.nextStep}
+          <Bilingual en={report.nextStep} th={report.nextStepTh} />
         </p>
         <p className="mt-2 max-w-sm text-xs text-slate-400" data-testid="report-stop">
-          The run stopped because {report.stopReason}: {report.stopDetail}
+          <RoomCopyText
+            name="theRunStoppedBecause"
+            values={{ reason: report.stopReason, detail: report.stopDetail }}
+          />
         </p>
       </section>
 
@@ -268,11 +316,11 @@ export default async function RunReportPage({
             className="text-arena-accent hover:underline"
             data-testid="report-back-to-hunt"
           >
-            ← Back to the hunt
+            <RoomCopyText name="backToTheHunt" />
           </Link>
         )}
         <Link href="/missions" className="text-arena-accent hover:underline">
-          ← All missions
+          <RoomCopyText name="allMissions" />
         </Link>
       </footer>
     </main>
@@ -294,14 +342,22 @@ export default async function RunReportPage({
 function TeamView({ team }: { team: TeamReport }) {
   return (
     <section className="arena-panel p-5" data-testid="report-team">
-      <h2 className="text-sm font-semibold">The team</h2>
+      <h2 className="text-sm font-semibold">
+        <RoomCopyText name="theTeam" />
+      </h2>
       <p className="mt-2 max-w-sm text-xs text-slate-400" data-testid="report-team-summary">
-        {team.summary}
+        <Bilingual en={team.summary} th={team.summaryTh} />
       </p>
       <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-team-counts">
-        {team.runs} run{team.runs === 1 ? '' : 's'} · {team.checks} check
-        {team.checks === 1 ? '' : 's'} · {team.failed} failed · {team.findings} finding
-        {team.findings === 1 ? '' : 's'}
+        <RoomCopyText
+          name="theTeamCounts"
+          values={{
+            runs: team.runs,
+            checks: team.checks,
+            failed: team.failed,
+            findings: team.findings,
+          }}
+        />
       </p>
       <p className="mt-1 text-xs font-semibold" data-testid="report-team-status">
         {team.status}
@@ -315,9 +371,26 @@ function TeamView({ team }: { team: TeamReport }) {
               {member.runId}
             </Link>{' '}
             <span className="text-slate-400">
-              — {member.report.actionCount} of {member.report.maxActions} actions ·{' '}
-              {member.report.checks.length} check{member.report.checks.length === 1 ? '' : 's'} ·{' '}
-              {member.report.status}
+              {' — '}
+              <RoomCopyText
+                name="theActionsUsed"
+                values={{
+                  count: member.report.actionCount,
+                  max: member.report.maxActions,
+                  word: actionWord(member.report.actionCount),
+                }}
+                wrapClassName="inline-grid"
+              />{' '}
+              ·{' '}
+              <RoomCopyText
+                name="theChecksCount"
+                values={{
+                  count: member.report.checks.length,
+                  word: checkWord(member.report.checks.length),
+                }}
+                wrapClassName="inline-grid"
+              />{' '}
+              · {member.report.status}
             </span>
           </li>
         ))}
@@ -325,13 +398,19 @@ function TeamView({ team }: { team: TeamReport }) {
 
       {team.finding === undefined ? null : (
         <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-team-finding">
-          The team&rsquo;s finding was found by the {team.finding.agentName}, in run{' '}
-          {team.finding.runId}: {team.finding.finding.title}
+          <RoomCopyText
+            name="theTeamsFinding"
+            values={{
+              agent: team.finding.agentName,
+              runId: team.finding.runId,
+              title: team.finding.finding.title,
+            }}
+          />
         </p>
       )}
 
       <p className="mt-3 max-w-sm text-xs text-slate-300" data-testid="report-team-next-step">
-        {team.nextStep}
+        <Bilingual en={team.nextStep} th={team.nextStepTh} />
       </p>
     </section>
   )
@@ -352,32 +431,45 @@ function FindingView({ report }: { report: RunReport }) {
 
   return (
     <section className="arena-panel p-5" data-testid="report-finding">
-      <h2 className="text-sm font-semibold">The finding</h2>
+      <h2 className="text-sm font-semibold">
+        <RoomCopyText name="theFinding" />
+      </h2>
       <p className="mt-2 max-w-md text-sm text-slate-300" data-testid="report-finding-description">
-        {finding.description}
+        {/* **The reason stays English** ✅ ✅ — it is the **target's** own
+            words ✅ ✅ ✅ ✅ — and the sentence that says what the strength
+            means ✅ ✅ is drawn in the reader's language ✅ ✅. */}
+        <Bilingual en={finding.description} th={finding.descriptionTh} />
       </p>
 
       <dl className="mt-4 grid gap-3 sm:grid-cols-2" data-testid="report-finding-facts">
         <div>
-          <dt className="max-w-sm text-xs text-slate-400">Severity</dt>
+          <dt className="max-w-sm text-xs text-slate-400">
+            <RoomCopyText name="theSeverityLabel" />
+          </dt>
           <dd className="mt-1 text-sm font-semibold" data-testid="report-severity">
             {finding.severity}
           </dd>
         </div>
         <div>
-          <dt className="max-w-sm text-xs text-slate-400">Confidence</dt>
+          <dt className="max-w-sm text-xs text-slate-400">
+            <RoomCopyText name="theConfidenceLabel" />
+          </dt>
           <dd className="mt-1 text-sm font-semibold" data-testid="report-confidence">
             {finding.confidence}
           </dd>
         </div>
         <div>
-          <dt className="max-w-sm text-xs text-slate-400">Verification status</dt>
+          <dt className="max-w-sm text-xs text-slate-400">
+            <RoomCopyText name="theVerificationStatusLabel" />
+          </dt>
           <dd className="mt-1 text-sm font-semibold" data-testid="report-verification-status">
             {finding.verificationStatus}
           </dd>
         </div>
         <div>
-          <dt className="max-w-sm text-xs text-slate-400">Classification</dt>
+          <dt className="max-w-sm text-xs text-slate-400">
+            <RoomCopyText name="theClassificationLabel" />
+          </dt>
           <dd className="mt-1 text-sm font-semibold" data-testid="report-classification">
             {finding.classification}
           </dd>
@@ -385,18 +477,27 @@ function FindingView({ report }: { report: RunReport }) {
       </dl>
 
       <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-confidence-note">
-        {confidenceNoteFor(finding)}
+        <Bilingual
+          en={confidenceNoteFor(finding).en}
+          th={confidenceNoteFor(finding).th}
+        />
       </p>
       <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-severity-note">
-        {SEVERITY_NOTE}
+        <Bilingual en={SEVERITY_NOTE.en} th={SEVERITY_NOTE.th} />
       </p>
 
       {finding.reviewNote === undefined ? null : (
         <div className="mt-3 rounded-lg border border-arena-border p-3" data-testid="report-review">
-          <p className="max-w-sm text-xs text-slate-300">{finding.reviewNote}</p>
+          <p className="max-w-sm text-xs text-slate-300">
+            {finding.reviewNoteTh === undefined ? (
+              finding.reviewNote
+            ) : (
+              <Bilingual en={finding.reviewNote ?? ''} th={finding.reviewNoteTh} />
+            )}
+          </p>
           {finding.reviewedBy === undefined ? null : (
             <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-reviewed-by">
-              Decided by {finding.reviewedBy}
+              <RoomCopyText name="decidedBy" values={{ name: finding.reviewedBy }} />
             </p>
           )}
         </div>
@@ -404,13 +505,17 @@ function FindingView({ report }: { report: RunReport }) {
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
-          <p className="text-xs font-semibold text-slate-300">What was expected</p>
+          <p className="text-xs font-semibold text-slate-300">
+            <RoomCopyText name="whatWasExpected" />
+          </p>
           <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-expected">
-            {finding.expectedBehavior}
+            <Bilingual en={finding.expectedBehavior} th={finding.expectedBehaviorTh} />
           </p>
         </div>
         <div>
-          <p className="text-xs font-semibold text-slate-300">What actually happened</p>
+          <p className="text-xs font-semibold text-slate-300">
+            <RoomCopyText name="whatActuallyHappened" />
+          </p>
           <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-actual">
             {finding.actualBehavior}
           </p>
@@ -418,8 +523,14 @@ function FindingView({ report }: { report: RunReport }) {
       </div>
 
       <p className="mt-4 max-w-sm text-xs text-slate-400" data-testid="report-check">
-        The check that failed: {finding.checkKind} ({wordingFor(finding.strength).en}) —{' '}
-        {finding.checkId}
+        <RoomCopyText
+          name="theCheckThatFailed"
+          values={{
+            kind: finding.checkKind,
+            strength: wordingFor(finding.strength).en,
+            id: finding.checkId,
+          }}
+        />
       </p>
     </section>
   )
@@ -433,7 +544,7 @@ function FindingView({ report }: { report: RunReport }) {
  * so rather than borrow the rule's "the evidence is the target's own" — there
  * was no evidence.
  */
-function confidenceNoteFor(finding: NonNullable<RunReport['finding']>): string {
+function confidenceNoteFor(finding: NonNullable<RunReport['finding']>): RoomCopy {
   if (finding.classification === 'confirmed_failure') return RULE_CONFIDENCE_NOTE
   if (finding.classification === 'suspected_defect') return VALUE_CONFIDENCE_NOTE
   return INCONCLUSIVE_CONFIDENCE_NOTE

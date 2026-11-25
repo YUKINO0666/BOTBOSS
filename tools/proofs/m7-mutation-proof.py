@@ -263,8 +263,8 @@ MUTATIONS = [
     ("M725", "src/domain/arena/squad-state.ts",
      "tests/unit/m7-team.test.ts",
      "an agent that ran twice is shown as one run",
-     [("      if (runs > 1) {\n        return `Performed ${actions} actions in the browser, across ${runs} runs`",
-       "      if (runs > 99) {\n        return `Performed ${actions} actions in the browser, across ${runs} runs`")]),
+     [("      if (runs > 1) {\n        return {\n          en: `Performed ${actions} actions in the browser, across ${runs} runs`,",
+       "      if (runs > 99) {\n        return {\n          en: `Performed ${actions} actions in the browser, across ${runs} runs`,")]),
 
     ("M726", "src/domain/arena/squad-state.ts",
      "tests/unit/m7-team.test.ts",
@@ -274,8 +274,8 @@ MUTATIONS = [
     ("M727", "src/domain/arena/squad-state.ts",
      "tests/unit/m7-team.test.ts",
      "the Chaos Tester does not say what it is waiting for",
-     [("        return 'Waiting for the Explorer to finish, so there is something to push at'",
-       "        return 'Idle — there is nothing to push at'")]),
+     [("          en: 'Waiting for the Explorer to finish, so there is something to push at',",
+       "          en: 'Idle — there is nothing to push at',")]),
 
     # --- M7-T4: the team is a function of the stored rows -----------------------
     ("M728", "src/domain/reports/team-report.ts",
@@ -304,7 +304,7 @@ MUTATIONS = [
     ("M732", "src/domain/reports/team-report.ts",
      "tests/unit/m7-team-report.test.ts",
      "the team writes a summary of its own",
-     [("    summary: TEAM_SUMMARIES[status],", "    summary: 'the team found something',")]),
+     [("    summary: TEAM_SUMMARIES[status].en,", "    summary: 'the team found something',")]),
 
     ("M733", "src/domain/reports/team-report.ts",
      "tests/unit/m7-team-report.test.ts",
@@ -330,7 +330,7 @@ MUTATIONS = [
     ("M737", "src/domain/reports/team-report.ts",
      "tests/unit/m7-team-report.test.ts",
      "the team writes a next step of its own",
-     [("    nextStep: TEAM_NEXT_STEPS[status],", "    nextStep: 'have a look',")]),
+     [("    nextStep: TEAM_NEXT_STEPS[status].en,", "    nextStep: 'have a look',")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

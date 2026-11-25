@@ -206,6 +206,15 @@ export type RetiredGameWord = {
  * the next move card ✅, the win panel ✅ and the loading state ✅ said
  * *"การล่าค้น"* ✅ — the same thing under two names ✅, and the bar put one
  * of them **above** the other ✅ ✅.
+ *
+ * The third entry is the **run** ✅ ✅ — and it was found by the card's own
+ * guard ✅ ✅ (M12-T5b ✅ ✅): the squad's card says a run in two languages ✅
+ * ✅, and the two languages have to name the **same** game noun ✅ ✅ — so
+ * the English *"run"* ✅ ✅ and the Thai *"การรัน"* ✅ ✅ named the same thing
+ * under two names ✅ ✅ ⚠️ ✅, and the **card's Thai** ✅ ✅ ⚠️ ✅ did not name
+ * the game's word ✅ ✅ ⚠️ ✅ at all ✅ ✅ ⚠️ ✅. The vocabulary's word is
+ * *"รอบ"* ✅ ✅, and the room's other spelling is **retired** ✅ ✅ — so the
+ * guard that walks every file ✅ ✅ holds it there ✅ ✅.
  */
 export const RETIRED_GAME_WORDS: readonly RetiredGameWord[] = [
   {
@@ -217,6 +226,11 @@ export const RETIRED_GAME_WORDS: readonly RetiredGameWord[] = [
     word: 'การล่าค้น',
     forWord: 'hunt',
     why: 'the hunt’s own pages and the shared navigation bar (D-145) already say "การล่าคืน" — the home page, the next move, the win panel and the loading state said the other one',
+  },
+  {
+    word: 'การรัน',
+    forWord: 'run',
+    why: 'the vocabulary already says "รอบ" for a run — the squad’s card, the fold, the next move, the evidence panel and the name field said the other one',
   },
 ]
 

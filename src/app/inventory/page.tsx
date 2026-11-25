@@ -53,7 +53,7 @@ export default async function InventoryPage() {
       data-density="console"
     >
       <header className="space-y-3">
-        <p className="text-xs tracking-[0.3em] text-arena-accent uppercase">The roguelike</p>
+        <p className="text-xs tracking-[0.3em] text-slate-400 uppercase">The roguelike</p>
         <h1 className="text-3xl font-bold">Your inventory</h1>
         <p className="max-w-md text-sm text-slate-400">
           What your runs have earned you. One of them may be carried into the next level — and the

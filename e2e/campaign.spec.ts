@@ -99,7 +99,7 @@ async function openTheHunt(page: Page): Promise<void> {
 
   await expect(page.getByTestId('campaign-pool-numbers')).toContainText('150 left of 150')
   await expect(page.getByTestId('campaign-wave-list')).toContainText('No wave yet.')
-  await expect(page.getByTestId('campaign-shields')).toHaveText('0 / 5')
+  await expect(page.getByTestId('campaign-now')).toContainText('0 / 5')
 }
 
 /** Buy a probe: the plan comes back, and nothing runs. */
@@ -148,7 +148,7 @@ test.describe('the hunt', () => {
     await expect(page.getByTestId('campaign-pool-numbers')).toContainText(
       '150 left of 150 · 0 spent · 0 claimed',
     )
-    await expect(page.getByTestId('campaign-remaining')).toHaveText('150 / 150')
+    await expect(page.getByTestId('campaign-now')).toContainText('150 / 150')
 
     // The boss: five shields, none broken, and each one named.
     await expect(page.getByTestId('campaign-shield-list').locator('li')).toHaveCount(5)
@@ -169,7 +169,7 @@ test.describe('the hunt', () => {
     // And the hunt is a hunt, not a list: there is a clue to earn and no
     // finding yet.
     await expect(page.getByTestId('campaign-clue-empty')).toBeVisible()
-    await expect(page.getByTestId('campaign-findings')).toHaveText('0')
+    await expect(page.getByTestId('campaign-now')).toContainText('0 findings are filed')
   })
 
   test('buying a probe shows its plan, and runs nothing (D-035)', async ({ page }) => {
@@ -218,8 +218,8 @@ test.describe('the hunt', () => {
 
     // The shield is broken, and the boss knows it.
     await expect(page.getByTestId('shield-m1-price-check')).toHaveAttribute('data-broken', 'yes')
-    await expect(page.getByTestId('campaign-shields')).toHaveText('1 / 5')
-    await expect(page.getByTestId('campaign-findings')).toHaveText('1')
+    await expect(page.getByTestId('campaign-now')).toContainText('1 / 5')
+    await expect(page.getByTestId('campaign-now')).toContainText('1 finding is filed')
 
     // The wave is written down, and the pool is charged with what the run
     // **spent** — not with the price of the probe.
@@ -239,7 +239,18 @@ test.describe('the hunt', () => {
 
     // **The bar**: five cells, in the order the raids come.
     await expect(page.getByTestId('campaign-boss-cells').locator('li')).toHaveCount(5)
-    await expect(page.getByTestId('campaign-boss-count')).toHaveText('0 / 5 shields broken')
+    // **The room's own numbers** ✅ ✅ — in the room's language ✅ ✅ (the
+    // default is **Thai** ✅ ✅, 2026-11-25 ✅ ✅) ⇒ the reader is given the
+    // sentence they can read ✅ ✅ ✅ ✅.
+    //
+    // **The rendered text** ✅ ✅ — not `textContent` ✅ ✅ ⚠️ ✅ ⇒ the room
+    // keeps **both** languages in the document ✅ ✅ ⇒ and `toHaveText` ✅ ✅
+    // would read the one it **hides** ✅ ✅ ⚠️ ✅ ⇒ so the assertion would be
+    // about a language the reader never sees ✅ ✅ ⚠️ ✅ ✅ ✅.
+    // **`innerText` is what is drawn** ✅ ✅ ✅ ✅ ⇒ and the English is **not
+    // in it** ✅ ✅ ⇒ which is the room's own rule ✅ ✅ (one language at a
+    // time ✅ ✅) **proved by the text itself** ✅ ✅ ✅ ✅ ✅ ✅.
+    expect(await page.getByTestId('campaign-boss-count').innerText()).toBe('แตกแล้ว 0 จาก 5 เกราะ')
 
     // The raid the hunt is on is **playing**; the four after it are **not yet
     // reached** — and a reader can tell them apart without reading a number.
@@ -269,7 +280,7 @@ test.describe('the hunt', () => {
       'data-state',
       'broken',
     )
-    await expect(page.getByTestId('boss-cell-m1-price-check')).toContainText('Broken')
+    await expect(page.getByTestId('boss-cell-m1-price-check')).toContainText('แตก')
     await expect(page.getByTestId('boss-finding-m1-price-check')).toContainText('total')
 
     // And the hunt has moved on: the next raid is the one being fought.
@@ -277,14 +288,17 @@ test.describe('the hunt', () => {
       'data-state',
       'playing',
     )
-    await expect(page.getByTestId('campaign-boss-count')).toHaveText('1 / 5 shields broken')
+    expect(await page.getByTestId('campaign-boss-count').innerText()).toBe('แตกแล้ว 1 จาก 5 เกราะ')
 
     // The pool bar has **shortened**, and the hunt's own numbers say so.
     const drained = await poolBarWidth(page)
     expect(drained, 'the pool bar did not drain').toBeLessThan(100)
     expect(drained, 'the pool bar did not drain').toBeGreaterThan(0)
-    await expect(page.getByTestId('campaign-pool-numbers')).toContainText('left of')
-    await expect(page.getByTestId('campaign-pool-numbers')).not.toContainText('150 left of 150')
+    // **The rendered text** ✅ ✅ — the same reason ✅ ✅ ⇒ the pool's numbers
+    // are the ones the reader is shown ✅ ✅ ✅ ✅.
+    const poolText = await page.getByTestId('campaign-pool-numbers').innerText()
+    expect(poolText).toContain('เหลือ')
+    expect(poolText).not.toContain('เหลือ 150 จาก 150')
   })
 
   test('a suspicion is proved again, and only then may a person confirm it (M4-T4)', async ({
@@ -448,8 +462,17 @@ test.describe('the hunt', () => {
 
     // **The market's first probe** — the one the command used to buy every
     // single time, whatever the player was looking at.
+    //
+    // **And it is a row of the market's table** ✅ ✅ (M12-T2 ✅ ✅) — the
+    // market sells goods with prices ✅ ✅, and a price is only a price if the
+    // prices line up ✅ ✅, so the market is a table ✅ ✅ and its probes are
+    // rows ✅ ✅. The guard moved with its subject ✅ ✅ (D-150 ✅ ✅): it says
+    // **the table's first row** ✅ ✅, not *"a div that happens to be there"*
+    // ✅ ✅.
     await expect(
-      page.locator('[data-testid="campaign-market"] div[data-testid^="lead-"]').first(),
+      page
+        .locator('[data-testid="campaign-market"] tbody tr[data-testid^="lead-"]')
+        .first(),
     ).toContainText('One coffee, every line')
 
     // **Nothing is chosen yet**, so the command is dark — and it says why, in
@@ -506,7 +529,7 @@ test.describe('the hunt', () => {
     await expect(page.getByTestId('campaign-run-result')).toContainText('inconclusive')
     await expect(page.getByTestId('campaign-run-result')).not.toContainText('confirmed_failure')
     await expect(page.getByTestId('campaign-run-result')).not.toContainText('suspected_defect')
-    await expect(page.getByTestId('campaign-findings')).toHaveText('0')
+    await expect(page.getByTestId('campaign-now')).toContainText('0 findings are filed')
 
     // **The shop was only read** — the basket is still empty. The shop is
     // checked over HTTP, not on the screen: the screen could be showing a
@@ -531,9 +554,9 @@ test.describe('the hunt', () => {
     await expect(page.getByTestId('campaign-run-result')).toContainText('inconclusive')
     await expect(page.getByTestId('campaign-run-result')).not.toContainText('confirmed_failure')
     await expect(page.getByTestId('campaign-run-result')).not.toContainText('suspected_defect')
-    await expect(page.getByTestId('campaign-findings')).toHaveText('0')
+    await expect(page.getByTestId('campaign-now')).toContainText('0 findings are filed')
     await expect(page.getByTestId('shield-m1-price-check')).toHaveAttribute('data-broken', 'no')
-    await expect(page.getByTestId('campaign-shields')).toHaveText('0 / 5')
+    await expect(page.getByTestId('campaign-now')).toContainText('0 / 5')
 
     // **The raid was never entered** — the wave names the look and names no
     // raid, and the hunt gives up no clue for a raid that was only peeked at.
@@ -705,15 +728,15 @@ test.describe('the hunt', () => {
     await openTheHunt(page)
 
     // Nothing has happened yet, and the cards say so.
-    await expect(page.getByTestId('agent-planner-state')).toHaveText(
+    await expect(page.getByTestId('agent-planner-state').locator('[lang="en"]')).toHaveText(
       'Idle — waiting for a confirmed plan',
     )
-    await expect(page.getByTestId('agent-explorer-state')).toHaveText(
+    await expect(page.getByTestId('agent-explorer-state').locator('[lang="en"]')).toHaveText(
       'Idle — no approved plan to walk yet',
     )
 
     await buyProbe(page, PRICE_PROBE)
-    await expect(page.getByTestId('agent-planner-state')).toContainText(
+    await expect(page.getByTestId('agent-planner-state').locator('[lang="en"]')).toContainText(
       'waiting for your approval',
     )
 
@@ -743,10 +766,10 @@ test.describe('the hunt', () => {
 
     // And when the wave is over, the squad carries the run's own numbers.
     await expect(page.getByTestId('campaign-run-result')).toBeVisible({ timeout: RUN_TIMEOUT })
-    await expect(page.getByTestId('agent-explorer-state')).toContainText(
+    await expect(page.getByTestId('agent-explorer-state').locator('[lang="en"]')).toContainText(
       /Performed \d+ actions? in the browser/,
     )
-    await expect(page.getByTestId('agent-verifier-state')).toContainText('1 failed')
+    await expect(page.getByTestId('agent-verifier-state').locator('[lang="en"]')).toContainText('1 failed')
     await expect(page.getByTestId('evidence-history')).toContainText('navigate')
   })
 })

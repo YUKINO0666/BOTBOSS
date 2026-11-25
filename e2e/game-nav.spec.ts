@@ -51,28 +51,28 @@ async function boxOf(page: Page, id: string): Promise<{ width: number; height: n
 }
 
 /**
- * Where a door's two halves sit, as the browser computed it.
+ * **Which** of a door's two halves the browser actually drew.
  *
- * **The rule of the design system**: a pair stands **beside** its
- * translation on a desk and **under** it on a phone. The bar's doors are
- * pairs, so the bar obeys that rule — and only the browser can say whether
- * it does.
+ * **The rule of the design system** (2026-11-22 ✅ ✅): the room draws **one**
+ * language at a time ✅ ✅ — a pair in two columns halved the measure ✅ ✅ and
+ * shredded the Thai into one word per line ✅ ✅ — so a door's pair carries
+ * **both** languages ✅ ✅ and **one** of them is drawn ✅ ✅.
+ *
+ * **Only the browser can say which** ✅ ✅ — a language that is not drawn has
+ * no height ✅ ✅ — so the guard measures it here ✅ ✅ rather than reading
+ * the source ✅ ✅.
  */
-async function pairSides(
-  page: Page,
-  id: string,
-): Promise<{ sideBySide: boolean; stacked: boolean }> {
+async function drawnSide(page: Page, id: string): Promise<'en' | 'th' | 'none'> {
   return page.evaluate((testid) => {
     const link = document.querySelector<HTMLElement>(`[data-testid="game-nav-${testid}"]`)
     const pair = link?.querySelector<HTMLElement>('[data-bilingual="en-th"]')
-    if (pair === undefined || pair === null) return { sideBySide: false, stacked: false }
-    const first = pair.children[0]?.getBoundingClientRect()
-    const second = pair.children[1]?.getBoundingClientRect()
-    if (first === undefined || second === undefined) return { sideBySide: false, stacked: false }
-    return {
-      sideBySide: Math.abs(first.top - second.top) < 1 && second.left > first.left,
-      stacked: second.top > first.top + 1,
-    }
+    if (pair === undefined || pair === null) return 'none'
+    const drawn = [...pair.children].filter(
+      (child) => (child as HTMLElement).getBoundingClientRect().height > 0,
+    )
+    if (drawn.length !== 1) return 'none'
+    const lang = (drawn[0] as HTMLElement).getAttribute('lang')
+    return lang === 'en' || lang === 'th' ? lang : 'none'
   }, id)
 }
 
@@ -125,19 +125,26 @@ test.describe("the arena's doors", () => {
     await expect(page.getByTestId('game-nav')).toBeVisible()
   })
 
-  test('a door’s pair stands beside its translation on a desk and under it on a phone', async ({
+  test('a door draws one language, and the reader switches it', async ({
     page,
   }) => {
     await page.setViewportSize(DESK)
     await page.goto('/missions')
     await expect(page.getByTestId('game-nav')).toBeVisible()
 
-    const desk = await pairSides(page, 'hunt')
-    expect(desk.sideBySide, 'the two halves do not stand side by side on a desk').toBe(true)
+    // **The room draws ONE language** ✅ ✅ — **the Thai** ✅ ✅ (the room's
+    // default ✅ ✅, 2026-11-25 ✅ ✅), and the English ✅ ✅ is in the
+    // document ✅ ✅ but **not drawn** ✅ ✅.
+    expect(await drawnSide(page, 'hunt'), 'the door does not draw exactly one language').toBe('th')
+
+    // **And the reader switches** ✅ ✅ — the bar is on every screen ✅ ✅, so
+    // the switch is on every screen ✅ ✅.
+    await page.getByTestId('room-language-toggle').click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    expect(await drawnSide(page, 'hunt'), 'the door did not come with the reader').toBe('en')
 
     await page.setViewportSize(PHONE)
-    const phone = await pairSides(page, 'hunt')
-    expect(phone.stacked, 'the Thai does not sit under the English on a phone').toBe(true)
+    expect(await drawnSide(page, 'hunt'), 'the phone draws another language').toBe('en')
 
     // **And the bar is a bar** ✅ — the doors wrap, and the bar does not eat
     // the screen ✅. The number is measured, not asserted to a constant ✅ —

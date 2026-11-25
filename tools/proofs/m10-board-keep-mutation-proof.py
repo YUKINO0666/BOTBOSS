@@ -108,7 +108,7 @@ MUTATIONS = [
      "the pinned list says nothing when it is empty, so the player cannot tell it is there",
      [("""        {board.pins.length === 0 ? (
           <li className="max-w-sm text-xs text-slate-400" data-testid="board-pins-empty">
-            {BOARD_WORDS.emptyPins}
+            <Bilingual en={BOARD_WORDS.emptyPins.en} th={BOARD_WORDS.emptyPins.th} className="text-xs" />
           </li>
         ) : null}
 """, "")]),
@@ -123,7 +123,11 @@ MUTATIONS = [
 
     ("M1819", PAGE, PAGE_TEST,
      "the board says it could not keep it, and says nothing why",
-     [("          {BOARD_WORDS.refused[board.write.reason]}",
+     [("""          <Bilingual
+            en={BOARD_WORDS.refused[board.write.reason].en}
+            th={BOARD_WORDS.refused[board.write.reason].th}
+            className="text-xs"
+          />""",
        "          {''}")]),
 
     ("M1820", PAGE, PAGE_TEST,

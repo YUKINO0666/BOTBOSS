@@ -108,17 +108,27 @@ export type BoardWrite =
  */
 export const BOARD_WORDS = {
   /** Shown when the board was kept. */
-  kept: 'Kept in this browser.',
+  kept: {
+    en: 'Kept in this browser.',
+    th: 'เก็บไว้ในเบราว์เซอร์นี้',
+  },
   /** Shown when the board was **not** kept, by reason. */
   refused: {
-    no_storage:
-      'This browser will not keep a board — what you write here is gone when you leave this page.',
-    no_person: 'There is nobody to keep this board for.',
-    refused:
-      'The browser refused to keep the board — what you write here is gone when you leave this page.',
+    no_storage: {
+      en: 'This browser will not keep a board — what you write here is gone when you leave this page.',
+      th: 'เบราว์เซอร์นี้จะไม่เก็บกระดานไว้ — สิ่งที่คุณเขียนที่นี่จะหายเมื่อคุณออกจากหน้านี้',
+    },
+    no_person: {
+      en: 'There is nobody to keep this board for.',
+      th: 'ไม่มีคนสำหรับกระดานนี้',
+    },
+    refused: {
+      en: 'The browser refused to keep the board — what you write here is gone when you leave this page.',
+      th: 'เบราว์เซอร์ปฏิเสธที่จะเก็บกระดานไว้ — สิ่งที่คุณเขียนที่นี่จะหายเมื่อคุณออกจากหน้านี้',
+    },
   },
   /** Shown when nothing is pinned yet. */
-  emptyPins: 'Nothing pinned yet.',
+  emptyPins: { en: 'Nothing pinned yet.', th: 'ยังไม่มีอะไรถูกปักหมุด' },
 } as const
 
 /**

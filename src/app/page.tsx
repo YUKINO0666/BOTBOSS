@@ -1,95 +1,70 @@
-import Link from 'next/link'
+import { cookies } from 'next/headers'
 
-import { Bilingual } from '@/app/_components/bilingual'
-import { GAME_WORDS } from '@/domain/arena/vocabulary'
-import { deployment } from '@/runner/http/deployment'
+import { LandingContent } from '@/app/_components/landing-content'
+import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 
 /**
  * The room's front page.
  *
- * **The heading is the room's own name** ✅ (M11-T3 ✅) — the deployment's
- * ✅ ✅, not a string written into this page ✅ — so a deployment that
- * renames the room has its name here ✅ ✅, and this page has **no** name of
- * its own ✅ ✅.
+ * ## The content starts at the top ✅ ✅
+ *
+ * **The page used to centre its content vertically** ✅ ✅ ⚠️ ✅ ⇒ on a tall
+ * screen ✅ ✅ ⚠️ ✅ that left **a large empty space above the heading** ✅ ✅
+ * ⚠️ ✅ ⇒ and a reader who opens the room for the first time ✅ ✅ ⚠️ ✅
+ * would meet **nothing at all** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ the opposite of *"เปิดเว็บมามอง
+ * ครั้งแรกคือเข้าใจเลย"* ✅ ✅ ⚠️ ✅ ✅ ✅ ⇒ so the page **starts at the top**
+ * ✅ ✅ ✅ ✅.
+ *
+ * ## What this page is for ✅ ✅
+ *
+ * **A reader who opens the room for the first time must understand it at a
+ * glance** ✅ ✅ (the PM, 2026-11-25 ✅ ✅) — *"เปิดเว็บมามองครั้งแรกคือเข้าใจเลย"* ✅
+ * ✅ ⇒ the page says **what this place is** ✅ ✅ in **one line** ✅ ✅, and
+ * shows **three pictures** ✅ ✅ of the three things a player will meet ✅ ✅:
+ * the **target** ✅ ✅, the **game** ✅ ✅ and the **evidence** ✅ ✅ ✅ ✅.
+ *
+ * ## What it was ✅ ✅ — and why it failed ✅ ✅
+ *
+ * **Five English paragraphs** ✅ ✅ ⚠️ ✅ and **no picture at all** ✅ ✅ ⚠️ ✅
+ * ⇒ a reader who opens the room meets **a wall of words in a language they
+ * may not read** ✅ ✅ ⚠️ ✅ ⇒ *"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ ⚠️ ✅ ⇒ the
+ * landing's five paragraphs were **not** in the room's bilingual mechanism ✅
+ * ✅ ⚠️ ✅ ⇒ pressing **"ไทย"** ✅ ✅ left them in English ✅ ✅ ⚠️ ✅ ✅ ✅.
+ *
+ * ## The pictures are **drawn** ✅ ✅
+ *
+ * The PM's words ✅ ✅ (2026-11-25 ✅ ✅): *"เปลี่ยนจากหน้าต่างของจริงเป็นรูปภาพที่
+ * สื่อถึงการกระทำนั้นๆ"* ✅ ✅ — *"change from the real windows into
+ * pictures that convey those actions"* ✅ ✅ ⇒ so a picture is **the action**
+ * ✅ ✅ ⇒ and it is **drawn** ✅ ✅ (`src/app/_components/landing-pictures.tsx`
+ * ✅ ✅), never photographed ✅ ✅ ⇒ so it **cannot go stale** ✅ ✅ ✅ ✅ and a
+ * reader does not have to **read a screen inside a picture** ✅ ✅ ⚠️ ✅ to
+ * know what it means ✅ ✅ ⚠️ ✅.
+ *
+ * ## The heading is the room's own name ✅ ✅
+ *
+ * **The deployment's** ✅ ✅ (M11-T3 ✅ ✅) — not a string written into this
+ * page ✅ ✅ — so a deployment that renames the room has its name here ✅ ✅,
+ * and this page has **no** name of its own ✅ ✅ ✅ ✅.
+ *
+ * ## The **reader's** language is read here ✅ ✅
+ *
+ * **Some of the landing's words live in attributes** ✅ ✅ ⚠️ ✅ — a picture's
+ * name ✅ ✅ and the pictures region's name ✅ ✅ ⇒ and the room hides the
+ * language the reader is not reading **with CSS** ✅ ✅ ⇒ and CSS cannot hide
+ * an attribute ✅ ✅ ⚠️ ✅ ⇒ so those words have to be **chosen** ✅ ✅ ⇒ and
+ * choosing them needs the **reader's language** ✅ ✅ ⇒ so **this page** reads
+ * the cookie ✅ ✅ and hands the language down ✅ ✅ ⇒ and the content ✅ ✅
+ * (`src/app/_components/landing-content.tsx` ✅ ✅) draws the page ✅ ✅.
  */
 export const dynamic = 'force-dynamic'
 
-export default function LandingPage() {
-  const brand = deployment().brand
+export default async function LandingPage() {
+  // **The reader's language** ✅ ✅ — read on the **server** ✅ ✅ ⇒ so the
+  // first paint is already in their language ✅ ✅ ⇒ and so a picture's **name**
+  // ✅ ✅ — which is an **attribute** ✅ ✅ ⚠️ ✅ — is **chosen** ✅ ✅ ⇒ and not
+  // the English one every time ✅ ✅ ⚠️ ✅.
+  const language = parseRoomLanguage((await cookies()).get(ROOM_LANGUAGE_COOKIE)?.value)
 
-  return (
-    <main
-      id="main"
-      tabIndex={-1}
-      className="mx-auto flex min-h-screen max-w-4xl flex-col justify-center gap-10 p-8"
-      data-testid="landing"
-    >
-      <header className="space-y-3">
-        <h1 className="text-5xl font-bold tracking-tight">{brand.nameEn}</h1>
-        <p className="max-w-lg text-slate-400">
-          Take command of an AI testing squad. Run missions against a controlled demo world,
-          inspect the evidence they collect, and produce bug reports you can defend.
-        </p>
-      </header>
-
-      <section className="grid gap-4 sm:grid-cols-2">
-        {/* The same card-and-title pattern as the mission list: the panel is a
-            panel, and the title is the link whose ::after covers it. */}
-        <div className="arena-button relative" data-testid="cta-play-demo">
-          <h2 className="text-lg font-semibold">
-            <Link
-              href="/missions"
-              className="after:absolute after:inset-0 after:content-[''] hover:text-arena-accent"
-              data-testid="cta-play-demo-link"
-            >
-              Play Demo
-            </Link>
-          </h2>
-          <p className="mt-2 max-w-md text-sm text-slate-400">
-            Pick a mission and reproduce a known defect in the controlled demo website. No API key
-            required.
-          </p>
-        </div>
-
-        <div className="arena-button relative" data-testid="cta-test-my-website">
-          <h2 className="text-lg font-semibold">
-            <Link
-              href="/target"
-              className="after:absolute after:inset-0 after:content-[''] hover:text-arena-accent"
-              data-testid="cta-test-my-website-link"
-            >
-              Test My Website
-            </Link>
-          </h2>
-          <p className="mt-2 max-w-md text-sm text-slate-400">
-            Point the squad at an authorized target URL and define what correct behaviour looks
-            like.
-          </p>
-        </div>
-      </section>
-
-      <section className="arena-panel p-5" data-testid="cta-the-hunt">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold">The hunt</h2>
-            <Bilingual
-              en="The whole campaign, played as a game: five raids, one pool of 150 actions, and a market of probes you choose from. Nothing runs until you say so."
-              th={`${GAME_WORDS.hunt.th}ทั้งรอบ เล่นเป็นเกม — ห้ามัลติภาค ${GAME_WORDS.pool.th} 150 การกระทำ และตลาด${GAME_WORDS.probe.th}ที่คุณเลือกเอง และไม่มีอะไรรันจนกว่าคุณจะสั่ง`}
-              className="max-w-md text-sm text-slate-400"
-            />
-          </div>
-          <Link href="/campaign" className="arena-button px-4 py-2" data-testid="cta-the-hunt-link">
-            Open the hunt
-          </Link>
-        </div>
-      </section>
-
-      <footer className="border-t border-arena-border pt-6 max-w-md text-sm text-slate-400">
-        <p className="max-w-md">
-          Evidence before claims. Every reported issue is backed by recorded actions and screenshots
-          from a real browser run.
-        </p>
-      </footer>
-    </main>
-  )
+  return <LandingContent language={language} />
 }

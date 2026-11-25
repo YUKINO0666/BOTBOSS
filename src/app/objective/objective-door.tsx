@@ -7,6 +7,8 @@ import { PlayerNamePrompt } from '@/app/_components/player-name-prompt'
 import { usePlayerName } from '@/app/_components/player-name-store'
 import { PlanView } from '@/app/arena/[missionId]/run-panel'
 import { approvePlayerName } from '@/domain/arena/player-name'
+import { placeholderFor } from '@/domain/arena/room-copy'
+import type { RoomLanguage } from '@/domain/arena/room-language'
 import type { PreparedPlan } from '@/domain/plans/plan-view'
 
 /**
@@ -43,7 +45,7 @@ type Phase =
   | { kind: 'failed'; reason: string }
   | { kind: 'ran'; summary: string }
 
-export function ObjectiveDoor() {
+export function ObjectiveDoor({ language }: { language: RoomLanguage }) {
   const [objective, setObjective] = useState('')
   const [expectations, setExpectations] = useState('')
   const [phase, setPhase] = useState<Phase>({ kind: 'writing' })
@@ -126,7 +128,7 @@ export function ObjectiveDoor() {
           value={objective}
           onChange={(event) => setObjective(event.target.value)}
           rows={4}
-          placeholder="the discount code is not applied to my basket"
+          placeholder={placeholderFor('theObjectivePlaceholder', language)}
           className="w-full rounded-lg border border-arena-border bg-arena-inset px-3 py-2 text-sm text-slate-200"
           data-testid="objective-question"
         />

@@ -2939,7 +2939,9 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1405", LEVEL_REPORT, LEVEL_REPORT_TEST,
      "the boss is hidden without saying why",
-     [("""    ...(boss === undefined ? { bossNote: UNREADABLE_BOSS_NOTE } : { boss }),""",
+     [("""    ...(boss === undefined
+      ? { bossNote: UNREADABLE_BOSS_NOTE.en, bossNoteTh: UNREADABLE_BOSS_NOTE.th }
+      : { boss }),""",
        """    ...(boss === undefined ? {} : { boss }),""")]),
 
     ("M1406", "src/domain/rogue/level-brief.ts", LEVEL_REPORT_TEST,
@@ -2982,7 +2984,7 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
     ("M1410", RUN_LEVEL, LEVEL_REPORT_TEST,
      "the panel draws no note about a boss it cannot name",
      [("""        <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-level-boss-note">
-          {level.bossNote}
+          <Bilingual en={level.bossNote ?? ''} th={level.bossNoteTh ?? level.bossNote ?? ''} />
         </p>""",
        """        <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-level-boss-note">
           {''}
@@ -3013,7 +3015,7 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1414", REPORT_WORDS, LEVEL_REPORT_TEST,
      "the two authors are given the same words",
-     [("""  llm: 'the level was written by a model, from the seed below',""",
+     [("""  llm: { en: 'the level was written by a model, from the seed below', th: 'ด่านนี้เขียนด้วยโมเดล จากเมล็ดด้านล่าง' },""",
        """  llm: 'the level was written by the arena’s own generator, from the seed below',""")]),
 
     ("M1415", RUN_PAGE, LEVEL_REPORT_TEST,
@@ -3923,12 +3925,15 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1534", BUILD_REPORT, EARNED_ITEM_TEST,
      "the sentence about the earned item is assembled by hand",
-     [("""    sentence: capitalise(earnedItemSentence(known.nameEn)),""",
+     [("""  const sentence = earnedItemSentence({ en: known.nameEn, th: known.nameTh })""",
        """    sentence: capitalise(`This run earned ${known.nameEn}.`),""")]),
 
     ("M1535", ITEM_WORDING, EARNED_ITEM_TEST,
      "the sentence says a run, and not a later run",
-     [("""  return `This run earned ${name}, and it waits in the inventory for a later run.`""",
+     [("""  return {
+    en: `This run earned ${name.en}, and it waits in the inventory for a later run.`,
+    th: `รอบนี้ได้รับ${name.th} และมันรออยู่ในของที่คุณมี สำหรับรอบถัดไป`,
+  }""",
        """  return `This run earned ${name}, and it waits in the inventory for a run.`""")]),
 
     ("M1536", READ_REPORT, EARNED_ITEM_TEST,
@@ -3948,7 +3953,7 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1539", EARNED_ITEM, EARNED_ITEM_TEST,
      "the panel writes a sentence of its own about the item",
-     [("""        {earned.sentence}""",
+     [("""        <Bilingual en={earned.sentence} th={earned.sentenceTh} />""",
        """        This run won something.""")]),
 
     ("M1540", EXPORT, EXPORT_TEST,
@@ -3984,6 +3989,7 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
     ("M1544", BUILD_REPORT, EARNED_ITEM_TEST,
      "the report hides an item this build does not know",
      [("""  if (known === undefined) {
+    const sentence = unknownEarnedItemSentence(earned.id)
     return {
       id: earned.id,""",
        """  if (known === undefined) {
@@ -4005,7 +4011,7 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1546", BUILD_REPORT, EARNED_ITEM_TEST,
      "the earned item shows a promise the arena will not keep",
-     [("""    boundary: availability.available ? known.boundary.en : itemGives(known),""",
+     [("""    boundary: availability.available ? known.boundary.en : gives.en,""",
        """    boundary: known.boundary.en,""")]),
 
     # --- the hunt's export (M9-T28 — D-114's second half) ---------------------
@@ -4101,15 +4107,15 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1563", ITEM_VIEW, ITEM_VIEW_TEST,
      "the inventory's view shows a promise the arena will not keep",
-     [("""      gives: itemGives(known),""",
+     [("""      gives: itemGives(known).en,""",
        """      gives: known.boundary.en,""")]),
 
     ("M1564", ITEM_VIEW, ITEM_VIEW_TEST,
      "the inventory's view hides an item this build does not know",
      [("""        name: entry.itemId,
-        when: unknownHeldItemSentence(entry.itemId),""",
+        when: unknownHeldItemSentence(entry.itemId).en,""",
        """        name: 'unknown',
-        when: unknownHeldItemSentence(entry.itemId),""")]),
+        when: unknownHeldItemSentence(entry.itemId).en,""")]),
 
     ("M1565", ITEM_WORDING, ITEM_VIEW_TEST,
      "the condition's words come from anywhere but the table",

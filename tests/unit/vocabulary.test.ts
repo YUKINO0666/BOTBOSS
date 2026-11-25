@@ -111,7 +111,7 @@ const WORD_OWNERS: Readonly<Partial<Record<GameWordName, readonly string[]>>> = 
     'src/app/campaign/page.tsx',
     'src/app/campaigns/[campaignId]/page.tsx',
     'src/app/campaign/loading.tsx',
-    'src/app/page.tsx',
+    'src/app/_components/landing-content.tsx',
     'src/domain/arena/next-move.ts',
     'src/domain/arena/sound-setting.ts',
     'src/domain/campaign/win-panel.ts',
@@ -119,7 +119,7 @@ const WORD_OWNERS: Readonly<Partial<Record<GameWordName, readonly string[]>>> = 
   probe: [
     'src/domain/arena/commands.ts',
     'src/app/campaign/campaign-client.tsx',
-    'src/app/page.tsx',
+    'src/app/_components/landing-content.tsx',
     'src/domain/arena/command-confirm.ts',
     'src/domain/arena/next-move.ts',
     'src/domain/arena/sound-setting.ts',
@@ -127,7 +127,7 @@ const WORD_OWNERS: Readonly<Partial<Record<GameWordName, readonly string[]>>> = 
   ],
   pool: [
     'src/app/campaign/page.tsx',
-    'src/app/page.tsx',
+    'src/app/_components/landing-content.tsx',
     'src/domain/rogue/item/public-item.ts',
   ],
   clue: ['src/domain/rogue/item/public-item.ts'],
@@ -279,7 +279,7 @@ describe("the game's words", () => {
   it('keeps the retired spelling in the registry, and nowhere else', () => {
     // Mutation: an entry dropped from the registry makes this red — the
     // guard would stop looking for a word it no longer knows.
-    expect(RETIRED_GAME_WORDS).toHaveLength(2)
+    expect(RETIRED_GAME_WORDS).toHaveLength(3)
     const retired = RETIRED_GAME_WORDS[0]
     expect(retired?.forWord).toBe('shield')
     // The retired spelling, pinned by code point. This file never writes it
@@ -300,6 +300,20 @@ describe("the game's words", () => {
       0xe01, 0xe32, 0xe23, 0xe25, 0xe48, 0xe32, 0xe04, 0xe49, 0xe19,
     ])
     expect(hunt?.word).not.toBe(GAME_WORDS.hunt.th)
+  })
+
+  it('keeps the run’s retired spelling in the registry too', () => {
+    // Mutation: the run’s retired spelling taken out of the registry makes
+    // this red — the guard would stop looking for a word it no longer
+    // knows, and the room would have two names for a run again.
+    const run = RETIRED_GAME_WORDS.find((entry) => entry.forWord === 'run')
+    expect(run, 'the run has no retired spelling in the registry').toBeDefined()
+    // Pinned by code point, so this file never writes the word out — the
+    // guard below cannot find its own source.
+    expect(codePoints(run?.word ?? '')).toEqual([
+      0xe01, 0xe32, 0xe23, 0xe23, 0xe31, 0xe19,
+    ])
+    expect(run?.word).not.toBe(GAME_WORDS.run.th)
   })
 })
 

@@ -7,6 +7,7 @@ import { judgeShopFree } from '@/domain/arena/team-order'
 import type { RunBudget } from '@/domain/runs/budget'
 import { DEFAULT_RUN_BUDGET } from '@/domain/runs/budget'
 import type { RetentionOutcome } from '@/domain/runs/retention'
+import { actionKindTh } from '@/domain/plans/plan-words'
 import {
   describePlanForApproval,
   type PreparedPlan,
@@ -911,6 +912,9 @@ export function summariseRun(
         return {
           index,
           action: outcome.actionType ?? 'an action',
+          ...(actionKindTh(outcome.actionType ?? '') === undefined
+            ? {}
+            : { actionTh: actionKindTh(outcome.actionType ?? '') as string }),
           status: 'failed',
           reason: outcome.reason,
         }
@@ -923,6 +927,9 @@ export function summariseRun(
       return {
         index,
         action: result.type,
+        ...(actionKindTh(result.type) === undefined
+          ? {}
+          : { actionTh: actionKindTh(result.type) as string }),
         ...(target === undefined ? {} : { target }),
         status: 'ok',
         ...(text === undefined

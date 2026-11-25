@@ -65,6 +65,8 @@ export type RunListItem = {
   status: ReportStatus
   /** The same outcome, in words — looked up, never assembled. */
   statusPhrase: string
+  /** The same sentence in Thai. */
+  statusPhraseTh: string
   /** Where the plan came from: `scripted` or `llm` (rule 8). */
   plannerMode: string
   /**
@@ -157,6 +159,7 @@ function describeRun(report: RunReport): RunListItem {
     ...(mission === undefined ? {} : { missionTitle: mission.titleEn, missionTitleTh: mission.titleTh }),
     status: report.status,
     statusPhrase: report.statusPhrase,
+    statusPhraseTh: report.statusPhraseTh,
     plannerMode: report.plannerMode,
     ...(finding === undefined
       ? {}

@@ -99,9 +99,24 @@ export function CommandArea({
 
   return (
     <>
-      <ul className="mt-3 space-y-2" data-testid="command-list">
+      {/* **The commands are a list, not a stack of boxes** ✅ ✅ (M12-T2 ✅ ✅)
+          — the region is a **ledger** ✅ ✅: one row per command ✅ ✅, a
+          hairline between them ✅ ✅, and no border around each one ✅ ✅.
+
+          **Why** ✅ ✅ — a command that opens something is a **card with one
+          link in it** ✅ ✅ (the system's own rule ✅ ✅), and a command that
+          does **not** open something is **a row of a list** ✅ ✅ — so seven
+          bordered boxes were seven cards where only one thing can be opened
+          ✅ ✅. The rule that made them boxes was never the rule that makes
+          them a list ✅ ✅, and the list is what a person can **scan** ✅ ✅.
+
+          **What did not change** ✅ ✅ — the command's **name** ✅ ✅, what it
+          does ✅ ✅ or **why it cannot be used** ✅ ✅, the **order** ✅ ✅, the
+          **workflow** it triggers ✅ ✅, and the `data-available` ✅ ✅ the
+          e2e reads ✅ ✅. */}
+      <ul className="mt-2" data-testid="command-list">
         {commands.map((command) => (
-          <li key={command.id}>
+          <li key={command.id} className="border-b border-arena-border last:border-b-0">
             <button
               type="button"
               disabled={!command.available}
@@ -117,8 +132,8 @@ export function CommandArea({
               }}
               className={
                 command.available
-                  ? 'arena-action w-full rounded-lg border border-arena-accent px-3 py-2 text-left text-sm text-arena-accent'
-                  : 'w-full cursor-not-allowed rounded-lg border border-arena-border px-3 py-2 text-left max-w-md text-sm text-slate-400'
+                  ? 'arena-action block w-full py-2 text-left text-sm text-arena-accent'
+                  : 'block w-full cursor-not-allowed py-2 text-left text-sm text-slate-400'
               }
               data-testid={`command-${command.id}`}
               data-available={command.available ? 'yes' : 'no'}
@@ -133,7 +148,7 @@ export function CommandArea({
               <Bilingual
                 en={command.available ? command.saysEn : command.reasonEn}
                 th={command.available ? command.saysTh : command.reasonTh}
-                className="max-w-sm text-xs text-slate-400"
+                className="text-xs text-slate-400"
                 wrapClassName="mt-1"
               />
             </button>

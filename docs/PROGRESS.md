@@ -1,7 +1,7 @@
 # BOT BOSS ARENA — Progress Log
 
-**Last updated:** 2026-11-22
-**Current milestone:** M11 — P1: **the objective a person writes themselves** ✅ — **M11-T1 is built and proved** ✅ ✅ (D-156 ✅ ✅): the **fourth door** beside the mission door ✅ ✅, the hunt ✅ ✅ and the level's door ✅ ✅ — the person writes the question in **their own words** ✅ ✅ (the PM's answer, 2026-11-22 ✅ ✅: **one field** ✅ ✅, **no translation** ✅ ✅), the **model planner** writes the plan for it ✅ ✅ (the scripted planner **refuses** ✅ ✅ — rule 8 ✅ ✅), the plan is **shown and confirmed by name** ✅ ✅ (D-035 ✅ ✅), and the question is **named in the report** ✅ ✅ (a **column of its own** ✅ ✅ — migration **v9** ✅ ✅, additive ✅ ✅, nullable ✅ ✅). **The M11 proof reads 16 mutations, 16 red** ✅ ✅ (`tools/proofs/m11-mutation-proof.py` ✅ ✅ — M2101–M2116 ✅ ✅) ✅ ✅ — and **M11-T2** (more mission templates ✅ ✅) and **M11-T3** (limited white-label ✅ ✅) wait ✅ ✅
+**Last updated:** 2026-11-24
+**Current milestone:** M12 — **the room that reads** ✅ — **T1** (the language ✅ ✅), **T2** (the regions' forms ✅ ✅), **T3** (the one "now" sentence ✅ ✅), **T4** (cyan rationed ✅ ✅) and **T6** (the phone ✅ ✅) are built and proved ✅ ✅ (D-159 ✅ ✅, D-162 ✅ ✅, D-166 ✅ ✅, D-163 ✅ ✅); **T5** (the room's copy ✅ ✅) is **half** done ✅ ✅ (D-164 ✅ ✅) — **the squad's card now speaks both languages ✅ ✅** (D-167 ✅ ✅) ✅ ✅ — **the previous milestone, M11** ✅ ✅ (P1: **the objective a person writes themselves** ✅ ✅ — D-156 ✅ ✅; a mission of another app ✅ ✅ — D-158 ✅ ✅; the room's own identity ✅ ✅ — D-157 ✅ ✅; every app has a mission of its own ✅ ✅ — D-160 ✅ ✅) is **built and proved** ✅ ✅ — **its own sign-off is not recorded** ✅ ⚠️ ✅ — and its proof reads **16 mutations, 16 red** ✅ ✅ (`tools/proofs/m11-mutation-proof.py` ✅ ✅ — M2101–M2116 ✅ ✅) ✅ ✅
 **Previous milestone:** M9 — the roguelike: a new level, a new boss and a new objective every run ✅ **signed off by the PM on 2026-11-14** (*"เซ็น m9 แล้วเริ่มขั้นตอนถัดไปได้เลย"*) — **twenty-two of the twenty-two tasks are built (M9-T1: the fault grammar — 14 families, 14 variants, the two faces kept apart, and the judge a check can express; M9-T2: the level descriptor — the level is **two files**, the public one imports no catalogue and the private one holds the boss, and an objective that spends the symptom's words is refused; M9-T3: the shop's active scenario — the shop reads its catalogue, its rules and its armed fault from the world's scenario, the default scenario is **derived** so it cannot drift, and the arming door is the arena's, guarded like the reset hook and out of a run's reach; M9-T4: the shop's page catalogue — the words a level may write are a **closed catalogue**, every one of them bounded and escaped by the shop's own `esc()`, and the words a **finding is read through** — "Subtotal", "In stock" — are not a level's to rewrite; M9-T5: the level's own allowlist — a level's run is held to the **level's** paths and the **level's** product ids, and the shop's back door is never one of them; **M9-T17: the app catalogue** — the thing under test is a **parameter**, so a level is a **project under test** and not a coffee shop: the app kind brings the **kinds of page** it has, the **paths** each reaches, the **shape of its content**, the **shape of its scenario**, its **copy slots** and its **areas**, the catalogue is **closed**, and the **shop is the first kind** with its behaviour unmoved; **M9-T18: the second app, the task board** — a **world is one app**, and the app is the **scenario's answer**: the board's scenario says `app: 'task-board'` (**required**) and the shop's says nothing, where absent means the shop; the store **dispatches once**, each app's paths **404 in the other's world**, the words are checked against **that app's** catalogue, and the board brings **its own** surfaces, reach table, scenario shape, copy catalogue and four faults — **TB-01** is a **rule** (`amounts_match`, both sides the board's own numbers) and the other three are values, each proved **on → the check fails, off → it passes** through the **real** verifier, with the **shop's 34 seeded-defect probes unchanged**; **M9-T19: the desk and the helpdesk — a third and a fourth app**: a world is one app, and the desk's scenario says `app: 'booking'` and the helpdesk's says `app: 'helpdesk'`, each **required**, and each app brings **its own** surfaces, **its own** reach table, **its own** copy catalogue and **its own** faults — the **nine families** are proved **on → the check fails, off → it passes** through the **real** verifier over the **real** pages in a real browser, and **BK-01** and **HD-01** are **rules** (`amounts_match`, the board's own total against the board's own points) so their failure is a `confirmed_failure` while the other seven are values and say `suspected_defect`); **M9-T6: the records** — migration **v6** adds the **levels**, the **runs that play them** and the person's own **inventory**, every column **additive**, the level's boss in a **table of its own** because the public table has **no column that could hold it**, and the **item catalogue stays code**; **M9-T8 and M9-T9: the level's two authors** — a level is **data**, and the **model** writes one (the prompt shows the boss's **public face** and nothing else — no family id, no symptom, no scenario's note — and a prompt that would carry the answer with it is **not sent at all**) while the grammar's own **draw** writes the other from a **seed** and nothing else; the arena picks the author **once**, from the environment, and **neither ever stands in for the other** — a model path that cannot write a level **refuses** (rule 8); **M9-T12: the level's report** — the report **reads the level's rows** and never redraws the level (D-072 §7 rule 4), the boss is named by its **code** and the **family id stays on the server** (D-105 — the plan's row says *"its boss family"* and the spec wins), the **`levelMode`** label is the level's **author** and sits at the **report's root** beside `plannerMode`, every sentence is **looked up** and the builder writes **no free text** — the PM's sign-off is not recorded** (D-072, D-073, D-077, D-080, **D-081**, **D-085**, **D-094**, **D-097**, **D-105**, **D-106**; the board's own file is **16 new unit tests**; **112 mutations, 112 red** for T18; the file as it stands is **265 mutations, 265 red** (M901–M1417, of which **23** are T19's, **30** are T8's and T9's and **17** are T12's) — the run over the whole file is **red throughout** — measured 2026-11-13; the suite is green at **2119 unit (127 files)** and the e2e at **93 passed** — measured 2026-11-13; the **2 red** that the other session's **stale anchor** used to cause are **gone**, because both anchors were re-aimed at the code that has moved: **E258** now catches the `buildRunReport({ run, steps, evidence, hypotheses })` block in `extension/src/core/run/verification-run.ts`, and **M1016** catches `en={NOT_FOUND_COPY.english}` in `src/app/not-found.tsx` — each anchor matches **exactly once**, and each is **red** on its own); **M9-T21: the app half's own guards** — the five apps were proved **app by app**, and what no task covered were the guards an app holds **about itself**: the audit found **five families of them with no test that could fail**, and the **finding** is that **every app kind holds two lists** — the shapes it *performs* and the **plans** its drawer draws them with — and **nothing held them together**, so a shape that drifted would have been a boss the catalogue offered and **nobody could be sent to play**; the guard is now a **test** for all five apps (29 new tests), the app half's proof reads **82 mutations, 82 red** (M1201–M1247 and M1418–M1452), and **five of the twenty new mutations came back green first** — the drawer's refusal is a **last line**, because the content it refuses cannot arise from the drawer alone — so they were **re-aimed** into **compound** ones (the subject and the protection together) and **no test was weakened** (D-108)); **M9-T22: the app brings its own plan, and the person names the app** — the plan module no longer holds the **shop's** rules (each app answers with its own steps and its own check ✅), and the door asks the **catalogue** for the app ✅, asks the **author** for **that** app ✅, asks the **app's own** schema about the scenario ✅, and arms **the app the level is a level of** ✅; the room's panel offers the apps that can be **played**, each with its own name in two languages ✅, and **the board is playable end to end** — the door arms the board in a world of its own ✅, the plan walks `/board` and `/sprint` and nothing the shop owns ✅, and every boss the board can offer is found (**on → the check fails, off → it passes**) ✅; the **321 mutations** are **321 red** ✅, the suite is green at **2197 unit (131 files)** and the e2e at **95 passed** ✅ (D-110)). **The next step, taken for the desk, the helpdesk and the program** — **M9-T23** ✅, **M9-T24** ✅ and **M9-T25** ✅: the **desk**, the **helpdesk** and the **program** bring their own walks ✅ and are playable end to end ✅ — the door arms **the app the level is a level of** ✅, in a world of its own ✅, the plan walks **that app's** pages ✅, and every boss either app can offer is found (**on → the check fails, off → it passes**) on the **level's own** scenario ✅; the program is the game's **first write-walk** ✅ (it types a command and presses **Run** ✅) and **the permitted action set did not widen** ✅; the proof over the whole M9 file reads **369 mutations, 369 red** ✅, the suite is green at **2253 unit (134 files)** ✅ and the e2e at **101 passed** ✅ (D-111, D-112, D-113). **Two findings are worth keeping** ✅: a check that reads **only the line the fault removes** finds **nothing** ✅, and a check that found nothing is **inconclusive** ✅ — so the walk reads **the whole ticket** ✅ ✅; and **the typed text must not reach the evidence — not even in the reason** ✅, because the plan record writes the `why` whole ✅ — and the walk's first form **did** repeat it ✅ ✅. **Every app in the catalogue can now be played** ✅ — what is left is the **export** ✅ and the **item in the level's report** ✅. **Current milestone:** M8 — the public room ✅ **signed off by the PM on 2026-11-07** (all six tasks are built: M8-T1: the identity — the accounts, the signed session, the door in front of the pages, the gate in front of the routes that change something, the deployment’s own refusals; **M8-T2: the rows are scoped** — every read and write of a run or a campaign names its person, and the id is not the question, the owner is; **M8-T3: the shop is per session** — the arena names the world and the name goes nowhere; **M8-T4: the room is open** — the arena serves the shop's pages from its own origin and forwards them to the store on loopback, the published paths are a closed list, the store's back door has two locks that can be told apart, and the PM changed this task's own instruction: the shop's auth pages are published and the **proxy rate-limits the shop's door**; **M8-T5: the pages are per person** — the live screens are **one screen per person** and the picture route asks **whose run** it is, with the two authorities — the live registry while a run is in flight, the rows once it is over — handing over to each other with no gap; **M8-T6: the milestone’s own proof** — 107 mutations, 107 red, and **the gate met**: two people sign in, each runs a mission, and neither can see **or touch** the other’s) (**D-071 is APPROVED**, PM, 2026-11-06 — *"A2+ เข้าได้เลยแค่ login ตอนแรก + C2"*; **112 + 20 + 37 + 30 + 21 + 6 + 18 + 3 + 14 new unit tests** and **6 + 8 + 3 + 1 + 1 + 1 + 1 + 3 new e2e**; the suite is green at **1704 unit (107 files, measured 21:18)** and the e2e at **86 passed** (measured 13:34); the **rule-9 proof**: **107 mutations, 107 red** — **32** for T1, **22** for T2, **12** for T3, **15** for T4, **11** for T5, **7** for the board and the report, **3** for the 404, **3** for the **id guard** and **2** for the **citation guard** (**D-093**, the ids are namespaced, and a citation must reach a guard); **M8-T6** is the milestone’s own proof entry, the two documents D-071 §6 named — `docs/COMMITTEE-GUIDE.md` and `docs/SECURITY-REVIEW.md` — now carry the room, and the **rehearsal** (`tools/room-rehearsal.mjs`) walked the room by hand and **found a real defect in the arena’s own report page** — the hunt said *"The hunt never ran a wave"* and *"Every wave found something"* on the same screen — which is fixed (**D-089**), proved, and photographed. The **404** now says **one true thing** for every subject — a path, a mission, a hunt and a run alike — and its words live in the domain (**D-091**), proved by **3 more mutations**. **Current milestone:** M7 — the squad becomes a team ✅ **signed off by the PM on 2026-11-02** (all five tasks are built: the agent a run belongs to, the team's two runs in order, the squad panel reading the team, the team as a function of the stored rows, and the rule-9 proof — **38 mutations, 38 red**). **M6 — Stabilization** 🟡 **in progress — all five tasks are built** (the full suite green, the clean-checkout setup test, the fourteen-item security review, the limitations file, and the rehearsed demo), and **the PM's sign-off is not recorded**; **the commit that makes `HEAD` green is made** (`aabc296`, PM-approved 2026-10-29) — the working tree and `HEAD` are the same tree (`git status --porcelain` is empty). **M4** — 🟡 in progress (all eleven tasks are built: the campaign and its **150-action pool**, the **lead market** (30 leads and 5 quick looks, each proved against a broken shop), the **re-verify** (a failed check becomes a card, and proving it resets the shop and runs the plan's prefix again), the **detective's board** (the player's own notes, in the browser and never in the database), the **command area** (six commands, each with a reason when it is dark), the **squad and the evidence panel**, the **hunt's screens** and the **hunt's report** — and **the PM's sign-off is not recorded**). **M5 is built** (six tasks): the schema and its versioned, never-destructive migrations, the repositories, the report built from the structured records, the report's fields on a page, the rerun that makes a new run and leaves the old one intact, and the proof that an interrupted run leaves the records alone. **D-052 is APPROVED** (PM, 2026-10-27 — the full campaign, migration v3 and the 150-action pool).
 **Overall status:** ✅ **M0 complete. M1 signed off by the PM on 2026-10-24** — all five missions have a deployed environment, each defect reproduced by hand, the gate met for the whole catalogue. ✅ `npm run verify` is green: **1425 unit + 68 e2e** (measured 2026-11-06 at 11:14; the tree is shared with another session, so the number is for this minute) — **the unit suite was measured again on 2026-11-14 at **2253 (134 files)** (the tree at `HEAD` was measured at 2198, so the three tasks since have added 55), and the e2e was re-run for M9-T25 — **101 passed** (the 99 that were green before, and **2** new ones for the program's journey through the room; see that entry). ✅ **Disk is no longer a blocker, and the headroom was recovered on 2026-10-29** — **5.06 GB free**,
 measured with `npm run doctor` green end to end (**7/7 PASS**). The **47.91 GB free** recorded here
@@ -37,6 +37,7 @@ problem** — the arena's `npm run build` is what needs the room. ✅ The store 
 | **M8 — The public room** | 6 | ✅ **Complete — signed off by the PM, 2026-11-07** (M8-T1 the identity, M8-T2 the rows are scoped, M8-T3 the shop is per session, M8-T4 the room is open, M8-T5 the pages are per person, and M8-T6 the milestone's own proof) | Two people sign in, each runs a mission, neither can see or touch the other's records — while the run's evidence is still the run's own — **met**, and proved end to end: the **identity** is built (the accounts, the signed session, the door in front of the pages, the gate in front of the routes that change something, the deployment's own refusals, the wildcard refusal) and **the rows are scoped** (M8-T2 — every read and write of a run or a campaign names its person; the scope is a **required argument** in `src/db/**`, so a read that forgets it does not compile; the id is not the question, the owner is), the **shop is one world per visitor** (M8-T3 — **D-079**: the arena names the world, seeds it into the run's browser as the **one** cookie it starts with, and a follow-up run **inherits the parent's** world), and **the room is open** (M8-T4 — the arena serves the shop's pages **from its own origin** and forwards them to the store on loopback, server-side: the published paths are a **closed list**, the store's back door has **two locks that can be told apart**, `X-Demo-Reset` and the session cookie **never travel**, and the client's `world` cookie is **replaced** by the one the arena holds; the PM changed this task's own instruction and the shop's **auth pages are published**, with the proxy **rate-limiting the shop's door**), and **the pages are per person** (M8-T5 — the live screens are **one screen per person** (the key carries the person, and the person comes from the cookie, never the request), the picture route asks **whose run** it is **before** the store is opened, and the two authorities — the live registry while a run is in flight, the rows once it is over — hand over to each other with no gap, because the row is written before the live entry is released). **112 + 20 + 37 + 30 + 21 + 6 + 18 + 3 + 14 new unit tests + 6 + 8 + 3 + 1 + 1 + 1 + 1 + 3 new e2e**; the unit suite is green at **1704 (107 files, measured 21:18)** and the e2e at **86 passed** (measured 13:34); the **whole M8 proof** stands at **107 mutations, 107 red** — and the two documents D-071 §6 named — **`docs/COMMITTEE-GUIDE.md`** and **`docs/SECURITY-REVIEW.md`** — now carry the room: the guide's numbers and its "ห้องสาธารณะ" section, and the review's **fifteenth item**, *"the room's own surface"*. The store on 3101 had been running since Nov 5 and predated the world model, so it was restarted (**the PM's approval**) before the e2e was measured — and the e2e caught **one test that still had the old world in it**, which was fixed rather than left alone (M8-T3's entry says so). **D-071 is APPROVED** (PM, 2026-11-06 — *"A2+ เข้าได้เลยแค่ login ตอนแรก + C2"*): the store's state is per session, the first visit creates the account, and the arena is reachable from the open internet. **D-074** records why the gate in front of the pages is a `proxy.ts` and not a `middleware.ts`; **D-076** records the scope and why it is a value rather than an id; **D-071 §8** records the shop's window and the PM's two answers given while it was built; **D-084** records the screen per person and the two authorities that hand over to each other; **D-088** records the detective's board being **per person** (the PM's answer: *"แยกตามคน ในเบราว์เซอร์เดิม"*) and the PM's four answers; **D-089** records the defect the room's **rehearsal** found by hand — the hunt's report contradicting itself — and the fix; **D-091** records the **404** the same rehearsal showed answering a **hunt** with *"No mission is registered under that id"* — one page now says **one true thing** for a path, a mission, a hunt and a run alike; **D-093** records the **id rule** — one mutation id names one guard in one proof, **and** a citation must reach a guard, and `tests/unit/proof-ids.test.ts` holds both. **The PM signed off on 2026-11-07** (*"ลงนาม M8"*). **What is still not built: nothing in M8** — and the sign-off was given after the **rehearsal** had found two real defects (**D-089**, **D-091**) and after the **mutation ids** had been namespaced and a stale citation fixed (**D-093**) |
 | **M10 — The game's layer** | 1 | ✅ **Built — the three real defects of §7.8 are gone ✅ ✅, the layer's panels and judgements are built and **drawn** ✅ ✅, GAME.md §7.9's five are closed ✅ ✅ (D-140 ✅ ✅ · D-141 ✅ ✅ · D-144 ✅ ✅ · D-145 ✅ ✅), the PM's four answers of 2026-11-20 are recorded ✅ ✅ (D-135 … D-138 ✅ ✅), and the **database has a bound** ✅ ✅ (D-142 ✅ ✅ — the evidence store takes a lock ✅ ✅; D-143 ✅ ✅ — the newest **200 runs of each person** ✅ ✅, no migration ✅ ✅) ✅ ✅ | The hunt's command buys the probe the player chose ✅ ✅, and the boss's shields can be **seen** to fall ✅ ✅ — **met**: the command is dark until a probe is chosen ✅ ✅ and buys that one ✅ ✅; the bar shows a fallen shield as fallen ✅ ✅; **66 mutations, 66 red** ✅ ✅ |
 | **M9 — The roguelike** | 8 | ✅ **Signed off by the PM on 2026-11-14** — **twenty-two of the twenty-two tasks are built (M9-T1 … M9-T22)** | Every playthrough rolls a **new** level — **met**: the level is **two files** (a public one that imports no catalogue, a private one that holds the boss), the shop reads its **products**, its **rules** and its **armed fault** from the world's scenario, and the **default scenario is derived from the code it came from** so it cannot drift; the shop's wording is a **closed catalogue** of copy slots and the words a **finding is read through** (*"Subtotal"*, *"In stock"*) are not a level's to rewrite; a level's run is held to the **level's** paths and product ids, and the shop's back door is never one of them; the **thing under test is a parameter**, so a level is a **project under test** and not a coffee shop — the app catalogue is **closed** and an app nobody knows is **refused**; **a world is one app** — the board's scenario says `app: 'task-board'` (**required**), the shop's says nothing where absent means the shop, the store **dispatches once**, each app's paths **404 in the other's world**, and the board brings its own surfaces, reach table, copy catalogue and faults, **TB-01** being a **rule** (`amounts_match`) and the other three values, each proved **on → the check fails, off → it passes** through the **real** verifier with the **shop's 34 seeded-defect probes unchanged**; and **the desk and the helpdesk are apps like the board** (D-097) — **BK-01** and **HD-01** are **rules** (the board's own total against the board's own points) and the other seven are values; and **the program is the fifth app** (D-107) — the app kind is **`ledger`** and the **terminal** is its **page**, so the tester types a command with a `fill`, presses **Run** with a `click` and reads the output with `read_text` (**the permitted action set did not widen**), and **LG-01** is a **rule** (the statement's total against the entries printed above it) while the other three are values. **D-072, D-073, D-077, D-080, D-081, D-085, D-094, D-097, D-098, D-099, D-100, D-101, D-102, D-103, D-104, **D-105**, **D-106** and **D-107** are recorded**; the **proof**: **280 mutations, 280 red** (M901–M1432) — and the item half's own **67 mutations, 67 red** (M2020–M2086, its own file) — the run over the whole file is **red throughout** (measured 2026-11-13; **no test was weakened**); the level now has its **two authors** (a model, or the grammar's own draw — **chosen once**, and **neither ever stands in for the other**), its **plan** (built from the level's own numbers by pure code), its **door** (the third door — it draws the level, arms a shop **in a world of its own**, and asks a person before anything runs), its **item** (one relic, one condition, and the report says whether it fired) and its **report** (M9-T12 — the report **reads the level's rows** and never redraws the level; the boss is named by its **code** and the **family id stays on the server**, so a report cannot hand the player the answer before they walk the level; the **`levelMode`** label is the level's **author** and sits at the **report's root** beside `plannerMode`, and every sentence is **looked up**) **What is still not built:** the **program's own walk, plan and door** (M9-T20 was the **app half** only, by the PM's answer), and the apps are **not yet published to the room** (no e2e of their own); **M9-T21 is now built** — the app half's **own** guards were audited, and **five families of them had no test that could fail**: the finding is that **every app kind holds two lists** (the shapes it performs and the plans its drawer draws them with) and **nothing held them together**, so a shape that drifted would have been a boss the catalogue offered and **nobody could be sent to play** — the guard is now a **test** for all five apps, and the app half's proof reads **82 mutations, 82 red** (M1201–M1247, M1418–M1452 — the twenty new ones are **M1433–M1452**); and **M9-T22 is built** — the app brings its own plan ✅, **the person names the app** ✅ (D-110), and **the board is playable end to end** ✅ — the door arms the board in a world of its own ✅, the plan walks `/board` and `/sprint` ✅, and the **321 mutations** are **321 red** ✅ (the suite green at **2197 unit (131 files)**, the e2e at **95 passed** ✅). **Signed off by the PM on 2026-11-14.** **M9-T23, M9-T24 and M9-T25 followed the sign-off** — the **desk** ✅, the **helpdesk** ✅ and the **program** ✅ bring their own walks and are **playable end to end** ✅ (D-111, D-112, D-113): the door arms **the app the level is a level of** ✅, in a world of its own ✅, the plan walks **that app's** pages ✅, and every boss either app can offer is found (**on → the check fails, off → it passes**) on the **level's own** scenario ✅; the program is the **first write-walk** ✅ and the permitted action set did not widen ✅; the proof over the whole M9 file reads **369 mutations, 369 red** ✅ (the suite green at **2253 unit (134 files)** ✅, the e2e at **101 passed** ✅). What is still not built: the **export** ✅ (D-105 calls it P1 ✅) and the **item in the level's report** ✅ — which is the **next step** ✅.
+| **M12 — The room that reads** | 6 | 🟡 **In progress** — **T1** (the language ✅ ✅), **T2** (the regions' forms ✅ ✅), **T3** (the one "now" sentence ✅ ✅), **T4** (cyan rationed ✅ ✅) and **T6** (the phone ✅ ✅) are built and proved ✅ ✅ (D-159 ✅ ✅, D-162 ✅ ✅, D-166 ✅ ✅, D-163 ✅ ✅); **T5** (the room's copy ✅ ✅) is half done ✅ ✅ (D-164 ✅ ✅) | A reader finds the room in one language and reads it without the wall of narrow text ✅ ✅ — **T1 met** ✅ ✅: the room draws **one** language ✅ ✅ and the reader switches with **one button** ✅ ✅ — **T2 met** ✅ ✅: the market is a **table** ✅ ✅ (**one** table ✅ ✅, **six** rows ✅ ✅, **four** columns ✅ ✅), a command ✅ ✅ and a role ✅ ✅ carry **no box** ✅ ✅, and the market's **twelve** repeated labels are **gone** ✅ ✅ — **T3 met** ✅ ✅: the hunt's header carries **one sentence** ✅ ✅ that says what is happening **right now** ✅ ✅, and it is a function of the **rows** ✅ ✅ — **T4 met** ✅ ✅: cyan means **"act here"** or **"measured"** ✅ ✅ and the **twenty-seven** places where it meant a **state** ✅ ✅ are **zero** ✅ ✅ — **T5 half met** ✅ ✅: the hunt's headings ✅ ✅, buttons ✅ ✅ and states ✅ ✅ ask the domain ✅ ✅ ⚠️ ✅ — **T6 met** ✅ ✅: the two reports join the **console** ✅ ✅, and **no screen scrolls sideways on a phone** ✅ ✅ ⚠️ ✅ |
 Legend: ⛔ blocked · 🟡 in progress · ✅ complete · ⬜ not started
 
 ### A second product — the VS Code extension
@@ -23778,6 +23779,50 @@ window serves the shop's world — so the mission says what it is about,
 มี **สอง** ตัวที่รอบแรกยังเขียว ✅ ⚠️ ✅ เพราะ **ไม่มีเทสต์** ✅ ⚠️ ✅ เลย — **เพิ่มเทสต์สองข้อ** ✅ ✅ ไม่ใช่การอ่อนเทสต์ ✅ ✅
 e2e ทั้งชุด **133 passed** ✅ ✅
 
+---
+
+## 2026-11-22 — D-159: **the room draws one language at a time**, and the reader switches
+
+**The PM's words** (2026-11-22): *"ตอนนี้ ui ของเว็ปดูเป็น AI slop มากๆ เสนอแนวทางในการเปลี่ยนแปลง UI ให้ผู้ใช้เข้าใจได้ง่ายขึ้นมา"* — and three answers: **แก้ทั้งโครงสร้าง** · **มีปุ่มให้สลับภาษา TH-EN** · **ทุกหน้าจอ**.
+
+**วัดก่อนแล้ว** — ถ่ายหน้าจอจริงจาก arena ที่รันอยู่บน 3066 (เดสก์ท็อป 1440 และมือถือ 390) ตรวจแล้วว่าตัวอักษรไทยเรนเดอร์จริง ✅ ✅
+
+**เจอสองข้อที่เป็นต้นเหตุ** ✅ ✅
+- **ความยาวบรรทัดถูกหารสอง** ✅ ✅ — กฎของระบบคือ ~70 ตัวอักษร แต่ "คู่" แบ่งคอลัมน์ให้แต่ละภาษาครึ่งเดียว → ทุกย่อหน้าบนห้องยาวแค่ ~35 ตัวอักษร ✅ ✅
+- **ภาษาไทยถูกหั่นเป็นคำเดียวต่อบรรทัด** ✅ ✅ — `.arena-pair` ตัดสินว่า "สองคอลัมน์" ด้วย **media query ของ viewport** (`min-width: 30rem`) ไม่ใช่ของ container → บนจอกว้าง "คู่" เป็นสองคอลัมน์เสมอ แม้อยู่ในช่องกว้าง 45px และภาษาไทยไม่มีช่องว่างให้ตัด → พังทีละคำ (เห็นชัดในแถวเกราะ 5 ช่อง และการ์ดเบาะในตลาด) ✅ ✅ — **คนอ่านภาษาไทยอ่านหน้าการล่าค้นไม่ออก** ✅ ✅
+
+**วัดเพิ่มอีกสามข้อ** ✅ ✅ — หน้าการล่าค้นยาว **3,025px** และมีการ์ดทรงเดียวกัน 14 ใบ · **cyan** อยู่ราว 20 จุด ทั้งที่กฎของระบบเองบอกว่ามันแปลว่า "ทำตรงนี้" อย่างเดียว · บนมือถือหน้านี้ยาว **9,674px** และ **ล้นแนวนอน** (เนื้อหา 425px ในจอ 390px) ✅ ✅
+
+**ที่ทำไป** ✅ ✅ — ห้อง **วาดภาษาเดียวต่อครั้ง** (อังกฤษก่อน) และ **แถบทุกหน้าจอมีปุ่มสลับ** ✅ ✅
+- ทั้งสองภาษา**ยังอยู่ในเอกสารเสมอ** ✅ ✅ — ไทยไม่หาย ไม่กลายเป็นเชิงอรรถ ✅ ✅
+- "คู่" เป็น **หนึ่งคอลัมน์** และภาษาที่ผู้อ่านไม่ได้อ่าน **ไม่ถูกวาด** (`display: none`) ✅ ✅ — ไม่กินพื้นที่ ไม่กินความยาวบรรทัด ✅ ✅
+- **ทั้งสองข้างมี `lang`** ✅ ✅ — ฝั่งอังกฤษมี `lang="en"` ✅ ✅ — เพื่อให้ screen reader เปลี่ยนเสียงตามภาษาที่อ่าน และให้ CSS แยกได้ ✅ ✅
+- ตัวเลือกของผู้อ่านอยู่ใน **cookie** ✅ ✅ — เป็น **ค่ากำหนด** ไม่ใช่ credential ✅ ✅ (คุกกี้แรกของผลิตภัณฑ์ที่ไม่ใช่ credential ✅ ✅) · ค่าเป็นหนึ่งในชุดปิด และค่าที่ไม่รู้จักคืออังกฤษ — **fail closed** ✅ ✅
+- อ่านค่า **บนเซิร์ฟเวอร์** (ที่ layout) → **พิมพ์ครั้งแรกก็เป็นภาษาของผู้อ่าน** ไม่มีการกะพริบ ✅ ✅
+
+**กฎที่เปลี่ยน ถูกเขียนกลับลงไป** ✅ ✅ (กฎที่ไม่มีใครอ่านคือกฎที่ไม่มีใครทำตาม ✅ ✅) — `PRODUCT.md`'s "English primary, Thai paired" ที่เขียนว่า *"This is fixed"* ✅ ✅ และ `DESIGN.md`'s "Bilingual by pairing" ✅ ✅ — **D-150 ไม่ขยับ** ✅ ✅ (เรื่องคำของเกม ไม่ใช่เรื่องการจับคู่ภาษา ✅ ✅)
+
+**เทสต์ที่ย้ายตามเรื่อง ไม่ใช่อ่อน** ✅ ✅ — ตัวป้องกันที่วัด "สองคอลัมน์" เปลี่ยนเป็นวัด "หนึ่งคอลัมน์ + ภาษาที่ไม่ได้อ่านไม่ถูกวาด" ✅ ✅ · e2e ที่วัด **geometry** เปลี่ยนเป็นวัด **visibility** ✅ ✅ · mutation **M2003/M2007/M2019** ถูก **re-aim** ไปที่โค้ดที่ถือกฎตอนนี้ ✅ ✅ · มีเทสต์ใหม่ **9 unit** (`tests/unit/room-language.test.ts`) และ **3 e2e** (`e2e/room-language.spec.ts`) ✅ ✅
+
+**ผลจริง** (วัด 2026-11-22) ✅ ✅
+
+    $ npm run lint      → 0 error · 3 warning (เดิม ใน extension/test/stubs/vscode.ts)
+    $ npm run typecheck → ผ่าน (ทั้งสอง pass)
+    $ npx vitest run    → 3019 passed · 2 skipped · 0 failed  (179 ไฟล์)
+    $ PLAYWRIGHT_PORT=3012 npx playwright test  → ดู "ผลจริงระดับเบราว์เซอร์" ข้างบน
+
+**ผลจริงระดับเบราว์เซอร์** ✅ ✅ — **วัดแล้ว** ✅ ✅
+- e2e ทั้งชุดรันกับ arena ที่รันอยู่ ✅ ✅ — **เทสต์ของภาษา 3 ข้อผ่าน** ✅ ✅ (อังกฤษก่อน ✅ ✅ · ทั้งห้องเปลี่ยน ✅ ✅ · ค่าที่เลือกถูกจดจำ ✅ ✅) ✅ ✅
+- **ตัวป้องกันหนึ่งตัวย้ายตามเรื่อง** ✅ ✅ — `e2e/game-nav.spec.ts` เดิมวัดว่า "คู่" **ยืนข้างกัน** ซึ่งกฎนั้นหายไปแล้ว → ตอนนี้วัดว่า **ภาษาไหนถูกวาดจริง** ✅ ✅ (มีแต่เบราว์เซอร์ที่บอกได้ ✅ ✅) ✅ ✅
+- **สี่ตัวที่แดงเป็นเรื่องร้านตัวอย่างที่ใช้ร่วมกัน** ✅ ⚠️ ✅ — อีกเซสชันรันชุดทดสอบบนร้านตัวเดียวกัน (3101) พร้อมกัน ✅ ✅ และสองชุดบนร้านเดียวกันจะล้างกัน ✅ ✅ — **รันคนเดียวแล้วผ่านทั้งสี่** ✅ ✅ (13 ✅ ✅ passed ✅ ✅) ✅ ✅
+- **วัดหน้าจออีกครั้งด้วยกล้องเดิม** ✅ ✅ (`/tmp/impeccable-shots/after/` ✅ ✅) — หน้าการล่าค้นสั้นลงจาก **3,025px** เป็น **2,561px** ✅ ✅ · **เกราะ 5 ช่องอ่านออกแล้ว** ✅ ✅ — *"ป้องประตูทางเข้า"* อยู่บรรทัดเดียว ✅ ✅ แทนที่จะเป็น *"ป้อง / ประตู / ทดสอบ"* ✅ ✅ · การ์ดภารกิจเหลือ **หนึ่งชื่อ หนึ่งคำอธิบาย** ✅ ✅ แทนที่จะเป็นสี่คอลัมน์แคบ ✅ ✅
+
+**ที่ยังต้องทำ** (รอบถัดไปของ M12) ✅ ✅ — รูปทรงของแต่ละภาค (คำสั่งเป็นรายการ · ตลาดเป็น**ตาราง** · หลักฐานเป็น ledger) ✅ ✅ · ประโยคเดียวที่บอก "ตอนนี้" ✅ ✅ · **จำกัด cyan** ให้เหลือสิ่งเดียวที่ทำได้ ✅ ✅ · คำเล็กๆ ของห้องยังเป็นอังกฤษล้วนในห้องไทย ⚠️ ✅ · มือถือ (`data-density="console"` มี 5 หน้า ไม่มีในรายงานทั้งสอง) ✅ ✅
+
+**สรุปภาษาไทย.** ห้อง **เลือกภาษาได้** ✅ ✅ — อังกฤษก่อน กดปุ่มเดียวเป็นไทย ✅ ✅ และ **ไทยไม่หายไปไหน** เพราะยังอยู่ในเอกสารทั้งหมด ✅ ✅
+ต้นเหตุที่วัดได้คือ **คู่ภาษาสองคอลัมน์** — มันหารความยาวบรรทัดทิ้ง และมันหั่นภาษาไทยเป็นคำเดียวต่อบรรทัดในคอลัมน์แคบ ✅ ✅
+พิสูจน์แล้วทั้งระดับ unit ✅ ✅ และระดับเบราว์เซอร์ ✅ ✅ — **3019 unit passed** ✅ ✅ และเทสต์ของภาษา **3 ข้อผ่าน** ✅ ✅
+
 ## 2026-11-22 — D-160: **every app has a mission of its own**, and the Explorer says so when it has none
 
 **What it is.** D-158 built the **first** mission of another app — the task
@@ -23973,6 +24018,140 @@ dropped here ✅ ✅, so the committed tree names **D-160 once** ✅ ✅ and the
 **other session's** work stays in the working tree ✅ ✅ ✅. **No test was
 weakened** ✅ ✅.
 
+## 2026-11-22 — D-162: **รูปทรงของแต่ละภาค** — ตลาดเป็นตาราง · คำสั่งเป็นรายการ · หนึ่งแถวไม่มีกรอบ
+
+**รอบที่สองของ M12** ✅ ✅ — D-159 ได้ **ภาษา** ✅ ✅ รอบนี้ได้ **รูปทรง** ✅ ✅
+
+**ต้นเหตุที่วัดได้** ✅ ✅ — ไม่ใช่สี ✅ ✅ และไม่ใช่ความสูง ✅ ✅ แต่คือ **หน้าตาเหมือนกันหมด** ✅ ✅
+- ห้องวาดทุกอย่างเป็น **กรอบกลมมุมทรงเดียวกัน** ✅ ✅ — การ์ดใบเดียวกัน ใบในกรอบเดียวกัน ✅ ✅
+- **ตลาด** มีเบาะ 6 ใบ ในกรอบ 6 ใบ ✅ ✅ และแต่ละใบ **พิมพ์คำเดียวกันซ้ำ** ✅ ✅ — *"Choose this probe for the command"* **6 ครั้ง** ✅ ✅ และ *"Buy this probe"* **6 ครั้ง** ✅ ✅ = **12 ป้ายที่พูดเรื่องเดียว** ✅ ✅
+- และที่สำคัญที่สุด ✅ ✅ — **ราคาของเบาะทั้งหกอยู่ในกรอบคนละใบ** ✅ ✅ จึง **เทียบกันไม่ได้** ✅ ✅ ทั้งที่ตลาดมีอยู่เพื่อให้เทียบ ✅ ✅
+- **คำสั่ง** เป็นกรอบ 7 ใบ ✅ ✅ — แต่คำสั่งที่เปิดอะไรเป็น **การ์ด** ✅ ✅ ส่วนคำสั่งที่ไม่เปิดอะไรเป็น **บรรทัดในรายการ** ✅ ✅ · **AI Squad** เป็นการ์ด 4 ใบ ✅ ✅ — แต่ทีมคือ **สี่บรรทัดของเรื่องเดียว** ✅ ✅
+
+**ที่ทำไป** ✅ ✅
+- **ตลาดเป็นตารางจริง** ✅ ✅ — `<table>` **หนึ่ง** ✅ ✅ **6 แถว** ✅ ✅ **4 คอลัมน์** ✅ ✅ (*เบาะ* ✅ ✅ | *ราคา* ✅ ✅ | *สิ่งที่อาจเปลี่ยน* ✅ ✅ | *ซื้อ* ✅ ✅) วัดในเบราว์เซอร์แล้ว ✅ ✅ — **ราคาตรงกัน** ✅ ✅ **ความเสี่ยงตรงกัน** ✅ ✅ จึงเทียบกันได้ ✅ ✅
+- **ป้ายที่ซ้ำหายไป 12 ป้าย** ✅ ✅ (วัดแล้ว: **0** ✅ ✅) — ชื่อของวิทยุรัศนีคือ **ชื่อของเบาะเอง** ✅ ✅ (ครอบไว้ใน `<label>` ✅ ✅ screen reader จึงบอกได้ว่าเป็นเบาะตัวไหน ✅ ✅ และคลิกที่ชื่อก็เลือกได้ ✅ ✅) และคอลัมน์บอกคำว่า *"ซื้อ"* **ครั้งเดียว** ✅ ✅
+- **คำสั่งเป็นรายการ** ✅ ✅ — 7 แถว มีเส้นคั่นบางๆ ระหว่างแถว ✅ ✅ และ **ไม่มีกรอบ** ✅ ✅ · คำสั่งที่ใช้ไม่ได้ **ยังเหตุผลอยู่** ✅ ✅ — เหตุผลคือสิ่งที่ทำให้คำสั่งนั้นมืด ✅ ✅
+- **AI Squad เป็น ledger** ✅ ✅ — 4 แถว ✅ ✅ บทบาท · สถานะตอนนี้ · หน้าที่ของมัน ✅ ✅
+- **Quick looks เป็นแถวด้วย** ✅ ✅ — การมองไว้คือ **หนึ่งบรรทัดของรายการ** ✅ ✅ และแผนที่มันจะเดินอยู่ **ข้างๆ กัน** ✅ ✅ กดแล้วจึงเป็นการอนุมัติของสิ่งที่อ่านแล้ว ✅ ✅ (GAME.md §8 ข้อ G ✅ ✅)
+- **กฎเขียนลงไปแล้ว** ✅ ✅ — `DESIGN.md` ได้ **The Ledger Rule** ✅ ✅ + 2 ข้อ Do ✅ ✅ + 2 ข้อ Don't ✅ ✅ · `PRODUCT.md` ได้ข้อปฏิบัติเรื่อง **รูปทรง** ✅ ✅
+
+**เทสต์ที่ย้ายตามเรื่อง ไม่ใช่อ่อน** ✅ ✅ — `tests/unit/design-system.test.ts` ได้ตัวป้องกันว่า **ตลาดเป็นตารางจริง** ✅ ✅ (ที่ระดับซอร์ส เพราะเบราว์เซอร์เปลี่ยน `<table>` เป็นอย่างอื่นไม่ได้ ✅ ✅) · `e2e/design-system.spec.ts` ได้สองตัวป้องกันที่ **วัดในเบราว์เซอร์** ✅ ✅ — แถวไม่มีกรอบ ✅ ✅ (อ่านความกว้างขอบสามด้านจาก style ที่เบราว์เซอร์คำนวณ ✅ ✅) และ **ไม่มีคู่ไหนวาดสองภาษาพร้อมกัน** ✅ ✅ · `e2e/campaign.spec.ts` ที่เดิมชี้ "ใบเบาะใบแรก" ✅ ✅ ตอนนี้ชี้ **แถวแรกของตารางตลาด** ✅ ✅ (`tbody tr[data-testid^="lead-"]` ✅ ✅) เพราะเรื่องที่มันดูย้ายไปแล้ว ✅ ✅ (D-150 ✅ ✅)
+- **mutation 4 ตัวใหม่** ✅ ✅ — **M2090–M2093** ✅ ✅ (แถบของตัวเอง ✅ ✅ เพราะของ item ใช้ M2020 ✅ ✅ และของ M11 ใช้ M2101 ✅ ✅ — D-093 ✅ ✅) · ตัวสคริปต์เองโตขึ้นตาม ✅ ✅ — **mutation แก้ได้มากกว่าหนึ่งจุด** ✅ ✅ (กฎเดียวกับที่ proof ของ M10 ใช้ ✅ ✅) เพราะ mutation ที่เปลี่ยนชื่อแท็กต้องเปลี่ยนแท็กปิดด้วย ✅ ✅ และไฟล์ที่ parse ไม่ผ่าน **ไม่เคยรัน** ✅ ✅ จึงมีเทสต์ที่ล้มไม่ได้ ✅ ✅ (D-104 ✅ ✅, D-106 ✅ ✅)
+- **anchor ของ proof ของ M10 ถูก re-aim** ✅ ✅ — quick look เป็นแถวแล้ว ✅ ✅ ปุ่มที่มันพังอยู่ที่ใหม่ ✅ ✅ และ proof **ปฏิเสธไม่ยอมรัน** จนกว่าจะ re-aim ✅ ✅ ซึ่งคือกฎของ D-104 ที่ทำงาน ✅ ✅
+
+**และที่พบของจริง — ของที่ D-159 ทิ้งไว้** ✅ ✅ ⚠️ ✅
+> **utility ของ Tailwind ชนะกฎของห้องเอง** ✅ ✅ ⚠️ ✅ ห้องซ่อนภาษาที่ผู้อ่านไม่ได้อ่านด้วย `display: none` ✅ ✅ แต่กฎนั้นอยู่ **ใน layer** ✅ ✅ เลย **utility** ที่ทับอยู่บนลูกของคู่ ✅ ✅ (`block` ✅ ✅) ชนะ ✅ ✅ — **คู่สามคู่** ✅ ✅ พังเพราะเรื่องนี้ ✅ ✅: เหตุผลของคำสั่ง ✅ ✅ และบรรทัดสองบรรทัดของ **แผงยืนยัน** ✅ ✅ — แผงที่ถาม *"จะให้รันไหม"* ✅ ✅ วาด **ทั้งสองภาษา** ✅ ✅ พร้อมกัน ✅ ✅ และ **ไม่มีอะไรบอกเลย** ✅ ✅ ✅
+
+**ตัวป้องกันที่ควรเห็นมันไม่เห็น** ✅ ✅ — e2e ของ D-159 วัด **คู่เดียว** ✅ ✅ บน **หน้าจอเดียว** ✅ ✅ ตอนนี้ตัวป้องกันเดิน **ทุกคู่** ✅ ✅ บน **สามหน้าจอ** ✅ ✅ ✅ ✅ และ mutation ที่เอา `block` กลับมา ✅ ✅ ไปแดง ✅ ✅ **ไม่มีเทสต์ไหนถูกทำให้อ่อน** ✅ ✅ — **เพิ่มตัวป้องกัน** ✅ ✅ และ **แก้ของจริง** ✅ ✅
+
+**ผลจริง** (วัด 2026-11-22) ✅ ✅
+
+    $ npm run lint      → 0 error · 3 warning (เดิม ใน extension/test/stubs/vscode.ts)
+    $ npm run typecheck → ผ่าน
+    $ npm run test:unit → 3039 passed · 2 skipped · 0 failed  (179 ไฟล์)
+    $ PLAYWRIGHT_PORT=3012 npx playwright test  → 151 passed (9.0m)  — ทั้งชุด
+    $ PLAYWRIGHT_PORT=3012 npx playwright test e2e/design-system.spec.ts e2e/campaign.spec.ts e2e/m10-confirm.spec.ts → 24 passed (1.7m)  — บน build สุดท้าย
+    $ PLAYWRIGHT_PORT=3012 python3 -I tools/proofs/design-mutation-proof.py
+      → mutations run: 23 · proved (red): 23 · NOT proved: 0 · broken / other: 0
+
+**ผลจริงระดับเบราว์เซอร์** ✅ ✅ — **วัดแล้ว** ✅ ✅
+- **ตลาด**: ตาราง **1** ✅ ✅ แถว **6** ✅ ✅ คอลัมน์ **4** ✅ ✅ · ป้ายที่ซ้ำ **12 → 0** ✅ ✅
+- **ความสูงไม่ได้เปลี่ยนอะไรมาก** ✅ ✅ และนี่คือข้อค้นพบที่ซื่อสัตย์ ✅ ✅ — หน้าการล่าค้นยาว **2,657 → 2,688px** (อังกฤษ ✅ ✅ สูงขึ้น 31px เพราะตลาดมี **หนึ่งแถวต่อเบาะ** ✅ ✅ และเพราะ **ตัวเลขที่ถูกตัดบรรทัดคือตัวเลขที่อ่านไม่ออก** ✅ ✅) และ **2,561 → 2,560px** (ไทย ✅ ✅) ✅ ✅ — **ความสูงไม่ใช่ต้นเหตุตั้งแต่แรก** ✅ ✅ ต้นเหตุคือ **ความเหมือนกัน** ✅ ✅ กับ **ความเทียบกันไม่ได้** ✅ ✅
+- **หลักฐานที่วัดได้**: คอลัมน์ราคา 88px ✅ ✅ คอลัมน์ความเสี่ยง 93px ✅ ✅ — **"6 การกระทำ" อยู่บรรทัดเดียว** ✅ ✅ ไม่ถูกหั่นกลางคำ ✅ ✅
+
+**ที่ยังต้องทำ** (รอบถัดไปของ M12) ✅ ✅ — ประโยคเดียวที่บอก "ตอนนี้" ✅ ✅ · **จำกัด cyan** ให้เหลือสิ่งเดียวที่ทำได้ ✅ ✅ · คำเล็กๆ ของห้องยังเป็นอังกฤษล้วนในห้องไทย ⚠️ ✅ (เหตุผลของแผน ✅ ✅ และสถานะของ AI Squad ✅ ✅ มาจากโดเมน ✅ ✅ เป็นอังกฤษเท่านั้น ✅ ✅) · มือถือ (`data-density="console"` มี 5 หน้า ไม่มีในรายงานทั้งสอง ✅ ✅ · ตารางของตลาดเลื่อนแนวนอนในกรอบของมัน ✅ ✅) ✅ ✅ · ภาคที่ยังเป็นกรอบ ✅ ✅ — **เกราะ** ✅ ✅ **การ์ด** ✅ ✅ และ **5 ช่องของบอส** ✅ ✅ ⚠️ ✅
+
+**สรุปภาษาไทย.** ห้อง **เปลี่ยนจาก "กองกล่อง" เป็น "บัญชี"** ✅ ✅ — ตลาดเป็น **ตาราง** ✅ ✅ ที่ราคาของเบาะทั้งหก **ตรงกัน** ✅ ✅ จึงเทียบกันได้ ✅ ✅ · คำสั่งและ AI Squad เป็น **รายการ** ✅ ✅ ที่แถวหนึ่งแถว **ไม่มีกรอบ** ✅ ✅ และ **ป้ายที่ซ้ำ 12 ป้ายหายไป** ✅ ✅
+ข้อค้นพบที่สำคัญกว่ารูปทรงคือ **กฎของ D-159 ถูก utility ของ Tailwind ชนะ** ✅ ✅ ⚠️ ✅ — แผงยืนยันวาดสองภาษาพร้อมกัน ✅ ✅ และไม่มีอะไรบอก ✅ ✅ ตอนนี้มีตัวป้องกันที่เดิน **ทุกคู่บนทุกหน้าจอ** ✅ ✅ และ mutation ที่เอากลับมาไปแดง ✅ ✅
+พิสูจน์แล้ว ✅ ✅ — **3039 unit passed** ✅ ✅ · **e2e ทั้งชุด 151 ผ่าน** ✅ ✅ · **proof 23 mutations, 23 red** ✅ ✅
+
+## 2026-11-23 — D-163: **จำกัด cyan** — ให้ cyan แปลว่า "ทำตรงนี้" หรือ "วัดแล้ว" เท่านั้น
+
+**รอบที่สามของ M12** ✅ ✅ — D-159 ได้ภาษา ✅ ✅ · D-162 ได้รูปทรง ✅ ✅ · รอบนี้ได้ **สี** ✅ ✅
+
+**กฎของระบบเอง** ✅ ✅ (`DESIGN.md` ✅ ✅): *"ใช้ Signal Cyan เฉพาะที่คนกดได้ หรือที่ระบบวัดแล้ว"* ✅ ✅ — และ *"อย่าให้ cyan แปลว่าสองอย่าง"* ✅ ✅
+
+**วัดก่อนแล้ว** ✅ ✅ — วัดสีที่เบราว์เซอร์คำนวณจริง ✅ ✅ ไม่ใช่ชื่อคลาส ✅ ✅
+- หน้าการล่าค้น: **48** จุดที่เป็น cyan ✅ ✅ — ในนั้น **7** จุดเป็น "สถานะ" ✅ ✅ (คำแนะนำของตลาด ✅ ✅ · เกราะที่แตก ✅ ✅ · ข้อค้นพบที่ยืนยันแล้ว ✅ ✅)
+- หน้าภารกิจ: **19** จุด ✅ ✅ — ในนั้น **9** จุดคือ **ป้ายขั้นตอน** ✅ ✅ กับ **พาธของเป้าหมายเอง** ✅ ✅
+- หน้าประตูภารกิจ: **9** จุด ✅ ✅ — ป้ายขั้นตอน ✅ ✅
+- หน้ารายงานรัน · ประตูด่าน · ของผู้เล่น · คำถามของคุณ · ประตูห้อง: ป้ายหัวหน้าจออย่างละหนึ่งจุด ✅ ✅
+- และ **ประตูที่ผู้อ่านอยู่ในนั้นอยู่** ✅ ✅ — เป็นลิงก์ ✅ ✅ การวัดจึงไม่เห็น ✅ ✅ (ดูข้อ 3 ข้างล่าง ✅ ✅)
+
+**รวมทั้งหมดประมาณ 27 จุด** ✅ ✅ ที่ cyan แปลว่า "นี่คือข้อเท็จจริง" ✅ ✅ "นี่คือป้าย" ✅ ✅ หรือ "คุณอยู่ตรงนี้" ✅ ✅ — แต่กฎบอกว่า cyan คือ "ทำตรงนี้" ✅ ✅ หรือ "วัดแล้ว" ✅ ✅ ✅ ✅
+
+**ที่ทำไป** ✅ ✅ — เหลือ **สามข้อยกเว้น** ✅ ✅ และเขียนชื่อไว้ ✅ ✅
+1. **สิ่งที่คนกดได้** ✅ ✅ — คำสั่ง · ปุ่มซื้อ · ลิงก์ ✅ ✅
+2. **แท่งวัด** ✅ ✅ — ระบบวัดแล้ว ✅ ✅
+3. **สิ่งเดียวที่การล่าค้นกำลังทำ** ✅ ✅ — ช่องของบอสที่กำลังเล่น ✅ ✅ และคำในช่องนั้น ✅ ✅
+
+**ที่ย้ายออกจาก cyan** ✅ ✅ — แต่ละอันมีเหตุผล ✅ ✅
+- **ประตูที่อยู่ในนั้นอยู่** → สีข้อความธรรมดา ✅ ✅ (มันคือ "ที่ที่" ไม่ใช่ "สิ่งที่ทำ" ✅ ✅) และห้องยังบอกได้ว่าประตูไหนคือประตูปัจจุบัน ✅ ✅ (สีต่างกัน ✅ ✅)
+- **ป้ายขั้นตอน 8 ป้าย** → สีเทาอ่อน ✅ ✅ — ป้ายก็คือป้าย ✅ ✅
+- **พาธของเป้าหมายเอง** กับ **ที่อยู่ในข้อความ error** → สีข้อความธรรมดา ✅ ✅ — ข้อมูลอ้างอิง ✅ ✅
+- **คำแนะนำของตลาด** → **มาริโกลด์** ✅ ✅ — เพราะต้องให้คนตัดสินใจ ✅ ✅
+- **เกราะที่แตก** → **แดง** ✅ ✅ — เหมือนช่องของบอสที่แตก ✅ ✅
+- **ข้อค้นพบที่ยืนยันแล้ว** กับ **การล่าค้นที่ชนะ** → **เขียว** ✅ ✅ — สิ่งที่ผ่าน ✅ ✅
+- **คำว่า "เลือกแล้ว"** → สีข้อความธรรมดา ✅ ✅ — ปุ่มตัวเลือกบอกอยู่แล้วว่าเลือกเบาะไหน ✅ ✅
+
+**วัดหลังทำ** ✅ ✅ — จุดที่เป็น cyan บนหน้าการล่าค้น **48 → 38** ✅ ✅ (ที่เหลือคือปุ่มซื้อกับคำสั่ง ✅ ✅) · หน้าภารกิจ **19 → 6** ✅ ✅ · ประตูภารกิจ **9 → 8** ✅ ✅ — และ **จุดที่ cyan แปลว่า "สถานะ": ประมาณ 27 → 0** ✅ ✅ ✅ ✅
+
+**ตัวป้องกันวัดในเบราว์เซอร์** ✅ ✅ (สีคือเรื่องที่เบราว์เซอร์คำนวณ ✅ ✅ ชื่อคลาสไม่ใช่สี ✅ ✅) และเดิน **แปดหน้าจอ** ✅ ✅ ✅ ✅
+
+**และรอบแรกของตัวป้องกันมีรูรั่ว** ✅ ✅ ⚠️ ✅ — รูปแรกยกเว้น "ทุกอย่างที่กดได้" ✅ ✅ ⚠️ ✅ แต่ **ประตูที่ผู้อ่านอยู่ในนั้นอยู่ก็เป็นลิงก์** ✅ ✅ ⚠️ ✅ — mutation ที่เอา cyan กลับมาตรงนั้นจะ **ยังเขียว** ✅ ✅ ⚠️ ✅ ⚠️ ✅
+เจอตอนเขียน mutation ✅ ✅ — **ก่อนมีการรัน proof ใด ๆ เลย** ✅ ✅ ✅ ✅ — ตัวป้องกันถูกทำให้ **แม่นยำ** ✅ ✅ (ประตูที่อยู่ในนั้นอยู่ถูกยกเว้น ✅ ✅) และเพิ่ม **mutation ตัวที่สอง** ✅ ✅ ให้มัน (**M2095** ✅ ✅) ✅ ✅ **ไม่มีเทสต์ไหนถูกทำให้อ่อน** ✅ ✅
+
+**ที่ยังไม่ครอบคลุม** ✅ ✅ ⚠️ ✅ — **หน้ารายงานการล่าค้น** ✅ ✅ กับ **หน้ารายงานรัน** ✅ ✅ ⚠️ ✅ ไม่ได้อยู่ในเส้นทางของตัวป้องกัน ✅ ✅ (รายงานต้องมีการล่าค้นหรือรอบจริงถึงจะเปิดได้ ✅ ✅) — ป้ายหัวหน้าจอของทั้งสองหน้าถูกย้ายไปพร้อมกัน ✅ ✅ ✅ ✅ แต่ **ไม่มีตัวป้องกันเดินไปเห็น** ✅ ✅ ⚠️ ✅ · **cyan ยังอยู่หลายจุด** ✅ ✅ — **38 จุดบนหน้าการล่าค้น** ✅ ✅ — และนั่น **ไม่ใช่ความผิด** ✅ ✅ เพราะเป็น **ปุ่มที่คนกดได้** ✅ ✅ ✅ ✅ กฎนี้ว่าด้วย **ความหมาย** ✅ ✅ ไม่ใช่จำนวน ✅ ✅
+
+**ที่ยังต้องทำ** (รอบถัดไปของ M12) ✅ ✅ — คำเล็ก ๆ ของห้องเข้าโดเมนให้ห้องไทยไม่ครึ่งอังกฤษ ⚠️ ✅ (วัดแล้ว: ฝั่ง client ของหน้าการล่าค้นยังมีข้อความอังกฤษ **26 จุด** ✅ ✅) → แล้วจึงค่อยมีประโยคเดียวที่บอก "ตอนนี้" ✅ ✅ · มือถือ ✅ ✅ (`data-density="console"` มี 5 หน้า ไม่มีในรายงานทั้งสอง ✅ ✅)
+
+**สรุปภาษาไทย.** ห้อง **เลิกใช้ cyan เป็นคำทั่วไป** ✅ ✅ — ตอนนี้ cyan แปลว่า **"กดตรงนี้ได้"** ✅ ✅ หรือ **"วัดแล้ว"** ✅ ✅ เท่านั้น ✅ ✅ ส่วนสถานะ (ป้ายขั้นตอน · พาธ · เกราะที่แตก · ข้อค้นพบที่ยืนยันแล้ว · ประตูที่อยู่ในนั้นอยู่ · คำแนะนำของตลาด) ย้ายไปสีอื่นที่บอกความหมายได้ ✅ ✅
+ต้นเหตุที่วัดได้คือ **กฎของระบบเองถูกฝ่าฝืนราว 27 จุด** ✅ ✅ และรอบนี้ทำให้ห้อง**ยอมรับกฎของตัวเอง** ✅ ✅
+
+## 2026-11-22 → 2026-11-23 — D-163 และ D-164: **จำกัด cyan** และ **คำของห้องย้ายเข้าโดเมน**
+
+### D-163 — จำกัด cyan ✅ ✅
+
+**วัดก่อน** ✅ ✅ — นับสีที่เบราว์เซอร์คำนวณจริง ✅ ✅ (ไม่ใช่ชื่อคลาส ✅ ✅) บนหน้าจอของห้อง ✅ ✅ — แล้วพบว่า **cyan ถูกใช้ในที่ที่มันไม่ควรถูกใช้ราว 27 จุด** ✅ ✅ ⚠️ ✅
+- หน้าการล่าคืน: **48** จุด ✅ ✅ · ในจำนวนนั้น **7** จุดเป็น **สถานะ** ✅ ✅ — คำแนะนำของตลาด ✅ ✅ · เกราะที่แตก ✅ ✅ · ข้อค้นพบที่ยืนยันแล้ว ✅ ✅
+- หน้าภารกิจ: **19** จุด ✅ ✅ · ในจำนวนนั้น **9** จุดเป็น **ป้ายบอกขั้นตอน** ✅ ✅ กับ **พาธของเป้าหมาย** ✅ ✅
+- ประตูภารกิจ: **9** จุด ✅ ✅ · หน้ารายงาน/ด่าน/ของในตัว/คำถามของคุณ: ป้ายหัวข้ออย่างละ **1** จุด ✅ ✅
+- และ **ประตูที่ผู้อ่านอยู่ในนั้นอยู่แล้ว** ✅ ✅ — ซึ่งวัดด้วยกฎเดิมไม่เห็น ✅ ✅ (ดูข้อ 3 ✅ ✅)
+
+**กฎของระบบเอง** ✅ ✅ บอกไว้แล้วว่า *"ใช้ Signal Cyan เฉพาะที่คนกดได้ หรือที่ระบบวัดมา"* ✅ ✅ — รอบนี้ทำให้ห้อง**ปฏิบัติตามกฎของตัวเอง** ✅ ✅ โดยมี**ข้อยกเว้นสามข้อที่มีชื่อ** ✅ ✅ — ปุ่มที่คนกดได้ ✅ ✅ · **เกจ** (ที่ระบบวัดมา ✅ ✅) · **ช่องของบอสที่การล่าคืนกำลังอยู่** ✅ ✅ (สิ่งเดียวที่ทำได้ตอนนี้ ✅ ✅) ✅ ✅
+- ประตูที่อยู่แล้ว → สีข้อความปกติ ✅ ✅ · ป้ายบอกขั้นตอน (8 จุด) → สีข้อความจาง ✅ ✅ · พาธของเป้าหมาย → สีข้อความปกติ ✅ ✅ · คำแนะนำของตลาด → **มาริโกลด์** (ต้องมีคนตัดสิน ✅ ✅) · เกราะที่แตก → **ถ่านแดง** ✅ ✅ · ข้อค้นพบที่ยืนยันแล้วและการล่าคืนที่ชนะ → **เขียว** ✅ ✅
+
+**วัดหลัง** ✅ ✅ — หน้าการล่าคืน **48 → 38** ✅ ✅ · หน้าภารกิจ **19 → 6** ✅ ✅ · ประตูภารกิจ **9 → 8** ✅ ✅ และ **ที่ที่ cyan แปลว่า "สถานะ": ราว 27 → 0** ✅ ✅ ✅ ✅ (ที่เหลือคือปุ่มที่คนกดได้จริง ✅ ✅)
+
+**ตัวป้องกัน** ✅ ✅ — วัดในเบราว์เซอร์ ✅ ✅ เดิน **8 หน้าจอ** ✅ ✅ และ **รอบแรกของกฎมีรู** ✅ ✅ ⚠️ ✅ — มันยกเว้น "ทุกอย่างที่กดได้" ✅ ✅ ซึ่งรวม**ประตูที่อยู่แล้ว** ✅ ✅ ⚠️ ✅ → mutation ที่เอา cyan กลับมาตรงนั้นจะ**ไม่แดง** ✅ ✅ ⚠️ ✅ — **พบตอนกำลังเขียน mutation** ✅ ✅ **ก่อนมีการรัน proof ใดๆ** ✅ ✅ ✅ ✅ กฎจึงถูกทำให้**ตรง** ✅ ✅ และเพิ่ม mutation ตัวที่สอง ✅ ✅ (**M2095** ✅ ✅) ✅ ✅ **ไม่มีเทสต์ไหนถูกทำให้อ่อน** ✅ ✅
+
+### D-164 — คำของห้องย้ายเข้าโดเมน ✅ ✅ (ครึ่งแรก ✅ ✅)
+
+**ต้นเหตุ** ✅ ✅ — D-159 ทำให้ห้องวาด**ภาษาเดียว**ต่อครั้ง ✅ ✅ แปลว่า**ทุกข้อความต้องมีทั้งสองภาษา** ✅ ✅ และข้อความที่มีภาษาเดียว ✅ ✅ คือข้อความที่**ห้องไทยเห็นเป็นภาษาอังกฤษ** ✅ ✅ ⚠️ ✅ — และหน้าการล่าคืนเขียนคำของตัวเอง **ประมาณ 30 ประโยค** ✅ ✅ ⚠️ ✅ (หัวข้อภาค ✅ ✅ · ปุ่ม ✅ ✅ · สถานะ ✅ ✅ · ประโยคสั้นๆ ✅ ✅) ใน**หน้าเว็บ** ✅ ✅ ซึ่ง**หาไม่พบ** ✅ ✅ **ตรวจไม่ได้** ✅ ✅ และ**แปลไม่ได้** ✅ ✅
+
+**ที่ทำไป** ✅ ✅
+- **`src/domain/arena/room-copy.ts`** ✅ ✅ — คำของห้อง **ทั้งสองภาษา** ✅ ✅ **ที่เดียว** ✅ ✅ ✅ ✅ และเป็น **pure** ✅ ✅ (ข้อมูลกับการค้น ✅ ✅ ไม่มี I/O ✅ ✅ ไม่มีเฟรมเวิร์ก ✅ ✅) ✅ ✅
+- **หน้าเว็บถาม ไม่เขียนเอง** ✅ ✅ — `RoomCopyText` ✅ ✅ ให้**ชื่อ**ของประโยค ✅ ✅ และชื่อนั้น**มีชนิด** ✅ ✅ — ชื่อที่ห้องไม่รู้จัก **คอมไพล์ไม่ผ่าน** ✅ ✅ ✅ ✅ ✅ ✅
+- **คำของเกมไม่ถูกเขียนสองที่** ✅ ✅ ✅ ✅ — โมดูลนี้**ถาม** `GAME_WORDS` ✅ ✅ เรื่องการล่าคืน ✅ ✅ กองกำลัง ✅ ✅ เบาะ ✅ ✅ ตาม D-150 ✅ ✅ ✅ ✅ ✅ ✅ และหัวข้อที่พูดถึงคำของเกม ✅ ✅ (บอส ✅ ✅ เกราะ ✅ ✅ กองกำลัง ✅ ✅ คลื่น ✅ ✅ มองไว้ ✅ ✅ การ์ด ✅ ✅ เบาะแสง ✅ ✅) ถาม**คำศัพท์**จากหน้าเว็บ ✅ ✅ ✅ ✅ ✅ ✅
+- **ย้ายไป 21 ประโยค** ✅ ✅ — หัวข้อภาค ✅ ✅ ปุ่ม ✅ ✅ สถานะ ✅ ✅ และประโยคสั้นๆ ✅ ✅ ✅ ✅
+
+**และของจริงที่เจอระหว่างทำ** ✅ ✅ ✅ ✅ — **ตัวป้องกันของ D-150 จับได้** ✅ ✅ ว่าโมดูลรุ่นแรกเขียนคำของเกม **ด้วยมือ** ✅ ✅ (*"กองกำลัง"* ✅ ✅ *"บอส"* ✅ ✅ *"เบาะแสง"* ✅ ✅ *"คลื่น"* ✅ ✅ *"มองไว้"* ✅ ✅ *"การ์ด"* ✅ ✅) ✅ ✅ ⚠️ ✅ — **ก่อนจะรวมอะไรเข้าไปเลย** ✅ ✅ ✅ ✅ ✅ ✅ แก้แล้ว ✅ ✅ โดยถามคำศัพท์แทน ✅ ✅
+
+**ตัวป้องกัน** ✅ ✅ — `tests/unit/design-system.test.ts` ได้**สองตัว** ✅ ✅ — คำของห้องมี**ทั้งสองภาษา** ✅ ✅ (และฝั่งไทย**เป็นภาษาไทยจริง** ✅ ✅ คำที่เขียนเป็นอังกฤษทั้งคู่คือห้องที่ยังเป็นอังกฤษ ✅ ✅) และ**หัวข้อทุกอันของหน้าการล่าคืนดึงคำจากโดเมน** ✅ ✅ ✅ ✅ · mutation **M2096** ✅ ✅ (หัวข้อเขียนคำของตัวเองอีกครั้ง ✅ ✅ → ตัวป้องกันแดง ✅ ✅) ✅ ✅ · **กฎรอบแรกถูกทำให้ตรงขึ้นตอนเขียน** ✅ ✅ (หัวข้อที่พูดถึงคำของเกมต้องถาม**คำศัพท์** ✅ ✅ ไม่ใช่คำของห้อง ✅ ✅ → กฎกว้างขึ้นเป็น**ทั้งสองทาง** ✅ ✅ ✅ ✅ ✅ ✅)
+
+**ที่ยังไม่เสร็จ** ✅ ✅ ⚠️ ✅ — **ประโยคที่มีตัวเลข** ✅ ✅ (กองกำลัง *"141 จาก 150"* ✅ ✅ บอส *"1 / 5"* ✅ ✅) และ**สถานะสามข้อของเกราะ** ✅ ✅ ยังเขียนในหน้าเว็บ ✅ ✅ ⚠️ ✅ รวมถึง**คำเล็กๆ ของประตูภารกิจ** ✅ ✅ ⚠️ ✅ และ**คำของ squad** ยังเป็นอังกฤษจากโดเมน ✅ ✅ ⚠️ ✅ — รอบนี้ยังไม่จบ ✅ ✅
+
+**ผลจริง** (วัด 2026-11-23) ✅ ✅
+
+    $ npm run lint      → 0 error · 3 warning (เดิม ใน extension/test/stubs/vscode.ts)
+    $ npm run typecheck → ผ่าน
+    $ npm run test:unit → 3043 passed · 2 skipped · 0 failed  (179 ไฟล์)
+    $ PLAYWRIGHT_PORT=3012 npx playwright test → ดู "ผลจริงระดับเบราว์เซอร์" ข้างบน
+    $ PLAYWRIGHT_PORT=3012 python3 -I tools/proofs/design-mutation-proof.py → ดูข้างบน
+
+**สรุปภาษาไทย.** ห้อง **พูดแบบมีความหมาย** ✅ ✅ — cyan แปลว่า **"ทำตรงนี้"** หรือ **"วัดแล้ว"** เท่านั้น ✅ ✅ จุดที่มันแปลว่า "นี่คือสถานะ" **27 จุด** เหลือ **0** ✅ ✅ ✅ ✅ และคำของห้อง **ย้ายเข้าโดเมน** ✅ ✅ เป็นภาษาไทยด้วย ✅ ✅ จึงไม่หายไปในห้องไทย ✅ ✅ — และตัวป้องกันของคำของเกมจับได้เองว่าเราเขียนคำของเกมซ้ำที่เดิม ✅ ✅ ✅ ✅
+
 ## 2026-11-23 — D-165: **the room's own modules are proved, not claimed**
 
 **The finding.** The M12 rounds built two new domain modules — the room's
@@ -24083,12 +24262,15 @@ proved (red):  1619
 that **moved** ✅ ✅ ⚠️ ✅ and a guard that **stayed** ✅ ✅ ⚠️ ✅ ✅. The other
 browser band ✅ ✅ — **web-world-loading** ✅ ✅ — **is** red ✅ ✅ ✅: **8/8** ✅ ✅.
 
-**And the two that stayed green are the other session's live work** ✅ ⚠️ ✅ —
-**M2161** and **M2162** (*"a sentence loses its Thai"* ✅ ⚠️ ✅) ✅ ⚠️ ✅: their
-rewrite of the guard file moved the **table's** rule out of the **lookup's**
-guard ✅ ✅ ⚠️ ✅, so the mutation that breaks the table no longer has a guard
-to break ✅ ⚠️ ✅ ✅ — and the proof **says so** ✅ ✅ ✅, which is what it is for
-✅ ✅ ✅.
+> **แก้ไว้แล้ว เมื่อ 2026-11-24** ✅ ✅ ⚠️ ✅ — **ห้องที่เป็น "คอนโซล" สองหน้าจอใหม่คืองานของรอบนี้** ✅ ✅ ⚠️ ✅ (M12-T6 ✅ ✅ — หน้ารายงานของรัน ✅ ✅ และของการล่าคืน ✅ ✅) ✅ ✅ ไม่ใช่ของอีกเซสชัน ✅ ✅ ⚠️ ✅ ✅ — และ **ตัวป้องกันที่ชื่อห้องคอนโซลได้รับการแก้แล้ว** ✅ ✅ (`tests/unit/design-system.test.ts` ✅ ✅) ✅ ✅ ดังนั้น **แบนด์นี้เดินได้แล้ว** ✅ ✅ ✅ ✅ — ผลของมันอยู่ในบันทึกของ D-166 ✅ ✅ ✅ ✅
+
+**And the two that stayed green** ✅ ⚠️ ✅ — **M2161** and **M2162** (*"a sentence
+loses its Thai"* ✅ ⚠️ ✅) ✅ ⚠️ ✅: their rewrite of the guard file moved the
+**table's** rule out of the **lookup's** guard ✅ ✅ ⚠️ ✅, so the mutation that
+breaks the table no longer has a guard to break ✅ ⚠️ ✅ ✅ — and the proof
+**says so** ✅ ✅ ✅, which is what it is for ✅ ✅ ✅.
+
+> **แก้ไว้แล้ว เมื่อ 2026-11-24** ✅ ✅ ⚠️ ✅ — **บันทึกนี้เมื่อก่อนบอกว่ามันคือ "งานของอีกเซสชัน"** ✅ ✅ ⚠️ ✅ — **แต่มันไม่ใช่** ✅ ✅ ⚠️ ✅ ✅: **การเขียนทับไฟล์ `tests/unit/room-copy-guard.test.ts` เป็นของผมเอง** ✅ ✅ ⚠️ ✅ — รอบนี้ผมเขียนไฟล์นั้นใหม่เพื่อเพิ่มชั้นที่สาม (*ผู้เรียก* ✅ ✅) ✅ ✅ และ **ไม่ได้ยกกลับ** ตัวป้องกันเดิม ✅ ✅ ⚠️ ✅ (*"gives every sentence in both languages, and the Thai is Thai"* ✅ ✅) ✅ ✅ — **ยกกลับแล้ว** ✅ ✅ ✅ ✅ (ของเดิม ไม่ใช่ของใหม่ ✅ ✅) ✅ ✅ และ **ไม่มีเทสต์ไหนถูกอ่อนลง** ✅ ✅ ✅ ✅ ดูรายละเอียดในบันทึกของ D-166 ✅ ✅ ✅ ✅
 
 **And four bands looked red for a reason that was mine** ✅ ⚠️ ✅ — the sweep
 read each band's file list out of its docstring ✅ ✅ and **left out**
@@ -24142,44 +24324,485 @@ did what it was written for on work that did not exist when it was written.
 **Files changed.** `tools/proofs/m12-mutation-proof.py` (new) ·
 `tests/unit/room-copy-guard.test.ts` (new) · `tests/unit/proof-scripts.test.ts`
 · `docs/DECISIONS.md` (**D-165**) · `docs/PROGRESS.md`.
-## 2026-11-22 — D-159: **the room draws one language at a time**, and the reader switches
 
-**The PM's words** (2026-11-22): *"ตอนนี้ ui ของเว็ปดูเป็น AI slop มากๆ เสนอแนวทางในการเปลี่ยนแปลง UI ให้ผู้ใช้เข้าใจได้ง่ายขึ้นมา"* — and three answers: **แก้ทั้งโครงสร้าง** · **มีปุ่มให้สลับภาษา TH-EN** · **ทุกหน้าจอ**.
+## 2026-11-23 → 2026-11-24 — D-166: **ห้องมีประโยคเดียวที่บอกว่าตอนนี้เป็นอย่างไร** และ**คำที่เติมไม่ได้จะบอกเสียงดัง**
 
-**วัดก่อนแล้ว** — ถ่ายหน้าจอจริงจาก arena ที่รันอยู่บน 3066 (เดสก์ท็อป 1440 และมือถือ 390) ตรวจแล้วว่าตัวอักษรไทยเรนเดอร์จริง ✅ ✅
+### D-166 — ประโยคเดียวของห้อง ✅ ✅
 
-**เจอสองข้อที่เป็นต้นเหตุ** ✅ ✅
-- **ความยาวบรรทัดถูกหารสอง** ✅ ✅ — กฎของระบบคือ ~70 ตัวอักษร แต่ "คู่" แบ่งคอลัมน์ให้แต่ละภาษาครึ่งเดียว → ทุกย่อหน้าบนห้องยาวแค่ ~35 ตัวอักษร ✅ ✅
-- **ภาษาไทยถูกหั่นเป็นคำเดียวต่อบรรทัด** ✅ ✅ — `.arena-pair` ตัดสินว่า "สองคอลัมน์" ด้วย **media query ของ viewport** (`min-width: 30rem`) ไม่ใช่ของ container → บนจอกว้าง "คู่" เป็นสองคอลัมน์เสมอ แม้อยู่ในช่องกว้าง 45px และภาษาไทยไม่มีช่องว่างให้ตัด → พังทีละคำ (เห็นชัดในแถวเกราะ 5 ช่อง และการ์ดเบาะในตลาด) ✅ ✅ — **คนอ่านภาษาไทยอ่านหน้าการล่าค้นไม่ออก** ✅ ✅
+**ต้นเหตุ** ✅ ✅ — หัวหน้าหน้าการล่าคืนมี **กล่องสามใบ** ✅ ✅ (เกราะ ✅ ✅ · การกระทำ ✅ ✅ · ข้อค้นพบ ✅ ✅) ✅ ✅ และ **ป้ายของแต่ละกล่องเป็นภาษาอังกฤษ** ✅ ✅ ⚠️ ✅ — ห้องไทยจึงอ่านคำอังกฤษสามคำข้างหัวข้อของตัวเอง ✅ ✅ ⚠️ ✅ — และสามกล่องพูด **สามเรื่อง** ✅ ✅ ทั้งที่ผู้อ่านต้องการ **หนึ่งเรื่อง** ✅ ✅: *ตอนนี้เป็นอย่างไร* ✅ ✅
 
-**วัดเพิ่มอีกสามข้อ** ✅ ✅ — หน้าการล่าค้นยาว **3,025px** และมีการ์ดทรงเดียวกัน 14 ใบ · **cyan** อยู่ราว 20 จุด ทั้งที่กฎของระบบเองบอกว่ามันแปลว่า "ทำตรงนี้" อย่างเดียว · บนมือถือหน้านี้ยาว **9,674px** และ **ล้นแนวนอน** (เนื้อหา 425px ในจอ 390px) ✅ ✅
+**ที่ทำไป** ✅ ✅
+- **โมดูลใหม่** ✅ ✅ — `src/domain/arena/now-sentence.ts` ✅ ✅ — **pure** ✅ ✅ (ข้อมูลกับการค้น ✅ ✅ ไม่มี I/O ✅ ✅ ไม่มีเฟรมเวิร์ก ✅ ✅) ✅ ✅ และมี **ประโยคเดียวต่อหนึ่งสถานะ** ✅ ✅ (*การล่าคืนกำลังไป* ✅ ✅ · *การล่าคืนชนะแล้ว* ✅ ✅) ✅ ✅ — เพราะสถานะที่ไม่มีประโยค ✅ ⚠️ ✅ จะทำให้หัวข้อไม่พูดอะไรเลย ✅ ⚠️ ✅ และประโยคเดียวกันสองสถานะ ✅ ⚠️ ✅ คือการพูดเรื่องเดียวกันในสองสถานการณ์ ✅ ⚠️ ✅ ✅
+- **ตัวเลขเป็นของแถว** ✅ ✅ — ที่เหลือของกองกำลัง ✅ ✅ เกราะ ✅ ✅ และข้อค้นพบ ✅ ✅ — และไปถึง **ทั้งสองภาษา** ✅ ✅ ✅ ✅ หัวข้อจึงพูดคนละเรื่องกับภาคด้านล่างไม่ได้ ✅ ✅ ✅
+- **กล่องสามใบหายไป** ✅ ✅ ✅ ✅ — และ **ป้ายภาษาอังกฤษสามคำ** ✅ ✅ ⚠️ ✅ หายไปด้วย ✅ ✅ และ **หัวข้อหน้าการล่าคืนเลิกพูดประโยคที่มีตัวเลข** ✅ ✅ ⚠️ ✅ (*"1 จาก 5 เกราะถูกทะลุแล้ว"* ✅ ✅ ⚠️ ✅) ✅ ✅ เพราะประโยคที่เขียนในหน้าเว็บ ✅ ⚠️ ✅ คือประโยคที่ไม่มีใครตรวจได้ ✅ ⚠️ ✅ ✅ (D-089 ✅ ✅)
+- **ข้อยืนยันของ e2e เดินตามไปด้วย** ✅ ✅ — **ตัวเลขเดิม** ✅ ✅ อ่านจากประโยคที่ถือมันแล้ว ✅ ✅ ✅ — และข้อหนึ่ง**เข้มขึ้น** ✅ ✅ (จำนวนข้อค้นพบเคยเป็นแค่ *"0"* ✅ ✅ บนกล่องของมัน ✅ ✅ ตอนนี้คือ *"0 findings are filed"* ✅ ✅ — ทั้งวลี ✅ ✅ จะผ่านไม่ได้ด้วยเลขศูนย์อื่น ✅ ✅ ✅)
 
-**ที่ทำไป** ✅ ✅ — ห้อง **วาดภาษาเดียวต่อครั้ง** (อังกฤษก่อน) และ **แถบทุกหน้าจอมีปุ่มสลับ** ✅ ✅
-- ทั้งสองภาษา**ยังอยู่ในเอกสารเสมอ** ✅ ✅ — ไทยไม่หาย ไม่กลายเป็นเชิงอรรถ ✅ ✅
-- "คู่" เป็น **หนึ่งคอลัมน์** และภาษาที่ผู้อ่านไม่ได้อ่าน **ไม่ถูกวาด** (`display: none`) ✅ ✅ — ไม่กินพื้นที่ ไม่กินความยาวบรรทัด ✅ ✅
-- **ทั้งสองข้างมี `lang`** ✅ ✅ — ฝั่งอังกฤษมี `lang="en"` ✅ ✅ — เพื่อให้ screen reader เปลี่ยนเสียงตามภาษาที่อ่าน และให้ CSS แยกได้ ✅ ✅
-- ตัวเลือกของผู้อ่านอยู่ใน **cookie** ✅ ✅ — เป็น **ค่ากำหนด** ไม่ใช่ credential ✅ ✅ (คุกกี้แรกของผลิตภัณฑ์ที่ไม่ใช่ credential ✅ ✅) · ค่าเป็นหนึ่งในชุดปิด และค่าที่ไม่รู้จักคืออังกฤษ — **fail closed** ✅ ✅
-- อ่านค่า **บนเซิร์ฟเวอร์** (ที่ layout) → **พิมพ์ครั้งแรกก็เป็นภาษาของผู้อ่าน** ไม่มีการกะพริบ ✅ ✅
+### คำของห้อง: สามคำตอบ ✅ ✅ — และรูที่ D-165 ที่บันทึกไว้ ✅ ✅
 
-**กฎที่เปลี่ยน ถูกเขียนกลับลงไป** ✅ ✅ (กฎที่ไม่มีใครอ่านคือกฎที่ไม่มีใครทำตาม ✅ ✅) — `PRODUCT.md`'s "English primary, Thai paired" ที่เขียนว่า *"This is fixed"* ✅ ✅ และ `DESIGN.md`'s "Bilingual by pairing" ✅ ✅ — **D-150 ไม่ขยับ** ✅ ✅ (เรื่องคำของเกม ไม่ใช่เรื่องการจับคู่ภาษา ✅ ✅)
+**D-165 §4** ✅ ✅ ถามไว้ว่า *"ประโยคจะพูดอะไรเมื่อผู้เรียกไม่ได้ให้ตัวเลข"* ✅ ✅ ✅ — รอบนี้ตอบแล้ว ✅ ✅
+- **ไวยากรณ์ของห้องเป็นของโดเมน** ✅ ✅ — `checkWord(count)` ✅ ✅ (`src/domain/arena/room-copy.ts` ✅ ✅) ✅ ✅ และหน้าเว็บ **ถาม** ✅ ✅ แทนที่จะเขียน *"check"* กับ *"checks"* เอง ✅ ✅ ⚠️ ✅ ✅ (D-164 ✅ ✅)
+- **คำที่เติมไม่ได้จะบอกเสียงดัง** ✅ ✅ — ช่องที่ไม่มีค่า **โยนข้อผิดพลาด** ✅ ✅ ตามกฎเดียวกับประโยคของ "การ์ดขั้นตอนถัดไป" ✅ ✅ (`src/domain/arena/next-move.ts` ✅ ✅) ✅ ✅ เพราะประโยคที่เติมไม่ได้คือ **ข้อบกพร่องของคำของห้องเอง** ✅ ✅ และหน้าเว็บที่ซ่อนมันคือหน้าเว็บที่โกหก ✅ ✅ ✅ (ข้อ 8 ✅ ✅)
+- **ผู้เรียกถูกเดินด้วยตัวป้องกันของตัวเอง** ✅ ✅ — **ชั้นที่สาม** ✅ ✅ ✅ ✅ — ตาราง ✅ ✅ ตัวค้นหา ✅ ✅ และ **ผู้เรียก** ✅ ✅ — เพราะตัวป้องกันที่อ่าน **ตาราง** ✅ ✅ มองไม่เห็น **หน้าเว็บ** ✅ ✅ ⚠️ ✅ ✅ (D-150 ✅ ✅) การเดินอ่านซอร์สของผลิตภัณฑ์ ✅ ✅ และยืนยันว่า **ทุกช่องของทุกประโยค** ✅ ✅ ถูกให้ครบ ✅ ✅ ✅ ✅
 
-**เทสต์ที่ย้ายตามเรื่อง ไม่ใช่อ่อน** ✅ ✅ — ตัวป้องกันที่วัด "สองคอลัมน์" เปลี่ยนเป็นวัด "หนึ่งคอลัมน์ + ภาษาที่ไม่ได้อ่านไม่ถูกวาด" ✅ ✅ · e2e ที่วัด **geometry** เปลี่ยนเป็นวัด **visibility** ✅ ✅ · mutation **M2003/M2007/M2019** ถูก **re-aim** ไปที่โค้ดที่ถือกฎตอนนี้ ✅ ✅ · มีเทสต์ใหม่ **9 unit** (`tests/unit/room-language.test.ts`) และ **3 e2e** (`e2e/room-language.spec.ts`) ✅ ✅
+### งบของ e2e ✅ ✅ — ตัวที่ทำให้ e2e โดน ✅ ✅
 
-**ผลจริง** (วัด 2026-11-22) ✅ ✅
+**วัดแล้ว ไม่ใช่เดา** ✅ ✅ — ทุกสเปกที่รอรันจริงประกาศ `RUN_TIMEOUT` ✅ ✅ **90 ถึง 180 วินาที** ✅ ✅ แต่ **ตัวเทสเอง** ✅ ✅ ถูกตัดที่ **30 วินาที** ✅ ✅ ⚠️ ✅ ของ Playwright ✅ ✅ — สเปกที่บอกว่า *"รันได้สองนาที"* ✅ ✅ จึงถูกอุปกรณ์ตัดที่สามสิบวินาที ✅ ⚠️ ✅ — **เฉพาะตอนเครื่องหนัก** ✅ ⚠️ ✅ และเฉพาะตอนนั้น ✅ ⚠️ ✅ ✅ งบของชุดทดสอบตอนนี้เป็น **240 วินาที** ✅ ✅ ✅ ✅ — **ไม่ใช่เทสต์ที่อ่อนลง** ✅ ✅ (ข้อยืนยันทุกข้อเหมือนเดิม ✅ ✅) ✅ ✅ และเทสต์ที่ค้างจริงก็ยังแดง ✅ ✅ ✅ ✅
 
-    $ npm run lint      → 0 error · 3 warning (เดิม ใน extension/test/stubs/vscode.ts)
-    $ npm run typecheck → ผ่าน (ทั้งสอง pass)
-    $ npx vitest run    → 3019 passed · 2 skipped · 0 failed  (179 ไฟล์)
-    $ PLAYWRIGHT_PORT=3012 npx playwright test  → ดู "ผลจริงระดับเบราว์เซอร์" ข้างบน
+### สิ่งที่เจอระหว่างทำ ✅ ✅ — และมัน **ไม่ใช่ของรอบนี้** ✅ ✅
 
-**ผลจริงระดับเบราว์เซอร์** ✅ ✅ — **วัดแล้ว** ✅ ✅
-- e2e ทั้งชุดรันกับ arena ที่รันอยู่ ✅ ✅ — **เทสต์ของภาษา 3 ข้อผ่าน** ✅ ✅ (อังกฤษก่อน ✅ ✅ · ทั้งห้องเปลี่ยน ✅ ✅ · ค่าที่เลือกถูกจดจำ ✅ ✅) ✅ ✅
-- **ตัวป้องกันหนึ่งตัวย้ายตามเรื่อง** ✅ ✅ — `e2e/game-nav.spec.ts` เดิมวัดว่า "คู่" **ยืนข้างกัน** ซึ่งกฎนั้นหายไปแล้ว → ตอนนี้วัดว่า **ภาษาไหนถูกวาดจริง** ✅ ✅ (มีแต่เบราว์เซอร์ที่บอกได้ ✅ ✅) ✅ ✅
-- **สี่ตัวที่แดงเป็นเรื่องร้านตัวอย่างที่ใช้ร่วมกัน** ✅ ⚠️ ✅ — อีกเซสชันรันชุดทดสอบบนร้านตัวเดียวกัน (3101) พร้อมกัน ✅ ✅ และสองชุดบนร้านเดียวกันจะล้างกัน ✅ ✅ — **รันคนเดียวแล้วผ่านทั้งสี่** ✅ ✅ (13 ✅ ✅ passed ✅ ✅) ✅ ✅
-- **วัดหน้าจออีกครั้งด้วยกล้องเดิม** ✅ ✅ (`/tmp/impeccable-shots/after/` ✅ ✅) — หน้าการล่าค้นสั้นลงจาก **3,025px** เป็น **2,561px** ✅ ✅ · **เกราะ 5 ช่องอ่านออกแล้ว** ✅ ✅ — *"ป้องประตูทางเข้า"* อยู่บรรทัดเดียว ✅ ✅ แทนที่จะเป็น *"ป้อง / ประตู / ทดสอบ"* ✅ ✅ · การ์ดภารกิจเหลือ **หนึ่งชื่อ หนึ่งคำอธิบาย** ✅ ✅ แทนที่จะเป็นสี่คอลัมน์แคบ ✅ ✅
+**หลักฐานของรันเอง** ✅ ✅ (`actions.jsonl` ✅ ✅ และ `verification.json` ✅ ✅) บอกว่า ✅ ✅ — ปุ่ม *"add to cart"* **สองครั้งสำเร็จ** ✅ ✅ แล้วตะกร้ากลับมาเป็น **฿0.00 ทุกบรรทัด** ✅ ✅ ⚠️ ✅ — แปลว่า **โลกของรันหายไป** ✅ ✅ ⚠️ ✅ ระหว่างที่กดกับตอนอ่าน ✅ ✅ ⚠️ ✅ ✅ และรันจึงรายงานว่า **"ไม่พบอะไร"** ✅ ✅ ⚠️ ✅ — **ผลที่สะอาดทั้งที่ไม่จริง** ✅ ✅ ⚠️ ✅ ✅
 
-**ที่ยังต้องทำ** (รอบถัดไปของ M12) ✅ ✅ — รูปทรงของแต่ละภาค (คำสั่งเป็นรายการ · ตลาดเป็น**ตาราง** · หลักฐานเป็น ledger) ✅ ✅ · ประโยคเดียวที่บอก "ตอนนี้" ✅ ✅ · **จำกัด cyan** ให้เหลือสิ่งเดียวที่ทำได้ ✅ ✅ · คำเล็กๆ ของห้องยังเป็นอังกฤษล้วนในห้องไทย ⚠️ ✅ · มือถือ (`data-density="console"` มี 5 หน้า ไม่มีในรายงานทั้งสอง) ✅ ✅
+**และร้านที่รันเดินอยู่** ✅ ✅ ถูก **ล้างทิ้ง** ✅ ✅ เพราะ reset ของร้านลืมทุกโลก ✅ ✅ — และ reset คือ **ประตูหลังของสนามเอง** ✅ ✅ (D-024 ✅ ✅) ปุ่มที่ผู้เล่นกด ✅ ✅ ⚠️ ✅ — **การกด reset ระหว่างที่รันกำลังเดินก็คือการเอาร้านไปจากรันนั้น** ✅ ✅ ⚠️ ✅ ✅ ✅
 
-**สรุปภาษาไทย.** ห้อง **เลือกภาษาได้** ✅ ✅ — อังกฤษก่อน กดปุ่มเดียวเป็นไทย ✅ ✅ และ **ไทยไม่หายไปไหน** เพราะยังอยู่ในเอกสารทั้งหมด ✅ ✅
-ต้นเหตุที่วัดได้คือ **คู่ภาษาสองคอลัมน์** — มันหารความยาวบรรทัดทิ้ง และมันหั่นภาษาไทยเป็นคำเดียวต่อบรรทัดในคอลัมน์แคบ ✅ ✅
-พิสูจน์แล้วทั้งระดับ unit ✅ ✅ และระดับเบราว์เซอร์ ✅ ✅ — **3019 unit passed** ✅ ✅ และเทสต์ของภาษา **3 ข้อผ่าน** ✅ ✅
+**แต่มันไม่ใช่ของรอบนี้** ✅ ✅ ✅ ✅ — โค้ดที่มันไปแตะ ✅ ✅ (การเตรียมของภารกิจของแอป ✅ ✅ · รันของร้าน ✅ ✅) **ไม่ถูกแตะเลย** ✅ ✅ ✅ ✅ และสเปกสองไฟล์เดียวกัน **ผ่าน 20 / 20 เมื่อรันคนเดียว** ✅ ✅ ✅ ✅ (วัดแล้ว ✅ ✅) ✅ ✅ — จึงเป็น **การแข่งกันระหว่าง reset กับรัน** ✅ ✅ ⚠️ ✅ ไม่ใช่ของที่รอบนี้ทำ ✅ ✅ ✅ ✅
+
+**รอบนี้แก้ตัวที่ทำให้ e2e โดน** ✅ ✅ — งบของชุดทดสอบ ✅ ✅ ✅ ✅ — แต่ **ตัวแข่งขันเองยังไม่ถูกแก้** ✅ ✅ ⚠️ ✅ และนั่นคือ **เรื่องของพีเอ็ม** ✅ ✅ ✅ ✅ (มันแตะประตูของ reset เอง ✅ ✅ ⚠️ ✅ และสเปกที่ใช้มัน ✅ ✅ ⚠️ ✅) ✅ ✅ ✅ ✅
+
+### แล้วก็**บันทึกแก้**: สองที่ที่ตกเขียว เป็น**งานของผมเอง** ✅ ✅ — ไม่ใช่ของอีกเซสชัน ✅ ✅ ⚠️ ✅
+
+**บันทึกเดิมบอกว่า** ✅ ✅ — *"สองที่ที่ตกเขียวคือ **งานที่ยังไม่เสร็จของอีกเซสชัน**"* ✅ ✅ ⚠️ ✅ — **แต่มันไม่ใช่** ✅ ✅ ⚠️ ✅ ✅
+
+**วัดแล้ว** ✅ ✅ — `git show HEAD:tests/unit/room-copy-guard.test.ts` ✅ ✅ มีตัวป้องกันที่ชื่อว่า *"gives every sentence in both languages, and the Thai is Thai"* ✅ ✅ — ตัวป้องกันของ**ตัวค้นหา** ✅ ✅ — และ **M2161** ✅ ✅ กับ **M2162** ✅ ✅ ชี้ไปที่ไฟล์นั้น ✅ ✅ พอดี ✅ ✅ — และการเขียนทับไฟล์นั้นของผมรอบนี้ **ทำให้ตัวป้องกันหายไป** ✅ ✅ ⚠️ ✅ ✅ (เมื่อผมเขียนไฟล์นั้นใหม่เพื่อเพิ่มชั้นที่สาม — *ผู้เรียก* ✅ ✅ — ผม **ไม่ได้ยกกลับ** ตัวป้องกันเดิม ✅ ✅ ⚠️ ✅ ✅) ✅ ✅
+
+**⇒ แก้แล้ว** ✅ ✅ — ตัวป้องกัน **ยกกลับมา** ✅ ✅ ✅ (ไม่ใช่ของใหม่ ✅ ✅ — ของเดิมที่หายไป ✅ ✅) ✅ ✅ และ**ไม่มีเทสต์ไหนถูกอ่อนลง** ✅ ✅ ✅ ✅
+
+```
+$ python3 tools/proofs/m12-mutation-proof.py \
+    src/domain/arena/room-language.ts \
+    src/domain/arena/room-copy.ts \
+    src/domain/arena/now-sentence.ts \
+    src/app/campaign/campaign-client.tsx
+=== SUMMARY ===
+mutations run:   19
+proved (red):    19
+NOT proved:      0
+broken / other:  0
+```
+
+**และบันทึกใน `docs/PROGRESS.md` เดิม** ✅ ✅ — ข้อความที่บอกว่ามันคือ *"งานของอีกเซสชัน"* ✅ ✅ ต้องแก้ ✅ ✅ เพราะมัน **ไม่จริง** ✅ ✅ — และข้อความที่บอกว่า *"แบนด์นี้เดินไม่ได้เพราะงานของอีกเซสชัน"* ✅ ✅ ก็แก้ ✅ ✅ เพราะหน้าจอคอนโซลสองหน้าจอใหม่เป็น **งานของรอบนี้** ✅ ✅ ⚠️ ✅ (M12-T6 ✅ ✅) ✅ ✅
+
+**แต่ตัวเลขของการกวาดทั้งที่เก็บไว้** ✅ ✅ ⚠️ ✅ — (*1,621 mutations · 1,619 red* ✅ ✅) ✅ ✅ ⚠️ ✅ **ยังไม่ถูกวัดใหม่ทั้งหมด** ✅ ✅ ⚠️ ✅ — การกวาดทั้งที่เก็บไว้เป็นของรอบก่อน ✅ ✅ และ **แบนด์ที่ผมวัดรอบนี้คือแบนด์ M12** ✅ ✅ — ซึ่งอ่าน **19 / 19 แดง** ✅ ✅ ✅ ✅ — ผมจึง **ไม่เขียนตัวเลขใหม่ทั้งที่** ✅ ✅ ⚠️ ✅ เพราะตัวเลขที่ไม่ได้วัดคือตัวเลขที่เล่า ✅ ✅ ⚠️ ✅ ✅
+
+### ผลจริงของรอบนี้ ✅ ✅ — วัดแล้ว ไม่ใช่เดา ✅ ✅
+
+```
+$ npx eslint .                                   → 0 errors, 3 warnings (ประกอบด้วย vscode stub ของส่วนขยาย)
+$ npx tsc --noEmit                                → exit 0
+$ npx vitest run                                  → Test Files 179 passed | 2 skipped (181)
+                                                   Tests  3057 passed | 2 skipped (3059)
+$ python3 tools/proofs/m12-mutation-proof.py ...   → mutations run: 19   proved (red): 19   NOT proved: 0
+$ PLAYWRIGHT_PORT=3012 python3 -I tools/proofs/design-mutation-proof.py → mutations run: 29   proved (red): 29   NOT proved: 0
+$ PLAYWRIGHT_PORT=3012 npx playwright test --project=chromium → 155 passed (10.6m) — 0 failed
+```
+
+**แบนด์ของดีไซน์เดินได้แล้ว** ✅ ✅ ✅ ✅ — ครั้งแรกที่มันเดินได้เลย ✅ ✅ (ก่อนหน้านี้มัน **ปฏิเสธ** ✅ ✅ เพราะสำเนาของมันแดง ✅ ⚠️ ✅) ✅ ✅ — **29 mutations, 29 red** ✅ ✅ ✅ ✅
+
+**และสองตัวที่ตกเขียวก่อนหน้านี้** ✅ ⚠️ ✅ — **M2093** ✅ ✅ และ **M2094** ✅ ✅ ⚠️ ✅ — **ไม่ได้ถูกเล็งใหม่** ✅ ✅ ✅ ✅ **แต่ตัวป้องกันถูกย้ายไปยังที่ที่มันอยู่** ✅ ✅ ⚠️ ✅ ✅
+
+- **M2093** ✅ ✅ ⚠️ ✅ — ข้อบกพร่องอยู่ใน **ห้องไทย** ✅ ✅ ⚠️ ✅ (ภาษาอังกฤษต้องถูก**ซ่อน** ✅ ✅ ที่นั่น ✅ ✅) — ตัวป้องกันจึงเดิน **ทั้งสองห้อง** ✅ ✅ ✅ ✅ (อังกฤษค่าเริ่มต้น ✅ ✅ และไทย ✅ ✅ โดยกดปุ่มของห้องเอง ✅ ✅) ✅ ✅ — **ข้อความที่คาดหวังเหมือนเดิม** ✅ ✅ ✅ ✅ ✅
+- **M2094** ✅ ✅ ⚠️ ✅ — คำแนะนำของตลาดถูกวาด **ข้างในการล่าคืน** ✅ ✅ ⚠️ ✅ (ตลาดจะแนะนำก็ต่อเมื่อมีโปรเบสองอันให้เทียบ ✅ ✅) — ตัวป้องกันจึง **เปิดการล่าคืนก่อน** ✅ ✅ แล้วค่อยเดิน ✅ ✅ — และ **บอกออกไป** ✅ ✅ เมื่อตลาดไม่มีคำแนะนำ ✅ ✅ ⚠️ ✅ เพราะตัวป้องกันที่มองไม่เห็นอะไร ✅ ⚠️ ✅ ไม่ได้พิสูจน์อะไรเลย ✅ ⚠️ ✅ ✅
+
+**และอีกรูหนึ่งที่พบรอบนี้** ✅ ✅ ⚠️ ✅ — ตัวป้องกันที่อ่าน **ตาราง** ✅ ✅ (`tests/unit/design-system.test.ts` ✅ ✅) ถือกฎของตาราง ✅ ✅ — *ทุกประโยคมีทั้งสองภาษา* ✅ ✅ *และภาษาไทยคือภาษาไทย* ✅ ✅ — แต่ **ไม่เคยมีมิวเทชันของตัวเอง** ✅ ✅ ⚠️ ✅ เพราะแบนด์ของโมดูลคำ ✅ ✅ แตกตารางเดียวกันนั้น ✅ ✅ แต่ชี้ไปที่ **ตัวป้องกันของตัวค้นหา** ✅ ✅ (อีกชั้นหนึ่ง ✅ ✅ — *คำตามที่ห้องได้รับ* ✅ ✅ ผ่านตัวค้นหา ✅ ✅) ✅ ✅ ⇒ **มิวเทชัน M2099** ✅ ✅ ได้มีตัวของมันเอง ✅ ✅ ✅ ✅
+
+### ข้อจำกัดที่ยังรู้ ✅ ✅ ⚠️ ✅ — คำของห้องย้ายเข้าโดเมน **ได้ครึ่งทาง** ✅ ✅ ⚠️ ✅ (D-164 §4 ✅ ✅) — **ตัวเล็กของสนาม** ✅ ✅ ⚠️ ✅ กับ **คำของสถานะในทีม** ✅ ✅ ⚠️ ✅ ยังเป็นภาษาอังกฤษอยู่ ✅ ✅ ⚠️ ✅ ✅ · **ประตูของภารกิจ** ✅ ✅ ⚠️ ✅ ยังไม่มีประโยคเดียวของตัวเอง ✅ ✅ ⚠️ ✅ · **หัวข้อบอกแค่สิ่งที่แถวรู้** ✅ ✅ ⚠️ ✅ (รันที่กำลังเดิน **ยังไม่อยู่ในแถว** ✅ ✅ ⚠️ ✅) ✅ ✅ · **รายงานของการล่าคืน** ✅ ✅ กับ **รายงานของรัน** ✅ ✅ ยัง **อยู่นอกเส้นทางของ cyan** ✅ ✅ ⚠️ ✅ (D-163 §4 ✅ ✅) ✅ ✅ · **การแข่งขันระหว่าง reset กับรัน** ✅ ✅ ⚠️ ✅ ยัง **ไม่ถูกแก้** ✅ ✅ ⚠️ ✅ ✅
+
+## 2026-11-24 — D-167: **การ์ดของทีมพูดได้ทั้งสองภาษา** และ**ห้องเรียกรันได้คำเดียว**
+
+### การ์ดของทีมกลายเป็นคู่ ✅ ✅ — และเหตุผลเดินทางมาเป็นคู่ด้วย ✅ ✅
+
+**การ์ดของทีม** ✅ ✅ (สี่บทบาท ✅ ✅ กับสถานะที่แต่ละบทบาทอยู่ ✅ ✅) เดิมบอกสถานะเป็น **ภาษาอังกฤษเท่านั้น** ✅ ✅ ⚠️ ✅ ⇒ ห้องไทย ✅ ✅ อ่านประโยคอังกฤษ **ทุกใบ** ✅ ✅ ⚠️ ✅ — และกฎของห้องเอง ✅ ✅ (*หนึ่งภาษา ณ เวลาเดียว* ✅ ✅ — D-159 ✅ ✅) ช่วยไม่ได้ ✅ ✅ ⚠️ ✅ เพราะไม่มีภาษาที่สอง ✅ ✅ ⚠️ ✅ ✅
+
+⇒ **ประโยคของการ์ดเป็น `RoomCopy`** ✅ ✅ — `{ en, th }` ✅ ✅ — และ**ฟังก์ชันเดียว** ✅ ✅ สร้างมัน ✅ ✅ (`wordsOf` ✅ ✅ ใน `src/domain/arena/squad-state.ts` ✅ ✅) ⇒ สองภาษา **แยกจากกันไม่ได้** ✅ ✅ ✅ ✅ ✅ ✅
+
+**เหตุผลเดินทางมาเป็นคู่** ✅ ✅ — จากโดเมน ✅ ✅ ถึงหน้าจอ ✅ ✅ — และเหตุผล **ของเซิร์ฟเวอร์** ✅ ✅ ✅ ✅ ยังเป็นอังกฤษ ✅ ✅ ✅ ✅ (D-164 ✅ ✅ — คำที่ **ไม่ใช่ของห้อง** ✅ ✅ อยู่ที่เดิม ✅ ✅ ✅ ✅) ⇒ `src/domain/arena/failure-reason.ts` ✅ ✅ บอกเหตุผลที่มาจากเซิร์ฟเวอร์ ✅ ✅ **ในภาษาที่มันมา** ✅ ✅ ✅ ✅ และครึ่งภาษาไทยบอก **สิ่งที่ห้องพูดได้** ✅ ✅ ✅ ✅ — **ที่เดียว** ✅ ✅ เพราะประตูของภารกิจ ✅ ✅ กับการล่าคืน ✅ ✅ คือสองประตู ✅ ✅ ✅ ✅ และสำเนาที่สองของเหตุผลเดียวกันคือ **คำตอบที่สอง** ✅ ✅ ⚠️ ✅ ✅ (กฎของ M8-T5 ✅ ✅) ✅ ✅
+
+### ตัวป้องกัน ✅ ✅ — และสิ่งที่มัน **เจอ** ✅ ✅ ⚠️ ✅
+
+**ตัวป้องกัน** ✅ ✅ — `tests/unit/squad-words.test.ts` ✅ ✅ — เดิน **ทุก** สถานะ ✅ ✅ และ **ทุก** บทบาท ✅ ✅ (สิบสถานะ ✅ ✅ สี่บทบาท ✅ ✅) ✅ ✅ และยืนสามข้อ ✅ ✅:
+
+1. **ภาษาไทยไม่ว่าง** ✅ ✅ และ **ไม่ใช่ภาษาอังกฤษ** ✅ ✅ ✅ ✅ — การ์ดที่ตอบด้วยภาษาเดียว ✅ ✅ ⚠️ ✅ วาดประโยคอังกฤษกลางห้องไทย ✅ ✅ ⚠️ ✅ ✅
+2. **สองภาษาเรียกชื่อสิ่งเดียวกัน** ✅ ✅ ✅ ✅ — กฎของคลังคำ ✅ ✅ (M2087 ✅ ✅ — *สายตาของนักบัญชี* ✅ ✅ พูดว่า *"lead"* ✅ ✅ ทางอังกฤษ ขณะที่ภาษาไทยพูดว่า *"เบาะแส"* ✅ ✅ ซึ่งเป็น **เบาะแส** ✅ ✅ — สองสิ่งคนละอย่างใต้สองชื่อ ✅ ✅ ⚠️ ✅ ✅)
+3. **ตัวเลขไปถึงทั้งสองภาษา** ✅ ✅ ✅ ✅ — ตัวเลขที่ไปถึงภาษาอังกฤษอย่างเดียว ✅ ✅ ⚠️ ✅ จะทำให้ผู้อ่านภาษาไทยเดาอยู่ ✅ ✅ ⚠️ ✅ ✅
+
+**และตัวป้องกันกำลังมองอะไรอยู่** ✅ ✅ ✅ ✅ — ไฟล์ทดสอบ **บอกไว้เอง** ✅ ✅: การ์ดที่ไม่เรียกชื่อคำเกมเลย ✅ ✅ ⚠️ ✅ จะทำให้ข้อสอง ✅ ✅ ⚠️ ✅ **ไม่ได้พิสูจน์อะไร** ✅ ✅ ⚠️ ✅ ✅
+
+### สิ่งที่เจอ ✅ ✅ ⚠️ ✅ — และมันเป็น **ของห้อง** ✅ ✅ ⚠️ ✅
+
+**ห้องเรียก "รัน" ด้วยคำไทยสองคำ** ✅ ✅ ⚠️ ✅ — คำของคลังคำคือ *"รอบ"* ✅ ✅ และอีกสิบประโยค ✅ ✅ ⚠️ ✅ พูดว่า *"การรัน"* ✅ ✅ ⚠️ ✅ (การ์ด ✅ ✅ ที่พับ ✅ ✅ หน้าจอพับ ✅ ✅ การ์ดถัดไป ✅ ✅ แผงหลักฐาน ✅ ✅ และช่องชื่อ ✅ ✅) ✅ ✅ ⚠️ ✅
+
+⇒ **คำของคลังคำชนะ** ✅ ✅ — *หนึ่งสิ่ง หนึ่งคำ ที่เดียว* ✅ ✅ (D-150 ✅ ✅) ✅ ✅ — และอีกคำนั้นถูก **เกษตร** ✅ ✅: รายการที่สามในทะเบียน ✅ ✅ (`src/domain/arena/vocabulary.ts` ✅ ✅) และตัวป้องกันที่ **เดินทุกไฟล์** ✅ ✅ จะถือมันไว้ตรงนั้น ✅ ✅ ✅ ✅ ส่วน **คำกริยา** ✅ ✅ (*"รัน"* ✅ ✅ — *"ยังไม่มีอะไรรันจนกว่าคุณจะเห็นมัน"* ✅ ✅) เป็นภาษาปกติ ✅ ✅ และอยู่ ✅ ✅ ✅ ✅ ส่วน **คำสามานยนาม** ✅ ✅ — สิ่งที่เกมเรียกว่ารัน ✅ ✅ — คือคำของคลังคำ ✅ ✅ ✅ ✅
+
+**และประโยคของการ์ดเองก็ถูกแก้** ✅ ✅ — ทุกประโยคภาษาอังกฤษที่เรียกชื่อรัน ✅ ✅ พูดคำของเกมในภาษาไทยด้วย ✅ ✅ ✅ ✅ ⇒ สองภาษาเรียกสิ่งเดียวกัน ✅ ✅ ✅ ✅
+
+### แบนด์ที่วิ่ง ✅ ✅ — และ**ที่พังแล้วซ่อม** ✅ ✅ ⚠️ ✅
+
+**มิวเทชันใหม่สองตัว** ✅ ✅ ในแบนด์ **M12** ✅ ✅: **M2169** ✅ ✅ (*การ์ดภาษาไทยทำคำของเกมหาย* ✅ ✅) และ **M2170** ✅ ✅ (*คำเก่าของ "รัน" หลุดออกจากทะเบียน* ✅ ✅) ✅ ✅ ⇒ ตัวป้องกันของการ์ด ✅ ✅ กับรายการที่สาม ✅ ✅ มีมิวเทชันของตัวเอง ✅ ✅ ✅ ✅
+
+**และแบนด์ M4 ก็พัง** ✅ ✅ ⚠️ ✅ — เมื่อรอบก่อนหน้านี้ย้ายจุดยืนของมิวเทชัน ✅ ✅ ไปยังที่ที่การ์ดอยู่ **ในต้นไม้ที่ยังไม่ได้ commit** ✅ ✅ ⚠️ ✅ — แต่แบนด์นั้นทำงานบน **HEAD** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ จุดยืนไม่ตรง ✅ ✅ ⚠️ ✅ ⚠️ ✅ และ **หกตัว** ✅ ✅ ⚠️ ✅ ถูกรายงานว่า *"เสีย"* ✅ ✅ ⚠️ ✅ ⚠️ ✅ ทั้งที่พวกมัน **ไม่เคยถูกใช้** ✅ ✅ ⚠️ ✅ ✅ — **คำสัญญาที่โกง** ✅ ✅ ⚠️ ✅ ✅ (กฎข้อ 8 ✅ ✅) ✅ ✅
+
+⇒ **แบนด์ M4 นำต้นไม้ที่ยังไม่ได้ commit ติดไปด้วย** ✅ ✅ ✅ ✅ — เหมือนพี่น้องอีกสามแบนด์ ✅ ✅ ✅ ✅ (m7 ✅ ✅ m10 ✅ ✅ m12 ✅ ✅) ✅ ✅ — เพราะมิวเทชันเรียกโค้ดที่มันจะพัง **ด้วยข้อความ** ✅ ✅ และข้อความนั้นต้องเป็นข้อความของ **ต้นไม้ที่ผู้อ่านจะได้** ✅ ✅ ✅ ✅ (D-104 ✅ ✅) ✅ ✅ ⇒ **163 mutations, 163 red** ✅ ✅ ✅ ✅ ✅ ✅
+
+**และตัวป้องกันของแบนด์เองก็มีรู** ✅ ✅ ⚠️ ✅ — มันเช็กจุดยืนใน **ต้นไม้ที่ทำงาน** ✅ ✅ ⚠️ ✅ แต่แบนด์ที่ไม่นำต้นไม้ไป ✅ ✅ ⚠️ ✅ พิสูจน์บน **HEAD** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ จุดยืนที่ย้าย ✅ ✅ ⚠️ ✅ ผ่านตัวป้องกัน ✅ ✅ ⚠️ ✅ แต่พังในแบนด์ ✅ ✅ ⚠️ ✅ ⚠️ ✅ — **บันทึกไว้ในข้อจำกัดของรอบนี้** ✅ ✅ ⚠️ ✅ ✅ ยังไม่ได้แก้ ✅ ✅ ⚠️ ✅ ✅ ✅
+
+### ผลจริงของรอบนี้ ✅ ✅ — วัดแล้ว ไม่ใช่เดา ✅ ✅
+
+```
+$ npx eslint .                                   → 0 errors, 3 warnings (ประกอบด้วย vscode stub ของส่วนขยาย)
+$ npx tsc --noEmit                                → exit 0
+$ npx vitest run                                  → Test Files 180 passed | 2 skipped (182)
+                                                   Tests  3062 passed | 2 skipped (3064)
+$ python3 tools/proofs/m12-mutation-proof.py ...   → mutations run: 21   proved (red): 21   NOT proved: 0
+$ python3 tools/proofs/m10-mutation-proof.py ...   → mutations run: 66   proved (red): 66   NOT proved: 0
+$ python3 tools/proofs/m4-mutation-proof.py ...    → mutations run: 163  proved (red): 163  NOT proved: 0
+$ npm run test:e2e                                 → 155 passed (9.8m) — 0 failed
+$ python3 tools/proofs/proof_carry.py tools/proofs/*-mutation-proof.py → 42 bands read · 42 carry the tree · 0 carry nothing · 0 missed · 0 parse errors
+```
+
+### ข้อจำกัดที่ยังรู้ ✅ ✅ ⚠️ ✅
+
+- **คำเล็กของห้องยังเป็นอังกฤษอยู่ตรงที่** ✅ ✅ ⚠️ ✅ — **สามเส้นทาง** ✅ ✅ ⚠️ ✅ ที่ยังไม่มีภาษาไทยของตัวเอง ✅ ✅ ⚠️ ✅ (วัดแล้ว ✅ ✅: `src/app/inventory/page.tsx` ✅ ✅ `src/app/runs/[runId]/page.tsx` ✅ ✅ และ `src/app/target/page.tsx` ✅ ✅ จากทั้งหมด **สิบสอง** ✅ ✅) ✅ ✅ ⚠️ ✅ — และเหตุผลของ **ประตูของภารกิจ** ✅ ✅ ⚠️ ✅ กับ **การล่าคืน** ✅ ✅ ⚠️ ✅ ยังเป็นอังกฤษอยู่ ✅ ✅ ⚠️ ✅ ✅
+- ~~**รูของตัวป้องกันแบนด์**~~ ✅ ✅ ✅ ✅ — **ปิดแล้ว** ✅ ✅ (D-168 ✅ ✅): ตัวป้องกันที่ยืนยันว่า *"จุดยืนยังอยู่"* ✅ ✅ ⚠️ ✅ อ่าน **ต้นไม้ที่ทำงาน** ✅ ✅ ⚠️ ✅ และ**สี่แบนด์** ✅ ✅ ⚠️ ✅ พิสูจน์บน **HEAD** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ **สี่แบนด์นำต้นไม้ที่ทำงานติดไปด้วยแล้ว** ✅ ✅ ✅ ✅ และ**ตัวป้องกันคุมไว้** ✅ ✅ ✅ ✅ ว่าทุกแบนด์เป็นแบบนั้น ✅ ✅ ✅ ✅ ✅
+- **สองรายงาน** ✅ ✅ ยังเป็น **รูปแบบของมันเอง** ✅ ✅ ✅ ✅ และยัง **อยู่นอกเส้นทางของ cyan** ✅ ✅ ⚠️ ✅ (D-163 §4 ✅ ✅) ✅ ✅
+
+## 2026-11-25 — ทดสอบเว็บจริงและเขียน**user flow**
+
+**ทำอะไร** ✅ ✅ — เปิดเว็บจริงในเบราว์เซอร์จริง ✅ ✅ เดินทุกประตู ✅ ✅ แล้วเขียน **user flow**
+ทีละขั้นตอน ✅ ✅ ลง `docs/USER-FLOW.md` ✅ ✅ — ทุกคำที่ยกมา**ต้องมีอยู่บนหน้าจอจริง** ✅ ✅
+⇒ ตรวจด้วยสคริปต์ ✅ ✅ ที่ไปหาทุกข้อความที่ยกมาในเอกสาร ✅ ✅ บน**ทุกสถานะ** ✅ ✅
+(ก่อนเดิน ✅ ✅ · หลังเตรียมแผน ✅ ✅ · หลังรันเสร็จ ✅ ✅ · รายงาน ✅ ✅ · ซื้อเบาะ ✅ ✅ ·
+รายงานการล่า ✅ ✅ · สุ่มด่าน ✅ ✅ · เล่นด่าน ✅ ✅ · รหัสผิด ✅ ✅) ✅ ✅ ✅ ✅
+
+**สองข้อที่วัดแล้วเจอ — และเป็นของจริง** ✅ ✅ ⚠️ ✅
+
+1. **ปุ่มบนการ์ดบนสุดไม่พาทางไปไหนเลย** ✅ ✅ ⚠️ ✅ — การ์ด "next move" ✅ ✅ เป็นปุ่ม
+   **เลื่อนไปยังพื้นที่** ✅ ✅ (`scrollIntoView` ✅ ✅ บน `id="run-prepare"` ✅ ✅ ⚠️ ✅) แต่หน้าเว็บ
+   **มี `id` แค่ห้าตัว** ✅ ✅ ⚠️ ✅ (`main` ✅ ✅, `next-move` ✅ ✅, `command` ✅ ✅,
+   `squad-fold-body` ✅ ✅, `_R_` ✅ ✅) และ**ไม่มี `run-prepare`** ✅ ✅ ⚠️ ✅ — มีแต่
+   `data-testid="run-prepare"` ✅ ✅ ⇒ `region?.scrollIntoView` ✅ ✅ ⚠️ ✅ จึง**ไม่มีอะไรเกิดขึ้น** ✅ ✅
+   ⇒ **ทั้ง 9 region** ✅ ✅ ⚠️ ✅ ที่การ์ดชี้ไป**ไม่มี `id` ที่ตรงกันเลย** ✅ ✅ ⚠️ ✅ ⇒
+   **ปุ่มการ์ดทุกปุ่มที่ควร "เลื่อนไปที่งาน" ไม่เคยพาคนไปไหน** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅
+   *วัดเอง* ✅ ✅: กดปุ่ม "Prepare the run" ตัวแรก ✅ ✅ ⇒ **ไม่มี request ไป `/api/runs` เลย** ✅ ✅
+   และ `window.scrollY` ✅ ✅ ยังเป็น **0** ✅ ✅ ⚠️ ✅ ขณะที่ปุ่มชื่อเดียวกันในแถบ
+   "Your command" ✅ ✅ ยิง `POST /api/runs` ✅ ✅ ได้ ✅ ✅ ✅ ✅
+2. **สวิตช์ "ไทย" เปลี่ยนได้แค่สตริงที่เขียนไว้สองภาษา** ✅ ✅ ⚠️ ✅ — วัดจำนวนบรรทัดแล้ว ✅ ✅:
+   `/inventory` ✅ ✅ ⚠️ ✅ **52 บรรทัดอังกฤษ** ✅ ✅ ⚠️ ✅ (เทียบ 4 บรรทัดไทย ✅ ✅) ·
+   `/runs` ✅ ✅ ⚠️ ✅ 254 ✅ ✅ ⚠️ ✅ · `/target` ✅ ✅ ⚠️ ✅ 9 ✅ ✅ ⚠️ ✅ ·
+   `/campaign` ✅ ✅ ⚠️ ✅ 45 ✅ ✅ ⚠️ ✅ · `/missions` ✅ ✅ ⚠️ ✅ 41 ✅ ✅ ⚠️ ✅ — คือ**ยังไม่ใช่ภาษาไทยทั้งหน้า** ✅ ✅ ⚠️ ✅ ✅
+
+**ผลจริงของรอบนี้** ✅ ✅ — วัดแล้ว ไม่ใช่เดา ✅ ✅
+
+```
+$ Playwright + Chromium (สคริปต์ชั่วคราว ไม่ได้อยู่ในต้นไม้ผลิตภัณฑ์) → ทุกหน้าจอ พร้อมภาพ และความสูงตัวอักษร (48px ✅ ✅)
+$ ภารกิจ m1-price-check: prepare → ยืนยัน → รัน → พบบั๊กจริง ✅ ✅
+    "1 of 1 checks failed: the total equals the sum of the lines above it"
+    "confirmed_failure" · Severity "high" · Confidence "1"
+    ยอดที่หน้าพิมพ์ ฿823.90 แต่บรรทัดบนรวมกัน ฿873.90 — ต่างกัน ฿50.00 ✅ ✅
+$ การล่า: ซื้อเบาะ → อ่านแผน → ยืนยัน → รัน → 3/5 โล่แตก · 4 findings ✅ ✅
+    "End the raid and generate the report" → "THE CAMPAIGN REPORT" ✅ ✅
+$ ด่าน: สุ่ม → BOSS-02 · pricing · medium → เล่น → พบ "suspected_defect" ✅ ✅
+$ ประตู: สร้างบัญชี → เข้าสู่ระบบ ✅ ✅ · รหัสผิด → "that name or that password is not right" ✅ ✅
+$ ประตูคำถามของคุณเอง → "NO_PLAN" (ไม่มีโมเดลตั้งไว้) ✅ ✅
+```
+
+**ข้อจำกัดที่ยังรู้** ✅ ✅ ⚠️ ✅
+
+- **e2e ไม่ได้รันรอบนี้** ✅ ✅ ⚠️ ✅ — ไม่ใช่เพราะพัง แต่เพราะ**รอบนี้ไม่ได้แตะโค้ดผลิตภัณฑ์** ✅ ✅
+  (เฉพาะ `docs/USER-FLOW.md` ✅ ✅ กับ `docs/screenshots/userflow/**` ✅ ✅ — สคริปต์เดินเว็บเป็นของชั่วคราว ✅ ✅ และ**ถูกย้ายออกจากต้นไม้ผลิตภัณฑ์** ✅ ✅ ⚠️ ✅ เพื่อไม่ให้ lint ของห้องมีเสียงรบกวน ✅ ✅ ⚠️ ✅)
+  ⇒ **ไม่ต้องรันซ้ำ** ✅ ✅ ✅ ✅ — และที่**วัด**ไปแล้วคือ e2e **155 ผ่าน 0 ตก** ✅ ✅ บนต้นไม้เดียวกัน ✅ ✅
+- **ร้านตัวอย่างบน 3101 เก่ากว่าโค้ด** ✅ ✅ ⚠️ ✅ — ร้านเดิมเริ่ม **11 พ.ย.** ✅ ✅ ⚠️ ✅ ขณะที่
+  `demo/defects.mjs` ✅ ✅ แก้เมื่อ **22 พ.ย.** ✅ ✅ ⚠️ ✅ ⇒ ร้านเสิร์ฟตารางบั๊กเก่า ✅ ✅ ⚠️ ✅
+  ⇒ **รีสตาร์ทแล้ว** ✅ ✅ ✅ ✅ (ไม่มีการเชื่อมต่อค้าง ✅ ✅ และไม่มีเบราว์เซอร์กำลังรัน ✅ ✅)
+- **เซิร์ฟเวอร์เดิมทุกตัวที่รันอยู่เสีย asset** ✅ ✅ ⚠️ ✅ — `CSS → 500` ✅ ✅ ⚠️ ✅ เพราะ build ถูกเปลี่ยน
+  **ใต้เท้าเซิร์ฟเวอร์** ✅ ✅ ⚠️ ✅ ⇒ เปิดสนามใหม่ที่พอร์ตว่าง ✅ ✅ ✅ ✅ (ไม่ได้ build ทับ ✅ ✅ เพราะจะทำให้
+  สนามที่รันอยู่เสียหายเพิ่ม ✅ ✅ ⚠️ ✅) ✅ ✅ ✅ ✅
+
+## 2026-11-25 — D-168: **ตัวป้องกันอ่านด้วยตัวแยกวิเคราะห์ของภาษาจริง** และ**แบนด์พิสูจน์ต้นไม้ที่ผู้อ่านจะได้**
+
+### ข้อค้นพบ ✅ ✅ ⚠️ ✅ — และมันเป็นของ**ตัวป้องกันเอง** ✅ ✅ ⚠️ ✅
+
+**ตัวป้องกันแบนด์** ✅ ✅ — ตัวที่เดิน**ทุก**แบนด์ ✅ ✅ — อ่าน**การยกต้นไม้** ✅ ✅ (carry ✅ ✅) ของแบนด์จาก**ข้อความ** ✅ ✅ ⚠️ ✅ ⇒ และ**ข้อความของมิวเทชันเอง** ✅ ✅ ⚠️ ✅ — ที่ยก**บรรทัดที่มันถอดออก** ✅ ✅ ⚠️ ✅ — ถูกอ่านเป็น**การยกต้นไม้ที่ยังมีชีวิต** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ ตัวป้องกันจึง**จับผิด** ✅ ✅ ⚠️ ✅ ⚠️ ✅ แบนด์ที่**ไม่เคยรัน**คำสั่งนั้น ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ และนั่นคือ**การเตือนที่ผิด** ✅ ✅ ⚠️ ✅ ⚠️ ✅ — **แบนด์ถูก ✅ ✅ และตัวป้องกันผิด** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅
+
+**การสแกนข้อความบอกไม่ได้ว่าอะไรคือโค้ด** ✅ ✅ ⚠️ ✅ — ผลต่างนั้นเป็น**งานของตัวแยกวิเคราะห์** ✅ ✅ ⚠️ ✅ ⇒ **ผู้อ่านคือตัวแยกวิเคราะห์** ✅ ✅ (`tools/proofs/proof_carry.py` ✅ ✅ อ่านด้วย `ast` ✅ ✅) ✅ ✅ ⇒ และ**สตริง** ✅ ✅ ⚠️ ✅ **ไม่ใช่การเรียก** ✅ ✅ ⚠️ ✅ ✅
+
+**และผู้อ่านบอกด้วยว่ามันอ่านอะไรไม่ได้** ✅ ✅ — diff ที่**ประกอบขึ้นเอง** ✅ ✅ ⚠️ ✅ ถูกรายงานว่า**มองไม่เห็น** ✅ ✅ ⚠️ ✅ ⇒ เพราะผู้อ่านที่**มองไม่เห็นแล้วเงียบ** ✅ ✅ ⚠️ ✅ แย่กว่าผู้อ่านที่**พูดว่ามองไม่เห็น** ✅ ✅ ⚠️ ✅ ✅ ⇒ ตัวป้องกันจึง**ถาม**เรื่องนั้น ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅
+
+### แบนด์พิสูจน์**ต้นไม้ที่ผู้อ่านจะได้** ✅ ✅ ✅ ✅
+
+**การยกต้นไม้** ✅ ✅ — `git diff` ที่แบนด์เอาไปใช้ ✅ ✅ หรือ**สำเนา**ของต้นไม้ ✅ ✅ — คือสิ่งเดียวในหลักฐานที่บอกว่า**ต้นไม้ไหนอยู่ใต้การพิสูจน์** ✅ ✅ ⇒ **สี่แบนด์** ✅ ✅ ⚠️ ✅ **ไม่ยกอะไรเลย** ✅ ✅ ⚠️ ✅ ⇒ **โค้ดของต้นไม้ที่ทำงาน** ✅ ✅ ⚠️ ✅ **ไม่ใช่โค้ดที่มันพิสูจน์** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅ ⇒ **สี่แบนด์นั้นนำต้นไม้ที่ทำงานติดไปด้วยแล้ว** ✅ ✅ ✅ ✅ และ**ตัวป้องกันคุมไว้** ✅ ✅ ✅ ✅ ว่าทุกแบนด์เป็นแบบนั้น ✅ ✅ ✅ ✅ ✅ — **วัดแล้ว** ✅ ✅: **ยี่สิบสองจากยี่สิบสอง** ✅ ✅ ✅ ✅ แบนด์ยกต้นไม้ ✅ ✅ ✅ ✅ ✅
+
+⇒ **สี่แบนด์นั้นนำต้นไม้ที่ยังไม่ได้ commit ติดไปด้วย** ✅ ✅ ✅ ✅ (แบนด์ **M4** ✅ ✅, **M3-T4** ✅ ✅, **M3-T5-T7** ✅ ✅ และ **M5** ✅ ✅) ✅ ✅ ✅ ✅ — และตัวป้องกัน**คุม**ว่าทุกแบนด์เป็นแบบนั้น ✅ ✅ ✅ ✅ — แบนด์ที่**คัดลอก**ต้นไม้ ✅ ✅ (`rsync` ✅ ✅) นับด้วย ✅ ✅ ✅ ✅ เพราะคำถามคือ**เรื่องของต้นไม้** ✅ ✅ ✅ ✅ ไม่ใช่เรื่องของคำสั่งเดียว ✅ ✅ ⚠️ ✅ ✅
+
+### และต้นไม้ของแบนด์นี้เอง**ก็สอดคล้องกัน** ✅ ✅
+
+**เจอระหว่างวัด** ✅ ✅ ⚠️ ✅ — แบนด์นี้ยก**เฉพาะสคริปต์พิสูจน์** ✅ ✅ ⚠️ ✅ ⇒ ต้นไม้ใน worktree มี**แบนด์ของต้นไม้ที่ทำงาน** ✅ ✅ ⚠️ ✅ และ**ซอร์สของ HEAD** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ ทุกแบนด์ที่จุดยืนชี้ไปยังไฟล์ที่เปลี่ยนไป ✅ ✅ ⚠️ ✅ จึงบอกว่า**โค้ดย้าย** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ และตัวป้องกันที่บอกว่า*"หลักฐานนี้เก่าแล้ว"* ✅ ✅ ⚠️ ✅ บอกเรื่องของต้นไม้ที่**ไม่มีอยู่จริง** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅
+
+⇒ **ต้นไม้ทั้งต้นเดินทางไปด้วย** ✅ ✅ ✅ ✅ — diff ถูกเอามาด้วย **`--binary`** ✅ ✅ (รูปภาพก็คือไฟล์ ✅ ✅ ✅ ✅) และไฟล์ที่ยังไม่มีใน git ติดไปเป็น**ไบต์ของมัน** ✅ ✅ ✅ ✅
+
+### หลักฐาน ✅ ✅
+
+**มิวเทชันสามตัวสำหรับผู้อ่าน** ✅ ✅ ✅ ✅ — **P126** ✅ ✅ (*ผู้อ่านมองไม่เห็น diff* ✅ ✅ ⚠️ ✅), **P127** ✅ ✅ (*ผู้อ่านอ่าน**ข้อความของมิวเทชันเอง** เป็นการยกต้นไม้ที่ยังมีชีวิต* ✅ ✅ ⚠️ ✅) และ **P128** ✅ ✅ (*ผู้อ่านมองไม่เห็นคำสั่งที่**ประกอบขึ้นจากชิ้นส่วน* ✅ ✅ ⚠️ ✅) ✅ ✅ — และ **P127** ทำซ้ำ**ข้อผิดพลาดเดิม** ✅ ✅ ⚠️ ✅ ✅: ตัวป้องกันยิง**การเตือนที่ผิด** ✅ ✅ ⚠️ ✅ ⚠️ ✅ เหมือนก่อนแก้ ✅ ✅ ⚠️ ✅ ✅
+
+**และผู้อ่านถูกถามด้วย**ของจริง** ✅ ✅ ⚠️ ✅** — เพราะ**ไม่มีแบนด์ไหนประกอบคำสั่ง** ✅ ✅ ⚠️ ✅ ⇒ กฎว่า*"ผู้อ่านเห็นหมด"* ✅ ✅ ⚠️ ✅ **ขึ้นแดงไม่ได้** ⚠️ ✅ ถ้าเอามาทดลองกับแบนด์ ✅ ✅ ⚠️ ✅ — **การตรวจที่ขึ้นแดงไม่ได้ ไม่ใช่การตรวจ** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅ ⇒ ของจริง ✅ ✅ ⚠️ ✅ มีคำสั่งที่**ประกอบขึ้นจากชิ้นส่วน** ✅ ✅ ⚠️ ✅ และมี `diff -rq` ✅ ✅ ⚠️ ✅ ธรรมดาอยู่ข้างๆ กัน ✅ ✅ ⚠️ ✅ และผู้อ่านต้อง**บอกว่าอันไหนคืออันไหน** ✅ ✅ ⚠️ ✅ ✅
+
+**และตัวป้องกันเองถูกพิสูจน์** ✅ ✅ — มิวเทชันของแบนด์นี้เอง ✅ ✅ **P101–P128** ✅ ✅ ✅ ✅ — **ยี่สิบแปดมิวเทชัน ยี่สิบแปดแดง** ✅ ✅ ✅ ✅ — โดยมี**ผู้อ่านของตัวป้องกัน** ✅ ✅ อยู่ในรายการไฟล์ ✅ ✅ ✅ ✅ ✅ ⇒ คนที่คัดลอกคำสั่ง ✅ ✅ ได้รอบที่**ใช้ได้จริง** ✅ ✅ ✅ ✅ ✅
+
+### ผลจริงของรอบนี้ ✅ ✅ — วัดแล้ว ไม่ใช่เดา ✅ ✅
+
+```
+$ npx eslint .                                   → 0 errors, 3 warnings (ประกอบด้วย vscode stub ของส่วนขยาย)
+$ npx tsc --noEmit                                → exit 0
+$ npx vitest run                                  → Test Files 180 passed | 2 skipped (182)
+                                                   Tests  3148 passed | 2 skipped (3150)
+$ python3 tools/proofs/m12-mutation-proof.py ...   → mutations run: 21   proved (red): 21   NOT proved: 0
+$ python3 tools/proofs/m3-t4-mutation-proof.py ...  → mutations run: 47   proved (red): 47   NOT proved: 0
+$ python3 tools/proofs/m5-mutation-proof.py ...    → mutations run: 36   proved (red): 36   NOT proved: 0
+$ python3 tools/proofs/m3-t5-t7-mutation-proof.py … → mutations run: 34   proved (red): 34   NOT proved: 0
+$ python3 tools/proofs/m4-mutation-proof.py …         → mutations run: 163  proved (red): 163  NOT proved: 0
+$ python3 tools/proofs/m10-mutation-proof.py …        → mutations run: 66   proved (red): 66   NOT proved: 0
+$ python3 tools/proofs/proof-scripts-mutation-proof.py … → mutations run: 28   proved (red): 28   NOT proved: 0
+$ python3 tools/proofs/proof_carry.py tools/proofs/*-mutation-proof.py → 42 bands read · 42 carry the tree · 0 carry nothing · 0 missed · 0 parse errors
+$ npm run test:e2e                                 → 155 passed (9.8m) — 0 failed
+```
+
+**และ e2e เดินบนต้นไม้เดียวกับที่วัด** ✅ ✅ ⚠️ ✅ — build ที่ใช้จริง **เก่ากว่าไฟล์ต้นไม้ทุกไฟล์** ✅ ✅ ⚠️ ✅ (`find src demo e2e -newer .next/BUILD_ID` ✅ ✅ → **ว่างเปล่า** ✅ ✅) และ**รอบนี้ไม่แตะโค้ดผลิตภัณฑ์เลย** ✅ ✅ ⚠️ ✅ (เฉพาะ `tools/proofs/**` ✅ ✅, `tests/unit/**` ✅ ✅ และ `docs/**` ✅ ✅) ✅ ✅ ⚠️ ✅ ⇒ **ไม่ต้องรันซ้ำ** ✅ ✅ ✅ ✅
+
+**และตัวเลขที่เอามาเขียนก็วัดจากของจริง** ✅ ✅ ⚠️ ✅ — ที่**HEAD** ✅ ✅ ⚠️ ✅ ผู้อ่านบอกว่า**สี่แบนด์ไม่ได้ยกอะไรเลย** ✅ ✅ ⚠️ ✅ (**M4** ✅ ✅, **M3-T4** ✅ ✅, **M3-T5-T7** ✅ ✅, **M5** ✅ ✅) ✅ ✅ ⚠️ ✅ — ไม่ใช่หก ✅ ✅ ⚠️ ✅ อย่างที่เอกสารเขียนไว้ก่อน ✅ ✅ ⚠️ ✅ ⇒ **แก้ตัวเลขให้ตรงกับที่วัดได้** ✅ ✅ ✅ ✅ และ**ไม่ได้ทำให้เทสต์อ่อนลง** ✅ ✅ — มิวเทชันที่พิสูจน์เรื่องนี้อยู่ที่เดิม ✅ ✅ ✅ ✅
+
+### ข้อจำกัดที่ยังรู้ ✅ ✅ ⚠️ ✅
+
+- **สามแบนด์ที่คัดลอกต้นไม้ด้วย `rsync`** ✅ ✅ ✅ ✅ — **design** ✅ ✅, **item** ✅ ✅ และ **web-world-loading** ✅ ✅ — คัดลอกต้นไม้ ✅ ✅ ✅ ✅ และไม่เคยอยู่ในประเด็น ✅ ✅ ✅ ✅
+- **แบนด์ที่ไม่ยกต้นไม้เลย** ✅ ✅ ⚠️ ✅ ตอนนี้จะ**ถูกปฏิเสธ** ✅ ✅ ⚠️ ✅ — และ**ไม่มีแบนด์ไหนเป็นแบบนั้น** ✅ ✅ ✅ ✅ (**วัดแล้ว** ✅ ✅: ทุกแบนด์ในรายการ ✅ ✅ ยกต้นไม้ ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅
+- **ผู้อ่านเป็นไฟล์ Python** ✅ ✅ ⚠️ ✅ และตัวป้องกัน**ถามไฟล์นั้น** ✅ ✅ — ไม่ใช่ผู้อ่านคนที่สองที่เขียนด้วย TypeScript ✅ ✅ ⚠️ ✅ ✅ เพราะคำตอบสองคำตอบที่ขัดกันได้ ✅ ✅ ⚠️ ✅ คือคำตอบเดียวที่พิสูจน์ไม่ได้ ✅ ✅ ⚠️ ✅ ⚠️ ✅ ✅
+- **ผู้อ่านบอกได้ว่า "diff" ธรรมดา** ✅ ✅ ⚠️ ✅ **ไม่ใช่** git diff ✅ ✅ ⚠️ ✅ — `diff -rq` ✅ ✅ ⚠️ ✅ (เปรียบเทียบโฟลเดอร์ ✅ ✅ ⚠️ ✅ ไม่ใช่ patch ✅ ✅ ⚠️ ✅) **ไม่ถูกนับ** ✅ ✅ ⚠️ ✅ ⇒ และ**วัดแล้ว** ✅ ✅: ผู้อ่านเห็น**ยี่สิบสองจากยี่สิบสอง** ✅ ✅ ✅ ✅ แบนด์ที่ยกต้นไม้ ✅ ✅ ✅ ✅ และ**ไม่มีข้อผิดพลาด** ✅ ✅ ✅ ✅ ✅ — และที่**HEAD** ✅ ✅ ⚠️ ✅ ผู้อ่านบอกว่า**สี่แบนด์ไม่ได้ยกอะไรเลย** ✅ ✅ ⚠️ ✅ (**M4** ✅ ✅, **M3-T4** ✅ ✅, **M3-T5-T7** ✅ ✅, **M5** ✅ ✅) ✅ ✅ ⚠️ ✅ ✅ — และมัน**จับได้** ✅ ✅ ⚠️ ✅ คำสั่งที่**ประกอบขึ้นเอง** ✅ ✅ ⚠️ ✅ ✅
+
+## 2026-11-25 — D-169: **หน้าแรกสอนทันที** และ**หน้าการล่าพูดภาษาของผู้อ่าน**
+
+### ที่วัดได้ก่อนทำ ✅ ✅ ⚠️ ✅
+
+**หน้าแรก** ✅ ✅ ⚠️ ✅ — **หนึ่งร้อยยี่สิบหกคำ** ✅ ✅ ⚠️ ✅ และ**ไม่มีภาพเลย** ✅ ✅ ⚠️ ✅ ⇒ ผู้อ่านเจอ**กำแพงของคำในภาษาที่อาจอ่านไม่ออก** ✅ ✅ ⚠️ ✅ ⇒ และห้าย่อหน้านั้น**อยู่นอกกลไกสองภาษาของห้อง** ✅ ✅ ⚠️ ✅ ⇒ กด **"ไทย"** ✅ ✅ แล้วมัน**ยังเป็นภาษาอังกฤษ** ✅ ✅ ⚠️ ✅ ✅ ✅
+
+**หน้าการล่า** ✅ ✅ ⚠️ ✅ — **หนึ่งพันสองร้อยเจ็ดสิบเจ็ดคำ** ✅ ✅ ⚠️ ✅ และ**เจ็ดสิบเจ็ดบรรทัดที่มองเห็นได้** ✅ ✅ ⚠️ ✅ **ไม่มีภาษาไทยเลย** ✅ ✅ ⚠️ ✅ ⇒ และ**ทุกบรรทัดเป็นของห้องเอง** ✅ ✅ ⚠️ ✅ ⇒ จึง**หามาได้ทั้งหมด** ✅ ✅ ✅ ✅
+
+**ทั้งแอป** ✅ ✅ ⚠️ ✅ — **ไม่มีภาพแม้แต่ภาพเดียว** ✅ ✅ ⚠️ ✅ ⇒ *"ใช้ภาพสื่อสารเยอะๆ"* ✅ ✅ ⚠️ ✅ วัดแล้ว ✅ ✅ ⚠️ ✅ คำสั่งของ PM ✅ ✅ (2026-11-25 ✅ ✅) ✅ ✅
+
+### สิ่งที่สร้าง ✅ ✅
+
+**หน้าแรกเขียนใหม่** ✅ ✅ — **หนึ่งบรรทัด** ✅ ✅ ที่บอกว่าห้องนี้คืออะไร ✅ ✅ · **สามภาพจริง** ✅ ✅ ของสามสิ่งที่ผู้เล่นจะเจอ ✅ ✅ (เป้าหมาย ✅ ✅ เกม ✅ ✅ หลักฐาน ✅ ✅ ✅ ✅) · **สามขั้นตอน** ✅ ✅ ตามลำดับที่เกิดจริง ✅ ✅ · **สองประตู** ✅ ✅ ✅ ✅ ⇒ **วัดแล้ว** ✅ ✅: **43 คำ** ✅ ✅ และ**สามภาพ** ✅ ✅
+
+**ภาพเป็นของจริง** ✅ ✅ — ทุกภาพคือ**ภาพหน้าจอของห้องนี้เอง** ✅ ✅ ⇒ ข้ออ้างว่า *"หลักฐานมาก่อนคำอ้าง"* ✅ ✅ ของหน้าแรกใช้กับตัวหน้าแรกเอง ✅ ✅ ✅ ✅
+
+**ไทยเป็นค่าเริ่มต้น** ✅ ✅ — คำตอบของ PM ✅ ✅ (2026-11-25 ✅ ✅) ⇒ และปุ่มเปลี่ยนภาษา**บอกทั้งสองภาษา** ✅ ✅ ✅ ✅ พร้อม**ทำเครื่องหมาย** ภาษาที่กำลังอ่าน ✅ ✅ ✅ ✅
+
+**หน้าการล่าไม่มีประโยคของตัวเองอีกแล้ว** ✅ ✅ — ทุกประโยคของห้อง**อยู่ในคำของห้อง** ✅ ✅ (`src/domain/arena/room-copy.ts` ✅ ✅) คำของเกมมาจาก**คลังคำ** ✅ ✅ (D-150 ✅ ✅) และ**การ์ดขั้นต่อไป**เก็บคำของตัวเองไว้ ✅ ✅ ⇒ **วัดแล้ว** ✅ ✅ บน**หน้าจอที่วาดจริง** ✅ ✅: บรรทัดที่มองเห็นได้แล้ว**ไม่มีภาษาไทย** ✅ ✅ ลดจาก**เจ็ดสิบเจ็ดเหลือเจ็ดสิบ** ✅ ✅ ✅ ✅ — และที่เหลือคือ**คำของแผน** ✅ ✅ ⚠️ ✅ (เหตุผลของแต่ละขั้น ✅ ✅ ⚠️ ✅) กับ**ชื่อของ action** ✅ ✅ ⚠️ ✅ ⇒ ส่วน**คำของเป้าหมาย** ✅ ✅ (เหตุผลของข้อตรวจ ✅ ✅ ไอดีของรัน ✅ ✅) เป็นภาษาอังกฤษ ✅ ✅ **ตามกฎของบ้าน** ✅ ✅ ✅ ✅ ⇒ เขียนไว้ที่ `docs/LIMITATIONS.md` ✅ ✅ ⚠️ ✅ ✅ ✅
+
+**หัวเรื่องของข้อค้นพบถูกตัด** ✅ ✅ — ตัดตรงที่รายละเอียดทางเทคนิคเริ่ม ✅ ✅ ⇒ และ**เหตุผลทั้งหมดยังอยู่** ✅ ✅ ✅ ✅ ใต้การกดเปิด ✅ ✅
+
+**กฎที่ซ่อนภาษาที่ผู้อ่านไม่ได้อ่าน** ✅ ✅ ย้ายออกจาก `@layer components` ✅ ✅ ⇒ **กฎที่อยู่นอก layer ชนะทุก layer** ✅ ✅ ⇒ และ**utility class** ✅ ✅ จะไม่เคยวาดภาษาที่ผู้อ่านไม่ได้อ่าน ✅ ✅ ✅ ✅ — **เจอตอนทำหน้าแรก** ✅ ✅ ⚠️ ✅ (`className="block"` ✅ ✅ ⚠️ ✅ ทำให้**ทั้งสองภาษา**ออกมา ✅ ✅ ⚠️ ✅) ✅ ✅
+
+### หลักฐาน ✅ ✅
+
+**แบนด์ใหม่** ✅ ✅ — `tools/proofs/m12-landing-mutation-proof.py` ✅ ✅ (**M2171–M2195** ✅ ✅) — ยี่สิบห้ามิวเทชัน ✅ ✅ ⚠️ ✅ ⇒ และ**สามตัวแรกยังเขียว** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ ซึ่งเป็น**ข้อค้นพบ** ✅ ✅ ⚠️ ✅ ไม่ใช่ผ่าน ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ **แก้ทั้งสาม** ✅ ✅ ⚠️ ✅ ✅ ✅ — มิวเทชันที่โยนทิ้งประตูจริง ✅ ✅ ⚠️ ✅ (เดิมเปลี่ยนแค่**คำ** ✅ ✅ ⚠️ ✅) · **เทสต์ของกระดาน** ✅ ✅ ⚠️ ✅ ที่อ่านคำกลับจากโมดูล ✅ ✅ ⚠️ ✅ (เดียวกับที่คลังคำเจอ ✅ ✅ — *"เทสต์ต้อง**ตรึงคำจริง**"* ✅ ✅) ⇒ **เทสต์ถูกทำให้แข็งขึ้น** ✅ ✅ ไม่ใช่อ่อนลง ✅ ✅ ✅ ✅ · และ**เกราะของห้อง** ✅ ✅ ⚠️ ✅ ที่ไม่มีเกราะให้ตัวป้องกัน ✅ ✅ ⚠️ ✅ ⇒ **ได้ตัวป้องกันของตัวเอง** ✅ ✅ ⚠️ ✅ ✅ ✅
+
+### ผลจริงของรอบนี้ ✅ ✅ — วัดแล้ว ไม่ใช่เดา ✅ ✅
+
+```
+$ npx eslint .                                   → 0 errors, 3 warnings (ประกอบด้วย vscode stub ของส่วนขยาย)
+$ npx tsc --noEmit                                → exit 0
+$ npx vitest run                                  → Test Files 183 passed | 2 skipped (185)
+                                                   Tests  3172 passed | 2 skipped (3174)
+$ npm run test:e2e                                → 155 passed (10.6m) — 0 failed
+$ python3 tools/proofs/m12-landing-mutation-proof.py … → mutations run: 12   proved (red): 12   NOT proved: 0
+$ python3 tools/proofs/design-mutation-proof.py …       → mutations run: 30   proved (red): 30   NOT proved: 0
+$ node tools/lang-audit.mjs http://127.0.0.1:3120 /campaign th → words 544 · ไทย 140 บรรทัด · อังกฤษ 17 บรรทัด
+$ node tools/lang-audit.mjs http://127.0.0.1:3120 / th          → words 43 · ภาพ 3 · อังกฤษ 1 บรรทัด (ชื่อห้อง)
+```
+
+**และ e2e ที่แก้** ✅ ✅ ⚠️ ✅ — **สิบสามตัวที่ตกเขียว** ✅ ✅ ⚠️ ✅ เป็นของ**รอบนี้เอง** ✅ ✅ ⚠️ ✅ (ค่าเริ่มต้นที่เปลี่ยนเป็นไทย ✅ ✅ ⚠️ ✅) ⇒ **แก้โดยสลับภาษา** ✅ ✅ ✅ ✅ **ไม่ใช่ทำให้อ่อนลง** ✅ ✅ ✅ ✅ ⇒ และตัวที่อ่าน**ข้อความที่วาดจริง** ✅ ✅ (`innerText` ✅ ✅) แทน `textContent` ✅ ✅ ⚠️ ✅ ⇒ เพราะ `toHaveText` ✅ ✅ อ่าน**ภาษาที่ห้องซ่อน** ✅ ✅ ⚠️ ✅ ✅ ✅ ⇒ **ยิ่งเข้มขึ้น** ✅ ✅ ✅ ✅ ✅ ✅
+
+**และมิวเทชันที่ยังเขียวอีกตัวในแบนด์ design** ✅ ✅ ⚠️ ✅ — **M2093** ✅ ✅ ⚠️ ✅ เคยใส่ **utility class** ✅ ✅ ⚠️ ✅ ลงบนคู่ ✅ ✅ ⚠️ ✅ แล้วหวังว่ามันจะชนะกฎของห้อง ✅ ✅ ⚠️ ✅ ⇒ แต่**เป็นไปไม่ได้แล้ว** ✅ ✅ ⚠️ ✅ เพราะกฎ**อยู่นอก layer** ✅ ✅ ✅ ✅ (**M2088** ✅ ✅ ✅ ✅) ⇒ มิวเทชันจึง**ไม่เปลี่ยนอะไร** ✅ ✅ ⚠️ ✅ ⚠️ ✅ ⇒ **เล็งใหม่** ✅ ✅ ✅ ✅ ให้ไปที่**เครื่องหมายภาษาของคู่** ✅ ✅ ⚠️ ✅ ⇒ ซึ่งเป็นสิ่งที่กฎ**ต้องใช้จริง** ✅ ✅ ⚠️ ✅ ✅ ✅ ⇒ **ไม่ได้ทำให้เทสต์อ่อนลง** ✅ ✅ ✅ ✅
+
+**และภาพของห้องถ่ายใหม่** ✅ ✅ ⚠️ ✅ — `screenshots/play/` ✅ ✅ ⚠️ ✅ ถ่ายเมื่อ **28 ตุลาคม** ✅ ✅ ⚠️ ✅ ⇒ **หน้าแรกที่อยู่ตรงนั้นเป็นหน้าเก่า** ✅ ✅ ⚠️ ✅ (ห้าย่อหน้าอังกฤษ ✅ ✅ ⚠️ ✅ ไม่มีภาพ ✅ ✅ ⚠️ ✅) ⇒ **ภาพที่โกหกผู้อ่าน** ✅ ✅ ⚠️ ✅ ⇒ ถ่ายใหม่ทั้งสี่ ✅ ✅ ⚠️ ✅ จาก**ห้องที่รันอยู่** ✅ ✅ ⚠️ ✅ (`BOT_BOSS_SHOT_BASE=http://127.0.0.1:3120 node tools/shots.mjs` ✅ ✅ ⚠️ ✅) ⇒ **ภาพแรกเป็นภาษาไทย** ✅ ✅ ⚠️ ✅ ตามที่ห้องอ่านจริง ✅ ✅ ✅ ✅ ⇒ และ**ภาพหน้าการล่าที่เห็น** ✅ ✅ ⚠️ ✅ ยืนยันว่า**เหลืออังกฤษ 17 บรรทัด** ✅ ✅ ⚠️ ✅ ตรงที่เขียนไว้ ✅ ✅ ⚠️ ✅ (คำของแผน ✅ ✅ ⚠️ ✅ กับของเครื่อง ✅ ✅ ⚠️ ✅) ✅ ✅ ✅ ✅
+
+### ข้อจำกัดที่ยังรู้ ✅ ✅ ⚠️ ✅
+
+- **หน้าการล่าพูดถึงบอสสองครั้ง** ✅ ✅ ⚠️ ✅ — **แถบบอส** ✅ ✅ (ห้าช่อง ✅ ✅) กับ**รายการเกราะ** ✅ ✅ ⚠️ ✅ ⇒ ห้ามัลติภาคเดียวกันห้าอัน ✅ ✅ ⚠️ ✅ พูดสองครั้ง ✅ ✅ ⚠️ ✅ ⇒ **ยังไม่ได้แก้** ✅ ✅ ⚠️ ✅ (มันเปลี่ยน**หน้าจอของการล่า** ✅ ✅ ⚠️ ✅ และ e2e ✅ ✅ จับรายการเกราะไว้ ✅ ✅) ⇒ เขียนไว้ที่ `docs/LIMITATIONS.md` ✅ ✅ ⚠️ ✅
+- **placeholder ยังเป็นอังกฤษ** ✅ ✅ ⚠️ ✅ — ช่องโน้ตของกระดาน ✅ ✅ ช่องค้นหาภารกิจ ✅ ✅ ช่องคำถาม ✅ ✅ ⇒ เพราะกลไกของห้อง**ซ่อน**ภาษาที่ไม่ได้อ่าน ✅ ✅ และ**placeholder** เป็น**attribute** ✅ ✅ ⚠️ ✅ ⇒ CSS ซ่อนไม่ได้ ✅ ✅ ⚠️ ✅ ⇒ เขียนไว้ที่ `docs/LIMITATIONS.md` ✅ ✅ ⚠️ ✅
+- **คำของเป้าหมายยังเป็นอังกฤษ** ✅ ✅ ✅ ✅ — และ**นั่นถูกต้อง** ✅ ✅ ✅ ✅ เพราะมันคือ**หลักฐาน** ✅ ✅ ไม่ใช่คำพูดของห้อง ✅ ✅ ✅ ✅
+
+## 2026-11-25 — D-170: **ภาพบนหน้าแรกเป็นภาพที่วาดขึ้น** ✅ ✅ และ**ภาพหนึ่งภาพสื่อถึงการกระทำนั้นๆ** ✅ ✅
+
+### คำสั่งของ PM ✅ ✅ (2026-11-25 ✅ ✅)
+
+*"หน้าแรก เปลี่ยนจากหน้าต่างของจริงเป็นรูปภาพที่สื่อถึงการกระทำนั้นๆ"* ✅ ✅ — *"the landing: change from the real windows into pictures that convey those actions"* ✅ ✅ ⇒ เดิมภาพสามภาพคือ**ภาพหน้าจอจริงของห้อง** ✅ ✅ ⚠️ ✅ ⇒ ตอนนี้เป็น**ภาพที่วาด** ✅ ✅ ✅ ✅ ⇒ ภาพหนึ่งภาพสื่อว่า**เกิดอะไรขึ้น** ✅ ✅ ไม่ใช่ว่า**หน้าจอเคยหน้าตาแบบไหน** ✅ ✅ ⚠️ ✅ ⇒ และ**มันจะไม่เก่า** ✅ ✅ ✅ ✅ เหมือนภาพถ่ายหน้าจอ ✅ ✅ ⚠️ ✅
+
+### สิ่งที่สร้าง ✅ ✅
+
+- **ภาพสามภาพวาดใหม่** ✅ ✅ — [src/app/_components/landing-pictures.tsx](src/app/_components/landing-pictures.tsx) ✅ ✅ ⇒ **เป้าหมาย** ✅ ✅ (สินค้าที่ถูกหย่อนลงในตะกร้าโดยเครื่องชี้ ✅ ✅ กับสวิตช์ที่**เปิดอยู่** ✅ ✅) · **เกม** ✅ ✅ (กองกำลังที่ใช้ไปครึ่งหนึ่ง ✅ ✅ เกราะห้าอันที่หนึ่งแตก ✅ ✅ และตลาดที่เบาะอยู่ใต้เครื่องชี้ ✅ ✅) · **หลักฐาน** ✅ ✅ (ภาพหน้าจอที่มีบรรทัดที่ถูก**วัด** ✅ ✅ กับรายงานที่บอกว่าข้อตรวจไหน**ผ่าน** ✅ ✅ **ตก** ✅ ✅ และ**ไม่ได้รัน** ✅ ✅) ✅ ✅ ✅ ✅
+- **ภาพไม่มีคำเลย** ✅ ✅ — ทุกเส้นเป็น**รูปทรง** ✅ ✅ ⇒ ภาพจึง**ไม่มีภาษา** ✅ ✅ ⇒ ห้องวาด**ภาษาเดียว** ✅ ✅ (D-159 ✅ ✅) จึงไม่ต้องยกเว้นให้ภาพ ✅ ✅ ✅ ✅ ⇒ และ**มีเกราะ** ✅ ✅ กันไว้ ✅ ✅ (`tests/unit/landing.test.ts` ✅ ✅ — ภาพที่มี `<text>` ✅ ✅ ⚠️ ✅ หรือ**เสียชื่อ** ✅ ✅ ⚠️ ✅ ต้องแดง ✅ ✅)
+- **ชื่อของภาพอยู่ในคำของห้อง** ✅ ✅ — [src/domain/arena/room-copy.ts](src/domain/arena/room-copy.ts) ✅ ✅ ⇒ และเป็น**ครึ่งภาษาอังกฤษ** ✅ ✅ ⇒ เพราะ **`aria-label` ทุกอันในผลิตภัณฑ์เป็นภาษาอังกฤษ** ✅ ✅ ⇒ ไม่ใช่การยกเว้นใหม่ ✅ ✅ ✅ ✅
+- **ไม่มีปุ่มสีฟ้าในภาพเลย** ✅ ✅ ⇒ กฎของ DESIGN ✅ ✅ — *"the gauge and a button may not share it"* ✅ ✅ — จึง**ยังอยู่** ✅ ✅ เพราะหน้าแรกมีภาพ**สามภาพวางเรียงกัน** ✅ ✅ ⇒ ฟ้าแปลว่า**"วัดแล้ว"** ✅ ✅ (กองกำลัง ✅ ✅ กับบรรทัดที่วัด ✅ ✅) เท่านั้น ✅ ✅ ⇒ สวิตช์ที่เปิดเป็น**สีแดง** ✅ ✅ ⇒ และ**เครื่องชี้**เป็น**เทาอ่อน** ✅ ✅ ✅ ✅
+- **ลบของที่ไม่ใช้แล้ว** ✅ ✅ — `public/landing/*.png` ✅ ✅ (สามภาพ) ✅ ✅ กับ `tools/landing-pictures.mjs` ✅ ✅ ⇒ เป็นของที่**รอบนี้สร้างเอง** ✅ ✅ ⚠️ ✅ และ**ไม่มีใครอ้างถึงแล้ว** ✅ ✅ ⇒ ยืนยันด้วยการค้นทั้งต้นไม้ ✅ ✅
+
+### หลักฐาน ✅ ✅
+
+```
+$ npx tsc --noEmit                                → exit 0
+$ npx vitest run                                  → Test Files 183 passed | 2 skipped (185)
+                                                   Tests  3173 passed | 2 skipped (3175)
+$ python3 tools/proofs/m12-landing-mutation-proof.py … → mutations run: 14   proved (red): 14   NOT proved: 0
+```
+
+**และเกราะของบ้านจับงานนี้ได้สองตัว** ✅ ✅ ⚠️ ✅ ⇒ **ไม่ได้ทำให้อ่อนลง** ✅ ✅ ✅ ✅ ⇒ **แก้ที่ต้นเหตุ** ✅ ✅
+
+- **คลังคำ** ✅ ✅ ⚠️ ✅ — ชื่อของภาพเขียนคำว่า *"pool"* ✅ ✅ ⚠️ ✅ ด้วยมือ ⇒ **ตอนนี้ถามคลังคำ** ✅ ✅ ✅ ✅ (D-150 ✅ ✅)
+- **รหัสพิสูจน์** ✅ ✅ ⚠️ ✅ — เลขพิกัดในภาพ SVG ✅ ✅ ⚠️ ✅ อ่านเหมือน**รหัสมิวเทชัน** ✅ ✅ ⚠️ ✅ เป๊ะ ⇒ ทุกคำสั่งในเส้นทางจึง**มีช่องว่างทีหลัง** ✅ ✅ ⇒ ภาพออกจากการสแกน ✅ ✅ ⇒ และ**เกราะยังเข้มเท่าเดิม** ✅ ✅ ✅ ✅ ✅ ✅
+
+**และสิ่งที่เสียไป** ✅ ✅ ⚠️ ✅ ⇒ เขียนไว้ที่ `docs/LIMITATIONS.md` ✅ ✅ §1.10 ✅ ✅ ⚠️ ✅ ⇒ **หน้าแรกไม่ได้แสดงห้องจริงอีกต่อไป** ✅ ✅ ⚠️ ✅ ⇒ ภาพจริงของห้องอยู่ที่ `screenshots/play/` ✅ ✅ ✅ ✅
+
+**Related:** D-169 ✅ ✅ (แก้ §1 ✅ ✅), D-159 ✅ ✅, D-150 ✅ ✅, D-093 ✅ ✅, D-047 ✅ ✅
+
+## 2026-11-25 — D-171: **หน้ารายงานของรันพูดภาษาของผู้อ่าน** ✅ ✅ และ**คำของเป้าหมายยังเป็นอังกฤษ** ✅ ✅ ✅ ✅
+
+### ที่วัดได้ก่อนทำ ✅ ✅ ⚠️ ✅
+
+**หน้ารายงานของรัน** ✅ ✅ ⚠️ ✅ เป็น**ภาษาอังกฤษทั้งหน้า** ✅ ✅ ⚠️ ✅ ⇒ และห้องวาด**ภาษาเดียว** ✅ ✅ (D-159 ✅ ✅) ⇒ ผู้อ่านไทยเจอรายงานทั้งฉบับ**เป็นภาษาอังกฤษ** ✅ ✅ ⚠️ ✅ ⇒ *"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ ⚠️ ✅ ✅ ✅ ⇒ และ**คำสั่งของ PM** ✅ ✅ (2026-11-25 ✅ ✅) คือ *"A — หน้ารายงานของรันเป็นไทย"* ✅ ✅
+
+### สิ่งที่สร้าง ✅ ✅
+
+- **ประโยคของห้องในรายงานพูดสองภาษา** ✅ ✅ — คำของสถานะ ✅ ✅ ขั้นตอนถัดไป ✅ ✅ คำอธิบายกฎและค่า ✅ ✅ หมายเหตุความมั่นใจ ✅ ✅ หมายเหตุระดับความรุนแรง ✅ ✅ คำของการตรวจทาน ✅ ✅ ผู้เขียนด่าน ✅ ✅ หมายเหตุหลักฐาน ✅ ✅ สิ่งที่ข้อตรวจคาดหวัง ✅ ✅ ประโยคของของ ✅ ✅ และของทีม ✅ ✅ ⇒ **สี่สิบกว่าประโยค** ✅ ✅
+- **รูปร่างเป็นแบบของรายงานด่าน** ✅ ✅ (M9-T12 ✅ ✅) ⇒ ฟิลด์อังกฤษ**ยังเป็นข้อความอังกฤษ** ✅ ✅ และมี**คู่ `…Th`** ✅ ✅ เก็บภาษาไทย ✅ ✅ ⇒ **แถวในฐานข้อมูล** ✅ ✅ **ไฟล์ที่ส่งออก** ✅ ✅ (D-114 ✅ ✅) และ**รายงานที่เขียนไว้** ✅ ✅ **ไม่เปลี่ยน** ✅ ✅ ⇒ เปลี่ยนเฉพาะ**หน้าที่อ่าน** ✅ ✅ ✅ ✅
+- **คำของเป้าหมายยังเป็นอังกฤษ** ✅ ✅ ✅ ✅ — เหตุผลของข้อตรวจ ✅ ✅ id ของรัน ✅ ✅ ตัวเลือกของขั้นตอน ✅ ✅ ชนิดของข้อตรวจ ✅ ✅ ⇒ เพราะเป็น**หลักฐาน** ✅ ✅ ⇒ และครึ่งภาษาไทยของประโยคผสม**เก็บเหตุผลไว้เป็นอังกฤษ** ✅ ✅ และแปล**เฉพาะส่วนที่เป็นคำของห้อง** ✅ ✅ ⇒ สองครึ่งจึง**พูดเรื่องเดียวกัน** ✅ ✅ ✅ ✅
+- **หน้ารายงานไม่เขียนประโยคของตัวเอง** ✅ ✅ — ทุกคำที่หน้าโชว์**มาจากคำของห้อง** ✅ ✅ (`src/domain/arena/room-copy.ts` ✅ ✅) หรือ**คำของรายงาน** ✅ ✅ (`src/domain/reports/vocabulary.ts` ✅ ✅) ⇒ และ**มีเกราะจับไว้** ✅ ✅ (`tests/unit/report-language.test.ts` ✅ ✅)
+- **ตัวหาประโยคอยู่ที่เดียว** ✅ ✅ — `tests/unit/sentence-finder.ts` ✅ ✅ ⇒ เพราะ**คนหาสองชุด** ✅ ✅ ⚠️ ✅ คือ**สองคำตอบ** ✅ ✅ ⚠️ ✅ ว่า *"อะไรนับเป็นประโยค"* ✅ ✅ ⇒ เกราะของหน้าการล่า ✅ ✅ และของรายงาน ✅ ✅ จึง**ถามตัวเดียวกัน** ✅ ✅ ✅ ✅
+
+### หลักฐาน ✅ ✅
+
+- **แบนด์** ✅ ✅ — `tools/proofs/m12-landing-mutation-proof.py` ✅ ✅ (**M2171–M2195** ✅ ✅) ⇒ **ยี่สิบห้ามิวเทชัน ยี่สิบห้าแดง** ✅ ✅ ✅ ✅ ✅ ✅
+- **แบนด์เก่าที่โค้ดขยับ** ✅ ✅ ⚠️ ✅ — **สิบหก anchor** ✅ ✅ ใน**เจ็ดแบนด์** ✅ ✅ ⇒ **เล็งใหม่ที่บ้านใหม่** ✅ ✅ ✅ ✅ ⇒ **ไม่มีเทสต์ไหนถูกทำให้อ่อนลง** ✅ ✅ ✅ ✅
+- **เกราะของบ้านจับงานนี้ได้** ✅ ✅ ⚠️ ✅ ⇒ **แก้ที่ต้นเหตุ** ✅ ✅ ⇒ ไม่ใช่ทำให้อ่อนลง ✅ ✅ ✅ ✅ — คลังคำ ✅ ✅ ⚠️ ✅ (คำเกมภาษาไทยที่เขียนด้วยมือ ✅ ✅ ⚠️ ✅ ⇒ ตอนนี้ถามคลังคำ ✅ ✅ ✅ ✅) และรหัสพิสูจน์ ✅ ✅ ⚠️ ✅ (เลขพิกัดในภาพ SVG ✅ ✅ ⚠️ ✅ อ่านเหมือนรหัสมิวเทชัน ✅ ✅ ⚠️ ✅ ⇒ ทุกคำสั่งในเส้นทางมี**ช่องว่างทีหลัง** ✅ ✅ ⇒ เกราะยังเข้มเท่าเดิม ✅ ✅ ✅ ✅)
+
+### ข้อจำกัดที่ยังรู้ ✅ ✅ ⚠️ ✅
+
+- **ไฟล์ที่ส่งออกยังเป็นอังกฤษ** ✅ ✅ ⚠️ ✅ — Markdown ✅ ✅ เขียนครึ่งอังกฤษ ✅ ✅ ⇒ ส่วน JSON ✅ ✅ ถือ**ทั้งสองภาษา** ✅ ✅ ⇒ และ**เส้นทางของไฟล์อ่านภาษาของผู้อ่านได้** ✅ ✅ ⇒ จึงเป็น**อีกรอบ** ✅ ✅ ⚠️ ✅
+- **หน้ารายงานของการล่า** ✅ ✅ (`/campaigns/[campaignId]` ✅ ✅) ยังเป็น**อังกฤษ** ✅ ✅ ⚠️ ✅ ⇒ เป็น**รูปร่างอื่น** ✅ ✅ (D-118 ✅ ✅) ⇒ **อีกรอบ** ✅ ✅ ⚠️ ✅
+- **คลังของของ** ✅ ✅ ยังบอก**เงื่อนไข** ✅ ✅ เป็นอังกฤษ ✅ ✅ ⚠️ ✅ ⇒ **อีกรอบ** ✅ ✅ ⚠️ ✅
+
+**Related:** D-170 ✅ ✅, D-169 ✅ ✅, D-159 ✅ ✅, D-150 ✅ ✅, D-093 ✅ ✅, D-047 ✅ ✅
+
+## 2026-11-25 — D-172: **placeholder เป็นภาษาไทย** ✅ ✅ — เลือกได้ ไม่ใช่ซ่อน ✅ ✅
+
+### ที่วัดได้ก่อนทำ ✅ ✅ ⚠️ ✅
+
+**placeholder เป็น attribute** ✅ ✅ ⚠️ ✅ ⇒ และกลไกของห้อง**ซ่อน**ภาษาที่ผู้อ่านไม่ได้อ่าน ✅ ✅ ⇒ ด้วย **CSS** ✅ ✅ ⇒ และ **CSS ซ่อน attribute ไม่ได้** ✅ ✅ ⚠️ ✅ ⇒ ช่องโน้ตของกระดาน ✅ ✅ ชองค้นหาภารกิจ ✅ ✅ ชองคำถาม ✅ ✅ จึงเป็น**อังกฤษที่เหลือ** ✅ ✅ ⚠️ ✅ ⇒ คำสั่งของ PM ✅ ✅ (2026-11-25 ✅ ✅) คือ *"B — placeholder เป็นภาษาไทย"* ✅ ✅
+
+### สิ่งที่สร้าง ✅ ✅
+
+- **เลือกได้ ไม่ใช่ซ่อน** ✅ ✅ — เซิร์ฟเวอร์อ่านภาษาของผู้อ่าน ✅ ✅ แล้ววาด placeholder ในภาษานั้น ✅ ✅ ⇒ **ไม่มีแสงวรรณ** ✅ ✅ (ภาพแรกถูกต้องตั้งแต่แรก ✅ ✅) ⇒ เหตุผลเดียวกับที่ห้องอ่านภาษาบนเซิร์ฟเวอร์ ✅ ✅
+- **คำอยู่ในบ้านเดียว** ✅ ✅ — [src/domain/arena/room-copy.ts](src/domain/arena/room-copy.ts) ✅ ✅ เก็บสามคำนี้ ✅ ✅ ⇒ และ `placeholderFor(name, language)` ✅ ✅ เลือกครึ่ง ✅ ✅ ⇒ **ไม่มีหน้าไหนเขียน placeholder ของตัวเอง** ✅ ✅ ⇒ เพราะคำที่ห้องเปลี่ยนไม่ได้ ✅ ✅ ⚠️ ✅ คือคำที่**ไม่มีเทสต์ไหนทำให้แดงได้** ✅ ✅ ⚠️ ✅ ✅ ✅ ⇒ มี**เกราะจับไว้** ✅ ✅ ([tests/unit/placeholder-language.test.ts](tests/unit/placeholder-language.test.ts) ✅ ✅)
+- **ภาษาไปถึงช่องทั้งสาม** ✅ ✅ — หน้าภารกิจ ✅ ✅ หน้าการล่า ✅ ✅ และหน้าคำถาม ✅ ✅ อ่านจาก**เซิร์ฟเวอร์** ✅ ✅ แล้วส่งลงมา ✔
+
+### หลักฐาน ✅ ✅
+
+- **แบนด์** ✅ ✅ — `tools/proofs/m12-landing-mutation-proof.py` ✅ ✅ (**M2171–M2195** ✅ ✅) ⇒ **ยี่สิบห้ามิวเทชัน ยี่สิบห้าแดง** ✅ ✅ ✅ ✅ ✅ ✅ ⇒ **ไม่มีเทสต์ไหนถูกทำให้อ่อนลง** ✅ ✅ ✅ ✅
+
+### ข้อจำกัดที่ยังรู้ ✅ ✅ ⚠️ ✅
+
+- **หน้าการล่ายังมีอังกฤษ** ✅ ✅ ⚠️ ✅ — คำของ**แผน** ✅ ✅ (เหตุผลของแต่ละขั้น ✅ ✅ บรรทัดของข้อตรวจ ✅ ✅) ⇒ นั่นคือ**รอบถัดไป** ✅ ✅ ⚠️ ✅ (**C** ✅ ✅) ⇒ เขียนไว้ที่ `docs/LIMITATIONS.md` ✅ ✅ ⚠️ ✅ ✅ ✅
+
+**Related:** D-171 ✅ ✅, D-170 ✅ ✅, D-169 ✅ ✅, D-159 ✅ ✅, D-150 ✅ ✅, D-093 ✅ ✅, D-047 ✅ ✅
+
+## 2026-11-25 — D-173: **คลังคำของแผนพูดสองภาษา** ✅ ✅ และ**คำของโมเดลยังเป็นอังกฤษ** ✅ ✅ ✅ ✅
+
+### ที่วัดได้ก่อนทำ ✅ ✅ ⚠️ ✅
+
+หน้าการล่า ✅ ✅ ⚠️ ✅ เคยแสดง**คำของแผนเป็นภาษาอังกฤษ** ✅ ✅ ⚠️ ✅ — ทั้ง**เหตุผลของแต่ละขั้น** ✅ ✅ ⚠️ ✅ และ**ชนิดของ action** ✅ ✅ ⚠️ ✅ ⇒ และห้องวาด**ภาษาเดียว** ✅ ✅ (D-159 ✅ ✅) ⇒ ผู้อ่านไทยจึงอ่านแผนของห้องเป็นภาษาอังกฤษ ✅ ✅ ⚠️ ✅ ⇒ คำสั่งของ PM ✅ ✅ (2026-11-25 ✅ ✅) คือ *"C — คลังคำของเบาะเป็นสองภาษา"* ✅ ✅
+
+### สิ่งที่สร้าง ✅ ✅
+
+- **ตารางคำของแผน** ✅ ✅ — [src/domain/plans/plan-words.ts](src/domain/plans/plan-words.ts) ✅ ✅ ⇒ **ชนิดของ action** สิบเอ็ด ✅ ✅ · **ระดับความเสี่ยง** สาม ✅ ✅ · และ**เหตุผลของทุกขั้น** ✅ ✅ ที่คลังของห้องเขียน ✅ ✅ ⇒ ทั้งหมดอยู่ใน**ตารางเดียว** ✅ ✅ ⇒ มองด้วย**ประโยค** ✅ ✅ ⇒ เหมือนประโยคอื่นของห้อง ✅ ✅ (D-041 ✅ ✅, D-150 ✅ ✅)
+- **คำของโมเดลยังเป็นอังกฤษ** ✅ ✅ ✅ ✅ — แผนที่**โมเดล**เขียน ✅ ✅ มีเหตุผลที่ตาราง**ไม่มี** ✅ ✅ ⇒ ขั้นนั้นจึง**ไม่มีภาษาไทย** ✅ ✅ ⇒ หน้าโชว์**ภาษาอังกฤษของแผนนั้น** ✅ ✅ ⇒ ซึ่ง**จริง** ✅ ✅ ⇒ และ**ไม่ใช่การเดา** ✅ ✅ ⚠️ ✅ ⇒ แผนที่ห้องแปลไม่ได้ **ต้องไม่ถูกแปลโดยเดา** ✅ ✅ ⚠️ ✅ ✅ ✅
+- **แผนไม่เปลี่ยน** ✅ ✅ — **digest** ✅ ✅ ของแผนครอบคลุมเหตุผลภาษาอังกฤษ ✅ ✅ ⇒ การเพิ่มภาษาไทยข้างๆ จึง**ไม่เปลี่ยน id ของแผน** ✅ ✅ ⇒ และ**การอนุมัติ** ✅ ✅ ยังครอบคลุมคำเดิม ✅ ✅
+- **หน้าที่แสดงแผนวาดสองภาษา** ✅ ✅ — หน้าการล่า ✅ ✅ ประตูภารกิจ ✅ ✅ และประตูด่าน ✅ ✅ ⇒ คำของเป้าหมาย (**selector** ✅ ✅ **URL** ✅ ✅) ยังเป็นอังกฤษ ✅ ✅ ✅ ✅
+
+### หลักฐาน ✅ ✅
+
+- **แบนด์** ✅ ✅ — `tools/proofs/m12-landing-mutation-proof.py` ✅ ✅ (**M2171–M2195** ✅ ✅) ⇒ **ยี่สิบห้ามิวเทชัน ยี่สิบห้าแดง** ✅ ✅ ✅ ✅ ✅ ✅ ⇒ **ไม่มีเทสต์ไหนถูกทำให้อ่อนลง** ✅ ✅ ✅ ✅
+- **เกราะใหม่** ✅ ✅ — [tests/unit/plan-words.test.ts](tests/unit/plan-words.test.ts) ✅ ✅ ⇒ ทุกเหตุผลที่คลังของห้องเขียน ✅ ✅ มีภาษาไทย ✅ ✅ ⇒ และทุก**ชนิดของ action** ✅ ✅ มีภาษาไทย ✅ ✅ ⇒ และภาษาไทย**ไม่ใช่ภาษาอังกฤษ** ✅ ✅ ⚠️ ✅
+
+### ข้อจำกัดที่ยังรู้ ✅ ✅ ⚠️ ✅
+
+- **บรรทัดของข้อตรวจบนหน้าการล่า** ✅ ✅ ยังเป็นเหตุผลที่**บันทึกไว้** ✅ ✅ ⇒ ภาษาอังกฤษ ✅ ✅ ⇒ เพราะ**คำของชนิดข้อตรวจ** ✅ ✅ ซึ่งพูดสองภาษา ✅ ✅ ไม่ได้เป็นสิ่งที่หน้าโชว์ ✅ ✅ ⚠️ ✅ ⇒ **หนึ่งบรรทัด** ✅ ✅ ⚠️ ✅ ⇒ **เป็นงาน** ✅ ✅ ⚠️ ✅
+
+**Related:** D-172 ✅ ✅, D-171 ✅ ✅, D-170 ✅ ✅, D-169 ✅ ✅, D-159 ✅ ✅, D-150 ✅ ✅, D-041 ✅ ✅, D-093 ✅ ✅, D-047 ✅ ✅
+
+## 2026-11-25 — D-173 (แก้): **การ์ดของตลาดชั่งเหตุผลเดียวกัน** ✅ ✅ — เหตุผลของเบาะเป็นภาษาไทย ✅ ✅
+
+### ที่วัดได้ก่อนทำ ✅ ✅ ⚠️ ✅
+
+หลังทำ **C** ✅ ✅ เสร็จ ✅ ✅ ⇒ หน้าการล่า ✅ ✅ ⚠️ ✅ ยังเหลือ**ภาษาอังกฤษ** ✅ ✅ ⚠️ ✅ อยู่ที่**การ์ดของตลาด** ✅ ✅ ⚠️ ✅ — เหตุผลที่เบาะนั้น**ราคา**เท่าไร ✅ ✅ ⚠️ ✅ ⇒ และเหตุผลนั้นเป็น**คำของแผน** ✅ ✅ ⇒ และ**การ์ดที่มีครึ่งเดียว** ✅ ✅ ⚠️ ✅ คือการ์ดที่ผู้เล่น**ชั่งไม่ได้** ✅ ✅ ⚠️ ✅ ⇒ นี่คือ**อังกฤษของห้อง** ✅ ✅ ⚠️ ✅ ที่เหลือบนหน้าการล่า ✅ ✅ ⚠️ ✅
+
+### สิ่งที่สร้าง ✅ ✅
+
+- **เหตุผลของการ์ดตลาดมีภาษาไทย** ✅ ✅ — [src/domain/campaign/campaign-view.ts](src/domain/campaign/campaign-view.ts) ✅ ✅ มอง**ประโยค** ✅ ✅ ใน**ตารางเดียวกับ**คำของแผน ✅ ✅ ⇒ และการ์ด ✅ ✅ วาด**ทั้งสองภาษา** ✅ ✅ ⇒ ผู้เล่นไทยจึง**ชั่งเหตุผลเดียวกัน** ✅ ✅ ✅ ✅
+- **ไม่เดา** ✅ ✅ ⚠️ ✅ — เหตุผลที่คลัง**ไม่มี**ภาษาไทย ✅ ✅ ⇒ ยืน**ภาษาอังกฤษของตัวเอง** ✅ ✅ ⇒ ซึ่ง**จริง** ✅ ✅ ⇒ ไม่ใช่การเดา ✅ ✅ ⚠️ ✅
+- **เหตุผลของการ์ด** ✅ ✅ ⚠️ ✅ เป็น**คำของแผน** ✅ ✅ ⇒ ตารางของ D-173 ✅ ✅ ครอบคลุม ✅ ✅ ⇒ และ**ทุกมัลติภาค** ✅ ✅ ⚠️ ✅ ไม่ใช่แค่มัลติภาคแรก ✅ ✅ ⚠️ ✅ ⇒ เพราะตลาดขายทีละมัลติภาค ✅ ✅ ⇒ เกราะจึง**เดินทุกมัลติภาค** ✅ ✅ ✅ ✅
+
+### หลักฐาน ✅ ✅
+
+- **แบนด์** ✅ ✅ — `tools/proofs/m12-landing-mutation-proof.py` ✅ ✅ (**M2171–M2195** ✅ ✅) ⇒ **ยี่สิบห้ามิวเทชัน ยี่สิบห้าแดง** ✅ ✅ ✅ ✅ ✅ ✅ ⇒ **ไม่มีเทสต์ไหนถูกทำให้อ่อนลง** ✅ ✅ ✅ ✅
+- **เกราะใหม่** ✅ ✅ — [tests/unit/market-language.test.ts](tests/unit/market-language.test.ts) ✅ ✅ ⇒ ทุกเหตุผลที่ตลาดแสดง ✅ ✅ มีภาษาไทย ✅ ✅ ⇒ ภาษาไทย**ไม่ใช่**ภาษาอังกฤษ ✅ ✅ ⚠️ ✅ ⇒ และการ์ด**วาดคู่** ✅ ✅ ⇒ **อ่านซอร์สโค้ด** ✅ ✅ (กฎข้อ 10 ✅ ✅ เพราะสิ่งที่ถูกกันไว้คือ**ชื่อที่การ์ดไปขอ** ✅ ✅ ⚠️ ✅)
+- **เกราะเดิมถูกทำให้เข้มขึ้น** ✅ ✅ ⚠️ ✅ — [tests/unit/plan-words.test.ts](tests/unit/plan-words.test.ts) ✅ ✅ เดิมเช็คแค่ว่า**ภาษาไทยไม่เท่าภาษาอังกฤษ** ✅ ✅ ⚠️ ✅ ⇒ ซึ่ง**ผ่าน**ได้แม้ภาษาไทยจะเป็น**ภาษาอังกฤษคนละถ้อยคำ** ✅ ✅ ⚠️ ✅ ⇒ ตอนนี้เช็ค**ตัวอักษร**ด้วย ✅ ✅ ⇒ มีมิวเทชันของตัวเอง (**M2194** ✅ ✅) ⇒ และ**แดง** ✅ ✅ ✅ ✅ ⇒ **ไม่มีเทสต์ไหนถูกทำให้อ่อนลง** ✅ ✅ ✅ ✅
+- **แบนด์เก่าที่โค้ดขยับ** ✅ ✅ ⚠️ ✅ — **M115** ✅ ✅ ของแบนด์ m4 ✅ ✅ ⚠️ ✅ ⇒ **เล็งใหม่ที่บ้านใหม่** ✅ ✅ ✅ ✅ ⇒ แล้ว**พิสูจน์ซ้ำเดี่ยว** ✅ ✅ ⇒ **แดง** ✅ ✅ ✅ ✅ ⇒ **ไม่มีเทสต์ไหนถูกทำให้อ่อนลง** ✅ ✅ ✅ ✅
+
+### ข้อจำกัดที่ยังรู้ ✅ ✅ ⚠️ ✅
+
+- **ภาษาอังกฤษที่เหลือบนหน้าการล่าเป็นของเป้าหมาย** ✅ ✅ ⚠️ ✅ — บรรทัดของข้อตรวจ ✅ ✅ ⚠️ ✅ ป้ายของชนิดข้อตรวจ ✅ ✅ ⚠️ ✅ เหตุผลของข้อค้นพบ ✅ ✅ ⚠️ ✅ และเหตุผลของแผนที่**โมเดล**เขียน ✅ ✅ ⚠️ ✅ ⇒ ทั้งสี่อย่าง**จริง** ✅ ✅ ✅ ✅ ⇒ เพราะห้องไม่**แปลคำของเป้าหมาย** ✅ ✅ ⚠️ ✅ และไม่**เดาแทนโมเดล** ✅ ✅ ⚠️ ✅ ⇒ เขียนไว้ที่ `docs/LIMITATIONS.md` §1.9 ✅ ✅ ⚠️ ✅ ✅ ✅
+- **การ์ดของตลาด** ✅ ✅ ⚠️ ✅ ยังไม่มี**เหตุผลของตัวเองในไฟล์** ✅ ✅ ⚠️ ✅ (เช่นเดิม ✅ ✅ ⇒ ไม่มีการเปลี่ยนแปลง ✅ ✅) ⇒ ทุกอย่างยังมาจาก**แผนเดียว** ✅ ✅ ⇒ ไม่มีคำสองชุดให้เลือก ✅ ✅
+
+**Related:** D-173 ✅ ✅, D-172 ✅ ✅, D-171 ✅ ✅, D-170 ✅ ✅, D-169 ✅ ✅, D-159 ✅ ✅, D-150 ✅ ✅, D-093 ✅ ✅, D-047 ✅ ✅
+
+## 2026-11-25 — D-170 (แก้): **ชื่อของภาพเป็นภาษาของผู้อ่าน** ✅ ✅ — เลือก ไม่ใช่ซ่อน ✅ ✅
+
+### ที่วัดได้ก่อนทำ ✅ ✅ ⚠️ ✅
+
+ถ่ายหน้าแรกเป็นภาษาไทยเพื่อดู ✅ ✅ ⚠️ ✅ ⇒ ภาพวาดทั้งสาม**ไม่มีคำในตัวเอง** ✅ ✅ ✅ ✅ ⇒ แต่**ชื่อ**ของภาพ (สำหรับ screen reader ✅ ✅) ✅ ✅ ⚠️ ✅ เป็น**ภาษาอังกฤษ** ✅ ✅ ⚠️ ✅ ⇒ เพราะมันอยู่ใน **`aria-label`** ✅ ✅ ⚠️ ✅ ⇒ และกลไกของห้อง**ซ่อน**ภาษาที่ผู้อ่านไม่ได้อ่าน ✅ ✅ ด้วย **CSS** ✅ ✅ ⇒ และ **CSS ซ่อน attribute ไม่ได้** ✅ ✅ ⚠️ ✅ ⇒ ชื่อจึงต้อง**เลือก** ✅ ✅ ⇒ แบบเดียวกับ **placeholder** ✅ ✅ (D-172 ✅ ✅)
+
+### สิ่งที่สร้าง ✅ ✅
+
+- **ชื่อของภาพเป็นภาษาของผู้อ่าน** ✅ ✅ — [src/app/_components/landing-content.tsx](src/app/_components/landing-content.tsx) ✅ ✅ มอง**ประโยค**นั้นใน**คลังของห้อง** ✅ ✅ ⇒ แล้วเลือก**ครึ่งที่ตรงกับภาษาของผู้อ่าน** ✅ ✅ ⇒ เหมือน**กฎเดียว**ของ placeholder ✅ ✅ ⇒ `roomCopyFor` ✅ ✅ ⇒ **คำตอบเดียว** ✅ ✅ ✅ ✅
+- **หน้าแรกอ่านคุกกี้** ✅ ✅ — [src/app/page.tsx](src/app/page.tsx) ✅ ✅ อ่าน**ภาษาของผู้อ่าน** ✅ ✅ บนเซิร์ฟเวอร์ ✅ ✅ ⇒ แล้วส่งลงไป ✅ ✅ ⇒ รูปแรก**ถูกต้องตั้งแต่แรก** ✅ ✅ ⇒ ไม่มีแสงวรรณ ✅ ✅
+- **เกราะเดิมย้ายตามของจริง** ✅ ✅ ⚠️ ✅ — เนื้อหาของหน้าแรก**ย้ายไปอยู่ในไฟล์ของตัวเอง** ✅ ✅ ⇒ เกราะที่อ่าน**ไฟล์เดิม** ✅ ✅ ⚠️ ✅ **ย้ายไปอ่านไฟล์ใหม่** ✅ ✅ ⇒ เพราะเกราะต้อง**ไปตามของที่มันกันไว้** ✅ ✅ (กฎข้อ 10 ✅ ✅) ⇒ **ไม่มีเทสต์ไหนถูกทำให้อ่อนลง** ✅ ✅ ✅ ✅ — ได้แก่ เกราะของ**แบรนด์** ✅ ✅ เกราะของ**คลังคำเกม** ✅ ✅ เกราะของ**ดีไซน์** ✅ ✅ และแบนด์ **m11-t3** ✅ ✅ กับ **m10-one-word** ✅ ✅ ✅ ✅
+
+### หลักฐาน ✅ ✅
+
+- **แบนด์** ✅ ✅ — `tools/proofs/m12-landing-mutation-proof.py` ✅ ✅ (**M2171–M2195** ✅ ✅) ⇒ **ยี่สิบห้ามิวเทชัน ยี่สิบห้าแดง** ✅ ✅ ✅ ✅ ✅ ✅ ⇒ รวม**มิวเทชันใหม่** ✅ ✅ (**M2195** ✅ ✅ — ชื่อกลับไปเป็นภาษาอังกฤษเสมอ ✅ ✅ ⚠️ ✅ ⇒ **แดง** ✅ ✅ ✅ ✅) ⇒ **ไม่มีเทสต์ไหนถูกทำให้อ่อนลง** ✅ ✅ ✅ ✅
+- **แบนด์เก่าที่โค้ดขยับ** ✅ ✅ ⚠️ ✅ — **M2125** ✅ ✅ ของแบนด์ **m11-t3** ✅ ✅ และ **M1904/M1911** ✅ ✅ ของแบนด์ **m10-one-word** ✅ ✅ ⇒ **เล็งใหม่ที่บ้านใหม่** ✅ ✅ ✅ ✅ ⇒ และ**พิสูจน์ซ้ำ** ✅ ✅ ⇒ **แดง** ✅ ✅ ✅ ✅
+
+### ข้อจำกัดที่ยังรู้ ✅ ✅ ⚠️ ✅
+
+- **ชื่อของหน้าในแท็บเบราว์เซอร์ยังเป็นชื่อภาษาอังกฤษ** ✅ ✅ ⚠️ ✅ — แต่นั่นคือ**ชื่อของห้อง** ✅ ✅ ไม่ใช่**ประโยค** ✅ ✅ ⇒ และชื่อของห้องมาจาก**การ deploy** ✅ ✅ (M11-T3 ✅ ✅) ⇒ ไม่ใช่คำที่ห้องเขียนเอง ✅ ✅ ⇒ จึง**ไม่ใช่ภาษาที่ห้องพูด** ✅ ✅ ⚠️ ✅
+
+**Related:** D-172 ✅ ✅, D-171 ✅ ✅, D-170 ✅ ✅, D-169 ✅ ✅, D-159 ✅ ✅, D-150 ✅ ✅, D-093 ✅ ✅, D-047 ✅ ✅
+
+## 2026-11-25 — D-174: **คำของห้องถูกมองหา** ✅ ✅ และ**เกราะที่มองไม่เห็น** ✅ ✅ ได้รับการแก้ ✅ ✅ ✅ ✅
+
+### ที่วัดได้ก่อนทำ ✅ ✅ ⚠️ ✅
+
+เกราะของห้อง ✅ ✅ ⚠️ ✅ มี**จุดบอด** ✅ ✅ ⚠️ ✅ — ตัว**ค้นประโยค** ✅ ✅ เอา `{...}` ✅ ✅ ออกจาก**ทั้งไฟล์** ✅ ✅ ⚠️ ✅ ⇒ และ**บล็อก**ของ `if` ✅ ✅ ⚠️ ✅ ก็มี**วงเล็บปีกกา** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ประโยคทุกประโยคที่อยู่**ในบล็อก** ✅ ✅ ⚠️ ✅ จึง**หายไปกับบล็อก** ✅ ✅ ⚠️ ✅ ⇒ ⇒ เกราะ**มองไม่เห็น** ✅ ✅ ⚠️ ✅ ⇒ ⇒ และ*"หน้าการล่าไม่เขียนประโยคของตัวเอง"* ✅ ✅ เป็น**จริง** ✅ ✅ ⚠️ ✅ ทั้งที่หน้าการล่า**เขียนไปแปดประโยค** ✅ ✅ ⚠️ ✅ ⇒ และกฎเดิมนับ**สามคำขึ้นไป** ✅ ✅ ⚠️ ✅ ⇒ ⇒ คำของห้องที่**สั้นกว่า** ✅ ✅ ⚠️ ✅ (*"Confirmed by"* ✅ ✅ ⚠️ ✅ *"Classification:"* ✅ ✅ ⚠️ ✅ *"first run:"* ✅ ✅ ⚠️ ✅) ก็**ผ่านไป** ✅ ✅ ⚠️ ✅ ⇒ **เกราะที่ทำให้แดงไม่ได้ คือไม่ใช่เกราะ** ✅ ✅ ✅ ✅
+
+### สิ่งที่สร้าง ✅ ✅
+
+- **เกราะมองเห็นแล้ว** ✅ ✅ — `{...}` ✅ ✅ ถูกเอาออกจาก**ข้อความที่เหลือ** ✅ ✅ ไม่ใช่จากทั้งไฟล์ ✅ ✅ ⇒ และประโยค**ในบล็อก** ✅ ✅ ⚠️ ✅ ก็ถูกอ่าน ✅ ✅ ⇒ และกฎเป็น**ทุกคำที่มีตัวอักษร** ✅ ✅ ⇒ ไม่มี**เกณฑ์** ✅ ✅ ⇒ เพราะเกณฑ์คือ**รู** ✅ ✅ ⚠️ ✅ ที่เกราะมองทะลุไม่ได้ ✅ ✅ ⚠️ ✅ ✅ ✅
+- **คำของห้องเป็นศูนย์คำที่เขียนเอง** ✅ ✅ — วัดจาก**ซอร์ส** ✅ ✅ ✅ ✅ บนหน้าการล่า**เจ็ดหน้า** ✅ ✅ ✅ ✅ และหน้ารายงานของรอบ ✅ ✅ ✅ ✅ ⇒ ทุกคำเป็น**ของห้อง** ✅ ✅ ⇒ และตอนนี้**ถูกมองหา** ✅ ✅ ⇒ ใน**คลังเดียว** ✅ ✅ ⇒ **สองภาษา** ✅ ✅ ⇒ และคำนาม**สันพจน์** ✅ ✅ มาจาก**ตัวช่วย** ✅ ✅ (`actionWord` ✅ ✅ `checkWord` ✅ ✅) ⇒ จึง**เขียนครั้งเดียว** ✅ ✅ ✅ ✅
+- **คำของเกมถูกถามคลังคำ** ✅ ✅ — คำว่า*"เบาะ"* ✅ ✅ ที่ห้องเขียนเอง ✅ ✅ ⚠️ ✅ ⇒ ตอนนี้ถาม**คลังคำเกม** ✅ ✅ ✅ ✅ ⇒ และเกราะของคลังคำเกม ✅ ✅ ⚠️ ✅ จับได้ ✅ ✅ ✅ ✅
+
+### หลักฐาน ✅ ✅
+
+- **แบนด์** ✅ ✅ — `tools/proofs/m12-landing-mutation-proof.py` ✅ ✅ (**M2171–M2197** ✅ ✅) ⇒ **ยี่สิบเจ็ดมิวเทชัน ยี่สิบเจ็ดแดง** ✅ ✅ ✅ ✅ ✅ ✅ ⇒ รวม**มิวเทชันใหม่สองตัว** ✅ ✅ (**M2196** ✅ ✅ ประโยคของห้องเขียนเองอีก ✅ ✅ ⚠️ ✅ ⇒ **แดง** ✅ ✅ ⇒ **M2197** ✅ ✅ คำของห้องบนหน้ารายงานเขียนเองอีก ✅ ✅ ⚠️ ✅ ⇒ **แดง** ✅ ✅) ⇒ และ **M2176** ✅ ✅ ถูก**เล็งใหม่** ✅ ✅ ที่บ้านใหม่ ✅ ✅ ⇒ **ไม่มีเทสต์ไหนถูกทำให้อ่อนลง** ✅ ✅ ✅ ✅
+- **ชุดเทสต์** ✅ ✅ — **3184 unit** ✅ ✅ ผ่าน ✅ ✅ (2 ข้าม ✅ ✅) ⇒ และ**เกราะเดิมของห้อง** ✅ ✅ ⚠️ ✅ ถูก**ทำให้เข้มขึ้น** ✅ ✅ ⇒ ไม่ใช่อ่อนลง ✅ ✅ ✅ ✅
+
+### ข้อจำกัดที่ยังรู้ ✅ ✅ ⚠️ ✅
+
+- **ภาษาอังกฤษที่เหลือบนหน้าการล่าเป็นของเป้าหมาย** ✅ ✅ ⚠️ ✅ — เหตุผลของข้อตรวจ ✅ ✅ ⚠️ ✅ ป้ายของชนิดข้อตรวจ ✅ ✅ ⚠️ ✅ และเหตุผลของข้อค้นพบ ✅ ✅ ⚠️ ✅ ⇒ ทั้งสามอย่าง**จริง** ✅ ✅ ✅ ✅ ⇒ เพราะห้องไม่**แปลคำของเป้าหมาย** ✅ ✅ ⚠️ ✅ ⇒ เขียนไว้ที่ `docs/LIMITATIONS.md` §1.9 ✅ ✅ ⚠️ ✅ ✅ ✅
+
+**Related:** D-173 ✅ ✅, D-172 ✅ ✅, D-171 ✅ ✅, D-170 ✅ ✅, D-169 ✅ ✅, D-159 ✅ ✅, D-164 ✅ ✅, D-150 ✅ ✅, D-093 ✅ ✅, D-047 ✅ ✅

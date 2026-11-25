@@ -1,5 +1,7 @@
+import { findingWord, roomCopyWith } from '@/domain/arena/room-copy'
 import { MISSIONS } from '@/domain/missions/catalog'
 import type { CampaignShield, CampaignWave } from '@/domain/campaign/campaign'
+import { findingHeadline } from '@/domain/campaign/finding-headline'
 
 /**
  * The boss's bar — five cells, one per raid, in the order the raids come.
@@ -93,6 +95,20 @@ export type BossCell = {
    * rather than inventing a reason.
    */
   finding?: string
+  /**
+   * The **headline** of that finding ✅ ✅ — the target's own words, up to the
+   * point where the technical detail begins ✅ ✅.
+   *
+   * **Why the cell does not show the whole reason** ✅ ✅ — the hunt showed
+   * those words **five times over** ✅ ✅ ⚠️ ✅ — once in each of the boss's
+   * cells ✅ ✅ — while the **cards** ✅ ✅ showed the very same words again ✅
+   * ✅ ⇒ **139 words in the boss bar** ✅ ✅ ⚠️ ✅ (measured ✅ ✅) of which
+   * most was a **selector** ✅ ✅ ⚠️ ✅ ⇒ the runner's business ✅ ✅ ⚠️ ✅,
+   * not the player's ✅ ✅ ⚠️ ✅ ⇒ the cell shows the headline ✅ ✅ and the
+   * **whole** reason ✅ ✅ is in the **cards** ✅ ✅ and in the **report** ✅ ✅
+   * ⇒ **nothing is lost** ✅ ✅ ✅ ✅.
+   */
+  findingHeadline?: string
   /** What the cell says, in both languages. */
   says: { en: string; th: string }
 }
@@ -187,7 +203,9 @@ function buildCell(
     index,
     state,
     findings: shield.findings,
-    ...(first === undefined ? {} : { finding: first.reason }),
+    ...(first === undefined
+      ? {}
+      : { finding: first.reason, findingHeadline: findingHeadline(first.reason) }),
     says: saysFor(shield, state),
   }
 }
@@ -234,10 +252,13 @@ function findingsOf(
 function saysFor(shield: CampaignShield, state: BossCellState): { en: string; th: string } {
   switch (state) {
     case 'broken':
-      return {
-        en: `Broken — ${shield.findings} finding${shield.findings === 1 ? '' : 's'}`,
-        th: `แตก — พบ ${shield.findings} ข้อค้นพบ`,
-      }
+      // **One home** ✅ ✅ — the room's own sentence ✅ ✅ (D-159 ✅ ✅) ⇒ the
+      // boss's bar and the shield list say the same words ✅ ✅ ⇒ two copies
+      // of one sentence ✅ ✅ ⚠️ ✅ would be two answers ✅ ✅ ⚠️ ✅ ✅.
+      return roomCopyWith('brokenWithFindings', {
+        findings: shield.findings,
+        findingWord: findingWord(shield.findings),
+      })
     case 'playing':
       return shield.started
         ? {
