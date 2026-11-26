@@ -139,7 +139,7 @@ function buildUserPrompt(context: PlanPromptContext): string {
     lines.push(`objective: ${brief.mission.objectiveEn}`)
     lines.push('the store is supposed to guarantee:')
     for (const criterion of brief.mission.successCriteria) {
-      lines.push(`- ${criterion}`)
+      lines.push(`- ${criterion.en}`)
     }
   } else {
     // **The objective a person wrote** (M11-T1). Their words, in the order

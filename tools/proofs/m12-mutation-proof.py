@@ -31,14 +31,24 @@ guard at a time and shows the named test going RED.
         src/app/missions/MissionFilters.tsx \\
         src/app/inventory/page.tsx \\
         src/app/_components/inventory-list.tsx \\
+        src/app/level/page.tsx \\
+        src/app/level/level-panel.tsx \\
+        src/app/signin/page.tsx \\
+        src/app/_components/sign-in-form.tsx \\
+        src/app/objective/page.tsx \\
+        src/app/objective/objective-door.tsx \\
         src/domain/rogue/item/inventory-view.ts \\
         src/domain/rogue/item/wording.ts \\
+        src/domain/missions/catalog.ts \\
+        src/domain/missions/mission.ts \\
+        src/app/arena/[missionId]/page.tsx \\
         src/app/campaign/board.tsx \\
         src/app/_components/step-strip.tsx \\
         src/app/not-found.tsx \\
         src/domain/arena/steps.ts \\
         tests/unit/step-strip.test.ts \\
-        tests/unit/sentence-finder.ts
+        tests/unit/sentence-finder.ts \\
+        tests/unit/doors-voice.test.ts
 
 **And the guards it proves**
 
@@ -51,6 +61,8 @@ guard at a time and shows the named test going RED.
     tests/unit/sentence-finder.test.ts
     tests/unit/inventory-language.test.ts
     tests/unit/rogue-inventory-view.test.ts
+    tests/unit/mission-door-language.test.ts
+    tests/unit/doors-voice.test.ts
 
 `ONLY=M2150` runs a single mutation, for re-proving one case on its own.
 `PROOF_OUT=results.json` writes the machine-readable result next to the
@@ -131,6 +143,17 @@ state that does not exist would prove nothing ✅ ✅.
   writes a sentence of its own ✅ ✅ ⚠️ ✅, a panel that writes one ✅ ✅ ⚠️ ✅,
   a **fact** that stops being a **pair** ✅ ✅ ⚠️ ✅, a **condition** that loses
   its **Thai** ✅ ✅ ⚠️ ✅, and a **label** that loses its **Thai** ✅ ✅ ⚠️ ✅.
+- **M2227–M2230** — the **mission door's criteria** ✅ ✅ (D-187 ✅ ✅): a
+  criterion's Thai half that becomes its English ✅ ✅ ⚠️ ✅, a criterion's Thai
+  half written in English ✅ ✅ ⚠️ ✅, and a door that draws the criterion the
+  wrong way round ✅ ✅ ⚠️ ✅ or in English alone ✅ ✅ ⚠️ ✅.
+- **M2240–M2249** — the **room's three doors** ✅ ✅ (D-189 ✅ ✅): the level's
+  door ✅ ✅ ⚠️ ✅, its panel ✅ ✅ ⚠️ ✅, the sign-in's door ✅ ✅ ⚠️ ✅, its
+  form ✅ ✅ ⚠️ ✅, the objective's door ✅ ✅ ⚠️ ✅ and its panel ✅ ✅ ⚠️ ✅
+  each writing a sentence of their own ✅ ✅ ⚠️ ✅ ⇒ ⇒ an **attribute** that is
+  given an English name ✅ ✅ ⚠️ ✅ ⇒ ⇒ a **choice** that loses its Thai ✅ ✅
+  ⚠️ ✅ ⇒ ⇒ a **choice** written in English ✅ ✅ ⚠️ ✅ ⇒ ⇒ and a **template
+  literal** that writes a sentence ✅ ✅ ⚠️ ✅.
 
 **And the writing of the cookie** ✅ ✅ — the button that remembers the
 reader's choice ✅ ✅ — is held by the **browser** ✅ ✅ (`e2e/room-language.spec.ts`
@@ -186,6 +209,7 @@ NOW = "src/domain/arena/now-sentence.ts"
 LANGUAGE_GUARD = "tests/unit/room-language.test.ts"
 COPY_GUARD = "tests/unit/room-copy-guard.test.ts"
 STRIP_GUARD = "tests/unit/step-strip.test.ts"
+DOORS_GUARD = "tests/unit/doors-voice.test.ts"
 
 MUTATIONS = [
     # --- the language: the parser fails closed ---------------------------------
@@ -531,6 +555,81 @@ MUTATIONS = [
      "the inventory's label loses its Thai",
      [("""  inventoryWhatYouHold: { en: 'What you hold', th: 'สิ่งที่คุณมี' },""",
        """  inventoryWhatYouHold: { en: 'What you hold', th: 'What you hold' },""")]),
+
+    # --- the **mission door's criteria** (D-187) ✅ ✅ -----------------------------
+    ("M2227", "src/domain/missions/catalog.ts", "tests/unit/mission-door-language.test.ts",
+     "a criterion's Thai half becomes its English",
+     [("""      { en: 'One basket of goods produces one charge', th: 'ตะกร้าสินค้าหนึ่งชุด ต้องถูกเรียกเก็บหนึ่งครั้ง' },""",
+       """      { en: 'One basket of goods produces one charge', th: 'One basket of goods produces one charge' },""")]),
+
+    ("M2228", "src/domain/missions/catalog.ts", "tests/unit/mission-door-language.test.ts",
+     "a criterion's Thai half is written in English",
+     [("""      { en: 'Every figure in the order summary can be reproduced by hand from the cart contents', th: 'ทุกตัวเลขในสรุปคำสั่งซื้อ ต้องคำนวณออกมาจากสินค้าในตะกร้าด้วยมือได้' },""",
+       """      { en: 'Every figure in the order summary can be reproduced by hand from the cart contents', th: 'Every figure is reproducible by hand' },""")]),
+
+    ("M2229", "src/app/arena/[missionId]/page.tsx", "tests/unit/mission-door-language.test.ts",
+     "the door swaps the criterion's two halves",
+     [("""                    <Bilingual en={criterion.en} th={criterion.th} />""",
+       """                    <Bilingual en={criterion.th} th={criterion.en} />""")]),
+
+    ("M2230", "src/app/arena/[missionId]/page.tsx", "tests/unit/mission-door-language.test.ts",
+     "the door draws the criterion in English alone",
+     [("""                    <Bilingual en={criterion.en} th={criterion.th} />""",
+       """                    {criterion.en}""")]),
+
+    # --- the **room's three doors** (D-189) ✅ ✅ --------------------------------
+    ("M2240", "src/app/level/page.tsx", DOORS_GUARD,
+     "the level's door writes a sentence of its own",
+     [("""        <RoomCopyText name="levelIntro" className="max-w-md text-sm text-slate-400" />""",
+       """        <p className="max-w-md text-sm text-slate-400">A level is a project under test.</p>""")]),
+
+    ("M2241", "src/app/level/level-panel.tsx", DOORS_GUARD,
+     "the level's panel writes a sentence of its own",
+     [("""          <RoomCopyText
+            name="levelEveryPlaythrough"
+            className="max-w-md text-xs text-slate-400"
+          />""",
+       """          <p className="max-w-md text-xs text-slate-400">Every playthrough draws a new level.</p>""")]),
+
+    ("M2242", "src/app/signin/page.tsx", DOORS_GUARD,
+     "the sign-in's door writes a sentence of its own",
+     [("""          <RoomCopyText name="signInRoomMode" className="text-slate-400" />""",
+       """          <p className="text-slate-400">This arena is open.</p>""")]),
+
+    ("M2243", "src/app/_components/sign-in-form.tsx", DOORS_GUARD,
+     "the sign-in's form writes a sentence of its own",
+     [("""          <RoomCopyText name="signInPasswordNote" className="text-xs text-slate-400" />""",
+       """          <p className="text-xs text-slate-400">At least 8 characters.</p>""")]),
+
+    ("M2244", "src/app/objective/page.tsx", DOORS_GUARD,
+     "the objective's door writes a sentence of its own",
+     [("""        <RoomCopyText name="objectiveIntro" className="max-w-md text-sm text-slate-400" />""",
+       """        <p className="max-w-md text-sm text-slate-400">Write what you want checked.</p>""")]),
+
+    ("M2245", "src/app/objective/objective-door.tsx", DOORS_GUARD,
+     "the objective's panel writes a sentence of its own",
+     [("""          <RoomCopyText name="objectiveWhatToCheck" className="text-xs text-slate-400" />""",
+       """          <span className="text-xs text-slate-400">What do you want checked?</span>""")]),
+
+    ("M2246", "src/app/level/level-panel.tsx", DOORS_GUARD,
+     "the item's list is given an English name, in a room that cannot hide one",
+     [("""              aria-label={roomCopyFor('levelItemTheRunCarries', language)}""",
+       """              aria-label=\"The item the run carries\" """)]),
+
+    ("M2247", "src/domain/arena/room-copy.ts", DOORS_GUARD,
+     "the item's empty choice loses its Thai",
+     [("""  levelCarryNothing: { en: 'Carry nothing', th: 'ไม่ถืออะไร' },""",
+       """  levelCarryNothing: { en: 'Carry nothing', th: 'Carry nothing' },""")]),
+
+    ("M2248", "src/app/level/level-panel.tsx", DOORS_GUARD,
+     "the item's empty choice is written in English, in a room that cannot hide it",
+     [("""              <option value="">{roomCopyFor('levelCarryNothing', language)}</option>""",
+       """              <option value="">Carry nothing</option>""")]),
+
+    ("M2249", "src/app/objective/objective-door.tsx", DOORS_GUARD,
+     "the door writes its refusal in a template literal",
+     [("""            body?.reason ?? roomCopyWithFor('arenaAnswered', { status: response.status }, language),""",
+       """            body?.reason ?? `the arena answered ${response.status}`,""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

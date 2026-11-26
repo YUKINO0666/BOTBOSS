@@ -531,6 +531,24 @@ The pages that are left, and **whose** words they are ✅ ✅:
 
 **And the cost, measured** ✅ ✅ — one page took **about three hours** ✅ ✅ ⇒ ⇒ with the measurement ✅ ✅, the guards ✅ ✅, the **mutations** ✅ ✅, the other bands re-aimed ✅ ✅ and the **measurement at the committed tree** ✅ ✅ ⇒ ⇒ ⇒ so the remaining **five** pages that work ✅ ✅ are **about a day and a half** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the PM has **one day** ✅ ✅ ⇒ ⇒ ⇒ ⇒ so the sweep needs either **two days** ✅ ✅ ⇒ ⇒ ⇒ or **half the time per page** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — batching the copy ✅ ✅ and measuring once at the end ✅ ✅.
 
+### 1.16 · The **mission's criteria** speak the reader's language, and the rest of the mission door waits for the **shared copy** *(D-187 — a gap, measured on 2026-11-26)*
+
+The mission door's **own guarantees** — the **success criteria** ✅ ✅ ✅ ✅ — are now **pairs** ✅ ✅ ⇒ ⇒ and a Thai reader is asked to hold them **in Thai** ✅ ✅ ⇒ ⇒ and the machine — the planner's prompt ✅ ✅, the suggestion's prompt ✅ ✅, the stored record ✅ ✅ — still reads the **English** ✅ ✅ ⇒ ⇒ ⇒ and the record stays English **by decision** ✅ ✅ (D-171 ✅ ✅, D-177 ✅ ✅).
+
+**And the rest of the mission door's lines are still English** ✅ ✅ — **nineteen** ✅ ✅ — and they are **the room's own words** ✅ ✅ ⇒ ⇒ the regions' headings ✅ ✅, the run panel's labels ✅ ✅, the reset button's question ✅ ✅, the step strip's *"Step 2 of 3"* ✅ ✅ and the target's block ✅ ✅ ⇒ ⇒ ⇒ and the room's own words belong in the room's **copy** ✅ ✅ ⇒ ⇒ ⇒.
+
+**Why this round did not move them** ✅ ✅ — the shared copy table ✅ ✅ (`src/domain/arena/room-copy.ts` ✅ ✅) was being **written at the same time** ✅ ✅ ⚠️ ✅ by the **other session** ✅ ✅ ⇒ ⇒ and the PM's batch for that session ✅ ✅ — `/level` ✅ ✅, `/signin` ✅ ✅, `/objective` ✅ ✅ — is **the same batch** ✅ ✅ ⇒ ⇒ ⇒ so writing into the table would have **clobbered** ✅ ✅ ⚠️ ✅ one session's work with the other's ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ and this round therefore took the part that **does not need** the shared table ✅ ✅ — the **mission's catalogue** ✅ ✅ ✅ ✅ ⇒ ⇒ ⇒ and the rest is written down **here** ✅ ✅ ⇒ ⇒ ⇒ rather than quietly left out ✅ ✅.
+
+**What is left, and where** ✅ ✅:
+
+| what | lines | whose |
+|---|---|---|
+| the mission door's own sentences ✅ ✅ | **19** | the room's own ✅ ✅ ⇒ ⇒ ⇒ and they go into the shared copy ✅ ✅ ⇒ ⇒ ⇒ when the table is one writer's ✅ ✅ |
+| the mission door's **deeper states** ✅ ✅ | — | the run panel's **prepared** ✅ ✅, **running** ✅ ✅ and **done** ✅ ✅ panels ✅ ✅, the squad fold ✅ ✅, the web world's states ✅ ✅, the loading ✅ ✅ and the error ✅ ✅ ⇒ ⇒ ⇒ **80 sentences** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ measured with the finder ✅ ✅ ⇒ ⇒ ⇒ |
+| the **server's** reasons ✅ ✅ | — | the session route's `reason` ✅ ✅ and the domain's refusals ✅ ✅ are **the machine's answers** ✅ ✅ ⇒ ⇒ ⇒ and they reach a Thai reader in English ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ **the route's own contract** ✅ ✅ ⇒ ⇒ ⇒ so it is a **question for the PM** ✅ ✅ ⇒ ⇒ ⇒ |
+
+**And the guard that holds the criteria** ✅ ✅ — `tests/unit/mission-door-language.test.ts` ✅ ✅ — is **shown to fail** ✅ ✅ (M2227–M2230 ✅ ✅) ⇒ ⇒ ⇒ and **no test was weakened** ✅ ✅ ⇒ ⇒ ⇒.
+
 ## 2 · The runner's reach
 
 ### 2.1 · The permitted action set is eleven, and it is closed — **a decision**

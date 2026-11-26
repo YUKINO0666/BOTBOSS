@@ -148,7 +148,7 @@ function buildUserPrompt(context: SuggestionPromptContext): string {
   lines.push(`objective: ${mission.objectiveEn}`)
   lines.push('the store is supposed to guarantee:')
   for (const criterion of mission.successCriteria) {
-    lines.push(`- ${criterion}`)
+    lines.push(`- ${criterion.en}`)
   }
 
   lines.push('')

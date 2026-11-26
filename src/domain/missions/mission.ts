@@ -25,6 +25,38 @@ export const TARGET_TYPES = ['demo', 'authorized-url'] as const
 export const TargetTypeSchema = z.enum(TARGET_TYPES)
 export type TargetType = z.infer<typeof TargetTypeSchema>
 
+/**
+ * One of the mission's **criteria** — the guarantee the target must keep.
+ *
+ * ## A pair, because the room draws one language at a time ✅ ✅
+ *
+ * The mission's **title** ✅ ✅ and its **objective** ✅ ✅ are bilingual ✅ ✅
+ * ⇒ ⇒ and its criteria were **not** ✅ ✅ ⚠️ ✅ ⇒ ⇒ so a Thai reader met the
+ * mission's own guarantees **in English** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the room's
+ * rule (D-159 ✅ ✅) is that the room draws **one** language at a time ✅ ✅ ⇒
+ * ⇒ ⇒ so a criterion carries **both** ✅ ✅ ⇒ ⇒ and the page draws the half
+ * the reader is reading ✅ ✅ ✅ ✅.
+ *
+ * ## And a **list of pairs**, not two lists ✅ ✅
+ *
+ * Two parallel arrays ✅ ✅ ⚠️ ✅ can drift ✅ ✅ ⚠️ ✅ — the third criterion
+ * could be missing from one of them ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the page would draw
+ * **four** criteria where the mission has **five** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and nothing
+ * would say so ✅ ✅ ⚠️ ✅ ⇒ ⇒ so the criterion is **one thing** ✅ ✅ ⇒ and
+ * the list is a list of **those** ✅ ✅ ✅ ✅.
+ */
+export const MissionCriterionSchema = z
+  .object({
+    /** The English — the guarantee, as the catalogue wrote it. */
+    en: z.string().min(1),
+    /** The Thai — the same guarantee, in the other language of the room. */
+    th: z.string().min(1),
+  })
+  .strict()
+
+/** One of the mission's criteria, in the room's two languages. */
+export type MissionCriterion = z.infer<typeof MissionCriterionSchema>
+
 export const MissionSchema = z.object({
   id: z.string().regex(/^m1-[a-z0-9-]+$/, 'Mission ids are prefixed m1- and kebab-case'),
   titleEn: z.string().min(1),
@@ -36,7 +68,7 @@ export const MissionSchema = z.object({
   targetPath: z.string().regex(/^\/[a-z0-9\-/?=&]*$/i, 'Must be a relative path, not a full URL'),
   difficulty: DifficultySchema,
   /** Ordered, checkable statements. A mission with none is not a mission. */
-  successCriteria: z.array(z.string().min(1)).min(1),
+  successCriteria: z.array(MissionCriterionSchema).min(1),
   /**
    * Seeded defects this mission is designed to surface. Recorded up front so a
    * run can be scored honestly: if the agent reports a defect that is not in

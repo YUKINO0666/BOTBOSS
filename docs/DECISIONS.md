@@ -13503,6 +13503,9 @@ rule without ever asking it ✅ ⚠️ ✅.
       → mutations run: 8 · proved (red): 8 · NOT proved: 0 · broken / other: 0
     $ npx vitest run tests/unit/proof-scripts.test.ts → 206 passed
 
+
+**The number moved** ✅ ✅ — this was **D-181** ✅ ✅ ⇒ ⇒ and another session took **D-181** ✅ ✅ ⇒ ⇒ for its own decision ✅ ✅ ⇒ ⇒ so this one moved **up** ✅ ✅ ⇒ ⇒ to **D-182** ✅ ✅ ⇒ ⇒ and every citation of it moved with it ✅ ✅ ⇒ ⇒ (a renumbering that leaves a citation behind ✅ ✅ ⚠️ ✅ is a citation that points at another decision ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the other session's own files were **not** touched ✅ ✅ ⇒ ⇒ because they are **theirs** ✅ ✅ ✅ ✅.
+
 ### 4. What this does not claim
 
 - **The proofs still prove `HEAD`** ✅ ✅ — the nine make their worktree of the
@@ -15486,44 +15489,245 @@ and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
 
 ---
 
-## D-181 — **The page's own words live in the copy**, and the finder reads **both** places
+## D-179 — **The result says what went wrong, in the reader's words** ✅ ✅
 
 **Status:** **BUILT AND PROVED**
 **Date:** 2026-11-26
-**Milestone:** **M12** (the room that reads) · **After:** D-178 (every page tells its reader how to do it), D-177 (the report draws every sentence of the room's own as a pair), D-174 (the room's own words are looked up), D-159 (the room draws one language at a time), D-150 (one thing, one word, one place), D-093 (one id names one guard), D-047 (the method), D-104/D-106 (the proof's own rules)
-**Question it answers:** the PM's words (2026-11-26): *"ทำทีละหน้า"* — *"one page at a time"* — and the measurement that started it: the **language audit** (the tool that reads the **rendered** page) found **forty** lines of the missions page **in English** while a Thai reader was reading the room.
+**Milestone:** **E6** (the extension's last signed-off milestone — this changes the report that E2 built, and it was made after E6) · **After:** D-124 (the seam), D-123 (the limitations), D-068 (§7 the ceiling), D-047 (the method), D-093 (one id names one guard), D-104/D-106 (the proof's own rules)
+**Question it answers:** *the PM's words ✅ ✅ (2026-11-26 ✅ ✅): the result came up ✅ ✅ ⇒ ⇒ but **a person cannot read it and learn what is wrong and how to fix it** ✅ ✅ ⚠️ ✅ ⇒ ⇒ the panel showed **the status** ✅ ✅, **the counts** ✅ ✅, **a table of steps** ✅ ✅, **a file reference** for the evidence ✅ ✅ and **a wall of prompt text** ✅ ✅ ⇒ ⇒ ⇒ and **nothing that said what actually failed** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so the reader had to open a file and read a test runner's output to learn it ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ so the report now **says it, in words** ✅ ✅.*
 
-### 1. The measurement — the page drew its own words
+### 1. What the reader was shown ✅ ✅ ⚠️ ✅
 
-The language audit counts the visible lines of a **rendered** page that carry **no Thai**. Before this work the missions page carried **forty** of them: the kicker, the heading, the three doors, the search label, the four difficulty filters, the count, the empty state, the criteria line, the deployment badges, the footer and the way back — **every one of them the room's own**.
+The run finished ✅ ✅ — **the panel showed the result** ✅ ✅ ⇒ ⇒ and it showed:
 
-The **target's** own words stay English by decision (D-171, D-177): the mission's **path** is the shop's address, and it is evidence, not the room's speech.
+- **the status** ✅ ✅ — *"Failed"* ✅ ✅;
+- **the counts** ✅ ✅ — how many steps are in each of the six statuses ✅ ✅;
+- **the steps** ✅ ✅ — one row per step ✅ ✅, each with its label ✅ ✅, its status ✅ ✅ and its reason ✅ ✅;
+- **the evidence** ✅ ✅ — *`step-3.stderr.txt` — 21,685 bytes* ✅ ✅ ⇒ ⇒ **a path and a size** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the words that say what failed were **in the file** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the **fix prompt** below it ✅ ✅ — a wall of text ✅ ✅ ⚠️ ✅.
 
-### 2. The decision — the page asks, the copy answers
+⇒ **Nothing on that screen said what was wrong** ✅ ✅ ⚠️ ✅ ⇒ ⇒ the reader had to
+**open a file** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and read a **test runner's own output** ✅ ✅ ⚠️ ✅
+⇒ ⇒ ⇒ to learn that a test called *"a file that holds no test at all never ran,
+and is not a green"* ✅ ✅ **failed** ✅ ✅ ⇒ ⇒ ⇒ ⇒ so it is **said now** ✅ ✅.
 
-The room's sentences live in **one table** (`src/domain/arena/room-copy.ts`), and each of them carries **both** languages, so the room can hide the half the reader is not reading (D-159). The page **asks** for the sentence it needs (`RoomCopyText`) or for the word that lives in an **attribute** (`roomCopyFor`) — an attribute cannot be hidden by CSS, so it is **chosen** (D-159, D-170, D-172).
+### 2. The **headline**, and the **problems** ✅ ✅
 
-**Three words are asked by value** — the difficulty's name (`difficultyWord`) — because the catalogue holds the value and the room holds the word (D-150).
+The report carries two new things ✅ ✅, and **both are functions of the stored
+rows** ✅ ✅ — the same rule every other word in it obeys ✅ ✅.
 
-### 3. The finding — the finder could not see a template literal
+- **The headline** ✅ ✅ — one line, **before anything else** ✅ ✅ — looked up by
+  the run's own status ✅ ✅ and carrying the rows' own numbers ✅ ✅:
+  *"3 of 6 steps did not pass — what went wrong is below"* ✅ ✅.
+- **The problems** ✅ ✅ — **one entry per step that did not pass and could be
+  acted on** ✅ ✅ — the command's own label ✅ ✅, its status ✅ ✅, **one
+  sentence saying what happened** ✅ ✅, **one sentence saying what to do** ✅ ✅,
+  and **the command's own words** ✅ ✅.
 
-The guard that holds *"the page writes no sentence of its own"* reads the file's **source**. It read the text **between the tags** — and a **template literal** is the other place the words can hide. So *"9 missions available"* was drawn in English while **every guard was green**.
+⇒ **A step that was deliberately skipped is not a problem** ✅ ✅ — it belongs in
+*"What was not checked"* ✅ ✅ ⇒ ⇒ and **a step that never ran because the plan
+stopped is not one either** ✅ ✅ ⇒ ⇒ ⇒ so the list says what **went wrong** ✅ ✅
+and not what **did not happen** ✅ ✅.
 
-**Two blind spots, and both are now closed** — the finder reads the **template literals** as well, and a **prose run ends at an expression** (a sentence in front of a ternary is prose, and the code after it must not make it look like code).
+### 3. The **excerpt** — the command's own words, cut to a limit that says so ✅ ✅
 
-⇒ **And the guards moved with the subjects** — the market's blurb and the journey's first step **moved into the copy**, so the guards that read them now read the copy (**rule 10**): the vocabulary's owner list, the journey's three steps, and the market's own blurb.
+The report quotes what the command printed ✅ ✅ — and the cut is a **judgement**
+✅ ✅ ⇒ ⇒ so it lives in **one place** ✅ ✅ (`extension/src/core/reports/excerpt.ts` ✅ ✅)
+⇒ ⇒ and it has **three rules** ✅ ✅:
 
-### 4. What this does not claim
+1. **The terminal's escape codes are not text a person reads** ✅ ✅ — they are
+   stripped ✅ ✅, so a reader never sees `[31m` ✅ ✅.
+2. **The head and the tail are kept** ✅ ✅ — a runner prints the **first**
+   failure at the top and the **last** one at the bottom ✅ ✅ ⇒ ⇒ and the middle
+   is **counted, not hidden** ✅ ✅.
+3. **The cut announces itself** ✅ ✅ — the marker says how many lines are
+   between ✅ ✅ (*"… 80 lines in between …"* ✅ ✅).
 
-- The room's copy is still **half** done (M12-T5) — the other pages have their own English-only lines, and the **audit** counts them (written down at [docs/LIMITATIONS.md](LIMITATIONS.md) §1.14).
-- The **stored** sentences that still cannot be in Thai are **asked**, not quietly left out (D-177 §4).
-- The **e2e** that watched the missions page now reads the **expected** sentence from the copy and compares the **drawn** half ⇒ so it catches a page that draws the wrong language ✅ ✅, but it no longer pins the **wording** ⇒ and the copy's own guard holds the wording (D-181 §3).
-- The **codes** and the **target's** own words stay English, because they are a machine's name and evidence.
+⇒ **And the excerpt is in the row** ✅ ✅ — **migration v5** ✅ ✅, an
+`ALTER TABLE ... ADD COLUMN` ✅ ✅ (additive ✅ ✅, never destructive ✅ ✅) ⇒ ⇒
+⇒ because **the report is a function of the stored rows** ✅ ✅ ⇒ ⇒ and a report
+that quoted output the rows did not hold ✅ ✅ ⚠️ ✅ would be **a report about a
+run nobody could read back** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the read-back report says
+what the live report said ✅ ✅.
 
-**Related:** D-178, D-177, D-174, D-171, D-159, D-150, D-093, D-047, D-104/D-106,
-`src/domain/arena/room-copy.ts`, `src/app/missions/page.tsx`,
-`tests/unit/missions-language.test.ts`, `tests/unit/sentence-finder.test.ts`,
-`tools/proofs/m12-mutation-proof.py` (**M2216–M2221**)
+⇒ **The excerpt is kept only for a step that did not pass** ✅ ✅ — a step that
+passed has nothing for a reader to read ✅ ✅ ⇒ ⇒ and the evidence file itself
+is **referenced, never copied** ✅ ✅ (rule 7 ✅ ✅).
+
+### 4. The **panel** shows it, and the **export** says the same ✅ ✅
+
+- **The panel** ✅ ✅ — *"What went wrong"* ✅ ✅ comes **before the counts** ✅ ✅,
+  one card per problem ✅ ✅, the command's own output in it ✅ ✅, and **what to
+  do** under it ✅ ✅ ⇒ ⇒ and **the panel writes no words of its own** ✅ ✅ —
+  every sentence it shows is **the core's own** ✅ ✅, carried as data ✅ ✅ ⇒ ⇒
+  and a second explanation would be a second answer ✅ ✅ (D-091's lesson ✅ ✅).
+- **The export** ✅ ✅ — the **JSON** carries the headline and the problems ✅ ✅
+  and the **Markdown** writes them out ✅ ✅ ⇒ ⇒ so **the file and the screen
+  cannot disagree** ✅ ✅ ⇒ ⇒ and the file carries the command's own words too ✅
+  ✅ ⇒ ⇒ ⇒ a reader of the file does not have to open the evidence to learn
+  what failed ✅ ✅.
+
+### 5. What was **found** while doing this ✅ ✅ ⚠️ ✅
+
+- **The extension's database lives in `process.cwd()`** ✅ ✅ ⚠️ ✅ ⇒ ⇒ so the
+  **same project** has **two** databases ✅ ✅ ⚠️ ✅ — depending on **where VS
+  Code was launched from** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the run the PM made ✅ ✅ was
+  written to **`/home/dsi67040/storage/extension.db`** ✅ ✅ ⚠️ ✅ while the
+  rehearsal's ✅ ✅ went to the **repository's** ✅ ✅ ⇒ ⇒ ⇒ and **"Compare Runs"**
+  ✅ ✅ could see **one** of them and not the other ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ **NOT FIXED
+  HERE** ✅ ✅ ⚠️ ✅ — it is a **separate** decision ✅ ✅ and it is **asked of the
+  PM** ✅ ✅ (§6 ✅ ✅).
+- **The panel gives no feedback while a run is in flight** ✅ ✅ ⚠️ ✅ ⇒ ⇒ the
+  plan stays on the screen until the run is over ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and on this
+  project a run takes **eleven minutes** ✅ ✅ ⇒ ⇒ ⇒ ⇒ so the button looks
+  broken ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ **NOT FIXED HERE** ✅ ✅ ⚠️ ✅ — **asked of the PM** ✅ ✅
+  (§6 ✅ ✅).
+
+### 6. What is **asked of the PM** ✅ ✅
+
+1. **The database should belong to the editor, not to the shell** ✅ ✅ — the
+   extension's own store should live in the **extension's own storage** ✅ ✅,
+   beside its evidence ✅ ✅, so **one project has one history** ✅ ✅.
+2. **The panel should say that it is running** ✅ ✅ — the step, and how long it
+   has been going ✅ ✅ — because **a button that gives no answer for eleven
+   minutes is a button that looks broken** ✅ ✅ ⚠️ ✅.
+
+### 7. The proof ✅ ✅
+
+**Ten mutations, ten red** ✅ ✅ (`tools/proofs/d179-mutation-proof.py` ✅ ✅,
+**D1791–D1800** ✅ ✅ — a band of its own ✅ ✅, because **an id two proofs share
+says nothing** ✅ ✅ (D-093 ✅ ✅)).
+
+⇒ **And one came back `SYNTAX` the first time** ✅ ✅ ⚠️ ✅ ⇒ ⇒ the mutation
+wrote a **real newline** into the source ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so the file stopped
+parsing ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and **the harness said so instead of calling it red**
+✅ ✅ ✅ ⇒ ⇒ ⇒ (D-106's lesson ✅ ✅) ⇒ ⇒ ⇒ ⇒ and the mutation was **re-aimed**
+✅ ✅ ⇒ ⇒ ⇒ ⇒ and **no test was weakened** ✅ ✅.
+
+**Related:** D-124, D-123, D-091, D-093, D-047, D-104/D-106,
+`extension/src/core/reports/problems.ts`, `extension/src/core/reports/excerpt.ts`,
+`extension/src/core/reports/build-report.ts`, `extension/src/core/reports/export.ts`,
+`extension/src/core/run/plan-runner.ts`, `extension/src/ui/panel-document.ts`,
+`extension/src/store/records.ts`, `extension/src/store/migrations.ts`,
+`extension/test/d179-problems.test.ts`, `tools/proofs/d179-mutation-proof.py`,
+and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-180 — **The key is found under the SDK's own names, and the index reads the test files first** ✅ ✅
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-26
+**Milestone:** **E6** (the extension's last signed-off milestone — this changes the extension's model path and its discovery, and it was made after E6) · **After:** D-179, D-078, D-046, D-006/D-031, D-047, D-093, D-104/D-106
+**Question it answers:** *the PM's words ✅ ✅ (2026-11-26 ✅ ✅): *"ใช้ API key Minimax ได้เลย"* ✅ ✅ and *"สิ่งที่ bot boss รันได้ตรวจได้น้อยเกินไป"* ✅ ✅ ⇒ ⇒ and the measurement said **two** things ✅ ✅ ⇒ ⇒ ⇒ and **both** were true ✅ ✅.*
+
+### 1. The key was in the machine, and the reader never looked ✅ ✅ ⚠️ ✅
+
+The lab's shell carries **`ANTHROPIC_AUTH_TOKEN`** ✅ ✅ and **`ANTHROPIC_MODEL=minimax-m3`** ✅ ✅ ⇒ ⇒ ⇒ and the project's reader looked for **`ANTHROPIC_API_KEY`** and **`BOT_BOSS_LLM_MODEL`** ✅ ✅ ⇒ ⇒ ⇒ ⇒ and **those are not the same names** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **the model path was off everywhere** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and it said so honestly ✅ ✅ (*"no API key is configured, so plans come from the scripted planner"* ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **a reader that only knew one of the SDK's two names said *"no key"* on a machine that had one** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **Both names are read now** ✅ ✅ — **the Anthropic SDK takes `ANTHROPIC_API_KEY` *or* `ANTHROPIC_AUTH_TOKEN`** ✅ ✅ ⇒ ⇒ ⇒ and **the project's own name comes first** ✅ ✅ ⇒ ⇒ ⇒ ⇒ so a deployment that says which one it means is **never overridden by the machine's own** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **And the names live in one place** ✅ ✅ — `LLM_KEY_NAMES` and `LLM_MODEL_NAMES` ✅ ✅ in `src/llm/config.ts` ✅ ✅ ⇒ ⇒ ⇒ and **three** callers ask those two lists ✅ ✅ — the reader ✅ ✅, the arena's **secret scan** ✅ ✅ (a scan that watched one name would say *"nothing was found"* about a leak ✅ ✅ ⚠️ ✅), and the extension's **adapter** ✅ ✅ (a reason that quoted the key would put a credential in front of a person ✅ ✅ ⚠️ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **Proved over a real socket** ✅ ✅ — the arena's live test **skipped** before this ✅ ✅ ⚠️ ✅ (no key under the old name ✅ ✅) ⇒ ⇒ ⇒ and **ran** after it ✅ ✅ ⇒ ⇒ ⇒ ⇒ and the extension's planner **wrote the plan** ✅ ✅ — *"Run the project's declared test suite to verify the working tree has no regressions."* ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ **the model's own words** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 2. The discovery read **no test file at all** ✅ ✅ ⚠️ ✅
+
+The extension's index reads **one file per workspace file** ✅ ✅ and it stopped at **200** ✅ ✅ ⇒ ⇒ ⇒ and the arena's workspace holds **15,563** files ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and **the first `tests/` file was number 15,287** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — so **the index never read a test** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the discovery said *"no test reads this change"* ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **and it said it honestly** (`complete: false` ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **the rule working and the bound working against it at the same time** ✅ ✅.
+
+⇒ **The test files are read first** ✅ ✅ — the discovery's question is *"which tests read this change"* ✅ ✅ and **only a test file's own imports can answer it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ so the index reads those first ✅ ✅ ⇒ ⇒ ⇒ ⇒ and **a workspace bigger than the bound still answers** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **Measured: 0 → 31** ✅ ✅ — the tests that read the change ✅ ✅ ⇒ ⇒ ⇒ ⇒ and the index's own bound is **reported** ✅ ✅ ⇒ ⇒ ⇒ ⇒ and the reading of it is **in the same module as the judgement** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so a guard on the order is a guard **where the order lives** ✅ ✅ (rule 10 ✅ ✅).
+
+### 3. Two mutations stayed green, and both were findings ✅ ✅ ⚠️ ✅
+
+- **D1804 stayed green** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ because the test's secret **wore the `sk-ant-…` shape** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and the **shape rules** caught it ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — so the test could not tell whether the **known-secret** rule worked ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **the D-047 lesson, again** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **D1805 stayed green** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ because the guard read the **judgement** and not the **place that uses it** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **Both were fixed, and no test was weakened** ✅ ✅ — the secret **wears no shape** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and the guard **goes through the index** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 4. A finding of its own: the suite depended on the machine ✅ ✅ ⚠️ ✅
+
+Turning the model path **on** in this environment turned the **unit suite** red ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ because the tests took the **model** road ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **a suite that says different things on different machines proves nothing about the product** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **The suite is hermetic now** ✅ ✅ — one line in `extension/test/setup-model-off.ts` ✅ ✅ ⇒ ⇒ ⇒ ⇒ and the model path is proved **apart** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (over a fake endpoint ✅ ✅ and live ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+**Related:** D-179, D-078, D-046, D-006, D-031, D-047, D-093, D-104/D-106,
+`src/llm/config.ts`, `src/runner/evidence/secret-scan.ts`,
+`extension/src/core/planning/llm-provider.ts`,
+`extension/src/core/impact/dependents.ts`, `extension/src/core/project/context.ts`,
+`extension/test/setup-model-off.ts`, `extension/test/e4-dependents.test.ts`,
+`extension/test/e3-llm-provider.test.ts`, `tests/unit/llm-provider.test.ts`,
+`tests/unit/secret-leak-scan.test.ts`, `tools/proofs/d180-mutation-proof.py`
+(**D1801–D1806**), and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-181 — **The model reads what the run found, and says what it means** ✅ ✅
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-26
+**Milestone:** **E6** (the extension's last signed-off milestone — this adds the extension's third ask to its model, and it was made after E6) · **After:** D-180, D-179, D-090, D-086, D-069, D-068, D-047, D-093, D-104/D-106
+**Question it answers:** *the PM's words ✅ ✅ (2026-11-26 ✅ ✅): *"ให้โมเดลอ่านหลักฐานแล้วตีความ"* ✅ ✅ and *"2 ก่อน เลือกวิธีที่เร็วที่สุดและได้รับผลลัพธ์ที่ดีที่สุด"* ✅ ✅ ⇒ ⇒ and the measurement said **the extension could check too little** ✅ ✅ ⇒ ⇒ ⇒ and **the model path was off** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and **the first was the deeper one** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.*
+
+### 1. The third ask, and why it is a third ask ✅ ✅
+
+The extension already asked the model **two** questions ✅ ✅ — *"what will be run"* ✅ ✅ (the plan ✅ ✅) and *"what could break"* ✅ ✅ (the hypotheses ✅ ✅) ⇒ ⇒ ⇒ and **this one is *"what did the run find"* ✅ ✅ ⇒ ⇒ ⇒ — **asked after the run** ✅ ✅ ⇒ ⇒ ⇒ ⇒ and a model that is asked all three at once answers all three badly ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **The seam is a seam, not a provider** ✅ ✅ — `JudgeSeam` ✅ ✅ in `extension/src/core/planning/model-judgement.ts` ✅ ✅ ⇒ ⇒ ⇒ ⇒ and the journey ✅ ✅, the executor ✅ ✅ and the panel's bridge ✅ ✅ all take it as an **argument** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so **the path is proved without a model** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and **the model is asked exactly once** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **One step is read** ✅ ✅ — **the strongest failure** ✅ ✅ ⇒ ⇒ ⇒ ⇒ because a run that failed three ways is read through the one that says most ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and **a run where nothing failed is not read at all** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ because there is nothing to interpret ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 2. The prompt carries the command's own words ✅ ✅
+
+The model is shown **the excerpt** ✅ ✅ — the head and the tail of the output, with the cut saying how many lines are between ✅ ✅ (D-179's excerpt ✅ ✅) ⇒ ⇒ ⇒ ⇒ and **the change's shape** ✅ ✅ — the files that changed ✅ ✅ and **the tests that read the change** ✅ ✅ (D-180's discovery ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and **the diff's text never leaves the machine** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — the extension's own rule for its model path ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **The prompt is scanned before it is sent** ✅ ✅ (D-090 ✅ ✅) — the **same** scan ✅ ✅ ⇒ ⇒ ⇒ ⇒ and **a prompt that could not be checked does not go** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (`PROMPT_UNCHECKED` ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and a prompt that **would** carry a credential sends **nothing** ✅ ✅ (`SECRET_IN_PROMPT` ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **The answer is flat and strict** ✅ ✅ — `ModelJudgementWireSchema` ✅ ✅, the same shape every other answer in this product has ✅ ✅ ⇒ ⇒ ⇒ ⇒ and it answers **one** question ✅ ✅: a verdict ✅ ✅, what it saw ✅ ✅, where ✅ ✅ and what to do ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **And the answer is judged by this project's own rules** ✅ ✅ — **a file this run does not know is refused** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the names it does know are kept ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — a model that names a file nobody showed it cannot put that name in a report ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **One retry, and only for an answer that arrived and was unusable** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ — a timeout or a rate limit is **not** the model's fault ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 3. A failure to ask never fails the run ✅ ✅
+
+The run happened ✅ ✅ and the report says what it found ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and **a missing judgement is said, never the absence of it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — the report carries **the reason** ✅ ✅ (*"no model was configured, so nothing read what the run found"* ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and a reader is never shown *"the model had nothing to say"* about a run that failed ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **The judgement is stored** ✅ ✅ — the row holds it ✅ ✅ and the report read back from the database says **the same thing** the live report said ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **And the panel shows it before the counts** ✅ ✅ — *"What the model makes of it"* ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ with the model's **own words** ✅ ✅ and **the statuses above are the verdict** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — the panel writes **no word of its own** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 4. Two mutations stayed green, and both were findings ✅ ✅ ⚠️ ✅
+
+- **D1813 stayed green** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ because the mutation renamed a **heading** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and **the prompt carries the change twice** ✅ ✅ — once as the change ✅ ✅ and once among the files the model may point at ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — so the file was still there ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **D1818 stayed green** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ because the guard looked for the **heading's phrase** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and **the phrase is in the source's own comment** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — the **E5 lesson**, applied to this panel ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **Both guards were fixed, and no test was weakened** ✅ ✅ — the prompt's guard reads **the change's own section** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the panel's guard reads **the sentence that renders it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 5. Proved live, over a real socket ✅ ✅
+
+The model was asked ✅ ✅ and answered ✅ ✅ — *"the output does not say enough to tell"* ✅ ✅ / *"the failing test \"the basket total\" expected 190 but received 250"* ✅ ✅ / *"inspect the basket total calculation"* ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **the model's own words** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+**The proof reads 8 mutations, 8 red** ✅ ✅ (`tools/proofs/d181-mutation-proof.py` ✅ ✅, **D1811–D1818** ✅ ✅) — and **the two bands before it were re-run on the final tree** ✅ ✅ — **d179 10/10** ✅ ✅ and **d180 6/6** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 6. What this does not claim ✅ ✅
+
+- **The model reads the output; it does not read the project** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — no source code and no diff's text travel ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **The verdict is the model's** ✅ ✅ ⇒ ⇒ ⇒ ⇒ and **the statuses are the arena's** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — the panel says so in the panel's own words ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **A judgement is not a check** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — it is a reading ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and it cannot break a shield ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **The extension's own database still lives at `process.cwd()`** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ — a run made from another directory writes to another database ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (**D-179 §6** ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **The panel still says nothing while the run is in flight** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (**D-179 §6** ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+**Related:** D-180, D-179, D-090, D-086, D-069, D-068, D-047, D-093, D-104/D-106,
+`extension/src/core/planning/model-judgement.ts`,
+`extension/src/core/planning/model-judgement-prompt.ts`,
+`extension/src/core/planning/model-judgement-schema.ts`,
+`extension/src/core/planning/judge-factory.ts`,
+`extension/src/core/run/verification-run.ts`,
+`extension/src/core/run/verification-journey.ts`,
+`extension/src/core/facade.ts`, `extension/src/core/reports/build-report.ts`,
+`extension/src/ui/panel-document.ts`, `extension/src/store/records.ts`,
+`extension/test/d181-judgement.test.ts`,
+`tools/proofs/d181-mutation-proof.py` (**D1811–D1818**), and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
 
 ---
 
@@ -15604,38 +15808,222 @@ The guard that holds *"the screen writes no sentence of its own"* ✅ ✅ reads 
 
 ---
 
-## D-183 — **The inventory's facts are pairs**, and the page asks for its own words
+## D-184 — **The panel says the run started**, and a button that looks dead is not a button ✅ ✅
 
 **Status:** **BUILT AND PROVED**
 **Date:** 2026-11-26
-**Milestone:** **M12** (the room that reads) · **After:** D-182 (the page's own words live in the copy), D-159 (the room draws one language at a time), D-150 (one thing, one word, one place), D-115 (what a run won), D-073 (the item's own words)
-**Question it answers:** the PM's words (2026-11-26): *"เอาอันที่ใช้งานได้ก่อน"* — *"the ones that work, first"* — and the measurement that chose this page: the **language audit** (the tool that reads the **rendered** page) found **fifty-one** lines of English on the inventory's screen, and **the room's own voice** was most of them.
+**Milestone:** **E6** (the extension's last signed-off milestone — this changes the extension's panel and it was made after E6) · **After:** D-181, D-179, D-068, D-047, D-093, D-104/D-106
+**Question it answers:** *the PM's words ✅ ✅ (2026-11-26 ✅ ✅): *"กด Approve and run ไม่ได้เหมือนเดิม"* ✅ ✅ ⇒ ⇒ and the measurement said **the button was not broken** ✅ ✅ ⇒ ⇒ ⇒ and **the panel said nothing for eleven minutes** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and that is what a dead button looks like ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.*
 
-### 1. The measurement — the room's own voice, and the data's own
+### 1. What the PM saw, and what the tree said ✅ ✅
 
-The audit counts every visible line that carries no Thai. On this screen it counted **fifty-one** ✅ ✅ — and they were **not all the room's** ✅ ✅: the **timestamps** ✅ ✅ (a machine's own ✅ ✅) and the **run ids** ✅ ✅ (a machine's name ✅ ✅) are **evidence** ✅ ✅ ⇒ ⇒ so they stay English **by decision** ✅ ✅ (D-171 ✅ ✅, D-177 ✅ ✅) ⇒ ⇒ and the room's own words ✅ ✅ — the labels ✅ ✅, the item's **name** ✅ ✅, **when it fires** ✅ ✅, **what it gives** ✅ ✅ and **what it does not do** ✅ ✅ — were the rest ✅ ✅.
+The PM pressed **Approve and run** ✅ ✅ and **nothing happened** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ — and pressed it again ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and **two runs fought over the same ports** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
 
-**And the item's catalogue already held both languages** ✅ ✅ — the name ✅ ✅ and the boundary ✅ ✅ ⇒ ⇒ so the **view** was where the second language was lost ✅ ✅ ⚠️ ✅ ⇒ ⇒ by flattening every fact to one language ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and a Thai reader met every item in English ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒.
+⇒ **The button was never broken** ✅ ✅ — the bridge posted the plan ✅ ✅, waited for a name ✅ ✅ ⇒ ⇒ ⇒ and **then said nothing until the run was over** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the run took **eleven minutes** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ because the plan picked the project's own `npm run test:e2e` ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
 
-### 2. The decision — the facts are pairs, and the labels are asked for
+⇒ **So the panel says the run started** ✅ ✅ — **before** the journey begins ✅ ✅ ⇒ ⇒ ⇒ ⇒ and not after it ends ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the person sees **what is running** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and **the ceiling they approved it under** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
 
-- **The view carries pairs** ✅ ✅ — the name ✅ ✅, the condition's phrase ✅ ✅, the effect's phrase ✅ ✅ and the boundary ✅ ✅ ⇒ ⇒ and the screen draws the half the reader is reading ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ ⇒ and never an English name in a Thai screen ✅ ✅ ✅ ✅.
-- **The condition's phrase answers in both languages** ✅ ✅ — the comparison ✅ ✅, the subject ✅ ✅ and the noun ✅ ✅ are **one table** ✅ ✅ ⇒ ⇒ and the two halves say the same thing in **their own order** ✅ ✅ ⇒ ⇒ (the English puts the number before the thing ✅ ✅ — *"12 or more actions"* ✅ ✅; the Thai puts it after ✅ ✅ — *"อย่างน้อย 12 ครั้ง"* ✅ ✅) ⇒ ⇒ ⇒ and the difficulty in that phrase is the **room's word** ✅ ✅, not the catalogue's value ✅ ✅ (D-150 ✅ ✅).
-- **The page's own words are asked for** ✅ ✅ — the kicker ✅ ✅, the title ✅ ✅, the intro ✅ ✅, the panel's labels ✅ ✅, the footer ✅ ✅ and the way back ✅ ✅ ⇒ ⇒ and the title is the **door's** name ✅ ✅ ⇒ ⇒ because the bar says the same words ✅ ✅ ⇒ ⇒ ⇒ and one word in one place ✅ ✅ (D-150 ✅ ✅).
+### 2. The words are the plan's own ✅ ✅
 
-### 3. The finding — the guard that could not see a **fact**
+The running state carries **the plan's own steps, as the plan named them** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and **the ceiling the person approved** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the panel adds **one heading and the labels it already owns** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **the panel writes no word of its own about what is running** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
 
-The guard that holds *"the screen writes no sentence of its own"* ✅ ✅ reads the **source** ✅ ✅ ⇒ ⇒ and a **fact** that is not a sentence ✅ ✅ — an item's name ✅ ✅, the condition's phrase ✅ ✅ — was **not** in its reach ✅ ✅ ⚠️ ✅ ⇒ ⇒ so the screen could show an English fact ✅ ✅ ⚠️ ✅ and every guard would be green ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ **so the facts are held too** ✅ ✅ — the view carries **pairs** ✅ ✅ ⇒ ⇒ and a **test** holds that ✅ ✅ ⇒ ⇒ ⇒ and the band's **mutations** ✅ ✅ break it on purpose ✅ ✅ ⇒ ⇒ ⇒ (M2222–M2226 ✅ ✅).
+⇒ **And the message is in the panel's own vocabulary** ✅ ✅ — a message kind the panel did not know would be a message nobody read ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 3. Five tests read the result **by its number**, and the number moved ✅ ✅ ⚠️ ✅
+
+The panel's messages grew a third kind ✅ ✅ ⇒ ⇒ ⇒ ⇒ and five tests across three files read *"the second message"* ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **the result** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and after the change they read the **running state** and called it the result ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **They are fixed the house's way** ✅ ✅ — **a message is found by what it is, never by its number** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **the comparison's own rule already held it** (E4-T4 ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and the helper is **loud** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and **no test was weakened** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 4. The proof reads 3 mutations, 3 red ✅ ✅
+
+**D1831** — the panel is told in a vocabulary it does not know ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ · **D1832** — the panel is told a word of its own about what is running ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ · **D1833** — the panel does not render the run in flight ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **And the band's own carry had to grow** ✅ ✅ — the panel's bridge imports the model's judgement ✅ ✅ (D-181 ✅ ✅) and the report's own words ✅ ✅ (D-179 ✅ ✅) ⇒ ⇒ ⇒ ⇒ and those modules are **new files the repository has never heard of** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so a worktree that carried only this band's own four files had **no panel at all** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the proof reported **BROKE** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **The docstring names the whole tree** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **the house's own rule** (D-104 ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and **no test was weakened** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 5. What this does not claim ✅ ✅
+
+- **The panel does not show the step that is running right now** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — it shows **what the run is about to run** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and a step's own progress would be the arena's live screen's shape ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **The eleven minutes are the project's own command** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ — the extension runs what the project declares ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **The second press that made two runs is a separate door** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — the panel's own approval is judged once ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+**Related:** D-181, D-179, D-068, D-047, D-093, D-104/D-106,
+`extension/src/commands/panel.ts`, `extension/src/ui/panel-document.ts`,
+`extension/test/d183-running.test.ts`, `extension/test/stubs/panel-messages.ts`,
+`tools/proofs/d183-mutation-proof.py` (**D1831–D1833**), and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-185 — **The excerpt keeps the failure's own words**, and the cut said nothing about what it had taken ✅ ✅
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-26
+**Milestone:** **E6** (the extension's last signed-off milestone — this changes the extension's report and it was made after E6) · **After:** D-181, D-179, D-036, D-047, D-093, D-104/D-106
+**Question it answers:** *the PM's words ✅ ✅ (2026-11-26 ✅ ✅): *"สิ่งที่ bot boss รันได้ตรวจได้น้อยเกินไป"* ✅ ✅ ⇒ ⇒ and the live run showed the reason ✅ ✅ ⇒ ⇒ ⇒ — **the model was shown the evidence, and the evidence had been cut** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.*
+
+### 1. The rule was wrong, and a live run proved it ✅ ✅
+
+D-179's rule was *"the head and the tail"* ✅ ✅ ⇒ ⇒ ⇒ — and the reason was that **a runner prints the first failure at the top** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **That is not true of every runner** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **Node's own runner prints the failure's detail in the middle** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **And the measurement is the whole of it** ✅ ✅ — the output was **38 lines** ✅ ✅ ⇒ ⇒ ⇒ and the runner's *"not ok"* line was the **seventh** ✅ ✅ ⇒ ⇒ ⇒ and the **assertion** (*`190 !== 250`*) was the **sixteenth** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **inside the cut** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **And the model said so** ✅ ✅ ⇒ ⇒ ⇒ — *"the output does not say enough to tell"* ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **the reading was honest, and the evidence was the problem** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 2. The excerpt keeps the failure's own words ✅ ✅
+
+⇒ **The lines from the runner's own *"this failed"* and the block below it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **the block runs down** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and **the bound is twenty lines** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **The markers are a closed list in one place** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — the runners' own words ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and it is **short on purpose** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ because a list that named every word would match a line that merely mentions a failure ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **And the excerpt is still the excerpt** ✅ ✅ — the head ✅ ✅, the tail ✅ ✅, **every gap counted** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and **a short output is now whole** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 3. The proof reads 3 mutations, 3 red ✅ ✅
+
+**D1851** — the excerpt does not keep the failure's own words ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ · **D1852** — the window keeps nothing ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ · **D1853** — the list of the runners' words is empty ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **And D1792 was re-aimed, not weakened** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — the excerpt's own line moved ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 4. What this does not claim ✅ ✅
+
+- **The excerpt is still bounded** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — a very long output is still cut ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **The window is a bound, not a promise** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — a runner whose failure block is longer than twenty lines would still be cut ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **The model's reading is still the model's** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and the statuses are the arena's ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+**Related:** D-181, D-179, D-036, D-047, D-093, D-104/D-106,
+`extension/src/core/reports/excerpt.ts`, `extension/test/d185-excerpt.test.ts`,
+`tools/proofs/d185-mutation-proof.py` (**D1851–D1853**), and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+## D-186 — **The extension does not measure itself**, and its own records are not a change the developer made ✅ ✅
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-26
+**Milestone:** **E6** (the extension's last signed-off milestone — this changes the extension's change-reading and it was made after E6) · **After:** D-181, D-179, D-056, D-047, D-093, D-104/D-106
+**Question it answers:** *the PM's words ✅ ✅ (2026-11-26 ✅ ✅): *"สิ่งที่ bot boss รันได้ตรวจได้น้อยเกินไป"* ✅ ✅ ⇒ ⇒ and the live run showed the second half of the story ✅ ✅ ⇒ ⇒ ⇒ — **the model pointed at the extension's own database** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.*
+
+### 1. The extension's records are in the project's own folder ✅ ✅
+
+The extension's database is **`storage/extension.db`** ✅ ✅ and its evidence is **`storage/extension/`** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — **inside the project** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **So the working tree holds them** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and **git reports them as a change the developer made** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **And the model was shown one, and pointed at it** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — *"It points at: `storage/extension.db`"* ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 2. The rule, and it is narrow on purpose ✅ ✅
+
+⇒ **The extension's own files are not the project's change** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and **the names are constants this product already owns** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **And it is not *"anything under `storage/`"*** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **a Rails project's own `storage/`** ✅ ✅ would then be invisible ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **And the filter is at the diff, and not further down** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — so the **impact** ✅ ✅, the **changed files** ✅ ✅ and the **change's shape** ✅ ✅ all see **the same list** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **And the rule is on the tail** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — because **the editor's working folder may be a subdirectory** of the repository ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 3. The proof reads 2 mutations, 2 red ✅ ✅
+
+**D1861** — the change carries the extension's own records ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ · **D1862** — the rule does not know the extension's own records ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **And the guard goes through the journey** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **not** through the predicate alone ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — because that is **where the thing lives** (rule 10 ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 4. What this does not claim ✅ ✅
+
+- **The extension's records still land in the project's folder** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **the path itself is still the open question** (D-179 §6 ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **A project file named `storage/extension.db` anywhere in the tree would be hidden** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **a narrow, stated risk** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **The exclusion is not announced in the report** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — the extension's own files are **not evidence about the project** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+**Related:** D-181, D-179, D-056, D-047, D-093, D-104/D-106,
+`extension/src/store/own-files.ts`,
+`extension/src/core/run/verification-journey.ts`,
+`extension/test/d186-own-files.test.ts`,
+`tools/proofs/d186-mutation-proof.py` (**D1861–D1862**), and the entry in
+[`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+
+---
+
+## D-187 — **The mission's criteria are pairs**, and the guarantee a reader holds is in their own language
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-26
+**Milestone:** **M12** (the room that reads) · **After:** D-182 (the page's own words live in the copy), D-183 (the inventory's facts are pairs), D-159 (the room draws one language at a time), D-150 (one thing, one word, one place), D-045 (the strength is a property of the kind), D-171 (the target's own words stay English)
+**Question it answers:** the PM's words (2026-11-26): *"ทำตามนั้น"* — *"do as I proposed"* — and the measurement that chose this work: the **language audit** (the tool that reads the **rendered** page) found **twenty-three** English-only lines on the **mission door** ✅ ✅, and **four** of them were the mission's own **success criteria** ✅ ✅ — the guarantee the reader is asked to hold ✅ ✅ ⚠️ ✅.
+
+### 1. The measurement — the mission's own guarantees, in English alone
+
+The audit reads the **rendered** page and counts every visible line that carries no Thai. On the mission door it counted **twenty-three** ✅ ✅ — and among them the **criteria** ✅ ✅: *"Every figure in the order summary can be reproduced by hand from the cart contents"* ✅ ✅ ⚠️ ✅ and its three sisters ✅ ✅ ⚠️ ✅.
+
+**And the mission was already bilingual** ✅ ✅ — its **title** ✅ ✅ (`titleEn`/`titleTh` ✅ ✅) and its **objective** ✅ ✅ (`objectiveEn`/`objectiveTh` ✅ ✅) ⇒ ⇒ and its **criteria** ✅ ✅ were **not** ✅ ✅ ⚠️ ✅ ⇒ ⇒ so a Thai reader was asked to hold the mission's guarantees **in English** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the room's rule (D-159 ✅ ✅) is that the room draws **one** language at a time ✅ ✅ ⇒ ⇒ ⇒.
+
+### 2. The decision — a criterion is **one thing**, and it carries both languages
+
+- **A criterion is a pair** ✅ ✅ — `{ en, th }` ✅ ✅ ⇒ ⇒ and the page draws the half the reader is reading ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ ⇒ and never an English guarantee in a Thai room ✅ ✅ ✅ ✅.
+- **A list of pairs, not two lists** ✅ ✅ — the criteria are **one thing each** ✅ ✅ ⇒ ⇒ and a list of **those** ✅ ✅ cannot drift ✅ ✅ ⚠️ ✅ ⇒ ⇒ whereas two parallel arrays ✅ ✅ ⚠️ ✅ could ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the third criterion would be missing from one of them ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ with nothing saying so ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒.
+- **The machine keeps the English** ✅ ✅ — the **planner's prompt** ✅ ✅ and the **suggestion's prompt** ✅ ✅ read the **English** ✅ ✅ ⇒ ⇒ (the model's own words are English ✅ ✅) ⇒ ⇒ and the **stored description** ✅ ✅ — the run's own record ✅ ✅ — joins the English ✅ ✅ ⇒ ⇒ ⇒ and the record stays English **by decision** ✅ ✅ (D-171 ✅ ✅, D-177 ✅ ✅).
+
+### 3. The finding — a **fact** the sentence-finder could not see
+
+The guard that holds *"a screen writes no sentence of its own"* ✅ ✅ reads the **source** ✅ ✅ ⇒ ⇒ and a **criterion** ✅ ✅ is not a sentence the page wrote ✅ ✅ — it is a **fact** the catalogue holds ✅ ✅ ⇒ ⇒ so the finder could not see it ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the catalogue's own rule ✅ ✅ (the schema's `min(1)` ✅ ✅) only says the half is **there** ✅ ✅ ⇒ ⇒ not that it is **Thai** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒.
+
+**So the criterion has its own guard** ✅ ✅ — every criterion carries **both** languages ✅ ✅, and the Thai half is **Thai** ✅ ✅ ⚠️ ✅ and is **not** the English ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the page draws the pair ✅ ✅ ⇒ ⇒ ⇒ and the band's **mutations** ✅ ✅ break it on purpose ✅ ✅ ⇒ ⇒ ⇒ (M2227–M2230 ✅ ✅) ⇒ ⇒ ⇒ — including the **swap** ✅ ✅ (the two halves exchanged ✅ ✅ ⚠️ ✅ ⇒ ⇒ which the source-reading guard could not see ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ because both halves were still **there** ✅ ✅ ⇒ ⇒ ⇒) ⇒ ⇒ ⇒.
 
 ### 4. What this does not claim
 
-- The **timestamps** ✅ ✅ and the **run ids** ✅ ✅ stay English ✅ ✅ — a machine's own ✅ ✅ ⇒ ⇒ and the **stored sentences** ✅ ✅ (the run's own summary ✅ ✅) still wait for the PM's answer on the **migration** ✅ ✅ (D-177 §4 ✅ ✅).
-- The **item's boundary** ✅ ✅ was **already** a pair ✅ ✅ ⇒ ⇒ and the copy's own guard holds every pair ✅ ✅ ⇒ ⇒ and the two halves are **not** translations of each other ✅ ✅ ✅ ✅ — the Thai says the thing in Thai ✅ ✅.
+- **The mission door's own sentences are still English** ✅ ✅ — the regions' headings ✅ ✅, the run panel's labels ✅ ✅, the reset button's question ✅ ✅ and the target's block ✅ ✅ ⇒ ⇒ and they are **the room's own words** ✅ ✅ ⇒ ⇒ so they belong in the room's **copy** ✅ ✅ ⇒ ⇒ ⇒ — and the copy is being written **right now** by the other session ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so this round did not touch it ✅ ✅ ⇒ ⇒ ⇒ and the remaining lines are written down in `docs/LIMITATIONS.md` ✅ ✅ ⇒ ⇒ ⇒ rather than quietly left out ✅ ✅.
+- **The criteria are still the mission's own words** ✅ ✅ — they are not the room's ✅ ✅ ⇒ ⇒ and the two languages are **not** translations of each other ✅ ✅ ✅ ✅ — the Thai says the guarantee in Thai ✅ ✅.
 
-**Related:** D-182, D-171, D-177, D-159, D-150, D-115, D-093, D-047,
-`src/domain/rogue/item/wording.ts`, `src/domain/rogue/item/inventory-view.ts`,
-`src/app/inventory/page.tsx`, `src/app/_components/inventory-list.tsx`,
-`tests/unit/inventory-language.test.ts`, `tests/unit/rogue-inventory-view.test.ts`,
-`tools/proofs/m12-mutation-proof.py` (**M2222–M2226**)
+**Related:** D-182, D-183, D-171, D-177, D-159, D-150, D-045, D-093, D-047,
+`src/domain/missions/mission.ts`, `src/domain/missions/catalog.ts`,
+`src/app/arena/[missionId]/page.tsx`, `src/llm/plan-prompt.ts`,
+`src/llm/suggestion-prompt.ts`, `src/runner/orchestrator/persist-run.ts`,
+`tests/unit/mission-door-language.test.ts`, `tools/proofs/m12-mutation-proof.py` (**M2227–M2230**)
 
 ---
+
+## D-189 — **The three doors speak the reader's language**, and a word in an attribute is **chosen**
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-26
+**Milestone:** **M12** (the room that reads) · **After:** D-187 (the mission's criteria are pairs — the other session's half of the same batch), D-183 (the inventory's facts are pairs), D-182 (the page's own words live in the copy), D-177 (the report draws every sentence as a pair), D-171 (the target's words stay English), D-159 (the room draws one language at a time), D-150 (one thing, one word, one place), D-047, D-093, D-104/D-106
+**Question it answers:** the PM's words (2026-11-26): *"ทำตามนั้น"* — *"do as I proposed"* — the batch he approved: **`/level` + `/campaign` + `/signin` + `/objective`**, with the **mission door** left for the last round.
+
+### 1. The measurement — three doors, sixteen lines of English
+
+The audit reads the **rendered** page and counts every visible line that carries no Thai ✅ ✅. On the three doors of this batch it counted: the level's door **seven** ✅ ✅, the sign-in's **six** ✅ ✅, the objective's **three** ✅ ✅ ⇒ ⇒ and the hunt's **six** ✅ ✅ — and every one of **those** six is **the machine's own** ✅ ✅ (the mission id ✅ ✅, the target's address ✅ ✅, the check's reason ✅ ✅, the check's kind ✅ ✅, the status code ✅ ✅ and the wave's heading ✅ ✅) ⇒ ⇒ ⇒ so **the hunt's page needed nothing** ✅ ✅ ⇒ ⇒ and that is a measurement, not an assumption ✅ ✅.
+
+**And the three doors' lines were all the room's own** ✅ ✅ — the kicker ✅ ✅, the title ✅ ✅, the intro ✅ ✅, the footer's truth ✅ ✅, the panel's labels ✅ ✅, the buttons ✅ ✅, the two doors' refusals ✅ ✅ ⇒ ⇒ ⇒ and every one of them was written **by hand, in English alone** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ so a Thai reader met them in English ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒.
+
+### 2. The decision — the doors ask the copy, and an attribute is **chosen**
+
+- **Every sentence of the three doors lives in the room's copy** ✅ ✅ — the level's page ✅ ✅ and panel ✅ ✅, the sign-in's page ✅ ✅ and form ✅ ✅, the objective's page ✅ ✅ and door ✅ ✅ ⇒ ⇒ ⇒ and the page **asks** for them ✅ ✅ ⇒ ⇒ (D-182 ✅ ✅) ⇒ ⇒ ⇒ and the room can hide the half the reader is not reading ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ ⇒.
+- **A word that lives in an attribute is chosen, not hidden** ✅ ✅ — the item's empty choice ✅ ✅ (`<option>` may hold **text only** ✅ ✅ ⚠️ ✅) and the two `aria-label`s ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and CSS cannot hide an attribute ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so the half the reader is reading is **picked** ✅ ✅ ⇒ ⇒ ⇒ and never an English word in a Thai room ✅ ✅ ✅ ✅.
+- **A heading is written out** ✅ ✅ — the level's title is the **door's own name** ✅ ✅ (`arenaDoorName` ✅ ✅ — one word in one place ✅ ✅, D-150 ✅ ✅) ⇒ ⇒ and the sign-in's and the objective's titles are **chosen** ✅ ✅ ⇒ ⇒ ⇒ and not a pair ✅ ✅ ⇒ ⇒ because a heading is not phrasing content ✅ ✅ ⇒ ⇒ ⇒.
+- **One word, one place — across the doors** ✅ ✅ — the way back to the missions ✅ ✅ is **one** entry ✅ ✅ ⇒ ⇒ and the approval's two labels ✅ ✅ (*"Confirmed by"* ✅ ✅ and *"Who confirms the plan"* ✅ ✅) are **the plan's** ✅ ✅ ⇒ ⇒ ⇒ so the level's door and the objective's door ask for the **same** two words ✅ ✅ ⇒ ⇒ ⇒ ⇒ and the two doors' refusals ✅ ✅ are **one** pair of sentences ✅ ✅ ⇒ ⇒ ⇒ ⇒.
+- **The run's own words stay English** ✅ ✅ — the run's summary ✅ ✅, the check's own words ✅ ✅, the status codes ✅ ✅ and the plan's steps ✅ ✅ ⇒ ⇒ ⇒ because they are **evidence** ✅ ✅ and a machine's own names ✅ ✅ ⇒ ⇒ ⇒ (D-171 ✅ ✅, D-177 ✅ ✅) ⇒ ⇒ ⇒ ⇒ and the **item's own name** ✅ ✅ in the plan's view ✅ ✅ is **the plan's** word ✅ ✅ ⇒ ⇒ ⇒ ⇒ — see §4 ✅ ✅.
+
+### 3. The finding — a guard that had to **move with the subject**
+
+Three proofs of the house's own went **stale** ✅ ✅ ⚠️ ✅ the moment the doors changed ✅ ✅ ⇒ ⇒ and each one had to be **re-aimed at the code that now holds the subject** ✅ ✅ (rule 10 ✅ ✅, D-150 ✅ ✅) ⇒ ⇒ ⇒ — the design proof's gloss ✅ ✅ (the sign-in form's two inline Thai glosses are **gone** ✅ ✅ ⇒ ⇒ so the mutation now breaks the **same shape of thing** at its new home ✅ ✅ — the target's frame's label ✅ ✅) ⇒ ⇒ and the roguelike's proof ✅ ✅ (the level's door's two anchors ✅ ✅ ⇒ ⇒ now the panel's **language prop** ✅ ✅ and the plan's **item name** ✅ ✅ ⇒ ⇒ ⇒) ⇒ ⇒ ⇒ and **no test was weakened** ✅ ✅ ⇒ ⇒ ⇒ ⇒.
+
+**And the design system's own table changed** ✅ ✅ — it declared *"two inline glosses inside a form label"* ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the glosses are gone ✅ ✅ ⇒ ⇒ ⇒ so the declaration would have been **a claim about a thing that is not there** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ and it was **removed** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — the rule still holds ✅ ✅; only the exception is gone ✅ ✅ ⇒ ⇒ ⇒ ⇒.
+
+### 4. What this does not claim
+
+- **The item's name is drawn in English on the level's door** ✅ ✅ — the **plan's** view carries the item's name as **one string** ✅ ✅ ⇒ ⇒ while the **inventory** carries it as a **pair** ✅ ✅ (D-183 ✅ ✅) ⇒ ⇒ ⇒ and the plan's view is the **machine's record** of what it will do ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and the plan's record stays English **by decision** ✅ ✅ (D-171 ✅ ✅, D-177 ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **and the three shapes of the item's facts are a question for the PM** ✅ ✅ ⇒ ⇒ ⇒ — they are written down in `docs/LIMITATIONS.md` ✅ ✅ ⇒ ⇒ ⇒ rather than quietly left out ✅ ✅.
+- **The server's own reasons stay English** ✅ ✅ — the route's `reason` ✅ ✅ and the domain's refusals ✅ ✅ are **the machine's answers** ✅ ✅ ⇒ ⇒ ⇒ and the door's own fallback ✅ ✅ is the room's ✅ ✅ ⇒ ⇒ ⇒ ⇒ and the machine's answer is **the route's contract** ✅ ✅ ⇒ ⇒ ⇒ ⇒ so it is a **question for the PM** ✅ ✅ ⇒ ⇒ ⇒ ⇒.
+- **The mission door is not in this round** ✅ ✅ — the PM left it for the last round ✅ ✅ ⇒ ⇒ and the other session took its **criteria** ✅ ✅ (D-187 ✅ ✅) ⇒ ⇒ ⇒ and its **own** sentences ✅ ✅ — nineteen of them ✅ ✅ ⚠️ ✅ — are written down ✅ ✅ ⇒ ⇒ ⇒ ⇒.
+
+**Related:** D-187, D-183, D-182, D-177, D-171, D-159, D-150, D-093, D-047,
+`src/domain/arena/room-copy.ts`, `src/app/level/page.tsx`, `src/app/level/level-panel.tsx`,
+`src/app/signin/page.tsx`, `src/app/_components/sign-in-form.tsx`,
+`src/app/objective/page.tsx`, `src/app/objective/objective-door.tsx`,
+`tests/unit/doors-voice.test.ts`, `tools/proofs/m12-mutation-proof.py` (**M2240–M2249**),
+`tools/proofs/design-mutation-proof.py` (**M2014**, re-aimed),
+`tools/proofs/m9-mutation-proof.py` (**M1569**, **M1571**, re-aimed)

@@ -20,7 +20,9 @@ const valid = {
   targetType: 'demo' as const,
   targetPath: '/cart',
   difficulty: 'medium' as const,
-  successCriteria: ['The displayed total equals subtotal + shipping + VAT'],
+  successCriteria: [
+    { en: 'The displayed total equals subtotal + shipping + VAT', th: 'ยอดที่แสดงเท่ากับยอดรวมสินค้า ค่าจัดส่ง และภาษี' },
+  ],
   defectIds: ['cart-total-omits-shipping'],
 }
 

@@ -52,10 +52,10 @@ export const MISSIONS: readonly Mission[] = MissionSchema.array().parse([
     targetPath: '/cart',
     difficulty: 'easy',
     successCriteria: [
-      'Every figure in the order summary can be reproduced by hand from the cart contents',
-      'The amount a customer is asked to pay is the amount the summary describes',
-      'The store applies its own stated rules — thresholds, tax rates, promotions — to the figure they actually apply to',
-      'Two customers with identical carts and identical codes are charged identically',
+      { en: 'Every figure in the order summary can be reproduced by hand from the cart contents', th: 'ทุกตัวเลขในสรุปคำสั่งซื้อ ต้องคำนวณออกมาจากสินค้าในตะกร้าด้วยมือได้' },
+      { en: 'The amount a customer is asked to pay is the amount the summary describes', th: 'ยอดที่ลูกค้าถูกเรียกเก็บ ต้องเท่ากับยอดที่สรุปบอก' },
+      { en: 'The store applies its own stated rules — thresholds, tax rates, promotions — to the figure they actually apply to', th: 'ร้านต้องใช้กฎของตัวเอง — เกณฑ์ อัตราภาษี โปรโมชั่น — กับยอดที่มันใช้จริง' },
+      { en: 'Two customers with identical carts and identical codes are charged identically', th: 'ลูกค้าสองคนที่ตะกร้าและโค้ดเหมือนกัน ต้องถูกเรียกเก็บเท่ากัน' },
     ],
     defectIds: [
       'cart-total-omits-shipping',
@@ -76,10 +76,10 @@ export const MISSIONS: readonly Mission[] = MissionSchema.array().parse([
     targetPath: '/signup',
     difficulty: 'medium',
     successCriteria: [
-      'An account can only be reached with the credentials that were set for it',
-      'Creating an account never alters an account that already exists',
-      'The sign-up form gives no answer that depends on data it has no business knowing',
-      'Ending a session ends it for anyone who might still be holding a copy of it',
+      { en: 'An account can only be reached with the credentials that were set for it', th: 'บัญชีจะเข้าได้ก็ต่อเมื่อใช้ข้อมูลเข้าสู่ระบบที่ตั้งไว้กับมัน' },
+      { en: 'Creating an account never alters an account that already exists', th: 'การสร้างบัญชีต้องไม่เปลี่ยนบัญชีที่มีอยู่แล้วเด็ดขาด' },
+      { en: 'The sign-up form gives no answer that depends on data it has no business knowing', th: 'แบบฟอร์มสมัครสมาชิกต้องไม่ตอบอะไรที่ขึ้นอยู่กับข้อมูลที่มันไม่ควรรู้' },
+      { en: 'Ending a session ends it for anyone who might still be holding a copy of it', th: 'การจบเซสชันต้องจบสำหรับทุกคน รวมถึงคนที่อาจยังถือสำเนาของมันอยู่' },
     ],
     defectIds: [
       'signup-accepts-invalid-email',
@@ -102,9 +102,9 @@ export const MISSIONS: readonly Mission[] = MissionSchema.array().parse([
     targetPath: '/cart',
     difficulty: 'hard',
     successCriteria: [
-      'One basket of goods produces one charge',
-      'The store never asks a customer to pay for the same goods twice',
-      'Every figure on screen reflects the state the store is actually in',
+      { en: 'One basket of goods produces one charge', th: 'ตะกร้าสินค้าหนึ่งชุด ต้องถูกเรียกเก็บหนึ่งครั้ง' },
+      { en: 'The store never asks a customer to pay for the same goods twice', th: 'ร้านต้องไม่เคยให้ลูกค้าจ่ายค่าสินค้าชุดเดิมซ้ำ' },
+      { en: 'Every figure on screen reflects the state the store is actually in', th: 'ทุกตัวเลขบนหน้าจอ ต้องตรงกับสถานะจริงของร้าน' },
     ],
     defectIds: [
       'quantity-zero-keeps-line',
@@ -125,9 +125,9 @@ export const MISSIONS: readonly Mission[] = MissionSchema.array().parse([
     targetPath: '/',
     difficulty: 'medium',
     successCriteria: [
-      'Everything the store says about an item is true at the moment it says it',
-      'A customer cannot buy something the shop does not have',
-      'A product the shop has run out of is not offered for sale',
+      { en: 'Everything the store says about an item is true at the moment it says it', th: 'ทุกอย่างที่ร้านบอกเกี่ยวกับสินค้าชิ้นหนึ่ง ต้องจริงในเวลาที่มันพูด' },
+      { en: 'A customer cannot buy something the shop does not have', th: 'ลูกค้าจะซื้อสินค้าที่ร้านไม่มีขายไม่ได้' },
+      { en: 'A product the shop has run out of is not offered for sale', th: 'สินค้าที่ร้านของหมดแล้ว ต้องไม่ถูกเสนอให้ขาย' },
     ],
     defectIds: ['search-stale-after-add', 'oversell-ignores-stock'],
     hintTh:
@@ -145,9 +145,9 @@ export const MISSIONS: readonly Mission[] = MissionSchema.array().parse([
     targetPath: '/cart',
     difficulty: 'hard',
     successCriteria: [
-      'Every control the page offers can be told apart from every other by the name it announces',
-      'A control acts on the thing its own name says it acts on',
-      'A customer who acts on a control by name cannot act on a different control by mistake',
+      { en: 'Every control the page offers can be told apart from every other by the name it announces', th: 'ปุ่มทุกปุ่มที่หน้านี้มี ต้องแยะออกจากกันได้ด้วยชื่อที่มันประกาศตัวเอง' },
+      { en: 'A control acts on the thing its own name says it acts on', th: 'ปุ่มต้องทำกับสิ่งที่ชื่อของมันเองบอกว่ามันทำ' },
+      { en: 'A customer who acts on a control by name cannot act on a different control by mistake', th: 'ลูกค้าที่กดปุ่มตามชื่อ ต้องไม่กดผิดปุ่มไปได้' },
     ],
     defectIds: ['remove-buttons-share-accessible-name'],
     hintTh:
@@ -175,8 +175,8 @@ export const MISSIONS: readonly Mission[] = MissionSchema.array().parse([
     targetPath: '/board',
     difficulty: 'medium',
     successCriteria: [
-      "The sprint's total equals the sum of the story points of the tasks it lists",
-      'Every number the board shows is true of the board’s own cards',
+      { en: "The sprint's total equals the sum of the story points of the tasks it lists", th: "ยอดรวมของสปรินต์ ต้องเท่ากับผลรวมของแต้มเรื่องของงานที่มันแสดง" },
+      { en: 'Every number the board shows is true of the board’s own cards', th: 'ทุกตัวเลขที่บอร์ดแสดง ต้องจริงเกี่ยวกับการ์ดของบอร์ดเอง' },
     ],
     defectIds: ['sprint-total-counts-finished-work'],
     app: 'task-board',
@@ -206,8 +206,8 @@ export const MISSIONS: readonly Mission[] = MissionSchema.array().parse([
     targetPath: '/schedule',
     difficulty: 'medium',
     successCriteria: [
-      "The day's total equals the sum of the prices of the bookings it lists",
-      'Every number the desk shows is true of the desk’s own bookings',
+      { en: "The day's total equals the sum of the prices of the bookings it lists", th: "ยอดรวมของวันนั้น ต้องเท่ากับผลรวมของราคาการจองที่แสดง" },
+      { en: 'Every number the desk shows is true of the desk’s own bookings', th: 'ทุกตัวเลขที่เดสก์แสดง ต้องจริงเกี่ยวกับการจองของเดสก์เอง' },
     ],
     defectIds: ['schedule-total-skips-the-last-booking'],
     app: 'booking',
@@ -233,8 +233,8 @@ export const MISSIONS: readonly Mission[] = MissionSchema.array().parse([
     targetPath: '/queue',
     difficulty: 'medium',
     successCriteria: [
-      'The queue’s total count equals the sum of the counts of the groups it lists',
-      'Every number the helpdesk shows is true of the helpdesk’s own tickets',
+      { en: 'The queue’s total count equals the sum of the counts of the groups it lists', th: 'จำนวนรวมของคิว ต้องเท่ากับผลรวมของจำนวนในแต่ละกลุ่มที่มันแสดง' },
+      { en: 'Every number the helpdesk shows is true of the helpdesk’s own tickets', th: 'ทุกตัวเลขที่ฝ่ายช่วยเหลือแสดง ต้องจริงเกี่ยวกับตั๋วของตัวเอง' },
     ],
     defectIds: ['queue-count-misses-the-last-group'],
     app: 'helpdesk',
@@ -265,8 +265,8 @@ export const MISSIONS: readonly Mission[] = MissionSchema.array().parse([
     targetPath: '/terminal',
     difficulty: 'medium',
     successCriteria: [
-      'The total of a statement equals the sum of the amounts of the entries printed above it',
-      'Every number the program prints is true of the program’s own entries',
+      { en: 'The total of a statement equals the sum of the amounts of the entries printed above it', th: 'ยอดรวมของบัญชี ต้องเท่ากับผลรวมของจำนวนเงินในรายการที่พิมพ์ไว้ข้างบน' },
+      { en: 'Every number the program prints is true of the program’s own entries', th: 'ทุกตัวเลขที่โปรแกรมพิมพ์ ต้องจริงเกี่ยวกับรายการของโปรแกรมเอง' },
     ],
     defectIds: ['statement-total-misses-the-last-line'],
     app: 'ledger',

@@ -1312,7 +1312,7 @@ function saveTheMission(db: Db, id: string): void {
   saveMission(db, {
     id: mission.id,
     title: mission.titleEn,
-    description: mission.successCriteria.join(' · '),
+    description: mission.successCriteria.map((criterion) => criterion.en).join(' · '),
     objective: mission.objectiveEn,
     targetType: mission.targetType,
     difficulty: mission.difficulty,

@@ -221,8 +221,14 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
                 className="mt-2 list-disc max-w-md space-y-1 pl-5 text-sm text-slate-400"
                 data-testid="success-criteria"
               >
+                {/* **A criterion is a pair** ✅ ✅ — the catalogue holds both
+                    halves ✅ ✅ ⇒ ⇒ and the room draws **one** language at a
+                    time ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ so the guarantee a Thai reader
+                    is asked to hold is never English ✅ ✅ ✅ ✅. */}
                 {mission.successCriteria.map((criterion) => (
-                  <li key={criterion}>{criterion}</li>
+                  <li key={criterion.en}>
+                    <Bilingual en={criterion.en} th={criterion.th} />
+                  </li>
                 ))}
               </ul>
             </div>
