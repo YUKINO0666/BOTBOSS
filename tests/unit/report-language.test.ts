@@ -90,6 +90,7 @@ const ROOM_OWNED_DRAWS: readonly { readonly en: string; readonly th: string }[] 
   { en: 'team.summary', th: 'team.summaryTh' },
   { en: 'team.nextStep', th: 'team.nextStepTh' },
   { en: 'wordingFor(check.strength).en', th: 'wordingFor(check.strength).th' },
+  { en: "roomCopy('theUnitMilliseconds').en", th: "roomCopy('theUnitMilliseconds').th" },
 ]
 
 /**

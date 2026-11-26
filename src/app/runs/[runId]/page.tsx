@@ -8,7 +8,7 @@ import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { arenaDatabase } from '@/db/database'
 import { readRunReport } from '@/db/read-report'
 import { readTeamReport } from '@/db/read-team'
-import { actionWord, checkWord, type RoomCopy } from '@/domain/arena/room-copy'
+import { actionWord, checkWord, roomCopy, type RoomCopy } from '@/domain/arena/room-copy'
 import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { wordingFor } from '@/domain/arena/strength-wording'
 import type { RunReport } from '@/domain/reports/report'
@@ -143,7 +143,11 @@ export default async function RunReportPage({
             }}
             wrapClassName="inline-grid"
           />{' '}
-          · <span className="font-mono tabular-nums">{report.elapsedMs}</span> ms
+          · <span className="font-mono tabular-nums">{report.elapsedMs}</span>{' '}
+          <Bilingual
+            en={roomCopy('theUnitMilliseconds').en}
+            th={roomCopy('theUnitMilliseconds').th}
+          />
           {report.confirmedBy === undefined ? (
             ''
           ) : (

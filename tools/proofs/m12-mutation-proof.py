@@ -28,10 +28,13 @@ guard at a time and shows the named test going RED.
         src/app/campaign/page.tsx \\
         src/app/runs/[runId]/page.tsx \\
         src/app/missions/page.tsx \\
+        src/app/missions/MissionFilters.tsx \\
+        src/app/campaign/board.tsx \\
         src/app/_components/step-strip.tsx \\
         src/app/not-found.tsx \\
         src/domain/arena/steps.ts \\
-        tests/unit/step-strip.test.ts
+        tests/unit/step-strip.test.ts \\
+        tests/unit/sentence-finder.ts
 
 **And the guards it proves**
 
@@ -40,6 +43,8 @@ guard at a time and shows the named test going RED.
     tests/unit/now-sentence.test.ts
     tests/unit/squad-words.test.ts
     tests/unit/vocabulary.test.ts
+    tests/unit/missions-language.test.ts
+    tests/unit/sentence-finder.test.ts
 
 `ONLY=M2150` runs a single mutation, for re-proving one case on its own.
 `PROOF_OUT=results.json` writes the machine-readable result next to the
@@ -110,6 +115,12 @@ state that does not exist would prove nothing ✅ ✅.
   ⇒ ⇒ ⇒ ⇒ **M2215** ✅ ✅ — the 404 page hands its body a language the reader
   did **not** choose ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
   ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+- **M2216–M2221** — the **page's own words** (M12-T5): a page that writes a
+  sentence of its own, a **finder** that stops reading the **template
+  literals**, a finder that reads a sentence **before an expression** as
+  **code**, a sentence that loses its **Thai**, and two pages that write
+  their words **by hand**.
 
 **And the writing of the cookie** ✅ ✅ — the button that remembers the
 reader's choice ✅ ✅ — is held by the **browser** ✅ ✅ (`e2e/room-language.spec.ts`
@@ -452,6 +463,39 @@ MUTATIONS = [
      "the 404 page hands its body a language the reader did not choose",
      [("""  return <NotFoundBody language={language} />""",
        """  return <NotFoundBody language={'th'} />""")]),
+
+    ("M2216", "src/app/missions/page.tsx", "tests/unit/missions-language.test.ts",
+     "the missions page writes a sentence of its own",
+     [("""          <RoomCopyText name="missionSelection" />""",
+       """          Mission Selection""")]),
+
+    ("M2217", "tests/unit/sentence-finder.ts", "tests/unit/sentence-finder.test.ts",
+     "the finder stops reading the template literals",
+     [("""    if (own.length === 0) continue""",
+       """    if (own.length >= 0) continue""")]),
+
+    ("M2218", "tests/unit/sentence-finder.ts", "tests/unit/sentence-finder.test.ts",
+     "the finder reads a sentence before an expression as code",
+     [("""    let text = (match[1] ?? '').split('{')[0] ?? ''""",
+       """    let text = match[1] ?? ''""")]),
+
+    ("M2219", "src/domain/arena/room-copy.ts", COPY_GUARD,
+     "the missions page's own sentence loses its Thai",
+     [("""  missionSelection: { en: 'Mission Selection', th: 'เลือกภารกิจ' },""",
+       """  missionSelection: { en: 'Mission Selection', th: 'Mission Selection' },""")]),
+
+    ("M2220", "src/app/campaign/campaign-client.tsx", "tests/unit/hunt-language.test.ts",
+     "the hunt's page writes a sentence of its own",
+     [("""          <RoomCopyText
+            name="marketEveryProbeHasAPrice"
+            className="mt-1 max-w-sm text-xs text-slate-400"
+          />""",
+       """          Every probe has a real price.""")]),
+
+    ("M2221", "src/app/campaign/board.tsx", "tests/unit/hunt-language.test.ts",
+     "the board's label is written by hand, in English alone",
+     [("""              aria-label={roomCopyWithFor('boardTakeTheNoteAway', { text: note.text }, language)}""",
+       """              aria-label={`Take the note away: ${note.text}`}""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

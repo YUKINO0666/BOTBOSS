@@ -475,6 +475,40 @@ Three pages carry the room's own kicker — *"Step 1 of 3"* (the missions and th
 
 **And the kicker was not reworded in this round** because the room's own copy (M12-T5) is half done, and rewording it belongs there.
 
+### 1.14 · The room's own copy is **half** done, and the audit counts the rest *(D-182 — a gap, measured on 2026-11-26)*
+
+One page is finished: the **missions** page. Its **forty** English-only lines are **eight**, and the
+eight are the **target's** own paths (`/cart`, `/signup`, `/board`), which stay English **by
+decision** (D-171, D-177).
+
+**The other pages are not finished**, and the **audit** (the tool that reads the **rendered** page)
+counts what is left:
+
+| page | lines with no Thai |
+|---|---|
+| `/runs` | **203** |
+| `/inventory` | **51** |
+| `/arena/m1-price-check` | **23** |
+| `/level` | **12** |
+| `/target` | **8** |
+| `/campaign` | **6** |
+| `/signin` | **6** |
+| the 404 | **4** |
+| `/objective` | **3** |
+| the landing | **1** |
+
+**And the number is not the whole truth.** The audit reads the **text**, and a word in an
+**attribute** (a label a screen reader reads out) is **not** counted, so the real number is
+**higher**. The hunt's board had **two** such labels; they are now **chosen** in the reader's
+language.
+
+The PM's instruction is **ทีละหน้า** (one page at a time), so the next page is **`/inventory`**.
+
+The **copy's own guard** (a page that writes a sentence **by hand** is refused) now reads **two**
+places: the text between the tags **and** a **template literal**. The second one was a **blind
+spot** — *"9 missions available"* was drawn in English while **every guard was green** — and the
+finder's own guard now holds both.
+
 ## 2 · The runner's reach
 
 ### 2.1 · The permitted action set is eleven, and it is closed — **a decision**

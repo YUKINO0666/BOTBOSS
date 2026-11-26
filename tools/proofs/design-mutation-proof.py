@@ -217,8 +217,8 @@ MUTATIONS = [
     (
         "M2002",
         "src/app/missions/page.tsx",
-        "text-xs font-semibold uppercase",
-        "text-xs font-medium uppercase",
+        "border px-3 py-1 text-xs font-semibold uppercase",
+        "border px-3 py-1 text-xs font-medium uppercase",
         "a label asks for a weight the system does not use",
         UNIT_CHECK,
     ),

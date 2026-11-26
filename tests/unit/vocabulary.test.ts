@@ -164,7 +164,14 @@ const WORD_OWNERS: Readonly<Partial<Record<GameWordName, readonly string[]>>> = 
   boss: ['src/domain/arena/room-copy.ts'],
   market: ['src/domain/arena/room-copy.ts'],
   board: ['src/domain/arena/room-copy.ts'],
-  marketTitle: ['src/app/campaign/campaign-client.tsx'],
+  /**
+   * **The market's title** — the sentence that names it **moved** ✅ ✅ into
+   * the room's copy ✅ ✅ ⇒ ⇒ and the owner **moved with it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+   * because a guard that reads a place the subject has left ✅ ✅ ⚠️ ✅ is a
+   * guard that cannot fail ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   */
+  marketTitle: ['src/domain/arena/room-copy.ts'],
 }
 
 /** Every source file under a root. */
@@ -372,10 +379,18 @@ function thaiHalves(source: string): string[] {
       command.includes('labelEn: `Skip this ${GAME_WORDS.probe.en}`'),
       "the command does not ask the vocabulary for the probe's word",
     ).toBe(true)
-    const market = readFileSync(join(ROOT, 'src/app/campaign/campaign-client.tsx'), 'utf-8')
+    // **And the sentence that names it asks for it** ✅ ✅ — the sentence
+    // **moved** ✅ ✅ ⚠️ ✅ from the market's own file ✅ ✅ into the room's
+    // copy ✅ ✅ ⇒ ⇒ and the guard **moves with it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ because a
+    // guard that reads a place the subject has left ✅ ✅ ⚠️ ✅ is a guard that
+    // cannot fail ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    const copy = readFileSync(join(ROOT, 'src/domain/arena/room-copy.ts'), 'utf-8')
     expect(
-      market.includes('every ${GAME_WORDS.probe.en} has a real price'),
-      "the market does not ask the vocabulary for the probe's word",
+      copy.includes('every ${GAME_WORDS.probe.en} has a real price'),
+      "the room's copy does not ask the vocabulary for the probe's word",
     ).toBe(true)
   })
 

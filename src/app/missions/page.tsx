@@ -1,11 +1,13 @@
 import Link from 'next/link'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { StepStrip } from '@/app/_components/step-strip'
+import { difficultyWord, roomCopyFor } from '@/domain/arena/room-copy'
 import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { MISSIONS, isLiveMission } from '@/domain/missions/catalog'
 import { filterMissions, parseMissionFilter } from '@/domain/missions/filter'
-import { DIFFICULTIES, type Difficulty } from '@/domain/missions/mission'
+import { type Difficulty } from '@/domain/missions/mission'
 import { cookies } from 'next/headers'
 
 import { MissionFilters } from './MissionFilters'
@@ -52,11 +54,15 @@ export default async function MissionsPage({
       data-testid="missions"
     >
       <header className="space-y-3">
-        <p className="text-xs tracking-[0.3em] text-slate-400 uppercase">Step 1 of 3</p>
-        <h1 className="text-3xl font-bold">Mission Selection</h1>
-        <Bilingual
-          en="Choose an investigation. Each mission runs against the controlled demo store and names the evidence you need to collect."
-          th="เลือกภารกิจที่ต้องการสืบสวน แต่ละภารกิจจะทำงานกับเว็บตัวอย่างที่เราควบคุม และระบุว่าคุณต้องเก็บหลักฐานอะไรบ้าง"
+        <RoomCopyText
+          name="missionStepOne"
+          className="text-xs tracking-[0.3em] text-slate-400 uppercase"
+        />
+        <h1 className="text-3xl font-bold">
+          <RoomCopyText name="missionSelection" />
+        </h1>
+        <RoomCopyText
+          name="missionIntro"
           className="max-w-md text-sm text-slate-400"
         />
         <Link
@@ -64,7 +70,7 @@ export default async function MissionsPage({
           className="text-sm text-arena-accent hover:underline"
           data-testid="missions-the-hunt"
         >
-          Or play the hunt — five raids, one pool of 150 actions →
+          <RoomCopyText name="missionHuntDoor" className="text-sm text-arena-accent" />
         </Link>
         {/* The level's door (M9-T10): the third door, beside the mission's
             and the hunt's. A playthrough rolls a new level, and the level's
@@ -75,7 +81,7 @@ export default async function MissionsPage({
             className="text-sm text-arena-accent hover:underline"
             data-testid="missions-the-level"
           >
-            Or open the level’s door — a new level every time →
+            <RoomCopyText name="missionLevelDoor" className="text-sm text-arena-accent" />
           </Link>
         </p>
         {/* The objective door (M11-T1): the fourth door. The person writes
@@ -86,7 +92,7 @@ export default async function MissionsPage({
             className="text-sm text-arena-accent hover:underline"
             data-testid="missions-the-objective"
           >
-            Or ask your own question — in your own words →
+            <RoomCopyText name="missionObjectiveDoor" className="text-sm text-arena-accent" />
           </Link>
         </p>
       </header>
@@ -105,9 +111,19 @@ export default async function MissionsPage({
       />
 
       <p className="max-w-md text-sm text-slate-400" data-testid="mission-count" aria-live="polite">
-        {filtered
-          ? `${visible.length} of ${MISSIONS.length} missions match`
-          : `${MISSIONS.length} missions available`}
+        {filtered ? (
+          <RoomCopyText
+            name="missionCountMatch"
+            values={{ count: visible.length, total: MISSIONS.length }}
+            className="text-sm text-slate-400"
+          />
+        ) : (
+          <RoomCopyText
+            name="missionCountAvailable"
+            values={{ count: MISSIONS.length }}
+            className="text-sm text-slate-400"
+          />
+        )}
       </p>
 
       {visible.length === 0 ? (
@@ -116,35 +132,46 @@ export default async function MissionsPage({
           data-testid="mission-empty"
           role="status"
         >
-          <p className="text-sm font-semibold">No mission matches that filter</p>
-          <Bilingual
-            en={
+          <p className="text-sm font-semibold">
+            <RoomCopyText name="missionNoMatch" className="text-sm font-semibold" />
+          </p>
+          <p className="mt-2 max-w-sm text-xs text-slate-400">
+            <RoomCopyText name="missionEmptyNothing" className="text-xs text-slate-400" />
+            {filter.query.trim() !== '' ? (
               <>
-                Nothing in the catalogue matches
-                {filter.query.trim() !== '' ? (
-                  <>
-                    {' '}
-                    “<span className="text-slate-200">{filter.query.trim()}</span>”
-                  </>
-                ) : null}
-                {filter.difficulty !== 'all' ? ` at ${filter.difficulty} difficulty` : null}. All{' '}
-                {MISSIONS.length} missions are still available.
+                {' '}
+                <span className="text-slate-200">{filter.query.trim()}</span>
               </>
-            }
-            th="ไม่พบภารกิจที่ตรงกับเงื่อนไข — ลองล้างตัวกรอง หรือเลือกความยากอื่น"
-            className="mt-2 max-w-sm text-xs text-slate-400"
-          />
+            ) : null}
+            {filter.difficulty !== 'all' ? (
+              <RoomCopyText
+                name="missionEmptyAtDifficulty"
+                values={{ difficulty: difficultyWord(filter.difficulty).en }}
+                className="text-xs text-slate-400"
+              />
+            ) : null}
+            {'. '}
+            <RoomCopyText
+              name="missionEmptyAll"
+              values={{ count: MISSIONS.length }}
+              className="text-xs text-slate-400"
+            />
+          </p>
           <Link
             href="/missions"
             className="arena-button mt-6 inline-block px-4 py-2"
             data-testid="mission-clear-filters"
           >
-            Clear filters
+            <RoomCopyText name="missionClearFilters" />
           </Link>
         </section>
       ) : (
         <section className="grid gap-4 md:grid-cols-2" data-testid="mission-list">
-          {visible.map((mission) => (
+          {visible.map((mission) => {
+            // **The difficulty's name** — the room's word for the catalogue's
+            // value, asked for in both languages.
+            const difficulty = difficultyWord(mission.difficulty)
+            return (
             /* The card is a panel, not a link. The link is the mission's
                title, and the title's ::after covers the panel — so one click
                anywhere on the card opens the mission, while the link itself
@@ -184,7 +211,11 @@ export default async function MissionsPage({
                   className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold uppercase ${DIFFICULTY_STYLE[mission.difficulty]}`}
                   data-testid={`mission-difficulty-${mission.id}`}
                 >
-                  {mission.difficulty}
+                  <Bilingual
+                    en={difficulty.en}
+                    th={difficulty.th}
+                    className="text-xs font-semibold uppercase"
+                  />
                 </span>
               </div>
 
@@ -196,7 +227,11 @@ export default async function MissionsPage({
               />
 
               <p className="mt-3 max-w-sm text-xs text-slate-400">
-                {mission.successCriteria.length} success criteria · target{' '}
+                <RoomCopyText
+                  name="missionSuccessCriteria"
+                  values={{ count: mission.successCriteria.length }}
+                  className="text-xs text-slate-400"
+                />{' '}
                 <code className="text-slate-300">{mission.targetPath}</code>
               </p>
 
@@ -206,39 +241,43 @@ export default async function MissionsPage({
               <p className="mt-3" data-testid={`mission-deployment-${mission.id}`}>
                 {isLiveMission(mission.id) ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-arena-pass/40 px-2.5 py-1 text-xs font-semibold text-arena-pass">
-                    Environment ready
+                    <RoomCopyText name="missionEnvironmentReady" className="text-xs font-semibold" />
                   </span>
                 ) : (
                   <span
                     className="inline-flex items-center gap-1.5 rounded-full border border-arena-border px-2.5 py-1 text-xs text-slate-400"
-                    title="The demo store runs with this mission's defects switched off, so it cannot produce a finding yet."
+                    title={roomCopyFor('missionNotDeployedTitle', language)}
                   >
-                    Not deployed — cannot produce a finding yet
+                    <RoomCopyText name="missionNotDeployed" className="text-xs" />
                   </span>
                 )}
               </p>
             </div>
-          ))}
+            )
+          })}
         </section>
       )}
 
       <footer className="border-t border-arena-border pt-6 max-w-md text-sm text-slate-400">
         <p>
-          {MISSIONS.length} missions across {DIFFICULTIES.join(', ')} difficulty.{' '}
-          {MISSIONS.filter((m) => isLiveMission(m.id)).length} of them have a deployed environment.
-          Every mission runs against a real browser: prepare the plan, approve it, and the squad
-          takes the evidence and writes the report. You still reproduce each defect yourself —
-          that is how a finding is proved.
+          <RoomCopyText
+            name="missionFooterCount"
+            values={{
+              count: MISSIONS.length,
+              live: MISSIONS.filter((m) => isLiveMission(m.id)).length,
+            }}
+            className="text-sm text-slate-400"
+          />{' '}
+          <RoomCopyText name="missionFooterHow" className="text-sm text-slate-400" />
         </p>
-        <Bilingual
-          en="A mission whose environment is not deployed will never find a bug — that is not a test result, and the arena says so plainly."
-          th="ภารกิจที่ยังไม่ได้ติดตั้งสภาพแวดล้อมจะไม่พบบั๊กเสมอ ซึ่งไม่ใช่ผลการทดสอบ — ระบบจะระบุกำกับไว้ให้ชัดเจน"
+        <RoomCopyText
+          name="missionFooterNote"
           className="mt-2 text-slate-400"
         />
       </footer>
 
       <Link href="/" className="text-sm text-arena-accent hover:underline">
-        ← Back to the arena
+        <RoomCopyText name="missionBackToArena" className="text-sm text-arena-accent" />
       </Link>
     </main>
   )

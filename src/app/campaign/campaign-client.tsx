@@ -19,7 +19,7 @@ import {
   type CommandFacts,
 } from '@/domain/arena/commands'
 import { nextMoveForHunt } from '@/domain/arena/next-move'
-import { checkWord, findingWord, waveWord } from '@/domain/arena/room-copy'
+import { actionWord, checkWord, findingWord, roomCopy, waveWord } from '@/domain/arena/room-copy'
 import type { EvidencePhase, InspectedAction } from '@/domain/arena/evidence-view'
 import { approvePlayerName, DEFAULT_PLAYER_NAME } from '@/domain/arena/player-name'
 import type { SquadInput } from '@/domain/arena/squad-state'
@@ -869,9 +869,8 @@ export function CampaignClient({
               {starting ? <RoomCopyText name="opening" /> : <RoomCopyText name="startANewHunt" />}
             </button>
           </div>
-          <Bilingual
-            en={`${GAME_WORDS.marketTitle.en} — every ${GAME_WORDS.probe.en} has a real price, a real risk and a real reason.`}
-            th={`${GAME_WORDS.marketTitle.th} — ทุก${GAME_WORDS.probe.th}มีราคาจริง ความเสี่ยงจริง และเหตุผลจริง`}
+          <RoomCopyText
+            name="marketEveryProbeHasAPrice"
             className="mt-1 max-w-sm text-xs text-slate-400"
           />
 
@@ -885,18 +884,24 @@ export function CampaignClient({
               it in the market, and the page says which one they picked — so
               the command is never a surprise. */}
           <p className="mt-2 max-w-sm text-xs text-slate-400" data-testid="campaign-chosen-probe">
-            <Bilingual
-              en={
-                chosenProbe === undefined
-                  ? `No ${GAME_WORDS.probe.en} is chosen yet — choose one below, and the command will buy that one.`
-                  : `The command will buy: ${chosenProbe.titleEn}`
-              }
-              th={
-                chosenProbe === undefined
-                  ? `ยังไม่ได้เลือก${GAME_WORDS.probe.th} — เลือกด้านล่าง แล้วคำสั่งนี้จะซื้อ${GAME_WORDS.probe.th}นั้น`
-                  : `คำสั่งนี้จะซื้อ: ${chosenProbe.titleTh}`
-              }
-            />
+            {chosenProbe === undefined ? (
+              <RoomCopyText name="noProbeChosenYet" />
+            ) : (
+              <Bilingual
+                en={
+                  <>
+                    {roomCopy('theCommandWillBuy').en}{' '}
+                    <span className="font-semibold text-slate-300">{chosenProbe.titleEn}</span>
+                  </>
+                }
+                th={
+                  <>
+                    {roomCopy('theCommandWillBuy').th}{' '}
+                    <span className="font-semibold text-slate-300">{chosenProbe.titleTh}</span>
+                  </>
+                }
+              />
+            )}
           </p>
 
           {/* **The market is a table** ✅ ✅ (M12-T2 ✅ ✅) — a market sells
@@ -1327,9 +1332,9 @@ function MarketLeadRow({
         className="whitespace-nowrap py-3 px-3 text-xs text-slate-300"
         data-testid={`lead-cost-${lead.id}`}
       >
-        <Bilingual
-          en={`${lead.cost} action${lead.cost === 1 ? '' : 's'}`}
-          th={`${lead.cost} การกระทำ`}
+        <RoomCopyText
+          name="theActionsSpent"
+          values={{ count: lead.cost, actionWord: actionWord(lead.cost) }}
         />
       </td>
 
@@ -1339,16 +1344,14 @@ function MarketLeadRow({
         className="whitespace-nowrap py-3 px-3 text-xs text-slate-400"
         data-testid={`lead-risk-${lead.id}`}
       >
-        <Bilingual
-          en={
-            lead.readOnly
-              ? 'only looks'
-              : `${lead.risk.write} write, ${lead.risk.read} read`
-          }
-          th={
-            lead.readOnly ? 'ดูอย่างเดียว' : `เขียน ${lead.risk.write} อ่าน ${lead.risk.read}`
-          }
-        />
+        {lead.readOnly ? (
+          <RoomCopyText name="probeRiskOnlyLooks" />
+        ) : (
+          <RoomCopyText
+            name="probeRiskWritesReads"
+            values={{ writes: lead.risk.write, reads: lead.risk.read }}
+          />
+        )}
       </td>
 
       <td className="py-3 pl-3">
@@ -1398,16 +1401,17 @@ function LookCard({
           className="text-xs font-semibold text-slate-200"
         />
         <p className="mt-1 whitespace-nowrap text-xs text-slate-400">
-          <Bilingual
-            en={`${look.cost} action${look.cost === 1 ? '' : 's'}`}
-            th={`${look.cost} การกระทำ`}
+          <RoomCopyText
+            name="theActionsSpent"
+            values={{ count: look.cost, actionWord: actionWord(look.cost) }}
           />
         </p>
         <p className="mt-1 text-xs text-slate-400">
-          <Bilingual
-            en={look.readOnly ? 'only looks' : 'may change the shop'}
-            th={look.readOnly ? 'ดูอย่างเดียว' : 'อาจเปลี่ยนร้าน'}
-          />
+          {look.readOnly ? (
+            <RoomCopyText name="probeRiskOnlyLooks" />
+          ) : (
+            <RoomCopyText name="probeRiskMayChange" />
+          )}
         </p>
       </div>
 

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { roomCopy, roomCopyWith } from '../src/domain/arena/room-copy'
 import { MISSIONS, isLiveMission } from '../src/domain/missions/catalog'
 import { DEMO_ORIGIN } from '../src/domain/targets/allowlist'
 
@@ -106,18 +107,31 @@ test.describe('empty state', () => {
     // **The count is the catalogue's own** ✅ ✅ — a hard-coded number is a
     // copy ✅ ⚠️ ✅, and a copy is a thing that drifts ✅ ⚠️ ✅ (the empty
     // state's own sentence ✅ ✅ is checked against the same count ✅ ✅ ✅).
-    await expect(page.getByTestId('mission-count')).toHaveText(`0 of ${MISSIONS.length} missions match`)
+    //
+    // **And the sentence is the room's own** ✅ ✅ — so it is **asked for**
+    // ✅ ✅ (D-182 ✅ ✅) ⇒ and the room draws **one** language at a time
+    // (D-159 ✅ ✅) ⇒ ⇒ the drawn half is the **Thai** one ✅ ✅ ⇒ and
+    // `useInnerText` reads the **drawn** text ✅ ✅ ⇒ ⇒ so this test now
+    // catches a page that draws the wrong half ✅ ✅ — and a page that
+    // hard-codes a number ✅ ✅ ⚠️ ✅.
+    await expect(page.getByTestId('mission-count')).toHaveText(
+      roomCopyWith('missionCountMatch', { count: 0, total: MISSIONS.length }).th,
+      { useInnerText: true },
+    )
   })
 
   test('the empty state says what happened and offers a way back', async ({ page }) => {
     await page.goto('/missions?q=zzzz-no-such-mission')
     const empty = page.getByTestId('mission-empty')
 
-    await expect(empty).toContainText('No mission matches that filter')
+    await expect(empty).toContainText(roomCopy('missionNoMatch').th, { useInnerText: true })
     await expect(empty).toContainText('zzzz-no-such-mission')
     // It must state that the missions still exist — otherwise "no missions"
     // reads as "the catalogue is empty", which is a different and wrong claim.
-    await expect(empty).toContainText(`All ${MISSIONS.length} missions are still available`)
+    await expect(empty).toContainText(
+      roomCopyWith('missionEmptyAll', { count: MISSIONS.length }).th,
+      { useInnerText: true },
+    )
 
     await page.getByTestId('mission-clear-filters').click()
     await expect(page.getByTestId('mission-list')).toBeVisible()
@@ -242,8 +256,17 @@ test.describe('deployment honesty', () => {
     for (const mission of MISSIONS) {
       const badge = page.getByTestId(`mission-deployment-${mission.id}`)
       await expect(badge).toBeVisible()
+      // **The room's own word** ✅ ✅ — asked for, not written (D-182 ✅ ✅)
+      // ⇒ and the room draws **one** language at a time (D-159 ✅ ✅) ⇒ ⇒
+      // the drawn half is the **Thai** one ✅ ✅ ⇒ and `useInnerText` reads
+      // the **drawn** text ✅ ✅ ⇒ ⇒ so this test catches a page that shows
+      // the wrong state ✅ ✅ — the badge for a mission that cannot produce a
+      // finding must not read like one that can ✅ ✅.
       await expect(badge).toHaveText(
-        isLiveMission(mission.id) ? 'Environment ready' : /Not deployed/,
+        isLiveMission(mission.id)
+          ? roomCopy('missionEnvironmentReady').th
+          : roomCopy('missionNotDeployed').th,
+        { useInnerText: true },
       )
     }
   })

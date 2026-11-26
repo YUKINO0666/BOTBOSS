@@ -3,7 +3,8 @@
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
 
-import { placeholderFor } from '@/domain/arena/room-copy'
+import { placeholderFor, roomCopyFor } from '@/domain/arena/room-copy'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import type { RoomLanguage } from '@/domain/arena/room-language'
 import { DIFFICULTIES, type Difficulty } from '@/domain/missions/mission'
 
@@ -73,7 +74,7 @@ export function MissionFilters({
   return (
     <div className="flex flex-wrap items-center gap-3" data-testid="mission-filters" data-pending={pending}>
       <label className="flex-1 min-w-56">
-        <span className="sr-only">Search missions</span>
+        <span className="sr-only">{roomCopyFor('missionSearchLabel', language)}</span>
         <input
           type="search"
           value={text}
@@ -95,7 +96,11 @@ export function MissionFilters({
         />
       </label>
 
-      <div className="flex gap-2" role="group" aria-label="Filter by difficulty">
+      <div
+        className="flex gap-2"
+        role="group"
+        aria-label={roomCopyFor('missionFilterByDifficulty', language)}
+      >
         <button
           type="button"
           data-testid="mission-filter-all"
@@ -105,7 +110,7 @@ export function MissionFilters({
             difficulty === 'all' ? 'border-arena-accent text-arena-accent' : 'border-arena-border text-slate-400'
           }`}
         >
-          All
+          <RoomCopyText name="missionDifficultyAll" className="text-xs font-semibold uppercase" />
         </button>
         {DIFFICULTIES.map((level) => (
           <button
@@ -118,7 +123,16 @@ export function MissionFilters({
               difficulty === level ? 'border-arena-accent text-arena-accent' : 'border-arena-border text-slate-400'
             }`}
           >
-            {level}
+            <RoomCopyText
+              name={
+                level === 'easy'
+                  ? 'missionDifficultyEasy'
+                  : level === 'medium'
+                    ? 'missionDifficultyMedium'
+                    : 'missionDifficultyHard'
+              }
+              className="text-xs font-semibold uppercase"
+            />
           </button>
         ))}
       </div>

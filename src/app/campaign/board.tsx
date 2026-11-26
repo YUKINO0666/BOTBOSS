@@ -5,6 +5,7 @@ import { useCallback, useState, useSyncExternalStore } from 'react'
 import { Bilingual } from '@/app/_components/bilingual'
 import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { placeholderFor, roomCopy } from '@/domain/arena/room-copy'
+import { roomCopyWithFor } from '@/domain/arena/room-copy'
 import type { RoomLanguage } from '@/domain/arena/room-language'
 
 import {
@@ -330,7 +331,7 @@ export function DetectiveBoard({
               onClick={() => onRemoveNote(note.id)}
               className="text-slate-400 hover:text-arena-warn"
               data-testid={`board-remove-note-${note.id}`}
-              aria-label={`Take the note away: ${note.text}`}
+              aria-label={roomCopyWithFor('boardTakeTheNoteAway', { text: note.text }, language)}
             >
               ×
             </button>
@@ -359,7 +360,7 @@ export function DetectiveBoard({
               onClick={() => onUnpin(pin)}
               className="text-slate-400 hover:text-arena-warn"
               data-testid={`board-unpin-${pin.id}`}
-              aria-label={`Unpin: ${pin.says}`}
+              aria-label={roomCopyWithFor('boardUnpin', { text: pin.says }, language)}
             >
               ×
             </button>

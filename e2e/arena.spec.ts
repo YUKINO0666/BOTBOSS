@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { difficultyWord } from '../src/domain/arena/room-copy'
 import { MISSIONS } from '../src/domain/missions/catalog'
 
 /**
@@ -29,7 +30,16 @@ test.describe('mission selection', () => {
     await expect(page.getByTestId('mission-list')).toBeVisible()
     for (const mission of MISSIONS) {
       await expect(page.getByTestId(`mission-card-${mission.id}`)).toBeVisible()
-      await expect(page.getByTestId(`mission-difficulty-${mission.id}`)).toHaveText(mission.difficulty)
+      // **The room's word for the difficulty** ✅ ✅ — the catalogue holds the
+      // value (*easy*, *medium*, *hard*) and the room holds the word (D-150)
+      // ⇒ so the badge no longer draws the raw value ✅ ✅ ⇒ and the room
+      // draws **one** language at a time (D-159) ⇒ ⇒ the drawn half is the
+      // **Thai** one ✅ ✅ ⇒ and `useInnerText` reads the **drawn** text ✅ ✅
+      // (the other half is in the document, and the reader never meets it).
+      await expect(page.getByTestId(`mission-difficulty-${mission.id}`)).toHaveText(
+        difficultyWord(mission.difficulty).th,
+        { useInnerText: true },
+      )
     }
   })
 

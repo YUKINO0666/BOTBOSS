@@ -28,6 +28,7 @@
 
 import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import type { RoomLanguage } from '@/domain/arena/room-language'
+import type { Difficulty } from '@/domain/missions/mission'
 
 /** One of the room's own sentences, in the room's two languages. */
 export type RoomCopy = {
@@ -888,6 +889,96 @@ export const ROOM_COPY = {
   pictureOfAnApp: { en: 'An app, one of five, with its own rules', th: 'แอปหนึ่งจากห้า ที่มีกฎของตัวเอง' },
   pictureOfAnItem: { en: 'An item, waiting in the inventory', th: 'ของชิ้นหนึ่ง ที่รออยู่ในของที่คุณมี' },
   pictureOfAnAllowedTarget: { en: 'A target the room is allowed to test', th: 'เป้าหมายหนึ่งที่ห้องได้รับอนุญาตให้ตรวจ' },
+
+  // --- the **missions page's** own words (M12-T5) --------------------------------
+  missionStepOne: { en: 'Step 1 of 3', th: 'ขั้นที่ 1 จาก 3' },
+  missionSelection: { en: 'Mission Selection', th: 'เลือกภารกิจ' },
+  missionIntro: {
+    en: 'Choose an investigation. Each mission runs against the controlled demo store and names the evidence you need to collect.',
+    th: 'เลือกภารกิจที่ต้องการสืบสวน แต่ละภารกิจจะทำงานกับเว็บตัวอย่างที่เราควบคุม และระบุว่าคุณต้องเก็บหลักฐานอะไรบ้าง',
+  },
+  missionHuntDoor: {
+    en: `Or play the hunt — five ${GAME_WORDS.raid.en}s, one ${GAME_WORDS.pool.en} of 150 actions →`,
+    th: `หรือเล่น${GAME_WORDS.hunt.th} — ห้า${GAME_WORDS.raid.th} ${GAME_WORDS.pool.th}เดียว 150 การกระทำ →`,
+  },
+  missionLevelDoor: {
+    en: 'Or open the level’s door — a new level every time →',
+    th: 'หรือเปิดประตูของด่าน — ได้ด่านใหม่ทุกครั้ง →',
+  },
+  missionObjectiveDoor: {
+    en: 'Or ask your own question — in your own words →',
+    th: 'หรือถามคำถามของคุณเอง — ด้วยคำของคุณเอง →',
+  },
+  missionSearchLabel: { en: 'Search missions', th: 'ค้นหาภารกิจ' },
+  missionFilterByDifficulty: { en: 'Filter by difficulty', th: 'กรองตามความยาก' },
+  missionDifficultyAll: { en: 'All', th: 'ทั้งหมด' },
+  missionDifficultyEasy: { en: 'Easy', th: 'ง่าย' },
+  missionDifficultyMedium: { en: 'Medium', th: 'ปานกลาง' },
+  missionDifficultyHard: { en: 'Hard', th: 'ยาก' },
+  missionCountAvailable: { en: '{count} missions available', th: 'มีภารกิจ {count} ภารกิจ' },
+  missionCountMatch: { en: '{count} of {total} missions match', th: 'ตรงกับ {count} จาก {total} ภารกิจ' },
+  missionNoMatch: { en: 'No mission matches that filter', th: 'ไม่มีภารกิจที่ตรงกับตัวกรองนี้' },
+  missionEmptyNothing: {
+    en: 'Nothing in the catalogue matches',
+    th: 'ไม่พบภารกิจที่ตรงกับเงื่อนไขในแคตตาล็อก',
+  },
+  missionEmptyAtDifficulty: {
+    en: 'at {difficulty} difficulty',
+    th: 'ที่ความยากระดับ {difficulty}',
+  },
+  missionEmptyAll: {
+    en: 'All {count} missions are still available.',
+    th: 'ภารกิจทั้ง {count} ยังเลือกได้',
+  },
+  missionClearFilters: { en: 'Clear filters', th: 'ล้างตัวกรอง' },
+  missionSuccessCriteria: {
+    en: '{count} success criteria · target',
+    th: '{count} ข้อตรวจ · เป้าหมาย',
+  },
+  missionEnvironmentReady: { en: 'Environment ready', th: 'สภาพแวดล้อมพร้อม' },
+  missionNotDeployed: {
+    en: 'Not deployed — cannot produce a finding yet',
+    th: 'ยังไม่ได้ติดตั้ง — ยังหาข้อผิดพลาดไม่ได้',
+  },
+  missionNotDeployedTitle: {
+    en: 'The demo store runs with this mission’s defects switched off, so it cannot produce a finding yet.',
+    th: 'ร้านตัวอย่างเปิดโหมดที่ปิดข้อผิดพลาดของภารกิจนี้ไว้ จึงยังหาข้อผิดพลาดไม่ได้',
+  },
+  missionFooterCount: {
+    en: '{count} missions. {live} of them have a deployed environment.',
+    th: '{count} ภารกิจ มี {live} ภารกิจที่ติดตั้งสภาพแวดล้อมแล้ว',
+  },
+  missionFooterHow: {
+    en: 'Every mission runs against a real browser: prepare the plan, approve it, and the squad takes the evidence and writes the report. You still reproduce each defect yourself — that is how a finding is proved.',
+    th: 'ทุกภารกิจทำงานกับเบราว์เซอร์จริง: เตรียมแผน อนุมัติแผน แล้วทีมจะเก็บหลักฐานและเขียนรายงาน คุณยังต้องทำซ้ำเองเพื่อยืนยัน — นั่นคือวิธีพิสูจน์ข้อผิดพลาด',
+  },
+  missionFooterNote: {
+    en: 'A mission whose environment is not deployed will never find a bug — that is not a test result, and the arena says so plainly.',
+    th: 'ภารกิจที่ยังไม่ได้ติดตั้งสภาพแวดล้อมจะไม่พบบั๊กเสมอ ซึ่งไม่ใช่ผลการทดสอบ — ระบบจะระบุกำกับไว้ให้ชัดเจน',
+  },
+  missionBackToArena: { en: '← Back to the arena', th: '← กลับไปที่ห้อง' },
+
+  // --- the **hunt's** own words that the page wrote by hand (M12-T5) -------------
+  marketEveryProbeHasAPrice: {
+    en: `${GAME_WORDS.marketTitle.en} — every ${GAME_WORDS.probe.en} has a real price, a real risk and a real reason.`,
+    th: `${GAME_WORDS.marketTitle.th} — ทุก${GAME_WORDS.probe.th}มีราคาจริง ความเสี่ยงจริง และเหตุผลจริง`,
+  },
+  noProbeChosenYet: {
+    en: `No ${GAME_WORDS.probe.en} is chosen yet — choose one below, and the command will buy that one.`,
+    th: `ยังไม่ได้เลือก${GAME_WORDS.probe.th} — เลือกด้านล่าง แล้วคำสั่งนี้จะซื้อ${GAME_WORDS.probe.th}นั้น`,
+  },
+  theCommandWillBuy: { en: 'The command will buy:', th: 'คำสั่งนี้จะซื้อ:' },
+  probeRiskOnlyLooks: { en: 'only looks', th: 'ดูอย่างเดียว' },
+  probeRiskMayChange: { en: 'may change the shop', th: 'อาจเปลี่ยนร้าน' },
+  probeRiskWritesReads: {
+    en: '{writes} write, {reads} read',
+    th: 'เขียน {writes} อ่าน {reads}',
+  },
+  boardTakeTheNoteAway: { en: 'Take the note away: {text}', th: 'เอาโน้ตนี้ออก: {text}' },
+  boardUnpin: { en: 'Unpin: {text}', th: 'เลิกปัก: {text}' },
+
+  // --- the **report's** unit (M12-T5) ------------------------------------------
+  theUnitMilliseconds: { en: 'ms', th: 'มิลลิวินาที' },
 } as const satisfies Record<string, RoomCopy>
 
 /** The name of one of the room's own sentences. */
@@ -988,6 +1079,18 @@ export function roomCopyWith(
 }
 
 /**
+ * The room's name for a **difficulty** — the three words, in both languages.
+ *
+ * The difficulty is the catalogue's value, and the name is the room's word.
+ * The page asks for it by value, so it never draws the raw word.
+ */
+export function difficultyWord(difficulty: Difficulty): RoomCopy {
+  if (difficulty === 'easy') return roomCopy('missionDifficultyEasy')
+  if (difficulty === 'medium') return roomCopy('missionDifficultyMedium')
+  return roomCopy('missionDifficultyHard')
+}
+
+/**
  * One of the room's own sentences, **in the reader's language** ✅ ✅.
  *
  * **Some of the room's words live in attributes** ✅ ✅ ⚠️ ✅ — a picture's
@@ -1007,6 +1110,23 @@ export function roomCopyWith(
  */
 export function roomCopyFor(name: RoomCopyName, language: RoomLanguage): string {
   const words = ROOM_COPY[name]
+  return language === 'th' ? words.th : words.en
+}
+
+/**
+ * One of the room's own sentences **with a number in it**, in the reader's
+ * language.
+ *
+ * The same one rule as `roomCopyFor` — the room hides the language the
+ * reader is not reading with CSS, and CSS cannot hide an attribute — so the
+ * word is chosen here.
+ */
+export function roomCopyWithFor(
+  name: RoomCopyName,
+  values: Readonly<Record<string, string | number>>,
+  language: RoomLanguage,
+): string {
+  const words = roomCopyWith(name, values)
   return language === 'th' ? words.th : words.en
 }
 

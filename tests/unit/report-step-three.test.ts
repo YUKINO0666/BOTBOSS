@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { roomCopy } from '@/domain/arena/room-copy'
+import { roomCopy, type RoomCopyName } from '@/domain/arena/room-copy'
 
 /**
  * The journey's **three steps** (GAME.md §7.9).
@@ -37,10 +37,10 @@ import { roomCopy } from '@/domain/arena/room-copy'
  * a step of its own ✅ ✅ ⚠️ ✅ would be a label no test could fail ✅ ✅ ⚠️ ✅
  * ⇒ **rule 10** ✅ ✅ — the guard follows the thing ✅ ✅.
  */
-const JOURNEY: ReadonlyArray<{ file: string; step: string }> = [
-  { file: 'src/app/missions/page.tsx', step: 'Step 1 of 3' },
+const JOURNEY: ReadonlyArray<{ file: string; step: string; copy?: RoomCopyName }> = [
+  { file: 'src/app/missions/page.tsx', step: 'Step 1 of 3', copy: 'missionStepOne' },
   { file: 'src/app/arena/[missionId]/page.tsx', step: 'Step 2 of 3' },
-  { file: 'src/app/runs/[runId]/page.tsx', step: 'Step 3 of 3' },
+  { file: 'src/app/runs/[runId]/page.tsx', step: 'Step 3 of 3', copy: 'reportStepThree' },
 ]
 
 function sourceOf(relative: string): string {
@@ -51,15 +51,15 @@ describe('the journey, and its three steps', () => {
   it('has a screen for every step it names', () => {
     // Mutation: the third step's screen going away makes this red — a label
     // that points at a step that is not there is a label that lies.
-    for (const { file, step } of JOURNEY) {
+    for (const { file, step, copy } of JOURNEY) {
       const source = sourceOf(file)
-      if (file === 'src/app/runs/[runId]/page.tsx') {
-        // **The third step asks the room's copy** ✅ ✅ — so the guard holds
+      if (copy !== undefined) {
+        // **The step asks the room's copy** ✅ ✅ — so the guard holds
         // **both** halves ✅ ✅: the screen asks for it ✅ ✅ and the copy
         // says it ✅ ✅ ⇒ and neither half alone would prove the label ✅ ✅.
-        expect(source, `${file} does not ask for its step`).toContain('reportStepThree')
-        expect(roomCopy('reportStepThree').en, "the room's copy does not say the step").toBe(step)
-        expect(roomCopy('reportStepThree').th, "the room's copy does not say the step in Thai").not.toBe('')
+        expect(source, `${file} does not ask for its step`).toContain(copy)
+        expect(roomCopy(copy).en, "the room's copy does not say the step").toBe(step)
+        expect(roomCopy(copy).th, "the room's copy does not say the step in Thai").not.toBe('')
         continue
       }
       expect(source, `${file} does not say "${step}"`).toContain(step)
@@ -69,8 +69,11 @@ describe('the journey, and its three steps', () => {
   it('does not name a fourth step', () => {
     // Mutation: a fourth step being named makes this red — the journey has
     // three steps, and a fourth is a claim about a screen that is not there.
-    for (const { file } of JOURNEY) {
+    for (const { file, copy } of JOURNEY) {
       expect(sourceOf(file), `${file} names a step of four`).not.toContain('of 4')
+      if (copy !== undefined) {
+        expect(roomCopy(copy).en, "the room's copy names a step of four").not.toContain('of 4')
+      }
     }
   })
 })

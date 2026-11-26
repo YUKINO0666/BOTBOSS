@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { handWrittenSentences } from './sentence-finder'
+import { handWrittenInTemplates, handWrittenSentences } from './sentence-finder'
 
 /**
  * The hunt's own pages — **the room's words, in the room's two languages** ✅ ✅.
@@ -83,7 +83,12 @@ describe("the hunt's own pages", () => {
     // ✅ ✅ ⚠️ ✅ ⇒ and the guard would prove nothing about it ✅ ✅ ⚠️ ✅ ✅ ✅.
     const found: string[] = []
     for (const file of HUNT_FILES) {
-      for (const sentence of handWrittenSentences(readFileSync(join(ROOT, file), 'utf-8'))) {
+      const source = readFileSync(join(ROOT, file), 'utf-8')
+      for (const sentence of handWrittenSentences(source)) {
+        found.push(`${relative(ROOT, join(ROOT, file))}: ${sentence}`)
+      }
+      // **And the other place the words can hide** — a template literal.
+      for (const sentence of handWrittenInTemplates(source)) {
         found.push(`${relative(ROOT, join(ROOT, file))}: ${sentence}`)
       }
     }

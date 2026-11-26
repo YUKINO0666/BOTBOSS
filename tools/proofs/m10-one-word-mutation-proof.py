@@ -186,10 +186,10 @@ MUTATIONS = [
      [("th: `ให้${GAME_WORDS.clue.th}เพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน",
        "th: 'ให้เบาะแสงเพิ่มอีกหนึ่งเรื่องว่าอยู่ตรงไหน")]),
 
-    ("M1913", MARKET, VOCABULARY_TEST,
+    ("M1913", COPY, VOCABULARY_TEST,
      "the market's own panel writes the market's name by hand again",
-     [("th={`${GAME_WORDS.marketTitle.th} — ทุก${GAME_WORDS.probe.th}มีราคาจริง",
-       'th="ตลาดนักสืบ — ทุกเบาะมีราคาจริง')]),
+     [("th: `${GAME_WORDS.marketTitle.th} — ทุก${GAME_WORDS.probe.th}มีราคาจริง",
+       "th: 'ตลาดนักสืบ — ทุกเบาะมีราคาจริง")]),
 
     ("M1916", COPY, VOCABULARY_TEST,
      "the room's copy writes the raid's word by hand again",

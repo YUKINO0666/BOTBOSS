@@ -10,7 +10,8 @@ fail — and that is a finding, not a pass.
         src/app/runs/[runId]/page.tsx \\
         src/app/missions/page.tsx \\
         src/app/arena/[missionId]/page.tsx \\
-        src/domain/reports/build-report.ts
+        src/domain/reports/build-report.ts \\
+        src/domain/arena/room-copy.ts
 
 The script makes its own **throwaway git worktree** in a temporary directory,
 symlinks `node_modules` into it, carries the working tree's uncommitted work
@@ -90,6 +91,7 @@ BUILDER_TEST = "tests/unit/report-builder.test.ts"
 # The files the mutations break.
 RUN_REPORT_PAGE = "src/app/runs/[runId]/page.tsx"
 MISSIONS_PAGE = "src/app/missions/page.tsx"
+COPY = "src/domain/arena/room-copy.ts"
 ARENA_PAGE = "src/app/arena/[missionId]/page.tsx"
 BUILD_REPORT = "src/domain/reports/build-report.ts"
 
@@ -100,9 +102,10 @@ MUTATIONS = [
      [("""          <RoomCopyText name="reportStepThree" />""",
        """          Step 2 of 3""")]),
 
-    ("M1710", MISSIONS_PAGE, STEP_TEST,
+    ("M1710", COPY, STEP_TEST,
      "the first step claims there are four steps",
-     [(">Step 1 of 3</p>", ">Step 1 of 4</p>")]),
+     [("missionStepOne: { en: 'Step 1 of 3', th: 'ขั้นที่ 1 จาก 3' },",
+       "missionStepOne: { en: 'Step 1 of 4', th: 'ขั้นที่ 1 จาก 4' },")]),
 
     ("M1711", ARENA_PAGE, STEP_TEST,
      "the second step claims there are four steps",

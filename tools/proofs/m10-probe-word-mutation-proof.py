@@ -8,7 +8,8 @@ fail — and that is a finding, not a pass.
 
     python3 tools/proofs/m10-probe-word-mutation-proof.py \\
         src/domain/arena/commands.ts \\
-        src/app/campaign/campaign-client.tsx
+        src/app/campaign/campaign-client.tsx \\
+        src/domain/arena/room-copy.ts
 
 The script makes its own **throwaway git worktree** in a temporary directory,
 symlinks `node_modules` into it, carries the working tree's uncommitted work
@@ -80,6 +81,7 @@ VOCABULARY_TEST = "tests/unit/vocabulary.test.ts"
 # The files the mutations break.
 COMMANDS = "src/domain/arena/commands.ts"
 MARKET = "src/app/campaign/campaign-client.tsx"
+COPY = "src/domain/arena/room-copy.ts"
 
 MUTATIONS = [
     # --- a sentence that writes the word out by hand -------------------------
@@ -87,7 +89,7 @@ MUTATIONS = [
      "the command writes the word out by hand again, so it is written down in two places",
      [("labelEn: `Skip this ${GAME_WORDS.probe.en}`,", "labelEn: 'Skip this probe',")]),
 
-    ("M1844", MARKET, VOCABULARY_TEST,
+    ("M1844", COPY, VOCABULARY_TEST,
      "the market's own blurb writes the word out by hand again",
      [("every ${GAME_WORDS.probe.en} has a real price", "every probe has a real price")]),
 

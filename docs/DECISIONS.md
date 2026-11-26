@@ -15486,3 +15486,84 @@ and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
 
 ---
 
+## D-181 — **The page's own words live in the copy**, and the finder reads **both** places
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-26
+**Milestone:** **M12** (the room that reads) · **After:** D-178 (every page tells its reader how to do it), D-177 (the report draws every sentence of the room's own as a pair), D-174 (the room's own words are looked up), D-159 (the room draws one language at a time), D-150 (one thing, one word, one place), D-093 (one id names one guard), D-047 (the method), D-104/D-106 (the proof's own rules)
+**Question it answers:** the PM's words (2026-11-26): *"ทำทีละหน้า"* — *"one page at a time"* — and the measurement that started it: the **language audit** (the tool that reads the **rendered** page) found **forty** lines of the missions page **in English** while a Thai reader was reading the room.
+
+### 1. The measurement — the page drew its own words
+
+The language audit counts the visible lines of a **rendered** page that carry **no Thai**. Before this work the missions page carried **forty** of them: the kicker, the heading, the three doors, the search label, the four difficulty filters, the count, the empty state, the criteria line, the deployment badges, the footer and the way back — **every one of them the room's own**.
+
+The **target's** own words stay English by decision (D-171, D-177): the mission's **path** is the shop's address, and it is evidence, not the room's speech.
+
+### 2. The decision — the page asks, the copy answers
+
+The room's sentences live in **one table** (`src/domain/arena/room-copy.ts`), and each of them carries **both** languages, so the room can hide the half the reader is not reading (D-159). The page **asks** for the sentence it needs (`RoomCopyText`) or for the word that lives in an **attribute** (`roomCopyFor`) — an attribute cannot be hidden by CSS, so it is **chosen** (D-159, D-170, D-172).
+
+**Three words are asked by value** — the difficulty's name (`difficultyWord`) — because the catalogue holds the value and the room holds the word (D-150).
+
+### 3. The finding — the finder could not see a template literal
+
+The guard that holds *"the page writes no sentence of its own"* reads the file's **source**. It read the text **between the tags** — and a **template literal** is the other place the words can hide. So *"9 missions available"* was drawn in English while **every guard was green**.
+
+**Two blind spots, and both are now closed** — the finder reads the **template literals** as well, and a **prose run ends at an expression** (a sentence in front of a ternary is prose, and the code after it must not make it look like code).
+
+⇒ **And the guards moved with the subjects** — the market's blurb and the journey's first step **moved into the copy**, so the guards that read them now read the copy (**rule 10**): the vocabulary's owner list, the journey's three steps, and the market's own blurb.
+
+### 4. What this does not claim
+
+- The room's copy is still **half** done (M12-T5) — the other pages have their own English-only lines, and the **audit** counts them (written down at [docs/LIMITATIONS.md](LIMITATIONS.md) §1.14).
+- The **stored** sentences that still cannot be in Thai are **asked**, not quietly left out (D-177 §4).
+- The **e2e** that watched the missions page now reads the **expected** sentence from the copy and compares the **drawn** half ⇒ so it catches a page that draws the wrong language ✅ ✅, but it no longer pins the **wording** ⇒ and the copy's own guard holds the wording (D-181 §3).
+- The **codes** and the **target's** own words stay English, because they are a machine's name and evidence.
+
+**Related:** D-178, D-177, D-174, D-171, D-159, D-150, D-093, D-047, D-104/D-106,
+`src/domain/arena/room-copy.ts`, `src/app/missions/page.tsx`,
+`tests/unit/missions-language.test.ts`, `tests/unit/sentence-finder.test.ts`,
+`tools/proofs/m12-mutation-proof.py` (**M2216–M2221**)
+
+---
+
+## D-182 — **The page's own words live in the copy**, and the finder reads **both** places
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-26
+**Milestone:** **M12** (the room that reads) · **After:** D-178 (every page tells its reader how to do it), D-177 (the report draws every sentence of the room's own as a pair), D-174 (the room's own words are looked up), D-159 (the room draws one language at a time), D-150 (one thing, one word, one place), D-093 (one id names one guard), D-047 (the method), D-104/D-106 (the proof's own rules)
+**Question it answers:** the PM's words (2026-11-26): *"ทำทีละหน้า"* — *"one page at a time"* — and the measurement that started it: the **language audit** (the tool that reads the **rendered** page) found **forty** lines of the missions page **in English** while a Thai reader was reading the room.
+
+### 1. The measurement — the page drew its own words
+
+The language audit counts the visible lines of a **rendered** page that carry **no Thai**. Before this work the missions page carried **forty** of them: the kicker, the heading, the three doors, the search label, the four difficulty filters, the count, the empty state, the criteria line, the deployment badges, the footer and the way back — **every one of them the room's own**.
+
+The **target's** own words stay English by decision (D-171, D-177): the mission's **path** is the shop's address, and it is evidence, not the room's speech.
+
+### 2. The decision — the page asks, the copy answers
+
+The room's sentences live in **one table** (`src/domain/arena/room-copy.ts`), and each of them carries **both** languages, so the room can hide the half the reader is not reading (D-159). The page **asks** for the sentence it needs (`RoomCopyText`) or for the word that lives in an **attribute** (`roomCopyFor`) — an attribute cannot be hidden by CSS, so it is **chosen** (D-159, D-170, D-172).
+
+**Three words are asked by value** — the difficulty's name (`difficultyWord`) — because the catalogue holds the value and the room holds the word (D-150).
+
+### 3. The finding — the finder could not see a template literal
+
+The guard that holds *"the page writes no sentence of its own"* reads the file's **source**. It read the text **between the tags** — and a **template literal** is the other place the words can hide. So *"9 missions available"* was drawn in English while **every guard was green**.
+
+**Two blind spots, and both are now closed** — the finder reads the **template literals** as well, and a **prose run ends at an expression** (a sentence in front of a ternary is prose, and the code after it must not make it look like code).
+
+⇒ **And the guards moved with the subjects** — the market's blurb and the journey's first step **moved into the copy**, so the guards that read them now read the copy (**rule 10**): the vocabulary's owner list, the journey's three steps, and the market's own blurb.
+
+### 4. What this does not claim
+
+- The room's copy is still **half** done (M12-T5) — the other pages have their own English-only lines, and the **audit** counts them (written down at [docs/LIMITATIONS.md](LIMITATIONS.md) §1.14).
+- The **stored** sentences that still cannot be in Thai are **asked**, not quietly left out (D-177 §4).
+- The **e2e** that watched the missions page now reads the **expected** sentence from the copy and compares the **drawn** half ⇒ so it catches a page that draws the wrong language ✅ ✅, but it no longer pins the **wording** ⇒ and the copy's own guard holds the wording (D-182 §3).
+- The **codes** and the **target's** own words stay English, because they are a machine's name and evidence.
+
+**Related:** D-178, D-177, D-174, D-171, D-159, D-150, D-093, D-047, D-104/D-106,
+`src/domain/arena/room-copy.ts`, `src/app/missions/page.tsx`,
+`tests/unit/missions-language.test.ts`, `tests/unit/sentence-finder.test.ts`,
+`tools/proofs/m12-mutation-proof.py` (**M2216–M2221**)
+
+---

@@ -71,7 +71,17 @@ export function handWrittenSentences(source: string): string[] {
     // **The expressions go from the run** ✅ ✅ — the room asking for words
     // ✅ ✅ ⇒ not a sentence the file wrote ✅ ✅ ⇒ and the run's **own** words
     // ✅ ✅ ⇒ the ones the reader meets ✅ ✅ ⇒ are kept ✅ ✅ ✅ ✅.
-    const text = (match[1] ?? '').replace(/\{[^{}]*\}/g, ' ').trim()
+    // **A prose run ends at an expression** — the room asking for words is
+    // code, and the code after it must not make the words before it look
+    // like code too. That is how *"Nothing in the catalogue matches"* was
+    // never seen: a ternary followed it, so the run looked like code.
+    let text = (match[1] ?? '').split('{')[0] ?? ''
+    for (;;) {
+      const cut = text.replace(/\{[^{}]*\}/g, ' ')
+      if (cut === text) break
+      text = cut
+    }
+    text = text.trim()
     if (text.length === 0) continue
     // **Prose** ✅ ✅ — the room's own sentences ✅ ✅ are words and
     // punctuation ✅ ✅ ⇒ and a run carrying **code** ✅ ✅ ⚠️ ✅ (a bracket
@@ -103,4 +113,58 @@ export function handWrittenSentences(source: string): string[] {
   }
 
   return sentences
+}
+
+/**
+ * The sentences a file writes **inside a template literal**.
+ *
+ * A template literal is the other place the words can hide. The text between
+ * the tags is one place; a literal inside backticks is another. The run
+ * between the tags never saw it, so "the page writes no sentence of its own"
+ * was true while the page wrote three.
+ *
+ * Found on 2026-11-26: the language audit (the tool that reads the rendered
+ * page) showed the missions page drawing "9 missions available" in English
+ * while every guard was green, because the sentence lived in a template
+ * literal. A guard that cannot see a defect is not a check.
+ *
+ * What it does not count: a **name** — a test id, a path, a class name — is
+ * not a sentence the reader meets. Only the words **of the file's own**, the
+ * ones outside the placeholders, are counted.
+ */
+export function handWrittenInTemplates(source: string): string[] {
+  const withoutComments = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
+
+  const sentences: string[] = []
+  for (const match of withoutComments.matchAll(/`([^`]*)`/g)) {
+    const literal = match[1] ?? ''
+    // The words **outside** the placeholders — the file's own words.
+    const own = literal.replace(/\$\{[^}]*\}/g, ' ').replace(/\s+/g, ' ').trim()
+    if (own.length === 0) continue
+    if (!/[A-Za-z]/.test(own)) continue
+    if (isAName(own)) continue
+    sentences.push(own)
+  }
+  return sentences
+}
+
+/**
+ * A **name** — a test id, a path, a class list — and not a sentence.
+ *
+ * A name is one of three shapes: a slug (lower case, with dashes or a
+ * slash), a list of lower-case code words, or a single word. A run with a
+ * capital in it, or a comma, or a colon, is the file speaking — so it is a
+ * sentence and it is read.
+ */
+function isAName(own: string): boolean {
+  // A **slug** — a test id — with a dash or a slash in it.
+  if (/^\/?[a-z0-9][a-z0-9\-_/]*[a-z0-9-_/]$/.test(own) && /[-/]/.test(own)) return true
+  // A **path** — a URL or a route — with no capital in it.
+  if (own.includes('/') && !/[A-Z]/.test(own)) return true
+  // A **class list** — many lower-case code words.
+  const words = own.split(' ')
+  if (words.length > 1 && words.every((word) => /^[a-z0-9_./-]+$/.test(word))) {
+    if (own.includes('-') || own.includes('/') || own.includes('_')) return true
+  }
+  return false
 }
