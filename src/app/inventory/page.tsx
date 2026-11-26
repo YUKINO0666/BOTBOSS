@@ -3,10 +3,12 @@ import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 
 import { InventoryList } from '@/app/_components/inventory-list'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { StepStrip } from '@/app/_components/step-strip'
 import { arenaDatabase } from '@/db/database'
 import { listOwnedItems } from '@/db/repositories/items'
 import { describeInventory } from '@/domain/rogue/item/inventory-view'
+import { arenaDoorName } from '@/domain/arena/doors'
 import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { pageScope } from '../_lib/scope'
 
@@ -62,12 +64,17 @@ export default async function InventoryPage() {
       data-density="console"
     >
       <header className="space-y-3">
-        <p className="text-xs tracking-[0.3em] text-slate-400 uppercase">The roguelike</p>
-        <h1 className="text-3xl font-bold">Your inventory</h1>
-        <p className="max-w-md text-sm text-slate-400">
-          What your runs have earned you. One of them may be carried into the next level — and the
-          level&rsquo;s door shows you what it does before you approve the plan.
-        </p>
+        <RoomCopyText
+          name="inventoryKicker"
+          className="text-xs tracking-[0.3em] text-slate-400 uppercase"
+        />
+        {/* **The screen's own name is the door's name** ✅ ✅ — one word in one
+            place ✅ ✅ (D-150 ✅ ✅) ⇒ ⇒ and it is **chosen** ✅ ✅, because a
+            name in an **attribute** cannot be hidden by CSS ✅ ✅ ⚠️ ✅ ⇒ ⇒
+            and a heading is not phrasing content ✅ ✅ ⇒ ⇒ so it is written
+            out ✅ ✅. */}
+        <h1 className="text-3xl font-bold">{arenaDoorName('inventory', language)}</h1>
+        <RoomCopyText name="inventoryIntro" className="max-w-md text-sm text-slate-400" />
       </header>
 
         {/*
@@ -80,14 +87,11 @@ export default async function InventoryPage() {
       <InventoryList items={items} />
 
       <footer className="max-w-md border-t border-arena-border pt-6 text-sm text-slate-400">
-        <p>
-          An item is earned by a run that filed a finding. It changes how the plan&rsquo;s own
-          actions are paid for — and nothing else, so the permitted set of actions does not widen.
-        </p>
+        <RoomCopyText name="inventoryFooter" className="text-sm text-slate-400" />
       </footer>
 
       <Link href="/level" className="text-sm text-arena-accent hover:underline">
-        ← Back to the level&rsquo;s door
+        <RoomCopyText name="inventoryBackToTheLevel" className="text-sm text-arena-accent" />
       </Link>
     </main>
   )

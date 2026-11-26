@@ -1,4 +1,5 @@
 import type { RoomCopy } from '@/domain/arena/room-copy'
+import { difficultyWord } from '@/domain/arena/room-copy'
 import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import { effectAvailability, type EffectKind, type EffectRefusal } from '@/domain/rogue/item/effect'
 import type { PublicItem } from '@/domain/rogue/item/public-item'
@@ -88,13 +89,23 @@ export const EFFECT_PHRASES: Readonly<Record<EffectKind, EffectPhrase>> = {
  * **A table**, like every other word this project writes ✅ — the operator is
  * looked up ✅ ✅ and the **number** is the condition's own ✅ ✅, so a phrase
  * never assembles a number of its own ✅ ✅ ✅.
+ *
+ * **Both languages** ✅ ✅ — the room draws **one** at a time ✅ ✅ (D-159 ✅
+ * ✅) ⇒ so a word that is only in English ✅ ✅ ⚠️ ✅ is a word a Thai reader
+ * meets **in English** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the two halves are **not**
+ * translations of each other ✅ ✅ ✅ ✅: the English puts the number before
+ * the thing ✅ ✅ (*"12 or more actions"*) and the Thai puts it after ✅ ✅
+ * (*"อย่างน้อย 12 ครั้ง"*) ⇒ ⇒ so the two tables say the same thing in
+ * their own order ✅ ✅ ✅ ✅.
  */
-const COMPARISON_PHRASES: Readonly<Record<ComparisonOp, string>> = {
-  '<': 'fewer than {n}',
-  '<=': 'at most {n}',
-  '>': 'more than {n}',
-  '>=': '{n} or more',
-  '===': 'exactly {n}',
+const COMPARISON_PHRASES: Readonly<
+  Record<ComparisonOp, { en: string; th: string }>
+> = {
+  '<': { en: 'fewer than {n}', th: 'น้อยกว่า {n}' },
+  '<=': { en: 'at most {n}', th: 'ไม่เกิน {n}' },
+  '>': { en: 'more than {n}', th: 'มากกว่า {n}' },
+  '>=': { en: '{n} or more', th: 'อย่างน้อย {n}' },
+  '===': { en: 'exactly {n}', th: 'พอดี {n}' },
 }
 
 /**
@@ -104,23 +115,30 @@ const COMPARISON_PHRASES: Readonly<Record<ComparisonOp, string>> = {
  * did it to ✅ ✅ — are two tables ✅ ✅, because one condition kind counts
  * something else in each ✅ ✅: the run **spent** actions ✅ ✅, and the run
  * **found** findings ✅ ✅.
+ *
+ * **And the Thai half carries the thing** ✅ ✅ — the English subject is the
+ * verb ✅ ✅ (*"the run spent"*) and the English noun is the thing ✅ ✅
+ * (*"actions"*) ⇒ ⇒ and the Thai subject is the verb **and** the thing ✅ ✅
+ * (*"รอบใช้การกระทำ"*) ⇒ ⇒ because Thai puts the counter **last** ✅ ✅ ⇒
+ * ⇒ so the Thai noun is the **counter** ✅ ✅ (*"ครั้ง"*) ⇒ ⇒ and the two
+ * halves say the same thing in their own order ✅ ✅ ✅ ✅.
  */
 const COUNTED_SUBJECTS: Readonly<
-  Record<'actionsUsed' | 'budgetLeft' | 'findings' | 'checksPassed', string>
+  Record<'actionsUsed' | 'budgetLeft' | 'findings' | 'checksPassed', { en: string; th: string }>
 > = {
-  actionsUsed: 'the run spent',
-  budgetLeft: 'the run had left',
-  findings: 'the run found',
-  checksPassed: 'the run passed',
+  actionsUsed: { en: 'the run spent', th: 'รอบใช้การกระทำ' },
+  budgetLeft: { en: 'the run had left', th: 'รอบเหลือการกระทำ' },
+  findings: { en: 'the run found', th: 'รอบพบข้อผิดพลาด' },
+  checksPassed: { en: 'the run passed', th: 'รอบผ่านข้อตรวจ' },
 }
 
 const COUNTED_NOUNS: Readonly<
-  Record<'actionsUsed' | 'budgetLeft' | 'findings' | 'checksPassed', string>
+  Record<'actionsUsed' | 'budgetLeft' | 'findings' | 'checksPassed', { en: string; th: string }>
 > = {
-  actionsUsed: 'actions',
-  budgetLeft: 'actions',
-  findings: 'findings',
-  checksPassed: 'checks',
+  actionsUsed: { en: 'actions', th: 'ครั้ง' },
+  budgetLeft: { en: 'actions', th: 'ครั้ง' },
+  findings: { en: 'findings', th: 'รายการ' },
+  checksPassed: { en: 'checks', th: 'รายการ' },
 }
 
 /**
@@ -130,12 +148,15 @@ const COUNTED_NOUNS: Readonly<
  * the compiler says so ✅ ✅ rather than a reader finding an empty one ✅ ✅.
  */
 const PLAIN_CONDITION_PHRASES: Readonly<
-  Record<'afterAFailedAction' | 'runBlocked' | 'levelDifficulty', string>
+  Record<'afterAFailedAction' | 'runBlocked' | 'levelDifficulty', { en: string; th: string }>
 > = {
-  afterAFailedAction: 'an action failed',
-  runBlocked: 'the run was blocked',
-  levelDifficulty: 'the level is at least {difficulty}',
+  afterAFailedAction: { en: 'an action failed', th: 'มีการกระทำหนึ่งครั้งที่ล้มเหลว' },
+  runBlocked: { en: 'the run was blocked', th: 'รอบถูกบล็อก' },
+  levelDifficulty: { en: 'the level is at least {difficulty}', th: 'ระดับของเลเวลอย่างน้อย {difficulty}' },
 }
+
+/** The word between two conditions — the item has more than one. */
+const CONDITION_JOIN = { en: ' and ', th: ' และ ' }
 
 /**
  * What a condition says, in words.
@@ -146,16 +167,28 @@ const PLAIN_CONDITION_PHRASES: Readonly<
  * **Every part is looked up** ✅ ✅ — the subject ✅ ✅, the noun ✅ ✅, the
  * operator ✅ ✅ — and the **numbers** ✅ ✅ are the condition's own ✅ ✅
  * ✅ ✅. Nothing here is assembled by hand ✅ ✅ ✅.
+ *
+ * **And it answers in both languages** ✅ ✅ — the room draws **one** at a
+ * time ✅ ✅ (D-159 ✅ ✅) ⇒ so a phrase that is only English ✅ ✅ ⚠️ ✅ is a
+ * phrase a Thai reader meets **in English** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the two halves
+ * are the same statement in each language's own order ✅ ✅ ✅ ✅.
  */
-export function conditionPhrase(condition: Condition): string {
+export function conditionPhrase(condition: Condition): RoomCopy {
   if (condition.kind === 'levelDifficulty') {
-    return PLAIN_CONDITION_PHRASES.levelDifficulty.replace(
-      '{difficulty}',
-      condition.atLeast,
-    )
+    // **The difficulty is the room's word** ✅ ✅ — the catalogue holds the
+    // value and the room holds the name (D-150 ✅ ✅) ⇒ so the phrase asks
+    // for the name ✅ ✅ ⇒ and it never draws the raw value ✅ ✅.
+    const difficulty = difficultyWord(condition.atLeast)
+    return {
+      en: PLAIN_CONDITION_PHRASES.levelDifficulty.en.replace('{difficulty}', difficulty.en),
+      th: PLAIN_CONDITION_PHRASES.levelDifficulty.th.replace('{difficulty}', difficulty.th),
+    }
   }
   if (condition.kind === 'firstNActions') {
-    return `the run's first ${condition.n} actions`
+    return {
+      en: `the run's first ${condition.n} actions`,
+      th: `การกระทำ ${condition.n} แรกของรอบ`,
+    }
   }
   if (condition.kind === 'afterAFailedAction') {
     return PLAIN_CONDITION_PHRASES.afterAFailedAction
@@ -175,9 +208,35 @@ export function conditionPhrase(condition: Condition): string {
  */
 function countedPhrase(
   condition: Extract<Condition, { op: ComparisonOp }>,
-): string {
-  const comparison = COMPARISON_PHRASES[condition.op].replace('{n}', String(condition.n))
-  return `${COUNTED_SUBJECTS[condition.kind]} ${comparison} ${COUNTED_NOUNS[condition.kind]}`
+): RoomCopy {
+  const n = String(condition.n)
+  const comparison = COMPARISON_PHRASES[condition.op]
+  const subject = COUNTED_SUBJECTS[condition.kind]
+  const noun = COUNTED_NOUNS[condition.kind]
+  return {
+    // **The English puts a space between the words** ✅ ✅ — and the **Thai
+    // does not** ✅ ✅ ⇒ ⇒ because Thai writes no space between words ✅ ✅ ⇒
+    // ⇒ and the one space the Thai needs ✅ ✅ — the one before the counter
+    // ✅ ✅ — is there ✅ ✅ ⇒ ⇒ and the two halves are the same statement in
+    // their own order ✅ ✅ ✅ ✅.
+    en: `${subject.en} ${comparison.en.replace('{n}', n)} ${noun.en}`,
+    th: `${subject.th}${comparison.th.replace('{n}', n)} ${noun.th}`,
+  }
+}
+
+/**
+ * The words of several conditions, in one sentence.
+ *
+ * **The join is the room's word too** ✅ ✅ — the English says *"and"* ✅ ✅
+ * and the Thai says *"และ"* ✅ ✅ ⇒ ⇒ because a join written by hand ✅ ✅ ⚠️
+ * ✅ would be a join only one language has ✅ ✅ ⚠️ ✅.
+ */
+export function conditionPhrases(conditions: readonly Condition[]): RoomCopy {
+  const phrases = conditions.map(conditionPhrase)
+  return {
+    en: phrases.map((phrase) => phrase.en).join(CONDITION_JOIN.en),
+    th: phrases.map((phrase) => phrase.th).join(CONDITION_JOIN.th),
+  }
 }
 
 

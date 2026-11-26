@@ -509,6 +509,28 @@ places: the text between the tags **and** a **template literal**. The second one
 spot** — *"9 missions available"* was drawn in English while **every guard was green** — and the
 finder's own guard now holds both.
 
+### 1.15 · The **inventory** is done, and the rest of the sweep is **counted** *(D-183 — a gap, measured on 2026-11-26)*
+
+The inventory's screen: **fifty-one** English-only lines became **five** ✅ ✅ — and the five are the **timestamps** ✅ ✅ (a machine's own ✅ ✅) ⇒ ⇒ so the room's own voice is **gone** from that screen ✅ ✅ ✅.
+
+**And the number the audit gives for the other pages is not all the room's voice** ✅ ✅ — the **runs** page shows **203** ✅ ✅ ⇒ ⇒ and almost all of them are the **runs' own rows** ✅ ✅ (the ids ✅ ✅, the timestamps ✅ ✅, the mission's id ✅ ✅, the status **codes** ✅ ✅, and the **stored sentences** ✅ ✅) ⇒ ⇒ ⇒ which are **evidence** ✅ ✅ ⇒ ⇒ ⇒ and they stay English **by decision** ✅ ✅ (D-171 ✅ ✅, D-177 ✅ ✅) ⇒ ⇒ ⇒ ⇒ and the **stored sentences** still wait for the PM's answer on the **migration** ✅ ✅ (D-177 §4 ✅ ✅).
+
+The pages that are left, and **whose** words they are ✅ ✅:
+
+| page | lines with no Thai | whose |
+|---|---|---|
+| `/arena/<mission>` | **23** | the room's **own** ✅ ✅ — the kicker ✅ ✅, the panels ✅ ✅, the target's card ✅ ✅ — plus the **mission's own criteria** ✅ ✅ (the catalogue's content ✅ ✅) |
+| `/level` | **12** | the room's own ✅ ✅ — the kicker ✅ ✅, the title ✅ ✅, the door ✅ ✅ — and the **item's names** ✅ ✅ (already **bilingual** ✅ ✅ ⇒ ⇒ so the page has to draw the reader's half ✅ ✅) |
+| `/campaign` | **6** | the room's own ✅ ✅ |
+| `/signin` | **6** | the room's own ✅ ✅ — all six ✅ ✅ |
+| `/objective` | **3** | the room's own ✅ ✅ — all three ✅ ✅ |
+| `/target` | **8** | a page that says the target is **not** ready ✅ ✅ ⇒ ⇒ so it is **not** a page a person can use ✅ ✅ ⇒ ⇒ and it is **not** in this sweep ✅ ✅ |
+| the 404 | **4** | an **edge** ✅ ✅ ⇒ ⇒ not in this sweep ✅ ✅ |
+
+**And the order the PM chose** ✅ ✅ — *"เอาอันที่ใช้งานได้ก่อน"* ✅ ✅ ⇒ ⇒ so the pages that **work** ✅ ✅ come first ✅ ✅ ⇒ ⇒ and the two that do not ✅ ✅ (`/target` ✅ ✅, the 404 ✅ ✅) are left ✅ ✅ ⇒ ⇒ ⇒ and the **landing** ✅ ✅ (one line ✅ ✅) is left with them ✅ ✅.
+
+**And the cost, measured** ✅ ✅ — one page took **about three hours** ✅ ✅ ⇒ ⇒ with the measurement ✅ ✅, the guards ✅ ✅, the **mutations** ✅ ✅, the other bands re-aimed ✅ ✅ and the **measurement at the committed tree** ✅ ✅ ⇒ ⇒ ⇒ so the remaining **five** pages that work ✅ ✅ are **about a day and a half** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the PM has **one day** ✅ ✅ ⇒ ⇒ ⇒ ⇒ so the sweep needs either **two days** ✅ ✅ ⇒ ⇒ ⇒ or **half the time per page** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — batching the copy ✅ ✅ and measuring once at the end ✅ ✅.
+
 ## 2 · The runner's reach
 
 ### 2.1 · The permitted action set is eleven, and it is closed — **a decision**

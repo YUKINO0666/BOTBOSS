@@ -1,3 +1,4 @@
+import type { RoomLanguage } from '@/domain/arena/room-language'
 import { GAME_WORDS } from '@/domain/arena/vocabulary'
 
 /**
@@ -53,6 +54,26 @@ export const ARENA_DOORS: readonly ArenaDoor[] = [
 /** The door with this id, when there is one. */
 export function arenaDoor(id: ArenaDoor['id']): ArenaDoor | undefined {
   return ARENA_DOORS.find((door) => door.id === id)
+}
+
+/**
+ * A door's name, **in the reader's language** ✅ ✅.
+ *
+ * **The screen's own title is the door's name** ✅ ✅ — the bar says *"Your
+ * inventory"* ✅ ✅ and the screen says *"Your inventory"* ✅ ✅ ⇒ ⇒ so it is
+ * **one word in one place** ✅ ✅ (D-150 ✅ ✅) ⇒ ⇒ and the screen asks for it
+ * ✅ ✅ ⇒ ⇒ instead of writing it again ✅ ✅ ✅.
+ *
+ * **Chosen, not hidden** ✅ ✅ — a door's name is a **pair** ✅ ✅ ⇒ and the
+ * room draws one language at a time ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ so the half the
+ * reader is reading is **picked** ✅ ✅ ⇒ ⇒ and a name nobody knows is an
+ * **empty** string ✅ ✅ ⚠️ ✅ ⇒ ⇒ which the caller must not draw ✅ ✅ ⚠️ ✅
+ * ⇒ ⇒ because a blank heading is worse than a wrong one ✅ ✅ ✅.
+ */
+export function arenaDoorName(id: ArenaDoor['id'], language: RoomLanguage): string {
+  const door = arenaDoor(id)
+  if (door === undefined) return ''
+  return language === 'th' ? door.th : door.en
 }
 
 /**

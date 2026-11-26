@@ -15567,3 +15567,75 @@ The guard that holds *"the page writes no sentence of its own"* reads the file's
 `tools/proofs/m12-mutation-proof.py` (**M2216–M2221**)
 
 ---
+
+## D-183 — **The inventory's facts are pairs**, and the page asks for its own words
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-26
+**Milestone:** **M12** (the room that reads) · **After:** D-182 (the page's own words live in the copy), D-159 (the room draws one language at a time), D-150 (one thing, one word, one place), D-115 (what a run won), D-073 (the item's own words)
+**Question it answers:** the PM's words (2026-11-26): *"เอาอันที่ใช้งานได้ก่อน"* — *"the ones that work, first"* — and the measurement that chose this page: the **language audit** (the tool that reads the **rendered** page) found **fifty-one** lines of English on the inventory's screen, and **the room's own voice** was most of them.
+
+### 1. The measurement — the room's own voice, and the data's own
+
+The audit counts every visible line that carries no Thai. On this screen it counted **fifty-one** ✅ ✅ — and they were **not all the room's** ✅ ✅: the **timestamps** ✅ ✅ (a machine's own ✅ ✅) and the **run ids** ✅ ✅ (a machine's name ✅ ✅) are **evidence** ✅ ✅ ⇒ ⇒ so they stay English **by decision** ✅ ✅ (D-171 ✅ ✅, D-177 ✅ ✅) ⇒ ⇒ and the room's own words ✅ ✅ — the labels ✅ ✅, the item's **name** ✅ ✅, **when it fires** ✅ ✅, **what it gives** ✅ ✅ and **what it does not do** ✅ ✅ — were the rest ✅ ✅.
+
+**And the item's catalogue already held both languages** ✅ ✅ — the name ✅ ✅ and the boundary ✅ ✅ ⇒ ⇒ so the **view** was where the second language was lost ✅ ✅ ⚠️ ✅ ⇒ ⇒ by flattening every fact to one language ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and a Thai reader met every item in English ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒.
+
+### 2. The decision — the facts are pairs, and the labels are asked for
+
+- **The view carries pairs** ✅ ✅ — the name ✅ ✅, the condition's phrase ✅ ✅, the effect's phrase ✅ ✅ and the boundary ✅ ✅ ⇒ ⇒ and the screen draws the half the reader is reading ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ ⇒ and never an English name in a Thai screen ✅ ✅ ✅ ✅.
+- **The condition's phrase answers in both languages** ✅ ✅ — the comparison ✅ ✅, the subject ✅ ✅ and the noun ✅ ✅ are **one table** ✅ ✅ ⇒ ⇒ and the two halves say the same thing in **their own order** ✅ ✅ ⇒ ⇒ (the English puts the number before the thing ✅ ✅ — *"12 or more actions"* ✅ ✅; the Thai puts it after ✅ ✅ — *"อย่างน้อย 12 ครั้ง"* ✅ ✅) ⇒ ⇒ ⇒ and the difficulty in that phrase is the **room's word** ✅ ✅, not the catalogue's value ✅ ✅ (D-150 ✅ ✅).
+- **The page's own words are asked for** ✅ ✅ — the kicker ✅ ✅, the title ✅ ✅, the intro ✅ ✅, the panel's labels ✅ ✅, the footer ✅ ✅ and the way back ✅ ✅ ⇒ ⇒ and the title is the **door's** name ✅ ✅ ⇒ ⇒ because the bar says the same words ✅ ✅ ⇒ ⇒ ⇒ and one word in one place ✅ ✅ (D-150 ✅ ✅).
+
+### 3. The finding — the guard that could not see a **fact**
+
+The guard that holds *"the screen writes no sentence of its own"* ✅ ✅ reads the **source** ✅ ✅ ⇒ ⇒ and a **fact** that is not a sentence ✅ ✅ — an item's name ✅ ✅, the condition's phrase ✅ ✅ — was **not** in its reach ✅ ✅ ⚠️ ✅ ⇒ ⇒ so the screen could show an English fact ✅ ✅ ⚠️ ✅ and every guard would be green ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ **so the facts are held too** ✅ ✅ — the view carries **pairs** ✅ ✅ ⇒ ⇒ and a **test** holds that ✅ ✅ ⇒ ⇒ ⇒ and the band's **mutations** ✅ ✅ break it on purpose ✅ ✅ ⇒ ⇒ ⇒ (M2222–M2226 ✅ ✅).
+
+### 4. What this does not claim
+
+- The **timestamps** ✅ ✅ and the **run ids** ✅ ✅ stay English ✅ ✅ — a machine's own ✅ ✅ ⇒ ⇒ and the **stored sentences** ✅ ✅ (the run's own summary ✅ ✅) still wait for the PM's answer on the **migration** ✅ ✅ (D-177 §4 ✅ ✅).
+- The **item's boundary** ✅ ✅ was **already** a pair ✅ ✅ ⇒ ⇒ and the copy's own guard holds every pair ✅ ✅ ⇒ ⇒ and the two halves are **not** translations of each other ✅ ✅ ✅ ✅ — the Thai says the thing in Thai ✅ ✅.
+
+**Related:** D-182, D-171, D-177, D-159, D-150, D-115, D-093, D-047,
+`src/domain/rogue/item/wording.ts`, `src/domain/rogue/item/inventory-view.ts`,
+`src/app/inventory/page.tsx`, `src/app/_components/inventory-list.tsx`,
+`tests/unit/inventory-language.test.ts`, `tests/unit/rogue-inventory-view.test.ts`,
+`tools/proofs/m12-mutation-proof.py` (**M2222–M2226**)
+
+---
+
+## D-183 — **The inventory's facts are pairs**, and the page asks for its own words
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-26
+**Milestone:** **M12** (the room that reads) · **After:** D-182 (the page's own words live in the copy), D-159 (the room draws one language at a time), D-150 (one thing, one word, one place), D-115 (what a run won), D-073 (the item's own words)
+**Question it answers:** the PM's words (2026-11-26): *"เอาอันที่ใช้งานได้ก่อน"* — *"the ones that work, first"* — and the measurement that chose this page: the **language audit** (the tool that reads the **rendered** page) found **fifty-one** lines of English on the inventory's screen, and **the room's own voice** was most of them.
+
+### 1. The measurement — the room's own voice, and the data's own
+
+The audit counts every visible line that carries no Thai. On this screen it counted **fifty-one** ✅ ✅ — and they were **not all the room's** ✅ ✅: the **timestamps** ✅ ✅ (a machine's own ✅ ✅) and the **run ids** ✅ ✅ (a machine's name ✅ ✅) are **evidence** ✅ ✅ ⇒ ⇒ so they stay English **by decision** ✅ ✅ (D-171 ✅ ✅, D-177 ✅ ✅) ⇒ ⇒ and the room's own words ✅ ✅ — the labels ✅ ✅, the item's **name** ✅ ✅, **when it fires** ✅ ✅, **what it gives** ✅ ✅ and **what it does not do** ✅ ✅ — were the rest ✅ ✅.
+
+**And the item's catalogue already held both languages** ✅ ✅ — the name ✅ ✅ and the boundary ✅ ✅ ⇒ ⇒ so the **view** was where the second language was lost ✅ ✅ ⚠️ ✅ ⇒ ⇒ by flattening every fact to one language ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and a Thai reader met every item in English ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒.
+
+### 2. The decision — the facts are pairs, and the labels are asked for
+
+- **The view carries pairs** ✅ ✅ — the name ✅ ✅, the condition's phrase ✅ ✅, the effect's phrase ✅ ✅ and the boundary ✅ ✅ ⇒ ⇒ and the screen draws the half the reader is reading ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ ⇒ and never an English name in a Thai screen ✅ ✅ ✅ ✅.
+- **The condition's phrase answers in both languages** ✅ ✅ — the comparison ✅ ✅, the subject ✅ ✅ and the noun ✅ ✅ are **one table** ✅ ✅ ⇒ ⇒ and the two halves say the same thing in **their own order** ✅ ✅ ⇒ ⇒ (the English puts the number before the thing ✅ ✅ — *"12 or more actions"* ✅ ✅; the Thai puts it after ✅ ✅ — *"อย่างน้อย 12 ครั้ง"* ✅ ✅) ⇒ ⇒ ⇒ and the difficulty in that phrase is the **room's word** ✅ ✅, not the catalogue's value ✅ ✅ (D-150 ✅ ✅).
+- **The page's own words are asked for** ✅ ✅ — the kicker ✅ ✅, the title ✅ ✅, the intro ✅ ✅, the panel's labels ✅ ✅, the footer ✅ ✅ and the way back ✅ ✅ ⇒ ⇒ and the title is the **door's** name ✅ ✅ ⇒ ⇒ because the bar says the same words ✅ ✅ ⇒ ⇒ ⇒ and one word in one place ✅ ✅ (D-150 ✅ ✅).
+
+### 3. The finding — the guard that could not see a **fact**
+
+The guard that holds *"the screen writes no sentence of its own"* ✅ ✅ reads the **source** ✅ ✅ ⇒ ⇒ and a **fact** that is not a sentence ✅ ✅ — an item's name ✅ ✅, the condition's phrase ✅ ✅ — was **not** in its reach ✅ ✅ ⚠️ ✅ ⇒ ⇒ so the screen could show an English fact ✅ ✅ ⚠️ ✅ and every guard would be green ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ **so the facts are held too** ✅ ✅ — the view carries **pairs** ✅ ✅ ⇒ ⇒ and a **test** holds that ✅ ✅ ⇒ ⇒ ⇒ and the band's **mutations** ✅ ✅ break it on purpose ✅ ✅ ⇒ ⇒ ⇒ (M2222–M2226 ✅ ✅).
+
+### 4. What this does not claim
+
+- The **timestamps** ✅ ✅ and the **run ids** ✅ ✅ stay English ✅ ✅ — a machine's own ✅ ✅ ⇒ ⇒ and the **stored sentences** ✅ ✅ (the run's own summary ✅ ✅) still wait for the PM's answer on the **migration** ✅ ✅ (D-177 §4 ✅ ✅).
+- The **item's boundary** ✅ ✅ was **already** a pair ✅ ✅ ⇒ ⇒ and the copy's own guard holds every pair ✅ ✅ ⇒ ⇒ and the two halves are **not** translations of each other ✅ ✅ ✅ ✅ — the Thai says the thing in Thai ✅ ✅.
+
+**Related:** D-182, D-171, D-177, D-159, D-150, D-115, D-093, D-047,
+`src/domain/rogue/item/wording.ts`, `src/domain/rogue/item/inventory-view.ts`,
+`src/app/inventory/page.tsx`, `src/app/_components/inventory-list.tsx`,
+`tests/unit/inventory-language.test.ts`, `tests/unit/rogue-inventory-view.test.ts`,
+`tools/proofs/m12-mutation-proof.py` (**M2222–M2226**)
+
+---

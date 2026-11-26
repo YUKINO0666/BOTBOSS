@@ -53,15 +53,25 @@ describe('the inventory’s view', () => {
     ])
 
     expect(item?.id).toBe(ITEM_ID)
-    expect(item?.name).toBe('the accountant’s eye')
+    // **The name is a pair** ✅ ✅ — the room draws one language at a time
+    // ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ so both halves are held ✅ ✅ ⇒ ⇒ and the Thai
+    // half is the catalogue's **own** Thai ✅ ✅ ⇒ ⇒ and not a translation of
+    // the English ✅ ✅ ✅ ✅.
+    expect(item?.name.en).toBe('the accountant’s eye')
+    expect(item?.name.th).toBe('ตาหน้าสมุดนักสืบ')
     // **The condition is the item's own** ✅ ✅ — and the accountant's eye has
     // **two** conditions ✅ ✅, so the sentence names **both** ✅ ✅ ✅.
-    expect(item?.when).toContain('the run found exactly 0 findings')
-    expect(item?.when).toContain('the run spent 12 or more actions')
+    expect(item?.when.en).toContain('the run found exactly 0 findings')
+    expect(item?.when.en).toContain('the run spent 12 or more actions')
+    // **And the Thai half says the same thing in Thai** ✅ ✅ ✅ ✅.
+    expect(item?.when.th).toContain('รอบพบข้อผิดพลาดพอดี 0 รายการ')
+    expect(item?.when.th).toContain('รอบใช้การกระทำอย่างน้อย 12 ครั้ง')
     // **What it gives** ✅ ✅ — the effect's own phrase ✅ ✅ ✅.
-    expect(item?.gives).toBe('one more clue')
+    expect(item?.gives?.en).toBe('one more clue')
+    expect(item?.gives?.th).toBe('เพิ่มเบาะแสงอีกหนึ่งเรื่อง')
     // **And the boundary** ✅ ✅ — what it does *not* do ✅ ✅ ✅ ✅.
-    expect(item?.boundary).toContain('It gives one more clue about where the level is')
+    expect(item?.boundary?.en).toContain('It gives one more clue about where the level is')
+    expect(item?.boundary?.th.length ?? 0).toBeGreaterThan(0)
   })
 
   it('says the arena will not use the one item whose effect it refuses', () => {
@@ -74,8 +84,11 @@ describe('the inventory’s view', () => {
     // not do ✅ ✅ ✅ ✅.
     const [item] = describeInventory([{ itemId: PURSE, unlockedAt: EARNED_AT }])
 
-    expect(item?.gives).toContain('the arena will not use this one yet')
-    expect(item?.gives).not.toContain('six more actions')
+    expect(item?.gives?.en).toContain('the arena will not use this one yet')
+    expect(item?.gives?.en).not.toContain('six more actions')
+    // **And the Thai half says the same thing** ✅ ✅ ✅ ✅.
+    expect(item?.gives?.th).toContain('สนามยังไม่ใช้ของชิ้นนี้')
+    expect(item?.gives?.th).not.toContain('หกครั้ง')
   })
 
   it('shows an item this build does not know, rather than hiding it', () => {
@@ -84,8 +97,13 @@ describe('the inventory’s view', () => {
     const [item] = describeInventory([{ itemId: UNKNOWN, unlockedAt: EARNED_AT }])
 
     expect(item?.id).toBe(UNKNOWN)
-    expect(item?.name).toBe(UNKNOWN)
-    expect(item?.when).toContain(UNKNOWN)
+    // **The id is shown as the name** ✅ ✅ — in both languages ✅ ✅ ⇒ ⇒
+    // because an id is a machine's name ✅ ✅ ⇒ ⇒ and it is the same name in
+    // both ✅ ✅ ✅ ✅.
+    expect(item?.name.en).toBe(UNKNOWN)
+    expect(item?.name.th).toBe(UNKNOWN)
+    expect(item?.when.en).toContain(UNKNOWN)
+    expect(item?.when.th).toContain(UNKNOWN)
     // **And it says nothing it does not know** ✅ ✅ — there is no effect and
     // no boundary for an item the catalogue does not hold ✅ ✅ ✅ ✅.
     expect(item?.gives).toBeUndefined()
@@ -115,44 +133,63 @@ describe('the condition’s words', () => {
   it('says every comparison the way it is written', () => {
     // Mutation: **M1565** — the comparison’s words coming from anywhere but
     // the table makes this red ✅ ✅.
-    const cases: { condition: Condition; expected: string }[] = [
+    const cases: { condition: Condition; expected: string; th: string }[] = [
       {
         condition: { kind: 'actionsUsed', op: '>=', n: 12 },
         expected: 'the run spent 12 or more actions',
+        th: 'รอบใช้การกระทำอย่างน้อย 12 ครั้ง',
       },
       {
         condition: { kind: 'actionsUsed', op: '<', n: 5 },
         expected: 'the run spent fewer than 5 actions',
+        th: 'รอบใช้การกระทำน้อยกว่า 5 ครั้ง',
       },
       {
         condition: { kind: 'budgetLeft', op: '<=', n: 3 },
         expected: 'the run had left at most 3 actions',
+        th: 'รอบเหลือการกระทำไม่เกิน 3 ครั้ง',
       },
       {
         condition: { kind: 'findings', op: '===', n: 0 },
         expected: 'the run found exactly 0 findings',
+        th: 'รอบพบข้อผิดพลาดพอดี 0 รายการ',
       },
       {
         condition: { kind: 'checksPassed', op: '>', n: 2 },
         expected: 'the run passed more than 2 checks',
+        th: 'รอบผ่านข้อตรวจมากกว่า 2 รายการ',
       },
     ]
 
-    for (const { condition, expected } of cases) {
-      expect(conditionPhrase(condition)).toBe(expected)
+    for (const { condition, expected, th } of cases) {
+      expect(conditionPhrase(condition).en).toBe(expected)
+      expect(conditionPhrase(condition).th).toBe(th)
     }
   })
 
   it('says the conditions that are not comparisons', () => {
     // Mutation: **M1566** — the plain conditions’ words coming from anywhere
     // but the table makes this red ✅ ✅.
-    expect(conditionPhrase({ kind: 'firstNActions', n: 4 })).toBe(
+    expect(conditionPhrase({ kind: 'firstNActions', n: 4 }).en).toBe(
       "the run's first 4 actions",
     )
-    expect(conditionPhrase({ kind: 'afterAFailedAction' })).toBe('an action failed')
-    expect(conditionPhrase({ kind: 'runBlocked' })).toBe('the run was blocked')
-    expect(conditionPhrase({ kind: 'levelDifficulty', atLeast: 'hard' })).toBe(
+    expect(conditionPhrase({ kind: 'firstNActions', n: 4 }).th).toBe(
+      'การกระทำ 4 แรกของรอบ',
+    )
+    expect(conditionPhrase({ kind: 'afterAFailedAction' }).en).toBe('an action failed')
+    expect(conditionPhrase({ kind: 'afterAFailedAction' }).th).toBe(
+      'มีการกระทำหนึ่งครั้งที่ล้มเหลว',
+    )
+    expect(conditionPhrase({ kind: 'runBlocked' }).en).toBe('the run was blocked')
+    expect(conditionPhrase({ kind: 'runBlocked' }).th).toBe('รอบถูกบล็อก')
+    // **The difficulty is the room's word** ✅ ✅ — the catalogue holds the
+    // value and the room holds the name (D-150 ✅ ✅) ⇒ ⇒ so the phrase asks
+    // for the name ✅ ✅ ⇒ ⇒ and never draws the raw value ✅ ✅.
+    expect(conditionPhrase({ kind: 'levelDifficulty', atLeast: 'hard' }).en).toBe(
       'the level is at least hard',
+    )
+    expect(conditionPhrase({ kind: 'levelDifficulty', atLeast: 'hard' }).th).toBe(
+      'ระดับของเลเวลอย่างน้อย ยาก',
     )
   })
 })

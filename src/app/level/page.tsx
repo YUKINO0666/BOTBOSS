@@ -58,7 +58,11 @@ export default async function LevelPage() {
   const owned = scope === null ? [] : listOwnedItems(arenaDatabase(), scope)
   const carryable = describeInventory(owned).map((item) => ({
     id: item.id,
-    name: item.name,
+    // **The name is a pair** ✅ ✅ — the catalogue holds both halves ✅ ✅ ⇒
+    // and the room draws **one** language at a time ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒
+    // so the half the reader is reading is **chosen** ✅ ✅ ⇒ ⇒ and never an
+    // English name in a Thai screen ✅ ✅ ✅ ✅.
+    name: language === 'th' ? item.name.th : item.name.en,
   }))
 
   return (

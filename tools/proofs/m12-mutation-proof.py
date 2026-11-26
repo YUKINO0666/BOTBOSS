@@ -29,6 +29,10 @@ guard at a time and shows the named test going RED.
         src/app/runs/[runId]/page.tsx \\
         src/app/missions/page.tsx \\
         src/app/missions/MissionFilters.tsx \\
+        src/app/inventory/page.tsx \\
+        src/app/_components/inventory-list.tsx \\
+        src/domain/rogue/item/inventory-view.ts \\
+        src/domain/rogue/item/wording.ts \\
         src/app/campaign/board.tsx \\
         src/app/_components/step-strip.tsx \\
         src/app/not-found.tsx \\
@@ -45,6 +49,8 @@ guard at a time and shows the named test going RED.
     tests/unit/vocabulary.test.ts
     tests/unit/missions-language.test.ts
     tests/unit/sentence-finder.test.ts
+    tests/unit/inventory-language.test.ts
+    tests/unit/rogue-inventory-view.test.ts
 
 `ONLY=M2150` runs a single mutation, for re-proving one case on its own.
 `PROOF_OUT=results.json` writes the machine-readable result next to the
@@ -121,6 +127,10 @@ state that does not exist would prove nothing ✅ ✅.
   literals**, a finder that reads a sentence **before an expression** as
   **code**, a sentence that loses its **Thai**, and two pages that write
   their words **by hand**.
+- **M2222–M2226** — the **inventory's** screen ✅ ✅ (M12-T5): a page that
+  writes a sentence of its own ✅ ✅ ⚠️ ✅, a panel that writes one ✅ ✅ ⚠️ ✅,
+  a **fact** that stops being a **pair** ✅ ✅ ⚠️ ✅, a **condition** that loses
+  its **Thai** ✅ ✅ ⚠️ ✅, and a **label** that loses its **Thai** ✅ ✅ ⚠️ ✅.
 
 **And the writing of the cookie** ✅ ✅ — the button that remembers the
 reader's choice ✅ ✅ — is held by the **browser** ✅ ✅ (`e2e/room-language.spec.ts`
@@ -496,6 +506,31 @@ MUTATIONS = [
      "the board's label is written by hand, in English alone",
      [("""              aria-label={roomCopyWithFor('boardTakeTheNoteAway', { text: note.text }, language)}""",
        """              aria-label={`Take the note away: ${note.text}`}""")]),
+
+    ("M2222", "src/app/inventory/page.tsx", "tests/unit/inventory-language.test.ts",
+     "the inventory's page writes a sentence of its own",
+     [("""        <RoomCopyText name="inventoryIntro" className="max-w-md text-sm text-slate-400" />""",
+       """        <p>What your runs have earned you.</p>""")]),
+
+    ("M2223", "src/app/_components/inventory-list.tsx", "tests/unit/inventory-language.test.ts",
+     "the inventory's panel writes a sentence of its own",
+     [("""                    <RoomCopyText name="inventoryWhenItFires" className="text-slate-500" />""",
+       """                    <dt className="shrink-0 text-slate-500">When it fires</dt>""")]),
+
+    ("M2224", "src/domain/rogue/item/inventory-view.ts", "tests/unit/rogue-inventory-view.test.ts",
+     "the item's name stops being a pair",
+     [("""      name: { en: known.nameEn, th: known.nameTh },""",
+       """      name: { en: known.nameEn, th: known.nameEn },""")]),
+
+    ("M2225", "src/domain/rogue/item/wording.ts", "tests/unit/rogue-inventory-view.test.ts",
+     "the condition's words lose their Thai",
+     [("""  '>=': { en: '{n} or more', th: 'อย่างน้อย {n}' },""",
+       """  '>=': { en: '{n} or more', th: '{n} or more' },""")]),
+
+    ("M2226", "src/domain/arena/room-copy.ts", COPY_GUARD,
+     "the inventory's label loses its Thai",
+     [("""  inventoryWhatYouHold: { en: 'What you hold', th: 'สิ่งที่คุณมี' },""",
+       """  inventoryWhatYouHold: { en: 'What you hold', th: 'What you hold' },""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

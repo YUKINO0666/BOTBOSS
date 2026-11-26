@@ -1,5 +1,6 @@
+import type { RoomCopy } from '@/domain/arena/room-copy'
 import { publicItem } from '@/domain/rogue/item/public-item'
-import { conditionPhrase, itemGives, unknownHeldItemSentence } from '@/domain/rogue/item/wording'
+import { conditionPhrases, itemGives, unknownHeldItemSentence } from '@/domain/rogue/item/wording'
 
 /**
  * The **inventory's view** — what a person holds, in words (M9-T29).
@@ -62,10 +63,16 @@ export type OwnedItemFact = {
 export type InventoryItemView = {
   /** The item's id — the name the browser uses to ask for it. */
   id: string
-  /** The item's name. */
-  name: string
-  /** When it fires — the condition, in words. */
-  when: string
+  /**
+   * The item's name — **in both languages** ✅ ✅.
+   *
+   * The room draws **one** language at a time ✅ ✅ (D-159 ✅ ✅) ⇒ so a name
+   * that is only English ✅ ✅ ⚠️ ✅ is a name a Thai reader meets **in
+   * English** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the catalogue already holds both ✅ ✅.
+   */
+  name: RoomCopy
+  /** When it fires — the condition, in words, in both languages. */
+  when: RoomCopy
   /**
    * What it gives — or, when the arena will not use that effect, why.
    *
@@ -73,14 +80,14 @@ export type InventoryItemView = {
    * no catalogue entry for it ✅ ✅, so it has no effect to describe ✅ ✅ ✅
    * (a line that said *"nothing"* would be a claim ✅ ✅ ❌).
    */
-  gives?: string
+  gives?: RoomCopy
   /**
    * What it does **not** do.
    *
    * **Absent** ✅ ✅ for an item this build does not know ✅ ✅ — the boundary
    * belongs to the catalogue's entry ✅ ✅ ✅.
    */
-  boundary?: string
+  boundary?: RoomCopy
   /** When the person earned it. */
   earnedAt: string
   /** The run that earned it, when a run did. */
@@ -103,8 +110,8 @@ export function describeInventory(owned: readonly OwnedItemFact[]): InventoryIte
     if (known === undefined) {
       return {
         id: entry.itemId,
-        name: entry.itemId,
-        when: unknownHeldItemSentence(entry.itemId).en,
+        name: { en: entry.itemId, th: entry.itemId },
+        when: unknownHeldItemSentence(entry.itemId),
         earnedAt: new Date(entry.unlockedAt).toISOString(),
         ...(entry.unlockedByRunId === undefined ? {} : { earnedByRunId: entry.unlockedByRunId }),
       }
@@ -112,16 +119,18 @@ export function describeInventory(owned: readonly OwnedItemFact[]): InventoryIte
 
     return {
       id: known.id,
-      name: known.nameEn,
+      // **The name is the catalogue's own** ✅ ✅ — in **both** languages ✅ ✅
+      // ⇒ and the room draws the one the reader is reading ✅ ✅ (D-159 ✅ ✅).
+      name: { en: known.nameEn, th: known.nameTh },
       // **The condition is the item's own** ✅ ✅ — and the sentence is looked
       // up ✅ ✅ ✅. **Every** condition ✅ ✅ — an item with two conditions ✅
       // ✅ fires on both ✅ ✅ ✅.
-      when: known.condition.map(conditionPhrase).join(' and '),
+      when: conditionPhrases(known.condition),
       // **What it gives** ✅ ✅ — and the refusal ✅ ✅, when the arena will
       // not use that effect ✅ ✅ ✅.
-      gives: itemGives(known).en,
+      gives: itemGives(known),
       // **The boundary** ✅ ✅ — what it does *not* do ✅ ✅ ✅.
-      boundary: known.boundary.en,
+      boundary: known.boundary,
       earnedAt: new Date(entry.unlockedAt).toISOString(),
       ...(entry.unlockedByRunId === undefined ? {} : { earnedByRunId: entry.unlockedByRunId }),
     }

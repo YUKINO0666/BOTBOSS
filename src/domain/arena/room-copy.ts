@@ -911,10 +911,17 @@ export const ROOM_COPY = {
   },
   missionSearchLabel: { en: 'Search missions', th: 'ค้นหาภารกิจ' },
   missionFilterByDifficulty: { en: 'Filter by difficulty', th: 'กรองตามความยาก' },
+  /**
+   * The difficulty's names — **lower case** ✅ ✅.
+   *
+   * **The badge uppercases them with CSS** ✅ ✅ ⇒ ⇒ so the word itself is
+   * **plain** ✅ ✅ ⇒ ⇒ and a sentence that carries it ✅ ✅ (*"the level is at
+   * least hard"*) reads as a sentence ✅ ✅ ⇒ ⇒ and not as a title ✅ ✅ ✅ ✅.
+   */
   missionDifficultyAll: { en: 'All', th: 'ทั้งหมด' },
-  missionDifficultyEasy: { en: 'Easy', th: 'ง่าย' },
-  missionDifficultyMedium: { en: 'Medium', th: 'ปานกลาง' },
-  missionDifficultyHard: { en: 'Hard', th: 'ยาก' },
+  missionDifficultyEasy: { en: 'easy', th: 'ง่าย' },
+  missionDifficultyMedium: { en: 'medium', th: 'ปานกลาง' },
+  missionDifficultyHard: { en: 'hard', th: 'ยาก' },
   missionCountAvailable: { en: '{count} missions available', th: 'มีภารกิจ {count} ภารกิจ' },
   missionCountMatch: { en: '{count} of {total} missions match', th: 'ตรงกับ {count} จาก {total} ภารกิจ' },
   missionNoMatch: { en: 'No mission matches that filter', th: 'ไม่มีภารกิจที่ตรงกับตัวกรองนี้' },
@@ -979,6 +986,35 @@ export const ROOM_COPY = {
 
   // --- the **report's** unit (M12-T5) ------------------------------------------
   theUnitMilliseconds: { en: 'ms', th: 'มิลลิวินาที' },
+
+  // --- the **inventory's** own words (M12-T5) -----------------------------------
+  /**
+   * The kicker — **the game's own layer** ✅ ✅.
+   *
+   * **One word, one place** ✅ ✅ (D-150 ✅ ✅) ⇒ ⇒ so the **level's** door ✅
+   * ✅ asks for **this** entry ✅ ✅ ⇒ ⇒ and never writes its own ✅ ✅ ✅.
+   */
+  inventoryKicker: { en: 'The roguelike', th: 'ผจญภัย' },
+  inventoryIntro: {
+    en: 'What your runs have earned you. One of them may be carried into the next level — and the level’s door shows you what it does before you approve the plan.',
+    th: 'สิ่งที่รอบของคุณได้มาให้คุณ หนึ่งในนั้นอาจถูกนำไปใช้ในด่านถัดไป — และประตูของด่านจะบอกว่ามันทำอะไร ก่อนคุณจะอนุมัติแผน',
+  },
+  inventoryWhatYouHold: { en: 'What you hold', th: 'สิ่งที่คุณมี' },
+  inventoryEmpty: {
+    en: 'You hold nothing yet. A run that files a finding earns an item.',
+    th: 'คุณยังไม่มีอะไร รอบที่บันทึกข้อค้นพบได้จะได้ของชิ้นหนึ่ง',
+  },
+  inventoryWhenItFires: { en: 'When it fires', th: 'เมื่อไหร่ที่มันทำงาน' },
+  inventoryWhatItGives: { en: 'What it gives', th: 'สิ่งที่มันให้' },
+  inventoryWhatItDoesNotDo: { en: 'What it does not do', th: 'สิ่งที่มันไม่ทำ' },
+  inventoryEarned: { en: 'Earned', th: 'ได้เมื่อ' },
+  /** The run that earned it — the **id** is the run's own name ✅ ✅ (a machine's name ✅ ✅). */
+  inventoryEarnedByRun: { en: 'by the run {runId}', th: 'โดยรอบ {runId}' },
+  inventoryFooter: {
+    en: 'An item is earned by a run that filed a finding. It changes how the plan’s own actions are paid for — and nothing else, so the permitted set of actions does not widen.',
+    th: 'ของชิ้นหนึ่งได้มาจากรอบที่บันทึกข้อค้นพบได้ มันเปลี่ยนวิธีที่แผนจ่ายค่าการกระทำของตัวเอง — และไม่อย่างอื่น ชุดการกระทำที่อนุญาตจึงไม่กว้างขึ้น',
+  },
+  inventoryBackToTheLevel: { en: '← Back to the level’s door', th: '← กลับไปที่ประตูของด่าน' },
 } as const satisfies Record<string, RoomCopy>
 
 /** The name of one of the room's own sentences. */
