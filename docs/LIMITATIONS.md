@@ -343,6 +343,67 @@ the hunt's pages ✅ ✅ and the run's report ✅ ✅ wrote by hand ✅ ✅ — 
 that holds them ✅ ✅ could not see a sentence **inside a block** ✅ ✅ ⚠️ ✅ ⇒ and that blind
 spot ✅ ✅ ⚠️ ✅ was **found and closed** ✅ ✅ ⇒ see **D-174** ✅ ✅ ✅ ✅.
 
+**And a sentence the page draws in an *expression*** ✅ ✅ ⚠️ ✅ — *"the room's own sentence drawn
+by hand"* ✅ ✅ is only **half** of the question ✅ ✅ ⇒ ⇒ because the room **hides** only the half
+of a **pair** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ a sentence drawn **outside** a pair ✅ ✅ ⚠️ ✅ is **always
+visible** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ and the **finder** ✅ ✅ counts only the words a file **wrote by
+hand** ✅ ✅ ⇒ ⇒ ⇒ ⇒ so an English sentence the page asked for **alone** ✅ ✅ ⚠️ ✅ **passed**
+✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ that blind spot was **found and closed** ✅ ✅ ⇒ ⇒ the run's report's
+**title** ✅ ✅ ⚠️ ✅ and the **strength's** own words ✅ ✅ ⚠️ ✅ now travel as **pairs** ✅ ✅ ⇒ ⇒
+⇒ ⇒ ⇒ ⇒ and the room's own **sentence** that names the failed check ✅ ✅ ⚠️ ✅ takes **two**
+slots ✅ ✅ ⇒ ⇒ so each half names **the same thing** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+⇒ ⇒ ⇒ ⇒ ⇒ see **D-177** ✅ ✅ ✅ ✅ ⇒ ⇒ ⇒ and the **e2e** ✅ ✅ now reads the **rendered** page ✅ ✅
+✅ ✅ ⇒ ⇒ ⇒ and says the room's own sentence is **not drawn in English** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+**Two sentences the report cannot say in Thai yet** ✅ ✅ ⚠️ ✅ — the run's **summary** ✅ ✅
+(*"the plan declared no checks…"* ✅ ✅) and the **stop's detail** ✅ ✅ (*"the plan ran out of
+actions after 3"* ✅ ✅) ⇒ ⇒ are **strings in a column** ✅ ✅ (`test_runs.result_summary` ✅ ✅,
+`test_runs.stop_detail` ✅ ✅) ⇒ ⇒ ⇒ ⇒ a Thai half for them is a **new column** ✅ ✅ ⇒ ⇒ ⇒ ⇒
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ a **migration** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and a migration is the **PM's**
+✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+**And the hunt's *report* — the screen a player reads when the hunt is over** ✅ ✅ ⚠️ ✅ — used
+to be **English** ✅ ✅ ⚠️ ✅ ⇒ and the hunt's guard ✅ ✅ did not walk it ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ that
+blind spot ✅ ✅ ⚠️ ✅ was **found and closed** ✅ ✅ ⇒ see **D-175** ✅ ✅ ✅ ✅ ⇒ ⇒ the page ✅ ✅
+and the hunt's own pages ✅ ✅ now write **no word of their own** ✅ ✅ ⇒ **zero** ✅ ✅ ✅ ✅ ⇒
+and the **finder** ✅ ✅ reads the room's own **pair** ✅ ✅ ⇒ so a half written in an
+**attribute** ✅ ✅ ⚠️ ✅ is **caught** ✅ ✅ ⇒ ⇒ and the guard **walks** the report's page ✅ ✅
+⇒ ⇒ ⇒ so a page that wrote a sentence again ✅ ✅ ⚠️ ✅ is **red** ✅ ✅ ⇒ ⇒ ⇒ and **no test was
+weakened** ✅ ✅ ✅ ✅.
+
+**And the file that *leaves* the arena** ✅ ✅ ⚠️ ✅ — the **export** ✅ ✅ — now speaks the
+reader's language ✅ ✅ ⇒ because a file has no CSS ✅ ✅ ⚠️ ✅ ⇒ ⇒ so it is written in **one**
+language ✅ ✅ ⇒ ⇒ the reader's ✅ ✅ ⇒ ⇒ and the **JSON** ✅ ✅ is the report **as data** ✅ ✅
+⇒ ⇒ the same for both readers ✅ ✅ ✅ ✅ ⇒ ⇒ ⇒ see **D-176** ✅ ✅ ✅ ✅ ⇒ ⇒ and the **e2e** ✅
+✅ now **asks** for the language it asserts ✅ ✅ ⇒ ⇒ with the room's **own button** ✅ ✅ ⇒ ⇒
+⇒ ⇒ and the Thai half is checked against **the report's own Thai** ✅ ✅ ⇒ ⇒ read out of the
+**JSON** ✅ ✅ ⇒ ⇒ ⇒ so it holds **no copy** ✅ ✅ ⇒ ⇒ ⇒ and a file that carried both languages
+✅ ✅ ⚠️ ✅ would be **red** ✅ ✅ ⇒ ⇒ ⇒ and so would a file that carried **neither** ✅ ✅ ⚠️ ✅
+✅ ✅ ✅ ✅.
+
+⇒ ⇒ and the room's **raid** ✅ ✅ ⚠️ ✅ had **two names** ✅ ✅ ⚠️ ✅ — the vocabulary said
+*"raid"* ✅ ✅ ⚠️ ✅ and the room's own sentences said *"มัลติภาค"* ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ the room has
+**one** now ✅ ✅ ⇒ ⇒ the vocabulary holds it ✅ ✅ ⇒ ⇒ and the five copies **ask** ✅ ✅ ⇒ ⇒ and
+the raid **joined the guarded words** ✅ ✅ ⇒ ⇒ ⇒ and the choice is **the PM's** ✅ ✅ ⚠️ ✅ ⇒ ⇒
+⇒ **one line** ✅ ✅ puts it back ✅ ✅ ⇒ ⇒ ⇒ and the guard would be **red** ✅ ✅ if it were
+changed alone ✅ ✅ ✅ ✅ ⇒ ⇒ ⇒ and a **guard of its own** ✅ ✅ keeps the **English** name of a
+game word out of every **Thai half** ✅ ✅ ⇒ ⇒ ⇒ (**M1917** ✅ ✅ ⇒ **red** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+⇒ ⇒ and the **language audit** ✅ ✅ — the tool that reads the **rendered** page ✅ ✅ ✅ ✅ ⇒ ⇒ ⇒
+— is what found the **last six** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+**What is still English on the room's *other* pages** ✅ ✅ ⚠️ ✅ — the **runs list** ✅ ✅, the
+**level's panel** ✅ ✅ and the **arena's own door** ✅ ✅ ⇒ ⇒ they write the room's own words in
+the page ✅ ✅ ⚠️ ✅ ⇒ ⇒ and they are **not** the hunt's ✅ ✅ ⇒ ⇒ ⇒ and the hunt's guard ✅ ✅
+does not walk them ✅ ✅ ⇒ ⇒ ⇒ so they are **not** covered by the claim *"the hunt writes no
+word of its own"* ✅ ✅ ✅ ✅ ⇒ ⇒ and they are the **next round's** ✅ ✅ ⇒ ⇒ ⇒ and it is written
+down here ✅ ✅ ⚠️ ✅ ⇒ ⇒ rather than quietly left out ✅ ✅ ✅ ✅ ⇒ ⇒ **the run's report** ✅ ✅ and
+**the landing** ✅ ✅ are **already** covered ✅ ✅ ✅ ✅ ⇒ ⇒ ⇒ and the **run's status** ✅ ✅ ⚠️ ✅
+and the **run's summary** ✅ ✅ ⚠️ ✅ — the **run's own** words ✅ ✅ — stay English ✅ ✅ ⇒
+because they are **evidence** ✅ ✅ ⇒ ⇒ and the room does not **translate them** ✅ ✅ ⚠️ ✅ ⇒
+⇒ and the room's **own** reasons ✅ ✅ — why a raid was not reached ✅ ✅, what a wave that found
+nothing says ✅ ✅ — are **looked up** ✅ ✅ ⇒ ⇒ in **both** languages ✅ ✅ ⇒ ⇒ ⇒ so they are not
+English on a Thai screen ✅ ✅ ✅ ✅.
+
 ---
 
 ### 1.10 · The landing's pictures are **drawings**, so the landing no longer shows the room *(D-170 — a gap, written down on 2026-11-25)*

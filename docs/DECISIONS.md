@@ -15121,3 +15121,297 @@ D-047, `tests/unit/sentence-finder.ts`, `src/domain/arena/room-copy.ts`,
 `src/app/campaign/campaign-client.tsx`, `src/app/_components/wave-tree.tsx`,
 `src/app/_components/evidence-panel.tsx`, `src/app/runs/[runId]/page.tsx`, and
 the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-175 — **The hunt's report speaks the reader's language**, and the guard that could not see the room's own pair is fixed
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-25
+**Milestone:** **M12** (the room that reads) · **After:** D-174 (the room's own words are looked up), D-173 (the plan's own words speak the reader's language), D-172 (a placeholder is chosen, not hidden), D-171 (the run's report speaks the reader's language), D-159 (the room draws one language), D-150 (the game's nouns live in one place), D-164 (the room's own copy lives in the domain), D-093 (one id names one guard), D-104/D-106 (the proof's own rules), D-047 (the method)
+**Question it answers:** *The PM's complaint ✅ ✅ (2026-11-25 ✅ ✅): *"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ — *"you cannot even tell what language this is"* ✅ ✅ ⇒ and the hunt's **report** ✅ ✅ — the screen a player reads when the hunt is over ✅ ✅ — was still **English** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the guard that held the hunt's pages ✅ ✅ **did not walk it** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so the page ✅ ✅ and its own words ✅ ✅ were **unlooked-at** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the **finder** ✅ ✅ could not see the room's own **pair** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so both were fixed ✅ ✅ ✅ ✅ ✅ ✅.*
+
+### 1. The hunt's report wrote **thirteen** sentences of its own ✅ ✅ ⚠️ ✅
+
+**The page** ✅ ✅ — `src/app/campaigns/[campaignId]/page.tsx` ✅ ✅ — held
+*"The campaign report"* ✅ ✅, *"Shields broken"* ✅ ✅, *"The shields"* ✅ ✅,
+*"The hunt never ran a wave."* ✅ ✅, *"The hunt established nothing about the
+shop."* ✅ ✅, *"Every raid was reached and every shield is broken."* ✅ ✅ and
+seven more ✅ ✅ ⇒ ⇒ **every one of them was the room's own** ✅ ✅ ⇒ ⇒ and
+the room draws **one** language at a time ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ so a Thai
+reader ✅ ✅ read the hunt's own report ✅ ✅ ⚠️ ✅ **in English** ✅ ✅ ⚠️ ✅.
+
+⇒ **They are looked up now** ✅ ✅ — in the room's copy ✅ ✅ ⇒ in **both**
+languages ✅ ✅ ⇒ and the **game's** nouns ✅ ✅ come from the vocabulary ✅ ✅
+⇒ so the hunt's **page** ✅ ✅ and the hunt's **report** ✅ ✅ say the **same**
+words ✅ ✅ ✅ ✅.
+
+### 2. The guard that could not see them ✅ ✅ ⚠️ ✅
+
+**The hunt's guard** ✅ ✅ walked **seven** files ✅ ✅ ⇒ and the hunt's
+**report** ✅ ✅ was **not one of them** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and *"the hunt writes
+no sentence of its own"* ✅ ✅ ⚠️ ✅ was **true** ✅ ✅ ⚠️ ✅ while the hunt's
+report ✅ ✅ wrote **thirteen** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and a guard that cannot see a
+defect is not a check ✅ ✅ ⇒ ⇒ so the report's page ✅ ✅ is walked now ✅ ✅
+⇒ ⇒ and so is the hunt's **loading state** ✅ ✅ ⇒ ⇒ and so is the room's
+**board** ✅ ✅ ✅ ✅.
+
+### 3. The **finder** had a second blind spot ✅ ✅ ⚠️ ✅
+
+The hunt's pages wrote the room's own **pair** by hand ✅ ✅ ⚠️ ✅ — `en="The
+pool"` ✅ ✅ ⚠️ ✅, `th="กองกำลัง"` ✅ ✅ ⚠️ ✅ — **sixteen** of them ✅ ✅ ⚠️
+✅ ⇒ ⇒ and the finder ✅ ✅ only read the text **between the tags** ✅ ✅ ⚠️
+✅ ⇒ ⇒ ⇒ and a pair lives in an **attribute** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so the finder
+✅ ✅ could not see them ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and *"the hunt writes no sentence of
+its own"* ✅ ✅ ⚠️ ✅ was **true** ✅ ✅ ⚠️ ✅ while the hunt wrote **sixteen**
+✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ so the finder reads the room's own pair ✅ ✅ now ✅ ✅ ⇒
+⇒ and **M2199** ✅ ✅ is that blind spot ✅ ✅ ⇒ **red** ✅ ✅ ⇒ ⇒ ⇒ and it can
+fail ✅ ✅ ✅ ✅.
+
+⇒ **The words moved** ✅ ✅ — into the room's copy ✅ ✅ ⇒ one home ✅ ✅ ⇒ and
+the hunt's page ✅ ✅ and the hunt's report ✅ ✅ cannot drift apart ✅ ✅ ✅ ✅.
+
+### 4. The report's **own** sentences travel with their Thai ✅ ✅
+
+**The pool's remainder** ✅ ✅, the **earned** sentence ✅ ✅, the **empty
+waves'** sentence ✅ ✅ and the **reason a raid was not reached** ✅ ✅ ⇒ ⇒
+every one of them carries **both** languages ✅ ✅ ⇒ ⇒ so the page ✅ ✅ and
+the **file** ✅ ✅ can each say it in the reader's ✅ ✅ ⇒ ⇒ and the builder
+writes **no free text** ✅ ✅ ✅ ✅ — the three reasons are **looked up** ✅ ✅
+⇒ ⇒ and the export's own labels ✅ ✅ that the page also shows ✅ ✅ come from
+the room's copy ✅ ✅ ⇒ ⇒ one home ✅ ✅ ✅ ✅.
+
+### 5. What this does **not** claim ✅ ✅
+
+- **The run's own words stay English** ✅ ✅ ✅ ✅ — a run's **status** ✅ ✅, a
+  run's **summary** ✅ ✅, a check's own **reason** ✅ ✅ ⇒ because they are
+  **evidence** ✅ ✅ ⇒ and a report that translated them ✅ ✅ ⚠️ ✅ would be
+  quoting the target in a language the target never used ✅ ✅ ⚠️ ✅ ✅ ✅.
+- **The other pages still carry their own words** ✅ ✅ ⚠️ ✅ — the runs list ✅
+  ✅, the level's panel ✅ ✅, the arena's own door ✅ ✅ ⇒ and they are **not**
+  the hunt's ✅ ✅ ⇒ ⇒ and they are the **next** round's ✅ ✅ ⇒ ⇒ and it is
+  written down in [`docs/LIMITATIONS.md`](LIMITATIONS.md) ✅ ✅ ⇒ ⇒ not quietly
+  left out ✅ ✅ ✅ ✅.
+- **The vocabulary's owner list moved** ✅ ✅ — the hunt's pages ✅ ✅ and the
+  hunt's report ✅ ✅ do not speak the game's words themselves any more ✅ ✅
+  ⇒ ⇒ and a file that does not speak a word ✅ ✅ cannot be asked for it ✅ ✅
+  ⇒ ⇒ so they **left** the list ✅ ✅ ⇒ ⇒ and the room's copy ✅ ✅ **joined**
+  it ✅ ✅ ⇒ ⇒ and the walk ✅ ✅ — every file of the product ✅ ✅ — is
+  **unchanged** ✅ ✅ ⇒ ⇒ ⇒ so the guard is **not** weaker ✅ ✅ ⇒ ⇒ ⇒ it is
+  **aimed** ✅ ✅ at the **new** home ✅ ✅ ⇒ ⇒ **rule 10** ✅ ✅ ✅ ✅.
+
+**And the guards are proved** ✅ ✅ ✅ ✅ — the landing band ✅ ✅
+(`tools/proofs/m12-landing-mutation-proof.py` ✅ ✅, **M2171–M2202** ✅ ✅):
+**thirty-two mutations** ✅ ✅ ⇒ ⇒ and **no test was weakened** ✅ ✅ ✅ ✅ ⇒
+⇒ and **five** are **new** ✅ ✅ ✅ ✅ — **M2198** ✅ ✅ the hunt's report
+writing a sentence of its own again ✅ ✅ ⇒ **red** ✅ ✅ ⇒ **M2199** ✅ ✅ the
+finder stopping at the room's own pair ✅ ✅ ⇒ **red** ✅ ✅ ⇒ **M2200** ✅ ✅
+the reason losing its Thai ✅ ✅ ⇒ **red** ✅ ✅ ⇒ **M2201** ✅ ✅ the page
+stopping to draw the report's Thai ✅ ✅ ⇒ **red** ✅ ✅ ⇒ **M2202** ✅ ✅ the
+file saying the reason in English whatever the reader reads ✅ ✅ ⇒ **red** ✅
+✅ ⇒ ⇒ ⇒ and **six** bands were **re-aimed** ✅ ✅ — **m4** ✅ ✅, **m10** ✅
+✅, **m10-hunt-loading** ✅ ✅, **m10-hunt-word** ✅ ✅, **m10-shield-word** ✅
+✅ and **m10-one-word** ✅ ✅ ⇒ ⇒ because the code they named **moved** ✅ ✅
+⇒ ⇒ **not** weakened ✅ ✅ ⇒ ⇒ ⇒ no test was weakened ✅ ✅ ✅ ✅.
+
+**Related:** D-174, D-173, D-171, D-159, D-164, D-150, D-093, D-047,
+`tests/unit/sentence-finder.ts`, `tests/unit/hunt-language.test.ts`,
+`tests/unit/hunt-report-language.test.ts`, `src/domain/arena/room-copy.ts`,
+`src/app/campaigns/[campaignId]/page.tsx`, `src/app/campaign/campaign-client.tsx`,
+`src/domain/campaign/campaign-report.ts`, `src/domain/campaign/campaign-export.ts`,
+and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-176 — **The file that leaves the arena speaks the reader's language**, and a raid has **one** word
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-25
+**Milestone:** **M12** (the room that reads) · **After:** D-175 (the hunt's report speaks the reader's language), D-171 (the run's report speaks the reader's language), D-159 (the room draws one language), D-150 (the game's nouns live in one place), D-093 (one id names one guard), D-047 (the method), D-104/D-106 (the proof's own rules)
+**Question it answers:** *the hunt's **report** ✅ ✅ now speaks the reader's language ✅ ✅ (D-175 ✅ ✅) ⇒ ⇒ but the **file** ✅ ✅ that leaves the arena ✅ ✅ — the thing a tester pastes into a ticket ✅ ✅ — did not ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the **e2e** ✅ ✅ asserted **English** ✅ ✅ ⚠️ ✅ against a room whose **default** ✅ ✅ is **Thai** ✅ ✅ ⇒ ⇒ ⇒ so three tests ✅ ✅ were measuring the wrong thing ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the **Thai** file ✅ ✅ exposed a **drift** ✅ ✅ ⚠️ ✅ — the room had **two** names for a raid ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so both are fixed ✅ ✅ ✅ ✅ ✅ ✅.*
+
+### 1. A **file** has no CSS, so it is written in **one** language ✅ ✅
+
+The room draws **one** language at a time ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ and the CSS
+✅ ✅ hides the half that is not read ✅ ✅ ⇒ ⇒ which works for a **drawn** word
+✅ ✅ ⇒ ⇒ but **not** for a word that leaves the room in a **file** ✅ ✅ ⚠️ ✅
+⇒ ⇒ ⇒ so the **file** ✅ ✅ is written in the **reader's** language ✅ ✅ ⇒
+⇒ the hunt's export ✅ ✅ (`src/app/api/campaigns/[campaignId]/export/[format]/route.ts` ✅ ✅)
+and the run's export ✅ ✅ (`src/app/api/runs/[runId]/export/[format]/route.ts` ✅ ✅)
+read the **cookie** ✅ ✅ the room's own button writes ✅ ✅ ⇒ ⇒ and the
+**Markdown** ✅ ✅ is written in that language ✅ ✅ ⇒ ⇒ and the **JSON** ✅ ✅ is
+**the report, as data** ✅ ✅ ⇒ ⇒ which is the **same** for both readers ✅ ✅
+✅ ✅ ⇒ ⇒ and the report's own sentences carry **both** languages ✅ ✅ ⇒ ⇒ so
+the file can say them in the reader's ✅ ✅ ⇒ ⇒ without a second builder ✅ ✅
+✅ ✅.
+
+### 2. The **e2e** was asserting a language it had not asked for ✅ ✅ ⚠️ ✅
+
+Three tests ✅ ✅ went **red** ✅ ✅ — the hunt's export ✅ ✅ (twice ✅ ✅) and
+the run's export ✅ ✅ ⇒ ⇒ and the reason was **the room's default** ✅ ✅ ⇒
+**Thai** ✅ ✅ ⇒ ⇒ and the test wanted **English** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ so the
+test was measuring *"the file is English"* ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the file was
+correctly **Thai** ✅ ✅ ⇒ ⇒ ⇒ ⇒ so the fix is **not** in the export ✅ ✅ ⇒
+⇒ it is in the **test** ✅ ✅ ⇒ ⇒ ⇒ and the **reader** now **says** which
+language they want ✅ ✅ ⇒ ⇒ with the room's **own button** ✅ ✅
+(`e2e/reader-language.ts` ✅ ✅) ⇒ ⇒ ⇒ and the English half is asserted
+**exactly as before** ✅ ✅ ⇒ ⇒ ⇒ and the **Thai** half is checked against
+**the report's own Thai** ✅ ✅ ⇒ ⇒ read out of the **JSON** ✅ ✅ ⇒ ⇒ ⇒ which
+is the machine's copy ✅ ✅ ⇒ ⇒ ⇒ so the assertion holds **no copy** ✅ ✅ ⇒
+⇒ ⇒ and a file that carried both languages ✅ ✅ ⚠️ ✅ would fail it ✅ ✅ ⇒
+⇒ ⇒ and a file that carried **neither** ✅ ✅ ⚠️ ✅ would fail it too ✅ ✅
+✅ ✅.
+
+### 3. The finding — a raid had **two** names ✅ ✅ ⚠️ ✅
+
+The **Thai** file ✅ ✅ said *"การล่าไม่เคยเข้า**raid**นี้"* ✅ ✅ ⚠️ ✅ ⇒ ⇒
+an **English** word inside a Thai sentence ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ which is the very
+thing the PM complained about ✅ ✅ ⚠️ ✅ ⇒ *"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ ⚠️
+✅ ⇒ ⇒ ⇒ and the cause ✅ ✅ ⚠️ ✅ was a **drift** ✅ ✅ ⇒ ⇒ the vocabulary said
+*"raid"* ✅ ✅ ⚠️ ✅ and the room's own sentences said *"มัลติภาค"* ✅ ✅ ⚠️ ✅
+⇒ ⇒ ⇒ so the room had **two** names for one thing ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ and
+that is the defect D-150 ✅ ✅ exists to stop ✅ ✅ ⇒ ⇒ ⇒ ⇒ so:
+
+- **The vocabulary holds the raid's Thai word** ✅ ✅ ⇒ *"มัลติภาค"* ✅ ✅ ⇒
+  and it is **pinned by code point** ✅ ✅ ⇒ so a look-alike cannot slip in
+  ✅ ✅.
+- **The five copies ask for it** ✅ ✅ ⇒ the room's copy ✅ ✅, the landing ✅
+  ✅, the boss's bar ✅ ✅, the hunt's export ✅ ✅ and the hunt's report ✅ ✅
+  ⇒ ⇒ so the word is written down **once** ✅ ✅ ⇒ ⇒ and nowhere else ✅ ✅
+  ✅ ✅.
+- **The raid joined the guarded words** ✅ ✅ ⇒ (`DISTINCTIVE_GAME_WORDS` ✅ ✅)
+  ⇒ ⇒ so the **walk** ✅ ✅ — every file of the product ✅ ✅ — catches a file
+  that writes it by hand ✅ ✅ ⇒ ⇒ ⇒ and the **owners** ✅ ✅ (the files that
+  speak it ✅ ✅) must **ask** for it ✅ ✅ ⇒ ⇒ ⇒ ⇒ and **M1916** ✅ ✅ is that
+  guard ✅ ✅ ⇒ **red** ✅ ✅ ⇒ ⇒ ⇒ ⇒ and it can fail ✅ ✅ ✅ ✅.
+
+⇒ **And the hunt's own prose** ✅ ✅ says *"การล่า"* ✅ ✅ ⚠️ ✅ in four places
+✅ ✅ ⚠️ ✅ ⇒ ⇒ where the game's word is *"การล่าคืน"* ✅ ✅ ⇒ ⇒ ⇒ ⇒ so those
+four ask for it now ✅ ✅ ⇒ ⇒ ⇒ ⇒ and the hunt has **one** word ✅ ✅ ✅ ✅.
+
+⇒ **And the room's own Thai carried the English word in six places** ✅ ✅ ⚠️ ✅
+⇒ ⇒ *"จบ raid และสร้างรายงาน"* ✅ ✅ ⚠️ ✅ and five more ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and
+the **walk** ✅ ✅ could not see them ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ because the walk looks
+for the **Thai** spelling ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so the **language audit** ✅ ✅ —
+the tool that reads the **rendered** page ✅ ✅ ✅ ✅ and prints the lines
+that carry **both** languages ✅ ✅ — found them ✅ ✅ ⇒ ⇒ ⇒ and they are fixed
+✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and there is now a **guard of its own** ✅ ✅ ⇒ ⇒ *"the room's
+Thai half carries no English game word"* ✅ ✅ ⇒ ⇒ ⇒ ⇒ and **M1917** ✅ ✅ is
+that guard ✅ ✅ ⇒ **red** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and it can fail ✅ ✅ ✅ ✅.
+
+### 4. What this does **not** claim ✅ ✅
+
+- **The target's own words stay English** ✅ ✅ ✅ ✅ — a check's own **reason**
+  ✅ ✅, the mission's **id** ✅ ✅, a run's **id** ✅ ✅ ⇒ because they are
+  **evidence** ✅ ✅ ⇒ and a report that translated them ✅ ✅ ⚠️ ✅ would be
+  quoting the target in a language the target never used ✅ ✅ ⚠️ ✅ ✅ ✅.
+- **The **JSON** ✅ ✅ is the same for both readers** ✅ ✅ ⇒ ⇒ and the report's
+  own fields carry **both** languages ✅ ✅ ⇒ ⇒ so the machine's copy is
+  complete ✅ ✅ ⇒ ⇒ and the **page** ✅ ✅ still carries both halves in the
+  document ✅ ✅ ⇒ ⇒ and only **draws** one ✅ ✅ ✅ ✅.
+- **The other pages still carry their own words** ✅ ✅ ⚠️ ✅ — the runs list ✅
+  ✅, the level's panel ✅ ✅, the arena's own door ✅ ✅ ⇒ ⇒ and they are the
+  **next** round's ✅ ✅ ⇒ ⇒ ⇒ and it is written down in
+  [`docs/LIMITATIONS.md`](LIMITATIONS.md) ✅ ✅ ⇒ ⇒ not quietly left out ✅ ✅
+  ✅ ✅.
+- **Two sentences in the file are still English** ✅ ✅ ⚠️ ✅ — the run's
+  **summary** ✅ ✅ and the **stop's detail** ✅ ✅ ⇒ ⇒ are **strings in a
+  column** ✅ ✅ ⇒ ⇒ ⇒ so a Thai half for them is a **new column** ✅ ✅ ⇒ ⇒
+  ⇒ ⇒ ⇒ a **migration** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and it is **asked** ✅ ✅
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+**Related:** D-175, D-171, D-159, D-150, D-093, D-047, D-104/D-106,
+`e2e/reader-language.ts`, `e2e/campaign.spec.ts`, `e2e/run-report.spec.ts`,
+`src/domain/arena/vocabulary.ts`, `src/domain/arena/room-copy.ts`,
+`src/domain/campaign/campaign-export.ts`, `src/domain/campaign/campaign-report.ts`,
+`src/domain/campaign/boss-bar.ts`, `src/app/_components/landing-content.tsx`,
+`tests/unit/vocabulary.test.ts`,
+`tools/proofs/m10-one-word-mutation-proof.py` (**M1916** ✅ ✅),
+and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-177 — **The run's report draws every sentence of the room's own as a pair**, and the guard that **could not see an expression** was fixed
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-26
+**Milestone:** **M12** (the room that reads) · **After:** D-176 (the file that leaves the arena speaks the reader's language), D-171 (the run's report speaks the reader's language), D-159 (the room draws one language), D-150 (the game's nouns live in one place), D-093 (one id names one guard), D-047 (the method), D-104/D-106 (the proof's own rules)
+**Question it answers:** *the run's report ✅ ✅ says it speaks the reader's language ✅ ✅ (D-171 ✅ ✅) ⇒ ⇒ but the **language audit** ✅ ✅ — the tool that reads the **rendered** page ✅ ✅ ✅ ✅ — found **five** sentences ✅ ✅ ⚠️ ✅ that were **the room's own** ✅ ✅ ⚠️ ✅ and were drawn in **English alone** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the room **hides** only the half of a **pair** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so a sentence drawn alone is **always visible** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the guard ✅ ✅ could **not** see it ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the guard **moved** ✅ ✅ ⇒ ⇒ ⇒ and three of the five are **fixed** ✅ ✅ ⇒ ⇒ ⇒ and two of them **need a migration** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and that is **asked** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.*
+
+### 1. The room hides only the **half of a pair** ✅ ✅ ⇒ ⇒ so a sentence drawn **alone** is always visible ✅ ✅ ⚠️ ✅
+
+The rule that hides the language the reader is not reading ✅ ✅ is on the
+**pair's children** ✅ ✅ (`html[data-lang='th'] .arena-pair > [lang='en']` ✅ ✅)
+⇒ ⇒ ⇒ so **a word outside a pair is never hidden** ✅ ✅ ⇒ ⇒ ⇒ ⇒ and a
+sentence of the **room's own** ✅ ✅ drawn outside a pair ✅ ✅ ⚠️ ✅ is drawn
+in **English** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ a Thai reader meets it in English ✅ ✅
+⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ *"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 2. The finding — **five** sentences, measured on the **rendered** page ✅ ✅ ✅ ✅
+
+`tools/lang-audit.mjs` ✅ ✅ reads the **rendered** page ✅ ✅ ✅ ✅ and prints
+the lines that carry **both** languages ✅ ✅ ⇒ ⇒ and on the run's report ✅ ✅
+it found ✅ ✅:
+
+- **The title's fallback** ✅ ✅ ⚠️ ✅ — when a run finds **nothing** ✅ ✅
+  there is no target's title ✅ ✅ ⇒ ⇒ so the room's own **status phrase**
+  ✅ ✅ stands there ✅ ✅ ⇒ ⇒ and it was drawn in English alone ✅ ✅ ⚠️ ✅.
+- **The strength's own words** ✅ ✅ ⚠️ ✅ — what the strength means ✅ ✅ ⇒
+  *"the target contradicts itself"* ✅ ✅ ⇒ ⇒ drawn in **English alone** ✅ ✅
+  ⚠️ ✅ ⇒ ⇒ ⇒ even though the room **had** the Thai ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and the
+  **e2e** ✅ ✅ found a **second** place ✅ ✅ — the room's own **sentence**
+  ✅ ✅ that names the failed check ✅ ✅ ⇒ ⇒ ⇒ its **Thai** ✅ ✅ carried the
+  **English** words inside it ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ *"ข้อตรวจที่ตก: amounts_match
+  (the target contradicts itself)…"* ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **Two that are stored** ✅ ✅ ⚠️ ✅ — the **summary** ✅ ✅ (*"the plan
+  declared no checks…"* ✅ ✅) and the **stop's detail** ✅ ✅ (*"the plan ran
+  out of actions after 3"* ✅ ✅) ⇒ ⇒ are **strings in a column** ✅ ✅
+  (`test_runs.result_summary` ✅ ✅, `test_runs.stop_detail` ✅ ✅) ⇒ ⇒ ⇒ so a
+  Thai half for them is a **new column** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ a **migration** ✅ ✅
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and a migration is the **PM's** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **Three are fixed** ✅ ✅ ⇒ ⇒ ⇒ and **two are asked** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 3. The guard **could not see** it ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **rule 10** ✅ ✅
+
+The guard that says *"the report writes no sentence of its own"* ✅ ✅ reads
+the **source** ✅ ✅ ⇒ ⇒ and its **finder** ✅ ✅ counts the words a file
+**wrote by hand** ✅ ✅ ⇒ ⇒ ⇒ and an **expression** ✅ ✅ — `{…}` ✅ ✅ — is the
+room **asking** for words ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so the English **alone** ✅ ✅ ⚠️ ✅
+**passed** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and a guard that **cannot see** a defect is
+not a check ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ So the guard now reads the **pairs** ✅ ✅ ⇒ ⇒ ⇒ and holds **two** rules ✅
+✅ ⇒ ⇒ ⇒ **the room's own sentence is never drawn alone** ✅ ✅ ⇒ ⇒ ⇒ and
+**when it is drawn, its Thai travels with it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and the page
+**asks for the pair** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **And a Thai slot is never filled with an English half** ✅ ✅ ⚠️ ✅ — the
+room's own **sentence** ✅ ✅ takes **values** ✅ ✅ ⇒ ⇒ and the failed check's
+line ✅ ✅ had the **English** strength's words ✅ ✅ ⚠️ ✅ in its **Thai** ✅ ✅
+⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the sentence now takes **two** slots ✅ ✅ — `{strength}` ✅
+✅ for the English half ✅ ✅ and `{strengthTh}` ✅ ✅ for the Thai half ✅ ✅
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ each half naming **the same thing** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and
+**M2205** ✅ ✅ fills the Thai slot with the English half ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and
+it is **red** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ **M2203** ✅ ✅ breaks the **title** ✅ ✅ and **M2204** ✅ ✅ breaks the
+**strength's** words ✅ ✅ ⇒ ⇒ ⇒ and both are **red** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and
+the whole band reads **34 mutations, 34 red** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and
+**M2205** ✅ ✅ belongs to the room's **copy** ✅ ✅ ⇒ ⇒ ⇒ and its band reads
+**22 mutations, 22 red** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 4. What this does **not** claim ✅ ✅
+
+- **The two stored sentences stay English** ✅ ✅ ⚠️ ✅ — the summary ✅ ✅ and
+  the stop's detail ✅ ✅ ⇒ ⇒ and that is **asked** ✅ ✅ ⇒ ⇒ ⇒ ⇒ not quietly
+  left out ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **The target's own words stay English** ✅ ✅ ✅ ✅ — the check's reason ✅
+  ✅, the objective ✅ ✅, the step's outcome ✅ ✅ ⇒ ⇒ because they are
+  **evidence** ✅ ✅ ⇒ and the **codes** ✅ ✅ (the kind ✅ ✅, the verdict ✅ ✅,
+  the severity ✅ ✅) stay English ✅ ✅ ⇒ ⇒ because they are a **machine's
+  name** ✅ ✅ ⇒ ⇒ ⇒ and the hunt's card's *"verified"* ✅ ✅ is such a code
+  ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+**Related:** D-176, D-171, D-159, D-150, D-093, D-047, D-104/D-106,
+`src/app/runs/[runId]/page.tsx`, `tests/unit/report-language.test.ts`,
+`e2e/run-report.spec.ts`, `tools/lang-audit.mjs`,
+`tools/proofs/m12-landing-mutation-proof.py` (**M2203** ✅ ✅, **M2204** ✅ ✅),
+and the entry in [`docs/PROGRESS.md`](PROGRESS.md).

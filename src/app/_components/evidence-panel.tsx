@@ -1,6 +1,7 @@
 'use client'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { roomCopy } from '@/domain/arena/room-copy'
 import { RoomCopyText } from '@/app/_components/room-copy-text'
 import {
   buildEvidenceView,
@@ -64,8 +65,8 @@ export function EvidencePanel({ phase, plan, live, run, runId }: EvidencePanelPr
           <RoomCopyText name="noEvidenceCollectedYet" className="text-sm font-semibold" />
         </p>
         <Bilingual
-          en="The screenshot, the action history and the console errors are recorded by the browser runner while the run happens. Nothing is displayed here that was not actually captured."
-          th="หลักฐานทั้งหมดจะถูกเก็บจากรอบจริงเท่านั้น ไม่มีการแสดงผลลัพธ์ที่ไม่ได้เกิดขึ้นจริง"
+          en={roomCopy('theEvidencePanelInOneSentence').en}
+          th={roomCopy('theEvidencePanelInOneSentence').th}
           className="mt-2 max-w-sm text-xs text-slate-400"
         />
       </div>

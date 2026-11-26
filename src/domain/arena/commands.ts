@@ -253,7 +253,7 @@ function investigate(mode: CommandMode, facts: CommandFacts): PlayerCommand {
     return unavailable(
       base,
       'There is nothing on sale for this raid yet.',
-      `ยังไม่มี${GAME_WORDS.probe.th}ใหม่ของ raid นี้ขาย`,
+      `ยังไม่มี${GAME_WORDS.probe.th}ใหม่ของ${GAME_WORDS.raid.th}นี้ขาย`,
     )
   }
   // **The hunt buys the probe the player chose** (M10-T2). With nothing
@@ -370,7 +370,7 @@ function endRaid(facts: CommandFacts): PlayerCommand {
   const base = {
     id: 'end-raid' as const,
     labelEn: 'End the raid and generate the report',
-    labelTh: 'จบ raid และสร้างรายงาน',
+    labelTh: `จบ${GAME_WORDS.raid.th}และสร้างรายงาน`,
     saysEn: 'Read the report the arena wrote from the records of what happened.',
     saysTh: 'อ่านรายงานที่สนามเขียนจากบันทึกของสิ่งที่เกิดขึ้น',
     workflow: 'open-report' as CommandWorkflow,

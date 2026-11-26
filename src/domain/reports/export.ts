@@ -1,4 +1,5 @@
 import type { ReportEvidence, RunReport } from '@/domain/reports/report'
+import { forTheReader, type RoomLanguage } from '@/domain/arena/room-language'
 
 /**
  * The **export** (M9-T26, D-114).
@@ -73,50 +74,50 @@ export function isExportFormat(value: string): value is ExportFormat {
  * wants to know what the export says about the run reads the report ✅.
  */
 export const EXPORT_LABELS = {
-  run: 'Run',
-  planMadeBy: 'Plan made by',
-  levelWrittenBy: 'Level written by',
-  result: 'Result',
-  took: 'Took',
-  approvedBy: 'Approved by',
-  objective: 'The objective',
-  finding: 'What was found',
-  expected: 'Expected',
-  actual: 'Actual',
-  classification: 'Classification',
-  strength: 'Strength',
-  severity: 'Severity',
-  confidence: 'Confidence',
-  verificationStatus: 'Verification status',
-  decidedBy: 'Decided by',
-  level: 'The level',
-  seed: 'Seed',
-  app: 'App',
-  writtenBy: 'Written by',
-  boss: 'Boss',
-  guarantee: 'Guarantee',
-  item: 'The item',
-  itemName: 'Item',
-  whatHappened: 'What happened',
-  boundary: 'What it does not do',
-  earnedItem: 'The item this run earned',
-  steps: 'The steps',
-  checks: 'The checks',
-  evidence: 'The evidence',
-  next: 'What to do next',
-  stopped: 'The run stopped because',
-  number: '#',
-  whatItDid: 'What it did',
-  status: 'Status',
-  whatCameOfIt: 'What came of it',
-  kind: 'Kind',
-  verdict: 'Verdict',
-  why: 'Why',
-  observations: 'Observations',
-  where: 'Where',
-  description: 'Description',
-  whatItSaid: 'What it said',
-} as const
+  run: { en: 'Run', th: 'รอบ' },
+  planMadeBy: { en: 'Plan made by', th: 'แผนเขียนโดย' },
+  levelWrittenBy: { en: 'Level written by', th: 'ด่านเขียนโดย' },
+  result: { en: 'Result', th: 'ผล' },
+  took: { en: 'Took', th: 'ใช้เวลา' },
+  approvedBy: { en: 'Approved by', th: 'อนุมัติโดย' },
+  objective: { en: 'The objective', th: 'วัตถุประสงค์' },
+  finding: { en: 'What was found', th: 'สิ่งที่พบ' },
+  expected: { en: 'Expected', th: 'สิ่งที่คาดหวัง' },
+  actual: { en: 'Actual', th: 'สิ่งที่เกิดขึ้นจริง' },
+  classification: { en: 'Classification', th: 'การจัดกลุ่ม' },
+  strength: { en: 'Strength', th: 'ความแข็งแรง' },
+  severity: { en: 'Severity', th: 'ความรุนแรง' },
+  confidence: { en: 'Confidence', th: 'ความมั่นใจ' },
+  verificationStatus: { en: 'Verification status', th: 'สถานะการตรวจสอบ' },
+  decidedBy: { en: 'Decided by', th: 'ตัดสินโดย' },
+  level: { en: 'The level', th: 'ด่าน' },
+  seed: { en: 'Seed', th: 'เมล็ด' },
+  app: { en: 'App', th: 'แอป' },
+  writtenBy: { en: 'Written by', th: 'เขียนโดย' },
+  boss: { en: 'Boss', th: 'บอส' },
+  guarantee: { en: 'Guarantee', th: 'คำมั่น' },
+  item: { en: 'The item', th: 'ของที่ถือ' },
+  itemName: { en: 'Item', th: 'ชื่อของ' },
+  whatHappened: { en: 'What happened', th: 'เกิดอะไรขึ้น' },
+  boundary: { en: 'What it does not do', th: 'สิ่งที่มันไม่ทำ' },
+  earnedItem: { en: 'The item this run earned', th: 'ของที่รอบนี้ได้รับ' },
+  steps: { en: 'The steps', th: 'ขั้นตอน' },
+  checks: { en: 'The checks', th: 'ข้อตรวจ' },
+  evidence: { en: 'The evidence', th: 'หลักฐาน' },
+  next: { en: 'What to do next', th: 'ทำอะไรต่อไป' },
+  stopped: { en: 'The run stopped because', th: 'รอบหยุดเพราะ' },
+  number: { en: '#', th: '#' },
+  whatItDid: { en: 'What it did', th: 'สิ่งที่มันทำ' },
+  status: { en: 'Status', th: 'สถานะ' },
+  whatCameOfIt: { en: 'What came of it', th: 'ผลที่ได้' },
+  kind: { en: 'Kind', th: 'ชนิด' },
+  verdict: { en: 'Verdict', th: 'คำตัดสิน' },
+  why: { en: 'Why', th: 'เพราะอะไร' },
+  observations: { en: 'Observations', th: 'สิ่งที่สังเกตเห็น' },
+  where: { en: 'Where', th: 'ที่ไหน' },
+  description: { en: 'Description', th: 'คำอธิบาย' },
+  whatItSaid: { en: 'What it said', th: 'สิ่งที่มันพูด' },
+} as const satisfies Readonly<Record<string, { readonly en: string; readonly th: string }>>
 
 /**
  * The export's own **words** — the units it writes.
@@ -134,16 +135,16 @@ export const EXPORT_LABELS = {
  * whose room the file is from ✅ ✅. A file that left carrying the wrong room's
  * name would be a file nobody could take away ✅ ✅.
  */
-export function runExportTitle(name: string): string {
-  return `${name} — run report`
+export function runExportTitle(name: string, language: RoomLanguage): string {
+  return `${name} — ${forTheReader('run report', 'รายงานรอบ', language)}`
 }
 
 export const EXPORT_WORDS = {
   /** The unit of the run's own clock. */
-  milliseconds: 'ms',
+  milliseconds: { en: 'ms', th: 'มิลลิวินาที' },
   /** What the run spent its budget on. */
-  actions: 'actions',
-} as const
+  actions: { en: 'actions', th: 'การกระทำ' },
+} as const satisfies Readonly<Record<string, { readonly en: string; readonly th: string }>>
 
 /**
  * The export, ready to be written down.
@@ -171,8 +172,10 @@ export function exportRunReport(
   report: RunReport,
   format: ExportFormat,
   name: string,
+  language: RoomLanguage,
 ): RunExport {
-  const body = format === 'json' ? toExportedJson(report) : toExportedMarkdown(report, name)
+  const body =
+    format === 'json' ? toExportedJson(report) : toExportedMarkdown(report, name, language)
   return {
     body,
     contentType: contentTypeFor(format),
@@ -240,94 +243,108 @@ export function toExportedJson(report: RunReport): string {
  * was quietly wrong is worse than no report ✅ — so a cell's text is escaped
  * ✅ and a line break inside a cell becomes a space ✅.
  */
-export function toExportedMarkdown(report: RunReport, name: string): string {
+export function toExportedMarkdown(
+  report: RunReport,
+  name: string,
+  language: RoomLanguage,
+): string {
   const lines: string[] = []
 
-  lines.push(`# ${runExportTitle(name)}`)
+  // **The reader's half** ✅ ✅ — of the export's own labels ✅ ✅ and of the
+  // report's own fields ✅ ✅ ⇒ and the room draws **one** language at a time
+  // ✅ ✅ (D-159 ✅ ✅) ⇒ but a **file** has no CSS ✅ ✅ ⚠️ ✅ ⇒ so the file
+  // is written in **one** language ✅ ✅ ⇒ the reader's ✅ ✅ ⇒ and a word
+  // with **no** Thai ✅ ✅ ⚠️ ✅ stands in its English ✅ ✅ ⇒ which is true
+  // ✅ ✅ ⇒ and never a guess ✅ ✅ ⚠️ ✅ ✅ ✅.
+  const label = (words: { readonly en: string; readonly th: string }): string =>
+    forTheReader(words.en, words.th, language)
+  const field = (en: string, th: string | undefined): string =>
+    forTheReader(en, th, language)
+
+  lines.push(`# ${runExportTitle(name, language)}`)
   lines.push('')
-  lines.push(`- **${EXPORT_LABELS.run}:** \`${oneLine(report.runId)}\``)
-  lines.push(`- **${EXPORT_LABELS.planMadeBy}:** \`${oneLine(report.plannerMode)}\``)
+  lines.push(`- **${label(EXPORT_LABELS.run)}:** \`${oneLine(report.runId)}\``)
+  lines.push(`- **${label(EXPORT_LABELS.planMadeBy)}:** \`${oneLine(report.plannerMode)}\``)
   if (report.levelMode !== undefined) {
-    lines.push(`- **${EXPORT_LABELS.levelWrittenBy}:** \`${oneLine(report.levelMode)}\``)
+    lines.push(`- **${label(EXPORT_LABELS.levelWrittenBy)}:** \`${oneLine(report.levelMode)}\``)
   }
-  lines.push(`- **${EXPORT_LABELS.result}:** **${oneLine(report.status)}** — ${oneLine(report.statusPhrase)}`)
   lines.push(
-    `- **${EXPORT_LABELS.took}:** ${report.elapsedMs} ${EXPORT_WORDS.milliseconds} · ${report.actionCount} / ${report.maxActions} ${EXPORT_WORDS.actions}`,
+    `- **${label(EXPORT_LABELS.result)}:** **${oneLine(report.status)}** — ${field(report.statusPhrase, report.statusPhraseTh)}`,
+  )
+  lines.push(
+    `- **${label(EXPORT_LABELS.took)}:** ${report.elapsedMs} ${label(EXPORT_WORDS.milliseconds)} · ${report.actionCount} / ${report.maxActions} ${label(EXPORT_WORDS.actions)}`,
   )
   if (report.confirmedBy !== undefined) {
-    lines.push(`- **${EXPORT_LABELS.approvedBy}:** ${oneLine(report.confirmedBy)}`)
+    lines.push(`- **${label(EXPORT_LABELS.approvedBy)}:** ${oneLine(report.confirmedBy)}`)
   }
   lines.push('')
 
-  lines.push(`## ${EXPORT_LABELS.objective}`)
+  lines.push(`## ${label(EXPORT_LABELS.objective)}`)
   lines.push('')
-  lines.push(oneLine(report.objective))
+  lines.push(oneLine(field(report.objective, report.objectiveTh)))
   lines.push('')
 
-  lines.push(`## ${EXPORT_LABELS.finding}`)
+  lines.push(`## ${label(EXPORT_LABELS.finding)}`)
   lines.push('')
   if (report.finding === undefined) {
     // **The report's own sentence** — not one of the export's ✅. A run that
     // found nothing must not arrive with a finding in it ✅, and the honest
     // sentence about a clean run is the one the report already holds ✅.
-    lines.push(oneLine(report.statusPhrase))
+    lines.push(oneLine(field(report.statusPhrase, report.statusPhraseTh)))
   } else {
     const finding = report.finding
     lines.push(`**${oneLine(finding.title)}**`)
     lines.push('')
-    lines.push(`- ${oneLine(finding.description)}`)
-    lines.push(`- **${EXPORT_LABELS.expected}:** ${oneLine(finding.expectedBehavior)}`)
-    lines.push(`- **${EXPORT_LABELS.actual}:** ${oneLine(finding.actualBehavior)}`)
-    lines.push(`- **${EXPORT_LABELS.classification}:** \`${oneLine(finding.classification)}\``)
-    lines.push(`- **${EXPORT_LABELS.strength}:** \`${oneLine(finding.strength)}\``)
-    lines.push(`- **${EXPORT_LABELS.severity}:** \`${oneLine(finding.severity)}\``)
-    lines.push(`- **${EXPORT_LABELS.confidence}:** ${finding.confidence}`)
+    lines.push(`- ${oneLine(field(finding.description, finding.descriptionTh))}`)
     lines.push(
-      `- **${EXPORT_LABELS.verificationStatus}:** \`${oneLine(finding.verificationStatus)}\``,
+      `- **${label(EXPORT_LABELS.expected)}:** ${oneLine(field(finding.expectedBehavior, finding.expectedBehaviorTh))}`,
+    )
+    lines.push(`- **${label(EXPORT_LABELS.actual)}:** ${oneLine(finding.actualBehavior)}`)
+    lines.push(`- **${label(EXPORT_LABELS.classification)}:** \`${oneLine(finding.classification)}\``)
+    lines.push(`- **${label(EXPORT_LABELS.strength)}:** \`${oneLine(finding.strength)}\``)
+    lines.push(`- **${label(EXPORT_LABELS.severity)}:** \`${oneLine(finding.severity)}\``)
+    lines.push(`- **${label(EXPORT_LABELS.confidence)}:** ${finding.confidence}`)
+    lines.push(
+      `- **${label(EXPORT_LABELS.verificationStatus)}:** \`${oneLine(finding.verificationStatus)}\``,
     )
     if (finding.reviewNote !== undefined) {
-      lines.push(`- ${oneLine(finding.reviewNote)}`)
+      lines.push(`- ${oneLine(field(finding.reviewNote, finding.reviewNoteTh))}`)
     }
     if (finding.reviewedBy !== undefined) {
-      lines.push(`- **${EXPORT_LABELS.decidedBy}:** ${oneLine(finding.reviewedBy)}`)
+      lines.push(`- **${label(EXPORT_LABELS.decidedBy)}:** ${oneLine(finding.reviewedBy)}`)
     }
   }
   lines.push('')
 
   if (report.level !== undefined) {
-    lines.push(`## ${EXPORT_LABELS.level}`)
+    lines.push(`## ${label(EXPORT_LABELS.level)}`)
     lines.push('')
-    lines.push(`- **${EXPORT_LABELS.seed}:** \`${oneLine(report.level.seed)}\``)
-    lines.push(`- **${EXPORT_LABELS.app}:** \`${oneLine(report.level.app)}\``)
-    lines.push(`- **${EXPORT_LABELS.objective}:** ${oneLine(report.level.objective)}`)
-    // **The Thai objective, when the row holds one** ✅ ✅ — the file is a
-    // **view of the report** ✅ ✅ (D-114 ✅ ✅), so a field the report holds
-    // is a field the file holds ✅ ✅, and a level written before migration
-    // v8 ✅ ✅ has none ✅ ✅ — then the line stands alone ✅ ✅.
-    if (report.level.objectiveTh !== undefined) {
-      lines.push(`- **${EXPORT_LABELS.objective}:** ${oneLine(report.level.objectiveTh)}`)
-    }
-    lines.push(`- **${EXPORT_LABELS.writtenBy}:** ${oneLine(report.level.modeSentence)}`)
+    lines.push(`- **${label(EXPORT_LABELS.seed)}:** \`${oneLine(report.level.seed)}\``)
+    lines.push(`- **${label(EXPORT_LABELS.app)}:** \`${oneLine(report.level.app)}\``)
+    lines.push(
+      `- **${label(EXPORT_LABELS.objective)}:** ${oneLine(field(report.level.objective, report.level.objectiveTh))}`,
+    )
+    lines.push(`- **${label(EXPORT_LABELS.writtenBy)}:** ${oneLine(field(report.level.modeSentence, report.level.modeSentenceTh))}`)
     if (report.level.boss !== undefined) {
       const boss = report.level.boss
       lines.push(
-        `- **${EXPORT_LABELS.boss}:** \`${oneLine(boss.code)}\` — ${oneLine(boss.title)} / ${oneLine(boss.titleTh)} — ${oneLine(boss.area)} — ${oneLine(boss.difficulty)}`,
+        `- **${label(EXPORT_LABELS.boss)}:** \`${oneLine(boss.code)}\` — ${oneLine(boss.title)} / ${oneLine(boss.titleTh)} — ${oneLine(boss.area)} — ${oneLine(boss.difficulty)}`,
       )
-      lines.push(`  - **${EXPORT_LABELS.guarantee}:** ${oneLine(boss.guarantee)}`)
+      lines.push(`  - **${label(EXPORT_LABELS.guarantee)}:** ${oneLine(field(boss.guarantee, boss.guaranteeTh))}`)
     }
     if (report.level.bossNote !== undefined) {
-      lines.push(`- ${oneLine(report.level.bossNote)}`)
+      lines.push(`- ${oneLine(field(report.level.bossNote, report.level.bossNoteTh))}`)
     }
     lines.push('')
   }
 
   if (report.item !== undefined) {
-    lines.push(`## ${EXPORT_LABELS.item}`)
+    lines.push(`## ${label(EXPORT_LABELS.item)}`)
     lines.push('')
-    lines.push(`- **${EXPORT_LABELS.itemName}:** ${oneLine(report.item.name)}`)
-    lines.push(`- **${EXPORT_LABELS.whatHappened}:** ${oneLine(report.item.sentence)}`)
+    lines.push(`- **${label(EXPORT_LABELS.itemName)}:** ${oneLine(field(report.item.name, report.item.nameTh))}`)
+    lines.push(`- **${label(EXPORT_LABELS.whatHappened)}:** ${oneLine(field(report.item.sentence, report.item.sentenceTh))}`)
     if (report.item.boundary !== undefined) {
-      lines.push(`- **${EXPORT_LABELS.boundary}:** ${oneLine(report.item.boundary)}`)
+      lines.push(`- **${label(EXPORT_LABELS.boundary)}:** ${oneLine(field(report.item.boundary, report.item.boundaryTh))}`)
     }
     lines.push('')
   }
@@ -335,32 +352,34 @@ export function toExportedMarkdown(report: RunReport, name: string): string {
   // **The item the run earned** ✅ — a section of its own ✅, because it is a
   // different thing from the item it carried ✅ (a reward ✅, not a tool ✅).
   if (report.earnedItem !== undefined) {
-    lines.push(`## ${EXPORT_LABELS.earnedItem}`)
+    lines.push(`## ${label(EXPORT_LABELS.earnedItem)}`)
     lines.push('')
-    lines.push(oneLine(report.earnedItem.sentence))
+    lines.push(oneLine(field(report.earnedItem.sentence, report.earnedItem.sentenceTh)))
     if (report.earnedItem.boundary !== undefined) {
-      lines.push(`- **${EXPORT_LABELS.boundary}:** ${oneLine(report.earnedItem.boundary)}`)
+      lines.push(
+        `- **${label(EXPORT_LABELS.boundary)}:** ${oneLine(field(report.earnedItem.boundary, report.earnedItem.boundaryTh))}`,
+      )
     }
     lines.push('')
   }
 
-  lines.push(`## ${EXPORT_LABELS.steps}`)
+  lines.push(`## ${label(EXPORT_LABELS.steps)}`)
   lines.push('')
   lines.push(
-    `| ${EXPORT_LABELS.number} | ${EXPORT_LABELS.whatItDid} | ${EXPORT_LABELS.status} | ${EXPORT_LABELS.whatCameOfIt} |`,
+    `| ${label(EXPORT_LABELS.number)} | ${label(EXPORT_LABELS.whatItDid)} | ${label(EXPORT_LABELS.status)} | ${label(EXPORT_LABELS.whatCameOfIt)} |`,
   )
   lines.push('| --- | --- | --- | --- |')
   for (const step of report.steps) {
     lines.push(
-      `| ${step.sequence} | ${escapeCell(step.action)} | ${escapeCell(step.status)} | ${escapeCell(step.outcome ?? '')} |`,
+      `| ${step.sequence} | ${escapeCell(field(step.action, step.actionTh))} | ${escapeCell(step.status)} | ${escapeCell(step.outcome ?? '')} |`,
     )
   }
   lines.push('')
 
-  lines.push(`## ${EXPORT_LABELS.checks}`)
+  lines.push(`## ${label(EXPORT_LABELS.checks)}`)
   lines.push('')
   lines.push(
-    `| ${EXPORT_LABELS.number} | ${EXPORT_LABELS.kind} | ${EXPORT_LABELS.strength} | ${EXPORT_LABELS.verdict} | ${EXPORT_LABELS.why} | ${EXPORT_LABELS.observations} |`,
+    `| ${label(EXPORT_LABELS.number)} | ${label(EXPORT_LABELS.kind)} | ${label(EXPORT_LABELS.strength)} | ${label(EXPORT_LABELS.verdict)} | ${label(EXPORT_LABELS.why)} | ${label(EXPORT_LABELS.observations)} |`,
   )
   lines.push('| --- | --- | --- | --- | --- | --- |')
   for (const check of report.checks) {
@@ -371,25 +390,27 @@ export function toExportedMarkdown(report: RunReport, name: string): string {
   lines.push('')
 
   if (report.evidence.length > 0) {
-    lines.push(`## ${EXPORT_LABELS.evidence}`)
+    lines.push(`## ${label(EXPORT_LABELS.evidence)}`)
     lines.push('')
     lines.push(
-      `| ${EXPORT_LABELS.description} | ${EXPORT_LABELS.where} | ${EXPORT_LABELS.whatItSaid} |`,
+      `| ${label(EXPORT_LABELS.description)} | ${label(EXPORT_LABELS.where)} | ${label(EXPORT_LABELS.whatItSaid)} |`,
     )
     lines.push('| --- | --- | --- |')
     for (const item of report.evidence) {
       lines.push(
-        `| ${escapeCell(item.description)} | \`${escapeCell(item.relativePath)}\` | ${escapeCell(whatItSaid(item))} |`,
+        `| ${escapeCell(item.description)} | \`${escapeCell(item.relativePath)}\` | ${escapeCell(whatItSaid(item, language))} |`,
       )
     }
     lines.push('')
   }
 
-  lines.push(`## ${EXPORT_LABELS.next}`)
+  lines.push(`## ${label(EXPORT_LABELS.next)}`)
   lines.push('')
-  lines.push(oneLine(report.nextStep))
+  lines.push(oneLine(field(report.nextStep, report.nextStepTh)))
   lines.push('')
-  lines.push(`${EXPORT_LABELS.stopped} ${oneLine(report.stopReason)}: ${oneLine(report.stopDetail)}`)
+  lines.push(
+    `${label(EXPORT_LABELS.stopped)} ${oneLine(report.stopReason)}: ${oneLine(report.stopDetail)}`,
+  )
   lines.push('')
 
   return lines.join('\n')
@@ -412,12 +433,14 @@ export function toExportedMarkdown(report: RunReport, name: string): string {
  *   the store pruned, an artefact holding a credential, or a report that was
  *   not told what to look for ✅).
  */
-function whatItSaid(item: ReportEvidence): string {
+function whatItSaid(item: ReportEvidence, language: RoomLanguage): string {
   const content = item.content
   if (content === undefined) return ''
   if (content.kind === 'no words') return content.note?.en ?? ''
   if (content.note === undefined) return content.text
-  return `${content.text} (${content.note.en})`
+  // **The note's own half** ✅ ✅ — the room's sentence ✅ ✅ ⇒ and the
+  // artefact's words ✅ ✅ stay as they are ✅ ✅ ✅ ✅.
+  return `${content.text} (${forTheReader(content.note.en, content.note.th, language)})`
 }
 
 /**

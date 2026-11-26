@@ -96,25 +96,51 @@ const REGISTRY = join(ROOT, 'src', 'domain', 'arena', 'vocabulary.ts')
  * ✅ ✅ · **the clue's** ✅ ✅ · **the market's own name** ✅ ✅ — all of them
  * ask now ✅ ✅.
  */
+/**
+ * **The list moved with the words** ✅ ✅ (rule 10 ✅ ✅) — the hunt's pages
+ * wrote their headings in the page ✅ ✅ ⚠️ ✅ ⇒ and now **ask** the room's
+ * copy ✅ ✅ ⇒ ⇒ so they **do not** speak the game's words themselves ✅ ✅ ⇒
+ * ⇒ and a file that does not speak a word ✅ ✅ cannot be asked for it ✅ ✅ ⇒
+ * ⇒ so they **leave** this list ✅ ✅ ✅ ✅.
+ *
+ * **And the room's copy joins it** ✅ ✅ — it is now the place that says the
+ * shield ✅ ✅, the hunt ✅ ✅, the wave ✅ ✅, the clue ✅ ✅ ⇒ ⇒ so the word is
+ * written down in **one** place ✅ ✅ ⇒ and the guard's positive half ✅ ✅
+ * holds the **new** home ✅ ✅ ⇒ not the old one ✅ ✅ ⚠️ ✅ ✅ ✅.
+ *
+ * **The walk below is unchanged** ✅ ✅ — every file of the product ✅ ✅ is
+ * still read ✅ ✅ ⇒ and a file that writes a game's word **by hand** ✅ ✅ ⚠️
+ * ✅ is still caught ✅ ✅ ✅ ✅.
+ */
 const WORD_OWNERS: Readonly<Partial<Record<GameWordName, readonly string[]>>> = {
   shield: [
     'src/domain/arena/commands.ts',
-    'src/app/campaign/campaign-client.tsx',
-    'src/app/campaign/page.tsx',
-    'src/app/campaigns/[campaignId]/page.tsx',
     'src/domain/campaign/win-panel.ts',
     'src/domain/arena/next-move.ts',
     'src/domain/arena/sound-setting.ts',
+    'src/domain/arena/room-copy.ts',
   ],
   hunt: [
     'src/domain/arena/commands.ts',
     'src/app/campaign/page.tsx',
-    'src/app/campaigns/[campaignId]/page.tsx',
-    'src/app/campaign/loading.tsx',
     'src/app/_components/landing-content.tsx',
     'src/domain/arena/next-move.ts',
     'src/domain/arena/sound-setting.ts',
     'src/domain/campaign/win-panel.ts',
+    'src/domain/arena/room-copy.ts',
+  ],
+  /**
+   * **The raid** ✅ ✅ — it joined the guarded words ✅ ✅ ⇒ because the room
+   * had **two** names for it ✅ ✅ ⚠️ ✅ ⇒ and a word the game chose ✅ ✅ is a
+   * word that must be **asked** for ✅ ✅ ⇒ ⇒ so the files that name a raid ✅
+   * ✅ ask the vocabulary ✅ ✅ ⇒ and the word is written down **once** ✅ ✅.
+   */
+  raid: [
+    'src/domain/arena/room-copy.ts',
+    'src/app/_components/landing-content.tsx',
+    'src/domain/campaign/boss-bar.ts',
+    'src/domain/campaign/campaign-export.ts',
+    'src/domain/campaign/campaign-report.ts',
   ],
   probe: [
     'src/domain/arena/commands.ts',
@@ -124,13 +150,20 @@ const WORD_OWNERS: Readonly<Partial<Record<GameWordName, readonly string[]>>> = 
     'src/domain/arena/next-move.ts',
     'src/domain/arena/sound-setting.ts',
     'src/domain/campaign/market-recommendation.ts',
+    'src/domain/arena/room-copy.ts',
   ],
   pool: [
-    'src/app/campaign/page.tsx',
     'src/app/_components/landing-content.tsx',
     'src/domain/rogue/item/public-item.ts',
+    'src/domain/arena/room-copy.ts',
   ],
-  clue: ['src/domain/rogue/item/public-item.ts'],
+  clue: ['src/domain/rogue/item/public-item.ts', 'src/domain/arena/room-copy.ts'],
+  wave: ['src/domain/arena/room-copy.ts'],
+  look: ['src/domain/arena/room-copy.ts'],
+  card: ['src/domain/arena/room-copy.ts'],
+  boss: ['src/domain/arena/room-copy.ts'],
+  market: ['src/domain/arena/room-copy.ts'],
+  board: ['src/domain/arena/room-copy.ts'],
   marketTitle: ['src/app/campaign/campaign-client.tsx'],
 }
 
@@ -251,6 +284,76 @@ describe("the game's words", () => {
     expect(codePoints(GAME_WORDS.hunt.th)).toEqual([
       0xe01, 0xe32, 0xe23, 0xe25, 0xe48, 0xe32, 0xe04, 0xe37, 0xe19,
     ])
+  })
+
+/**
+ * The **Thai halves** of the product's own words ✅ ✅ — the parts a Thai
+ * reader is shown ✅ ✅.
+ *
+ * **Three shapes** ✅ ✅ ⇒ and only three ✅ ✅ ⇒ `th: '…'` ✅ ✅ ⇒ (a table's
+ * own Thai ✅ ✅), `labelTh: '…'` ✅ ✅ ⇒ (a button's own Thai ✅ ✅) ⇒ and
+ * `th="…"` ✅ ✅ ⇒ (a **JSX** half ✅ ✅) ⇒ ⇒ and **nothing else** ✅ ✅ ⇒
+ * because a half that is not drawn ✅ ✅ is not a sentence a reader meets ✅ ✅.
+ */
+function thaiHalves(source: string): string[] {
+  const halves: string[] = []
+  for (const match of source.matchAll(/(?:^|[\n{;])\s*(?:label)?[Tt]h:\s*(`[^`]*`|'[^']*')/g)) {
+    halves.push((match[1] ?? '').replace(/^['`]|['`]$/g, ''))
+  }
+  for (const match of source.matchAll(/\bth="([^"]*)"/g)) {
+    halves.push(match[1] ?? '')
+  }
+  return halves
+}
+
+  it('keeps the English name of a game word out of the room’s Thai half', () => {
+    // Mutation: a Thai half carrying the English name of one of the game's
+    // words makes this red — a Thai reader meets an English word inside a
+    // Thai sentence, which is the very thing the PM complained about
+    // ("มีแต่ภาษาอะไรก็ไม่รู้" ✅ ✅ ⚠️ ✅).
+    //
+    // **The room had six of them** ✅ ✅ ⚠️ ✅ — *"จบ raid และสร้างรายงาน"* ✅ ✅
+    // ⚠️ ✅ and five more ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the walk ✅ ✅ could not see
+    // them ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ because the walk looks for the **Thai** spelling
+    // ✅ ✅ ⇒ ⇒ ⇒ ⇒ so this is **its own** check ✅ ✅ ⇒ ⇒ ⇒ and it reads the
+    // **halves** ✅ ✅ ⇒ ⇒ not the whole file ✅ ✅ ⇒ ⇒ because a word in an
+    // **English** half ✅ ✅ is the room's own English ✅ ✅ ⇒ ⇒ ⇒ ⇒.
+    const found: string[] = []
+    for (const file of PRODUCT_FILES) {
+      for (const half of thaiHalves(readFileSync(file, 'utf-8'))) {
+        // **The room asking for a word** ✅ ✅ ⇒ ⇒ is not writing it ✅ ✅ ⇒
+        // ⇒ so the expression goes first ✅ ✅ ⇒ ⇒ ⇒ and only the words the
+        // file **wrote** ✅ ✅ are looked at ✅ ✅ ✅ ✅.
+        const plain = half.replace(/\$\{[^{}]*\}/g, ' ')
+        for (const name of DISTINCTIVE_GAME_WORDS) {
+          const english = GAME_WORDS[name].en
+          if (!/^[a-z]+$/.test(english)) continue
+          if (new RegExp(`\\b${english}\\b`).test(plain)) {
+            found.push(`${relative(ROOT, file)} (${name})`)
+          }
+        }
+      }
+    }
+    expect(found, 'a Thai half carries an English game word').toEqual([])
+  })
+
+  it('calls a raid one thing, in one word', () => {
+    // Mutation: the raid's Thai word swapped for the English one makes this
+    // red — the room would say "raid" inside a Thai sentence, and the word
+    // would be two words at once (the room's own sentences already said the
+    // Thai one, so the room had two names for a raid).
+    expect(GAME_WORDS.raid.en).toBe('raid')
+    // Pinned by code point, so a look-alike cannot slip in either — and
+    // **not written out** ✅ ✅: this file is the one that says the word lives
+    // in one place ✅ ✅, so it may not hold a copy of it ✅ ✅.
+    expect(codePoints(GAME_WORDS.raid.th)).toEqual([
+      0xe21, 0xe31, 0xe25, 0xe15, 0xe34, 0xe20, 0xe32, 0xe04,
+    ])
+    // **And the Thai word is not the English one** ✅ ✅ — a word the room
+    // chose for itself ✅ ✅ is a word it says in its own language ✅ ✅ ⇒
+    // and the English inside a Thai sentence ✅ ✅ ⚠️ ✅ is the very thing a
+    // Thai reader cannot read ✅ ✅ ⚠️ ✅.
+    expect(GAME_WORDS.raid.th).not.toBe(GAME_WORDS.raid.en)
   })
 
   it('calls the thing the player buys one thing, in one word', () => {
@@ -394,13 +497,20 @@ describe("the game's own words", () => {
     for (const name of ['hunt', 'shield', 'probe', 'clue', 'pool'] as const) {
       expect(DISTINCTIVE_GAME_WORDS, `${name} is not guarded`).toContain(name)
     }
-    // **And the shared words are not on the list** ✅ ✅ — *"raid"*, *"รอบ"*
+    // **And the shared words are not on the list** ✅ ✅ — *"รอบ"*
     // (run) ✅, *"รายงาน"* (report) ✅, *"ตลาด"* (market) ✅, *"การ์ด"* (card)
     // ✅, *"ข้อค้นพบ"* (finding) ✅ are **ordinary** Thai ✅ ✅: a sentence
     // that uses them is **prose** ✅ ✅, not a copy of the game's name ✅ ✅.
-    for (const name of ['raid', 'run', 'report', 'market', 'card', 'finding'] as const) {
+    for (const name of ['run', 'report', 'market', 'card', 'finding'] as const) {
       expect(DISTINCTIVE_GAME_WORDS, `${name} is guarded like a copy`).not.toContain(name)
     }
+    // **And a raid is guarded** ✅ ✅ — it used to be **shared** ✅ ✅ ⚠️ ✅ ⇒
+    // because its Thai word was the English one ✅ ✅ ⚠️ ✅ ⇒ and the room's
+    // own sentences said *"มัลติภาค"* ✅ ✅ ⚠️ ✅ ⇒ ⇒ so the room had **two**
+    // names for a raid ✅ ✅ ⚠️ ✅ ⇒ ⇒ and a word the game chose ✅ ✅ is a
+    // word that must be **asked** for ✅ ✅ ⇒ ⇒ so the raid joined the list ✅
+    // ✅ ✅ ✅ ✅.
+    expect(DISTINCTIVE_GAME_WORDS, 'the raid is not guarded').toContain('raid')
   })
 })
 

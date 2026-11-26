@@ -61,8 +61,20 @@ export type GameWord = {
 export const GAME_WORDS = {
   /** The hunt — the five raids that share one pool of actions. */
   hunt: { en: 'hunt', th: 'การล่าคืน' },
-  /** A raid — one of the five, in order of difficulty. */
-  raid: { en: 'raid', th: 'raid' },
+  /**
+   * A raid — one of the five, in order of difficulty.
+   *
+   * **The room had two spellings of it** ✅ ✅ ⚠️ ✅ — this table said *"raid"*
+   * ✅ ✅ ⚠️ ✅ and the room's own sentences said *"มัลติภาค"* ✅ ✅ ⚠️ ✅ ⇒ and
+   * a Thai reader met **both** ✅ ✅ ⚠️ ✅ ⇒ which is the drift this module
+   * exists to stop ✅ ✅ ⇒ so the **word the room already spoke** ✅ ✅ is the
+   * one written here ✅ ✅ ⇒ and every sentence asks for it ✅ ✅ ✅ ✅.
+   *
+   * **And it is Thai** ✅ ✅ — *"raid"* inside a Thai sentence ✅ ✅ ⚠️ ✅ is the
+   * very thing a Thai reader cannot read ✅ ✅ ⚠️ ✅ ⇒ *"มันไม่เข้าใจว่าเป็น
+   * ภาษาอะไร"* ✅ ✅ ⚠️ ✅.
+   */
+  raid: { en: 'raid', th: 'มัลติภาค' },
   /** The boss — the one that holds the five shields. */
   boss: { en: 'boss', th: 'บอส' },
   /**
@@ -123,7 +135,7 @@ export type GameWordName = keyof typeof GAME_WORDS
  * ones ✅ ✅ — the hunt ✅, the shield ✅, the probe ✅, the clue ✅ — because an
  * invented word is a word the game had to choose ✅ ✅, and a word it had to
  * choose is a word that can be chosen differently ✅ ✅ ✅. The **shared** words
- * — *"raid"*, *"รอบ"* (run) ✅, *"รายงาน"* (report) ✅, *"ตลาด"* (market) ✅,
+ * — *"รอบ"* (run) ✅, *"รายงาน"* (report) ✅, *"ตลาด"* (market) ✅,
  * *"การ์ด"* (card) ✅, *"ข้อค้นพบ"* (finding) ✅ — are **ordinary** Thai ✅ ✅,
  * they have one spelling ✅ ✅, and a sentence that uses them is **prose** ✅ ✅
  * — so asking the vocabulary for them in every sentence would be noise ✅ ✅.
@@ -131,9 +143,17 @@ export type GameWordName = keyof typeof GAME_WORDS
  * **The rule this list carries** ✅ ✅: a file that says one of these words
  * **asks** for it ✅ ✅ — the word is written down in **this** module and
  * nowhere else ✅ ✅.
+ *
+ * **And a raid is on it now** ✅ ✅ ⚠️ ✅ — it was **not** ✅ ✅ ⚠️ ✅ ⇒ because
+ * its Thai word was the English one ✅ ✅ ⚠️ ✅ ⇒ and the room's own sentences
+ * said *"มัลติภาค"* ✅ ✅ ⚠️ ✅ ⇒ ⇒ so the room had **two** names for a raid ✅
+ * ✅ ⚠️ ✅ ⇒ ⇒ and a **word the game chose** ✅ ✅ is a word that must be asked
+ * for ✅ ✅ ⇒ ⇒ so the raid joined the list ✅ ✅ ⇒ and its Thai word is now
+ * written down **here** ✅ ✅ ⇒ and nowhere else ✅ ✅ ✅ ✅.
  */
 export const DISTINCTIVE_GAME_WORDS: readonly GameWordName[] = [
   'hunt',
+  'raid',
   'shield',
   'probe',
   'clue',

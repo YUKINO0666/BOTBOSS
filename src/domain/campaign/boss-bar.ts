@@ -1,4 +1,5 @@
 import { findingWord, roomCopyWith } from '@/domain/arena/room-copy'
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import { MISSIONS } from '@/domain/missions/catalog'
 import type { CampaignShield, CampaignWave } from '@/domain/campaign/campaign'
 import { findingHeadline } from '@/domain/campaign/finding-headline'
@@ -267,7 +268,7 @@ function saysFor(shield: CampaignShield, state: BossCellState): { en: string; th
           }
         : {
             en: 'Up next — the hunt is on this raid',
-            th: 'รอบถัดไป — การล่ากำลังเล่นมัลติภาคนี้',
+            th: `รอบถัดไป — ${GAME_WORDS.hunt.th}อยู่ที่${GAME_WORDS.raid.th}นี้`,
           }
     case 'ahead':
       return {

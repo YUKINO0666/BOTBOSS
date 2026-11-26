@@ -1,5 +1,6 @@
 import type { RoomCopy } from '@/domain/arena/room-copy'
 import { MISSIONS } from '@/domain/missions/catalog'
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import { effectAvailability } from '@/domain/rogue/item/effect'
 import { publicItem, type PublicItem } from '@/domain/rogue/item/public-item'
 import {
@@ -82,6 +83,14 @@ export type CampaignUnreached = {
   actionsUsed: number
   /** Why the campaign did not reach it. */
   reason: string
+  /**
+   * The same reason in Thai ✅ ✅ — the room's own ✅ ✅ ⇒ so the page ✅ ✅ and
+   * the file ✅ ✅ can each say it in the reader's language ✅ ✅.
+   *
+   * **Looked up, never written here** ✅ ✅ ✅ — the three reasons live in a
+   * table below ✅ ✅ ⇒ so the builder still writes **no free text** ✅ ✅ ✅.
+   */
+  reasonTh: string
 }
 
 /** One wave that found nothing. */
@@ -94,6 +103,13 @@ export type CampaignEmptyWave = {
   status: string
   /** Why it found nothing. */
   reason: string
+  /**
+   * The same reason in Thai ✅ ✅ — **when the room's own said it** ✅ ✅ ⇒ and
+   * **absent** when the **run's own** summary said it ✅ ✅ ⇒ because the run's
+   * summary is the run's **own words** ✅ ✅ ⇒ and the room does not translate
+   * them ✅ ✅ ✅ (D-171 ✅ ✅).
+   */
+  reasonTh?: string
 }
 
 /**
@@ -121,6 +137,13 @@ export type CampaignEarned = {
   itemId: string
   /** The item's name, looked up. */
   name: string
+  /**
+   * The item's name in Thai ✅ ✅ — the item's **own** ✅ ✅ ⇒ so a Thai reader
+   * ✅ ✅ is not left with an English item's name ✅ ✅ ⚠️ ✅ ⇒ and an item this
+   * build does not know ✅ ✅ carries **no** Thai ✅ ✅ ⇒ and shows **by its
+   * id** ✅ ✅ ⇒ which is what the run's report does too ✅ ✅ ✅ ✅.
+   */
+  nameTh?: string
   /** The sentence about what the wave earned, looked up. */
   sentence: RoomCopy
   /** What the item does **not** do — the item's own boundary. */
@@ -193,6 +216,9 @@ export type CampaignReport = {
    * ✅, never composed ✅ ✅ ✅.
    */
   earnedSentence: string
+  /** The same sentence in Thai ✅ ✅ — the room's own ✅ ✅ ⇒ so the file ✅ ✅
+   * and the page ✅ ✅ can each say it in the reader's language ✅ ✅. */
+  earnedSentenceTh: string
   /**
    * What to say when no wave found nothing, in words.
    *
@@ -207,8 +233,12 @@ export type CampaignReport = {
    * it.
    */
   emptyWavesSentence: string
+  /** The same sentence in Thai ✅ ✅ — the room's own ✅ ✅. */
+  emptyWavesSentenceTh: string
   /** The pool's remainder, in words. */
   poolLeft: string
+  /** The same sentence in Thai ✅ ✅ — the room's own ✅ ✅. */
+  poolLeftTh: string
   /** Is the hunt won? */
   won: boolean
 }
@@ -241,9 +271,95 @@ export type CampaignReportInput = {
  * was ✅ ✅ ✅.
  */
 const EARNED_SENTENCES = {
-  none: 'No wave of this hunt earned an item.',
-  some: "Some of this hunt's waves earned an item.",
-  every: 'Every wave of this hunt earned an item.',
+  none: {
+    en: 'No wave of this hunt earned an item.',
+    th: `ไม่มี${GAME_WORDS.wave.th}ไหนของ${GAME_WORDS.hunt.th}นี้ที่ได้ของ`,
+  },
+  some: {
+    en: "Some of this hunt's waves earned an item.",
+    th: `บาง${GAME_WORDS.wave.th}ของ${GAME_WORDS.hunt.th}นี้ได้ของ`,
+  },
+  every: {
+    en: 'Every wave of this hunt earned an item.',
+    th: `ทุก${GAME_WORDS.wave.th}ของ${GAME_WORDS.hunt.th}นี้ได้ของ`,
+  },
+} as const
+
+/**
+ * The sentence under *"the waves that found nothing"* ✅ ✅ — **three facts,
+ * three sentences** ✅ ✅ ✅.
+ *
+ * **Looked up, never composed** ✅ ✅ ✅ — the same rule the earned sentence
+ * follows ✅ ✅ ✅ ✅ ⇒ and every one of them carries **both** languages ✅ ✅
+ * ⇒ so the file ✅ ✅ and the page ✅ ✅ can each say it in the reader's ✅ ✅.
+ */
+const EMPTY_WAVES_SENTENCES = {
+  none: {
+    en: 'No wave ran, so there was nothing to find.',
+    th: `ไม่มี${GAME_WORDS.wave.th}ไหนวิ่ง จึงไม่มีอะไรให้ค้นหา`,
+  },
+  every: {
+    en: 'Every wave found something.',
+    th: `ทุก${GAME_WORDS.wave.th}พบอะไรสักอย่าง`,
+  },
+  some: {
+    en: 'Some waves found nothing.',
+    th: `บาง${GAME_WORDS.wave.th}ไม่พบอะไร`,
+  },
+} as const
+
+/**
+ * The pool's remainder, in words ✅ ✅ — **two facts, two sentences** ✅ ✅.
+ */
+const POOL_LEFT_SENTENCES = {
+  spent: {
+    en: 'the whole pool was spent',
+    th: `ใช้${GAME_WORDS.pool.th}หมดทั้งกอง`,
+  },
+  left: {
+    en: '{left} of {total} actions were never spent',
+    th: 'มีการกระทำ {left} จาก {total} ที่ไม่เคยถูกใช้',
+  },
+} as const
+
+/**
+ * Why a raid was **not reached** ✅ ✅ — **three reasons, three sentences** ✅ ✅.
+ *
+ * **Looked up, never composed** ✅ ✅ ✅ ⇒ and every one of them carries
+ * **both** languages ✅ ✅ ⇒ so the page ✅ ✅ and the file ✅ ✅ can each say
+ * it in the reader's ✅ ✅.
+ *
+ * **The builder writes no free text** ✅ ✅ ✅ — the reasons used to be three
+ * English strings written into the builder ✅ ✅ ⚠️ ✅ ⇒ and a Thai reader met
+ * them in English ✅ ✅ ⚠️ ✅ ⇒ and a sentence the builder writes ✅ ✅ ⚠️ ✅ is
+ * a sentence no test can hold ✅ ✅ ⚠️ ✅ ⇒ so they live here ✅ ✅ ✅ ✅.
+ */
+const UNREACHED_REASONS = {
+  notEntered: {
+    en: 'the hunt never entered this raid',
+    th: `${GAME_WORDS.hunt.th}ไม่เคยเข้า${GAME_WORDS.raid.th}นี้`,
+  },
+  stillStanding: {
+    en: 'the raid was entered but its shield is still standing',
+    th: `เข้า${GAME_WORDS.raid.th}แล้ว แต่${GAME_WORDS.shield.th}ยังยืนอยู่`,
+  },
+  foundNothing: {
+    en: 'the raid was entered and found nothing',
+    th: `เข้า${GAME_WORDS.raid.th}แล้วและไม่พบอะไร`,
+  },
+} as const
+
+/**
+ * The room's own reason for a wave that found nothing ✅ ✅ — **when there is
+ * no run to speak for itself** ✅ ✅.
+ *
+ * **The run's own summary** ✅ ✅ — when there is one ✅ ✅ — is the run's
+ * **own words** ✅ ✅ ⇒ and the room does not translate them ✅ ✅ ✅ (D-171
+ * ✅ ✅) ⇒ so this sentence is used **only** when the run has none ✅ ✅ ✅ ✅.
+ */
+const EMPTY_WAVE_REASON = {
+  en: 'the wave found nothing',
+  th: `${GAME_WORDS.wave.th}ไม่พบอะไร`,
 } as const
 
 
@@ -297,17 +413,21 @@ export function buildCampaignReport(input: CampaignReportInput): CampaignReport 
   // What the campaign did not reach.
   const unreached: CampaignUnreached[] = state.shields
     .filter((shield) => !shield.broken)
-    .map((shield) => ({
-      raidId: shield.raidId,
-      title: shield.title,
-      runs: shield.runs,
-      actionsUsed: shield.actionsUsed,
-      reason: !shield.started
-        ? 'the hunt never entered this raid'
+    .map((shield) => {
+      const reason = !shield.started
+        ? UNREACHED_REASONS.notEntered
         : shield.findings > 0
-          ? 'the raid was entered but its shield is still standing'
-          : 'the raid was entered and found nothing',
-    }))
+          ? UNREACHED_REASONS.stillStanding
+          : UNREACHED_REASONS.foundNothing
+      return {
+        raidId: shield.raidId,
+        title: shield.title,
+        runs: shield.runs,
+        actionsUsed: shield.actionsUsed,
+        reason: reason.en,
+        reasonTh: reason.th,
+      }
+    })
 
   // The waves that found nothing.
   const findingsByRun = new Map<string, number>()
@@ -319,11 +439,17 @@ export function buildCampaignReport(input: CampaignReportInput): CampaignReport 
     .filter((wave) => (findingsByRun.get(wave.runId) ?? 0) === 0)
     .map((wave) => {
       const run = input.runs.find((candidate) => candidate.id === wave.runId)
+      // **The run's own summary** ✅ ✅ — when the run has one ✅ ✅ — is the
+      // run's **own words** ✅ ✅ ⇒ and the room does not translate them ✅ ✅
+      // ✅ (D-171 ✅ ✅) ⇒ so the Thai half is **absent** ✅ ✅ ⇒ and the room's
+      // own sentence ✅ ✅ is used **only** when the run has none ✅ ✅ ✅ ✅.
+      const summary = run?.resultSummary
       return {
         runId: wave.runId,
         ...(wave.raidId === undefined ? {} : { raidId: wave.raidId }),
         status: wave.status,
-        reason: run?.resultSummary ?? 'the wave found nothing',
+        reason: summary ?? EMPTY_WAVE_REASON.en,
+        ...(summary === undefined ? { reasonTh: EMPTY_WAVE_REASON.th } : {}),
       }
     })
 
@@ -346,10 +472,10 @@ export function buildCampaignReport(input: CampaignReportInput): CampaignReport 
   // **looked up** ✅, never composed ✅ ✅.
   const emptyWavesSentence =
     state.waves.length === 0
-      ? 'No wave ran, so there was nothing to find.'
+      ? EMPTY_WAVES_SENTENCES.none
       : emptyWaves.length === 0
-        ? 'Every wave found something.'
-        : 'Some waves found nothing.'
+        ? EMPTY_WAVES_SENTENCES.every
+        : EMPTY_WAVES_SENTENCES.some
 
   const left = state.budget.remaining
 
@@ -373,6 +499,11 @@ export function buildCampaignReport(input: CampaignReportInput): CampaignReport 
         runId: fact.runId,
         itemId: fact.itemId,
         name: known === undefined ? fact.itemId : known.nameEn,
+        // **The item's own Thai name** ✅ ✅ — so a Thai reader ✅ ✅ is not
+        // left with an English item's name ✅ ✅ ⚠️ ✅ ⇒ and an item this
+        // build does not know ✅ ✅ carries **no** Thai ✅ ✅ ⇒ and shows **by
+        // its id** ✅ ✅ ⇒ the same rule the run's report follows ✅ ✅ ✅ ✅.
+        ...(known === undefined ? {} : { nameTh: known.nameTh }),
         // **The sentence is looked up** ✅ ✅ — the hunt's **own** words ✅ ✅
         // (a hunt's report is a different shape ✅ ✅, so it says it its own
         // way ✅ ✅), and the item's **name** is the only word in it that is
@@ -399,6 +530,19 @@ export function buildCampaignReport(input: CampaignReportInput): CampaignReport 
       : wavesThatEarned === state.waves.length
         ? EARNED_SENTENCES.every
         : EARNED_SENTENCES.some
+  const poolLeft =
+    left === 0
+      ? POOL_LEFT_SENTENCES.spent
+      : {
+          en: POOL_LEFT_SENTENCES.left.en.replace('{left}', String(left)).replace(
+            '{total}',
+            String(state.budget.total),
+          ),
+          th: POOL_LEFT_SENTENCES.left.th.replace('{left}', String(left)).replace(
+            '{total}',
+            String(state.budget.total),
+          ),
+        }
 
   return {
     id: state.id,
@@ -414,13 +558,13 @@ export function buildCampaignReport(input: CampaignReportInput): CampaignReport 
     clues: state.clues,
     unreached,
     emptyWaves,
-    emptyWavesSentence,
+    emptyWavesSentence: emptyWavesSentence.en,
+    emptyWavesSentenceTh: emptyWavesSentence.th,
     earned,
-    earnedSentence,
-    poolLeft:
-      left === 0
-        ? 'the whole pool was spent'
-        : `${left} of ${state.budget.total} actions were never spent`,
+    earnedSentence: earnedSentence.en,
+    earnedSentenceTh: earnedSentence.th,
+    poolLeft: poolLeft.en,
+    poolLeftTh: poolLeft.th,
     won: state.complete,
   }
 }

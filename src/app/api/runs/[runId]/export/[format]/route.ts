@@ -1,3 +1,5 @@
+import { cookies } from 'next/headers'
+
 import { arenaDatabase } from '@/db/database'
 import { readRunReport } from '@/db/read-report'
 import { exportRunReport, isExportFormat } from '@/domain/reports/export'
@@ -7,6 +9,12 @@ import { scopeOf, type PersonScope } from '@/domain/people/scope'
 import { defaultCaller, type CallerIdentifier } from '@/app/_lib/caller'
 import { checkLocalRead } from '@/runner/http/same-origin'
 import { DEMO_TARGET } from '@/runner/target/target-url'
+import {
+  DEFAULT_ROOM_LANGUAGE,
+  parseRoomLanguage,
+  ROOM_LANGUAGE_COOKIE,
+  type RoomLanguage,
+} from '@/domain/arena/room-language'
 
 /**
  * The run's report, as a file (M9-T26, D-114).
@@ -73,10 +81,15 @@ const defaultReader: ReportReader = (runId, scope) =>
 export function createExportHandler(
   read: ReportReader = defaultReader,
   identify: CallerIdentifier = defaultCaller,
-): (request: Request, params: { runId: string; format: string }) => Promise<Response> {
+): (
+  request: Request,
+  params: { runId: string; format: string },
+  language?: RoomLanguage,
+) => Promise<Response> {
   return async function handle(
     request: Request,
     params: { runId: string; format: string },
+    language: RoomLanguage = DEFAULT_ROOM_LANGUAGE,
   ): Promise<Response> {
     // **The shared guard** — the same one the picture route and the reset
     // route ask ✅.
@@ -104,7 +117,12 @@ export function createExportHandler(
       return json({ ok: false, reason: 'there is nothing to show for that id here' }, 404)
     }
 
-    const exported = exportRunReport(report, params.format, deployment().brand.nameEn)
+    const exported = exportRunReport(
+      report,
+      params.format,
+      deployment().brand.nameEn,
+      language,
+    )
 
     return new Response(exported.body, {
       status: 200,
@@ -126,7 +144,13 @@ export async function GET(
   { params }: { params: Promise<{ runId: string; format: string }> },
 ): Promise<Response> {
   const resolved = await params
-  return createExportHandler()(request, resolved)
+  // **The reader's language** ✅ ✅ — the file is written in **one** language ✅
+  // ✅ ⇒ and it is the one the reader chose ✅ ✅ ⇒ so a reader who reads Thai
+  // ✅ ✅ gets a Thai file ✅ ✅ ⇒ and the **JSON** ✅ ✅ is the machine's copy
+  // ✅ ✅ ⇒ and it is the **same** for both ✅ ✅ ⇒ so the machine's answer
+  // ✅ ✅ does not depend on who asks ✅ ✅ ✅ ✅.
+  const language = parseRoomLanguage((await cookies()).get(ROOM_LANGUAGE_COOKIE)?.value)
+  return createExportHandler()(request, resolved, language)
 }
 
 function json(body: Record<string, unknown>, status: number): Response {

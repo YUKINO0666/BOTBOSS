@@ -48,6 +48,8 @@ const HUNT_FILES = [
   'src/app/campaign/page.tsx',
   'src/app/campaign/campaign-client.tsx',
   'src/app/campaign/board.tsx',
+  'src/app/campaign/loading.tsx',
+  'src/app/campaigns/[campaignId]/page.tsx',
   'src/app/_components/next-move-card.tsx',
   'src/app/_components/wave-tree.tsx',
   'src/app/_components/skip-to-command.tsx',
@@ -112,6 +114,22 @@ describe("the hunt's own pages", () => {
     expect(handWrittenSentences(commented)).toHaveLength(0)
   })
 
+  it('sees a word the page wrote into the room’s own pair', () => {
+    // **The blind spot** ✅ ✅ ⚠️ ✅ — the pair's halves are **attributes** ✅ ✅
+    // ⚠️ ✅ ⇒ and the finder only read the text **between the tags** ✅ ✅ ⚠️
+    // ✅ ⇒ ⇒ so a page that wrote its own pair ✅ ✅ ⚠️ ✅ was **clean** ✅ ✅
+    // ⚠️ ✅ ⇒ ⇒ and the hunt's pages wrote **sixteen** of them ✅ ✅ ⚠️ ✅ ⇒ ⇒
+    // ⇒ and a guard that cannot see a defect is not a check ✅ ✅ ⇒ ⇒ so the
+    // finder reads them now ✅ ✅ ⇒ and this is the proof that it does ✅ ✅.
+    const literal = '<Bilingual en="The pool" th="กองกำลัง" />'
+    expect(handWrittenSentences(literal)).toEqual(['The pool'])
+
+    // **And an expression is not a word the page wrote** ✅ ✅ — the page
+    // asked for the words ✅ ✅ ⇒ it did not write them ✅ ✅ ✅ ✅.
+    const asked = '<Bilingual en={words.en} th={words.th} />'
+    expect(handWrittenSentences(asked)).toHaveLength(0)
+  })
+
   it('name the raid in both languages, on the shield list', () => {
     // **The hunt's two places that name a raid** ✅ ✅ — the boss's **bar**
     // ✅ ✅ (which asks the **catalogue** ✅ ✅) and the **shield list** ✅ ✅
@@ -171,6 +189,48 @@ describe("the hunt's own pages", () => {
       'skipToTheMainContent',
       'readTheReportForThisRun',
       'readTheReportForTheSecondRun',
+      // **The hunt's **report** ✅ ✅ (D-175 ✅ ✅) — the page the player reads
+      // when the hunt is over ✅ ✅ ⇒ and every word it shows ✅ ✅ is looked
+      // up ✅ ✅ ⇒ in **both** languages ✅ ✅ ⇒ so a Thai reader ✅ ✅ reads
+      // the hunt's own report ✅ ✅ in Thai ✅ ✅ ✅ ✅.
+      'theCampaignReport',
+      'theHuntReportLine',
+      'shieldsBrokenLabel',
+      'actionsLeftLabel',
+      'findingsLabel',
+      'reportsFiledLabel',
+      'theShieldsHeading',
+      'theWavesHeading',
+      'theCluesHeading',
+      'theHuntNeverRanAWave',
+      'whatTheWavesEarned',
+      'theFindingsHeading',
+      'whatTheHuntDidNotReach',
+      'theWavesThatFoundNothing',
+      'theHuntEstablishedNothing',
+      'everyRaidReached',
+      'theActionsSpent',
+      'wavesAndActions',
+      'followsTheWave',
+      // **And the hunt's **own page**'s headings ✅ ✅ ⇒ which were written in
+      // the page ✅ ✅ ⚠️ ✅ ⇒ and now live in the room's copy ✅ ✅ ⇒ so the
+      // hunt's page ✅ ✅ and the hunt's report ✅ ✅ say the **same** words ✅ ✅.
+      'thePoolHeading',
+      'theBossHeading',
+      'theProbeHeading',
+      'whatItCosts',
+      'whatItMayChange',
+      'buyTheProbe',
+      'quickLooks',
+      'theCardsHeading',
+      'theChosenProbe',
+      'peek',
+      'yourCommandInOneSentence',
+      'nothingHasRunYet',
+      'theHuntInOneLine',
+      'theHuntIsLoading',
+      'theBoardInOneSentence',
+      'theEvidencePanelInOneSentence',
     ]) {
       expect(copy, `the room's copy has no "${sentence}"`).toContain(`${sentence}:`)
     }

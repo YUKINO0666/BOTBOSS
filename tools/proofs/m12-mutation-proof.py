@@ -24,7 +24,8 @@ guard at a time and shows the named test going RED.
         src/domain/arena/now-sentence.ts \\
         src/domain/arena/squad-state.ts \\
         src/domain/arena/vocabulary.ts \\
-        src/app/campaign/campaign-client.tsx
+        src/app/campaign/campaign-client.tsx \\
+        src/app/runs/[runId]/page.tsx
 
 **And the guards it proves**
 
@@ -55,7 +56,8 @@ state that does not exist would prove nothing ✅ ✅.
 - **M2150–M2160** — the **language** module ✅ ✅: the parser fails closed ✅
   ✅, the closed set is closed ✅ ✅, the switch goes to the other language ✅
   ✅, the cookie is a **preference** ✅ ✅ (a name and a lifetime ✅ ✅), the
-  default is English ✅ ✅, and the button names the language it switches to
+  default is **Thai** ✅ ✅ (the PM's answer ✅ ✅, 2026-11-25 ✅ ✅), and the
+  button names the language it switches to
   ✅ ✅.
 - **M2161–M2168** — the **copy** module ✅ ✅: every sentence the room is
   **given** ✅ ✅ carries **both** languages ✅ ✅ (and the Thai is **Thai** ✅
@@ -78,6 +80,11 @@ state that does not exist would prove nothing ✅ ✅.
 - **M2170** — the room's **other** spelling for a run is **retired** ✅ ✅
   (D-150 ✅ ✅) — and the registry is what holds it there ✅ ✅, because the
   guard walks **every file** ✅ ✅ ✅.
+- **M2205** — a **Thai slot** ✅ ✅ ⚠️ ✅ is never filled with an **English**
+  half ✅ ✅ ⚠️ ✅ (D-177 ✅ ✅) — and the slot's **name** ✅ ✅ already said
+  which half it wanted ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so the guard reads the **slot's
+  name** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the room's **sentence** ✅ ✅ carries **each
+  half in its own language** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
 
 **And the writing of the cookie** ✅ ✅ — the button that remembers the
 reader's choice ✅ ✅ — is held by the **browser** ✅ ✅ (`e2e/room-language.spec.ts`
@@ -136,13 +143,13 @@ COPY_GUARD = "tests/unit/room-copy-guard.test.ts"
 MUTATIONS = [
     # --- the language: the parser fails closed ---------------------------------
     ("M2150", LANGUAGE, LANGUAGE_GUARD,
-     "an unknown value is answered with Thai",
+     "an unknown value is answered with English",
      [("""  if (value === 'th') return 'th'
   if (value === 'en') return 'en'
   return DEFAULT_ROOM_LANGUAGE""",
        """  if (value === 'th') return 'th'
   if (value === 'en') return 'en'
-  return 'th'""")]),
+  return 'en'""")]),
 
     ("M2151", LANGUAGE, LANGUAGE_GUARD,
      "the parser answers with the value itself",
@@ -186,7 +193,7 @@ MUTATIONS = [
      [("""export const ROOM_LANGUAGE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365""",
        """export const ROOM_LANGUAGE_MAX_AGE_SECONDS = 0""")]),
 
-    # --- the language: the default is English ----------------------------------
+    # --- the language: the default is Thai -------------------------------------
     ("M2156", LANGUAGE, LANGUAGE_GUARD,
      "the default is Thai",
      [("""export const DEFAULT_ROOM_LANGUAGE: RoomLanguage = 'th'""",
@@ -340,6 +347,12 @@ MUTATIONS = [
     why: 'the vocabulary already says "รอบ" for a run — the squad’s card, the fold, the next move, the evidence panel and the name field said the other one',
   },
 """, "")]),
+
+    # --- the **Thai slot** ✅ ✅ (D-177 ✅ ✅) -------------------------------------
+    ("M2205", "src/app/runs/[runId]/page.tsx", COPY_GUARD,
+     "the report fills the Thai slot with the English half",
+     [("""            strengthTh: wordingFor(finding.strength).th,""",
+       """            strengthTh: wordingFor(finding.strength).en,""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

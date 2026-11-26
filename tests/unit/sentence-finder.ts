@@ -29,6 +29,19 @@
  * and a **comment** ✅ ✅ is not drawn ✅ ✅ ⇒ not a sentence the reader meets
  * ✅ ✅ ✅ ✅.
  *
+ * **A literal half of the room's own pair** ✅ ✅ — `en="…"` ✅ ✅ or `th="…"`
+ * ✅ ✅ — **is** a sentence the file wrote ✅ ✅ ⚠️ ✅ ⇒ and the guard could not
+ * see it ✅ ✅ ⚠️ ✅ ⇒ because it lives in an **attribute** ✅ ✅ ⚠️ ✅ ⇒ and
+ * the finder only read the text **between the tags** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and
+ * *"the hunt writes no sentence of its own"* ✅ ✅ ⚠️ ✅ was **true** ✅ ✅ ⚠️
+ * ✅ while the hunt wrote **sixteen** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and a guard that cannot
+ * see a defect is not a check ✅ ✅ ⇒ ⇒ so the pair's own halves are read too
+ * ✅ ✅ ✅ ✅ ✅ ✅.
+ *
+ * **An expression is still not a sentence** ✅ ✅ — `en={words.en}` ✅ ✅ is the
+ * room asking for words ✅ ✅ ⇒ and only a **literal** ✅ ✅ is a word the file
+ * wrote ✅ ✅ ✅ ✅.
+ *
  * **The expressions go from the run, not from the file** ✅ ✅ ⚠️ ✅ — the
  * first form removed them from the **whole** source ✅ ✅ ⚠️ ✅ ⇒ and a
  * **`{ ... }` block** ✅ ✅ ⚠️ ✅ — an `if` body ✅ ✅ ⇒ held **JSX** ✅ ✅ ⇒
@@ -76,5 +89,18 @@ export function handWrittenSentences(source: string): string[] {
     // hole ✅ ✅ ⚠️ ✅ a guard cannot see through ✅ ✅ ⚠️ ✅ ✅ ✅.
     sentences.push(text.replace(/\s+/g, ' '))
   }
+
+  // **The room's own pair** ✅ ✅ — a **literal** half ✅ ✅ is a word the file
+  // wrote ✅ ✅ ⚠️ ✅ ⇒ and it lives in an **attribute** ✅ ✅ ⚠️ ✅ ⇒ and the
+  // run between the tags ✅ ✅ never saw it ✅ ✅ ⚠️ ✅ ⇒ ⇒ so it is read here
+  // ✅ ✅ ⇒ and only a **literal** ✅ ✅ — `en={words.en}` ✅ ✅ is the room
+  // asking for words ✅ ✅ ⇒ and that is not a sentence the file wrote ✅ ✅ ✅ ✅.
+  for (const match of withoutComments.matchAll(/\b(?:en|th)="([^"]*)"/g)) {
+    const literal = (match[1] ?? '').trim()
+    if (literal.length === 0) continue
+    if (!/[A-Za-z]/.test(literal)) continue
+    sentences.push(literal.replace(/\s+/g, ' '))
+  }
+
   return sentences
 }

@@ -2,6 +2,9 @@ import fs from 'node:fs'
 
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
+import { runExportTitle } from '../src/domain/reports/export'
+import { readIn } from './reader-language'
+
 /**
  * The run report (M5-T4, M5-T5).
  *
@@ -84,6 +87,19 @@ test.describe('the run report', () => {
     // **And the room's own sentences are in Thai too** ✅ ✅ — the outcome ✅ ✅
     // and the next step ✅ ✅.
     expect(drawn, "the report's own sentences are not in Thai").toContain('เป้าหมายขัดแย้งกับตัวเอง')
+
+    // **And the room's own sentence is not drawn in English** ✅ ✅ ⚠️ ✅ — the
+    // **strength's** own words ✅ ✅ ⇒ what the strength means ✅ ✅ ⇒ ⇒ they
+    // are the **room's own** speech ✅ ✅ ⇒ ⇒ so they travel as a **pair** ✅
+    // ✅ ⇒ ⇒ ⇒ and the room **hides** the half the reader is not reading ✅ ✅
+    // ⇒ ⇒ ⇒ ⇒ ⇒ so the English is **not drawn** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the
+    // reading above is `innerText` ✅ ✅ — what is **drawn** ✅ ✅ ⇒ ⇒ ⇒ and
+    // not `textContent` ✅ ✅ ⚠️ ✅ (which keeps the language the room hides
+    // ✅ ✅ ⚠️ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ (D-177 ✅ ✅).
+    expect(
+      drawn,
+      'the report draws the room’s own words in English',
+    ).not.toContain('the target contradicts itself')
   })
 
   test('every field of the report is on the page', async ({ page }) => {
@@ -165,6 +181,16 @@ test.describe('the run report', () => {
     await expect(page.getByTestId('report-export-markdown')).toBeVisible()
     await expect(page.getByTestId('report-export-json')).toBeVisible()
 
+    // **The room's own name** ✅ ✅ — read from the page ✅ ✅ ⇒ ⇒ before the
+    // switch ✅ ✅ ⇒ ⇒ because a refresh ✅ ✅ ⚠️ ✅ can empty the tab's title
+    // for a moment ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒.
+    const roomName = await page.title()
+
+    // **The reader's language** ✅ ✅ — a file has no CSS ✅ ✅ ⇒ so the file
+    // is written in **one** language ✅ ✅ ⇒ the reader's ✅ ✅ ⇒ and the room's
+    // default is **Thai** ✅ ✅ ⇒ so the reader says which one they want ✅ ✅.
+    await readIn(page, 'en')
+
     // **The Markdown is the report, in words.** The reader clicks the link and
     // the file arrives — the same status, the same sentence about what it
     // means, and the finding the page showed.
@@ -187,6 +213,8 @@ test.describe('the run report', () => {
     const asJson = JSON.parse(fs.readFileSync(await json.path(), 'utf8')) as {
       runId: string
       status: string
+      statusPhrase: string
+      statusPhraseTh: string
       plannerMode: string
       finding?: { classification: string }
       checks: { verdict: string }[]
@@ -198,6 +226,27 @@ test.describe('the run report', () => {
     // **The checks keep their verdicts** — a check that could not be judged
     // must not arrive as one that passed.
     expect(asJson.checks.every((check) => check.verdict !== undefined)).toBe(true)
+
+    // **And the Thai reader's file is Thai** ✅ ✅ — the room draws one
+    // language at a time ✅ ✅ (D-159 ✅ ✅) ⇒ and a file has no CSS ✅ ✅ ⇒ so
+    // the file speaks **the reader's** language ✅ ✅ ⇒ and the same report ✅
+    // ✅ ⇒ says the same thing ✅ ✅ ⇒ in Thai ✅ ✅.
+    //
+    // **The sentence comes from the JSON** ✅ ✅ — the machine's copy ✅ ✅ ⇒
+    // which is the same for both readers ✅ ✅ ⇒ ⇒ so the Thai file is checked
+    // against **the report's own Thai** ✅ ✅ ⇒ and not against a sentence
+    // written here ✅ ✅ ⇒ which would be a second copy that could drift ✅ ✅
+    // ⚠️ ✅.
+    await readIn(page, 'th')
+    const [thaiMarkdown] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('report-export-markdown').click(),
+    ])
+    const asThai = fs.readFileSync(await thaiMarkdown.path(), 'utf8')
+
+    expect(asThai).toContain(`# ${runExportTitle(roomName, 'th')}`)
+    expect(asThai).toContain(asJson.statusPhraseTh)
+    expect(asThai).not.toContain(asJson.statusPhrase)
   })
 
   test('a rerun makes a new run and leaves the old one intact (M5-T5)', async ({ page, request }) => {

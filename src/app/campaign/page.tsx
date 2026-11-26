@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { roomCopy } from '@/domain/arena/room-copy'
 import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { arenaDatabase, type Db } from '@/db/database'
 import { readCampaignView } from '@/db/read-campaign'
@@ -73,8 +74,8 @@ export default async function CampaignPage() {
             <RoomCopyText name="noHuntIsGoing" className="text-2xl" />
           </h1>
           <Bilingual
-            en="A hunt is a pool of 150 actions, five raids, and the runs that break their shields. Start one and the market opens."
-            th={`${GAME_WORDS.hunt.th}คือ${GAME_WORDS.pool.th} 150 การกระทำ ห้ามัลติภาค และรอบการทดสอบที่ทำลาย${GAME_WORDS.shield.th}ของแต่ละมัลติภาค เริ่ม${GAME_WORDS.hunt.th}เพื่อเปิดตลาด`}
+            en={roomCopy('theHuntInOneLine').en}
+            th={roomCopy('theHuntInOneLine').th}
             className="mt-3 max-w-md text-sm text-slate-300"
           />
         </header>

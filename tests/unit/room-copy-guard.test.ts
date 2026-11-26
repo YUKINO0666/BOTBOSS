@@ -147,6 +147,25 @@ describe('the room’s copy, asked for', () => {
     expect(filled.th, 'the Thai does not carry the number').toContain('3')
   })
 
+  it('never fills a Thai slot with an English half', () => {
+    // **The defect** ✅ ✅ ⚠️ ✅ — the room's copy ✅ ✅ takes **values** ✅ ✅
+    // ⇒ ⇒ and the **Thai** half ✅ ✅ was given the **English** half of the
+    // strength's own words ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so the Thai sentence carried an
+    // **English sentence inside it** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ *"มีแต่ภาษาอะไรก็ไม่รู้"*
+    // ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the slot's **name** ✅ ✅ already said which
+    // half it wanted ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the guard reads the **slot's name**
+    // ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (**M2205** ✅ ✅).
+    const offending: string[] = []
+    for (const caller of copyCallers()) {
+      for (const match of caller.values.matchAll(/(\w+Th)\s*:\s*([^,\n}]+)/g)) {
+        const value = (match[2] ?? '').trim()
+        if (!/\.en\b/.test(value)) continue
+        offending.push(`${caller.file} draws "${caller.name}" with ${match[1]}: ${value}`)
+      }
+    }
+    expect(offending, 'a Thai slot is filled with an English half').toEqual([])
+  })
+
   it('says a slot with no value out loud', () => {
     // **A sentence that cannot be filled is a defect in the room's own copy**
     // ✅ ✅ — and it is loud ✅ ✅: the fill throws ✅ ✅ rather than drawing

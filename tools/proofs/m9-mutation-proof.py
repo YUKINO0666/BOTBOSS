@@ -3867,7 +3867,7 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1524", EXPORT, EXPORT_TEST,
      "a run that found nothing arrives with a finding in it",
-     [("""    lines.push(oneLine(report.statusPhrase))""",
+     [("""    lines.push(oneLine(field(report.statusPhrase, report.statusPhraseTh)))""",
        """    lines.push('a finding was established about the target')""")]),
 
     ("M1525", EXPORT, EXPORT_TEST,
@@ -3926,7 +3926,7 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
     ("M1534", BUILD_REPORT, EARNED_ITEM_TEST,
      "the sentence about the earned item is assembled by hand",
      [("""  const sentence = earnedItemSentence({ en: known.nameEn, th: known.nameTh })""",
-       """    sentence: capitalise(`This run earned ${known.nameEn}.`),""")]),
+       """  const sentence = { en: "This run earned it.", th: "ได้รับของ" }""")]),
 
     ("M1535", ITEM_WORDING, EARNED_ITEM_TEST,
      "the sentence says a run, and not a later run",
@@ -3963,7 +3963,7 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1541", EXPORT, EXPORT_TEST,
      "the export writes a sentence of its own about the earned item",
-     [("""    lines.push(oneLine(report.earnedItem.sentence))""",
+     [("""    lines.push(oneLine(field(report.earnedItem.sentence, report.earnedItem.sentenceTh)))""",
        """    lines.push('This run won something.')""")]),
 
     # --- three guards that had no mutation of their own (M9-T27) -------------
@@ -4027,27 +4027,27 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1548", CAMPAIGN_EXPORT, CAMPAIGN_EXPORT_TEST,
      "the Markdown writes a sentence of its own",
-     [("""  lines.push(`- ${oneLine(report.poolLeft)}`)""",
+     [("""  lines.push(`- ${oneLine(field(report.poolLeft, report.poolLeftTh))}`)""",
        """  lines.push('- The hunt was thorough.')""")]),
 
     ("M1549", CAMPAIGN_EXPORT, CAMPAIGN_EXPORT_TEST,
      "the export says a hunt that is not over was won",
-     [("""  lines.push(`- **${CAMPAIGN_EXPORT_LABELS.won}:** ${yesNo(report.won)}`)""",
+     [("""  lines.push(`- **${label(CAMPAIGN_EXPORT_LABELS.won)}:** ${yesNo(report.won, language)}`)""",
        """  lines.push(`- **${CAMPAIGN_EXPORT_LABELS.won}:** ${CAMPAIGN_EXPORT_WORDS.yes}`)""")]),
 
     ("M1550", CAMPAIGN_EXPORT, CAMPAIGN_EXPORT_TEST,
      "the export says every wave found something",
-     [("""  lines.push(oneLine(report.emptyWavesSentence))""",
+     [("""  lines.push(oneLine(field(report.emptyWavesSentence, report.emptyWavesSentenceTh)))""",
        """  lines.push('Every wave found something.')""")]),
 
     ("M1557", CAMPAIGN_EXPORT, CAMPAIGN_EXPORT_TEST,
      "the export says no wave ran",
-     [("""  lines.push(oneLine(report.emptyWavesSentence))""",
+     [("""  lines.push(oneLine(field(report.emptyWavesSentence, report.emptyWavesSentenceTh)))""",
        """  lines.push('No wave ran, so there was nothing to find.')""")]),
 
     ("M1558", CAMPAIGN_EXPORT, CAMPAIGN_EXPORT_TEST,
      "the export says the boss in an order that reads backwards",
-     [("""    `- **${CAMPAIGN_EXPORT_LABELS.boss}:** ${report.boss.broken} ${CAMPAIGN_EXPORT_WORDS.of} ${report.boss.shields} ${CAMPAIGN_EXPORT_WORDS.shieldsBroken}`""",
+     [("""    `- **${label(CAMPAIGN_EXPORT_LABELS.boss)}:** ${report.boss.broken} ${label(CAMPAIGN_EXPORT_WORDS.of)} ${report.boss.shields} ${label(CAMPAIGN_EXPORT_WORDS.shieldsBroken)}`""",
        """    `- **${CAMPAIGN_EXPORT_LABELS.boss}:** ${report.boss.shields} ${CAMPAIGN_EXPORT_LABELS.shields} ${CAMPAIGN_EXPORT_LABELS.broken} ${report.boss.broken}`""")]),
 
     ("M1551", CAMPAIGN_EXPORT_ROUTE, CAMPAIGN_EXPORT_ROUTE_TEST,
@@ -4188,7 +4188,7 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1576", CAMPAIGN_EXPORT, CAMPAIGN_EXPORT_TEST,
      "the export drops the section that says what the waves earned",
-     [("""  lines.push(`## ${CAMPAIGN_EXPORT_LABELS.earned}`)""",
+     [("""  lines.push(`## ${label(CAMPAIGN_EXPORT_LABELS.earned)}`)""",
        """  lines.push(`## ${CAMPAIGN_EXPORT_LABELS.findings}`)""")]),
 
     ("M1577", CAMPAIGN_REPORT, CAMPAIGN_EXPORT_TEST,
@@ -4198,7 +4198,7 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1578", CAMPAIGN_EXPORT, CAMPAIGN_EXPORT_TEST,
      "the export writes another report's sentence under the earned items",
-     [("""  lines.push(oneLine(report.earnedSentence))""",
+     [("""  lines.push(oneLine(field(report.earnedSentence, report.earnedSentenceTh)))""",
        """  lines.push(oneLine(report.emptyWavesSentence))""")]),
 
     ("M1579", CAMPAIGN_PAGE, CAMPAIGN_EXPORT_TEST,

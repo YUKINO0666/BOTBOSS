@@ -202,12 +202,16 @@ describe('the export route', () => {
     const { read } = aReader()
     const handler = createExportHandler(read, aCaller)
 
-    const response = await handler(browserRequest(), { runId: 'run-1', format: 'markdown' })
+    const response = await handler(
+      browserRequest(),
+      { runId: 'run-1', format: 'markdown' },
+      'en',
+    )
     const body = await response.text()
 
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toContain('text/markdown')
-    expect(body).toBe(toExportedMarkdown(theReport(), DEFAULT_BRAND_NAME_EN))
+    expect(body).toBe(toExportedMarkdown(theReport(), DEFAULT_BRAND_NAME_EN, 'en'))
   })
 
   it('offers the file under a name, and does not let a proxy keep it', async () => {

@@ -359,6 +359,9 @@ describe('a person’s hunt', () => {
         runId: 'run-ada',
         itemId: 'compass',
         name: 'the compass',
+        // **And the item's Thai name** ✅ ✅ — the item's **own** ✅ ✅ ⇒
+        // looked up ✅ ✅ ⇒ never written here ✅ ✅ ✅ ✅.
+        nameTh: 'เข็มทิศ',
         // **The sentence and the boundary are looked up** ✅ ✅ — the hunt's
         // own words ✅ ✅ and the item's own boundary ✅ ✅ — so a reader sees
         // what the wave earned and what the item will not do ✅ ✅ ✅.

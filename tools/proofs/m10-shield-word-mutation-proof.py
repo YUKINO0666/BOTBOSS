@@ -9,6 +9,7 @@ fail — and that is a finding, not a pass.
     python3 tools/proofs/m10-shield-word-mutation-proof.py \\
         src/app/campaign/page.tsx \\
         src/app/campaigns/[campaignId]/page.tsx \\
+        src/domain/arena/room-copy.ts \\
         src/domain/campaign/win-panel.ts \\
         src/domain/arena/next-move.ts \\
         src/domain/arena/sound-setting.ts
@@ -88,15 +89,26 @@ WIN_PANEL = "src/domain/campaign/win-panel.ts"
 NEXT_MOVE = "src/domain/arena/next-move.ts"
 SOUND_SETTING = "src/domain/arena/sound-setting.ts"
 
+# **The room's own copy** ✅ ✅ (D-175 ✅ ✅) — the hunt's page ✅ ✅ and the
+# hunt's **report** ✅ ✅ wrote their own sentences ✅ ✅ ⇒ and now **ask** the
+# room's copy ✅ ✅ ⇒ ⇒ so the mutations that break those sentences ✅ ✅ break
+# them **here** ✅ ✅ ⇒ and the mutation is **the same** ✅ ✅ ⇒ **no test was
+# weakened** ✅ ✅.
+COPY = "src/domain/arena/room-copy.ts"
+
 MUTATIONS = [
     # --- a file that writes the word by hand again --------------------------
-    ("M1837", CAMPAIGN_PAGE, VOCABULARY_TEST,
+    # **Re-aimed on 2026-11-25** ✅ ✅ (D-175 ✅ ✅) — both sentences moved into
+    # the room's copy ✅ ✅ ⇒ ⇒ and the mutation is **the same** ✅ ✅: the
+    # shield's word is written by hand again ✅ ✅ ⇒ **no test was weakened**
+    # ✅ ✅.
+    ("M1837", COPY, VOCABULARY_TEST,
      "the hunt's own page writes the shield's word by hand again",
-     [("ทำลาย${GAME_WORDS.shield.th}ของแต่ละมัลติภาค", "ทำลายเกราะของแต่ละมัลติภาค")]),
+     [("ทำลาย${GAME_WORDS.shield.th}ของแต่ละ${GAME_WORDS.raid.th}", "ทำลายเกราะของแต่ละ${GAME_WORDS.raid.th}")]),
 
-    ("M1838", CAMPAIGN_REPORT_PAGE, VOCABULARY_TEST,
+    ("M1838", COPY, VOCABULARY_TEST,
      "the hunt's report writes the shield's word by hand again",
-     [("${GAME_WORDS.shield.th}ถูกทะลุ`}", "เกราะถูกทะลุ`}")]),
+     [("${GAME_WORDS.shield.th}ถูกทะลุ {broken}", "เกราะถูกทะลุ {broken}")]),
 
     ("M1839", WIN_PANEL, VOCABULARY_TEST,
      "the win panel writes the shield's word by hand again",

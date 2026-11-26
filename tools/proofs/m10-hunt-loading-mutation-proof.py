@@ -7,7 +7,8 @@ fail — and that is a finding, not a pass.
 **How to run it**
 
     python3 tools/proofs/m10-hunt-loading-mutation-proof.py \\
-        src/app/campaign/loading.tsx
+        src/app/campaign/loading.tsx \\
+        src/domain/arena/room-copy.ts
 
 The script makes its own **throwaway git worktree** in a temporary directory,
 symlinks `node_modules` into it, carries the working tree's uncommitted work
@@ -86,6 +87,12 @@ LOADING_TEST = "tests/unit/hunt-loading.test.ts"
 # The files the mutations break.
 LOADING = "src/app/campaign/loading.tsx"
 
+# **The room's own copy** ✅ ✅ (D-175 ✅ ✅) — the loading state's sentence
+# moved here ✅ ✅ ⇒ so the mutations that break that sentence ✅ ✅ break it
+# **here** ✅ ✅ ⇒ and the mutation is **the same** ✅ ✅ ⇒ **no test was
+# weakened** ✅ ✅.
+COPY = "src/domain/arena/room-copy.ts"
+
 MUTATIONS = [
     # --- the state, and the landmarks it stands in --------------------------
     ("M1712", LOADING, LOADING_TEST,
@@ -103,15 +110,20 @@ MUTATIONS = [
      [('data-testid="campaign-loading-pool"', 'data-testid="campaign-pool"')]),
 
     # --- what it says -------------------------------------------------------
-    ("M1715", LOADING, LOADING_TEST,
+    # **Re-aimed on 2026-11-25** ✅ ✅ (D-175 ✅ ✅) — the state's sentence is
+    # now **looked up** ✅ ✅ ⇒ so it lives in the room's copy ✅ ✅ ⇒ and the
+    # mutation is **the same** ✅ ✅: the state says nothing about what it
+    # waits for ✅ ✅ ⇒ and the state stops speaking Thai ✅ ✅ ⇒ **no test was
+    # weakened** ✅ ✅.
+    ("M1715", COPY, LOADING_TEST,
      "the state says nothing about what it waits for",
-     [('en="Loading the hunt… this state is shown while it waits for real data, not a simulated result."',
-       'en=""')]),
+     [("en: 'Loading the hunt… this state is shown while it waits for real data, not a simulated result.',",
+       "en: '',")]),
 
-    ("M1716", LOADING, LOADING_TEST,
+    ("M1716", COPY, LOADING_TEST,
      "the state stops speaking Thai",
-     [('th={`กำลังโหลด${GAME_WORDS.hunt.th}… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา`}',
-       'th=""')]),
+     [('th: `กำลังโหลด${GAME_WORDS.hunt.th}… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา`,',
+       "th: '',")]),
 
     # --- and what it must never show ----------------------------------------
     ("M1717", LOADING, LOADING_TEST,

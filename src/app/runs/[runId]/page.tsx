@@ -93,7 +93,22 @@ export default async function RunReportPage({
           <RoomCopyText name="reportStepThree" />
         </p>
         <h1 className="mt-1 text-2xl font-bold" data-testid="report-title">
-          {report.finding?.title ?? report.statusPhrase}
+          {/*
+            **The title is the target's own words** ✅ ✅ — the check's reason
+            ✅ ✅ ⇒ and it stays English ✅ ✅ ✅ ✅ because it is **evidence**
+            ✅ ✅ ⇒ but **when the run found nothing** ✅ ✅ there is no target's
+            title ✅ ✅ ⇒ ⇒ so the room's own sentence stands there ✅ ✅ ⇒
+            ⇒ and **that** is the room's own speech ✅ ✅ ⇒ ⇒ so it travels as
+            a **pair** ✅ ✅ ⇒ ⇒ ⇒ and a Thai reader is not left reading the
+            room's own sentence in English ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ (D-177 ✅ ✅).
+          */}
+          {report.finding?.title ?? (
+            <Bilingual
+              en={report.statusPhrase}
+              th={report.statusPhraseTh}
+              wrapClassName="inline-grid"
+            />
+          )}
         </h1>
         <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-run-id">
           {/* **The run's own name** ✅ ✅ — the room's word ✅ ✅ ⇒ in both
@@ -243,7 +258,19 @@ export default async function RunReportPage({
           {report.checks.map((check) => (
             <li key={check.index} className="max-w-sm text-xs text-slate-300">
               <span className="font-mono tabular-nums text-slate-400">{check.index}.</span> {check.kind}{' '}
-              <span className="text-slate-400">({wordingFor(check.strength).en})</span> —{' '}
+              {/*
+                **The strength's own words** ✅ ✅ — what the strength means ✅
+                ✅ ⇒ and they are **the room's own** ✅ ✅ ⇒ ⇒ so they travel
+                as a **pair** ✅ ✅ ⇒ ⇒ ⇒ and a Thai reader is not left
+                reading the room's own sentence in English ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒
+                ⇒ (D-177 ✅ ✅).
+              */}
+              <Bilingual
+                en={`(${wordingFor(check.strength).en})`}
+                th={`(${wordingFor(check.strength).th})`}
+                wrapClassName="inline-grid"
+              />{' '}
+              {'— '}
               <strong
                 className={
                   check.verdict === 'pass'
@@ -523,11 +550,21 @@ function FindingView({ report }: { report: RunReport }) {
       </div>
 
       <p className="mt-4 max-w-sm text-xs text-slate-400" data-testid="report-check">
+        {/*
+          **The strength's own words** ✅ ✅ ⇒ what the strength means ✅ ✅ ⇒
+          ⇒ and the room's **sentence** ✅ ✅ carries them ✅ ✅ ⇒ ⇒ ⇒ so
+          **each half names them in its own language** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ the
+          English half gets `{strength}` ✅ ✅ and the Thai half gets
+          `{strengthTh}` ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ because a Thai sentence with an
+          English sentence inside it ✅ ✅ ⚠️ ✅ is the thing the PM complained
+          about ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (D-177 ✅ ✅).
+        */}
         <RoomCopyText
           name="theCheckThatFailed"
           values={{
             kind: finding.checkKind,
             strength: wordingFor(finding.strength).en,
+            strengthTh: wordingFor(finding.strength).th,
             id: finding.checkId,
           }}
         />

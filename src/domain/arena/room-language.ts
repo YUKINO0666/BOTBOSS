@@ -87,6 +87,36 @@ export function otherRoomLanguage(language: RoomLanguage): RoomLanguage {
 }
 
 /**
+ * The half of a pair the reader is reading ✅ ✅.
+ *
+ * ## Why this exists ✅ ✅
+ *
+ * The room draws **one** language at a time ✅ ✅ (D-159 ✅ ✅) ⇒ and the
+ * **CSS** ✅ ✅ hides the other half ✅ ✅ ⇒ which works for a **drawn** word ✅
+ * ✅ ⇒ but **not** for a word that leaves the room in a **file** ✅ ✅ ⚠️ ✅ ⇒
+ * and not for a word in an **attribute** ✅ ✅ ⚠️ ✅ ⇒ so those words are
+ * **chosen** ✅ ✅ ⇒ and this is where the choosing happens ✅ ✅ ✅ ✅.
+ *
+ * ## The rule ✅ ✅
+ *
+ * **The reader's half when there is one** ✅ ✅ ⇒ and the **English** when
+ * there is **not** ✅ ✅ ⇒ because a word with no Thai ✅ ✅ ⚠️ ✅ is a word the
+ * room **cannot translate** ✅ ✅ ⇒ and a guess ✅ ✅ ⚠️ ✅ would be a lie ✅ ✅
+ * ⇒ so the English **stands alone** ✅ ✅ ⇒ which is **true** ✅ ✅ ⇒ and
+ * never a guess ✅ ✅ ⚠️ ✅ ✅ ✅.
+ *
+ * **Pure** ✅ ✅ — the two halves and the language in, the word out ✅ ✅.
+ */
+export function forTheReader(
+  en: string,
+  th: string | undefined,
+  language: RoomLanguage,
+): string {
+  if (language === 'th' && th !== undefined) return th
+  return en
+}
+
+/**
  * The button's own words ✅ — looked up here ✅ ✅ so that a sentence in a
  * JSX file is never the only copy of it ✅ (rule 9 ✅).
  */

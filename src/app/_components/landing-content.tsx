@@ -79,7 +79,7 @@ const PICTURES: readonly {
      */
     says: {
       en: `Five raids, one ${GAME_WORDS.pool.en} of 150 actions, and a market of ${GAME_WORDS.probe.en}s you choose.`,
-      th: `ห้ามัลติภาค ${GAME_WORDS.pool.th} 150 การกระทำ และตลาด${GAME_WORDS.probe.th}ที่คุณเลือกเอง`,
+      th: `ห้า${GAME_WORDS.raid.th} ${GAME_WORDS.pool.th} 150 การกระทำ และตลาด${GAME_WORDS.probe.th}ที่คุณเลือกเอง`,
     },
   },
   {

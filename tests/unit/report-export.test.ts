@@ -287,7 +287,7 @@ describe('the export is a function of the report', () => {
 
   it('the Markdown says what the report says', () => {
     const report = aReportWithAFinding()
-    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN)
+    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN, 'en')
 
     expect(markdown).toContain(report.status)
     expect(markdown).toContain(report.statusPhrase)
@@ -299,10 +299,10 @@ describe('the export is a function of the report', () => {
 
   it('the Markdown writes the report’s steps and checks in tables', () => {
     const report = aReportWithAFinding()
-    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN)
+    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN, 'en')
 
-    expect(markdown).toContain(EXPORT_LABELS.steps)
-    expect(markdown).toContain(EXPORT_LABELS.checks)
+    expect(markdown).toContain(EXPORT_LABELS.steps.en)
+    expect(markdown).toContain(EXPORT_LABELS.checks.en)
     expect(markdown).toContain('| 1 |')
     expect(markdown).toContain(ruleCheck.kind)
     expect(markdown).toContain(ruleCheck.verdict)
@@ -319,14 +319,14 @@ describe('the export invents nothing', () => {
     expect(parsed.finding).toBeUndefined()
     expect('finding' in parsed).toBe(false)
 
-    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN)
+    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN, 'en')
     expect(markdown).toContain(report.statusPhrase)
-    expect(markdown).not.toContain(EXPORT_LABELS.classification)
+    expect(markdown).not.toContain(EXPORT_LABELS.classification.en)
 
     // **And the section itself** ✅ — the part under *"What was found"* ✅ is
     // the report's own sentence ✅ and nothing else ✅, so a sentence of the
     // export's own cannot slip in there ✅.
-    expect(sectionOf(markdown, EXPORT_LABELS.finding)).toEqual([report.statusPhrase])
+    expect(sectionOf(markdown, EXPORT_LABELS.finding.en)).toEqual([report.statusPhrase])
   })
 
   it('a check that could not be judged arrives as inconclusive, never as pass', () => {
@@ -342,7 +342,7 @@ describe('the export invents nothing', () => {
     }
     expect(parsed.checks[0]?.verdict).toBe('inconclusive')
 
-    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN)
+    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN, 'en')
     expect(markdown).toContain('inconclusive')
     expect(markdown).not.toContain('**pass**')
   })
@@ -366,12 +366,12 @@ describe('the export invents nothing', () => {
     expect(parsed.finding?.classification).toBe('inconclusive')
     expect(parsed.finding?.confidence).toBe(0)
 
-    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN)
+    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN, 'en')
     // **The finding's own block** ✅ — the classification and the confidence
     // are copied ✅, so a block that said anything else would be the export
     // speaking for itself ✅.
-    const section = sectionOf(markdown, EXPORT_LABELS.finding).join('\n')
-    expect(section).toContain(`- **${EXPORT_LABELS.classification}:** \`inconclusive\``)
+    const section = sectionOf(markdown, EXPORT_LABELS.finding.en).join('\n')
+    expect(section).toContain(`- **${EXPORT_LABELS.classification.en}:** \`inconclusive\``)
     expect(section).toContain('- **Confidence:** 0')
   })
 
@@ -410,10 +410,10 @@ describe('the export invents nothing', () => {
     ]
 
     for (const report of reports) {
-      const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN)
+      const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN, 'en')
       const allowed = [
-        ...Object.values(EXPORT_LABELS),
-        ...Object.values(EXPORT_WORDS),
+        ...Object.values(EXPORT_LABELS).map((words) => words.en),
+        ...Object.values(EXPORT_WORDS).map((words) => words.en),
         ...stringsOf(report),
       ]
 
@@ -438,7 +438,7 @@ describe('nothing private leaves with the export', () => {
       evidence,
     })
     const json = toExportedJson(report)
-    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN)
+    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN, 'en')
 
     // **The private face** (D-072 §5 ✅) — the family id is the answer to
     // *"which fault is this?"* ✅, and it is not in the report ✅, so it cannot
@@ -464,7 +464,7 @@ describe('nothing private leaves with the export', () => {
 
     const parsed = JSON.parse(toExportedJson(report)) as { levelMode?: string }
     expect(parsed.levelMode).toBe('procedural')
-    expect(toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN)).toContain('procedural')
+    expect(toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN, 'en')).toContain('procedural')
   })
 
   it('carries the item the run earned, when it earned one', () => {
@@ -485,8 +485,8 @@ describe('nothing private leaves with the export', () => {
     expect(parsed.earnedItem?.id).toBe('accountants-eye')
     expect(parsed.earnedItem?.sentence).toBe(report.earnedItem?.sentence)
 
-    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN)
-    expect(markdown).toContain(EXPORT_LABELS.earnedItem)
+    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN, 'en')
+    expect(markdown).toContain(EXPORT_LABELS.earnedItem.en)
     expect(markdown).toContain(report.earnedItem?.sentence ?? '')
   })
 
@@ -541,11 +541,11 @@ describe('the export knows two formats and refuses the rest', () => {
   it('answers with the format’s own content type and name', () => {
     const report = aReportWithAFinding()
 
-    const asJson = exportRunReport(report, 'json', DEFAULT_BRAND_NAME_EN)
+    const asJson = exportRunReport(report, 'json', DEFAULT_BRAND_NAME_EN, 'en')
     expect(asJson.contentType).toContain('application/json')
     expect(asJson.filename.endsWith('.json')).toBe(true)
 
-    const asMarkdown = exportRunReport(report, 'markdown', DEFAULT_BRAND_NAME_EN)
+    const asMarkdown = exportRunReport(report, 'markdown', DEFAULT_BRAND_NAME_EN, 'en')
     expect(asMarkdown.contentType).toContain('text/markdown')
     expect(asMarkdown.filename.endsWith('.md')).toBe(true)
   })

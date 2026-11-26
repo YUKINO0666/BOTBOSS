@@ -363,7 +363,7 @@ MUTATIONS = [
         className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
         data-testid={`look-buy-${look.id}`}
       >
-        <Bilingual en="Peek" th="มอง" />
+        <RoomCopyText name="peek" />
       </button>
 """,
        "")]),

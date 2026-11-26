@@ -4,7 +4,7 @@ import { useCallback, useState, useSyncExternalStore } from 'react'
 
 import { Bilingual } from '@/app/_components/bilingual'
 import { RoomCopyText } from '@/app/_components/room-copy-text'
-import { placeholderFor } from '@/domain/arena/room-copy'
+import { placeholderFor, roomCopy } from '@/domain/arena/room-copy'
 import type { RoomLanguage } from '@/domain/arena/room-language'
 
 import {
@@ -292,8 +292,8 @@ export function DetectiveBoard({
         <RoomCopyText name="theDetectiveBoard" className="text-sm font-semibold" />
       </h2>
       <Bilingual
-        en="Your own notes and pinned evidence. They live in this browser only — the arena’s records never see them, and the report cannot read them."
-        th="โน้ตและหลักฐานที่คุณกระดาษไว้ — อยู่ในเบราว์เซอร์นี้เท่านั้น รายงานอ่านไม่ได้"
+        en={roomCopy('theBoardInOneSentence').en}
+        th={roomCopy('theBoardInOneSentence').th}
         className="mt-1 max-w-sm text-xs text-slate-400"
       />
 

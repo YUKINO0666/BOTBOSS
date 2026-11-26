@@ -45,7 +45,11 @@ the named test going RED ✅ ✅.
         tests/unit/market-language.test.ts \\
         tests/unit/sentence-finder.ts \\
         tests/unit/hunt-language.test.ts \\
-        tests/unit/landing.test.ts
+        tests/unit/hunt-report-language.test.ts \\
+        tests/unit/landing.test.ts \\
+        src/app/campaigns/[campaignId]/page.tsx \\
+        src/domain/campaign/campaign-report.ts \\
+        src/domain/campaign/campaign-export.ts
 
 **And the guards it proves**
 
@@ -106,6 +110,25 @@ summary.
   their words in **both** languages ✅ ✅.
 - **M2182** — the **shield's** name is the catalogue's ✅ ✅ ⇒ the hunt's two
   places that name a raid ✅ ✅ say the same names ✅ ✅.
+- **M2198–M2202** — the hunt's **report** ✅ ✅ ✅ — the page the player reads
+  when the hunt is over ✅ ✅ ⇒ which wrote **thirteen** sentences of its own
+  ✅ ✅ ⚠️ ✅ ⇒ and the guard did not walk it ✅ ✅ ⚠️ ✅ ⇒ ⇒ so it walks it now
+  ✅ ✅ ⇒ and **M2199** ✅ ✅ is the **finder's** blind spot ✅ ✅ ⚠️ ✅ — the
+  room's own pair ✅ ✅ is an **attribute** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the finder only
+  read the text between the tags ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so the finder reads the pair
+  now ✅ ✅ ⇒ and **M2200–M2202** ✅ ✅ are the report's **Thai** ✅ ✅ ⇒ which
+  travels beside the English ✅ ✅ ⇒ in the report ✅ ✅ ⇒ on the page ✅ ✅ ⇒
+  and in the file ✅ ✅ ✅ ✅ ✅ ✅.
+- **M2203–M2204** — the **run's** report ✅ ✅ ✅ — the page a player reads
+  right after a run ✅ ✅ ⇒ which drew **two** sentences of the room's own ✅
+  ✅ ⚠️ ✅ — the **title** ✅ ✅ ⚠️ ✅ and the **strength's** own words ✅ ✅ ⚠️
+  ✅ — in **English alone** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the room **hides** only the
+  half of a **pair** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so a sentence drawn alone is **always
+  visible** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and **the guard could not see it** ✅ ✅ ⚠️
+  ✅ ⇒ because it counted only the words a file **wrote by hand** ✅ ✅ ⚠️ ✅
+  ⇒ ⇒ ⇒ and an **expression** ✅ ✅ is the room **asking** for words ✅ ✅ ⇒
+  ⇒ ⇒ ⇒ ⇒ ⇒ **rule 10** ✅ ✅ ⇒ ⇒ ⇒ and the guard reads the **pairs** ✅ ✅
+  ⇒ ⇒ ⇒ ⇒.
 
 **And the CSS** ✅ ✅ — the rule that hides the language the reader is not
 reading ✅ ✅ — is held by the **design** band ✅ ✅
@@ -168,6 +191,15 @@ PLACEHOLDER_GUARD = "tests/unit/placeholder-language.test.ts"
 PLAN_WORDS = "src/domain/plans/plan-words.ts"
 PLAN_WORDS_GUARD = "tests/unit/plan-words.test.ts"
 MARKET_VIEW = "src/domain/campaign/campaign-view.ts"
+
+# **The hunt's **report** ✅ ✅ (D-175 ✅ ✅) — the page the player reads when
+# the hunt is over ✅ ✅ ⇒ and the report's own rows ✅ ✅ ⇒ and the guard that
+# holds them ✅ ✅ ⇒ and the **finder** ✅ ✅ that now reads the room's own pair
+# ✅ ✅.
+HUNT_REPORT_PAGE = "src/app/campaigns/[campaignId]/page.tsx"
+CAMPAIGN_REPORT = "src/domain/campaign/campaign-report.ts"
+CAMPAIGN_EXPORT = "src/domain/campaign/campaign-export.ts"
+HUNT_REPORT_GUARD = "tests/unit/hunt-report-language.test.ts"
 MARKET_GUARD = "tests/unit/market-language.test.ts"
 REVIEW_GUARD = "tests/unit/campaign-review.test.ts"
 HEADLINE_GUARD = "tests/unit/finding-headline.test.ts"
@@ -334,7 +366,7 @@ MUTATIONS = [
      [("""  /** The clues region says what a clue is ✅ ✅. */
   theClueRule: {
     en: 'A raid that finishes without a finding gives up a clue. A raid that found something does not.',
-    th: `มัลติภาคที่จบโดยไม่พบอะไรจะให้${GAME_WORDS.clue.th}หนึ่งอัน ส่วนมัลติภาคที่พบอะไรแล้วจะไม่ให้`,
+    th: `${GAME_WORDS.raid.th}ที่จบโดยไม่พบอะไรจะให้${GAME_WORDS.clue.th}หนึ่งอัน ส่วน${GAME_WORDS.raid.th}ที่พบอะไรแล้วจะไม่ให้`,
   },
 """, "")]),
 
@@ -382,6 +414,57 @@ MUTATIONS = [
                   <Bilingual en={shield.title} th={shield.titleTh} className="text-xs font-semibold" />
                 </p>""",
        """                <p className="text-xs font-semibold text-slate-200">{shield.title}</p>""")]),
+
+    # --- the hunt's **report** ✅ ✅ (D-175 ✅ ✅) --------------------------------
+    ("M2198", HUNT_REPORT_PAGE, HUNT_GUARD,
+     "the hunt's report writes a sentence of its own again",
+     [("""        <h2 className="text-sm font-semibold">
+          <RoomCopyText name="theShieldsHeading" />
+        </h2>""",
+       """        <h2 className="text-sm font-semibold">The shields</h2>""")]),
+
+    ("M2199", FINDER, HUNT_GUARD,
+     "the finder stops reading the room's own pair",
+     [("""  for (const match of withoutComments.matchAll(/\\b(?:en|th)="([^"]*)"/g)) {""",
+       """  for (const match of withoutComments.matchAll(/\\b(?:nothing)="([^"]*)"/g)) {""")]),
+
+    ("M2200", CAMPAIGN_REPORT, HUNT_REPORT_GUARD,
+     "the reason a raid was not reached loses its Thai",
+     [("""        reason: reason.en,
+        reasonTh: reason.th,""",
+       """        reason: reason.en,
+        reasonTh: reason.en,""")]),
+
+    ("M2201", HUNT_REPORT_PAGE, HUNT_REPORT_GUARD,
+     "the hunt's report page stops drawing the report's Thai",
+     [("""          <Bilingual en={report.poolLeft} th={report.poolLeftTh} />""",
+       """          <Bilingual en={report.poolLeft} th={report.poolLeft} />""")]),
+
+    ("M2202", CAMPAIGN_EXPORT, HUNT_REPORT_GUARD,
+     "the hunt's file says the reason in English whatever the reader reads",
+     [("""${escapeCell(field(raid.reason, raid.reasonTh))}""",
+       """${escapeCell(raid.reason)}""")]),
+
+    # --- the **run's** report ✅ ✅ (D-177 ✅ ✅) ---------------------------------
+    ("M2203", REPORT_PAGE, REPORT_GUARD,
+     "the run's report title draws the room's own sentence in English alone again",
+     [("""          {report.finding?.title ?? (
+            <Bilingual
+              en={report.statusPhrase}
+              th={report.statusPhraseTh}
+              wrapClassName="inline-grid"
+            />
+          )}""",
+       """          {report.finding?.title ?? report.statusPhrase}""")]),
+
+    ("M2204", REPORT_PAGE, REPORT_GUARD,
+     "the run's checks list draws the strength's own words in English alone again",
+     [("""              <Bilingual
+                en={`(${wordingFor(check.strength).en})`}
+                th={`(${wordingFor(check.strength).th})`}
+                wrapClassName="inline-grid"
+              />{' '}""",
+       """              <span className="text-slate-400">({wordingFor(check.strength).en})</span>{' '}""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

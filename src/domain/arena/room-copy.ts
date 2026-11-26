@@ -129,7 +129,7 @@ export const ROOM_COPY = {
   /** What the game's picture shows ✅ ✅. */
   theGamePicture: {
     en: `The hunt: a ${GAME_WORDS.pool.en} half spent, five ${GAME_WORDS.shield.en}s with one broken, and the market with the ${GAME_WORDS.probe.en} under the pointer.`,
-    th: `${GAME_WORDS.hunt.th}: ${GAME_WORDS.pool.th}ที่ใช้ไปครึ่งหนึ่ง ${GAME_WORDS.shield.th}ห้าอันที่หนึ่งแตก และตลาดที่${GAME_WORDS.probe.th}อยู่ใต้เครื่องชี้`,
+    th: `${GAME_WORDS.hunt.th}: ${GAME_WORDS.pool.th}ที่ใช้ไปครึ่งหนึ่ง ${GAME_WORDS.shield.th}ห้าอันที่หนึ่งแตก และ${GAME_WORDS.market.th}ที่${GAME_WORDS.probe.th}อยู่ใต้เครื่องชี้`,
   },
   /** What the evidence's picture shows ✅ ✅. */
   theEvidencePicture: {
@@ -203,6 +203,143 @@ export const ROOM_COPY = {
   noWaveYet: {
     en: 'No wave yet.',
     th: `ยังไม่มี${GAME_WORDS.wave.th}`,
+  },
+
+  // --- the hunt's **report** ✅ ✅ ---------------------------------------------
+  //
+  // **The hunt's report page** ✅ ✅ held **thirteen** sentences of its own ✅ ✅
+  // ⚠️ ✅ ⇒ and the room draws **one** language at a time ✅ ✅ (D-159 ✅ ✅) ⇒
+  // ⇒ so a Thai reader read the hunt's own report in English ✅ ✅ ⚠️ ✅ ⇒ and
+  // they are here now ✅ ✅ ⇒ looked up ✅ ✅ ⇒ in **one** place ✅ ✅ ⇒ in
+  // **both** languages ✅ ✅ ⇒ and the **game's** nouns ✅ ✅ come from the
+  // vocabulary ✅ ✅ ⇒ so the hunt's page and the hunt's report cannot drift
+  // apart ✅ ✅ ✅ ✅.
+
+  /** The hunt's report page's own heading ✅ ✅. */
+  theCampaignReport: { en: 'The campaign report', th: `รายงาน${GAME_WORDS.hunt.th}` },
+  /** The hunt's own line under its name ✅ ✅. */
+  theHuntReportLine: {
+    en: 'The hunt report — {broken} of {shields} shields broken',
+    th: `รายงาน${GAME_WORDS.hunt.th} — ${GAME_WORDS.shield.th}ถูกทะลุ {broken} จาก {shields}`,
+  },
+  /** How many shields are broken ✅ ✅. */
+  shieldsBrokenLabel: { en: 'Shields broken', th: `${GAME_WORDS.shield.th}ที่แตก` },
+  /** How many actions are left ✅ ✅. */
+  actionsLeftLabel: { en: 'Actions left', th: 'การกระทำที่เหลือ' },
+  /** How many findings the hunt has ✅ ✅. */
+  findingsLabel: { en: 'Findings', th: GAME_WORDS.finding.th },
+  /** How many reports were filed ✅ ✅. */
+  reportsFiledLabel: { en: 'Reports filed', th: 'รายงานที่ยื่น' },
+  /** The heading of the shields' section ✅ ✅ — **the hunt's own page says the same** ✅ ✅. */
+  theShieldsHeading: { en: 'The shields', th: GAME_WORDS.shield.th },
+  /** The heading of the waves' section ✅ ✅ — **the hunt's own page says the same** ✅ ✅. */
+  theWavesHeading: { en: 'The waves', th: GAME_WORDS.wave.th },
+  /** The heading of the clues' section ✅ ✅ — **the hunt's own page says the same** ✅ ✅. */
+  theCluesHeading: { en: 'Clues', th: GAME_WORDS.clue.th },
+  /** A hunt that ran no wave at all ✅ ✅. */
+  theHuntNeverRanAWave: {
+    en: 'The hunt never ran a wave.',
+    th: `${GAME_WORDS.hunt.th}ไม่เคยรัน${GAME_WORDS.wave.th}เลย`,
+  },
+  /** The heading of the section that holds what the waves earned ✅ ✅. */
+  whatTheWavesEarned: {
+    en: 'What the waves earned',
+    th: `สิ่งที่${GAME_WORDS.wave.th}ได้รับ`,
+  },
+  /** The heading of the findings' section ✅ ✅. */
+  theFindingsHeading: { en: 'The findings', th: `${GAME_WORDS.finding.th}ทั้งหมด` },
+  /** The heading of the section that says what the hunt did not reach ✅ ✅. */
+  whatTheHuntDidNotReach: {
+    en: 'What the hunt did not reach',
+    th: `สิ่งที่${GAME_WORDS.hunt.th}ไม่ได้ไปถึง`,
+  },
+  /** The heading of the section that says which waves found nothing ✅ ✅. */
+  theWavesThatFoundNothing: {
+    en: 'The waves that found nothing',
+    th: `${GAME_WORDS.wave.th}ที่ไม่พบอะไร`,
+  },
+  /** A hunt that established nothing about the shop ✅ ✅. */
+  theHuntEstablishedNothing: {
+    en: 'The hunt established nothing about the shop.',
+    th: `${GAME_WORDS.hunt.th}ไม่ได้สรุปอะไรเกี่ยวกับร้านเลย`,
+  },
+  /** A hunt that reached every raid ✅ ✅. */
+  everyRaidReached: {
+    en: 'Every raid was reached and every shield is broken.',
+    th: `ทุก${GAME_WORDS.raid.th}ถูกไปถึง และ${GAME_WORDS.shield.th}แตกหมดแล้ว`,
+  },
+  /** How many actions a line spent ✅ ✅. */
+  theActionsSpent: {
+    en: '{count} {actionWord}',
+    th: '{count} การกระทำ',
+  },
+  /** How many waves and actions a line spent ✅ ✅. */
+  wavesAndActions: {
+    en: '{waves} {waveWord}, {actions} {actionWord}',
+    th: `{waves} ${GAME_WORDS.wave.th}, {actions} การกระทำ`,
+  },
+  /** The wave this one follows ✅ ✅. */
+  followsTheWave: {
+    en: 'follows {id}',
+    th: 'ตามหลัง {id}',
+  },
+
+  // --- the hunt's **own page**'s headings ✅ ✅ ---------------------------------
+  //
+  // **These were written in the page** ✅ ✅ ⚠️ ✅ ⇒ and the room's copy is the
+  // **one home** ✅ ✅ ⇒ and the hunt's **report** ✅ ✅ now says the **same**
+  // words ✅ ✅ ⇒ so the hunt's page and the hunt's report cannot drift apart
+  // ✅ ✅ ✅ ✅.
+
+  /** The heading of the pool's region ✅ ✅. */
+  thePoolHeading: { en: 'The pool', th: GAME_WORDS.pool.th },
+  /** The heading of the boss's region ✅ ✅. */
+  theBossHeading: { en: 'The boss', th: GAME_WORDS.boss.th },
+  /** The heading of the probe's card ✅ ✅. */
+  theProbeHeading: { en: 'The probe', th: GAME_WORDS.probe.th },
+  /** What the probe costs ✅ ✅. */
+  whatItCosts: { en: 'What it costs', th: 'ราคา' },
+  /** What the probe may change ✅ ✅. */
+  whatItMayChange: { en: 'What it may change', th: 'สิ่งที่อาจเปลี่ยน' },
+  /** The button that buys the chosen probe ✅ ✅. */
+  buyTheProbe: { en: 'Buy', th: 'ซื้อ' },
+  /** The heading of the quick looks' region ✅ ✅. */
+  quickLooks: { en: 'Quick looks', th: GAME_WORDS.look.th },
+  /** The heading of the cards' region ✅ ✅. */
+  theCardsHeading: { en: 'Cards', th: GAME_WORDS.card.th },
+  /** The label of the probe the person chose ✅ ✅. */
+  theChosenProbe: { en: 'Chosen', th: 'เลือกแล้ว' },
+  /** The button that peeks ✅ ✅. */
+  peek: { en: 'Peek', th: 'มอง' },
+  /** The command area's own line ✅ ✅. */
+  yourCommandInOneSentence: {
+    en: 'Your command — every option either does a real thing or says why it cannot.',
+    th: 'คำสั่งของคุณ — ทุกตัวเลือกใช้งานได้จริง หรือบอกว่าทำไมถึงใช้ไม่ได้',
+  },
+  /** What the room says when nothing has run yet ✅ ✅. */
+  nothingHasRunYet: {
+    en: 'Nothing has run yet — confirm it first, and then a real browser opens.',
+    th: 'ยังไม่มีอะไรถูกรัน — ต้องกดยืนยันก่อน แล้วเบราว์เซอร์จริงจะเปิดขึ้น',
+  },
+  /** The hunt's own page's one line ✅ ✅. */
+  theHuntInOneLine: {
+    en: 'A hunt is a pool of 150 actions, five raids, and the runs that break their shields. Start one and the market opens.',
+    th: `${GAME_WORDS.hunt.th}คือ${GAME_WORDS.pool.th} 150 การกระทำ ห้า${GAME_WORDS.raid.th} และรอบการทดสอบที่ทำลาย${GAME_WORDS.shield.th}ของแต่ละ${GAME_WORDS.raid.th} เริ่ม${GAME_WORDS.hunt.th}เพื่อเปิด${GAME_WORDS.market.th}`,
+  },
+  /** The hunt's loading state ✅ ✅. */
+  theHuntIsLoading: {
+    en: 'Loading the hunt… this state is shown while it waits for real data, not a simulated result.',
+    th: `กำลังโหลด${GAME_WORDS.hunt.th}… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา`,
+  },
+  /** The detective's board's one line ✅ ✅. */
+  theBoardInOneSentence: {
+    en: 'Your own notes and pinned evidence. They live in this browser only — the arena’s records never see them, and the report cannot read them.',
+    th: 'โน้ตและหลักฐานที่คุณกระดาษไว้ — อยู่ในเบราว์เซอร์นี้เท่านั้น รายงานอ่านไม่ได้',
+  },
+  /** The evidence panel's one line ✅ ✅. */
+  theEvidencePanelInOneSentence: {
+    en: 'The screenshot, the action history and the console errors are recorded by the browser runner while the run happens. Nothing is displayed here that was not actually captured.',
+    th: 'หลักฐานทั้งหมดจะถูกเก็บจากรอบจริงเท่านั้น ไม่มีการแสดงผลลัพธ์ที่ไม่ได้เกิดขึ้นจริง',
   },
 
   // --- the **numbers** the room says ✅ ✅ -------------------------------------
@@ -394,10 +531,19 @@ export const ROOM_COPY = {
   whatWasExpected: { en: 'What was expected', th: 'สิ่งที่คาดหวัง' },
   /** What it did instead ✅ ✅. */
   whatActuallyHappened: { en: 'What actually happened', th: 'สิ่งที่เกิดขึ้นจริง' },
-  /** Which check failed ✅ ✅. */
+  /**
+   * Which check failed ✅ ✅.
+   *
+   * **The strength's own words** ✅ ✅ — what the strength means ✅ ✅ ⇒ ⇒
+   * and they are **the room's own** ✅ ✅ ⇒ ⇒ ⇒ so **each half names it in
+   * its own language** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ the English half takes `{strength}` ✅
+   * ✅ and the Thai half takes `{strengthTh}` ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ because a
+   * Thai sentence with an **English** sentence inside it ✅ ✅ ⚠️ ✅ is the
+   * thing the PM complained about ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (D-177 ✅ ✅).
+   */
   theCheckThatFailed: {
     en: 'The check that failed: {kind} ({strength}) — {id}',
-    th: 'ข้อตรวจที่ตก: {kind} ({strength}) — {id}',
+    th: 'ข้อตรวจที่ตก: {kind} ({strengthTh}) — {id}',
   },
   /** Who decided ✅ ✅. */
   decidedBy: { en: 'Decided by {name}', th: 'ตัดสินโดย {name}' },
@@ -406,7 +552,7 @@ export const ROOM_COPY = {
   /** The first step ✅ ✅. */
   stepChoose: { en: 'Choose', th: 'เลือก' },
   /** What the first step is ✅ ✅. */
-  stepChooseSays: { en: 'Pick a probe from the market.', th: `เลือก${GAME_WORDS.probe.th}จากตลาด` },
+  stepChooseSays: { en: 'Pick a probe from the market.', th: `เลือก${GAME_WORDS.probe.th}จาก${GAME_WORDS.market.th}` },
   /** The second step ✅ ✅. */
   stepRead: { en: 'Read', th: 'อ่าน' },
   /** What the second step is ✅ ✅. */
@@ -444,7 +590,7 @@ export const ROOM_COPY = {
   /** What the hunt is, in one sentence. */
   theHuntInOneSentence: {
     en: 'The hunt has a pool of 150 actions and five raids. A probe that costs more than the pool has left is refused, and the refusal says how much is left.',
-    th: `${GAME_WORDS.hunt.th}มี${GAME_WORDS.pool.th} 150 การกระทำ และห้า raid · ${GAME_WORDS.probe.th}ที่ราคามากกว่าที่เหลือถูกปฏิเสธ และคำปฏิเสธบอกว่าเหลือเท่าไร`,
+    th: `${GAME_WORDS.hunt.th}มี${GAME_WORDS.pool.th} 150 การกระทำ และห้า${GAME_WORDS.raid.th} · ${GAME_WORDS.probe.th}ที่ราคามากกว่าที่เหลือถูกปฏิเสธ และคำปฏิเสธบอกว่าเหลือเท่าไร`,
   },
   /** What a look claims — nothing. */
   lookClaimsNothing: {
@@ -519,12 +665,12 @@ export const ROOM_COPY = {
   /** The cards region says what a card is ✅ ✅. */
   everyFailedCheckIsACard: {
     en: 'Every failed check is a card. Prove one again from a clean shop and the arena will say whether it happened again. A suspicion that reproduced may then be confirmed by the person who approved the proof.',
-    th: 'ข้อตรวจที่ล้มเหลวทุกข้อคือหนึ่งการ์ด พิสูจน์ซ้ำจากร้านที่สะอาด แล้วสนามจะบอกว่าเกิดขึ้นอีกหรือไม่ ข้อสงสัยที่ทำซ้ำได้จึงถูกยืนยันโดยคนที่อนุมัติหลักฐานนั้น',
+    th: `ข้อตรวจที่ล้มเหลวทุกข้อคือหนึ่ง${GAME_WORDS.card.th} พิสูจน์ซ้ำจากร้านที่สะอาด แล้วสนามจะบอกว่าเกิดขึ้นอีกหรือไม่ ข้อสงสัยที่ทำซ้ำได้จึงถูกยืนยันโดยคนที่อนุมัติหลักฐานนั้น`,
   },
   /** The cards region with nothing on it ✅ ✅. */
   noCardYet: {
     en: 'No card yet. A card appears when a check fails.',
-    th: 'ยังไม่มีการ์ด การ์ดจะปรากฏเมื่อมีข้อตรวจที่ล้มเหลว',
+    th: `ยังไม่มี${GAME_WORDS.card.th} ${GAME_WORDS.card.th}จะปรากฏเมื่อมีข้อตรวจที่ล้มเหลว`,
   },
   /** The card's standing ✅ ✅. */
   standsAs: { en: 'stands as:', th: 'สถานะคือ:' },
@@ -537,12 +683,12 @@ export const ROOM_COPY = {
   /** The card that cannot be proved again ✅ ✅ — and why ✅ ✅. */
   cannotBeProvedAgain: {
     en: 'This card cannot be proved again: the probe that raised it is not one the market sells any more, so its plan cannot be rebuilt.',
-    th: `การ์ดนี้พิสูจน์ซ้ำไม่ได้ ${GAME_WORDS.probe.th}ที่ยกมันขึ้นไม่ใช่${GAME_WORDS.probe.th}ที่ตลาดวางขายอีกแล้ว แผนของมันจึงสร้างขึ้นใหม่ไม่ได้`,
+    th: `${GAME_WORDS.card.th}นี้พิสูจน์ซ้ำไม่ได้ ${GAME_WORDS.probe.th}ที่ยกมันขึ้นไม่ใช่${GAME_WORDS.probe.th}ที่${GAME_WORDS.market.th}วางขายอีกแล้ว แผนของมันจึงสร้างขึ้นใหม่ไม่ได้`,
   },
   /** The clues region says what a clue is ✅ ✅. */
   theClueRule: {
     en: 'A raid that finishes without a finding gives up a clue. A raid that found something does not.',
-    th: `มัลติภาคที่จบโดยไม่พบอะไรจะให้${GAME_WORDS.clue.th}หนึ่งอัน ส่วนมัลติภาคที่พบอะไรแล้วจะไม่ให้`,
+    th: `${GAME_WORDS.raid.th}ที่จบโดยไม่พบอะไรจะให้${GAME_WORDS.clue.th}หนึ่งอัน ส่วน${GAME_WORDS.raid.th}ที่พบอะไรแล้วจะไม่ให้`,
   },
   /** The clues region with nothing on it ✅ ✅. */
   noClueYet: { en: 'No clue yet.', th: `ยังไม่มี${GAME_WORDS.clue.th}` },

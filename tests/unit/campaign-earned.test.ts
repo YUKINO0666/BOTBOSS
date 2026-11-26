@@ -95,6 +95,10 @@ describe('the hunt’s report — what the waves earned', () => {
         // id ✅ ✅ (the id is the fact ✅ ✅, the name is what the reader reads
         // ✅ ✅).
         name: 'the accountant’s eye',
+        // **And the item's Thai name** ✅ ✅ — so a Thai reader ✅ ✅ is not
+        // left with an English item's name ✅ ✅ ⚠️ ✅ ⇒ and it is the item's
+        // **own** ✅ ✅ ⇒ looked up ✅ ✅ ⇒ never written here ✅ ✅ ✅ ✅.
+        nameTh: 'ตาหน้าสมุดนักสืบ',
         // **And the sentence is looked up too** ✅ ✅ — the hunt's **own**
         // words ✅ ✅ (a hunt's report is a different shape ✅ ✅), with the
         // item's name as the only word in it that is not the project's ✅ ✅

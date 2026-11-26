@@ -1,4 +1,7 @@
 import type { CampaignReport } from '@/domain/campaign/campaign-report'
+import { forTheReader, type RoomLanguage } from '@/domain/arena/room-language'
+import { ROOM_COPY } from '@/domain/arena/room-copy'
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import {
   EXPORT_WORDS,
   escapeCell,
@@ -71,42 +74,42 @@ import {
  * labels ✅ ✅.
  */
 export const CAMPAIGN_EXPORT_LABELS = {
-  hunt: 'Hunt',
-  name: 'Name',
-  started: 'Started',
-  ended: 'Ended',
-  pool: 'The pool',
-  spent: 'Spent',
-  reserved: 'Reserved',
-  left: 'Left',
-  boss: 'The boss',
-  shields: 'Shields',
-  broken: 'Broken',
-  won: 'Won',
-  raid: 'Raid',
-  state: 'State',
-  findings: 'Findings',
-  waves: 'Waves',
-  actions: 'Actions',
-  wave: 'Wave',
-  depth: 'Depth',
-  status: 'Status',
-  earned: 'What the waves earned',
-  item: 'Item',
-  whatWasFound: 'What was found',
-  kind: 'Kind',
-  strength: 'Strength',
-  classification: 'Classification',
-  why: 'Why',
-  reports: 'The reports filed',
-  report: 'Report',
-  severity: 'Severity',
-  confidence: 'Confidence',
-  clues: 'The clues',
-  hint: 'Hint',
-  unreached: 'What the hunt did not reach',
-  emptyWaves: 'The waves that found nothing',
-} as const
+  hunt: { en: 'Hunt', th: GAME_WORDS.hunt.th },
+  name: { en: 'Name', th: 'ชื่อ' },
+  started: { en: 'Started', th: 'เริ่มเมื่อ' },
+  ended: { en: 'Ended', th: 'จบเมื่อ' },
+  pool: { en: 'The pool', th: GAME_WORDS.pool.th },
+  spent: { en: 'Spent', th: 'ใช้ไป' },
+  reserved: { en: 'Reserved', th: 'จองไว้' },
+  left: { en: 'Left', th: 'เหลือ' },
+  boss: { en: 'The boss', th: 'บอส' },
+  shields: { en: 'Shields', th: GAME_WORDS.shield.th },
+  broken: { en: 'Broken', th: 'แตก' },
+  won: { en: 'Won', th: 'ชนะ' },
+  raid: { en: 'Raid', th: GAME_WORDS.raid.th },
+  state: { en: 'State', th: 'สถานะ' },
+  findings: { en: 'Findings', th: GAME_WORDS.finding.th },
+  waves: { en: 'Waves', th: GAME_WORDS.wave.th },
+  actions: { en: 'Actions', th: 'การกระทำ' },
+  wave: { en: 'Wave', th: GAME_WORDS.wave.th },
+  depth: { en: 'Depth', th: 'ความลึก' },
+  status: { en: 'Status', th: 'สถานะ' },
+  earned: ROOM_COPY.whatTheWavesEarned,
+  item: { en: 'Item', th: 'ของ' },
+  whatWasFound: { en: 'What was found', th: 'สิ่งที่พบ' },
+  kind: { en: 'Kind', th: 'ชนิด' },
+  strength: { en: 'Strength', th: 'ความแข็งแรง' },
+  classification: { en: 'Classification', th: 'การจัดกลุ่ม' },
+  why: { en: 'Why', th: 'เพราะอะไร' },
+  reports: { en: 'The reports filed', th: 'รายงานที่ยื่น' },
+  report: { en: 'Report', th: 'รายงาน' },
+  severity: { en: 'Severity', th: 'ความรุนแรง' },
+  confidence: { en: 'Confidence', th: 'ความมั่นใจ' },
+  clues: ROOM_COPY.theCluesHeading,
+  hint: { en: 'Hint', th: 'คำใบ้' },
+  unreached: ROOM_COPY.whatTheHuntDidNotReach,
+  emptyWaves: ROOM_COPY.theWavesThatFoundNothing,
+} as const satisfies Readonly<Record<string, { readonly en: string; readonly th: string }>>
 
 /**
  * The hunt export's own **words** — the units it writes.
@@ -122,17 +125,17 @@ export const CAMPAIGN_EXPORT_LABELS = {
  * environment ✅, so the caller says whose room the file is from ✅ ✅
  * (M11-T3 ✅).
  */
-export function campaignExportTitle(name: string): string {
-  return `${name} — hunt report`
+export function campaignExportTitle(name: string, language: RoomLanguage): string {
+  return `${name} — ${forTheReader('hunt report', `รายงาน${GAME_WORDS.hunt.th}`, language)}`
 }
 
 export const CAMPAIGN_EXPORT_WORDS = {
   /** The answer "yes", for a thing that happened. */
-  yes: 'yes',
+  yes: { en: 'yes', th: 'ใช่' },
   /** The answer "no", for a thing that did not. */
-  no: 'no',
+  no: { en: 'no', th: 'ไม่ใช่' },
   /** The word between a count and what is counted. */
-  of: 'of',
+  of: { en: 'of', th: 'จาก' },
   /**
    * The boss's own state, in words.
    *
@@ -141,8 +144,8 @@ export const CAMPAIGN_EXPORT_WORDS = {
    * (the fraction's **last** number is the shield count ✅, and the word
    * *"broken"* belongs to the **first** ✅ ✅).
    */
-  shieldsBroken: 'shields broken',
-} as const
+  shieldsBroken: { en: 'shields broken', th: `${GAME_WORDS.shield.th}ที่แตก` },
+} as const satisfies Readonly<Record<string, { readonly en: string; readonly th: string }>>
 
 /**
  * The export, ready to be written down.
@@ -170,8 +173,12 @@ export function exportCampaignReport(
   report: CampaignReport,
   format: ExportFormat,
   name: string,
+  language: RoomLanguage,
 ): CampaignExport {
-  const body = format === 'json' ? toExportedCampaignJson(report) : toExportedCampaignMarkdown(report, name)
+  const body =
+    format === 'json'
+      ? toExportedCampaignJson(report)
+      : toExportedCampaignMarkdown(report, name, language)
   return {
     body,
     contentType: contentTypeFor(format),
@@ -224,59 +231,73 @@ export function toExportedCampaignJson(report: CampaignReport): string {
  * was quietly wrong is worse than no report ✅ — so a cell's text is escaped ✅
  * and a line break inside a cell becomes a space ✅ ✅.
  */
-export function toExportedCampaignMarkdown(report: CampaignReport, name: string): string {
+export function toExportedCampaignMarkdown(
+  report: CampaignReport,
+  name: string,
+  language: RoomLanguage,
+): string {
   const lines: string[] = []
 
-  lines.push(`# ${campaignExportTitle(name)}`)
+  // **The reader's half** ✅ ✅ — of the export's own labels ✅ ✅ and of the
+  // report's own sentences ✅ ✅ ⇒ and a **file** has no CSS ✅ ✅ ⚠️ ✅ ⇒ so
+  // the file is written in **one** language ✅ ✅ ⇒ the reader's ✅ ✅ ⇒ and a
+  // sentence with **no** Thai ✅ ✅ ⚠️ ✅ stands in its English ✅ ✅ ⇒ which
+  // is true ✅ ✅ ⇒ and never a guess ✅ ✅ ⚠️ ✅ ✅ ✅.
+  const label = (words: { readonly en: string; readonly th: string }): string =>
+    forTheReader(words.en, words.th, language)
+  const field = (en: string, th: string | undefined): string =>
+    forTheReader(en, th, language)
+
+  lines.push(`# ${campaignExportTitle(name, language)}`)
   lines.push('')
-  lines.push(`- **${CAMPAIGN_EXPORT_LABELS.hunt}:** \`${oneLine(report.id)}\``)
-  lines.push(`- **${CAMPAIGN_EXPORT_LABELS.name}:** ${oneLine(report.name)}`)
+  lines.push(`- **${label(CAMPAIGN_EXPORT_LABELS.hunt)}:** \`${oneLine(report.id)}\``)
+  lines.push(`- **${label(CAMPAIGN_EXPORT_LABELS.name)}:** ${oneLine(report.name)}`)
   lines.push(
-    `- **${CAMPAIGN_EXPORT_LABELS.started}:** ${report.startedAt} ${EXPORT_WORDS.milliseconds}`,
+    `- **${label(CAMPAIGN_EXPORT_LABELS.started)}:** ${report.startedAt} ${label(EXPORT_WORDS.milliseconds)}`,
   )
   if (report.completedAt !== undefined) {
     lines.push(
-      `- **${CAMPAIGN_EXPORT_LABELS.ended}:** ${report.completedAt} ${EXPORT_WORDS.milliseconds}`,
+      `- **${label(CAMPAIGN_EXPORT_LABELS.ended)}:** ${report.completedAt} ${label(EXPORT_WORDS.milliseconds)}`,
     )
   }
   lines.push(
-    `- **${CAMPAIGN_EXPORT_LABELS.pool}:** ${report.budget.total} ${EXPORT_WORDS.actions}`,
+    `- **${label(CAMPAIGN_EXPORT_LABELS.pool)}:** ${report.budget.total} ${label(EXPORT_WORDS.actions)}`,
   )
-  lines.push(`  - **${CAMPAIGN_EXPORT_LABELS.spent}:** ${report.budget.spent} ${EXPORT_WORDS.actions}`)
+  lines.push(`  - **${label(CAMPAIGN_EXPORT_LABELS.spent)}:** ${report.budget.spent} ${label(EXPORT_WORDS.actions)}`)
   lines.push(
-    `  - **${CAMPAIGN_EXPORT_LABELS.reserved}:** ${report.budget.reserved} ${EXPORT_WORDS.actions}`,
+    `  - **${label(CAMPAIGN_EXPORT_LABELS.reserved)}:** ${report.budget.reserved} ${label(EXPORT_WORDS.actions)}`,
   )
   lines.push(
-    `  - **${CAMPAIGN_EXPORT_LABELS.left}:** ${report.budget.remaining} ${EXPORT_WORDS.actions}`,
+    `  - **${label(CAMPAIGN_EXPORT_LABELS.left)}:** ${report.budget.remaining} ${label(EXPORT_WORDS.actions)}`,
   )
   // **The page's own order** ✅ ✅ — *"1 of 5 shields broken"* ✅ ✅ — so the
   // count of broken shields is never read as the count of shields ✅ ✅ ✅.
   lines.push(
-    `- **${CAMPAIGN_EXPORT_LABELS.boss}:** ${report.boss.broken} ${CAMPAIGN_EXPORT_WORDS.of} ${report.boss.shields} ${CAMPAIGN_EXPORT_WORDS.shieldsBroken}`,
+    `- **${label(CAMPAIGN_EXPORT_LABELS.boss)}:** ${report.boss.broken} ${label(CAMPAIGN_EXPORT_WORDS.of)} ${report.boss.shields} ${label(CAMPAIGN_EXPORT_WORDS.shieldsBroken)}`,
   )
-  lines.push(`- **${CAMPAIGN_EXPORT_LABELS.won}:** ${yesNo(report.won)}`)
+  lines.push(`- **${label(CAMPAIGN_EXPORT_LABELS.won)}:** ${yesNo(report.won, language)}`)
   // **The report's own sentence** ✅ — the pool's remainder ✅ — and not one of
   // the export's ✅ ✅.
-  lines.push(`- ${oneLine(report.poolLeft)}`)
+  lines.push(`- ${oneLine(field(report.poolLeft, report.poolLeftTh))}`)
   lines.push('')
 
-  lines.push(`## ${CAMPAIGN_EXPORT_LABELS.shields}`)
+  lines.push(`## ${label(CAMPAIGN_EXPORT_LABELS.shields)}`)
   lines.push('')
   lines.push(
-    `| ${CAMPAIGN_EXPORT_LABELS.raid} | ${CAMPAIGN_EXPORT_LABELS.state} | ${CAMPAIGN_EXPORT_LABELS.findings} | ${CAMPAIGN_EXPORT_LABELS.waves} | ${CAMPAIGN_EXPORT_LABELS.actions} |`,
+    `| ${label(CAMPAIGN_EXPORT_LABELS.raid)} | ${label(CAMPAIGN_EXPORT_LABELS.state)} | ${label(CAMPAIGN_EXPORT_LABELS.findings)} | ${label(CAMPAIGN_EXPORT_LABELS.waves)} | ${label(CAMPAIGN_EXPORT_LABELS.actions)} |`,
   )
   lines.push('| --- | --- | --- | --- | --- |')
   for (const shield of report.shields) {
     lines.push(
-      `| ${escapeCell(shield.raidId)} | ${escapeCell(shield.title)} — ${yesNo(shield.broken)} | ${shield.findings} | ${shield.runs} | ${shield.actionsUsed} |`,
+      `| ${escapeCell(shield.raidId)} | ${escapeCell(shield.title)} — ${yesNo(shield.broken, language)} | ${shield.findings} | ${shield.runs} | ${shield.actionsUsed} |`,
     )
   }
   lines.push('')
 
-  lines.push(`## ${CAMPAIGN_EXPORT_LABELS.waves}`)
+  lines.push(`## ${label(CAMPAIGN_EXPORT_LABELS.waves)}`)
   lines.push('')
   lines.push(
-    `| ${CAMPAIGN_EXPORT_LABELS.wave} | ${CAMPAIGN_EXPORT_LABELS.raid} | ${CAMPAIGN_EXPORT_LABELS.depth} | ${CAMPAIGN_EXPORT_LABELS.status} | ${CAMPAIGN_EXPORT_LABELS.actions} | ${CAMPAIGN_EXPORT_LABELS.findings} |`,
+    `| ${label(CAMPAIGN_EXPORT_LABELS.wave)} | ${label(CAMPAIGN_EXPORT_LABELS.raid)} | ${label(CAMPAIGN_EXPORT_LABELS.depth)} | ${label(CAMPAIGN_EXPORT_LABELS.status)} | ${label(CAMPAIGN_EXPORT_LABELS.actions)} | ${label(CAMPAIGN_EXPORT_LABELS.findings)} |`,
   )
   lines.push('| --- | --- | --- | --- | --- | --- |')
   for (const wave of report.waves) {
@@ -288,10 +309,10 @@ export function toExportedCampaignMarkdown(report: CampaignReport, name: string)
 
   // **What the waves earned** (M9-T30) ✅ — the page's own order ✅ ✅: the
   // waves ✅ ✅, then what they earned ✅ ✅ ✅.
-  lines.push(`## ${CAMPAIGN_EXPORT_LABELS.earned}`)
+  lines.push(`## ${label(CAMPAIGN_EXPORT_LABELS.earned)}`)
   lines.push('')
   lines.push(
-    `| ${CAMPAIGN_EXPORT_LABELS.wave} | ${CAMPAIGN_EXPORT_LABELS.item} |`,
+    `| ${label(CAMPAIGN_EXPORT_LABELS.wave)} | ${label(CAMPAIGN_EXPORT_LABELS.item)} |`,
   )
   lines.push('| --- | --- |')
   for (const earned of report.earned) {
@@ -301,13 +322,13 @@ export function toExportedCampaignMarkdown(report: CampaignReport, name: string)
   // **The report's own sentence** ✅ — the one under *"what the waves earned"*
   // ✅ ✅ — and it is **true in every state** ✅ ✅ ✅, so the file cannot
   // contradict the table it writes above it ✅ ✅ ✅ (D-089's lesson ✅ ✅ ✅).
-  lines.push(oneLine(report.earnedSentence))
+  lines.push(oneLine(field(report.earnedSentence, report.earnedSentenceTh)))
   lines.push('')
 
-  lines.push(`## ${CAMPAIGN_EXPORT_LABELS.whatWasFound}`)
+  lines.push(`## ${label(CAMPAIGN_EXPORT_LABELS.whatWasFound)}`)
   lines.push('')
   lines.push(
-    `| ${CAMPAIGN_EXPORT_LABELS.wave} | ${CAMPAIGN_EXPORT_LABELS.kind} | ${CAMPAIGN_EXPORT_LABELS.strength} | ${CAMPAIGN_EXPORT_LABELS.classification} | ${CAMPAIGN_EXPORT_LABELS.why} |`,
+    `| ${label(CAMPAIGN_EXPORT_LABELS.wave)} | ${label(CAMPAIGN_EXPORT_LABELS.kind)} | ${label(CAMPAIGN_EXPORT_LABELS.strength)} | ${label(CAMPAIGN_EXPORT_LABELS.classification)} | ${label(CAMPAIGN_EXPORT_LABELS.why)} |`,
   )
   lines.push('| --- | --- | --- | --- | --- |')
   for (const finding of report.findings) {
@@ -318,10 +339,10 @@ export function toExportedCampaignMarkdown(report: CampaignReport, name: string)
   lines.push('')
 
   if (report.reports.length > 0) {
-    lines.push(`## ${CAMPAIGN_EXPORT_LABELS.reports}`)
+    lines.push(`## ${label(CAMPAIGN_EXPORT_LABELS.reports)}`)
     lines.push('')
     lines.push(
-      `| ${CAMPAIGN_EXPORT_LABELS.report} | ${CAMPAIGN_EXPORT_LABELS.wave} | ${CAMPAIGN_EXPORT_LABELS.severity} | ${CAMPAIGN_EXPORT_LABELS.confidence} |`,
+      `| ${label(CAMPAIGN_EXPORT_LABELS.report)} | ${label(CAMPAIGN_EXPORT_LABELS.wave)} | ${label(CAMPAIGN_EXPORT_LABELS.severity)} | ${label(CAMPAIGN_EXPORT_LABELS.confidence)} |`,
     )
     lines.push('| --- | --- | --- | --- |')
     for (const filed of report.reports) {
@@ -333,9 +354,9 @@ export function toExportedCampaignMarkdown(report: CampaignReport, name: string)
   }
 
   if (report.clues.length > 0) {
-    lines.push(`## ${CAMPAIGN_EXPORT_LABELS.clues}`)
+    lines.push(`## ${label(CAMPAIGN_EXPORT_LABELS.clues)}`)
     lines.push('')
-    lines.push(`| ${CAMPAIGN_EXPORT_LABELS.raid} | ${CAMPAIGN_EXPORT_LABELS.hint} |`)
+    lines.push(`| ${label(CAMPAIGN_EXPORT_LABELS.raid)} | ${label(CAMPAIGN_EXPORT_LABELS.hint)} |`)
     lines.push('| --- | --- |')
     for (const clue of report.clues) {
       lines.push(`| ${escapeCell(clue.raidId)} | ${escapeCell(clue.hint)} |`)
@@ -343,34 +364,34 @@ export function toExportedCampaignMarkdown(report: CampaignReport, name: string)
     lines.push('')
   }
 
-  lines.push(`## ${CAMPAIGN_EXPORT_LABELS.unreached}`)
+  lines.push(`## ${label(CAMPAIGN_EXPORT_LABELS.unreached)}`)
   lines.push('')
   lines.push(
-    `| ${CAMPAIGN_EXPORT_LABELS.raid} | ${CAMPAIGN_EXPORT_LABELS.waves} | ${CAMPAIGN_EXPORT_LABELS.actions} | ${CAMPAIGN_EXPORT_LABELS.why} |`,
+    `| ${label(CAMPAIGN_EXPORT_LABELS.raid)} | ${label(CAMPAIGN_EXPORT_LABELS.waves)} | ${label(CAMPAIGN_EXPORT_LABELS.actions)} | ${label(CAMPAIGN_EXPORT_LABELS.why)} |`,
   )
   lines.push('| --- | --- | --- | --- |')
   for (const raid of report.unreached) {
     lines.push(
-      `| ${escapeCell(raid.raidId)} | ${raid.runs} | ${raid.actionsUsed} | ${escapeCell(raid.reason)} |`,
+      `| ${escapeCell(raid.raidId)} | ${raid.runs} | ${raid.actionsUsed} | ${escapeCell(field(raid.reason, raid.reasonTh))} |`,
     )
   }
   lines.push('')
 
-  lines.push(`## ${CAMPAIGN_EXPORT_LABELS.emptyWaves}`)
+  lines.push(`## ${label(CAMPAIGN_EXPORT_LABELS.emptyWaves)}`)
   lines.push('')
   lines.push(
-    `| ${CAMPAIGN_EXPORT_LABELS.wave} | ${CAMPAIGN_EXPORT_LABELS.raid} | ${CAMPAIGN_EXPORT_LABELS.status} | ${CAMPAIGN_EXPORT_LABELS.why} |`,
+    `| ${label(CAMPAIGN_EXPORT_LABELS.wave)} | ${label(CAMPAIGN_EXPORT_LABELS.raid)} | ${label(CAMPAIGN_EXPORT_LABELS.status)} | ${label(CAMPAIGN_EXPORT_LABELS.why)} |`,
   )
   lines.push('| --- | --- | --- | --- |')
   for (const wave of report.emptyWaves) {
     lines.push(
-      `| ${escapeCell(wave.runId)} | ${escapeCell(wave.raidId ?? '')} | ${escapeCell(wave.status)} | ${escapeCell(wave.reason)} |`,
+      `| ${escapeCell(wave.runId)} | ${escapeCell(wave.raidId ?? '')} | ${escapeCell(wave.status)} | ${escapeCell(field(wave.reason, wave.reasonTh))} |`,
     )
   }
   lines.push('')
   // **The report's own sentence** ✅ — the one under *"the waves that found
   // nothing"* ✅ ✅ — and not one of the export's ✅ ✅.
-  lines.push(oneLine(report.emptyWavesSentence))
+  lines.push(oneLine(field(report.emptyWavesSentence, report.emptyWavesSentenceTh)))
   lines.push('')
 
   return lines.join('\n')
@@ -383,7 +404,8 @@ export function toExportedCampaignMarkdown(report: CampaignReport, name: string)
  * ✅ ✅. A hunt that won and a hunt that did not are different facts ✅, and the
  * export says which ✅ ✅.
  */
-function yesNo(value: boolean): string {
-  return value ? CAMPAIGN_EXPORT_WORDS.yes : CAMPAIGN_EXPORT_WORDS.no
+function yesNo(value: boolean, language: RoomLanguage): string {
+  const words = value ? CAMPAIGN_EXPORT_WORDS.yes : CAMPAIGN_EXPORT_WORDS.no
+  return forTheReader(words.en, words.th, language)
 }
 

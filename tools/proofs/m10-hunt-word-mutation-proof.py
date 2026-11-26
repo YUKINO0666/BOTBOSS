@@ -9,7 +9,7 @@ fail — and that is a finding, not a pass.
     python3 tools/proofs/m10-hunt-word-mutation-proof.py \\
         src/domain/arena/vocabulary.ts \\
         src/domain/arena/next-move.ts \\
-        src/app/campaign/loading.tsx
+        src/domain/arena/room-copy.ts
 
 The script makes its own **throwaway git worktree** in a temporary directory,
 symlinks `node_modules` into it, carries the working tree's uncommitted work
@@ -87,19 +87,19 @@ VOCABULARY_TEST = "tests/unit/vocabulary.test.ts"
 # The files the mutations break.
 VOCABULARY = "src/domain/arena/vocabulary.ts"
 NEXT_MOVE = "src/domain/arena/next-move.ts"
-LOADING = "src/app/campaign/loading.tsx"
+LOADING = "src/domain/arena/room-copy.ts"
 
 MUTATIONS = [
     # --- the code, and the retired spelling --------------------------------
     ("M1832", NEXT_MOVE, VOCABULARY_TEST,
      "the retired spelling is written back into a domain file, so the hunt has two names again",
-     [("th: `เปิด${GAME_WORDS.hunt.th} — ตลาดจะเปิดพร้อม raid แรก`,",
-       "th: 'เปิดการล่าค้น — ตลาดจะเปิดพร้อม raid แรก',")]),
+     [("th: `เปิด${GAME_WORDS.hunt.th} — ตลาดจะเปิดพร้อม${GAME_WORDS.raid.th}แรก`,",
+       "th: `เปิดการล่าค้น — ตลาดจะเปิดพร้อม${GAME_WORDS.raid.th}แรก`,")]),
 
     ("M1833", LOADING, VOCABULARY_TEST,
      "the retired spelling is written back into a page, so the hunt has two names again",
-     [('th={`กำลังโหลด${GAME_WORDS.hunt.th}… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา`}',
-       'th="กำลังโหลดการล่าค้น… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา"')]),
+     [('th: `กำลังโหลด${GAME_WORDS.hunt.th}… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา`,',
+       'th: `กำลังโหลดการล่าค้น… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา`,')]),
 
     # --- the registry, and what it remembers --------------------------------
     ("M1834", VOCABULARY, VOCABULARY_TEST,

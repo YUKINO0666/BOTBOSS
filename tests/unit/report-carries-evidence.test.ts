@@ -293,7 +293,7 @@ describe('the report carries the evidence', () => {
     if (content?.kind !== 'words') throw new Error('the action log was not carried')
     expect(json.evidence[0].content.text).toBe(content.text)
 
-    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN)
+    const markdown = toExportedMarkdown(report, DEFAULT_BRAND_NAME_EN, 'en')
     expect(markdown).toContain('823.90')
     expect(markdown).not.toContain(TYPED)
     expect(markdown).not.toContain(SECRET)

@@ -197,10 +197,10 @@ describe('the pages ask the brand', () => {
 
 describe('the files that leave carry the room’s name', () => {
   it('the run report is titled with the room’s name', () => {
-    expect(runExportTitle('LAB ARENA')).toBe('LAB ARENA — run report')
+    expect(runExportTitle('LAB ARENA', 'en')).toBe('LAB ARENA — run report')
   })
 
   it('the hunt report is titled with the room’s name', () => {
-    expect(campaignExportTitle('LAB ARENA')).toBe('LAB ARENA — hunt report')
+    expect(campaignExportTitle('LAB ARENA', 'en')).toBe('LAB ARENA — hunt report')
   })
 })

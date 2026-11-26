@@ -1051,12 +1051,16 @@ MUTATIONS = [
     ("M125", "src/domain/campaign/campaign-report.ts",
      "tests/unit/campaign-view.test.ts",
      "the report does not say that the pool was spent",
-     [("        ? 'the whole pool was spent'", "        ? 'the pool was spent'")]),
+     [("""    en: 'the whole pool was spent',""", """    en: 'the pool was spent',""")]),
 
     ("M126", "src/domain/campaign/campaign-report.ts",
      "tests/unit/campaign-view.test.ts",
      "the report says a raid was never entered when it was",
-     [("      reason: !shield.started", "      reason: shield.started")]),
+     # **Re-aimed on 2026-11-25** ✅ ✅ (D-175 ✅ ✅) — the reasons are now
+     # **looked up** ✅ ✅ ⇒ so the builder picks one ✅ ✅ ⇒ and the mutation
+     # is **the same** ✅ ✅: the report says a raid was never entered when it
+     # was ✅ ✅. **No test was weakened** ✅ ✅.
+     [("      const reason = !shield.started", "      const reason = shield.started")]),
 
     # --- M4-T8: the rows, the report and the review ----------------------------
     ("M127", "src/db/read-campaign.ts",

@@ -1,4 +1,12 @@
+import { cookies } from 'next/headers'
+
 import { arenaDatabase } from '@/db/database'
+import {
+  DEFAULT_ROOM_LANGUAGE,
+  parseRoomLanguage,
+  ROOM_LANGUAGE_COOKIE,
+  type RoomLanguage,
+} from '@/domain/arena/room-language'
 import { readCampaignReport } from '@/db/read-campaign'
 import { exportCampaignReport } from '@/domain/campaign/campaign-export'
 import { deployment } from '@/runner/http/deployment'
@@ -87,10 +95,12 @@ export function createCampaignExportHandler(
 ): (
   request: Request,
   params: { campaignId: string; format: string },
+  language?: RoomLanguage,
 ) => Promise<Response> {
   return async function handle(
     request: Request,
     params: { campaignId: string; format: string },
+    language: RoomLanguage = DEFAULT_ROOM_LANGUAGE,
   ): Promise<Response> {
     // **The shared guard** — the same one the picture route, the reset route
     // and the run's export ask ✅ ✅.
@@ -118,7 +128,12 @@ export function createCampaignExportHandler(
       return json({ ok: false, reason: 'there is nothing to show for that id here' }, 404)
     }
 
-    const exported = exportCampaignReport(report, params.format, deployment().brand.nameEn)
+    const exported = exportCampaignReport(
+      report,
+      params.format,
+      deployment().brand.nameEn,
+      language,
+    )
 
     return new Response(exported.body, {
       status: 200,
@@ -140,7 +155,11 @@ export async function GET(
   { params }: { params: Promise<{ campaignId: string; format: string }> },
 ): Promise<Response> {
   const resolved = await params
-  return createCampaignExportHandler()(request, resolved)
+  // **The reader's language** ✅ ✅ — the file is written in **one** language ✅
+  // ✅ ⇒ the one the reader chose ✅ ✅ ⇒ and the **JSON** ✅ ✅ is the
+  // machine's copy ✅ ✅ ⇒ and it is the **same** for both ✅ ✅ ✅ ✅.
+  const language = parseRoomLanguage((await cookies()).get(ROOM_LANGUAGE_COOKIE)?.value)
+  return createCampaignExportHandler()(request, resolved, language)
 }
 
 function json(body: Record<string, unknown>, status: number): Response {

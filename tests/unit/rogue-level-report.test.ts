@@ -283,6 +283,23 @@ describe('the report, built from a level’s rows', () => {
     expect(procedural.level?.modeSentence).toBe(LEVEL_MODE_PHRASES.procedural?.en)
     expect(procedural.level?.modeSentenceTh).toBe(LEVEL_MODE_PHRASES.procedural?.th)
 
+    // **And the sentence is a sentence** ✅ ✅ — the assertions above compare
+    // against the **table** ✅ ✅ ⇒ ⇒ so a table that lost a half ✅ ✅ ⚠️ ✅
+    // would compare **undefined** with **undefined** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and
+    // that would **pass** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ and the label would say
+    // **nothing** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ so the half is **held to be a word**
+    // ✅ ✅ ⇒ ⇒ and it is **not** a copy of the table's own ✅ ✅ ⇒ ⇒ because
+    // a copy would drift ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ (M1414 ✅ ✅ — the table's own
+    // `llm` entry replaced by a bare string ✅ ✅ ⚠️ ✅ ⇒ ⇒ **red** ✅ ✅ ⇒
+    // ⇒ ⇒ ⇒ and it can fail ✅ ✅ ✅ ✅).
+    expect(procedural.level?.modeSentence, 'the procedural author has no words').toEqual(
+      expect.any(String),
+    )
+    expect(procedural.level?.modeSentenceTh, 'the procedural author has no Thai').toEqual(
+      expect.any(String),
+    )
+    expect(procedural.level?.modeSentence?.length ?? 0, 'the procedural author says nothing').toBeGreaterThan(0)
+
     const modelled = buildRunReport({
       run: aLevelRun(),
       level: aLevel({ author: 'llm' }),
@@ -292,6 +309,12 @@ describe('the report, built from a level’s rows', () => {
     })
     expect(modelled.level?.modeSentence).toBe(LEVEL_MODE_PHRASES.llm?.en)
     expect(modelled.level?.modeSentenceTh).toBe(LEVEL_MODE_PHRASES.llm?.th)
+    expect(modelled.level?.modeSentence, 'the model author has no words').toEqual(
+      expect.any(String),
+    )
+    expect(modelled.level?.modeSentenceTh, 'the model author has no Thai').toEqual(
+      expect.any(String),
+    )
 
     // **And the two sentences are not the same words.** The assertions above
     // compare against the table, so a table that said the same thing twice

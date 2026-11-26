@@ -168,10 +168,10 @@ html[data-accent='crimson'] {
     ("M2126", "src/domain/reports/export.ts",
      "tests/unit/arena-brand.test.ts",
      "the file that leaves does not carry the room's name",
-     [("""export function runExportTitle(name: string): string {
-  return `${name} — run report`
+     [("""export function runExportTitle(name: string, language: RoomLanguage): string {
+  return `${name} — ${forTheReader('run report', 'รายงานรอบ', language)}`
 }""",
-       """export function runExportTitle(name: string): string {
+       """export function runExportTitle(name: string, language: RoomLanguage): string {
   return 'BOT BOSS ARENA — run report'
 }""")]),
 ]

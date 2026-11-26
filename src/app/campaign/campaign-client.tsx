@@ -686,9 +686,8 @@ export function CampaignClient({
         <h2>
           <RoomCopyText name="yourCommand" className="text-sm font-semibold" />
         </h2>
-        <Bilingual
-          en="Your command — every option either does a real thing or says why it cannot."
-          th="คำสั่งของคุณ — ทุกตัวเลือกใช้งานได้จริง หรือบอกว่าทำไมถึงใช้ไม่ได้"
+        <RoomCopyText
+          name="yourCommandInOneSentence"
           className="mt-2 max-w-sm text-xs text-slate-400"
         />
         {/* The switch for the game's sound and motion (M10-T9) — it is the
@@ -770,7 +769,7 @@ export function CampaignClient({
         <section className="arena-panel p-4" data-testid="campaign-pool">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2>
-              <Bilingual en="The pool" th={GAME_WORDS.pool.th} className="text-sm font-semibold" />
+              <RoomCopyText name="thePoolHeading" className="text-sm font-semibold" />
             </h2>
             <p className="max-w-sm text-xs text-slate-400" data-testid="campaign-pool-numbers">
               <RoomCopyText
@@ -798,7 +797,7 @@ export function CampaignClient({
         <section className="arena-panel p-4" data-testid="campaign-boss-bar">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2>
-              <Bilingual en="The boss" th={GAME_WORDS.boss.th} className="text-sm font-semibold" />
+              <RoomCopyText name="theBossHeading" className="text-sm font-semibold" />
             </h2>
             <p className="text-xs text-slate-400" data-testid="campaign-boss-count">
               <RoomCopyText
@@ -923,16 +922,16 @@ export function CampaignClient({
                 <thead>
                   <tr className="border-b border-arena-border text-xs text-slate-400">
                     <th scope="col" className="py-2 pr-3 font-semibold">
-                      <Bilingual en="The probe" th={GAME_WORDS.probe.th} />
+                      <RoomCopyText name="theProbeHeading" />
                     </th>
                     <th scope="col" className="py-2 px-3 font-semibold">
-                      <Bilingual en="What it costs" th="ราคา" />
+                      <RoomCopyText name="whatItCosts" />
                     </th>
                     <th scope="col" className="py-2 px-3 font-semibold">
-                      <Bilingual en="What it may change" th="สิ่งที่อาจเปลี่ยน" />
+                      <RoomCopyText name="whatItMayChange" />
                     </th>
                     <th scope="col" className="py-2 pl-3 font-semibold">
-                      <Bilingual en="Buy" th="ซื้อ" />
+                      <RoomCopyText name="buyTheProbe" />
                     </th>
                   </tr>
                 </thead>
@@ -958,7 +957,7 @@ export function CampaignClient({
           {view.looks.length > 0 ? (
             <>
               <h3 className="mt-4">
-                <Bilingual en="Quick looks" th={GAME_WORDS.look.th} className="text-xs font-semibold text-slate-300" />
+                <RoomCopyText name="quickLooks" className="text-xs font-semibold text-slate-300" />
               </h3>
               {/* **The looks are rows too** ✅ ✅ (M12-T2 ✅ ✅) — a look is a
                   cheap thing to do ✅ ✅, not a card to open ✅ ✅, and five
@@ -984,7 +983,7 @@ export function CampaignClient({
         {/* The cards ------------------------------------------------------ */}
         <section className="arena-panel p-4" data-testid="campaign-cards">
           <h2>
-            <Bilingual en="Cards" th={GAME_WORDS.card.th} className="text-sm font-semibold" />
+            <RoomCopyText name="theCardsHeading" className="text-sm font-semibold" />
           </h2>
           <p className="mt-1 max-w-sm text-xs text-slate-400">
             <RoomCopyText name="everyFailedCheckIsACard" className="text-xs" />
@@ -1044,7 +1043,7 @@ export function CampaignClient({
               D) — the hunt's pages and the command area now say the same
               word, and this heading had no Thai at all. */}
           <h2 className="text-sm font-semibold">
-            <Bilingual en="The shields" th={GAME_WORDS.shield.th} />
+            <RoomCopyText name="theShieldsHeading" />
           </h2>
           <ul className="mt-3 space-y-2" data-testid="campaign-shield-list">
             {view.shields.map((shield) => (
@@ -1082,7 +1081,7 @@ export function CampaignClient({
         {/* The clues ------------------------------------------------------ */}
         <section className="arena-panel p-4" data-testid="campaign-clues">
           <h2>
-            <Bilingual en="Clues" th={GAME_WORDS.clue.th} className="text-sm font-semibold" />
+            <RoomCopyText name="theCluesHeading" className="text-sm font-semibold" />
           </h2>
           <p className="mt-1 max-w-sm text-xs text-slate-400">
             <RoomCopyText name="theClueRule" className="text-xs" />
@@ -1106,7 +1105,7 @@ export function CampaignClient({
         {/* The waves ------------------------------------------------------ */}
         <section className="arena-panel p-4" data-testid="campaign-waves">
           <h2>
-            <Bilingual en="The waves" th={GAME_WORDS.wave.th} className="text-sm font-semibold" />
+            <RoomCopyText name="theWavesHeading" className="text-sm font-semibold" />
           </h2>
           <ol className="mt-3 space-y-1" data-testid="campaign-wave-list">
             {/* **The waves are a tree, not a line** (GAME.md §8 item E): a wave
@@ -1279,7 +1278,7 @@ function MarketLeadRow({
               className="text-xs font-semibold text-slate-200"
               data-testid={`lead-chosen-${lead.id}`}
             >
-              <Bilingual en="Chosen" th="เลือกแล้ว" />
+              <RoomCopyText name="theChosenProbe" />
             </span>
           ) : null}
         </div>
@@ -1360,7 +1359,7 @@ function MarketLeadRow({
           className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
           data-testid={`lead-buy-${lead.id}`}
         >
-          <Bilingual en="Buy" th="ซื้อ" />
+          <RoomCopyText name="buyTheProbe" />
         </button>
       </td>
     </tr>
@@ -1471,7 +1470,7 @@ function LookCard({
         className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
         data-testid={`look-buy-${look.id}`}
       >
-        <Bilingual en="Peek" th="มอง" />
+        <RoomCopyText name="peek" />
       </button>
     </li>
   )
@@ -1652,9 +1651,8 @@ function MarketPhaseView({
         </button>
       </div>
 
-      <Bilingual
-        en="Nothing has run yet — confirm it first, and then a real browser opens."
-        th="ยังไม่มีอะไรถูกรัน — ต้องกดยืนยันก่อน แล้วเบราว์เซอร์จริงจะเปิดขึ้น"
+      <RoomCopyText
+        name="nothingHasRunYet"
         className="max-w-sm text-xs text-slate-400"
       />
     </div>

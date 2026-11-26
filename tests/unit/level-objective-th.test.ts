@@ -226,10 +226,20 @@ describe('the level’s objective in Thai', () => {
     saveRun(db, aLevelRun())
 
     const report = readRunReport(db, 'run-level-1', scopeOfPerson('ada'))
-    const markdown = toExportedMarkdown(report!, DEFAULT_BRAND_NAME_EN)
+    const english = toExportedMarkdown(report!, DEFAULT_BRAND_NAME_EN, 'en')
+    const thai = toExportedMarkdown(report!, DEFAULT_BRAND_NAME_EN, 'th')
 
-    expect(markdown).toContain(OBJECTIVE_EN)
-    expect(markdown).toContain(OBJECTIVE_TH)
+    // **The file speaks the reader's language** ✅ ✅ — the English file ✅ ✅
+    // carries the English ✅ ✅ ⇒ and the Thai file ✅ ✅ carries the Thai ✅ ✅
+    // ⇒ ⇒ and **one** file carries **one** language ✅ ✅ ⇒ because a file
+    // has no CSS to hide the other half ✅ ✅ ⚠️ ✅ ⇒ so the reader gets **one**
+    // ✅ ✅ ✅ ✅.
+    expect(english).toContain(OBJECTIVE_EN)
+    expect(thai).toContain(OBJECTIVE_TH)
+    // **And the Thai half is the level's own** ✅ ✅ — the row carries it ✅ ✅
+    // (migration v8 ✅ ✅) ⇒ so the report carries it ✅ ✅ ⇒ so the file does
+    // ✅ ✅ ⇒ and the English half is **not** in the Thai file ✅ ✅.
+    expect(thai).not.toContain(OBJECTIVE_EN)
   })
 
   it('a row written before the migration still reads, and shows the English alone', () => {

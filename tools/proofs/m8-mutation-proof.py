@@ -942,29 +942,14 @@ MUTATIONS = [
     ("M1012", "src/domain/campaign/campaign-report.ts",
      "tests/unit/campaign-view.test.ts",
      "the report claims every wave found something when no wave ran",
-     [("  const emptyWavesSentence =\n"
-       "    state.waves.length === 0\n"
-       "      ? 'No wave ran, so there was nothing to find.'\n"
-       "      : emptyWaves.length === 0\n"
-       "        ? 'Every wave found something.'\n"
-       "        : 'Some waves found nothing.'",
-       "  const emptyWavesSentence = 'Every wave found something.'")]),
+     [("""    en: 'No wave ran, so there was nothing to find.',""",
+       """    en: 'Every wave found something.',""")]),
 
     ("M1013", "src/domain/campaign/campaign-report.ts",
      "tests/unit/campaign-view.test.ts",
      "the report claims no wave ran when waves ran and found something",
-     [("  const emptyWavesSentence =\n"
-       "    state.waves.length === 0\n"
-       "      ? 'No wave ran, so there was nothing to find.'\n"
-       "      : emptyWaves.length === 0\n"
-       "        ? 'Every wave found something.'\n"
-       "        : 'Some waves found nothing.'",
-       "  const emptyWavesSentence =\n"
-       "    state.waves.length === 0\n"
-       "      ? 'No wave ran, so there was nothing to find.'\n"
-       "      : emptyWaves.length === 0\n"
-       "        ? 'No wave ran, so there was nothing to find.'\n"
-       "        : 'Some waves found nothing.'")]),
+     [("""    en: 'Every wave found something.',""",
+       """    en: 'No wave ran, so there was nothing to find.',""")]),
 
     # --- the third fact: a hunt whose waves were mixed ---------------------
     #
@@ -977,16 +962,8 @@ MUTATIONS = [
     ("M1017", "src/domain/campaign/campaign-report.ts",
      "tests/unit/campaign-view.test.ts",
      "the report claims every wave found something when one of them found nothing",
-     [("  const emptyWavesSentence =\n"
-       "    state.waves.length === 0\n"
-       "      ? 'No wave ran, so there was nothing to find.'\n"
-       "      : emptyWaves.length === 0\n"
-       "        ? 'Every wave found something.'\n"
-       "        : 'Some waves found nothing.'",
-       "  const emptyWavesSentence =\n"
-       "    state.waves.length === 0\n"
-       "      ? 'No wave ran, so there was nothing to find.'\n"
-       "      : 'Every wave found something.'")]),
+     [("""    en: 'Some waves found nothing.',""",
+       """    en: 'Every wave found something.',""")]),
 
     # --- M8: the 404 says one true thing for every subject ----------------
     #

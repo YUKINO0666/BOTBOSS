@@ -2,6 +2,12 @@ import fs from 'node:fs'
 
 import { expect, test, type Page } from '@playwright/test'
 
+import {
+  CAMPAIGN_EXPORT_WORDS,
+  campaignExportTitle,
+} from '../src/domain/campaign/campaign-export'
+import { readIn } from './reader-language'
+
 /**
  * The hunt, end to end (M4-T2, M4-T4, M4-T5).
  *
@@ -607,6 +613,19 @@ test.describe('the hunt', () => {
     await expect(page.getByTestId('campaign-report-export-markdown')).toBeVisible()
     await expect(page.getByTestId('campaign-report-export-json')).toBeVisible()
 
+    // **The room's own name** ✅ ✅ — read from the page ✅ ✅ ⇒ ⇒ so the
+    // assertion holds **no copy** ✅ ✅ ⇒ ⇒ and it is read **before** the
+    // switch ✅ ✅ ⇒ ⇒ because a refresh ✅ ✅ ⚠️ ✅ can empty the tab's title
+    // for a moment ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and a title read at the wrong moment ✅ ✅
+    // ⚠️ ✅ is a name with a hole in it ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒.
+    const roomName = await page.title()
+
+    // **The reader's language** ✅ ✅ — the file is written in **one**
+    // language ✅ ✅ ⇒ the reader's ✅ ✅ ⇒ and the room's default is **Thai**
+    // ✅ ✅ ⇒ so the reader **says** which one they want ✅ ✅ ⇒ the same
+    // button a person presses ✅ ✅.
+    await readIn(page, 'en')
+
     // **The Markdown is the report, in words** ✅ ✅ — the reader clicks the
     // link ✅ and the file arrives ✅ ✅.
     const [markdown] = await Promise.all([
@@ -640,8 +659,10 @@ test.describe('the hunt', () => {
       shields: { raidId: string }[]
       findings: unknown[]
       emptyWavesSentence: string
+      emptyWavesSentenceTh: string
       earned: unknown[]
       earnedSentence: string
+      earnedSentenceTh: string
       won: boolean
     }
     expect(asJson.id).toBe(id)
@@ -655,6 +676,31 @@ test.describe('the hunt', () => {
     expect(asJson.earned).toEqual([])
     expect(asJson.earnedSentence).toBe('No wave of this hunt earned an item.')
     expect(asJson.won).toBe(false)
+
+    // **And the Thai reader's file is Thai** ✅ ✅ — the room draws one
+    // language at a time ✅ ✅ (D-159 ✅ ✅) ⇒ and a file has no CSS ✅ ✅ ⇒ so
+    // the file speaks **the reader's** language ✅ ✅ ⇒ and the same report ✅
+    // ✅ ⇒ says the same things ✅ ✅ ⇒ in Thai ✅ ✅.
+    //
+    // **The words come from the JSON** ✅ ✅ — the machine's copy ✅ ✅ ⇒ which
+    // is the same for both readers ✅ ✅ ⇒ ⇒ so the Thai file is checked
+    // against **the report's own Thai** ✅ ✅ ⇒ and not against a sentence
+    // written here ✅ ✅ ⇒ which would be a second copy that could drift ✅ ✅
+    // ⚠️ ✅.
+    await readIn(page, 'th')
+    const [thaiMarkdown] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('campaign-report-export-markdown').click(),
+    ])
+    const asThai = fs.readFileSync(await thaiMarkdown.path(), 'utf8')
+
+    expect(asThai).toContain(`# ${campaignExportTitle(roomName, 'th')}`)
+    expect(asThai).toContain(asJson.emptyWavesSentenceTh)
+    expect(asThai).toContain(asJson.earnedSentenceTh)
+    // **And the English is not in it** ✅ ✅ — a file that carries both
+    // languages ✅ ✅ ⚠️ ✅ is a file that speaks to nobody ✅ ✅ ⚠️ ✅.
+    expect(asThai).not.toContain(asJson.emptyWavesSentence)
+    expect(asThai).not.toContain(asJson.earnedSentence)
   })
 
   test('the hunt’s report says what the waves earned (M9-T30)', async ({ page }) => {
@@ -689,6 +735,10 @@ test.describe('the hunt', () => {
     const id = await huntId(page)
     await page.goto(`/campaigns/${id}`)
 
+    // **The reader's language** ✅ ✅ — the file follows it ✅ ✅ ⇒ so the
+    // reader says which one they want ✅ ✅.
+    await readIn(page, 'en')
+
     const [markdown] = await Promise.all([
       page.waitForEvent('download'),
       page.getByTestId('campaign-report-export-markdown').click(),
@@ -722,6 +772,22 @@ test.describe('the hunt', () => {
     expect(asJson.boss.broken).toBe(1)
     expect(asJson.boss.shields).toBe(5)
     expect(asJson.won).toBe(false)
+
+    // **And the Thai reader's file says the same thing in Thai** ✅ ✅ — the
+    // **boss line** ✅ ✅ ⇒ *"1 of 5 shields broken"* ✅ ✅ ⇒ in the room's own
+    // words ✅ ✅ ⇒ and **in the page's own order** ✅ ✅ ⇒ so no reader can
+    // take *"5 shields broken"* off it ✅ ✅ ✅.
+    await readIn(page, 'th')
+    const [thaiMarkdown] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('campaign-report-export-markdown').click(),
+    ])
+    const asThai = fs.readFileSync(await thaiMarkdown.path(), 'utf8')
+
+    expect(asThai).toContain(
+      `${asJson.boss.broken} ${CAMPAIGN_EXPORT_WORDS.of.th} ${asJson.boss.shields} ${CAMPAIGN_EXPORT_WORDS.shieldsBroken.th}`,
+    )
+    expect(asThai).not.toContain('shields broken')
   })
 
   test('the squad and the evidence panel follow the wave (M4-T1, M4-T3)', async ({ page }) => {

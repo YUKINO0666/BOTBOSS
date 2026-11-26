@@ -38,8 +38,12 @@ const SKELETON = fileURLToPath(new URL('../../src/app/campaign/loading.tsx', imp
 
 const HUNT = fileURLToPath(new URL('../../src/app/campaign/campaign-client.tsx', import.meta.url))
 
+/** The room's own copy ✅ ✅ — **one home** ✅ ✅ for the room's words ✅ ✅. */
+const COPY = fileURLToPath(new URL('../../src/domain/arena/room-copy.ts', import.meta.url))
+
 const source = readFileSync(SKELETON, 'utf-8')
 const hunt = readFileSync(HUNT, 'utf-8')
+const copy = readFileSync(COPY, 'utf-8')
 
 /** The hunt's own regions — the names a skeleton must not answer to. */
 const REAL_REGIONS = [
@@ -83,14 +87,25 @@ describe("the hunt's loading state", () => {
   it('says what it is waiting for', () => {
     // Mutation: the sentence going away makes this red — a loading state
     // that names nothing is a spinner with better manners.
-    expect(source).toContain('Loading the hunt')
+    //
+    // **The guard moved with the sentence** ✅ ✅ (rule 10 ✅ ✅) — the state
+    // wrote its own sentence ✅ ✅ ⚠️ ✅ ⇒ and now **asks** the room's copy
+    // ✅ ✅ ⇒ ⇒ and the room's copy is **one home** ✅ ✅ ⇒ so the state asks
+    // ✅ ✅ ⇒ and the copy holds it ✅ ✅ ⇒ ⇒ and **both** are held here ✅ ✅
+    // ⇒ ⇒ and either going away makes this red ✅ ✅ ✅ ✅.
+    expect(source, 'the state does not ask the room’s copy').toContain('theHuntIsLoading')
+    expect(copy, 'the room’s copy has no sentence for the hunt’s loading state').toContain(
+      'theHuntIsLoading',
+    )
+    expect(copy, 'the room’s copy does not say the hunt’s name in English').toContain(
+      'Loading the hunt',
+    )
     // **And it says it in both languages** ✅ ✅ — the room is bilingual ✅ ✅.
     // **The rendered markup** ✅ ✅, not the source ✅ ✅ — the state **asks**
-    // the vocabulary for the hunt's word ✅ ✅ (D-150 ✅ ✅) and the **screen**
-    // says it ✅ ✅ ✅.
+    // the room's copy ✅ ✅ (D-175 ✅ ✅) and the **screen** says it ✅ ✅ ✅.
     const markup = renderToStaticMarkup(createElement(CampaignLoading))
     expect(markup, 'the state does not say the hunt’s name in Thai').toContain(GAME_WORDS.hunt.th)
-    expect(source, 'the state does not ask the vocabulary for the hunt’s word').toContain(
+    expect(copy, 'the room’s copy does not ask the vocabulary for the hunt’s word').toContain(
       'GAME_WORDS.hunt.th',
     )
   })

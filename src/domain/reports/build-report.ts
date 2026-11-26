@@ -171,18 +171,23 @@ export function buildRunReport(input: ReportInput): RunReport {
   //
   // The order matters ✅: a run that names a mission is that mission's run ✅,
   // and only a run that names neither has a person's question ✅ ✅.
-  // **And the one case where the objective is the room's own** ✅ ✅ — a run
-  // that named no mission ✅ ✅ — carries its Thai ✅ ✅ ⇒ and the others ✅ ✅
-  // (a mission's own ✅ ✅, a person's own question ✅ ✅) do not ✅ ✅ ⇒ and
-  // are shown in English ✅ ✅ ⇒ which is **correct** ✅ ✅ ✅ ✅.
+  // **And the Thai, when the row holds one** ✅ ✅ — the **level's** own ✅ ✅
+  // (the row carries it ✅ ✅ ⇒ migration v8 ✅ ✅) ⇒ and the room's own ✅ ✅
+  // (a run that named no mission ✅ ✅ and no level ✅ ✅) ⇒ ⇒ and a
+  // **mission's** own ✅ ✅ and a **person's** own question ✅ ✅ do not ✅ ✅
+  // ⇒ and are shown in English ✅ ✅ ⇒ which is **correct** ✅ ✅ ✅ ✅ — the
+  // mission's Thai lives in the **catalogue** ✅ ✅ and the row does not carry
+  // it ✅ ✅ ⚠️ ✅ ⇒ and a row cannot carry what it does not hold ✅ ✅.
   const objective =
     mission?.objective ?? level?.objective ?? run.objective ?? NO_OBJECTIVE.en
   const objectiveTh =
-    mission?.objective === undefined &&
-    level?.objective === undefined &&
-    run.objective === undefined
-      ? NO_OBJECTIVE.th
-      : undefined
+    mission?.objective !== undefined
+      ? undefined
+      : level?.objective !== undefined
+        ? level.objectiveTh
+        : run.objective !== undefined
+          ? undefined
+          : NO_OBJECTIVE.th
   const item = buildItem(run)
   const earnedItem = input.earnedItem === undefined ? undefined : buildEarnedItem(input.earnedItem)
 

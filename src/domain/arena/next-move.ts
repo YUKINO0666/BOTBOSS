@@ -145,7 +145,7 @@ export type NextMove = {
 export const NEXT_MOVE_PHRASES: Readonly<Record<NextMoveState, NextMovePhrase>> = {
   'no-hunt': {
     en: 'Open the hunt — the market opens with the first raid.',
-    th: `เปิด${GAME_WORDS.hunt.th} — ตลาดจะเปิดพร้อม raid แรก`,
+    th: `เปิด${GAME_WORDS.hunt.th} — ตลาดจะเปิดพร้อม${GAME_WORDS.raid.th}แรก`,
   },
   running: {
     en: 'The run is going — {progress}.',
@@ -165,7 +165,7 @@ export const NEXT_MOVE_PHRASES: Readonly<Record<NextMoveState, NextMovePhrase>> 
   },
   'raid-ready': {
     en: 'This raid is done — go to the next raid.',
-    th: 'raid นี้เสร็จแล้ว — ไปที่ raid ถัดไป',
+    th: `${GAME_WORDS.raid.th}นี้เสร็จแล้ว — ไปที่${GAME_WORDS.raid.th}ถัดไป`,
   },
   'choose-probe': {
     en: `Choose one of the ${GAME_WORDS.probe.en}s in the market — {actions} actions left.`,
@@ -224,7 +224,7 @@ export const NEXT_MOVE_ACTION_LABELS: Readonly<
   'prove-card': { en: 'Prove it again', th: 'พิสูจน์อีกครั้ง' },
   watch: { en: 'Watch the run', th: 'ดูรอบ' },
   'prepare-run': { en: 'Prepare the run', th: 'เตรียมแผนก่อนรัน' },
-  'next-raid': { en: 'Go to the next raid', th: 'ไปที่ raid ถัดไป' },
+  'next-raid': { en: 'Go to the next raid', th: `ไปที่${GAME_WORDS.raid.th}ถัดไป` },
   'read-the-report': { en: 'Read the hunt’s report', th: `อ่านรายงาน${GAME_WORDS.hunt.th}` },
   'read-the-run': { en: 'Read the report for this run', th: 'อ่านรายงานของรอบนี้' },
 }

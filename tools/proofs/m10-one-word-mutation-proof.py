@@ -19,7 +19,8 @@ fail — and that is a finding, not a pass.
         src/app/campaign/page.tsx \
         src/app/campaign/loading.tsx \
         src/app/campaign/campaign-client.tsx \
-        src/app/campaigns/[campaignId]/page.tsx
+        src/app/campaigns/[campaignId]/page.tsx \
+        src/domain/arena/room-copy.ts
 
 The script makes its own **throwaway git worktree** in a temporary directory,
 symlinks `node_modules` into it, carries the working tree's uncommitted work
@@ -110,42 +111,53 @@ LOADING = "src/app/campaign/loading.tsx"
 MARKET = "src/app/campaign/campaign-client.tsx"
 CAMPAIGN_REPORT_PAGE = "src/app/campaigns/[campaignId]/page.tsx"
 
+# **The room's own copy** ✅ ✅ (D-175 ✅ ✅) — the hunt's pages ✅ ✅ and the
+# hunt's **report** ✅ ✅ wrote their own sentences ✅ ✅ ⇒ and now **ask** the
+# room's copy ✅ ✅ ⇒ ⇒ so the mutations that break those sentences ✅ ✅ break
+# them **here** ✅ ✅ ⇒ and the mutation is **the same** ✅ ✅ ⇒ **no test was
+# weakened** ✅ ✅.
+COPY = "src/domain/arena/room-copy.ts"
+
 MUTATIONS = [
     # --- a page that writes the hunt's word by hand -------------------------
     ("M1901", NEXT_MOVE, VOCABULARY_TEST,
      "the next move card writes the hunt's word by hand again",
-     [("th: `เปิด${GAME_WORDS.hunt.th} — ตลาดจะเปิดพร้อม raid แรก`,",
-       "th: 'เปิดการล่าคืน — ตลาดจะเปิดพร้อม raid แรก',")]),
+     [("th: `เปิด${GAME_WORDS.hunt.th} — ตลาดจะเปิดพร้อม${GAME_WORDS.raid.th}แรก`,",
+       "th: `เปิด${GAME_WORDS.hunt.th} — ตลาดจะเปิดพร้อม raid แรก`,")]),
 
     ("M1902", WIN_PANEL, VOCABULARY_TEST,
      "the win panel writes the hunt's word by hand again",
      [("th: `ทุก${GAME_WORDS.shield.th}ถูกทะลุแล้ว ${GAME_WORDS.hunt.th}ชนะแล้ว`,",
        "th: `ทุก${GAME_WORDS.shield.th}ถูกทะลุแล้ว การล่าคืนชนะแล้ว`,")]),
 
-    ("M1903", LOADING, VOCABULARY_TEST,
+    # **Re-aimed on 2026-11-25** ✅ ✅ (D-175 ✅ ✅) — the loading state's
+    # sentence moved into the room's copy ✅ ✅ ⇒ ⇒ and the mutation is **the
+    # same** ✅ ✅: the hunt's word is written by hand again ✅ ✅ ⇒ **no test
+    # was weakened** ✅ ✅.
+    ("M1903", COPY, VOCABULARY_TEST,
      "the loading state writes the hunt's word by hand again",
-     [('th={`กำลังโหลด${GAME_WORDS.hunt.th}… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา`}',
-       'th="กำลังโหลดการล่าคืน… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา"')]),
+     [('th: `กำลังโหลด${GAME_WORDS.hunt.th}… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา`,',
+       'th: `กำลังโหลดการล่าคืน… สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา`,')]),
 
     ("M1904", HOME_CONTENT, VOCABULARY_TEST,
      "the home page writes the hunt's word by hand again",
      [("th: GAME_WORDS.hunt.th }",
        "th: 'การล่าคืน' }")]),
 
-    ("M1905", CAMPAIGN_REPORT_PAGE, VOCABULARY_TEST,
+    ("M1905", COPY, VOCABULARY_TEST,
      "the hunt's report writes the hunt's word by hand again",
-     [("th={`รายงาน${GAME_WORDS.hunt.th} — ${report.boss.broken}",
-       "th={`รายงานการล่าคืน — ${report.boss.broken}")]),
+     [("th: `รายงาน${GAME_WORDS.hunt.th} — ${GAME_WORDS.shield.th}ถูกทะลุ {broken}",
+       "th: `รายงานการล่าคืน — ${GAME_WORDS.shield.th}ถูกทะลุ {broken}")]),
 
     ("M1906", COMMANDS, VOCABULARY_TEST,
      "the command area writes the hunt's word by hand again",
      [("ใน${GAME_WORDS.hunt.th} ${GAME_WORDS.probe.th}ใน${GAME_WORDS.market.th}คือกรณีขอบเขต",
        "ในการล่าคืน ${GAME_WORDS.probe.th}ใน${GAME_WORDS.market.th}คือกรณีขอบเขต")]),
 
-    ("M1907", CAMPAIGN_PAGE, VOCABULARY_TEST,
+    ("M1907", COPY, VOCABULARY_TEST,
      "the hunt's own page writes the hunt's word by hand again",
-     [("th={`${GAME_WORDS.hunt.th}คือ${GAME_WORDS.pool.th} 150 การกระทำ",
-       "th={`การล่าคืนคือ${GAME_WORDS.pool.th} 150 การกระทำ")]),
+     [("th: `${GAME_WORDS.hunt.th}คือ${GAME_WORDS.pool.th} 150 การกระทำ",
+       "th: `การล่าคืนคือ${GAME_WORDS.pool.th} 150 การกระทำ")]),
 
     # --- a file that writes the probe's word by hand ------------------------
     ("M1908", MARKET_RECOMMENDATION, VOCABULARY_TEST,
@@ -166,8 +178,8 @@ MUTATIONS = [
     # --- and the rest of the game's own words -------------------------------
     ("M1911", HOME_CONTENT, VOCABULARY_TEST,
      "the home page writes the pool's word by hand again",
-     [("ห้ามัลติภาค ${GAME_WORDS.pool.th} 150 การกระทำ",
-       "ห้ามัลติภาค กองกำลัง 150 การกระทำ")]),
+     [("ห้า${GAME_WORDS.raid.th} ${GAME_WORDS.pool.th} 150 การกระทำ",
+       "ห้า${GAME_WORDS.raid.th} กองกำลัง 150 การกระทำ")]),
 
     ("M1912", PUBLIC_ITEM, VOCABULARY_TEST,
      "the item's public face writes the clue's word by hand again",
@@ -179,10 +191,19 @@ MUTATIONS = [
      [("th={`${GAME_WORDS.marketTitle.th} — ทุก${GAME_WORDS.probe.th}มีราคาจริง",
        'th="ตลาดนักสืบ — ทุกเบาะมีราคาจริง')]),
 
+    ("M1916", COPY, VOCABULARY_TEST,
+     "the room's copy writes the raid's word by hand again",
+     [("${GAME_WORDS.raid.th}ที่จบ", "มัลติภาคที่จบ")]),
+
+    ("M1917", COMMANDS, VOCABULARY_TEST,
+     "a command's Thai half carries the English name of a raid again",
+     [("labelTh: `จบ${GAME_WORDS.raid.th}และสร้างรายงาน`,",
+       "labelTh: 'จบ raid และสร้างรายงาน',")]),
+
     # --- the walk's own scope, and its own rule ------------------------------
     ("M1914", VOCABULARY, VOCABULARY_TEST,
      "the list of the game's own words forgets the hunt, so the walk stops looking for it",
-     [("  'hunt',\n  'shield',", "  'shield',")]),
+     [("  'hunt',\n  'raid',\n  'shield',", "  'raid',\n  'shield',")]),
 
     ("M1915", VOCABULARY, ITEM_TEST,
      "the longest word stops winning, so a text that names the clue also names the probe",
