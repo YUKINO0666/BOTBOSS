@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { StepStrip } from '@/app/_components/step-strip'
 import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { MISSIONS, isLiveMission } from '@/domain/missions/catalog'
 import { filterMissions, parseMissionFilter } from '@/domain/missions/filter'
@@ -89,6 +90,13 @@ export default async function MissionsPage({
           </Link>
         </p>
       </header>
+
+      {/*
+        **The steps** ✅ ✅ — what a reader does here, in order ✅ ✅ ⇒ ⇒ ⇒ and
+        each step's **picture** ✅ ✅ is the action ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the page
+        says **how to do it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (D-178 ✅ ✅).
+      */}
+      <StepStrip page="missions" language={language} />
 
       <MissionFilters
         query={filter.query}

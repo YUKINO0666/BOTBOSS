@@ -15415,3 +15415,74 @@ the whole band reads **34 mutations, 34 red** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ �
 `e2e/run-report.spec.ts`, `tools/lang-audit.mjs`,
 `tools/proofs/m12-landing-mutation-proof.py` (**M2203** ✅ ✅, **M2204** ✅ ✅),
 and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+## D-178 — **Every page tells its reader how to do it**, and the picture is the **action**
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-26
+**Milestone:** **M12** (the room that reads) · **After:** D-170 (the landing's pictures are drawn), D-171 (the run's report speaks the reader's language), D-159 (the room draws one language), D-150 (one thing, one word, one place), D-093 (one id names one guard), D-047 (the method), D-104/D-106 (the proof's own rules)
+**Question it answers:** the PM's words (2026-11-26): *"หน้าแรกโอเคแล้ว ปรับทุกหน้าให้มีการสื่อสารแบบหน้าแรก คือ 1.มีภาพประกอบ 2.บอกวิธีการเป็นขั้นเป็นตอน"* — *"the landing is fine now; make every page communicate like the landing: 1. with pictures, 2. telling how to do it, step by step"* — and the landing teaches **two** things, and **eleven** pages taught **neither**.
+
+### 1. The measurement — eleven pages, no picture and no steps
+
+`tools/lang-audit.mjs` reads the **rendered** page and counts its pictures.
+Before this work the room's **twelve** pages carried one page's worth of
+pictures: the landing's three, and nothing anywhere else. The other **eleven**
+pages taught a first-time reader nothing about *how* to do the thing.
+
+After this work every page carries **two to four** pictures — the landing
+keeps its own three, and each of the other eleven carries its own strip.
+
+### 2. The decision — one strip, and each page picks its own
+
+**One strip, one place.** The component (`src/app/_components/step-strip.tsx`)
+draws it, and the **steps** live in the domain (`src/domain/arena/steps.ts`),
+because a word that means one thing is written once (D-150). Each page names
+its own steps; the landing keeps its own three and is not in the table.
+
+**Two to four.** A page with nine steps is a wall; a page with one step is not
+a guide.
+
+**The picture is the action.** Each step's **kind** is drawn, and **no word is
+drawn inside a picture**, so the strip says the same thing in both languages
+and the room's rule of one language at a time (D-159) needs no exception for
+it. The picture's **name** is chosen on the server (`aria-label`), because an
+attribute cannot be hidden by CSS (D-159, D-170).
+
+### 3. The findings — three, and each was fixed rather than left alone
+
+- **M2211 stayed green.** The guard *"gives every page a step that is its own"*
+  keyed on the step's **ids**, and the mutation changed only a step's
+  **title** — so it never made two pages the same. The mutation was **re-aimed**
+  at the defect it names (a page carrying another page's list), and it is red.
+
+- **M2212 stayed green.** The guard that holds the pictures looked the picture
+  up by the step's **kind**, and the product drew the picture from the step's
+  **kind** — two layers that cannot be told apart, so a broken kind moved both
+  sides at once. The guard now looks the picture up by the step's **title**
+  (what the step *says it is*), and the same mutation is red.
+
+- **The hunt page drew the strip in one of its two states.** Found by
+  **measurement** (the rendered page), not by a guard: the hunt page has two
+  states — a hunt that is going and a hunt that is not — and the strip was in
+  one of them. It is now in both, the unit guard holds **every state** of every
+  page, and an **e2e** walks the rendered pages (M2214 is red).
+
+### 4. What this does not claim
+
+- The strip is a **guide**, not the page's content: the pages keep their own
+  words and their own work.
+- The **landing** keeps its own three steps and its own three pictures.
+- The **target's** words and the room's **codes** are unchanged — a picture of
+  an action never carries evidence.
+- The two **stored** sentences that still cannot be in Thai are **asked**, not
+  quietly left out (D-177 §4).
+
+**Related:** D-177, D-170, D-171, D-159, D-150, D-093, D-047, D-104/D-106,
+`src/app/_components/step-strip.tsx`, `src/domain/arena/steps.ts`,
+`tests/unit/step-strip.test.ts`, `e2e/step-strip.spec.ts`,
+`tools/proofs/m12-mutation-proof.py` (**M2206–M2215**), `tools/lang-audit.mjs`,
+and the entry in [`docs/PROGRESS.md`](PROGRESS.md).
+
+---
+

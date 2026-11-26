@@ -1,10 +1,13 @@
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { StepStrip } from '@/app/_components/step-strip'
 import { arenaDatabase } from '@/db/database'
 import { readRunsList, type RunListItem } from '@/db/read-runs'
 import { wordingFor } from '@/domain/arena/strength-wording'
+import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { DEMO_TARGET } from '@/runner/target/target-url'
 import { pageScope } from '../_lib/scope'
 
@@ -52,6 +55,12 @@ export default async function RunsPage({
 }: {
   searchParams: Promise<{ q?: string | string[] }>
 }) {
+  // **The reader's language** ✅ ✅ — read on the **server** ✅ ✅ ⇒ so the
+  // first paint is already in their language ✅ ✅ ⇒ ⇒ and the step strip's
+  // **pictures** ✅ ✅ carry their **names** ✅ ✅ in that language ✅ ✅ ⇒ ⇒ ⇒
+  // ⇒ because an attribute cannot be hidden by CSS ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  // ⇒ (D-159 ✅ ✅, D-170 ✅ ✅, D-178 ✅ ✅).
+  const language = parseRoomLanguage((await cookies()).get(ROOM_LANGUAGE_COOKIE)?.value)
   // Whose rows this page may show (M8-T2, D-071). A person who has not
   // signed in has no rows, and there is no fallback for them.
   const scope = await pageScope()
@@ -76,6 +85,13 @@ export default async function RunsPage({
           className="max-w-md text-sm text-slate-400"
         />
       </header>
+
+        {/*
+          **The steps** ✅ ✅ — what a reader does on this page, in order ✅ ✅ ⇒ ⇒ ⇒
+          and each step's **picture** ✅ ✅ is the action ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so the
+          page says **how to do it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (D-178 ✅ ✅).
+        */}
+        <StepStrip page="runs" language={language} />
 
       <section className="arena-panel p-5" data-testid="runs-search-panel">
         <Bilingual

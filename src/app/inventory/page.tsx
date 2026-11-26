@@ -1,10 +1,13 @@
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 
 import { InventoryList } from '@/app/_components/inventory-list'
+import { StepStrip } from '@/app/_components/step-strip'
 import { arenaDatabase } from '@/db/database'
 import { listOwnedItems } from '@/db/repositories/items'
 import { describeInventory } from '@/domain/rogue/item/inventory-view'
+import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { pageScope } from '../_lib/scope'
 
 /**
@@ -35,6 +38,12 @@ import { pageScope } from '../_lib/scope'
 export const dynamic = 'force-dynamic'
 
 export default async function InventoryPage() {
+  // **The reader's language** ✅ ✅ — read on the **server** ✅ ✅ ⇒ so the
+  // first paint is already in their language ✅ ✅ ⇒ ⇒ and the step strip's
+  // **pictures** ✅ ✅ carry their **names** ✅ ✅ in that language ✅ ✅ ⇒ ⇒ ⇒
+  // ⇒ because an attribute cannot be hidden by CSS ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  // ⇒ (D-159 ✅ ✅, D-170 ✅ ✅, D-178 ✅ ✅).
+  const language = parseRoomLanguage((await cookies()).get(ROOM_LANGUAGE_COOKIE)?.value)
   const scope = await pageScope()
 
   // **Nobody has an inventory** ✅ ✅ — the scope is `null` ✅ ✅ (M8-T5 ✅ ✅)
@@ -60,6 +69,13 @@ export default async function InventoryPage() {
           level&rsquo;s door shows you what it does before you approve the plan.
         </p>
       </header>
+
+        {/*
+          **The steps** ✅ ✅ — what a reader does on this page, in order ✅ ✅ ⇒ ⇒ ⇒
+          and each step's **picture** ✅ ✅ is the action ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so the
+          page says **how to do it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (D-178 ✅ ✅).
+        */}
+        <StepStrip page="inventory" language={language} />
 
       <InventoryList items={items} />
 

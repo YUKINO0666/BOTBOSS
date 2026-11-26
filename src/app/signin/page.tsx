@@ -1,8 +1,11 @@
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { StepStrip } from '@/app/_components/step-strip'
 import { deployment } from '@/runner/http/deployment'
 import { forgottenPasswordAdvice } from '@/domain/people/forgotten-password'
+import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { SignInForm } from '../_components/sign-in-form'
 
 /**
@@ -34,7 +37,13 @@ function roomMode(): 'local' | 'room' | 'unconfigured' {
   }
 }
 
-export default function SignInPage() {
+export default async function SignInPage() {
+  // **The reader's language** ✅ ✅ — read on the **server** ✅ ✅ ⇒ so the
+  // first paint is already in their language ✅ ✅ ⇒ ⇒ and the step strip's
+  // **pictures** ✅ ✅ carry their **names** ✅ ✅ in that language ✅ ✅ ⇒ ⇒ ⇒
+  // ⇒ because an attribute cannot be hidden by CSS ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  // ⇒ (D-159 ✅ ✅, D-170 ✅ ✅, D-178 ✅ ✅).
+  const language = parseRoomLanguage((await cookies()).get(ROOM_LANGUAGE_COOKIE)?.value)
   const mode = roomMode()
   const forgotten = forgottenPasswordAdvice(mode)
 
@@ -79,6 +88,13 @@ export default function SignInPage() {
           />
         ) : null}
       </header>
+
+      {/*
+        **The steps** ✅ ✅ — what a reader does on this page, in order ✅ ✅ ⇒ ⇒ ⇒
+        and each step's **picture** ✅ ✅ is the action ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so the
+        page says **how to do it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (D-178 ✅ ✅).
+      */}
+      <StepStrip page="signin" language={language} />
 
       <section className="arena-panel p-6" data-testid="sign-in-panel">
         {mode === 'unconfigured' ? (

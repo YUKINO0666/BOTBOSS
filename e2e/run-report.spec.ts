@@ -102,6 +102,36 @@ test.describe('the run report', () => {
     ).not.toContain('the target contradicts itself')
   })
 
+  test('the report tells its reader how to do it (D-178)', async ({ page }) => {
+    // **The report is a page too** ✅ ✅ ⇒ ⇒ ⇒ and it tells its reader **how
+    // to do it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and each step's **picture** ✅ ✅ is the
+    // action ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (D-178 ✅ ✅).
+    await page.goto('/arena/m1-price-check')
+
+    await page.getByTestId('run-prepare').click()
+    await expect(page.getByTestId('run-plan')).toBeVisible()
+    await page.getByTestId('run-confirm').click()
+    await expect(page.getByTestId('run-done')).toBeVisible({ timeout: RUN_TIMEOUT })
+
+    await page.getByTestId('run-report-link').click()
+    await expect(page.getByTestId('report')).toBeVisible()
+
+    const strip = page.getByTestId('step-strip-run')
+    await expect(strip, 'the report has no steps').toBeVisible()
+
+    const steps = strip.locator('li')
+    const count = await steps.count()
+    expect(count, `the report has ${count} steps`).toBeGreaterThanOrEqual(2)
+    expect(count, `the report has ${count} steps`).toBeLessThanOrEqual(4)
+
+    for (let index = 0; index < count; index += 1) {
+      const picture = steps.nth(index).locator('svg[role="img"]')
+      await expect(picture, `step ${index + 1} of the report has no picture`).toHaveCount(1)
+      const name = await picture.getAttribute('aria-label')
+      expect(name, `step ${index + 1} of the report has a picture with no name`).toBeTruthy()
+    }
+  })
+
   test('every field of the report is on the page', async ({ page }) => {
     await page.goto('/arena/m1-price-check')
 

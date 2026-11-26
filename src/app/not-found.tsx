@@ -1,7 +1,11 @@
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { StepStrip } from '@/app/_components/step-strip'
 import { NOT_FOUND_COPY } from '@/domain/arena/not-found'
+import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
+import type { RoomLanguage } from '@/domain/arena/room-language'
 
 /**
  * The 404 page.
@@ -18,7 +22,26 @@ import { NOT_FOUND_COPY } from '@/domain/arena/not-found'
  * what the room's rule is, and a unit test holds the words to it; the page
  * only renders.
  */
-export default function NotFound() {
+export default async function NotFound() {
+  // **The reader's language** ✅ ✅ — read on the **server** ✅ ✅ ⇒ so the
+  // step strip's **pictures** ✅ ✅ carry their **names** ✅ ✅ in that
+  // language ✅ ✅ ⇒ ⇒ ⇒ because an attribute cannot be hidden by CSS ✅ ✅
+  // ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (D-159 ✅ ✅, D-170 ✅ ✅, D-178 ✅ ✅).
+  const language = parseRoomLanguage((await cookies()).get(ROOM_LANGUAGE_COOKIE)?.value)
+
+  return <NotFoundBody language={language} />
+}
+
+/**
+ * The page's **body** ✅ ✅ — what the reader sees ✅ ✅.
+ *
+ * **It takes the reader's language** ✅ ✅ ⇒ ⇒ ⇒ because the page has to
+ * **read the cookie** ✅ ✅ ⇒ ⇒ ⇒ and a cookie is read **asynchronously**
+ * ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the body is a **part** ✅ ✅ ⇒ ⇒ ⇒ that a test can
+ * render **without** waiting ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (the landing's own shape ✅ ✅
+ * ⇒ ⇒ `LandingContent` ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+ */
+export function NotFoundBody({ language }: { language: RoomLanguage }) {
   return (
     <main
       id="main"
@@ -46,6 +69,13 @@ export default function NotFound() {
           </Link>
         </div>
       </section>
+
+      {/*
+        **The steps** ✅ ✅ — what a reader does here, in order ✅ ✅ ⇒ ⇒ ⇒ and
+        each step's **picture** ✅ ✅ is the action ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so the page
+        says **how to do it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (D-178 ✅ ✅).
+      */}
+      <StepStrip page="notFound" language={language} />
     </main>
   )
 }

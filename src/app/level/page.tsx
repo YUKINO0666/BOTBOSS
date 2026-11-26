@@ -1,9 +1,12 @@
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { StepStrip } from '@/app/_components/step-strip'
 import { arenaDatabase } from '@/db/database'
 import { listOwnedItems } from '@/db/repositories/items'
 import { describeInventory } from '@/domain/rogue/item/inventory-view'
+import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { pageScope } from '../_lib/scope'
 import { LevelPanel } from './level-panel'
 
@@ -41,6 +44,12 @@ import { LevelPanel } from './level-panel'
  *   password (D-036).
  */
 export default async function LevelPage() {
+  // **The reader's language** ✅ ✅ — read on the **server** ✅ ✅ ⇒ so the
+  // first paint is already in their language ✅ ✅ ⇒ ⇒ and the step strip's
+  // **pictures** ✅ ✅ carry their **names** ✅ ✅ in that language ✅ ✅ ⇒ ⇒ ⇒
+  // ⇒ because an attribute cannot be hidden by CSS ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  // ⇒ (D-159 ✅ ✅, D-170 ✅ ✅, D-178 ✅ ✅).
+  const language = parseRoomLanguage((await cookies()).get(ROOM_LANGUAGE_COOKIE)?.value)
   // **The item the run may carry** (M9-T29) ✅ — the person's own ✅ ✅, read
   // through the caller's scope ✅ ✅ (M8-T2 ✅ ✅), so the choice offers only
   // what they have earned ✅ ✅ ✅. The **door** checks it ✅ ✅ ✅ — this list
@@ -69,6 +78,13 @@ export default async function LevelPage() {
           className="max-w-md text-sm text-slate-400"
         />
       </header>
+
+        {/*
+          **The steps** ✅ ✅ — what a reader does on this page, in order ✅ ✅ ⇒ ⇒ ⇒
+          and each step's **picture** ✅ ✅ is the action ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so the
+          page says **how to do it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (D-178 ✅ ✅).
+        */}
+        <StepStrip page="level" language={language} />
 
       <LevelPanel carryable={carryable} />
 

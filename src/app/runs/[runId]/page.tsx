@@ -1,12 +1,15 @@
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { StepStrip } from '@/app/_components/step-strip'
 import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { arenaDatabase } from '@/db/database'
 import { readRunReport } from '@/db/read-report'
 import { readTeamReport } from '@/db/read-team'
 import { actionWord, checkWord, type RoomCopy } from '@/domain/arena/room-copy'
+import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { wordingFor } from '@/domain/arena/strength-wording'
 import type { RunReport } from '@/domain/reports/report'
 import type { TeamReport } from '@/domain/reports/team-report'
@@ -56,6 +59,12 @@ export default async function RunReportPage({
 }: {
   params: Promise<{ runId: string }>
 }) {
+  // **The reader's language** ✅ ✅ — read on the **server** ✅ ✅ ⇒ so the
+  // first paint is already in their language ✅ ✅ ⇒ ⇒ and the step strip's
+  // **pictures** ✅ ✅ carry their **names** ✅ ✅ in that language ✅ ✅ ⇒ ⇒ ⇒
+  // ⇒ because an attribute cannot be hidden by CSS ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  // ⇒ (D-159 ✅ ✅, D-170 ✅ ✅, D-178 ✅ ✅).
+  const language = parseRoomLanguage((await cookies()).get(ROOM_LANGUAGE_COOKIE)?.value)
   const { runId } = await params
 
   // Whose rows this page may show (M8-T2, D-071). A run that belongs to
@@ -185,6 +194,13 @@ export default async function RunReportPage({
           </a>
         </p>
       </header>
+
+        {/*
+          **The steps** ✅ ✅ — what a reader does on this page, in order ✅ ✅ ⇒ ⇒ ⇒
+          and each step's **picture** ✅ ✅ is the action ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so the
+          page says **how to do it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (D-178 ✅ ✅).
+        */}
+        <StepStrip page="run" language={language} />
 
       {report.level === undefined ? null : <RunLevel level={report.level} />}
 

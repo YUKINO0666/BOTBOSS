@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { StepStrip } from '@/app/_components/step-strip'
 import { cookies } from 'next/headers'
 
 import { ObjectiveDoor } from '@/app/objective/objective-door'
@@ -78,6 +79,13 @@ export default async function ObjectivePage() {
           />
         </p>
       </header>
+
+        {/*
+          **The steps** ✅ ✅ — what a reader does on this page, in order ✅ ✅ ⇒ ⇒ ⇒
+          and each step's **picture** ✅ ✅ is the action ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so the
+          page says **how to do it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (D-178 ✅ ✅).
+        */}
+        <StepStrip page="objective" language={language} />
 
       <ObjectiveDoor language={language} />
 

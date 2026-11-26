@@ -795,11 +795,99 @@ export const ROOM_COPY = {
     en: 'Evidence supporting the conclusion',
     th: 'หลักฐานที่สนับสนุนข้อสรุป',
   },
+
   /** The evidence panel with no artefact yet ✅ ✅. */
   noArtefactYet: {
     en: 'The store holds no artefact for this run yet.',
     th: 'ร้านยังไม่มีหลักฐานสำหรับรอบนี้',
   },
+
+  // --- the **step strip** ✅ ✅ (D-178 ✅ ✅) --------------------------------------
+  /**
+   * The steps a reader takes ✅ ✅ — the room tells every page **how to do it** ✅ ✅
+   * ⇒ ⇒ because the landing taught that way ✅ ✅ and a page that does not say it ✅ ✅
+   * ⇒ ⇒ leaves a first-time reader guessing ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒.
+   *
+   * **One set of steps for the whole room** ✅ ✅ ⇒ ⇒ every page picks the ones that
+   * are **its** ✅ ✅ ⇒ ⇒ ⇒ and a word that means one thing is written **once** ✅ ✅
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  stepChooseMission: { en: 'Choose a mission', th: 'เลือกภารกิจ' },
+  stepChooseMissionSays: { en: 'Pick the mission you want the squad to test.', th: 'เลือกภารกิจที่อยากให้ทีมไปตรวจ' },
+  stepSeeWhatToFind: { en: 'See what to look for', th: 'ดูว่าจะหาอะไร' },
+  stepSeeWhatToFindSays: { en: 'Read what the target is supposed to do, and what is wrong with it.', th: 'อ่านว่าเป้าหมายควรทำอะไร และมีอะไรผิด' },
+  stepReadThePlan: { en: 'Read the plan', th: 'อ่านแผน' },
+  stepReadThePlanSays: { en: 'Every step says what it may do, and why.', th: 'ทุกขั้นบอกว่าจะทำอะไร และทำไม' },
+  stepApproveThePlan: { en: 'Approve the plan', th: 'อนุมัติแผน' },
+  stepApproveThePlanSays: { en: 'Say yes with your name, and the browser opens.', th: 'กดอนุมัติด้วยชื่อของคุณ แล้วเบราว์เซอร์จึงเปิด' },
+  stepWatchTheRun: { en: 'Watch the run', th: 'ดูรอบทำงาน' },
+  stepWatchTheRunSays: { en: 'See what the squad is doing, and the evidence arrive.', th: 'ดูว่าทีมกำลังทำอะไร และหลักฐานกำลังมา' },
+  stepReadTheReport: { en: 'Read the report', th: 'อ่านรายงาน' },
+  stepReadTheReportSays: { en: 'Which check passed, which failed, and which never ran.', th: 'ข้อตรวจไหนผ่าน ข้อไหนตก และข้อไหนไม่ได้รัน' },
+  stepReadTheEvidence: { en: 'Read the evidence', th: 'ดูหลักฐาน' },
+  stepReadTheEvidenceSays: { en: 'The actions, the screenshots, and the target’s own answers.', th: 'บันทึกการกระทำ ภาพหน้าจอ และคำตอบของเป้าหมายเอง' },
+  stepReproduceIt: { en: 'Prove it again', th: 'พิสูจน์ซ้ำ' },
+  stepReproduceItSays: { en: 'Run it again from a clean shop, and compare the two verdicts.', th: 'รันซ้ำจากร้านที่สะอาด แล้วเทียบคำตัดสินสองครั้ง' },
+  stepFileTheReport: { en: 'File the report', th: 'ส่งรายงาน' },
+  stepFileTheReportSays: { en: 'A report someone else can reproduce is worth filing.', th: 'รายงานที่คนอื่นทำซ้ำได้ คือรายงานที่ควรส่ง' },
+  stepPickAProbe: { en: `Pick a ${GAME_WORDS.probe.en}`, th: `เลือก${GAME_WORDS.probe.th}` },
+  stepPickAProbeSays: {
+    en: `Choose from the ${GAME_WORDS.market.en} what the squad will try.`,
+    th: `เลือกจาก${GAME_WORDS.market.th}ว่าจะให้ทีมลองอะไร`,
+  },
+  stepSeeTheShields: { en: `See the ${GAME_WORDS.shield.en}s`, th: `ดู${GAME_WORDS.shield.th}` },
+  stepSeeTheShieldsSays: {
+    en: `Which ${GAME_WORDS.raid.en}’s ${GAME_WORDS.shield.en} has broken, and how much of the ${GAME_WORDS.pool.en} is left.`,
+    th: `${GAME_WORDS.shield.th}ของ${GAME_WORDS.raid.th}ไหนแตกแล้ว และเหลือ${GAME_WORDS.pool.th}เท่าไร`,
+  },
+  stepWriteTheQuestion: { en: 'Write your question', th: 'เขียนคำถาม' },
+  stepWriteTheQuestionSays: { en: 'Say in your own words what you want tested.', th: 'บอกด้วยคำของคุณเองว่าอยากให้ตรวจอะไร' },
+  stepSayYourName: { en: 'Say your name', th: 'ใส่ชื่อ' },
+  stepSayYourNameSays: { en: 'Your name is what the report is signed with.', th: 'ชื่อของคุณคือลายเซ็นของรายงาน' },
+  stepChooseAnApp: { en: 'Choose an app', th: 'เลือกแอป' },
+  stepChooseAnAppSays: { en: 'Each app has its own rules, its own faults, and its own pages.', th: 'แต่ละแอปมีกฎของมันเอง ความผิดของมันเอง และหน้าของมันเอง' },
+
+  stepOpenTheDoor: { en: 'Open the door', th: 'เปิดประตู' },
+  stepOpenTheDoorSays: { en: 'Open the mission’s door, where the plan waits for you.', th: 'เปิดประตูของภารกิจ ซึ่งมีแผนรออยู่' },
+  stepPickARun: { en: 'Pick a run', th: 'เลือกรอบ' },
+  stepPickARunSays: { en: 'Pick the run you want to read.', th: 'เลือกรอบที่อยากอ่าน' },
+  stepSeeWhatYouHold: { en: 'See what you hold', th: 'ดูของที่คุณมี' },
+  stepSeeWhatYouHoldSays: { en: 'See the items your runs earned, and what each one does.', th: 'ดูของที่รอบของคุณหาได้ และแต่ละอันทำอะไร' },
+  stepCarryTheItem: { en: 'Carry it into the next run', th: 'ใส่ของก่อนรัน' },
+  stepCarryTheItemSays: { en: 'An item waits for you, and its effect fires when its condition holds.', th: 'ของหนึ่งชิ้นรอคุณอยู่ และผลของมันจะทำงานเมื่อเงื่อนไขตรง' },
+  stepPickAnAllowedTarget: { en: 'Pick an allowed target', th: 'เลือกเป้าหมายที่อนุญาต' },
+  stepPickAnAllowedTargetSays: { en: 'Choose a target the room is allowed to test.', th: 'เลือกเป้าหมายที่ห้องได้รับอนุญาตให้ตรวจ' },
+  stepBackToTheRoom: { en: 'Back to the room', th: 'กลับไปที่ห้อง' },
+  stepBackToTheRoomSays: { en: 'The room is where the missions are.', th: 'ห้องคือที่ที่ภารกิจอยู่' },
+
+  // --- the **step strip**’s pictures ✅ ✅ -------------------------------------------
+  /**
+   * The name each step’s picture carries ✅ ✅ — the screen reader’s name ✅ ✅ ⇒ ⇒
+   * and it is **chosen in the reader’s language** ✅ ✅ ⇒ ⇒ ⇒ because an
+   * attribute cannot be hidden by CSS ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ (D-159 ✅ ✅, D-170 ✅ ✅).
+   */
+  pictureOfAMission: { en: 'A mission, waiting to be picked', th: 'ภารกิจหนึ่งที่รอถูกเลือก' },
+  pictureOfATarget: { en: 'A shop, with the fault switched on', th: 'ร้านหนึ่งที่เปิดความผิดไว้' },
+  pictureOfAPlan: { en: 'A plan, one step at a time', th: 'แผนหนึ่ง ทีละขั้น' },
+  pictureOfAnApproval: { en: 'A person saying yes', th: 'มีคนหนึ่งคนกดว่าใช่' },
+  pictureOfARun: { en: 'A browser doing the work', th: 'เบราว์เซอร์หนึ่งที่กำลังทำงาน' },
+  pictureOfAReport: { en: 'A report, with the rows of what was checked', th: 'รายงานหนึ่ง พร้อมบรรทัดของสิ่งที่ตรวจ' },
+  pictureOfEvidence: { en: 'The evidence, under a magnifier', th: 'หลักฐานใต้แว่นขยาย' },
+  pictureOfARepeat: { en: 'The same run, again from a clean start', th: 'รอบเดิม อีกครั้งจากจุดเริ่มที่สะอาด' },
+  pictureOfFiling: { en: 'A report leaving the room', th: 'รายงานหนึ่งกำลังออกจากห้อง' },
+  pictureOfAProbe: {
+    en: `A ${GAME_WORDS.probe.en} on sale, under the pointer`,
+    th: `${GAME_WORDS.probe.th}หนึ่งที่วางขาย อยู่ใต้ตัวชี้`,
+  },
+  pictureOfAShield: {
+    en: `A ${GAME_WORDS.shield.en}, one of five, broken`,
+    th: `${GAME_WORDS.shield.th}หนึ่งจากห้า ที่แตกไปแล้ว`,
+  },
+  pictureOfAQuestion: { en: 'A question, written by a person', th: 'คำถามหนึ่ง ที่คนเขียนเอง' },
+  pictureOfAName: { en: 'A name, written by a person', th: 'ชื่อหนึ่ง ที่คนเขียนเอง' },
+  pictureOfAnApp: { en: 'An app, one of five, with its own rules', th: 'แอปหนึ่งจากห้า ที่มีกฎของตัวเอง' },
+  pictureOfAnItem: { en: 'An item, waiting in the inventory', th: 'ของชิ้นหนึ่ง ที่รออยู่ในของที่คุณมี' },
+  pictureOfAnAllowedTarget: { en: 'A target the room is allowed to test', th: 'เป้าหมายหนึ่งที่ห้องได้รับอนุญาตให้ตรวจ' },
 } as const satisfies Record<string, RoomCopy>
 
 /** The name of one of the room's own sentences. */

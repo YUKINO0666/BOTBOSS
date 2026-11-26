@@ -252,7 +252,11 @@ test.describe('the design system, rendered', () => {
     // — and the three exceptions are **named** ✅ ✅: a thing a person can
     // act ✅ ✅, the **gauge** ✅ ✅ (the system measured it ✅ ✅), and the
     // **one thing the hunt is on now** ✅ ✅ (the boss's playing cell ✅ ✅).
+    // **The landing is watched too.** It was not, and the landing's own
+    // step number wore cyan — the One Meaning Rule broken on the page the
+    // PM said was fine. The number wears the room's quiet tokens now.
     for (const route of [
+      '/',
       '/campaign',
       '/missions',
       '/arena/m1-price-check',

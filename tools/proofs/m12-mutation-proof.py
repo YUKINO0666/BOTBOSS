@@ -25,7 +25,13 @@ guard at a time and shows the named test going RED.
         src/domain/arena/squad-state.ts \\
         src/domain/arena/vocabulary.ts \\
         src/app/campaign/campaign-client.tsx \\
-        src/app/runs/[runId]/page.tsx
+        src/app/campaign/page.tsx \\
+        src/app/runs/[runId]/page.tsx \\
+        src/app/missions/page.tsx \\
+        src/app/_components/step-strip.tsx \\
+        src/app/not-found.tsx \\
+        src/domain/arena/steps.ts \\
+        tests/unit/step-strip.test.ts
 
 **And the guards it proves**
 
@@ -86,6 +92,25 @@ state that does not exist would prove nothing ✅ ✅.
   name** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the room's **sentence** ✅ ✅ carries **each
   half in its own language** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
 
+- **M2206–M2215** — the **step strip** ✅ ✅ (D-178 ✅ ✅): a page that stops
+  telling its reader **how to do it** ✅ ✅ ⚠️ ✅, a picture that loses its
+  **name** ✅ ✅ ⚠️ ✅, a word drawn **inside** a picture ✅ ✅ ⚠️ ✅, a step
+  that says the same thing in **both** languages ✅ ✅ ⚠️ ✅, a strip that
+  grows into a **wall** ✅ ✅ ⚠️ ✅, two pages carrying the **same** steps ✅
+  ✅ ⚠️ ✅, a step drawing **another action's** picture ✅ ✅ ⚠️ ✅ — and a page
+  wearing the **landing's own** step ✅ ✅ ⚠️ ✅.
+  **And the guard that holds the pictures** ✅ ✅ looks the picture up by the
+  step's **title** ✅ ✅ ⇒ ⇒ ⇒ and not by its **kind** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  ⇒ because a guard that reads the **kind** ✅ ✅ ⚠️ ✅ and a product that
+  draws from the **kind** ✅ ✅ ⚠️ ✅ are two layers that cannot be told apart
+  ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+  ⇒ ⇒ ⇒ ⇒ **M2214** ✅ ✅ — a page that draws the strip in **one** of its two
+  states ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  ⇒ ⇒ ⇒ ⇒ **M2215** ✅ ✅ — the 404 page hands its body a language the reader
+  did **not** choose ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
 **And the writing of the cookie** ✅ ✅ — the button that remembers the
 reader's choice ✅ ✅ — is held by the **browser** ✅ ✅ (`e2e/room-language.spec.ts`
 ✅ ✅), not by a unit test ✅ ✅, so it is **not** in this band ✅ ✅ ✅: this band
@@ -139,6 +164,7 @@ COPY = "src/domain/arena/room-copy.ts"
 NOW = "src/domain/arena/now-sentence.ts"
 LANGUAGE_GUARD = "tests/unit/room-language.test.ts"
 COPY_GUARD = "tests/unit/room-copy-guard.test.ts"
+STRIP_GUARD = "tests/unit/step-strip.test.ts"
 
 MUTATIONS = [
     # --- the language: the parser fails closed ---------------------------------
@@ -353,6 +379,79 @@ MUTATIONS = [
      "the report fills the Thai slot with the English half",
      [("""            strengthTh: wordingFor(finding.strength).th,""",
        """            strengthTh: wordingFor(finding.strength).en,""")]),
+
+    # --- the **step strip** ✅ ✅ (D-178 ✅ ✅) -------------------------------------
+    ("M2206", "src/app/missions/page.tsx", STRIP_GUARD,
+     "a page stops telling its reader how to do it",
+     [("""      <StepStrip page="missions" language={language} />""",
+       """      {/* the steps are gone */}""")]),
+
+    ("M2207", "src/app/_components/step-strip.tsx", STRIP_GUARD,
+     "a picture of the strip loses its name",
+     [("""      aria-label={alt}""",
+       """      aria-label={undefined}""")]),
+
+    ("M2208", "src/app/_components/step-strip.tsx", STRIP_GUARD,
+     "a word is drawn inside a picture",
+     [("""      <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none">""",
+       """      <g strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none">
+        <text x="10" y="30">a word inside a picture</text>""")]),
+
+    ("M2209", "src/domain/arena/room-copy.ts", STRIP_GUARD,
+     "a step says the same thing in both languages",
+     [("""  stepReadThePlanSays: { en: 'Every step says what it may do, and why.', th: 'ทุกขั้นบอกว่าจะทำอะไร และทำไม' },""",
+       """  stepReadThePlanSays: { en: 'Every step says what it may do, and why.', th: 'Every step says what it may do, and why.' },""")]),
+
+    ("M2210", "src/domain/arena/steps.ts", STRIP_GUARD,
+     "a strip of a page grows into a wall",
+     [("""  runs: [""",
+       """  runs: [
+    { id: 'a', kind: 'mission', name: 'stepChooseMission', says: 'stepChooseMissionSays' },
+    { id: 'b', kind: 'target', name: 'stepSeeWhatToFind', says: 'stepSeeWhatToFindSays' },
+    { id: 'c', kind: 'plan', name: 'stepReadThePlan', says: 'stepReadThePlanSays' },
+    { id: 'd', kind: 'approve', name: 'stepApproveThePlan', says: 'stepApproveThePlanSays' },
+    { id: 'e', kind: 'run', name: 'stepWatchTheRun', says: 'stepWatchTheRunSays' },
+    { id: 'f', kind: 'report', name: 'stepReadTheReport', says: 'stepReadTheReportSays' },""")]),
+
+    ("M2211", "src/domain/arena/steps.ts", STRIP_GUARD,
+     "two pages carry the same steps",
+     [("""  inventory: [
+    { id: 'hold', kind: 'item', name: 'stepSeeWhatYouHold', says: 'stepSeeWhatYouHoldSays' },
+    { id: 'carry', kind: 'probe', name: 'stepCarryTheItem', says: 'stepCarryTheItemSays' },
+  ],""",
+       """  inventory: [
+    { id: 'choose', kind: 'mission', name: 'stepChooseMission', says: 'stepChooseMissionSays' },
+    { id: 'look-for', kind: 'target', name: 'stepSeeWhatToFind', says: 'stepSeeWhatToFindSays' },
+    { id: 'door', kind: 'approve', name: 'stepOpenTheDoor', says: 'stepOpenTheDoorSays' },
+  ],""")]),
+
+    ("M2212", "src/domain/arena/steps.ts", STRIP_GUARD,
+     "a step draws the picture of another action",
+     [("""    { id: 'report', kind: 'report', name: 'stepReadTheReport', says: 'stepReadTheReportSays' },
+  ],
+  runs: [""",
+       """    { id: 'report', kind: 'mission', name: 'stepReadTheReport', says: 'stepReadTheReportSays' },
+  ],
+  runs: [""")]),
+
+    ("M2213", "src/domain/arena/steps.ts", STRIP_GUARD,
+     "a page wears the landing's own step",
+     [("""    { id: 'hold', kind: 'item', name: 'stepSeeWhatYouHold', says: 'stepSeeWhatYouHoldSays' },""",
+       """    { id: 'hold', kind: 'item', name: 'stepRead', says: 'stepReadSays' },""")]),
+
+    ("M2214", "src/app/campaign/page.tsx", STRIP_GUARD,
+     "a page draws the strip in one of its two states",
+     [("""      <StepStrip page="hunt" language={language} />
+
+      <CampaignClient view={view} personId={personId} language={language} />""",
+       """      {/* the steps are gone in this state */}
+
+      <CampaignClient view={view} personId={personId} language={language} />""")]),
+
+    ("M2215", "src/app/not-found.tsx", "tests/unit/m8-not-found.test.ts",
+     "the 404 page hands its body a language the reader did not choose",
+     [("""  return <NotFoundBody language={language} />""",
+       """  return <NotFoundBody language={'th'} />""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

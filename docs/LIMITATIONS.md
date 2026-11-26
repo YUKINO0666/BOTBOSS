@@ -429,6 +429,52 @@ deployment that changes the accent ✅ ✅ (M11-T3 ✅ ✅) changes the pictures
 language at a time** ✅ ✅ (D-159 ✅ ✅) holds on the landing ✅ ✅ ✅ ✅.
 
 
+### 1.11 · The step strip is a **guide**, not the room's **state** *(D-178 — a gap, written down on 2026-11-26)*
+
+The PM asked for every page to say **how to do it** ✅ ✅ (2026-11-26 ✅ ✅) ⇒ and every page
+now carries a **strip** ✅ ✅ — two to four steps ✅ ✅, each with a **drawn** picture ✅ ✅ of the
+action ✅ ✅ ⇒ and the strip is **one component** ✅ ✅ ⇒ so a step that means one thing looks the
+same wherever it appears ✅ ✅ ✅ ✅.
+
+**Three things were given up** ✅ ✅ ⚠️ ✅, and they are written down here ✅ ✅ ⚠️ ✅ ✅ ✅:
+
+- **The strip does not change with the page's state** ✅ ✅ ⚠️ ✅ — the hunt page ✅ ✅ shows the
+  same four steps ✅ ✅ whether a hunt is going ✅ ✅ or not ✅ ✅ ⇒ and the runs page ✅ ✅ shows
+  the same four ✅ ✅ whether the list is empty ✅ ✅ ⚠️ ✅ or full ✅ ✅ ⇒ ⇒ so a reader is told
+  **the way in** ✅ ✅ ⇒ not **where they are** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the room's own **one
+  sentence about right now** ✅ ✅ (M12-T3 ✅ ✅) says that ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **A picture is not evidence** ✅ ✅ ⚠️ ✅ — every picture is a **drawing** ✅ ✅ ⇒ and a drawing
+  cannot show **the room** ✅ ✅ ⚠️ ✅ ⇒ so a reader who wants to see the room itself ✅ ✅ ⚠️ ✅
+  must open it ✅ ✅ ⇒ the room's **real** pictures live in `screenshots/play/` ✅ ✅ ✅ ✅ (as
+  D-170 ✅ ✅ already said ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **The steps are the room's own words** ✅ ✅ ⇒ and a **game word** ✅ ✅ (the probe ✅ ✅, the
+  shield ✅ ✅, the raid ✅ ✅, the pool ✅ ✅) is **asked** for ✅ ✅ ⇒ never written by hand ✅ ✅
+  ⇒ so the strip cannot drift from the game's vocabulary ✅ ✅ ✅ ✅ (D-150 ✅ ✅).
+
+**And the strip does not replace the page** ✅ ✅ ⚠️ ✅ — it says **how to do it** ✅ ✅ ⇒ ⇒ and
+the page still carries **its own work** ✅ ✅ ⇒ ⇒ the strip is **four small cards** ✅ ✅ ⇒ ⇒ not
+a replacement ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 1.12 · The **landing's** three steps and the **strip's** steps are **two lists** ✅ ✅ *(a fact)*
+
+The landing keeps its own **three** steps ✅ ✅ (D-170 ✅ ✅) ⇒ and the strip ✅ ✅ (D-178 ✅ ✅)
+is the room's **other eleven pages** ✅ ✅ ⇒ ⇒ so the room has **two** lists of steps ✅ ✅ ⚠️ ✅
+⇒ ⇒ and they are **held together by a test** ✅ ✅ ⇒ ⇒ because **two lists that cannot be told
+apart** ✅ ✅ ⚠️ ✅ are **one list that cannot be checked** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+⇒ The landing's three titles ✅ ✅ (*"Choose"*, *"Read"*, *"Approve"* ✅ ✅) live in the room's
+copy ✅ ✅ ⇒ and the strip's titles ✅ ✅ live in the room's copy ✅ ✅ ⇒ ⇒ ⇒ but **the landing's
+own three** ✅ ✅ are **not** in the strip's table ✅ ✅ ⇒ ⇒ ⇒ ⇒ and the guard says so ✅ ✅ ⇒ ⇒
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 1.13 · The room's **journey** and the strip's **steps** are **two numbers** on one page *(D-178 — an ambiguity, written down on 2026-11-26)*
+
+Three pages carry the room's own kicker — *"Step 1 of 3"* (the missions and the target) and *"Step 2 of 3"* (the mission's door) — and the strip below it counts **1, 2, 3**. A reader may read the two as one sequence.
+
+**The strip never says the word "step"** — its numbers are bare — and the kicker is the room's own copy.
+
+**And the kicker was not reworded in this round** because the room's own copy (M12-T5) is half done, and rewording it belongs there.
+
 ## 2 · The runner's reach
 
 ### 2.1 · The permitted action set is eleven, and it is closed — **a decision**

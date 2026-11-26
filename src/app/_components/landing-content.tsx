@@ -182,11 +182,16 @@ export function LandingContent({ language }: { language: RoomLanguage }) {
               className="arena-panel flex min-w-[12rem] flex-1 items-center gap-3 p-3"
               data-testid={`landing-step-${step.id}`}
             >
-              {/* **The number** ✅ ✅ — the only numeral on the page ✅ ✅, and
-                  it says **where in the order** ✅ ✅ ⚠️ ✅ — a player who
-                  reads nothing else still knows what happens first ✅ ✅. */}
+              {/* **The number** is the only numeral on the page, and it says
+                  **where in the order** — a player who reads nothing else
+                  still knows what happens first.
+
+                  **And it wears no cyan.** The room's One Meaning Rule
+                  (DESIGN.md): cyan means "act here" or "this was
+                  measured". The number is neither, so it wears the room's
+                  quiet tokens. */}
               <span
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-arena-accent text-sm font-semibold text-arena-accent"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-arena-border text-sm font-semibold text-slate-300"
                 aria-hidden="true"
               >
                 {index + 1}

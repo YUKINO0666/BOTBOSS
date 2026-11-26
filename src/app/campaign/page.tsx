@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { StepStrip } from '@/app/_components/step-strip'
 import { roomCopy } from '@/domain/arena/room-copy'
 import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { arenaDatabase, type Db } from '@/db/database'
@@ -80,6 +81,13 @@ export default async function CampaignPage() {
           />
         </header>
 
+        {/*
+          **The steps** ✅ ✅ — what a reader does on this page, in order ✅ ✅ ⇒ ⇒ ⇒
+          and each step's **picture** ✅ ✅ is the action ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so the
+          page says **how to do it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (D-178 ✅ ✅).
+        */}
+        <StepStrip page="hunt" language={language} />
+
         <CampaignClient view={undefined} personId={personId} language={language} />
 
         <footer className="border-t border-arena-border pt-4 text-sm">
@@ -139,6 +147,18 @@ export default async function CampaignPage() {
           </p>
         </div>
       </header>
+
+      {/*
+        **The steps** ✅ ✅ — what a reader does on this page, in order ✅ ✅ ⇒ ⇒ ⇒
+        and each step's **picture** ✅ ✅ is the action ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so the
+        page says **how to do it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (D-178 ✅ ✅).
+
+        **And the page has two states** ✅ ✅ ⚠️ ✅ — a hunt that is going ✅ ✅
+        and a hunt that is not ✅ ✅ ⇒ ⇒ ⇒ and **both** carry the steps ✅ ✅
+        ⇒ ⇒ ⇒ ⇒ ⇒ because a reader who lands on either one ✅ ✅ ⚠️ ✅ must
+        find the same guide ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      */}
+      <StepStrip page="hunt" language={language} />
 
       <CampaignClient view={view} personId={personId} language={language} />
 

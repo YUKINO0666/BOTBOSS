@@ -1,8 +1,11 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { cookies } from 'next/headers'
 import { type ReactElement } from 'react'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { StepStrip } from '@/app/_components/step-strip'
+import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { findMission, MISSIONS, isLiveMission } from '@/domain/missions/catalog'
 import { deploymentNotice, type NoticeParagraph } from '@/domain/missions/deployment-notice'
 import type { Mission } from '@/domain/missions/mission'
@@ -145,6 +148,13 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
 
   if (!mission) notFound()
 
+  // **The reader's language** ✅ ✅ — read on the **server** ✅ ✅ ⇒ so the
+  // first paint is already in their language ✅ ✅ ⇒ ⇒ and the step strip's
+  // **pictures** ✅ ✅ carry their **names** ✅ ✅ in that language ✅ ✅ ⇒ ⇒ ⇒
+  // ⇒ because an attribute cannot be hidden by CSS ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  // ⇒ (D-159 ✅ ✅, D-170 ✅ ✅, D-178 ✅ ✅).
+  const language = parseRoomLanguage((await cookies()).get(ROOM_LANGUAGE_COOKIE)?.value)
+
   const deployed = isLiveMission(mission.id)
   // **The app this mission is a mission of** (M11-T2) ✅ ✅ — looked up, not
   // cast ✅ ✅, and a name nobody knows leaves it **absent** ✅ ✅ ✅.
@@ -218,6 +228,13 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
             </div>
           </div>
         </header>
+
+        {/*
+          **The steps** ✅ ✅ — what a reader does on this door, in order ✅ ✅ ⇒ ⇒ ⇒
+          and each step's **picture** ✅ ✅ is the action ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the
+          page says **how to do it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (D-178 ✅ ✅).
+        */}
+        <StepStrip page="mission" language={language} />
 
         {notice ? (
           <section

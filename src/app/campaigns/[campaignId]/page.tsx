@@ -1,9 +1,11 @@
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 
 import { arenaDatabase } from '@/db/database'
 import { readCampaignReport } from '@/db/read-campaign'
 import { Bilingual } from '@/app/_components/bilingual'
+import { StepStrip } from '@/app/_components/step-strip'
 import { RoomCopyText } from '@/app/_components/room-copy-text'
 import {
   actionWord,
@@ -13,6 +15,7 @@ import {
   waveWord,
 } from '@/domain/arena/room-copy'
 import { buildWinPanel } from '@/domain/campaign/win-panel'
+import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { pageScope } from '../../_lib/scope'
 
 /**
@@ -62,6 +65,13 @@ export default async function CampaignReportPage({
 }: {
   params: Promise<{ campaignId: string }>
 }) {
+  // **The reader's language** ✅ ✅ — read on the **server** ✅ ✅ ⇒ so the
+  // first paint is already in their language ✅ ✅ ⇒ ⇒ and the step strip's
+  // **pictures** ✅ ✅ carry their **names** ✅ ✅ in that language ✅ ✅ ⇒ ⇒ ⇒
+  // ⇒ because an attribute cannot be hidden by CSS ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  // ⇒ (D-159 ✅ ✅, D-170 ✅ ✅, D-178 ✅ ✅).
+  const language = parseRoomLanguage((await cookies()).get(ROOM_LANGUAGE_COOKIE)?.value)
+
   const { campaignId } = await params
   const scope = await pageScope()
   const report = scope === null ? undefined : readCampaignReport(arenaDatabase(), campaignId, scope)
@@ -174,6 +184,13 @@ export default async function CampaignReportPage({
           </a>
         </p>
       </header>
+
+        {/*
+          **The steps** ✅ ✅ — what a reader does on this page, in order ✅ ✅ ⇒ ⇒ ⇒
+          and each step's **picture** ✅ ✅ is the action ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so the
+          page says **how to do it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (D-178 ✅ ✅).
+        */}
+        <StepStrip page="huntReport" language={language} />
 
       {/*
         The win panel (M10-T6 — GAME.md §8 ข้อ F).
