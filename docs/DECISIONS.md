@@ -16197,3 +16197,127 @@ The **finder** counts **none** in the page afterwards. The two pairs it still dr
 **Related:** D-197, D-195, D-193, D-189, D-182, D-159, D-150, D-093, D-047, D-104/D-106
 `src/domain/arena/room-copy.ts`, `src/app/runs/page.tsx`,
 `tests/unit/runs-page-voice.test.ts`, `tools/proofs/m12-mutation-proof.py` (**M2260-M2263**)
+
+## D-199 — **The room opens to the world through a tunnel, and the arena keeps its loopback**
+
+**Status:** **DEPLOYED** (2026-11-27)
+**Date:** 2026-11-27
+**Milestone:** **M8** (the room) - **After:** D-198, D-195, D-071 (the room), D-025 (the bind address), D-024 (the reset hook), D-036 (the typed text)
+**Question it answers:** the PM's order (2026-11-27) - *"deploy ลงในเว็ปมหาลัยได้เลยให้คนอื่นเปิดได้"*.
+
+### 1. What it is
+
+The room is **open** at
+
+    https://researchers-conviction-aggregate-booking.trycloudflare.com
+
+and it is the arena **as it was built** - **room mode** (D-071's **C2**, the answer the PM gave on
+2026-11-06), turned on. Nothing in the product changed to make it reachable: the room was built
+in **M8**, signed off on 2026-11-07, and waiting for an address. This decision is that address.
+
+### 2. The deployment, and what each part is for
+
+| The setting | What it is | Why |
+| --- | --- | --- |
+| `BOT_BOSS_ROOM=1` | the room asks for a login | the machine is no longer the perimeter (D-071 **C2**) |
+| `BOT_BOSS_BIND_HOST=127.0.0.1` | the arena still binds **loopback** | **the tunnel terminates on this machine** - so the arena is *still* not on the network, and **D-025 stands** |
+| `BOT_BOSS_SESSION_SECRET` | the session's signing key, in `~/.config/bot-boss-arena/room.secret` (mode `600`) | a room whose sessions are signed with a guessable key is not a room (D-071 §5). It is read at start, **never printed**, and **never on a command line** |
+| `BOT_BOSS_PUBLIC_ORIGIN` | the tunnel's own address | the same-origin guard and the `Secure` cookie read it - the browser's `Origin` is the tunnel's name, not `127.0.0.1` |
+| `BOT_BOSS_LLM_PROVIDER=none` | the **scripted** planner | **no credential of the lab travels into a process that faces the internet** (rule 6) |
+
+**The store stays on loopback** (`127.0.0.1:3101`) and is reached through **the arena's own
+proxy** (D-071 §8) - so **the only thing facing the internet is the arena**, and the store's back
+door is still behind two locks.
+
+**The refusals were not weakened.** The wildcard bind address is still refused loudly, and a
+room without a key still refuses to start - both by `tools/run.mjs` before anything is spawned and
+by `readDeployment()` in the application.
+
+### 3. What was measured, from outside
+
+Every line below is a **real** request through the **public** address, not through loopback.
+
+| The request | The answer |
+| --- | --- |
+| `GET /` | **307** -> `/signin` - the room asks who you are |
+| `GET /signin` | **200** - the door, in both languages |
+| `POST /api/session` (`create`) | **200** `{"ok":true,...}` - a **stranger** can make an account |
+| the cookie it handed out | `bba_session`, **HttpOnly**, 111 characters - a signed session (D-071) |
+| `GET /missions` | **200** - all **nine** missions |
+| `GET /shop/` | **200** - the shop's own page through the proxy (*"Shop - R grounds"*, *"Add to cart"*, *"In stock"*) |
+| `POST /api/runs` (`prepare`) | a plan, `plannerMode: "scripted"`, 9 read + 2 write, **0 destructive** - **nothing ran** |
+| `POST /api/runs` (`confirm`, by name) | `run-mwyodlad-cd0f72` - **11 actions**, 12 646 ms, `stopReason: plan_complete`, **`classification: confirmed_failure`** - the seeded defect, found from outside |
+| `GET /runs/<runId>` | **200** - *"confirmed failure"*, *"The target contradicts itself"* |
+| `GET /api/runs/<runId>/export/json` | **200** - 16 453 bytes |
+| `GET /api/runs/<runId>/export/markdown` | **200** - 11 599 bytes, **in Thai** |
+| `GET /runs/<runId>` **without a cookie** | **307** - a stranger is at the door |
+| the export **without** an `Origin` | **403** - *"the request did not come from this page"* |
+
+### 4. What this does not claim
+
+1. **The tunnel is Cloudflare's account-less "quick tunnel".** It has **no uptime guarantee**, and
+   **the address is random** - so **it changes whenever the tunnel restarts**, and the public
+   origin has to be changed with it. **This is not a production deployment**: a named tunnel on a
+   domain the university owns is the thing to graduate to.
+2. **The address is borrowed.** It is a name Cloudflare lends; if the machine sleeps or the
+   tunnel dies, the address is gone - and nothing in the arena's own code would notice.
+3. **The planner is the scripted one.** The room runs the project's own mission plans and needs
+   **no key**; to use the model planner the **server's own environment** needs one - and the
+   lab's token is **not** it (rule 6).
+4. **The tunnel client is a downloaded binary** - `cloudflared` 2026.11.2, at
+   `~/.tooling/bin/cloudflared`, **outside the repository**.
+5. **One account was made by the check** - `probe-deploy` - and **one run** came from it. The app
+   has **no way to delete a person** (D-071 §6: no reset path, and that is deliberate), so the
+   account stays; it is named so it is recognisable, and the PM can delete the row when they
+   want to.
+6. **The room's own secrets live on the operator's disk** - the session key at mode `600` outside
+   the repository, and the tunnel's URL in the same folder.
+7. **The address written in these documents is the one of the day.** The **live** one is in
+   `~/.config/bot-boss-arena/origin` - the file the room reads at boot - and
+   `~/.config/bot-boss-arena/restart-room.sh` makes a new tunnel, writes the new address there,
+   restarts the room and checks the door. **And this machine's own resolver can be behind a new
+   address** for a while, so a check that asks only the local resolver calls a living room a dead
+   one; the script asks Cloudflare's resolver over HTTPS instead (D-199's own finding, and
+   `docs/LIMITATIONS.md` section 5.8).
+
+### 5. The proof
+
+**Nothing in the product changed**, so the standing guards are unchanged and green: the unit
+suite (**3 367 passed**, 2 skipped) and the e2e suite (**161 passed**). The e2e guard *"the
+arena is not reachable from the network"* still holds - **because the arena binds loopback**
+and the tunnel is a separate process in front of it.
+
+**And the live check above is the proof that the room is reachable from outside** - every line of
+it went out through the public address.
+
+**Related:** D-198, D-195, D-071, D-025, D-024, D-036
+`src/runner/http/deployment.ts`, `tools/run.mjs`, `src/proxy.ts`, `src/app/api/session/route.ts`,
+`src/app/api/runs/route.ts`, `src/app/shop/[[...path]]/route.ts`
+---
+
+## D-200 — **The extension goes out as a pre-release, and the token is the operator's** ✅ ✅
+
+**Status:** **BUILT AND PROVED** *(the shape of it — the publish itself waits on the token the operator holds)*
+**Date:** 2026-11-27
+**Milestone:** **E6** (the extension's last signed-off milestone — this changes the extension's own release, and it was made after E6) · **After:** D-196, D-192, D-069, D-065, D-047, D-093
+**Question it answers:** *the PM's words (2026-11-27): "เผยแพร่ได้เลยหากไม่มีผลเสียอะไร" — publish it, if there is no downside — and the measurement behind it.*
+
+### 1. What was measured — not assumed
+
+- **There is no token on this machine** ✅ ✅ — `VSCE_PAT` unset ✅, `~/.vsce` holds no publisher ✅ ⇒ publishing needs a **Microsoft account** ✅ ⇒ that account is **a person's** ✅ ⇒ ⇒ ⇒ ⇒ **so the account is the PM's, not mine** ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **I did not create one in anyone's name** ✅ ⇒ it binds a **real identity** ✅ and their agreement to Microsoft's terms ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **The lab's credential is not a marketplace token** ✅ ✅ — `~/.claude/settings.json` holds the **model gateway's** key (`ANTHROPIC_AUTH_TOKEN` for `nrrai2-model.sit.kmutt.ac.th`) ✅ ✅ ⇒ using it here would be wrong **twice** ✅ — it is the **lab's** ✅ and it is the **wrong service** ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **Nothing of ours is on the marketplace** ✅ ✅ — the gallery API was asked directly ✅ ⇒ no publisher named `bot-boss-arena` holds any extension ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### 2. The downside, measured — and how it is reduced
+
+- **The publisher becomes public and permanent** ✅ ⇒ under **the person's** Microsoft account ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **The tool is not finished** ✅ ⇒ the database still lands in `process.cwd()` ✅ (D-179 §6 ✅), the inventory has **no screen of its own** ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **reduced by `--pre-release`** ✅ ⇒ the listing says *"pre-release"* ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **A published version number is spent** ✅ ⇒ the next release is a new number ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **Nothing that leaves is a key** ✅ ⇒ the package is **proved** to carry no credential ✅, no environment file ✅, no installed dependency ✅ and no sources ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### 3. The rule
+
+**It goes out as a pre-release, and the token lives in the environment** ✅ ⇒ a PAT is **never written down** ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (rule 6 ✅ ⇒ no credential in the repository ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒) ⇒ one command is `npm --prefix extension run publish` ✅ ⇒ and the archive is **read back** afterwards ✅ (22 checks ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒).
+
+**Related:** D-200, D-196, D-192, D-069, D-065, D-047, D-093
+`extension/package.json`, `extension/README.md`

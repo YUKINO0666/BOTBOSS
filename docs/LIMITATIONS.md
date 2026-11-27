@@ -1175,6 +1175,39 @@ judgement of a tool call — the layer that would have stopped a destructive com
 
 ---
 
+### 5.8 · The room is open through a **borrowed** address — **a fact, measured 2026-11-27** *(D-199)*
+
+The room is open at `https://researchers-conviction-aggregate-booking.trycloudflare.com` — **the
+arena as it was built** (room mode, D-071's **C2**), reached through Cloudflare's account-less
+**quick tunnel**. Four things about it are limits, not features:
+
+1. **The address is borrowed and it is random.** It changes whenever the tunnel restarts, and
+   `BOT_BOSS_PUBLIC_ORIGIN` has to be changed with it. There is **no uptime guarantee**, and this
+   is **not a production deployment** — the thing to graduate to is a **named tunnel on a domain
+   the university owns**.
+2. **Nothing in the arena notices if the tunnel dies.** The room keeps running on loopback; the
+   public address simply stops answering. A deployment that had to be *watched* would have a
+   monitor here, and there is none.
+3. **The planner is the scripted one** (`BOT_BOSS_LLM_PROVIDER=none`), so **no credential of the
+   lab travels into a process that faces the internet** (rule 6). The model planner needs a key in
+   **the server's own environment** — the lab's token is **not** it.
+4. **The tunnel client is a downloaded binary** (`cloudflared` 2026.11.2 at
+   `~/.tooling/bin/cloudflared`, **outside the repository**) and the **session key is a file on
+   the operator's disk** (`~/.config/bot-boss-arena/room.secret`, mode `600`). Both live outside
+   the checkout **on purpose**: the repository carries no credential and no machine-specific
+   deployment.
+5. **This machine's own resolver can be behind the new address.** A fresh quick tunnel's name
+   exists in DNS before this machine's resolver stops saying *"no such name"* — so a check that
+   asks only the local resolver reports a room that is perfectly alive as one that is down. The
+   restart script therefore asks **Cloudflare's resolver over HTTPS** and pins the answer ✓, and
+   the committee's own browsers are not affected — they use their own resolver ✓.
+
+**What did not change:** the arena still binds **loopback** (D-025 stands — the tunnel terminates
+on this machine), the demo store is still on loopback behind the arena's proxy, and the
+wildcard bind address and the keyless room are still refused loudly.
+
+---
+
 ## 6 · The security review's own limits
 
 [`docs/SECURITY-REVIEW.md`](SECURITY-REVIEW.md) reviews **all fourteen** requirements of the
