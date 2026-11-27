@@ -308,7 +308,7 @@ export function RunControls() {
           className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
           data-testid="run-prepare"
         >
-          Try again
+          <RoomCopyText name="runTryAgain" />
         </button>
       </div>
     )
@@ -323,7 +323,7 @@ export function RunControls() {
 
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex-1 max-w-sm text-xs text-slate-400">
-            Confirmed by
+            <RoomCopyText name="runConfirmedBy" />
             <input
               type="text"
               value={name}
@@ -352,7 +352,7 @@ export function RunControls() {
             className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
             data-testid="run-confirm"
           >
-            Confirm this plan and run it
+            <RoomCopyText name="runConfirmPlan" />
           </button>
           <button
             type="button"
@@ -360,15 +360,11 @@ export function RunControls() {
             className="rounded-lg border border-arena-border px-3 py-2 max-w-md text-sm text-slate-400"
             data-testid="run-discard"
           >
-            Discard the plan
+            <RoomCopyText name="runDiscardPlan" />
           </button>
         </div>
 
-        <Bilingual
-          en="This plan has not run yet — confirm it first, and then a real browser opens to test the demo store."
-          th="แผนนี้ยังไม่ถูกรัน — ต้องกดยืนยันก่อน แล้วเบราว์เซอร์จริงจะเปิดขึ้นเพื่อทดสอบร้านตัวอย่าง"
-          className="max-w-sm text-xs text-slate-400"
-        />
+        <RoomCopyText name="runPlanHasNotRunYet" className="max-w-sm text-xs text-slate-400" />
       </div>
     )
   }
@@ -376,15 +372,15 @@ export function RunControls() {
   if (phase.kind === 'running') {
     // Which agent is working — the team runs one after the other, and the
     // card says who is in the shop right now (D-061).
-    const agentName = phase.agent === 'explorer' ? 'The Explorer' : 'The Chaos Tester'
     return (
       <div className="mt-3 space-y-2" data-testid="run-controls">
         <p className="text-sm font-semibold text-arena-accent" data-testid="run-running">
-          {agentName} is running against the demo store…
+          <RoomCopyText
+            name={phase.agent === 'explorer' ? 'runExplorerIsRunning' : 'runChaosIsRunning'}
+          />
         </p>
         <p className="max-w-sm text-xs text-slate-400">
-          A real browser is open against {phase.prepared.origin}. Nothing happens on the page you
-          are reading until the run finishes.
+          <RoomCopyText name="runRealBrowserOpen" values={{ origin: phase.prepared.origin }} />
         </p>
       </div>
     )
@@ -395,7 +391,7 @@ export function RunControls() {
     return (
       <div className="mt-3 space-y-3" data-testid="run-controls">
         <p className="text-sm font-semibold" data-testid="run-done">
-          The run finished: {latest?.run.status ?? '—'}
+          <RoomCopyText name="runFinished" values={{ status: latest?.run.status ?? '—' }} />
         </p>
         <p className="max-w-sm text-xs text-slate-400">{latest?.run.summary ?? ''}</p>
         <Suggestions name={name} />
@@ -406,14 +402,10 @@ export function RunControls() {
             className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
             data-testid="run-prepare"
           >
-            Prepare another run
+            <RoomCopyText name="runPrepareAnother" />
           </button>
         </div>
-        <Bilingual
-          en="The run is finished — the results and the evidence are in the evidence panel above."
-          th="รันเสร็จแล้ว — ผลและหลักฐานอยู่ในแผงหลักฐานด้านบน"
-          className="max-w-sm text-xs text-slate-400"
-        />
+        <RoomCopyText name="runIsFinished" className="max-w-sm text-xs text-slate-400" />
       </div>
     )
   }
@@ -457,12 +449,24 @@ export function PlanView({ prepared }: { prepared: PreparedPlan }) {
   return (
     <div className="rounded-lg border border-arena-border p-3" data-testid="run-plan">
       <p className="text-xs font-semibold text-slate-200">
-        The plan for {prepared.missionId} · {prepared.plannerMode} · {prepared.origin}
+        <RoomCopyText
+          name="runPlanFor"
+          values={{
+            mission: prepared.missionId,
+            mode: prepared.plannerMode,
+            origin: prepared.origin,
+          }}
+        />
       </p>
       <p className="mt-1 max-w-sm text-xs text-slate-400">
-        {prepared.readOnly
-          ? 'This plan only looks; it changes nothing.'
-          : `This plan may change the target: ${prepared.risk.write} step${prepared.risk.write === 1 ? '' : 's'} write, ${prepared.risk.read} read.`}
+        {prepared.readOnly ? (
+          <RoomCopyText name="runPlanOnlyLooks" />
+        ) : (
+          <RoomCopyText
+            name="runPlanMayChange"
+            values={{ write: prepared.risk.write, read: prepared.risk.read }}
+          />
+        )}
       </p>
 
       {/* **The item the run carries** (M9-T14, D-073 §3). It is shown here
@@ -473,9 +477,11 @@ export function PlanView({ prepared }: { prepared: PreparedPlan }) {
       {prepared.item ? (
         <div className="mt-2 max-w-sm" data-testid="run-plan-item">
           <p className="text-xs font-semibold text-slate-300">
-            This run carries {prepared.item.name}
+            <RoomCopyText name="runThisRunCarries" values={{ item: prepared.item.name }} />
           </p>
-          <p className="text-xs text-slate-400">It gives: {prepared.item.gives}.</p>
+          <p className="text-xs text-slate-400">
+            <RoomCopyText name="runItGives" values={{ gives: prepared.item.gives }} />
+          </p>
           <p className="text-xs text-slate-400">{prepared.item.boundary}</p>
         </div>
       ) : null}
@@ -507,14 +513,16 @@ export function PlanView({ prepared }: { prepared: PreparedPlan }) {
         ))}
       </ol>
 
-      <p className="mt-2 text-xs font-semibold text-slate-300">What it expects to find</p>
+      <p className="mt-2 text-xs font-semibold text-slate-300">
+        <RoomCopyText name="runWhatItExpects" />
+      </p>
       {prepared.checks.length === 0 ? (
         // **A plan that expects nothing says so** ✅ ✅ — an empty list under a
         // heading that promises findings reads as a plan that lost them ✅ ⚠️
         // ✅, and this one never had any ✅ ✅ (a peek claims nothing ✅ ✅ —
         // D-125 ✅ ✅).
         <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="run-plan-checks-none">
-          Nothing — this plan looks, and it claims nothing.
+          <RoomCopyText name="runClaimsNothing" />
         </p>
       ) : (
         <ul className="mt-1 space-y-1" data-testid="run-plan-checks">
@@ -523,7 +531,10 @@ export function PlanView({ prepared }: { prepared: PreparedPlan }) {
               <span className="text-slate-400">{check.index}.</span> {check.says}{' '}
               <span className="text-slate-400">({check.strength})</span>
               {check.step !== undefined ? (
-                <span className="text-slate-400"> — step {check.step}</span>
+                <span className="text-slate-400">
+                  {' — '}
+                  <RoomCopyText name="runCheckStep" values={{ n: check.step }} />
+                </span>
               ) : null}
             </li>
           ))}
@@ -545,10 +556,11 @@ function Suggestions({ name }: { name: string }) {
   if (suggestions.kind === 'none') {
     return (
       <div className="rounded-lg border border-arena-border p-3" data-testid="run-suggestions">
-        <p className="text-xs font-semibold text-slate-200">What could be tried next?</p>
-        <Bilingual
-          en="The Explorer and the Chaos Tester may suggest more tests, based on what this run found. Every suggestion is shown to you in full, and nothing runs until you approve it."
-          th="ผู้สำรวจและผู้ทดสอบความวุ่นวายจะเสนอการทดสอบเพิ่มเติม — ต้องดูและกดยืนยันก่อนเสมอ"
+        <p className="text-xs font-semibold text-slate-200">
+          <RoomCopyText name="suggestWhatNext" />
+        </p>
+        <RoomCopyText
+          name="suggestTheTeamMaySuggest"
           className="mt-1 max-w-sm text-xs text-slate-400"
         />
         <button
@@ -557,7 +569,7 @@ function Suggestions({ name }: { name: string }) {
           className="mt-2 rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
           data-testid="suggest-ask"
         >
-          Ask the Explorer and the Chaos Tester
+          <RoomCopyText name="suggestAskTheTeam" />
         </button>
       </div>
     )
@@ -567,7 +579,7 @@ function Suggestions({ name }: { name: string }) {
     return (
       <div className="rounded-lg border border-arena-border p-3" data-testid="run-suggestions">
         <p className="text-sm font-semibold text-arena-accent" data-testid="suggest-asking">
-          Asking what could be tried next…
+          <RoomCopyText name="suggestAsking" />
         </p>
       </div>
     )
@@ -586,8 +598,10 @@ function Suggestions({ name }: { name: string }) {
   return (
     <div className="space-y-2" data-testid="run-suggestions">
       <p className="text-xs font-semibold text-slate-200">
-        What could be tried next · {suggestions.mode} · {suggestions.remainingActions} action
-        {suggestions.remainingActions === 1 ? '' : 's'} left
+        <RoomCopyText
+          name="suggestWhatNextCount"
+          values={{ mode: suggestions.mode, remaining: suggestions.remainingActions }}
+        />
       </p>
 
       {suggestions.suggestions.map((suggestion) => (
@@ -601,13 +615,15 @@ function Suggestions({ name }: { name: string }) {
 
       {suggestions.suggestions.length === 0 ? (
         <p className="max-w-sm text-xs text-slate-400" data-testid="suggest-empty">
-          Nothing was suggested for this run.
+          <RoomCopyText name="suggestNothingSuggested" />
         </p>
       ) : null}
 
       {suggestions.refused.length > 0 ? (
         <div className="rounded-lg border border-arena-border p-3" data-testid="suggest-refused">
-          <p className="text-xs font-semibold text-slate-300">Refused, and why</p>
+          <p className="text-xs font-semibold text-slate-300">
+            <RoomCopyText name="suggestRefusedWhy" />
+          </p>
           <ul className="mt-1 space-y-1">
             {suggestions.refused.map((refused, index) => (
               <li key={index} className="max-w-sm text-xs text-slate-400">
@@ -644,15 +660,19 @@ function SuggestionCard({
     <div className="rounded-lg border border-arena-border p-3" data-testid="suggestion-card">
       <p className="text-xs font-semibold text-slate-200">{suggestion.title}</p>
       <p className="mt-1 max-w-sm text-xs text-slate-400">
-        {suggestion.origin} · {suggestion.actions} action
-        {suggestion.actions === 1 ? '' : 's'} · {suggestion.mode} ·{' '}
-        {suggestion.readOnly ? 'this one only looks' : 'this one may change the target'}
+        {suggestion.origin} ·{' '}
+        <RoomCopyText name="runActionsUsed" values={{ count: suggestion.actions }} /> ·{' '}
+        {suggestion.mode} ·{' '}
+        <RoomCopyText name={suggestion.readOnly ? 'suggestionOnlyLooks' : 'suggestionMayChange'} />
       </p>
       <p className="mt-1 max-w-sm text-xs text-slate-400">— {suggestion.why}</p>
 
       {suggestion.needs.length > 0 ? (
         <p className="mt-1 text-xs text-arena-warn" data-testid="suggestion-needs">
-          This needs an explicit approval: {suggestion.needs.join('; ')}
+          <RoomCopyText
+            name="suggestNeedsApproval"
+            values={{ needs: suggestion.needs.join('; ') }}
+          />
         </p>
       ) : null}
 
@@ -678,14 +698,19 @@ function SuggestionCard({
         ))}
       </ol>
 
-      <p className="mt-2 text-xs font-semibold text-slate-300">What it expects to find</p>
+      <p className="mt-2 text-xs font-semibold text-slate-300">
+        <RoomCopyText name="runWhatItExpects" />
+      </p>
       <ul className="mt-1 space-y-1" data-testid="suggestion-checks">
         {suggestion.checks.map((check) => (
           <li key={check.index} className="max-w-sm text-xs text-slate-300">
             <span className="text-slate-400">{check.index}.</span> {check.says}{' '}
             <span className="text-slate-400">({check.strength})</span>
             {check.step !== undefined ? (
-              <span className="text-slate-400"> — step {check.step}</span>
+              <span className="text-slate-400">
+                {' — '}
+                <RoomCopyText name="runCheckStep" values={{ n: check.step }} />
+              </span>
             ) : null}
           </li>
         ))}
@@ -693,7 +718,7 @@ function SuggestionCard({
 
       {explicit ? (
         <label className="mt-2 block max-w-sm text-xs text-slate-400">
-          Why do you want this?
+          <RoomCopyText name="suggestWhyDoYouWantThis" />
           <input
             type="text"
             value={reason}
@@ -711,7 +736,7 @@ function SuggestionCard({
         className="mt-2 rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
         data-testid="suggestion-confirm"
       >
-        Approve this suggestion and run it
+        <RoomCopyText name="suggestApproveAndRun" />
       </button>
     </div>
   )
@@ -745,13 +770,16 @@ export function RunSummaryView({
           className="text-arena-accent hover:underline"
           data-testid={linkTestId}
         >
-          Read the report for this run
+          <RoomCopyText name="runReadTheReport" />
         </Link>
       </p>
       {run.persisted !== undefined && !run.persisted.saved ? (
         <p className="text-xs text-arena-warn" data-testid="run-not-persisted">
-          The run&rsquo;s records could not be written:{' '}
-          {run.persisted.reason ?? 'the reason was not recorded'}
+          {run.persisted.reason === undefined ? (
+            <RoomCopyText name="runNotPersistedNoReason" />
+          ) : (
+            <RoomCopyText name="runNotPersisted" values={{ reason: run.persisted.reason }} />
+          )}
         </p>
       ) : null}
       {/* **The bound on what the arena keeps** (D-143) — drawn only when it
@@ -770,17 +798,18 @@ export function RunSummaryView({
 
       {run.classification ? (
         <p className="text-sm" data-testid="run-classification">
-          Classification: <strong>{run.classification}</strong>
+          <RoomCopyText name="runClassification" /> <strong>{run.classification}</strong>
         </p>
       ) : (
         <p className="max-w-sm text-xs text-slate-400" data-testid="run-classification">
-          No classification — this run found no failure, and the vocabulary of a failure does not
-          apply to it.
+          <RoomCopyText name="runNoClassification" />
         </p>
       )}
 
       <div>
-        <p className="text-xs font-semibold text-slate-300">Checks</p>
+        <p className="text-xs font-semibold text-slate-300">
+          <RoomCopyText name="runChecksHeading" />
+        </p>
         <ul className="mt-1 space-y-1" data-testid="run-checks">
           {run.checks.map((check) => (
             <li key={check.index} className="max-w-sm text-xs text-slate-300">
@@ -800,13 +829,17 @@ export function RunSummaryView({
             </li>
           ))}
           {run.checks.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400">The plan declared no checks.</li>
+            <li className="max-w-sm text-xs text-slate-400">
+              <RoomCopyText name="runNoChecksDeclared" />
+            </li>
           ) : null}
         </ul>
       </div>
 
       <div>
-        <p className="text-xs font-semibold text-slate-300">Steps</p>
+        <p className="text-xs font-semibold text-slate-300">
+          <RoomCopyText name="runStepsHeading" />
+        </p>
         <ol className="mt-1 space-y-1" data-testid="run-steps">
           {run.steps.map((step) => (
             <li key={step.index} className="max-w-sm text-xs text-slate-300">
@@ -832,17 +865,23 @@ export function RunSummaryView({
 
       <div className="max-w-sm text-xs text-slate-400" data-testid="run-evidence-paths">
         <p>
-          {run.evidence.logged} action{run.evidence.logged === 1 ? '' : 's'} written to the action
-          log.
+          <RoomCopyText name="runActionsWritten" values={{ count: run.evidence.logged }} />
         </p>
         <p>
-          Plan record: {run.evidence.plan.saved ? (run.evidence.plan.path ?? 'written') : (run.evidence.plan.reason ?? 'not written')}
+          <RoomCopyText name="runPlanRecord" />{' '}
+          {run.evidence.plan.saved ? (
+            (run.evidence.plan.path ?? <RoomCopyText name="runRecordWritten" />)
+          ) : (
+            (run.evidence.plan.reason ?? <RoomCopyText name="runRecordNotWritten" />)
+          )}
         </p>
         <p>
-          Verdict:{' '}
-          {run.evidence.verification.saved
-            ? (run.evidence.verification.path ?? 'written')
-            : (run.evidence.verification.reason ?? 'not written')}
+          <RoomCopyText name="runVerdict" />{' '}
+          {run.evidence.verification.saved ? (
+            (run.evidence.verification.path ?? <RoomCopyText name="runRecordWritten" />)
+          ) : (
+            (run.evidence.verification.reason ?? <RoomCopyText name="runRecordNotWritten" />)
+          )}
         </p>
       </div>
 
@@ -869,7 +908,13 @@ function LeakScanView({ scan }: { scan: RunSummary['leakScan'] }) {
   if (!scan.ok) {
     return (
       <div className="text-xs text-arena-warn" data-testid="run-leak-scan">
-        <p>The evidence could not be scanned: {scan.reason ?? 'the reason was not recorded'}</p>
+        <p>
+          {scan.reason === undefined ? (
+            <RoomCopyText name="scanCouldNotScanNoReason" />
+          ) : (
+            <RoomCopyText name="scanCouldNotScan" values={{ reason: scan.reason }} />
+          )}
+        </p>
       </div>
     )
   }
@@ -878,14 +923,19 @@ function LeakScanView({ scan }: { scan: RunSummary['leakScan'] }) {
     return (
       <div className="text-xs text-arena-warn" data-testid="run-leak-scan">
         <p>
-          The scan found {scan.findings.length} credential{scan.findings.length === 1 ? '' : 's'} in
-          the evidence.
+          <RoomCopyText name="scanFoundCredentials" values={{ count: scan.findings.length }} />
         </p>
         <ul className="mt-1 space-y-1">
           {scan.findings.map((finding) => (
             <li key={`${finding.place}-${finding.secret}`}>
-              {finding.secret} in {finding.place} — {finding.occurrences} time
-              {finding.occurrences === 1 ? '' : 's'}.
+              <RoomCopyText
+                name="scanFinding"
+                values={{
+                  secret: finding.secret,
+                  place: finding.place,
+                  count: finding.occurrences,
+                }}
+              />
             </li>
           ))}
         </ul>
@@ -896,11 +946,11 @@ function LeakScanView({ scan }: { scan: RunSummary['leakScan'] }) {
   return (
     <div className="max-w-sm text-xs text-slate-400" data-testid="run-leak-scan">
       <p>
-        {scan.watched === 0
-          ? 'The arena holds no credential, so the scan had nothing to look for.'
-          : `The evidence was scanned for ${scan.watched} credential${
-              scan.watched === 1 ? '' : 's'
-            } and holds none.`}
+        {scan.watched === 0 ? (
+          <RoomCopyText name="scanNoCredential" />
+        ) : (
+          <RoomCopyText name="scanHoldsNone" values={{ count: scan.watched }} />
+        )}
       </p>
     </div>
   )

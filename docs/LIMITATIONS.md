@@ -537,14 +537,14 @@ The pages that are left, and **whose** words they are ✅ ✅:
 
 The mission door's **own sentences** — the **nineteen** the language audit counted — are now **the room's copy** ✅ ✅ and the door **asks** for each of them ✅ ✅ ⇒ ⇒ and the **audit** counts **zero** visible lines with no Thai on the door ✅ ✅ ✅ ✅ (2026-11-26 ✅ ✅) ⇒ ⇒ ⇒ and the mission's **criteria** ✅ ✅ are still **pairs** ✅ ✅ (D-187 ✅ ✅) ⇒ ⇒ and the machine — the planner's prompt ✅ ✅, the suggestion's prompt ✅ ✅, the stored record ✅ ✅ — still reads the **English** ✅ ✅ ⇒ ⇒ ⇒ and the record stays English **by decision** ✅ ✅ (D-171 ✅ ✅, D-177 ✅ ✅).
 
-**And the door's deeper states are still English** ✅ ✅ — the run panel's **prepared** ✅ ✅, **running** ✅ ✅ and **done** ✅ ✅ panels ✅ ✅, the suggestion cards ✅ ✅, the leak scan ✅ ✅, the loading skeleton ✅ ✅ and the error boundary ✅ ✅ ⇒ ⇒ ⇒ **the run panel alone holds forty** ✅ ✅ ⇒ ⇒ ⇒ measured with the finder ✅ ✅ ⇒ ⇒ ⇒.
+**And the run panel speaks the reader's language** ✅ ✅ (D-197 ✅ ✅) — the plan ✅ ✅, the approval ✅ ✅, the run ✅ ✅, the result ✅ ✅, the suggestions ✅ ✅ and the leak scan ✅ ✅ are **all** in the copy ✅ ✅ ⇒ ⇒ ⇒ and the panel writes **no** sentence of its own ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **the rest of the door** ✅ ✅ — the loading skeleton ✅ ✅, the error boundary ✅ ✅, the squad's fold ✅ ✅, the frame's live panel ✅ ✅, the regions ✅ ✅ and the page's two notes ✅ ✅ — **still writes its own** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **23 sentences** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ measured with the finder ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
 
 **What is left, and where** ✅ ✅:
 
 | what | lines | whose |
 |---|---|---|
 | the mission door's own sentences ✅ ✅ | **0** ✅ ✅ | they are in the shared copy ✅ ✅ and the door asks for them ✅ ✅ (D-193 ✅ ✅) |
-| the mission door's **deeper states** ✅ ✅ | — | the run panel's **prepared** ✅ ✅, **running** ✅ ✅ and **done** ✅ ✅ panels ✅ ✅, the suggestion cards ✅ ✅, the leak scan ✅ ✅, the loading ✅ ✅ and the error ✅ ✅ ⇒ ⇒ ⇒ **80 sentences** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ measured with the finder ✅ ✅ ⇒ ⇒ ⇒ |
+| the mission door's **deeper states** ✅ ✅ | — | the **run panel** ✅ ✅ (the plan ✅ ✅, the approval ✅ ✅, the run ✅ ✅, the result ✅ ✅, the suggestions ✅ ✅ and the leak scan ✅ ✅) is **done** ✅ ✅ (D-197 ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and the **rest** ✅ ✅ — the loading skeleton ✅ ✅ (2) ✅ ✅, the error boundary ✅ ✅ (6) ✅ ✅, the squad's fold ✅ ✅ (2) ✅ ✅, the frame's live panel ✅ ✅ (6) ✅ ✅, the regions ✅ ✅ (3) ✅ ✅ and the page's two notes ✅ ✅ (4) ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **23 sentences** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ measured with the finder ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ |
 | **two words of the room's own are written twice** ✅ ✅ | 2 ✅ ✅ | *"Open the hunt"* ✅ ✅ ( `openTheHunt` ✅ ✅ , `open` ✅ ✅ ) ✅ ✅ and *"Run"* ✅ ✅ ( `theRunName` ✅ ✅ , `theRunLabel` ✅ ✅ ) ✅ ✅ — **two entries** ✅ ✅ ⇒ ⇒ one word ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and **no guard holds it** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (D-150 ✅ ✅) ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and **four sentences share one Thai** ✅ ✅ ⚠️ ✅ ⇒ ⇒ (*"Evidence"* ✅ ✅ / *"The evidence"* ✅ ✅ and three more ✅ ✅) ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ |
 | the **server's** reasons ✅ ✅ | — | the session route's `reason` ✅ ✅ and the domain's refusals ✅ ✅ are **the machine's answers** ✅ ✅ and they reach a Thai reader in English ✅ ✅ ⇒ ⇒ **the route's own contract** ✅ ✅ ⇒ ⇒ so it is a **question for the PM** ✅ ✅ ⇒ ⇒ ⇒ |
 

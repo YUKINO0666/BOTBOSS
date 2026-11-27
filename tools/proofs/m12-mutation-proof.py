@@ -53,7 +53,8 @@ guard at a time and shows the named test going RED.
         src/domain/arena/steps.ts \\
         tests/unit/step-strip.test.ts \\
         tests/unit/sentence-finder.ts \\
-        tests/unit/doors-voice.test.ts
+        tests/unit/doors-voice.test.ts \\
+        tests/unit/run-panel-voice.test.ts
 
 **And the guards it proves**
 
@@ -69,6 +70,7 @@ guard at a time and shows the named test going RED.
     tests/unit/mission-door-language.test.ts
     tests/unit/doors-voice.test.ts
     tests/unit/mission-door-voice.test.ts
+    tests/unit/run-panel-voice.test.ts
 
 `ONLY=M2150` runs a single mutation, for re-proving one case on its own.
 `PROOF_OUT=results.json` writes the machine-readable result next to the
@@ -169,6 +171,11 @@ state that does not exist would prove nothing ✅ ✅.
   measured ✅ ✅ ⇒ ⇒ ⇒ ⇒ — and the **finder** ✅ ✅ ⚠️ ✅ that leaves a
   comment's own braces behind ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so the words **after** a
   comment ✅ ✅ ⚠️ ✅ go blind ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (M2255 ✅ ✅).
+- **M2256–M2259** — the **run panel's** own words ✅ ✅ (M12-T5d ✅ ✅): the
+  panel that writes a sentence of its own again ✅ ✅ ⚠️ ✅ ⇒ ⇒ a word that
+  loses its Thai ✅ ✅ ⚠️ ✅ ⇒ ⇒ a word that has **no** Thai ✅ ✅ ⚠️ ✅ ⇒ ⇒ and
+  the **declared exception** ✅ ✅ that stops matching ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ so
+  the finder sees the code word the panel really has ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
 
 **And the writing of the cookie** ✅ ✅ — the button that remembers the
 reader's choice ✅ ✅ — is held by the **browser** ✅ ✅ (`e2e/room-language.spec.ts`
@@ -680,6 +687,27 @@ MUTATIONS = [
      "the finder leaves a comment's own braces behind, so the words after it go blind",
      [("""    .replace(/\\{\\/\\*[\\s\\S]*?\\*\\/\\}/g, '')""",
        """    .replace(/\\{\\/\\*[\\s\\S]*?\\*\\/\\}/g, '{')""")]),
+
+    # --- the **run panel's** own words (M12-T5d) --------------------------------
+    ("M2256", "src/app/arena/[missionId]/run-panel.tsx", "tests/unit/run-panel-voice.test.ts",
+     "the run panel writes a sentence of its own again",
+     [("""          <RoomCopyText name="runPrepareAnother" />""",
+       """          Prepare another run""")]),
+
+    ("M2257", COPY, "tests/unit/run-panel-voice.test.ts",
+     "the run panel's own word loses its Thai, so a Thai reader meets it in English",
+     [("""  runPrepareAnother: { en: 'Prepare another run', th: 'เตรียมรอบใหม่' },""",
+       """  runPrepareAnother: { en: 'Prepare another run', th: 'Prepare another run' },""")]),
+
+    ("M2258", COPY, "tests/unit/run-panel-voice.test.ts",
+     "the run panel's own word has no Thai at all",
+     [("""  runPrepareAnother: { en: 'Prepare another run', th: 'เตรียมรอบใหม่' },""",
+       """  runPrepareAnother: { en: 'Prepare another run', th: '' },""")]),
+
+    ("M2259", "tests/unit/run-panel-voice.test.ts", "tests/unit/run-panel-voice.test.ts",
+     "the declared exception stops matching, so the finder sees the code word the panel really has",
+     [("""    sentence: 'return',""",
+       """    sentence: 'a-word-the-panel-does-not-have',""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

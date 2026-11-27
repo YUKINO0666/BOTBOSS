@@ -1367,6 +1367,181 @@ export const ROOM_COPY = {
   preparingThePlanButton: { en: 'Preparing the plan…', th: 'กำลังเตรียมแผน…' },
   /** The budget of a run that was allowed no actions ✅ ✅. */
   runActionsUsed: { en: '{count} actions', th: '{count} การกระทำ' },
+
+  // --- the mission door's deeper states (D-196) --------------------------------
+  /** The button that approves the plan and runs it. */
+  runConfirmPlan: { en: 'Confirm this plan and run it', th: 'ยืนยันแผนนี้และรัน' },
+  /** The button that throws the plan away. */
+  runDiscardPlan: { en: 'Discard the plan', th: 'ทิ้งแผนนี้' },
+  /** The label in front of the name that approved the plan. */
+  runConfirmedBy: { en: 'Confirmed by', th: 'ยืนยันโดย' },
+  /** The button that tries again after something failed. */
+  runTryAgain: { en: 'Try again', th: 'ลองอีกครั้ง' },
+  /** The heading of the plan, with the mission, the planner and the origin. */
+  runPlanFor: { en: 'The plan for {mission} · {mode} · {origin}', th: 'แผนของ {mission} · {mode} · {origin}' },
+  /** The plan only looks. */
+  runPlanOnlyLooks: { en: 'This plan only looks; it changes nothing.', th: 'แผนนี้แค่มอง ไม่เปลี่ยนอะไรเลย' },
+  /** The plan may change the target, and says how much. */
+  runPlanMayChange: {
+    en: 'This plan may change the target: {write} steps write, {read} steps read.',
+    th: 'แผนนี้อาจเปลี่ยนเป้าหมาย: เขียน {write} ขั้น อ่าน {read} ขั้น',
+  },
+  /** The item the run carries. */
+  runThisRunCarries: { en: 'This run carries {item}', th: 'รอบนี้พก {item} ไปด้วย' },
+  /** What the item gives. */
+  runItGives: { en: 'It gives: {gives}.', th: 'สิ่งที่มันให้: {gives}' },
+  /** The heading over the checks the plan expects. */
+  runWhatItExpects: { en: 'What it expects to find', th: 'สิ่งที่มันคาดว่าจะเจอ' },
+  /** A plan that expects nothing says so. */
+  runClaimsNothing: {
+    en: 'Nothing — this plan looks, and it claims nothing.',
+    th: 'ไม่มีอะไร — แผนนี้แค่มอง และไม่ได้อ้างอะไรเลย',
+  },
+  /** The heading over the checks a run made. */
+  runChecksHeading: { en: 'Checks', th: 'การตรวจ' },
+  /** A run with no checks says so. */
+  runNoChecksDeclared: { en: 'The plan declared no checks.', th: 'แผนนี้ไม่ได้ประกาศการตรวจเลย' },
+  /** The heading over the steps a run took. */
+  runStepsHeading: { en: 'Steps', th: 'ขั้นตอน' },
+  /** The label of the plan's own record. */
+  runPlanRecord: { en: 'Plan record:', th: 'บันทึกแผน:' },
+  /** The label of the verdict's own record. */
+  runVerdict: { en: 'Verdict:', th: 'ผลตัดสิน:' },
+  /** The label of the classification. */
+  runClassification: { en: 'Classification:', th: 'การจัดประเภท:' },
+  /** A run that found no failure has no classification. */
+  runNoClassification: {
+    en: 'No classification — this run found no failure, and the vocabulary of a failure does not apply to it.',
+    th: 'ไม่มีการจัดประเภท — รอบนี้ไม่พบความล้มเหลว คำของความล้มเหลวจึงใช้กับมันไม่ได้',
+  },
+  /** The line that says the run is over, with the machine's own status. */
+  runFinished: { en: 'The run finished: {status}', th: 'รอบจบแล้ว: {status}' },
+  /** The button that starts another run. */
+  runPrepareAnother: { en: 'Prepare another run', th: 'เตรียมรอบใหม่' },
+  /** The link to the run's own report. */
+  runReadTheReport: { en: 'Read the report for this run', th: 'อ่านรายงานของรอบนี้' },
+  /** The Explorer is the first of the room's two voices. */
+  runExplorerIsRunning: {
+    en: 'The Explorer is running against the demo store…',
+    th: 'ผู้สำรวจกำลังรันกับร้านตัวอย่าง…',
+  },
+  /** The Chaos Tester is the second. */
+  runChaosIsRunning: {
+    en: 'The Chaos Tester is running against the demo store…',
+    th: 'ผู้ทดสอบความวุ่นวายกำลังรันกับร้านตัวอย่าง…',
+  },
+  /** The note under the running line. */
+  runRealBrowserOpen: {
+    en: 'A real browser is open against {origin}. Nothing happens on the page you are reading until the run finishes.',
+    th: 'เบราว์เซอร์จริงเปิดอยู่ที่ {origin} หน้าที่คุณกำลังอ่านจะไม่มีอะไรเกิดขึ้นจนกว่ารอบจะจบ',
+  },
+  /** The heading of the suggestions. */
+  suggestWhatNext: { en: 'What could be tried next?', th: 'อาจลองอะไรต่อ?' },
+  /** The button that asks the two voices. */
+  suggestAskTheTeam: {
+    en: 'Ask the Explorer and the Chaos Tester',
+    th: 'ถามผู้สำรวจและผู้ทดสอบความวุ่นวาย',
+  },
+  /** The line while the question is being asked. */
+  suggestAsking: { en: 'Asking what could be tried next…', th: 'กำลังถามว่าอาจลองอะไรต่อ…' },
+  /** The heading of the suggestions that came back, with the budget left. */
+  suggestWhatNextCount: {
+    en: 'What could be tried next · {mode} · {remaining} actions left',
+    th: 'อาจลองอะไรต่อ · {mode} · เหลืออีก {remaining} การกระทำ',
+  },
+  /** A run with no suggestions says so. */
+  suggestNothingSuggested: {
+    en: 'Nothing was suggested for this run.',
+    th: 'ไม่มีข้อเสนอสำหรับรอบนี้',
+  },
+  /** The heading over the refused suggestions. */
+  suggestRefusedWhy: { en: 'Refused, and why', th: 'ถูกปฏิเสธ และเหตุผล' },
+  /** What a suggestion needs before it may run. */
+  suggestNeedsApproval: {
+    en: 'This needs an explicit approval: {needs}',
+    th: 'ต้องมีการอนุมัติอย่างชัดเจน: {needs}',
+  },
+  /** The label of the reason a person gives. */
+  suggestWhyDoYouWantThis: { en: 'Why do you want this?', th: 'ทำไมคุณอยากทำสิ่งนี้?' },
+  /** The button that approves a suggestion and runs it. */
+  suggestApproveAndRun: {
+    en: 'Approve this suggestion and run it',
+    th: 'อนุมัติข้อเสนอนี้และรัน',
+  },
+  /** A suggestion that only looks. */
+  suggestionOnlyLooks: { en: 'this one only looks', th: 'ตัวนี้แค่มอง' },
+  /** A suggestion that may change the target. */
+  suggestionMayChange: { en: 'this one may change the target', th: 'ตัวนี้อาจเปลี่ยนเป้าหมาย' },
+  /** The scan could not be done. */
+  scanCouldNotScan: {
+    en: 'The evidence could not be scanned: {reason}',
+    th: 'สแกนหลักฐานไม่ได้: {reason}',
+  },
+  /** The scan found something. */
+  scanFoundCredentials: {
+    en: 'The scan found {count} credentials in the evidence.',
+    th: 'การสแกนพบคีย์ {count} รายการในหลักฐาน',
+  },
+  /** The arena holds no credential, so the scan had nothing to look for. */
+  scanNoCredential: {
+    en: 'The arena holds no credential, so the scan had nothing to look for.',
+    th: 'สนามไม่มีคีย์ให้สแกน การสแกนจึงไม่มีอะไรให้มองหา',
+  },
+  /** The evidence was scanned and holds none. */
+  scanHoldsNone: {
+    en: 'The evidence was scanned for {count} credentials and holds none.',
+    th: 'หลักฐานถูกสแกนหาคีย์ {count} รายการแล้ว และไม่มี',
+  },
+  /** How many actions were written down. */
+  runActionsWritten: { en: '{count} actions written to the action log.', th: 'เขียน {count} การกระทำลงบันทึกการกระทำแล้ว' },
+  /** The run's records could not be written. */
+  runNotPersisted: {
+    en: 'The run’s records could not be written: {reason}',
+    th: 'บันทึกของรอบเขียนไม่ได้: {reason}',
+  },
+  /** The reason was not recorded. */
+  runReasonNotRecorded: { en: 'the reason was not recorded', th: 'ไม่ได้บันทึกเหตุผลไว้' },
+  /** The record was written. */
+  runRecordWritten: { en: 'written', th: 'เขียนแล้ว' },
+  /** The record was not written. */
+  runRecordNotWritten: { en: 'not written', th: 'ไม่ได้เขียน' },
+  /** The step a check belongs to. */
+  runCheckStep: { en: 'step {n}', th: 'ขั้นที่ {n}' },
+  /** The run's records could not be written, and no reason was kept. */
+  runNotPersistedNoReason: {
+    en: 'The run\u2019s records could not be written: the reason was not recorded',
+    th: '\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e02\u0e2d\u0e07\u0e23\u0e2d\u0e1a\u0e40\u0e02\u0e35\u0e22\u0e19\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49: \u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e40\u0e2b\u0e15\u0e38\u0e21\u0e25\u0e44\u0e27\u0e49',
+  },
+  /** The scan could not be done, and no reason was kept. */
+  scanReasonNotRecorded: {
+    en: 'the reason was not recorded',
+    th: '\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e40\u0e2b\u0e15\u0e38\u0e21\u0e25\u0e44\u0e27\u0e49',
+  },
+  /** One credential the scan found, and where. */
+  scanFinding: {
+    en: '{secret} in {place} \u2014 {count} times.',
+    th: '{secret} \u0e43\u0e19 {place} \u2014 {count} \u0e04\u0e23\u0e31\u0e49\u0e07.',
+  },
+  /** The scan could not be done, and no reason was kept. */
+  scanCouldNotScanNoReason: {
+    en: 'The evidence could not be scanned: the reason was not recorded',
+    th: '\u0e2a\u0e04\u0e19\u0e2b\u0e25\u0e31\u0e01\u0e16\u0e29\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49: \u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e40\u0e2b\u0e15\u0e38\u0e21\u0e25\u0e44\u0e27\u0e49',
+  },
+  /** The plan is shown and nothing has run. */
+  runPlanHasNotRunYet: {
+    en: 'This plan has not run yet \u2014 confirm it first, and then a real browser opens to test the demo store.',
+    th: '\u0e41\u0e1c\u0e19\u0e19\u0e35\u0e49\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e16\u0e38\u0e01\u0e23\u0e31\u0e19 \u2014 \u0e15\u0e49\u0e2d\u0e07\u0e01\u0e14\u0e22\u0e37\u0e19\u0e22\u0e34\u0e19\u0e01\u0e48\u0e2d\u0e19 \u0e41\u0e25\u0e49\u0e27\u0e40\u0e1a\u0e23\u0e32\u0e37\u0e4c\u0e40\u0e0b\u0e2d\u0e23\u0e4c\u0e08\u0e23\u0e34\u0e22\u0e2a\u0e2d\u0e14\u0e2a\u0e38\u0e14\u0e17\u0e49\u0e2d\u0e07\u0e23\u0e49\u0e32\u0e19\u0e15\u0e49\u0e32\u0e21\u0e2a\u0e33\u0e2b\u0e23\u0e32\u0e0a\u0e15\u0e32\u0e19',
+  },
+  /** The run is over and the evidence is above. */
+  runIsFinished: {
+    en: 'The run is finished \u2014 the results and the evidence are in the evidence panel above.',
+    th: '\u0e23\u0e31\u0e19\u0e40\u0e2a\u0e23\u0e47\u0e08\u0e41\u0e25\u0e49\u0e27 \u2014 \u0e1c\u0e25\u0e41\u0e25\u0e30\u0e2b\u0e25\u0e31\u0e01\u0e18\u0e32\u0e19\u0e2d\u0e32\u0e22\u0e39\u0e48\u0e14\u0e49\u0e32\u0e19\u0e1b\u0e23\u0e30\u0e40\u0e1b\u0e34\u0e14\u0e02\u0e2d\u0e07\u0e1b\u0e23\u0e31\u0e19\u0e41\u0e1c\u0e49\u0e19\u0e04\u0e33',
+  },
+  /** The two voices may suggest more tests. */
+  suggestTheTeamMaySuggest: {
+    en: 'The Explorer and the Chaos Tester may suggest more tests, based on what this run found. Every suggestion is shown to you in full, and nothing runs until you approve it.',
+    th: '\u0e1c\u0e39\u0e49\u0e2a\u0e33\u0e23\u0e27\u0e08\u0e41\u0e25\u0e30\u0e1c\u0e39\u0e49\u0e17\u0e14\u0e2a\u0e2d\u0e1a\u0e04\u0e27\u0e32\u0e21\u0e27\u0e38\u0e48\u0e19\u0e27\u0e32\u0e22\u0e40\u0e2a\u0e19\u0e2d\u0e01\u0e32\u0e23\u0e14\u0e2a\u0e2d\u0e1a\u0e40\u0e15\u0e34\u0e21\u0e40\u0e1e\u0e34\u0e48\u0e21\u0e40\u0e15\u0e34\u0e21 \u2014 \u0e15\u0e49\u0e2d\u0e07\u0e14\u0e39\u0e2d\u0e19\u0e41\u0e25\u0e49\u0e27\u0e2a\u0e30\u0e01\u0e31\u0e19\u0e14\u0e35\u0e49\u0e27\u0e48\u0e2d\u0e07\u0e02\u0e2d\u0e07\u0e40\u0e2b\u0e25\u0e32\u0e21\u0e04\u0e23\u0e31\u0e1a\u0e01\u0e32\u0e23\u0e41\u0e25\u0e30\u0e07\u0e21\u0e35\u0e08\u0e15\u0e35\u0e02\u0e2d\u0e07\u0e01\u0e32\u0e23\u0e2a\u0e2d\u0e1a\u0e40\u0e2d\u0e19\u0e34\u0e17\u0e35\u0e49\u0e2b\u0e19\u0e49\u0e32\u0e2a\u0e2d\u0e07\u0e1b\u0e23\u0e31\u0e19\u0e17\u0e35\u0e49\u0e19\u0e35\u0e49\u0e22\u0e2d\u0e07\u0e21\u0e35\u0e48\u0e14\u0e49\u0e27\u0e22\u0e32',
+  },
 } as const satisfies Record<string, RoomCopy>
 
 /** The name of one of the room's own sentences. */

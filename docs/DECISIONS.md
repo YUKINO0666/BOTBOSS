@@ -16124,3 +16124,39 @@ The **language audit** - the tool that reads the **rendered** page, in the langu
 
 **Related:** D-193, D-189, D-187, D-183, D-182, D-178, D-177, D-176, D-175, D-174, D-171, D-167, D-166, D-164, D-163, D-162, D-159, D-150, D-093, D-047, D-104/D-106
 `docs/DECISIONS.md`, `docs/PROGRESS.md`, `docs/LIMITATIONS.md`, `src/domain/arena/room-copy.ts`, `src/app/arena/[missionId]/page.tsx`, `tests/unit/mission-door-voice.test.ts`, `tools/proofs/m12-mutation-proof.py` (M2250-M2255)
+
+## D-197 - **The run panel speaks the reader's language**, and the part of the room a reader cannot avoid is now in the copy
+
+**Status:** **BUILT AND PROVED** (2026-11-27)
+**Date:** 2026-11-27
+**Milestone:** **M12** (the room that reads) - **After:** D-195 (the PM signs M12), D-193 (the mission door), D-182 (the page's own words live in the copy), D-171, D-177, D-159, D-150, D-093, D-047, D-104/D-106
+**Question it answers:** the PM's order (2026-11-27) - *"มันต้องส่งวันนี้แล้ว ทำสิ่งที่ทำได้เร็วที่สุด และมีประสิทธิภาพที่จะนำเสนอได้มากที่สุด"* - *"it has to go out today: do the fastest thing that can be done, with the most presentable effect"*.
+
+### 1. What it is
+
+The **run panel** is the part of the mission door a reader sees **for the whole of a run** - the plan, the approval, the run itself, the result, the suggestions and the leak scan. It wrote **forty** sentences of its own, in English alone. They are the room's own words, so they live in the room's **copy** now (D-182): **fifty-two new sentences** in `src/domain/arena/room-copy.ts`, and the panel **asks** for them - **fifty-three** asks.
+
+### 2. The measurement - the panel writes no sentence of its own
+
+The **finder** (the shared one - `tests/unit/sentence-finder.ts`) counted **forty** sentences in the panel before and **none** after. The **one** hit that is left is a **code word** the finder cannot tell from prose, and it is **declared** with its reason (§3.1).
+
+### 3. The findings
+
+1. **The finder cannot tell a code word from prose.** A JSX fragment that closes with `</>` is followed by **code**, and the finder reads that code as a sentence - so `return` looks like a sentence the panel wrote. It is **declared** in the guard, with its reason, and the guard holds that the declaration **matches what the panel really has** - an exception that is not needed any more is a hole that grew. (The finder itself was **not** changed: a change there would have moved the other session's guards, and the exception is the smaller change.)
+2. **The copy grew by fifty-two sentences** and the panel asks for them in **both** forms - the static one (`name="..."`) and the **chosen** one (`name={... ? '...' : '...'}`) - and a name asked in the chosen form is a name no guard would see, so the guard reads both.
+3. **The panel's own machine names stayed as they are** - the status code, the risk word, the check's strength, the path, the plan's own reason - because they are the **machine's** names (D-171, D-177).
+
+### 4. What this does not claim
+
+- **The rest of the mission door still writes its own words** - the loading skeleton (2), the error boundary (6), the squad's fold (2), the frame's live panel (6), the regions (3) and the page's two notes (4): **twenty-three sentences**, measured with the finder, and written down in `docs/LIMITATIONS.md` section 1.16.
+- **The server's own reasons stay English** - the route's `reason` and the domain's refusals (a question for the PM, carried forward).
+
+### 5. The proof
+
+`tools/proofs/m12-mutation-proof.py` - **M2256-M2259**, four mutations, four red: the panel writing a sentence of its own again, a word that loses its Thai (the swap), a word with no Thai at all, and the **declared exception** that stops matching - which is what proves the guard really reads the panel.
+
+**The guard** - `tests/unit/run-panel-voice.test.ts` - holds three things: the panel writes **no** sentence of its own, every sentence it asks for is in the copy **in both languages** with the Thai **Thai** and **not** the English, and every declared exception says **why** and is still needed.
+
+**Related:** D-195, D-193, D-182, D-177, D-171, D-159, D-150, D-093, D-047, D-104/D-106
+`src/domain/arena/room-copy.ts`, `src/app/arena/[missionId]/run-panel.tsx`,
+`tests/unit/run-panel-voice.test.ts`, `tools/proofs/m12-mutation-proof.py` (**M2256-M2259**)
