@@ -16084,7 +16084,7 @@ The **language audit** — the tool that reads the **rendered** page — counted
 `src/domain/arena/next-move.ts`, `tests/unit/mission-door-voice.test.ts`,
 `tests/unit/sentence-finder.ts`, `tools/proofs/m12-mutation-proof.py` (**M2250–M2255**)
 
-## D-195 - **M12 is signed off**, and the room that reads is the room a reader can be shown
+## D-195 — **M12 is signed off**, and the room that reads is the room a reader can be shown
 
 **Status:** **SIGNED OFF BY THE PM** (2026-11-27) - the PM's words: *"ลงนาม M12"* - *"sign M12"*.
 **Date:** 2026-11-27
@@ -16125,7 +16125,7 @@ The **language audit** - the tool that reads the **rendered** page, in the langu
 **Related:** D-193, D-189, D-187, D-183, D-182, D-178, D-177, D-176, D-175, D-174, D-171, D-167, D-166, D-164, D-163, D-162, D-159, D-150, D-093, D-047, D-104/D-106
 `docs/DECISIONS.md`, `docs/PROGRESS.md`, `docs/LIMITATIONS.md`, `src/domain/arena/room-copy.ts`, `src/app/arena/[missionId]/page.tsx`, `tests/unit/mission-door-voice.test.ts`, `tools/proofs/m12-mutation-proof.py` (M2250-M2255)
 
-## D-197 - **The run panel speaks the reader's language**, and the part of the room a reader cannot avoid is now in the copy
+## D-197 — **The run panel speaks the reader's language**, and the part of the room a reader cannot avoid is now in the copy
 
 **Status:** **BUILT AND PROVED** (2026-11-27)
 **Date:** 2026-11-27
@@ -16160,3 +16160,40 @@ The **finder** (the shared one - `tests/unit/sentence-finder.ts`) counted **fort
 **Related:** D-195, D-193, D-182, D-177, D-171, D-159, D-150, D-093, D-047, D-104/D-106
 `src/domain/arena/room-copy.ts`, `src/app/arena/[missionId]/run-panel.tsx`,
 `tests/unit/run-panel-voice.test.ts`, `tools/proofs/m12-mutation-proof.py` (**M2256-M2259**)
+
+## D-198 — **The saved history speaks the reader's language**, and the page a reader opens after the demo is the room's own
+
+**Status:** **BUILT AND PROVED** (2026-11-27)
+**Date:** 2026-11-27
+**Milestone:** **M12** (the room that reads) - **After:** D-197 (the run panel), D-195 (the PM signs M12), D-193 (the mission door), D-189 (a word in an attribute is chosen), D-182, D-159, D-150, D-093, D-047, D-104/D-106
+**Question it answers:** the PM's order (2026-11-27) - *"มันต้องส่งวันนี้แล้ว ทำสิ่งที่ทำได้เร็วที่สุด และมีประสิทธิภาพที่จะนำเสนอได้มากที่สุด"* - the page the guide names as the record of what has been done.
+
+### 1. What it is
+
+`/runs` is the **saved history** - the spec's P1, *"basic saved test history"* - and the guide's own table points a reader at it. It wrote **fourteen** sentences of its own, in English alone: the kicker, the heading, the search's three labels, the two counts' labels, the two empty states, the two links and the sentence under the search box.
+
+They are the room's own words, so they live in the room's **copy** now: **sixteen** new sentences, and the page **asks** for them.
+
+### 2. The measurement - the page writes no sentence of its own
+
+The **finder** counts **none** in the page afterwards. The two pairs it still draws - the run's own **status phrase** and the **strength's** wording - are the **domain's** words, looked up at run time (D-041, D-045), and they were never in the file.
+
+### 3. The findings
+
+1. **A word in an attribute is chosen.** The search box's **placeholder** is drawn by CSS, which cannot hide an attribute, so the half the reader is reading has to be **picked** - and it is, from the same copy (D-189). A placeholder written in the file would be English in a Thai room, and the guard holds that it is not.
+2. **The guard had to read the page's asks, not the page's attributes.** The first form read every `name="..."` in the file - and the search box's own `name="q"` was read as a sentence of the room. The guard now reads the **asks** (the `RoomCopyText` tags) and nothing else.
+
+### 4. What this does not claim
+
+- **The door's edges are still English** - the loading skeleton, the error boundary, the squad's fold, the frame's live panel, the regions and the page's two notes: **twenty-three sentences**, written down in `docs/LIMITATIONS.md` section 1.16.
+- **One word of the room is written twice** - *"All missions"* is the mission door's footer with a count and this page's link without one; the words are the same and the entries are two (D-150) - written down, not quietly left out.
+
+### 5. The proof
+
+`tools/proofs/m12-mutation-proof.py` - **M2260-M2263**, four mutations, four red: the page writing a sentence of its own again, a word that loses its Thai (the swap), a word with no Thai at all, and the **placeholder** written in the file.
+
+**The guard** - `tests/unit/runs-page-voice.test.ts` - holds four things: the page writes **no** sentence of its own, every sentence it asks for is in the copy **in both languages** with the Thai **Thai** and **not** the English, the **placeholder** is **chosen** and not written in the file, and the finder can find a sentence when there is one.
+
+**Related:** D-197, D-195, D-193, D-189, D-182, D-159, D-150, D-093, D-047, D-104/D-106
+`src/domain/arena/room-copy.ts`, `src/app/runs/page.tsx`,
+`tests/unit/runs-page-voice.test.ts`, `tools/proofs/m12-mutation-proof.py` (**M2260-M2263**)

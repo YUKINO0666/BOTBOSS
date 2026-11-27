@@ -46,6 +46,7 @@ guard at a time and shows the named test going RED.
         src/app/arena/[missionId]/web-world-live.tsx \\
         src/app/arena/[missionId]/squad-fold.tsx \\
         src/app/arena/[missionId]/ResetDemoButton.tsx \\
+        src/app/runs/page.tsx \\
         src/app/arena/[missionId]/loading.tsx \\
         src/app/campaign/board.tsx \\
         src/app/_components/step-strip.tsx \\
@@ -54,7 +55,8 @@ guard at a time and shows the named test going RED.
         tests/unit/step-strip.test.ts \\
         tests/unit/sentence-finder.ts \\
         tests/unit/doors-voice.test.ts \\
-        tests/unit/run-panel-voice.test.ts
+        tests/unit/run-panel-voice.test.ts \\
+        tests/unit/runs-page-voice.test.ts
 
 **And the guards it proves**
 
@@ -71,6 +73,7 @@ guard at a time and shows the named test going RED.
     tests/unit/doors-voice.test.ts
     tests/unit/mission-door-voice.test.ts
     tests/unit/run-panel-voice.test.ts
+    tests/unit/runs-page-voice.test.ts
 
 `ONLY=M2150` runs a single mutation, for re-proving one case on its own.
 `PROOF_OUT=results.json` writes the machine-readable result next to the
@@ -176,6 +179,11 @@ state that does not exist would prove nothing ✅ ✅.
   loses its Thai ✅ ✅ ⚠️ ✅ ⇒ ⇒ a word that has **no** Thai ✅ ✅ ⚠️ ✅ ⇒ ⇒ and
   the **declared exception** ✅ ✅ that stops matching ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ so
   the finder sees the code word the panel really has ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+- **M2260–M2263** — the **saved history's** own words ✅ ✅ (M12-T5e ✅ ✅): the
+  page that writes a sentence of its own again ✅ ✅ ⚠️ ✅ ⇒ ⇒ a word that loses
+  its Thai ✅ ✅ ⚠️ ✅ ⇒ ⇒ a word that has **no** Thai ✅ ✅ ⚠️ ✅ ⇒ ⇒ and a
+  **placeholder** ✅ ✅ ⚠️ ✅ that is written in the file ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ so
+  it is English in a Thai room ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
 
 **And the writing of the cookie** ✅ ✅ — the button that remembers the
 reader's choice ✅ ✅ — is held by the **browser** ✅ ✅ (`e2e/room-language.spec.ts`
@@ -708,6 +716,27 @@ MUTATIONS = [
      "the declared exception stops matching, so the finder sees the code word the panel really has",
      [("""    sentence: 'return',""",
        """    sentence: 'a-word-the-panel-does-not-have',""")]),
+
+    # --- the **saved history's** own words (M12-T5e) ------------------------------
+    ("M2260", "src/app/runs/page.tsx", "tests/unit/runs-page-voice.test.ts",
+     "the saved history writes a sentence of its own again",
+     [("""          <RoomCopyText name="theRunsHeading" />""",
+       """          Your runs""")]),
+
+    ("M2261", COPY, "tests/unit/runs-page-voice.test.ts",
+     "the saved history's own word loses its Thai, so a Thai reader meets it in English",
+     [("""  runsShowing: { en: 'Showing', th: 'กำลังแสดง' },""",
+       """  runsShowing: { en: 'Showing', th: 'Showing' },""")]),
+
+    ("M2262", COPY, "tests/unit/runs-page-voice.test.ts",
+     "the saved history's own word has no Thai at all",
+     [("""  runsShowing: { en: 'Showing', th: 'กำลังแสดง' },""",
+       """  runsShowing: { en: 'Showing', th: '' },""")]),
+
+    ("M2263", "src/app/runs/page.tsx", "tests/unit/runs-page-voice.test.ts",
+     "the search box's placeholder is written in the file, so it is English in a Thai room",
+     [("""            placeholder={roomCopyFor('runsSearchPlaceholder', language)}""",
+       '''            placeholder="run id or mission id"''')]),
 ]
 
 # The name of a test that failed, as vitest prints it.

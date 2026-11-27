@@ -3,11 +3,13 @@ import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { StepStrip } from '@/app/_components/step-strip'
 import { arenaDatabase } from '@/db/database'
 import { readRunsList, type RunListItem } from '@/db/read-runs'
 import { wordingFor } from '@/domain/arena/strength-wording'
 import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
+import { roomCopyFor } from '@/domain/arena/room-copy'
 import { DEMO_TARGET } from '@/runner/target/target-url'
 import { pageScope } from '../_lib/scope'
 
@@ -77,13 +79,14 @@ export default async function RunsPage({
       data-testid="runs"
     >
       <header className="space-y-3">
-        <p className="text-xs tracking-[0.3em] text-slate-400 uppercase">Run reports</p>
-        <h1 className="text-3xl font-bold">Your runs</h1>
-        <Bilingual
-          en="Every run you have made, newest first. Each one links to the report it wrote — the same report a reader with the database open would find."
-          th="ทุกรอบการทดสอบที่คุณทำ รอบใหม่สุดมาก่อน แต่ละรอบจะลิงก์ไปยังรายงานที่รอบนั้นเขียนไว้ ซึ่งเป็นรายงานเดียวกับที่ผู้อ่านที่เปิดฐานข้อมูลจะพบ"
-          className="max-w-md text-sm text-slate-400"
+        <RoomCopyText
+          name="runsKicker"
+          className="text-xs tracking-[0.3em] text-slate-400 uppercase"
         />
+        <h1 className="text-3xl font-bold">
+          <RoomCopyText name="theRunsHeading" />
+        </h1>
+        <RoomCopyText name="runsEveryRun" className="max-w-md text-sm text-slate-400" />
       </header>
 
         {/*
@@ -94,11 +97,7 @@ export default async function RunsPage({
         <StepStrip page="runs" language={language} />
 
       <section className="arena-panel p-5" data-testid="runs-search-panel">
-        <Bilingual
-          en="Search by a run's id or by its mission"
-          th="ค้นหาด้วย id ของรอบการทดสอบ หรือด้วยภารกิจที่รอบนั้นทำ"
-          className="text-xs font-semibold text-slate-300"
-        />
+        <RoomCopyText name="runsSearchBy" className="text-xs font-semibold text-slate-300" />
         <form
           method="get"
           action="/runs"
@@ -106,14 +105,14 @@ export default async function RunsPage({
           data-testid="runs-search-form"
         >
           <label htmlFor="runs-q" className="sr-only">
-            Search runs
+            <RoomCopyText name="runsSearchLabel" />
           </label>
           <input
             id="runs-q"
             name="q"
             type="search"
             defaultValue={list.query}
-            placeholder="run id or mission id"
+            placeholder={roomCopyFor('runsSearchPlaceholder', language)}
             data-testid="runs-search"
             className="w-full min-w-56 flex-1 rounded-lg border border-arena-border bg-arena-inset px-3 py-2 text-sm text-slate-200 placeholder:text-slate-400 focus:border-arena-accent"
           />
@@ -122,14 +121,16 @@ export default async function RunsPage({
             data-testid="runs-search-submit"
             className="rounded-lg border border-arena-accent px-3 py-2 text-xs font-semibold uppercase text-arena-accent hover:bg-arena-accent/10"
           >
-            <Bilingual en="Search" th="ค้นหา" />
+            <RoomCopyText name="runsSearchButton" />
           </button>
         </form>
 
         {/* Two numbers and two labels — no sentence about the runs. */}
         <dl className="mt-4 grid grid-cols-2 gap-4 text-xs sm:max-w-sm">
           <div>
-            <dt className="text-slate-400">Showing</dt>
+            <dt className="text-slate-400">
+              <RoomCopyText name="runsShowing" />
+            </dt>
             <dd
               className="mt-1 font-mono font-semibold tabular-nums"
               data-testid="runs-shown"
@@ -139,7 +140,9 @@ export default async function RunsPage({
             </dd>
           </div>
           <div>
-            <dt className="text-slate-400">Runs you have</dt>
+            <dt className="text-slate-400">
+              <RoomCopyText name="runsYouHave" />
+            </dt>
             <dd className="mt-1 font-mono font-semibold tabular-nums" data-testid="runs-total">
               {list.total}
             </dd>
@@ -151,23 +154,13 @@ export default async function RunsPage({
         <section className="arena-panel p-10 text-center" data-testid="runs-empty" role="status">
           {list.searched ? (
             <>
-              <p className="text-sm font-semibold">No run matches that search</p>
-              <Bilingual
-                en={
-                  <>
-                    Nothing in your runs matches{' '}
-                    <span className="font-mono text-arena-accent">{list.query}</span>. The search
-                    looks at a run&rsquo;s id and at its mission, and it shows nothing rather than
-                    everything when it cannot answer.
-                  </>
-                }
-                th={
-                  <>
-                    ไม่มีรอบการทดสอบใดตรงกับ{' '}
-                    <span className="font-mono text-arena-accent">{list.query}</span> การค้นหาดูที่ id
-                    ของรอบการทดสอบและภารกิจของรอบนั้น และจะไม่แสดงรายการทั้งหมดเมื่อไม่พบ
-                  </>
-                }
+              <RoomCopyText
+                name="runsNoMatch"
+                className="text-sm font-semibold"
+              />
+              <RoomCopyText
+                name="runsNothingMatches"
+                values={{ query: list.query }}
                 className="mt-2 max-w-sm text-xs text-slate-400"
               />
               <Link
@@ -175,15 +168,14 @@ export default async function RunsPage({
                 className="arena-button mt-6 inline-block px-4 py-2"
                 data-testid="runs-clear-search"
               >
-                Clear the search
+                <RoomCopyText name="runsClearSearch" />
               </Link>
             </>
           ) : (
             <>
-              <p className="text-sm font-semibold">You have not run anything yet</p>
-              <Bilingual
-                en="A run is written down when it finishes, and its report opens from here. Run a mission and it will be on this list."
-                th="รอบการทดสอบจะถูกบันทึกเมื่อเสร็จสิ้น และรายงานของมันจะเปิดได้จากที่นี่ เมื่อคุณทดสอบภารกิจแล้ว มันจะอยู่ในรายการนี้"
+              <RoomCopyText name="runsNothingYet" className="text-sm font-semibold" />
+              <RoomCopyText
+                name="runsWrittenWhenFinished"
                 className="mt-2 max-w-sm text-xs text-slate-400"
               />
               <Link
@@ -191,7 +183,7 @@ export default async function RunsPage({
                 className="arena-button mt-6 inline-block px-4 py-2"
                 data-testid="runs-to-missions"
               >
-                Go to the missions
+                <RoomCopyText name="runsGoToTheMissions" />
               </Link>
             </>
           )}
@@ -206,7 +198,7 @@ export default async function RunsPage({
 
       <footer className="border-t border-arena-border pt-4 text-sm">
         <Link href="/missions" className="text-arena-accent hover:underline">
-          ← All missions
+          <RoomCopyText name="runsAllMissions" />
         </Link>
       </footer>
     </main>

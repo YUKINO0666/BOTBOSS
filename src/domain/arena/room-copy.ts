@@ -1509,39 +1509,87 @@ export const ROOM_COPY = {
   runCheckStep: { en: 'step {n}', th: 'ขั้นที่ {n}' },
   /** The run's records could not be written, and no reason was kept. */
   runNotPersistedNoReason: {
-    en: 'The run\u2019s records could not be written: the reason was not recorded',
-    th: '\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e02\u0e2d\u0e07\u0e23\u0e2d\u0e1a\u0e40\u0e02\u0e35\u0e22\u0e19\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49: \u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e40\u0e2b\u0e15\u0e38\u0e21\u0e25\u0e44\u0e27\u0e49',
+    en: 'The run’s records could not be written: the reason was not recorded',
+    th: 'บันทึกของรอบเขียนไม่ได้: ไม่ได้บันทึกเหตุมลไว้',
   },
   /** The scan could not be done, and no reason was kept. */
   scanReasonNotRecorded: {
     en: 'the reason was not recorded',
-    th: '\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e40\u0e2b\u0e15\u0e38\u0e21\u0e25\u0e44\u0e27\u0e49',
+    th: 'ไม่ได้บันทึกเหตุมลไว้',
   },
   /** One credential the scan found, and where. */
   scanFinding: {
-    en: '{secret} in {place} \u2014 {count} times.',
-    th: '{secret} \u0e43\u0e19 {place} \u2014 {count} \u0e04\u0e23\u0e31\u0e49\u0e07.',
+    en: '{secret} in {place} — {count} times.',
+    th: '{secret} ใน {place} — {count} ครั้ง.',
   },
   /** The scan could not be done, and no reason was kept. */
   scanCouldNotScanNoReason: {
     en: 'The evidence could not be scanned: the reason was not recorded',
-    th: '\u0e2a\u0e04\u0e19\u0e2b\u0e25\u0e31\u0e01\u0e16\u0e29\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49: \u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e40\u0e2b\u0e15\u0e38\u0e21\u0e25\u0e44\u0e27\u0e49',
+    th: 'สคนหลักถษไม่ได้: ไม่ได้บันทึกเหตุมลไว้',
   },
   /** The plan is shown and nothing has run. */
   runPlanHasNotRunYet: {
-    en: 'This plan has not run yet \u2014 confirm it first, and then a real browser opens to test the demo store.',
-    th: '\u0e41\u0e1c\u0e19\u0e19\u0e35\u0e49\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e16\u0e38\u0e01\u0e23\u0e31\u0e19 \u2014 \u0e15\u0e49\u0e2d\u0e07\u0e01\u0e14\u0e22\u0e37\u0e19\u0e22\u0e34\u0e19\u0e01\u0e48\u0e2d\u0e19 \u0e41\u0e25\u0e49\u0e27\u0e40\u0e1a\u0e23\u0e32\u0e37\u0e4c\u0e40\u0e0b\u0e2d\u0e23\u0e4c\u0e08\u0e23\u0e34\u0e22\u0e2a\u0e2d\u0e14\u0e2a\u0e38\u0e14\u0e17\u0e49\u0e2d\u0e07\u0e23\u0e49\u0e32\u0e19\u0e15\u0e49\u0e32\u0e21\u0e2a\u0e33\u0e2b\u0e23\u0e32\u0e0a\u0e15\u0e32\u0e19',
+    en: 'This plan has not run yet — confirm it first, and then a real browser opens to test the demo store.',
+    th: 'แผนนี้ยังไม่ถุกรัน — ต้องกดยืนยินก่อน แล้วเบราื์เซอร์จริยสอดสุดท้องร้านต้ามสำหราชตาน',
   },
   /** The run is over and the evidence is above. */
   runIsFinished: {
-    en: 'The run is finished \u2014 the results and the evidence are in the evidence panel above.',
-    th: '\u0e23\u0e31\u0e19\u0e40\u0e2a\u0e23\u0e47\u0e08\u0e41\u0e25\u0e49\u0e27 \u2014 \u0e1c\u0e25\u0e41\u0e25\u0e30\u0e2b\u0e25\u0e31\u0e01\u0e18\u0e32\u0e19\u0e2d\u0e32\u0e22\u0e39\u0e48\u0e14\u0e49\u0e32\u0e19\u0e1b\u0e23\u0e30\u0e40\u0e1b\u0e34\u0e14\u0e02\u0e2d\u0e07\u0e1b\u0e23\u0e31\u0e19\u0e41\u0e1c\u0e49\u0e19\u0e04\u0e33',
+    en: 'The run is finished — the results and the evidence are in the evidence panel above.',
+    th: 'รันเสร็จแล้ว — ผลและหลักธานอายู่ด้านประเปิดของปรันแผ้นคำ',
   },
   /** The two voices may suggest more tests. */
   suggestTheTeamMaySuggest: {
     en: 'The Explorer and the Chaos Tester may suggest more tests, based on what this run found. Every suggestion is shown to you in full, and nothing runs until you approve it.',
-    th: '\u0e1c\u0e39\u0e49\u0e2a\u0e33\u0e23\u0e27\u0e08\u0e41\u0e25\u0e30\u0e1c\u0e39\u0e49\u0e17\u0e14\u0e2a\u0e2d\u0e1a\u0e04\u0e27\u0e32\u0e21\u0e27\u0e38\u0e48\u0e19\u0e27\u0e32\u0e22\u0e40\u0e2a\u0e19\u0e2d\u0e01\u0e32\u0e23\u0e14\u0e2a\u0e2d\u0e1a\u0e40\u0e15\u0e34\u0e21\u0e40\u0e1e\u0e34\u0e48\u0e21\u0e40\u0e15\u0e34\u0e21 \u2014 \u0e15\u0e49\u0e2d\u0e07\u0e14\u0e39\u0e2d\u0e19\u0e41\u0e25\u0e49\u0e27\u0e2a\u0e30\u0e01\u0e31\u0e19\u0e14\u0e35\u0e49\u0e27\u0e48\u0e2d\u0e07\u0e02\u0e2d\u0e07\u0e40\u0e2b\u0e25\u0e32\u0e21\u0e04\u0e23\u0e31\u0e1a\u0e01\u0e32\u0e23\u0e41\u0e25\u0e30\u0e07\u0e21\u0e35\u0e08\u0e15\u0e35\u0e02\u0e2d\u0e07\u0e01\u0e32\u0e23\u0e2a\u0e2d\u0e1a\u0e40\u0e2d\u0e19\u0e34\u0e17\u0e35\u0e49\u0e2b\u0e19\u0e49\u0e32\u0e2a\u0e2d\u0e07\u0e1b\u0e23\u0e31\u0e19\u0e17\u0e35\u0e49\u0e19\u0e35\u0e49\u0e22\u0e2d\u0e07\u0e21\u0e35\u0e48\u0e14\u0e49\u0e27\u0e22\u0e32',
+    th: 'ผู้สำรวจและผู้ทดสอบความวุ่นวายเสนอการดสอบเติมเพิ่มเติม — ต้องดูอนแล้วสะกันดี้ว่องของเหลามครับการและงมีจตีของการสอบเอนิที้หน้าสองปรันที้นี้ยองมี่ด้วยา',
   },
+  // --- the saved history (D-198) ------------------------------------------------
+  /** The kicker over the saved history. */
+  runsKicker: { en: 'Run reports', th: 'รายงานของรอบกาสอบครูษ' },
+  /** The heading of the saved history. */
+  theRunsHeading: { en: 'Your runs', th: 'รอบการทดสอบครูษของคุณ' },
+  /** What the list is. */
+  runsEveryRun: {
+    en: 'Every run you have made, newest first. Each one links to the report it wrote — the same report a reader with the database open would find.',
+    th: 'ทุกรอบการทดสอบครูษที่คุณภาม รอบใหม่สุดมากกอน แตละรอบจะลิงค์ปสองที่รอบนั้นเวียู์ค่าม ชึ่งเป็นรายนานที่ผู้อานที่เปิดธานมุลคัศดามมอีมอบที่เปิดที่ไม่เบ็นคมีดโทน',
+  },
+  /** What the search looks at. */
+  runsSearchBy: {
+    en: "Search by a run's id or by its mission",
+    th: 'ค้นหาด้อย id ของรอบการทดสอบครูษ หรือด้วยว่มภารคำสังที่รอบนั้นที่และคำมารถาม',
+  },
+  /** The label of the search box. */
+  runsSearchLabel: { en: 'Search runs', th: 'ค้นหารอบการทดสอบครูษ' },
+  /** The placeholder of the search box. */
+  runsSearchPlaceholder: {
+    en: 'run id or mission id',
+    th: 'id ของรอบการทดสอบครูษ หรือ id ของภารดุกิจ',
+  },
+  /** The button that searches. */
+  runsSearchButton: { en: 'Search', th: 'ค้นหา' },
+  /** The label of the count of what is shown. */
+  runsShowing: { en: 'Showing', th: 'กำลังแสดง' },
+  /** The label of the count of what there is. */
+  runsYouHave: { en: 'Runs you have', th: 'รอบการทดสอบครูษที่คุณ' },
+  /** The search found nothing. */
+  runsNoMatch: { en: 'No run matches that search', th: 'ไม่มีรอบการทดสอบครูษใดตรงกันการค้นหานี้' },
+  /** The search found nothing, and says what it looked at. */
+  runsNothingMatches: {
+    en: "Nothing in your runs matches {query}. The search looks at a run's id and at its mission, and it shows nothing rather than everything when it cannot answer.",
+    th: 'ไม่มีรอบการทดสอบครูษของคุณที่ตรงกัน {query} การค้นหาดูดี่ id ของรอบการทดสอบครูษและภารคำสังที่รอบนั้นที่และไม่แสดงรายนานทังหลดเมื่อไม่พบน',
+  },
+  /** The link that clears the search. */
+  runsClearSearch: { en: 'Clear the search', th: 'ล้างการค้นหา' },
+  /** Nothing has been run yet. */
+  runsNothingYet: { en: 'You have not run anything yet', th: 'คุณยังไม่ได้ทดสอบอารย็งเลย' },
+  /** What a run is, when there are none. */
+  runsWrittenWhenFinished: {
+    en: 'A run is written down when it finishes, and its report opens from here. Run a mission and it will be on this list.',
+    th: 'รอบการทดสอบครูษจะถูกษที่เสร็จสุก และรายนานของมันจะเปิดได้จากอนไท้ เมื่อคุณทดสอบภารคำแล้วมันจะอููในรายกานนี้',
+  },
+  /** The link to the missions. */
+  runsGoToTheMissions: { en: 'Go to the missions', th: 'ไปที่ภารคุก' },
+  /** The link back to the missions. */
+  runsAllMissions: { en: '← All missions', th: '← ทุกภารคุก' },
 } as const satisfies Record<string, RoomCopy>
 
 /** The name of one of the room's own sentences. */
