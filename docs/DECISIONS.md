@@ -16749,3 +16749,90 @@ between) and the count of the announcements, which is **more** precise, not less
 **Related:** D-205 (the PM's three answers), D-044 (an approval covers one exact thing), D-041,
 D-047 (rule 9's method), D-091 (the panel writes no words of its own), D-104, D-106, D-093
 
+## D-210 — **The Explorer proposes what else could be tried — and the tool judges it**
+
+**Status:** **BUILT AND PROVED** *(E8-T1 to E8-T5 — the Explorer's shape, its judgement, its source, its record and its guard)*
+**Date:** 2026-11-28
+**Milestone:** **E8** (`docs/EXTENSION_PLAN.md` §10.2) — the Explorer, after **D-205** (the PM's three answers), **D-207** (the team's shape) and **D-209** (the other session's card)
+**Question it answers:** *the PM's picture (D-205) is a team whose Explorer says **what else could be tried**. What shape does that take in the extension, who judges it, and what may the panel ask for?*
+
+### 1. The shape of a suggestion
+
+**A suggestion names a command by the project's own id** — never by an argv of its own making.
+That is what makes *"never a command of its own making"* **structural** rather than a promise: the
+id is looked up in the project's declarations, and an id that is not there is refused.
+
+**The model writes two things — the command's id and the reason.** The **risk** is the tool's own
+(the policy's verdict on that command, the stronger of the shape's floor and the project's
+declaration), and the **cost** is the tool's own too (the command's time ceiling). A model may not
+make a command look cheaper than it is — a risk **below** the floor is refused (`RISK_TOO_LOW`), and
+a **missing** risk is repaired **upwards** and said (only omissions are repaired, and only upwards —
+D-043).
+
+**A suggestion says why, and says what it is about.** The files of the change, and a file that did
+not change is refused (`FILE_NOT_CHANGED`) — a suggestion points into the change, the same rule the
+risk hypotheses follow (D-086), for the same reason.
+
+### 2. The judgement
+
+**Pure** — it reads no file and spawns nothing, so it can be asked about a project the extension has
+never seen. **Each refusal has its own words**, and the order is the order of the promise:
+
+| # | The question | The refusal |
+| --- | --- | --- |
+| 1 | is it a suggestion at all | `NOT_DECLARED` — the project did not declare that command |
+| 2 | does it understate what it does | `RISK_TOO_LOW` — the risk is below the project's own floor |
+| 3 | does it say why | `NO_REASON` |
+| 4 | does it say what it is about | `NO_FILE` · `FILE_NOT_CHANGED` |
+| 5 | is it inside the scope | `OUT_OF_SCOPE` — the command does more than the approval covers |
+| 6 | is it destructive | `DESTRUCTIVE` — and no approval covers one |
+| 7 | does it fit what the run left | `ALREADY_DONE` — the run already ran that command |
+
+### 3. The source — chosen once
+
+**The same rule the two planners have (D-046), used again and not re-invented**: no provider → the
+**scripted** source; a provider → the **model** source; and a model path that cannot answer
+**refuses** (`NO_MODEL`) and **never** produces the scripted ones wearing an `llm` label (rule 8).
+The factory is the **one place** the choice is made, so the rule is checkable.
+
+**The scripted source proposes the project's own commands the run did not run**, and its reason is
+**the project's own words** — where the command was declared — and the change's own files.
+
+### 4. The record and the panel
+
+**The suggestion is kept on the server** (migration **v8**, additive: a table of its own, because a
+suggestion is **not** a step — it is proposed *after* the run it follows, and it is never a
+finding). **The panel names it by its id** — and the whole of it is read back from the store, so
+the browser never carries the reason, the risk or the cost. A client that could post a suggestion
+of its own making would be posting a suggestion nobody judged.
+
+**The request is strict** (D-044): the request body carries the id and nothing else, a field it does
+not have is refused, and the panel's own approval check drops a message carrying an unknown field.
+
+### 5. The proof
+
+**`tools/proofs/e8-mutation-proof.py` — 19 mutations, 19 red.** Every guard above is shown failing,
+in a throwaway worktree.
+
+**And three findings while the proof was written, each fixed rather than left alone:**
+
+1. **The band read `BROKE` on all nineteen** — the worktree could not *collect* the test file,
+   because the Explorer's own modules are **untracked** and the code being proved imports them. The
+   band now **carries the whole tree** it needs (D-104, D-106).
+2. **The test caught an inverted rule** — the refusal for a risk *below* the floor was written the
+   other way round, and the guard that was supposed to catch it did. The implementation was wrong,
+   not the test.
+3. **Two anchors in the older bands went stale** — the store's write grew, and the panel's approval
+   check was rewritten to be strict. Both were **re-aimed at their new homes**, and the reason is
+   written down beside each.
+
+**No test was weakened.** Two existing tests changed, and both are reported: the **store's own**
+pinned the version (7 → 8) and the table list (the fifth table), and the **panel's** pinned the
+order of the messages the bridge posts — the Explorer's answer now comes **after** the result, so
+the assertion became an order assertion (*the result before the Explorer's suggestions*) rather
+than *"the last message is the result"*.
+
+**Related:** D-205 (the PM's three answers), D-207 (the team's shape), D-046 (the planner's
+factory), D-043 (only omissions are repaired, and only upwards), D-041 (the strength is a property
+of the kind), D-044 (an approval covers one exact thing; a request body is strict), D-086 (a
+hypothesis points into the diff), D-090 (the prompt is scanned before it is sent), D-104, D-106

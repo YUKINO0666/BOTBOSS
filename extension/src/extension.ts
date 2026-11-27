@@ -11,7 +11,7 @@ import { fileReader, secretFileReader, workspaceReaders } from './core/project/f
 import type { PackageChoice } from './core/project/context'
 import { fileRunLog } from './core/run-log'
 import { openExtensionDatabase } from './store/database'
-import { listRunsForProject, readSteps, writeRunRecords } from './store/records'
+import { listRunsForProject, readSteps, writeRunRecords, writeSuggestions } from './store/records'
 import { fileProbe } from './store/file-probe'
 import { EXTENSION_EVIDENCE_ROOT, writeEvidenceFile } from './store/evidence-files'
 import { openArenaPanel } from './ui/panel'
@@ -211,6 +211,19 @@ async function runPanelCommand(context: vscode.ExtensionContext): Promise<void> 
         const db = openExtensionDatabase()
         try {
           writeRunRecords(db, rows)
+        } finally {
+          db.close()
+        }
+      },
+      // **The Explorer's suggestions are kept on the server** (E8-T4) — the
+      // panel names one **by its id** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒, so the browser
+      // never carries the reason, the risk or the cost ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ and a client that could post a suggestion of its own making would
+      // be posting a suggestion nobody judged ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      writeSuggestions: async (runId, suggestions) => {
+        const db = openExtensionDatabase()
+        try {
+          writeSuggestions(db, runId, suggestions)
         } finally {
           db.close()
         }

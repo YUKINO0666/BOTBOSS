@@ -12,18 +12,25 @@ fail — and that is a finding, not a pass.
         extension/src/commands/compare.ts \\
         extension/src/commands/panel.ts \\
         extension/src/core/execution/refusal-codes.ts \\
+        extension/src/core/exploration/judgement.ts \\
+        extension/src/core/exploration/model-source.ts \\
+        extension/src/core/exploration/model-suggestion-prompt.ts \\
+        extension/src/core/exploration/scripted-source.ts \\
+        extension/src/core/exploration/suggested-plan.ts \\
+        extension/src/core/exploration/suggestion-factory.ts \\
+        extension/src/core/exploration/suggestion.ts \\
         extension/src/core/facade.ts \\
         extension/src/core/git/diff-reader.ts \\
         extension/src/core/headless.ts \\
         extension/src/core/hook.ts \\
         extension/src/core/impact/dependents.ts \\
-        extension/src/core/project/parallel.ts \\
         extension/src/core/planning/gate.ts \\
         extension/src/core/planning/judge-factory.ts \\
         extension/src/core/planning/model-judgement-prompt.ts \\
         extension/src/core/planning/model-judgement-schema.ts \\
         extension/src/core/planning/model-judgement.ts \\
         extension/src/core/project/context.ts \\
+        extension/src/core/project/parallel.ts \\
         extension/src/core/project/test-files.ts \\
         extension/src/core/project/workspace.ts \\
         extension/src/core/reports/build-report.ts \\
@@ -36,6 +43,8 @@ fail — and that is a finding, not a pass.
         extension/src/core/run/journey.ts \\
         extension/src/core/run/plan-runner.ts \\
         extension/src/core/run/verification-journey.ts \\
+        extension/src/core/team/progress.ts \\
+        extension/src/core/team/roles.ts \\
         extension/src/headless.ts \\
         extension/src/store/own-files.ts \\
         extension/src/store/records.ts \\
@@ -47,15 +56,6 @@ fail — and that is a finding, not a pass.
         extension/test/e4-panel.test.ts \\
         extension/test/e4-report.test.ts \\
         extension/test/e4-workspace.test.ts
-        extension/src/core/facade.ts \
-        extension/src/core/hook.ts \
-        extension/src/core/headless.ts \
-        extension/src/core/planning/gate.ts \
-        extension/src/core/run/journey.ts \
-        extension/src/core/run/verification-journey.ts \
-        extension/src/core/team/progress.ts \\
-        extension/src/core/team/roles.ts \\
-        extension/src/headless.ts \
 
 The list is **every file the proof may write and every file it needs to
 carry into the worktree** — and the second half matters as much as the first.

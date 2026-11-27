@@ -13,13 +13,19 @@ fail — and that is a finding, not a pass.
         extension/src/core/evidence/collector.ts \\
         extension/src/core/execution/executor.ts \\
         extension/src/core/execution/refusal-codes.ts \\
+        extension/src/core/exploration/judgement.ts \\
+        extension/src/core/exploration/model-source.ts \\
+        extension/src/core/exploration/model-suggestion-prompt.ts \\
+        extension/src/core/exploration/scripted-source.ts \\
+        extension/src/core/exploration/suggested-plan.ts \\
+        extension/src/core/exploration/suggestion-factory.ts \\
+        extension/src/core/exploration/suggestion.ts \\
         extension/src/core/facade.ts \\
         extension/src/core/git/diff-reader.ts \\
         extension/src/core/git/git-runner.ts \\
         extension/src/core/headless.ts \\
         extension/src/core/hook.ts \\
         extension/src/core/impact/dependents.ts \\
-        extension/src/core/project/parallel.ts \\
         extension/src/core/impact/import-edges.ts \\
         extension/src/core/impact/radius.ts \\
         extension/src/core/impact/resolve.ts \\
@@ -40,6 +46,7 @@ fail — and that is a finding, not a pass.
         extension/src/core/project/context.ts \\
         extension/src/core/project/detector.ts \\
         extension/src/core/project/file-reader.ts \\
+        extension/src/core/project/parallel.ts \\
         extension/src/core/project/test-files.ts \\
         extension/src/core/project/workspace.ts \\
         extension/src/core/reports/build-report.ts \\
@@ -53,6 +60,8 @@ fail — and that is a finding, not a pass.
         extension/src/core/run/plan-runner.ts \\
         extension/src/core/run/verification-journey.ts \\
         extension/src/core/run/verification-run.ts \\
+        extension/src/core/team/progress.ts \\
+        extension/src/core/team/roles.ts \\
         extension/src/core/verification/status.ts \\
         extension/src/core/verification/verifier.ts \\
         extension/src/headless.ts \\
@@ -77,7 +86,7 @@ fail — and that is a finding, not a pass.
         extension/test/e2-verifier.test.ts \\
         extension/test/executor-gate.test.ts \\
         extension/test/executor.test.ts \\
-        extension/test/fixtures/script-binding.ts \\
+        extension/test/fixtures/script-binding.ts
         src/db/database.ts \\
         src/db/migrations.ts
         extension/src/core/evidence/collector.ts \
@@ -670,10 +679,14 @@ MUTATIONS = [
     insertRun(db, input.run)"""),
       ("""    }
   })
-}""",
+}
+
+/** The run with this id. */""",
        """    }
   })()
-}""")]),
+}
+
+/** The run with this id. */""")]),
 
     ("E243", "extension/src/store/evidence-files.ts", STORE_TEST,
      "a name is not sanitised, so it can walk out of the directory",

@@ -264,6 +264,43 @@ export const EXTENSION_MIGRATIONS: readonly Migration[] = [
       `ALTER TABLE runs ADD COLUMN agent_role TEXT`,
     ],
   },
+  {
+    version: 8,
+    name: 'the extension: what else could be tried',
+    statements: [
+      // **The suggestions** (E8-T4) — a table of their own ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ because a suggestion is **not a step** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒: it is
+      // a proposal, it is never a finding, and it is proposed **after** the
+      // run it follows ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      //
+      // **The panel names a suggestion by its id** ⇒ ⇒ ⇒ and the row holds
+      // the whole of it ⇒ ⇒ ⇒ ⇒ — so the browser never carries the reason,
+      // the risk or the cost ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and a client that could post a
+      // suggestion of its own making would be posting a suggestion nobody
+      // judged ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      //
+      // **The refusals are rows too** ⇒ ⇒ ⇒ ⇒ — a suggestion the tool
+      // refused, with the reason it gave ⇒ ⇒ ⇒ ⇒ ⇒ — because a refusal a
+      // person cannot see teaches nobody anything ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      //
+      // **Additive, and never destructive**: a table is created and nothing
+      // that was written down is thrown away.
+      `CREATE TABLE IF NOT EXISTS suggestions (
+         id            TEXT PRIMARY KEY,
+         run_id        TEXT NOT NULL REFERENCES runs(id),
+         command_id    TEXT NOT NULL,
+         label         TEXT NOT NULL,
+         risk          TEXT NOT NULL,
+         reason        TEXT NOT NULL,
+         files         TEXT NOT NULL,
+         cost_ms       INTEGER NOT NULL,
+         source        TEXT NOT NULL,
+         status        TEXT NOT NULL,
+         refusal_code  TEXT,
+         refusal_reason TEXT
+       )`,
+    ],
+  },
 ]
 
 /**

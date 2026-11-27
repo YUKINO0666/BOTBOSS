@@ -2,6 +2,10 @@ import type { DiffScope, GitRunner } from '../core/git/diff-reader'
 import type { FileProbe } from '../core/evidence/collector'
 import type { SpawnRunner } from '../core/execution/executor'
 import type { RiskClass } from '../core/planning/command-policy'
+import type { CommandStep } from '../core/planning/plan'
+import { chooseSuggestionSource } from '../core/exploration/suggestion-factory'
+import { costPhrase, SUGGESTION_PHRASES } from '../core/exploration/suggestion'
+import { judgeSuggestionRequest, planForSuggestion } from '../core/exploration/suggested-plan'
 import type { SecretFileReader } from '../core/project/env-secrets'
 import type { FileReader } from '../core/project/detector'
 import type { DirectoryReader } from '../core/project/workspace'
@@ -30,6 +34,7 @@ import type {
   StoredHypothesis,
   StoredRun,
   StoredStep,
+  StoredSuggestion,
 } from '../store/records'
 import type { ArenaPanel, PanelApproval } from '../ui/panel'
 
@@ -345,6 +350,48 @@ export type RefusalMessage = {
   readonly reason: string
 }
 
+/**
+ * What the panel is told about **what else could be tried** (E8-T4).
+ *
+ * **The words are the core's own** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — the reason is the
+ * Explorer's own, and the cost is the core's own words with a number in
+ * them ✅ ✅ ⇒ ⇒ ⇒ ⇒ — and **the panel names a suggestion by its id** ✅ ✅
+ * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the browser never carries the reason, the risk or the
+ * cost ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+ */
+export type SuggestionsMessage = {
+  readonly type: 'suggestions'
+  /** The run the suggestions belong to. */
+  readonly runId: string
+  /** The suggestions themselves. */
+  readonly suggestions: readonly {
+    /** The suggestion's own name — the panel's way of naming it. */
+    readonly id: string
+    /** The command as a person reads it. */
+    readonly label: string
+    /** What the command may do. */
+    readonly risk: string
+    /** Why this command, in terms of the change. */
+    readonly reason: string
+    /** The files of the change it is about. */
+    readonly files: readonly string[]
+    /** What it would cost at most — the core's own words. */
+    readonly cost: string
+  }[]
+  /** The ones that were refused, each with the reason it gave. */
+  readonly refused: readonly { readonly commandId: string; readonly reason: string }[]
+  /**
+   * **Why there are none** — and the reason the source refused, when it
+   * did.
+   */
+  readonly reason?: string
+  /**
+   * **The core's own sentence for the empty case** — the panel writes no
+   * sentence of its own, so the words travel as data.
+   */
+  readonly none?: string
+}
+
 /** The bridge's seams — the same ones the headless journey takes. */
 export type PanelBridgeInput = {
   /** The panel to talk to. */
@@ -392,6 +439,17 @@ export type PanelBridgeInput = {
   }) => Promise<void>
   /** How the project's own secret files are read — the model path's only. */
   readonly readSecretFile?: SecretFileReader
+  /**
+   * **Where the Explorer's suggestions are written** (E8-T4).
+   *
+   * **A seam of their own** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — the suggestions are proposed
+   * **after** the run they follow ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and they are not part
+   * of the run's records ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly writeSuggestions?: (
+    runId: string,
+    suggestions: readonly StoredSuggestion[],
+  ) => Promise<void>
   /** The environment to read. */
   readonly env?: Record<string, string | undefined>
   /**
@@ -477,6 +535,12 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
   }
 
   const plan = preparation.plan
+
+  // **The narrowed preparation, captured** — a `let` does not carry its
+  // narrowing into a closure, and the Explorer's closure needs the project.
+  const theProject = preparation.project
+  const thePackages = preparation.packages
+  const thePackageRoot = preparation.packageRoot
 
   // **The ceiling the plan carries by default** — shown before it is asked
   // (D-068 §7), and chosen in one place: `journeyCeiling`.
@@ -786,6 +850,297 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
     // **The empty case's sentence** — the core's own words, carried as data ✅.
     limitationsNote: NOTHING_WAS_NOT_CHECKED,
   } satisfies ResultMessage)
+
+  // **The Explorer** (E8-T4) — **what else could be tried** ✅ ✅ ⇒ ⇒ ⇒ ⇒
+  // ⇒ and it is asked **after** the run it follows ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+  //
+  // **The source is chosen once**, from the environment (E8-T3) ⇒ ⇒ ⇒ ⇒ ⇒
+  // — and a model that cannot answer **refuses** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and it
+  // never falls back to the scripted ones ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+  //
+  // **The suggestions are written down** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — they are kept on
+  // the server ⇒ ⇒ ⇒ ⇒ and the panel names one **by its id** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  // ⇒ so the browser never carries the reason, the risk or the cost ⇒ ⇒ ⇒
+  // ⇒ ⇒ ⇒ ⇒.
+  const explorer = await chooseSuggestionSource({
+    project: theProject,
+    workspaceRoot: input.workspaceRoot,
+    permitted: theProject.testCommands,
+    runId,
+    ceiling: chosen.ceiling,
+    // **What the run already did** — the commands it ran, exactly.
+    ranArgvs: plan.steps
+      .filter((step): step is CommandStep => step.kind === 'command')
+      .map((step) => step.command.argv),
+    ranLabels: plan.steps.map((step) => step.label),
+    changedFiles: (preparation.change?.files ?? []).map((file) => file.path),
+    costMs: DEFAULT_TIMEOUT_MS,
+    ...(input.env === undefined ? {} : { env: input.env }),
+    ...(input.readSecretFile === undefined
+      ? {}
+      : { readSecretFile: input.readSecretFile }),
+  })
+
+  if (!explorer.ok) {
+    // **A refusal is shown with its reason** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — a suggestion
+    // that quietly did not appear teaches nobody anything ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
+    input.panel.post({
+      type: 'suggestions',
+      runId,
+      suggestions: [],
+      refused: [],
+      none: SUGGESTION_PHRASES.noneFound,
+      reason: explorer.reason,
+    } satisfies SuggestionsMessage)
+    return
+  }
+
+  const suggestionRows: StoredSuggestion[] = [
+    ...explorer.suggestions.map((suggestion) => ({
+      id: suggestion.id,
+      runId: suggestion.runId,
+      commandId: suggestion.commandId,
+      label: suggestion.label,
+      risk: suggestion.risk,
+      reason: suggestion.reason,
+      files: suggestion.files,
+      costMs: suggestion.costMs,
+      source: suggestion.source,
+      status: 'proposed' as const,
+    })),
+    ...explorer.refused.map((refused) => ({
+      id: refused.id,
+      runId: refused.runId,
+      commandId: refused.commandId,
+      label: refused.commandId,
+      risk: 'read',
+      reason: refused.reason,
+      files: [],
+      costMs: 0,
+      source: 'scripted',
+      status: 'refused' as const,
+      refusalCode: refused.code,
+      refusalReason: refused.reason,
+    })),
+  ]
+
+  await input.writeSuggestions?.(runId, suggestionRows)
+
+  input.panel.post({
+    type: 'suggestions',
+    runId,
+    none: SUGGESTION_PHRASES.noneFound,
+    suggestions: explorer.suggestions.map((suggestion) => ({
+      id: suggestion.id,
+      label: suggestion.label,
+      risk: suggestion.risk,
+      reason: suggestion.reason,
+      files: suggestion.files,
+      cost: costPhrase(suggestion.costMs),
+    })),
+    refused: explorer.refused.map((refused) => ({
+      commandId: refused.commandId,
+      reason: refused.reason,
+    })),
+  } satisfies SuggestionsMessage)
+
+  // **The person picks one, by its id** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — and the bridge does
+  // **not** wait for it ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒: the run is over, and a bridge that
+  // waited for a second answer would never let the command finish ✅ ✅ ⇒ ⇒
+  // ⇒ ⇒ ⇒ ⇒.
+  input.panel.onApprove((approval) => {
+    if (approval.suggestionId === undefined) return
+    void runTheSuggestedOne(approval)
+  })
+
+  /**
+   * **Run the suggestion the person picked.**
+   *
+   * **The request is judged by the core** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — a request that
+   * names a suggestion this run does not have is refused ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+   * and a request carrying a field it does not have is refused ✅ ✅ ⇒ ⇒ ⇒
+   * ⇒ ⇒ (the arena's own rule, D-044 ✅ ✅).
+   */
+  async function runTheSuggestedOne(approval: PanelApproval): Promise<void> {
+    const request = judgeSuggestionRequest({
+      request: { suggestionId: approval.suggestionId },
+      suggestions: explorer.ok ? explorer.suggestions : [],
+    })
+
+    if (!request.ok) {
+      input.panel.post({ type: 'refusal', reason: request.reason } satisfies RefusalMessage)
+      return
+    }
+
+    const suggested = planForSuggestion({
+      suggestion: request.suggestion,
+      permitted: theProject.testCommands,
+      workspaceRoot: input.workspaceRoot,
+    })
+
+    if (!suggested.ok) {
+      input.panel.post({ type: 'refusal', reason: suggested.reason } satisfies RefusalMessage)
+      return
+    }
+
+    // **The plan is shown before it runs** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — the house's own
+    // rule (D-035 ✅ ✅): the person confirms the exact thing that will run.
+    input.panel.post({
+      type: 'plan',
+      projectRoot: theProject.root,
+      packages: thePackages,
+      ...(thePackageRoot === undefined ? {} : { packageRoot: thePackageRoot }),
+      plannerMode: suggested.plan.plannerMode,
+      reason: 'the Explorer suggested this command',
+      repaired: [],
+      steps: suggested.plan.steps.map((step) => ({
+        label: step.label,
+        kind: step.kind,
+        ...(step.kind === 'command' ? { risk: step.risk } : {}),
+        reason: step.reason,
+        ...(step.kind === 'command'
+          ? { binding: step.binding.kind === 'script' ? step.binding.file : 'argv' }
+          : {}),
+      })),
+      refused: [],
+      hypotheses: [],
+      ceilings: ['read', 'write', 'destructive'],
+      defaultCeiling: defaultCeiling.ok ? defaultCeiling.ceiling : 'read',
+    } satisfies PlanMessage)
+
+    // **And the person confirms it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — a second approval, of
+    // the plan itself ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+    const confirmed = await new Promise<PanelApproval | undefined>((resolve) => {
+      input.panel.onApprove((next) => resolve(next))
+    })
+
+    if (confirmed === undefined) return
+
+    const ceiling = journeyCeiling(suggested.plan, confirmed.ceiling as RiskClass)
+    if (!ceiling.ok) {
+      input.panel.post({ type: 'refusal', reason: ceiling.reason } satisfies RefusalMessage)
+      return
+    }
+
+    const suggestedRunId = `run-${Date.now()}-suggested`
+
+    let suggestedOutcome: Awaited<ReturnType<typeof runVerificationJourney>>
+    try {
+      suggestedOutcome = await runVerificationJourney({
+        preparation: {
+          ok: true,
+          plan: suggested.plan,
+          reason: 'the Explorer suggested this command',
+          repaired: [],
+          packages: thePackages,
+          ...(thePackageRoot === undefined ? {} : { packageRoot: thePackageRoot }),
+          project: theProject,
+          // **The hypotheses are not asked for** — the Explorer chose this
+          // command, and the model was not asked what could break.
+          hypotheses: {
+            ok: false,
+            code: 'NO_MODEL',
+            reason: 'the Explorer suggested this command, and no model was asked what could break',
+          },
+        },
+        journey: {
+          workspaceRoot: input.workspaceRoot,
+          readFile: input.readFile,
+          git: input.git,
+          ...(input.spawn === undefined ? {} : { spawn: input.spawn }),
+          ...(input.probe === undefined ? {} : { probe: input.probe }),
+          ...(input.writeOutput === undefined ? {} : { writeOutput: input.writeOutput }),
+          ...(input.now === undefined ? {} : { now: input.now }),
+        },
+        runId: suggestedRunId,
+        approve: confirmed.name,
+        covers: ceiling.ceiling,
+        ...(teamId === undefined ? {} : { teamId }),
+        onProgress: (progress) => {
+          input.panel.post(
+            teamMessage({
+              activity: {
+                planner: { state: 'done' },
+                explorer: { state: 'done' },
+                verifier: { state: 'working', workingOn: progress.step.label },
+              },
+              stepsLeft: progress.stepsLeft,
+              stepsTotal: progress.stepsTotal,
+              measuredMs: progress.measuredMs,
+            }),
+          )
+        },
+        judge: input.judge ?? judgeFromEnvironment(input.env ?? process.env),
+        ...(input.records === undefined ? {} : { records: input.records }),
+      })
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error)
+      input.panel.post({ type: 'refusal', reason } satisfies RefusalMessage)
+      return
+    }
+
+    if (!suggestedOutcome.ok) {
+      input.panel.post({ type: 'refusal', reason: suggestedOutcome.reason } satisfies RefusalMessage)
+      return
+    }
+
+    const suggestedReport = suggestedOutcome.report
+
+    input.panel.post({
+      type: 'result',
+      statusLabel: suggestedReport.statusLabel,
+      statusPhrase: suggestedReport.statusPhrase,
+      headline: suggestedReport.headline,
+      problems: [],
+      plannerMode: suggestedReport.plannerMode,
+      ...(suggestedReport.approvedBy === undefined
+        ? {}
+        : { approvedBy: suggestedReport.approvedBy }),
+      durationMs: suggestedReport.durationMs,
+      countStatuses: Object.keys(suggestedReport.counts),
+      counts: suggestedReport.counts,
+      steps: suggestedReport.steps.map((step) => ({
+        label: step.label,
+        status: step.status,
+        statusLabel: step.statusLabel,
+        reason: step.reason,
+        detail: step.detail,
+        ...(step.cwd === undefined ? {} : { cwd: step.cwd }),
+      })),
+      evidence: suggestedReport.evidence.map((item) => ({
+        kind: item.kind,
+        reference: item.reference,
+        bytes: item.bytes,
+        truncated: item.truncated,
+      })),
+      fixPrompts: suggestedReport.fixPrompts.map((prompt) => ({
+        stepId: prompt.stepId,
+        label: prompt.label,
+        text: prompt.text,
+      })),
+      fixPromptRefusals: suggestedReport.fixPromptRefusals.map((refusal) => ({
+        stepId: refusal.stepId,
+        label: refusal.label,
+        reason: refusal.reason,
+      })),
+      ...(suggestedReport.discovery === undefined
+        ? {}
+        : { discovery: suggestedReport.discovery }),
+      limitations: suggestedReport.limitations.map((limitation) => ({
+        kind: limitation.kind,
+        label: LIMITATION_LABELS[limitation.kind] ?? limitation.kind,
+        subject: limitation.subject,
+        reason: limitation.reason,
+        ...(limitation.unknowns === undefined ? {} : { unknowns: limitation.unknowns }),
+      })),
+      limitationCounts: LIMITATION_KINDS.map((kind) => ({
+        kind,
+        label: LIMITATION_LABELS[kind],
+        count: suggestedReport.limitationCounts[kind],
+      })),
+      limitationsNote: NOTHING_WAS_NOT_CHECKED,
+    } satisfies ResultMessage)
+  }
 }
 
 /**

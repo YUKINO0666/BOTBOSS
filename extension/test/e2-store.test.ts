@@ -175,15 +175,16 @@ describe('two runs of the same plan are two runs', () => {
 describe('the extension has its own database, and its own history', () => {
   it('opens a fresh file and brings it to the current version', () => {
     const db = openExtensionDatabase(path.join(directory, 'extension.db'))
-    // **Version 6** — E5's migration (the refusal's code and the
-    // discovery), D-179's (the excerpt the report quotes) and D-181's (the
-    // judgement the model read out of the run), each a column added and
-    // never taken away.
-    expect(extensionDatabaseVersion(db)).toBe(7)
+    // **Version 8** — E5's migration (the refusal's code and the
+    // discovery), D-179's (the excerpt the report quotes), D-181's (the
+    // judgement the model read out of the run) and E7's (the team a run
+    // belongs to), each a column added and never taken away — and **E8's**
+    // (what else could be tried), a table of its own.
+    expect(extensionDatabaseVersion(db)).toBe(8)
     db.close()
   })
 
-  it('creates the four tables it needs, and no others', () => {
+  it('creates the five tables it needs, and no others', () => {
     const db = openExtensionDatabase(path.join(directory, 'extension.db'))
     const tables = db
       .all<{ name: string }>(
@@ -196,6 +197,7 @@ describe('the extension has its own database, and its own history', () => {
       'runs',
       'schema_migrations',
       'steps',
+      'suggestions',
     ])
     db.close()
   })
@@ -215,7 +217,7 @@ describe('the extension has its own database, and its own history', () => {
     const first = openExtensionDatabase(file)
     first.close()
     const second = openExtensionDatabase(file)
-    expect(extensionDatabaseVersion(second)).toBe(7)
+    expect(extensionDatabaseVersion(second)).toBe(8)
     second.close()
   })
 })
@@ -305,15 +307,15 @@ describe('a destructive migration is refused when it is applied', () => {
     expect(() =>
       applyMigrations(db, [
         ...EXTENSION_MIGRATIONS,
-        // **Version 8** — the extension's own list already holds v1 to v7,
+        // **Version 9** — the extension's own list already holds v1 to v8,
         // and a migration that is already applied is skipped rather than
         // refused, so the destructive one has to be the next one.
-        { version: 8, name: 'the drop', statements: ['DROP TABLE runs'] },
+        { version: 9, name: 'the drop', statements: ['DROP TABLE runs'] },
       ]),
     ).toThrow()
     // **And the database is still at the version before** — the refused
     // migration did not run, so nothing was destroyed.
-    expect(extensionDatabaseVersion(db)).toBe(7)
+    expect(extensionDatabaseVersion(db)).toBe(8)
     db.close()
   })
 })

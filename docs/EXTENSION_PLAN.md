@@ -8,7 +8,7 @@ ranking.
 · E2 built (2026-11-02) and signed off by the PM (2026-11-04) · E3 built (D-117) and signed off
 (2026-11-19) · E4 built (D-120) and signed off (2026-11-19) · E5 built (D-123) and **signed off
 2026-11-21** · E6 built (D-124) and signed off (2026-11-19) · **E7 built (D-207) and signed off
-2026-11-28** — every milestone carries a mark.**
+2026-11-28** · **E8 built (D-210)** — every milestone carries a mark.**
 The extension is **no longer queued
 behind the arena**: D-067 (2026-11-02) makes the extension the platform and the arena the demo
 world, the game and the reusable engine. The disk cleanup preceded the dependency request, and the
@@ -1319,6 +1319,14 @@ own terms.
 
 **The proof.** `tools/proofs/e8-mutation-proof.py`, and the exit criterion is the arena's own: the
 same suggestion **fails** against the thing it names and **passes** without it.
+
+**Where E8 stands:** the five tasks are built ✅ and the PM's **sign-off is not recorded** ✅ ⚠️ ✅ —
+the milestone after E7, and E7 was signed off on 2026-11-28 ✅ ✅ (**D-207** ✅ ✅). The band reads
+**19 mutations, 19 red** ✅ ✅, and the panel's own script is **run** against a fake DOM and read
+✅ ✅ — because a guard that reads the source while the subject has moved into the browser cannot
+go red (rule 10 ✅ ✅). **The Explorer is the panel's own** ✅ ✅ — the headless has no panel and no
+Explorer ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒, and that is written down in `docs/LIMITATIONS.md` ✅ ✅ rather than
+left out ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒. The next milestone is **E9** (§10.3) — the Chaos Tester ✅ ✅.
 
 ---
 

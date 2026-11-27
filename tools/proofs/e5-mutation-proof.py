@@ -10,6 +10,13 @@ fail — and that is a finding, not a pass.
     python3 tools/proofs/e5-mutation-proof.py \\
         extension/src/commands/panel.ts \\
         extension/src/core/execution/refusal-codes.ts \\
+        extension/src/core/exploration/judgement.ts \\
+        extension/src/core/exploration/model-source.ts \\
+        extension/src/core/exploration/model-suggestion-prompt.ts \\
+        extension/src/core/exploration/scripted-source.ts \\
+        extension/src/core/exploration/suggested-plan.ts \\
+        extension/src/core/exploration/suggestion-factory.ts \\
+        extension/src/core/exploration/suggestion.ts \\
         extension/src/core/facade.ts \\
         extension/src/core/headless.ts \\
         extension/src/core/hook.ts \\
@@ -28,6 +35,8 @@ fail — and that is a finding, not a pass.
         extension/src/core/run/plan-runner.ts \\
         extension/src/core/run/verification-journey.ts \\
         extension/src/core/run/verification-run.ts \\
+        extension/src/core/team/progress.ts \\
+        extension/src/core/team/roles.ts \\
         extension/src/core/verification/status.ts \\
         extension/src/core/verification/verifier.ts \\
         extension/src/headless.ts \\
@@ -39,15 +48,6 @@ fail — and that is a finding, not a pass.
         extension/test/e5-limitations.test.ts \\
         extension/test/e5-report.test.ts \\
         extension/test/e5-runner.test.ts
-        extension/src/core/facade.ts \
-        extension/src/core/hook.ts \
-        extension/src/core/headless.ts \
-        extension/src/core/planning/gate.ts \
-        extension/src/core/run/journey.ts \
-        extension/src/core/run/verification-journey.ts \
-        extension/src/core/team/progress.ts \\
-        extension/src/core/team/roles.ts \\
-        extension/src/headless.ts \
 
 The list is **every file the proof may write and every file it needs to carry
 into the worktree** — and the second half matters as much as the first.

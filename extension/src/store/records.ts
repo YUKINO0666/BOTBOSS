@@ -675,3 +675,138 @@ export function listRunsForProject(db: Db, projectRoot: string): StoredRun[] {
     .map((row) => readRun(db, String(row.id)))
     .filter((run): run is StoredRun => run !== undefined)
 }
+
+/**
+ * A suggestion, as it is stored (E8-T4).
+ *
+ * **A proposal, and not a step** — it is proposed *after* the run it
+ * follows, it is never a finding, and it has no status of its own beyond
+ * whether it was proposed or refused.
+ */
+export type StoredSuggestion = {
+  /** The suggestion's own name — derived, so the two doors agree. */
+  readonly id: string
+  /** The run it belongs to. */
+  readonly runId: string
+  /** The project's own id for the command. */
+  readonly commandId: string
+  /** The command as a person reads it. */
+  readonly label: string
+  /** What the command may do. */
+  readonly risk: string
+  /** Why this command, in terms of the change. */
+  readonly reason: string
+  /** The files of the change it is about. */
+  readonly files: readonly string[]
+  /** What it would cost at most — the command's own time ceiling. */
+  readonly costMs: number
+  /** Where it came from. */
+  readonly source: string
+  /** Whether it was proposed or refused. */
+  readonly status: 'proposed' | 'refused'
+  /** Why it was refused, when it was. */
+  readonly refusalCode?: string
+  /** Why it was refused, in words, when it was. */
+  readonly refusalReason?: string
+}
+
+/**
+ * Write a run's suggestions.
+ *
+ * **One transaction around the whole thing**, so a reader never sees a run
+ * whose suggestions are half-written — the same rule the steps and the
+ * evidence follow.
+ */
+export function writeSuggestions(
+  db: Db,
+  runId: string,
+  suggestions: readonly StoredSuggestion[],
+): void {
+  db.transaction(() => {
+    for (const suggestion of suggestions) {
+      db.run(
+        `INSERT INTO suggestions (id, run_id, command_id, label, risk, reason, files, cost_ms, source, status, refusal_code, refusal_reason)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          suggestion.id,
+          suggestion.runId,
+          suggestion.commandId,
+          suggestion.label,
+          suggestion.risk,
+          suggestion.reason,
+          JSON.stringify(suggestion.files),
+          suggestion.costMs,
+          suggestion.source,
+          suggestion.status,
+          suggestion.refusalCode ?? null,
+          suggestion.refusalReason ?? null,
+        ],
+      )
+    }
+  })
+}
+
+/** The suggestions of one run, in the order they were written. */
+export function readSuggestions(db: Db, runId: string): StoredSuggestion[] {
+  return db
+    .all<Record<string, unknown>>(
+      'SELECT * FROM suggestions WHERE run_id = ? ORDER BY rowid ASC',
+      [runId],
+    )
+    .map((row) => readSuggestionRow(row))
+}
+
+/**
+ * One suggestion, by its own name.
+ *
+ * **The panel names a suggestion by its id** — and the whole of it is read
+ * back from here, so the browser never carries the reason, the risk or the
+ * cost. A client that could post a suggestion of its own making would be
+ * posting a suggestion nobody judged.
+ */
+export function readSuggestion(db: Db, id: string): StoredSuggestion | undefined {
+  const row = db.get<Record<string, unknown>>('SELECT * FROM suggestions WHERE id = ?', [id])
+  if (row === undefined) return undefined
+  return readSuggestionRow(row)
+}
+
+/** One row, read. */
+function readSuggestionRow(row: Record<string, unknown>): StoredSuggestion {
+  return {
+    id: String(row.id),
+    runId: String(row.run_id),
+    commandId: String(row.command_id),
+    label: String(row.label),
+    risk: String(row.risk),
+    reason: String(row.reason),
+    files: readFiles(row.files),
+    costMs: Number(row.cost_ms),
+    source: String(row.source),
+    status: row.status === 'refused' ? 'refused' : 'proposed',
+    ...(row.refusal_code === null || row.refusal_code === undefined
+      ? {}
+      : { refusalCode: String(row.refusal_code) }),
+    ...(row.refusal_reason === null || row.refusal_reason === undefined
+      ? {}
+      : { refusalReason: String(row.refusal_reason) }),
+  }
+}
+
+/**
+ * The files, read back.
+ *
+ * **A list that cannot be read is not an empty list.** An empty list would
+ * say *"this suggestion is about nothing"* — which is a claim, and a false
+ * one. So a row whose JSON is broken keeps the **fact** that it is broken,
+ * in the one place a reader will look.
+ */
+function readFiles(raw: unknown): string[] {
+  if (typeof raw !== 'string') return ['the list of files could not be read back']
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return ['the list of files could not be read back']
+    return parsed.map((entry) => String(entry))
+  } catch {
+    return ['the list of files could not be read back']
+  }
+}

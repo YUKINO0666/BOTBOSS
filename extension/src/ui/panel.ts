@@ -47,6 +47,15 @@ export type PanelApproval = {
   readonly name: string
   /** The risk ceiling they stated — `read`, `write` or `destructive`. */
   readonly ceiling: string
+  /**
+   * **The suggestion they picked** (E8-T4) — **by its id**.
+   *
+   * **The id and nothing else.** The suggestion itself is kept on the
+   * server, so the browser never carries the reason, the risk or the cost —
+   * and a client that could post a suggestion of its own making would be
+   * posting a suggestion nobody judged.
+   */
+  readonly suggestionId?: string
 }
 
 /** The panel, as the bridge holds it. */
@@ -199,17 +208,38 @@ export function openArenaPanel(): ArenaPanel {
  * **And the name is part of it.** An approval with nobody on it is not an
  * approval (the gate says so too, and the gate is not asked here — this is
  * the one place the question is asked).
+ *
+ * **And the shape is strict** (E8-T4) — a message carrying a field the
+ * approval does not have is **dropped**, exactly as the arena's own request
+ * bodies are (D-044): no payload rides along with an otherwise-valid
+ * request. The only field it may carry besides its own is the **suggestion's
+ * id** — and that is an id, not a suggestion.
  */
 export function isApproval(value: unknown): value is PanelApproval {
   if (typeof value !== 'object' || value === null) return false
-  const message = value as { type?: unknown; name?: unknown; ceiling?: unknown }
+  const message = value as Record<string, unknown>
 
-  return (
-    message.type === 'approve' &&
-    typeof message.name === 'string' &&
-    message.name.trim() !== '' &&
-    typeof message.ceiling === 'string'
-  )
+  const keys = Object.keys(message)
+  for (const key of keys) {
+    if (key !== 'type' && key !== 'name' && key !== 'ceiling' && key !== 'suggestionId') {
+      return false
+    }
+  }
+
+  if (
+    message.type !== 'approve' ||
+    typeof message.name !== 'string' ||
+    message.name.trim() === '' ||
+    typeof message.ceiling !== 'string'
+  ) {
+    return false
+  }
+
+  if (message.suggestionId !== undefined) {
+    return typeof message.suggestionId === 'string' && message.suggestionId.trim() !== ''
+  }
+
+  return true
 }
 
 /** Forget the panel — for a test that opens and closes one. */

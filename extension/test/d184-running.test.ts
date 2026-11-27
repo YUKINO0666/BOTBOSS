@@ -111,9 +111,14 @@ describe('the panel is told the run started, before the run', () => {
     // working. The panel is still told *before* the result - that is what
     // this file exists to hold.
     expect(types[0]).toBe('plan')
-    expect(types[types.length - 1]).toBe('result')
     expect(types.indexOf('running')).toBe(1)
     expect(types.filter((type) => type === 'running').length).toBe(2)
+
+    // **The result comes before the Explorer's suggestions** (E8-T4) — the
+    // Explorer is asked **after** the run it follows ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ —
+    // and the suggestions come last ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+    expect(types.indexOf('result')).toBeGreaterThan(types.indexOf('running'))
+    expect(types[types.length - 1]).toBe('suggestions')
   })
 
   it('carries the plan own steps, and the ceiling the person approved', async () => {

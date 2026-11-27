@@ -24,6 +24,13 @@ fail — and that is a finding, not a pass.
 
     python3 tools/proofs/extension-rehearsal-mutation-proof.py \\
         extension/src/commands/panel.ts \\
+        extension/src/core/exploration/judgement.ts \\
+        extension/src/core/exploration/model-source.ts \\
+        extension/src/core/exploration/model-suggestion-prompt.ts \\
+        extension/src/core/exploration/scripted-source.ts \\
+        extension/src/core/exploration/suggested-plan.ts \\
+        extension/src/core/exploration/suggestion-factory.ts \\
+        extension/src/core/exploration/suggestion.ts \\
         extension/src/core/planning/judge-factory.ts \\
         extension/src/core/planning/model-judgement-prompt.ts \\
         extension/src/core/planning/model-judgement-schema.ts \\

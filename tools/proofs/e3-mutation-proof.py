@@ -15,11 +15,17 @@ fail — and that is a finding, not a pass.
         extension/src/core/evidence/collector.ts \\
         extension/src/core/execution/executor.ts \\
         extension/src/core/execution/refusal-codes.ts \\
+        extension/src/core/exploration/judgement.ts \\
+        extension/src/core/exploration/model-source.ts \\
+        extension/src/core/exploration/model-suggestion-prompt.ts \\
+        extension/src/core/exploration/scripted-source.ts \\
+        extension/src/core/exploration/suggested-plan.ts \\
+        extension/src/core/exploration/suggestion-factory.ts \\
+        extension/src/core/exploration/suggestion.ts \\
         extension/src/core/facade.ts \\
         extension/src/core/headless.ts \\
         extension/src/core/hook.ts \\
         extension/src/core/impact/dependents.ts \\
-        extension/src/core/project/parallel.ts \\
         extension/src/core/impact/import-edges.ts \\
         extension/src/core/impact/radius.ts \\
         extension/src/core/impact/resolve.ts \\
@@ -47,6 +53,7 @@ fail — and that is a finding, not a pass.
         extension/src/core/project/detector.ts \\
         extension/src/core/project/env-secrets.ts \\
         extension/src/core/project/file-reader.ts \\
+        extension/src/core/project/parallel.ts \\
         extension/src/core/project/test-files.ts \\
         extension/src/core/project/workspace.ts \\
         extension/src/core/reports/build-report.ts \\
@@ -61,6 +68,8 @@ fail — and that is a finding, not a pass.
         extension/src/core/run/plan-runner.ts \\
         extension/src/core/run/verification-journey.ts \\
         extension/src/core/run/verification-run.ts \\
+        extension/src/core/team/progress.ts \\
+        extension/src/core/team/roles.ts \\
         extension/src/core/verification/status.ts \\
         extension/src/core/verification/verifier.ts \\
         extension/src/headless.ts \\
@@ -93,7 +102,7 @@ fail — and that is a finding, not a pass.
         extension/test/executor.test.ts \\
         extension/test/fixtures/script-binding.ts \\
         extension/test/impact-imports.test.ts \\
-        extension/test/impact-radius.test.ts \\
+        extension/test/impact-radius.test.ts
         src/llm/anthropic.ts \\
         tests/unit/extension-lint-rules.test.ts
         extension/src/core/planning/gate.ts \\
@@ -2266,13 +2275,23 @@ import {
 
     ("E626", "extension/src/ui/panel.ts", PANEL_TEST,
      "a message the panel did not send is acted upon",
-     [("""    message.type === 'approve' &&""",
-       """    message.type !== undefined &&""")]),
+     # **Re-aimed** (2026-11-28): the panel's approval check was rewritten
+     # when it became **strict** (E8-T4), so the anchor followed the code to
+     # its new home.
+     [("""    message.type !== 'approve' ||""",
+       """    message.type === undefined ||""")]),
 
     ("E627", "extension/src/commands/panel.ts", PANEL_TEST,
      "the ceiling the plan carries by default is not shown",
-     [("""    defaultCeiling: defaultCeiling.ok ? defaultCeiling.ceiling : 'read',""",
-       """    defaultCeiling: 'read',""")]),
+     # **Re-aimed** (2026-11-28): the Explorer's own plan post (E8-T4) made
+     # this anchor ambiguous -- it matched twice -- so the anchor now names
+     # the **first** post, by the line only that post has.
+     [("""      : { hypothesesReason: preparation.hypotheses.reason }),
+    ceilings: ['read', 'write', 'destructive'],
+    defaultCeiling: defaultCeiling.ok ? defaultCeiling.ceiling : 'read',""",
+       """      : { hypothesesReason: preparation.hypotheses.reason }),
+    ceilings: ['read', 'write', 'destructive'],
+    defaultCeiling: 'read',""")]),
 
     ("E628", "extension/src/commands/panel.ts", PANEL_TEST,
      "the fix prompt does not reach the panel",

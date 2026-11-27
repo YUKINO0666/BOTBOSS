@@ -75,6 +75,7 @@ const SCRIPTS = [
   'e5-mutation-proof.py',
   'e6-mutation-proof.py',
   'e7-mutation-proof.py',
+  'e8-mutation-proof.py',
   'extension-rehearsal-mutation-proof.py',
   'level-prompt-mutation-proof.py',
   'design-mutation-proof.py',

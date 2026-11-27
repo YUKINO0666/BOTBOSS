@@ -645,6 +645,97 @@ const SCRIPT = `
     working.appendChild(el('div', 'note', 'Reading the workspace and the change, and making the plan.'));
   }
 
+  // **What else could be tried** (E8-T4) — the Explorer's suggestions ✅ ✅
+  // ⇒ ⇒ ⇒ ⇒ — **appended** to the screen ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒, because the
+  // result above it is the answer to the run that just finished ✅ ✅ ⇒ ⇒ ⇒
+  // ⇒ ⇒ and a person reading it should not lose it ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+  //
+  // **The sentences are the core's own** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — the panel writes
+  // none of them ✅ ✅ ⇒ ⇒ ⇒ ⇒ — and the panel writes no words of its own
+  // here either ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
+  function showSuggestions(message) {
+    const root = document.getElementById('root');
+    const host = section(root, 'What else could be tried');
+
+    if (message.reason) host.appendChild(el('div', 'note', message.reason));
+
+    const suggestions = message.suggestions || [];
+
+    // **The name and the ceiling** — the person's own, as with the plan.
+    const controls = el('div', 'controls');
+    const nameBox = el('div', 'control');
+    const name = document.createElement('input');
+    name.type = 'text';
+    name.placeholder = 'your name';
+    nameBox.appendChild(name);
+    controls.appendChild(nameBox);
+
+    const ceilingBox = el('div', 'control');
+    const ceiling = document.createElement('select');
+    for (const option of ['read', 'write', 'destructive']) {
+      const node = document.createElement('option');
+      node.value = option;
+      node.textContent = option;
+      ceiling.appendChild(node);
+    }
+    // **The default is the strongest risk among the suggestions** — the
+    // suggested plan's own strongest risk, and it can only be **stated** by
+    // a person, never raised silently.
+    let strongest = 'read';
+    for (const suggestion of suggestions) {
+      if (suggestion.risk === 'destructive') strongest = 'destructive';
+      else if (suggestion.risk === 'write' && strongest !== 'destructive') strongest = 'write';
+    }
+    ceiling.value = strongest;
+    ceilingBox.appendChild(ceiling);
+    controls.appendChild(ceilingBox);
+    host.appendChild(controls);
+
+    if (suggestions.length === 0) {
+      // **The core's own sentence** — and the panel writes none of its own.
+      host.appendChild(el('div', 'note', message.none || ''));
+    }
+
+    for (const suggestion of suggestions) {
+      const card = el('div', 'problem');
+      card.appendChild(el('div', 'head', suggestion.label));
+
+      const line = el('div', 'row');
+      line.appendChild(el('span', 'label', 'Risk'));
+      line.appendChild(el('span', 'value', suggestion.risk));
+      line.appendChild(el('span', 'label', 'Cost'));
+      line.appendChild(el('span', 'value', suggestion.cost));
+      card.appendChild(line);
+
+      card.appendChild(el('div', 'note', suggestion.reason));
+      card.appendChild(el('div', 'note', suggestion.files.join(', ')));
+
+      const button = document.createElement('button');
+      button.textContent = 'Run this';
+      button.onclick = () => {
+        const who = name.value.trim();
+        if (who === '') {
+          name.focus();
+          name.setAttribute('aria-invalid', 'true');
+          return;
+        }
+        // **The suggestion is named by its id** — and by nothing else.
+        vscode.postMessage({ type: 'approve', name: who, ceiling: ceiling.value, suggestionId: suggestion.id });
+      };
+      card.appendChild(button);
+      host.appendChild(card);
+    }
+
+    // **The refusals** — shown with their reason, because a refusal a
+    // person cannot see teaches nobody anything.
+    if (message.refused && message.refused.length > 0) {
+      const refused = section(root, 'What could not be suggested');
+      for (const entry of message.refused) {
+        refused.appendChild(el('div', 'refused', entry.commandId + ' — ' + entry.reason));
+      }
+    }
+  }
+
   window.addEventListener('message', (event) => {
     const message = event.data;
     if (!message || typeof message !== 'object') return;
@@ -653,6 +744,7 @@ const SCRIPT = `
     if (message.type === 'result') showResult(message);
     if (message.type === 'refusal') showRefusal(message);
     if (message.type === 'comparison') showComparison(message);
+    if (message.type === 'suggestions') showSuggestions(message);
   });
 
   showWorking();

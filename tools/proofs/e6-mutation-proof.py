@@ -9,6 +9,13 @@ fail — and that is a finding, not a pass.
 
     python3 tools/proofs/e6-mutation-proof.py \\
         extension/src/commands/panel.ts \\
+        extension/src/core/exploration/judgement.ts \\
+        extension/src/core/exploration/model-source.ts \\
+        extension/src/core/exploration/model-suggestion-prompt.ts \\
+        extension/src/core/exploration/scripted-source.ts \\
+        extension/src/core/exploration/suggested-plan.ts \\
+        extension/src/core/exploration/suggestion-factory.ts \\
+        extension/src/core/exploration/suggestion.ts \\
         extension/src/core/facade.ts \\
         extension/src/core/headless.ts \\
         extension/src/core/hook.ts \\

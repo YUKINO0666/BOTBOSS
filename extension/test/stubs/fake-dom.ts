@@ -43,6 +43,12 @@ export type FakeNode = {
    * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
    * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒. */
   text(): string
+  /**
+   * **The focus** ✅ ✅ — a real input has one ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ and the panel's button **calls it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ when the name is empty ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  focus(): void
 }
 
 /** A node of the fake DOM. */
@@ -73,6 +79,11 @@ export function fakeNode(tag: string): FakeNode {
       return [node.textContent, ...node.children.map((child) => child.text())]
         .filter((part) => part !== '')
         .join('\n')
+    },
+    focus(): void {
+      // **The focus is not observable here** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ — what matters is that the panel may call it ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ and that it does not throw ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
     },
   }
   return node

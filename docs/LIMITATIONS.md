@@ -1301,3 +1301,26 @@ being exact about what it is not:
 | the security review | proves enforcement, not perfection | — |
 | the marketplace listing | **published twice** (0.0.1 pre-release, 0.0.2 full release) under `atithepchar`, and **not found**: the publisher is unverified, so the extension sits in the hub until a person verifies it and presses **Publish** (D-200, D-201) | gap |
 | the extension's database | lands in `process.cwd()` (D-179 §6) - a stranger's project gets a `storage/` directory | fact |
+
+### 1.19 · The **Explorer** is the panel's own — and the headless has no team *(D-210 — built 2026-11-28)*
+
+**What was built.** The Explorer (E8) asks **what else could be tried** after a run: it proposes the
+project's **own** commands that the run did not run, the person picks one **by its id**, and the
+plan that follows is shown and confirmed before anything runs (D-035's own rule).
+
+**What is a limit, honestly.** **The Explorer lives in the panel.** The headless CLI
+(`extension/src/core/headless.ts`) walks the same journey (E6-T1) but has **no panel** to show the
+suggestions in and **no person** to pick one — so a headless run leaves no suggestion behind, and
+the rows it writes carry no `suggestions`. That is a **difference between the two doors**, and it
+is deliberate: the suggestion is a thing a **person** chooses, and the headless has no person.
+
+**And the model's suggestions need a key.** With no provider configured the **scripted** source
+answers — the project's own commands the run did not run — and with a provider that cannot be
+asked the path **refuses** (`NO_MODEL`) and never falls back to the scripted ones wearing an `llm`
+label (rule 8). So the **live** model path is proved over a **real socket** against a fake endpoint
+(the same way E3's is), and the call with a **real key** is the operator's own.
+
+**And the gamified layer is still open.** D-205 §5 left it undecided: what the team's work is
+**worth** on screen, and what a person gets for it. The Explorer answers *"what else could be
+tried"*; it does not yet answer *"what did that get me"*. That question is still waiting for the
+PM, and it is written down here rather than left out.

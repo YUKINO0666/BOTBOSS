@@ -26744,3 +26744,92 @@ broken / other:  0
   (กติกาของบ้าน — `bot-boss-arena-commit-without-touching-another-sessions-index`)
 - **ไฟล์ที่ชื่อไฟล์ที่ยังไม่อยู่ใน tree ต้องสร้าง blob เอง** — ถ้านำทั้งไฟล์เข้า commit จะไปเอียงการ์ดของบ้าน (D-095)
 
+## 2026-11-28 — D-210: **ผู้สำรวจ (Explorer) — "ยังลองอะไรได้อีก" และเครื่องมือเป็นผู้ตัดสิน**
+
+### ท่านสั่ง — *"เซ็น E7 ทำส่วนต่อไป แล้ว git commit ด้วย ต่อจากนี้ให้ git commit ทุกครั้งหลังทำจบ 1 function"*
+
+### เซ็น E7 แล้ว (D-207)
+
+- **D-207** เปลี่ยนเป็น **BUILT, PROVED AND SIGNED OFF** (PM, 2026-11-28 — *"เซ็น E7"*)
+- **`docs/EXTENSION_PLAN.md`** — สถานะบนหัวเอกสาร + **"Where E7 stands"** (งานครบห้าข้อ · band 18/18 · ขั้นต่อไป E8)
+- **กติกาการ commit** — *"ต่อจากนี้ให้ git commit ทุกครั้งหลังทำจบ 1 function"* ⇒ **ทุก function ที่จบ ⇒ commit เลย** และ commit ต้องไม่ไปแตะดัชนีของเซสชันอื่น (ดัชนีชั่วคราว + reset เฉพาะไฟล์ของฉัน)
+
+### E7 commit แล้ว — `4fd3261`
+
+commit แรกสร้างด้วยดัชนีชั่วคราว ✔ แต่มี**สองข้อที่ผมเจอตอนตรวจต้นไม้ที่ commit** — แก้แล้วและ commit ใหม่:
+
+1. **ส่วนขยายที่ commit แตก 16 ไฟล์** — เพราะโค้ดของส่วนขยายเรียก `llmKeyFrom` ที่ **สนาม** มีแต่ยังไม่ถูก commit ⇒ ต้องเอา **ก้อน LLM ของสนาม** (`src/llm/config.ts` + `provider.ts` + เทสต์ 2 ไฟล์) มาด้วย ⇒ **นั่นคือ dependency จริง ไม่ใช่ทางเลือก**
+2. **การ์ดการอ้างอิงตัดสินใจ** — `D-192` กับ `D-196` ถูกอ้างถึงแต่ไม่มีในต้นไม้ที่ commit ⇒ เพิ่มเข้าไป ✔
+
+⇒ **ต้นไม้ที่ commit เขียวจริง** (ตรวจใน worktree ของ commit ✔): ส่วนขยาย **64 ไฟล์ · 967 เทสต์** · สนาม **199 ไฟล์ · 3,257 เทสต์** · การ์ดของบ้าน **386** ✔
+
+### E8 — ผู้สำรวจ (D-210)
+
+**รูปร่างของข้อเสนอ** — **ชื่อคำสั่งด้วย id ของโปรเจคเอง** (ไม่ใช่ argv ที่แต่งเอง) ⇒ *"ไม่มีคำสั่งที่แต่งเอง"* เป็น **โครงสร้าง** ไม่ใช่คำสัญญา
+⇒ **โมเดลเขียนสองอย่าง** (id + เหตุผล) · **ความเสี่ยงเป็นของเครื่องมือ** (ถ้าต่ำกว่าของโปรเจค ⇒ ปฏิเสธ · ถ้าไม่มี ⇒ **ซ่อมขึ้น** และ**บอก**ว่าซ่อม) · **ราคาเป็นของเครื่องมือ** (เพดานเวลาของคำสั่ง)
+
+**การตัดสิน (บริสุทธิ์)** — เรียงตามลำดับคำสัญญา และ**แต่ละการปฏิเสธมีคำของตัวเอง**:
+
+| # | คำถาม | การปฏิเสธ |
+|---|---|---|
+| 1 | เป็นข้อเสนอเลยไหม | `NOT_DECLARED` |
+| 2 | ทำให้ดูถูกเกินจริงไหม | `RISK_TOO_LOW` |
+| 3 | มีเหตุผลไหม | `NO_REASON` |
+| 4 | พูดถึงไฟล์ไหน | `NO_FILE` · `FILE_NOT_CHANGED` |
+| 5 | อยู่ในขอบเขตไหม | `OUT_OF_SCOPE` |
+| 6 | ทำลายอะไรไหม | `DESTRUCTIVE` |
+| 7 | เหลือพื้นที่ให้ลองไหม | `ALREADY_DONE` — รอบก่อนหน้ารันไปแล้ว |
+
+**แหล่งที่มา — เลือกครั้งเดียว** — ไม่มีโมเดล ⇒ **สคริปต์** · มีโมเดล ⇒ **โมเดล** และที่โมเดลตอบไม่ได้ ⇒ **ปฏิเสธ** (`NO_MODEL`) **ไม่มีทางสำรอง** (กฎ 8) ✔
+
+**แถวและแผง** — ข้อเสนออยู่ **ฝั่งเซิร์ฟเวอร์** (migration **v8**) · แผงเรียกมัน **ด้วย id** และอ่านทั้งหมดจากฐานข้อมูล (เบราว์เซอร์ไม่ถือเหตุผล/ความเสี่ยง/ราคา) · **คำขอเข้มงวด** (D-044) — ช่องที่ไม่รู้จัก ⇒ ปฏิเสธ
+
+### พิสูจน์ — กฎ 9
+
+**band ใหม่** `tools/proofs/e8-mutation-proof.py` — **19 mutations, 19 red**
+
+```
+E1401 RED a command the project never declared is not refused
+E1402 RED a missing risk is not repaired upwards
+E1403 RED a risk below the floor is not refused
+E1404 RED a suggestion with no reason is not refused
+E1405 RED a suggestion that names no file is not refused
+E1406 RED a file that did not change is not refused
+E1407 RED the approval's scope is not checked
+E1408 RED a destructive command is not refused
+E1409 RED a command the run already ran is not refused
+E1410 RED the name of a suggestion is not derived
+E1411 RED the request is not strict
+E1412 RED a request naming a suggestion this run does not have is not refused
+E1413 RED the source proposes a command the run already ran
+E1414 RED the model path falls back to the scripted suggestions
+E1415 RED the reason is not the project's own words
+E1416 RED the refusal's own reason is not written down
+E1417 RED the panel does not show the suggestions
+E1418 RED the panel does not name the suggestion by its id
+E1419 RED an approval carrying a field it does not have is not dropped
+```
+
+**สามข้อที่เจอระหว่างทำ — แก้ ไม่ทิ้งไว้**
+
+1. **band รอบแรกอ่าน `BROKE` ทั้ง 19** — worktree **เก็บโมดูลใหม่ของผู้สำรวจไม่ได้** (ยังไม่ถูก git ติดตาม) ⇒ band ต้อง **แบรรทุกต้นไม้** ที่ต้องใช้ (D-104, D-106)
+2. **เทสต์จับกฎที่เขียนกลับด้าน** — การปฏิเสธ "ความเสี่ยงต่ำกว่าของโปรเจค" ถูกเขียนกลับขั้ว ⇒ **ตัวโค้ดผิด ไม่ใช่เทสต์** ⇒ แก้ที่การเขียน
+3. **anchor เก่า 2 ตัวใน band เดิมหลุด** — store โตขึ้น และการ์ดของแผงถูกเขียนใหม่ให้เข้มงวด ⇒ **เล็งใหม่ที่บ้านใหม่** พร้อมเหตุผลข้าง ๆ
+
+### เทสต์ที่เปลี่ยน — และบอกตามตรง
+
+- **`extension/test/e2-store.test.ts`** (ของเซสชันอื่น) — เวอร์ชัน **7 → 8** (3 จุด) · ตาราง **4 → 5** (`suggestions`) · migration ที่ทำลายใช้เวอร์ชัน **9**
+- **`extension/test/d184-running.test.ts`** (ของเซสชันอื่น) — เดิมตรึงว่า *"ข้อความสุดท้ายคือผล"* ตอนนี้ **ผลมาก่อนคำตอบของผู้สำรวจ** ⇒ เทสต์ถูกแก้เป็น **การตรึงลำดับ** ⇒ **แม่นยำกว่าเดิม ไม่ใช่อ่อนลง**
+- **ไม่มีเทสต์ไหนถูกอ่อนลง**
+
+### ผลจริง
+
+```
+ส่วนขยาย:  65 ไฟล์ · 988 เทสต์ ผ่าน
+band E8:   mutations run: 19 · proved (red): 19 · NOT proved: 0 · broken: 0
+band E2:   mutations run: 59 · proved (red): 59 · NOT proved: 0 · broken: 0
+การ์ดของบ้าน: 470 เทสต์ ผ่าน
+```
+
+**สิ่งที่ยังเปิด** — ชั้นเกม (D-205 §5) ยังไม่ตัดสิน และคำถามว่า **ทีมจะรันไฟล์เทสต์ที่ตั้งชื่อไว้ แต่โปรเจคไม่ได้ประกาศเป็นคำสั่ง** ก็ยังรอท่าน ✔
+
