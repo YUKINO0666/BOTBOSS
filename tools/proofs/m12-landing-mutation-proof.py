@@ -425,8 +425,8 @@ MUTATIONS = [
 
     ("M2199", FINDER, HUNT_GUARD,
      "the finder stops reading the room's own pair",
-     [("""  for (const match of withoutComments.matchAll(/\\b(?:en|th)="([^"]*)"/g)) {""",
-       """  for (const match of withoutComments.matchAll(/\\b(?:nothing)="([^"]*)"/g)) {""")]),
+     [("""  for (const match of withoutCommentsText.matchAll(/\\b(?:en|th)="([^"]*)"/g)) {""",
+       """  for (const match of withoutCommentsText.matchAll(/\\b(?:nothing)="([^"]*)"/g)) {""")]),
 
     ("M2200", CAMPAIGN_REPORT, HUNT_REPORT_GUARD,
      "the reason a raid was not reached loses its Thai",

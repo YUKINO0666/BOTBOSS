@@ -103,12 +103,8 @@ MUTATIONS = [
 
     ("M1702", WEB_WORLD_LIVE, FRAME_TEST,
      "the bar writes its own words instead of the domain's",
-     [("          <span className=\"text-xs text-slate-400\" lang=\"th\">\n"
-       "            {WEB_WORLD_FRAME.labelTh}\n"
-       "          </span>",
-       "          <span className=\"text-xs text-slate-400\" lang=\"th\">\n"
-       "            The target under test\n"
-       "          </span>")]),
+     [("            th={WEB_WORLD_FRAME.labelTh}\n",
+       "            th=\"The target under test\"\n")]),
 
     ("M1703", WEB_WORLD_LIVE, FRAME_TEST,
      "the frame's own waiting state no longer covers the screen",

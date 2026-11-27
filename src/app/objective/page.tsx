@@ -1,11 +1,12 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { Bilingual } from '@/app/_components/bilingual'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { StepStrip } from '@/app/_components/step-strip'
 import { cookies } from 'next/headers'
 
 import { ObjectiveDoor } from '@/app/objective/objective-door'
+import { roomCopyFor } from '@/domain/arena/room-copy'
 import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { pageScope } from '../_lib/scope'
 
@@ -68,16 +69,15 @@ export default async function ObjectivePage() {
       data-density="console"
     >
       <header className="space-y-3">
-        <p className="text-xs tracking-[0.3em] text-slate-400 uppercase">Your own question</p>
-        <h1 className="text-3xl font-bold">
-          <Bilingual en="Ask your own question" th="ถามคำถามของคุณเอง" />
-        </h1>
-        <p className="max-w-md text-sm text-slate-400">
-          <Bilingual
-            en="Write what you want checked, in your own words. The planner writes the plan for it, you approve the plan, and then a real browser runs it against the demo store."
-            th="เขียนสิ่งที่คุณอยากให้ตรวจ ด้วยคำของคุณเอง ผู้วางแผนจะเขียนแผนให้ คุณอนุมัติแผน แล้วเบราว์เซอร์จริงจะรันมันกับร้านตัวอย่าง"
-          />
-        </p>
+        <RoomCopyText
+          name="objectiveKicker"
+          className="text-xs tracking-[0.3em] text-slate-400 uppercase"
+        />
+        {/* **The door's name is chosen** ✅ ✅ — the room draws one language at
+            a time ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ and a heading is not phrasing content
+            ✅ ✅ ⇒ ⇒ so it is written out ✅ ✅. */}
+        <h1 className="text-3xl font-bold">{roomCopyFor('objectiveAskYourOwnQuestion', language)}</h1>
+        <RoomCopyText name="objectiveIntro" className="max-w-md text-sm text-slate-400" />
       </header>
 
         {/*
@@ -90,16 +90,11 @@ export default async function ObjectivePage() {
       <ObjectiveDoor language={language} />
 
       <footer className="max-w-md border-t border-arena-border pt-6 text-sm text-slate-400">
-        <p>
-          <Bilingual
-            en="A finding against your own question is a suspicion, not a verdict: the target disagreed with something you wrote down. A finding about the target contradicting itself is stronger, and the report says which one it is."
-            th="ข้อสังเกตที่เจอจากคำถามของคุณเองคือข้อสงสัย ไม่ใช่คำตัดสิน เพราะเป้าหมายไม่ตรงกับสิ่งที่คุณเขียนไว้ ส่วนข้อสังเกตที่เป้าหมายขัดแย้งกับตัวเองนั้นหนักกว่า และรายงานจะบอกว่าเป็นของแบบไหน"
-          />
-        </p>
+        <RoomCopyText name="objectiveStrength" className="text-sm text-slate-400" />
       </footer>
 
       <Link href="/missions" className="text-sm text-arena-accent hover:underline">
-        ← Back to the missions
+        <RoomCopyText name="backToTheMissions" className="text-sm text-arena-accent" />
       </Link>
     </main>
   )

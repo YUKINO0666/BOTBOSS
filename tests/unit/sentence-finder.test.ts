@@ -43,6 +43,24 @@ describe('the finder', () => {
     expect(handWrittenSentences(source)).toEqual(['Nothing in the catalogue matches'])
   })
 
+  it('finds a sentence that follows a comment in braces', () => {
+    // **The blind spot, again** ✅ ✅ ⚠️ ✅ — a JSX comment ✅ ✅ ⚠️ ✅ is
+    // **one thing** ✅ ✅ ⇒ ⇒ ⇒ and stripping only the comment ✅ ✅ ⚠️ ✅
+    // leaves its **braces** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the braces look like an
+    // **expression** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the finder cuts a run at an
+    // expression ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the words **after** the comment ✅ ✅
+    // ⚠️ ✅ were **invisible** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (found on 2026-11-26
+    // ✅ ✅ — the report's own guard was **blind** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ and
+    // **M2197** ✅ ✅ stayed green ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒).
+    const source = `
+      <p>
+        {/* the room's own words */}
+        Every mission runs against a real browser.
+      </p>
+    `
+    expect(handWrittenSentences(source)).toEqual(['Every mission runs against a real browser.'])
+  })
+
   it('finds a sentence inside a template literal', () => {
     const source = '<p>{`${count} missions available`}</p>'
     expect(handWrittenInTemplates(source)).toEqual(['missions available'])

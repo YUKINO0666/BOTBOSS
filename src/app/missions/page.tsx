@@ -277,7 +277,7 @@ export default async function MissionsPage({
       </footer>
 
       <Link href="/" className="text-sm text-arena-accent hover:underline">
-        <RoomCopyText name="missionBackToArena" className="text-sm text-arena-accent" />
+        <RoomCopyText name="backToTheArena" className="text-sm text-arena-accent" />
       </Link>
     </main>
   )

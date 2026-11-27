@@ -4139,8 +4139,8 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1569", LEVEL_PAGE, INVENTORY_SCREEN_TEST,
      "the level's door does not offer the items the person holds",
-     [("""      <LevelPanel carryable={carryable} />""",
-       """      <LevelPanel carryable={[]} />""")]),
+     [("""      <LevelPanel carryable={carryable} language={language} />""",
+       """      <LevelPanel carryable={[]} language={language} />""")]),
 
     ("M1570", LEVEL_PANEL, INVENTORY_SCREEN_TEST,
      "the level's door does not send the item the person picked",
@@ -4149,8 +4149,8 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1571", LEVEL_PANEL, INVENTORY_SCREEN_TEST,
      "the level's door does not show what the plan carries",
-     [("""                The run carries {phase.prepared.item.name}.""",
-       """                The run carries {phase.prepared.item.id}.""")]),
+     [("""                  values={{ name: phase.prepared.item.name }}""",
+       """                  values={{ name: phase.prepared.item.id }}""")]),
 
     # --- the hunt's report: what the waves earned (M9-T30) ------------------
     #

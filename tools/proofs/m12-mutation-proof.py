@@ -42,6 +42,11 @@ guard at a time and shows the named test going RED.
         src/domain/missions/catalog.ts \\
         src/domain/missions/mission.ts \\
         src/app/arena/[missionId]/page.tsx \\
+        src/app/arena/[missionId]/run-panel.tsx \\
+        src/app/arena/[missionId]/web-world-live.tsx \\
+        src/app/arena/[missionId]/squad-fold.tsx \\
+        src/app/arena/[missionId]/ResetDemoButton.tsx \\
+        src/app/arena/[missionId]/loading.tsx \\
         src/app/campaign/board.tsx \\
         src/app/_components/step-strip.tsx \\
         src/app/not-found.tsx \\
@@ -63,6 +68,7 @@ guard at a time and shows the named test going RED.
     tests/unit/rogue-inventory-view.test.ts
     tests/unit/mission-door-language.test.ts
     tests/unit/doors-voice.test.ts
+    tests/unit/mission-door-voice.test.ts
 
 `ONLY=M2150` runs a single mutation, for re-proving one case on its own.
 `PROOF_OUT=results.json` writes the machine-readable result next to the
@@ -154,6 +160,15 @@ state that does not exist would prove nothing ✅ ✅.
   given an English name ✅ ✅ ⚠️ ✅ ⇒ ⇒ a **choice** that loses its Thai ✅ ✅
   ⚠️ ✅ ⇒ ⇒ a **choice** written in English ✅ ✅ ⚠️ ✅ ⇒ ⇒ and a **template
   literal** that writes a sentence ✅ ✅ ⚠️ ✅.
+- **M2250–M2255** — the **mission door's** own words ✅ ✅ (M12-T5c ✅ ✅): the
+  run strip's own word that loses its Thai ✅ ✅ ⚠️ ✅ ⇒ ⇒ a door that writes
+  the success criteria's heading again ✅ ✅ ⚠️ ✅ ⇒ ⇒ a run strip that writes
+  its own label again ✅ ✅ ⚠️ ✅ ⇒ ⇒ a frame's bar that draws its label in
+  one language only ✅ ✅ ⚠️ ✅ ⇒ ⇒ so the other half is never read ✅ ✅ ⚠️ ✅ ⇒
+  ⇒ ⇒ and a copy that has **drifted** ✅ ✅ ⚠️ ✅ from the sentence the audit
+  measured ✅ ✅ ⇒ ⇒ ⇒ ⇒ — and the **finder** ✅ ✅ ⚠️ ✅ that leaves a
+  comment's own braces behind ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so the words **after** a
+  comment ✅ ✅ ⚠️ ✅ go blind ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (M2255 ✅ ✅).
 
 **And the writing of the cookie** ✅ ✅ — the button that remembers the
 reader's choice ✅ ✅ — is held by the **browser** ✅ ✅ (`e2e/room-language.spec.ts`
@@ -210,6 +225,7 @@ LANGUAGE_GUARD = "tests/unit/room-language.test.ts"
 COPY_GUARD = "tests/unit/room-copy-guard.test.ts"
 STRIP_GUARD = "tests/unit/step-strip.test.ts"
 DOORS_GUARD = "tests/unit/doors-voice.test.ts"
+DOOR_GUARD = "tests/unit/mission-door-voice.test.ts"
 
 MUTATIONS = [
     # --- the language: the parser fails closed ---------------------------------
@@ -630,6 +646,40 @@ MUTATIONS = [
      "the door writes its refusal in a template literal",
      [("""            body?.reason ?? roomCopyWithFor('arenaAnswered', { status: response.status }, language),""",
        """            body?.reason ?? `the arena answered ${response.status}`,""")]),
+
+    # --- the **mission door's** own words (M12-T5c) ✅ ✅ -----------------------
+    ("M2250", COPY, DOOR_GUARD,
+     "the run strip's own word loses its Thai, so a Thai reader meets it in English",
+     [("""  runStageLabel: { en: 'Stage', th: 'ขั้นตอน' },""",
+       """  runStageLabel: { en: 'Stage', th: 'Stage' },""")]),
+
+    ("M2251", "src/app/arena/[missionId]/page.tsx", DOOR_GUARD,
+     "the door writes the success criteria's heading again",
+     [("""                <RoomCopyText
+                  name="theSuccessCriteriaHeading"
+                  className="text-sm font-semibold text-slate-200"
+                />""",
+       """                Success criteria""")]),
+
+    ("M2252", "src/app/arena/[missionId]/run-panel.tsx", DOOR_GUARD,
+     "the run strip writes its own label again",
+     [("""          <RoomCopyText name="runStageLabel" className="text-slate-400" />""",
+       """          <span className="text-slate-400">Stage</span>""")]),
+
+    ("M2253", "src/app/arena/[missionId]/web-world-live.tsx", DOOR_GUARD,
+     "the frame's bar draws the label in one language only, so the other half is never read",
+     [("""            th={WEB_WORLD_FRAME.labelTh}""",
+       """            th="The target under test\"""")]),
+
+    ("M2254", COPY, DOOR_GUARD,
+     "the run strip's own word drifts away from the sentence the audit measured",
+     [("""  runStageLabel: { en: 'Stage', th: 'ขั้นตอน' },""",
+       """  runStageLabel: { en: 'Phase', th: 'ขั้นตอน' },""")]),
+
+    ("M2255", "tests/unit/sentence-finder.ts", "tests/unit/sentence-finder.test.ts",
+     "the finder leaves a comment's own braces behind, so the words after it go blind",
+     [("""    .replace(/\\{\\/\\*[\\s\\S]*?\\*\\/\\}/g, '')""",
+       """    .replace(/\\{\\/\\*[\\s\\S]*?\\*\\/\\}/g, '{')""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

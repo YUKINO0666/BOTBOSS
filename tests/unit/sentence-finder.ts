@@ -56,17 +56,46 @@
  * **Pure** ✅ ✅ — the source in, the sentences out ✅ ✅.
  */
 
+/**
+ * The source **without its comments**.
+ *
+ * **One copy** ✅ ✅ — the finder ✅ ✅ and the guards that ask what a file
+ * **calls** ✅ ✅ ⇒ ⇒ need the same answer about a comment ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒
+ * and two answers could drift ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒.
+ *
+ * **A comment is not drawn** ✅ ✅ ⇒ ⇒ and a name in a comment ✅ ✅ ⚠️ ✅ is
+ * not a call ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒.
+ *
+ * **And a JSX comment goes with its own braces** ✅ ✅ ⚠️ ✅ ⇒ ⇒ — a comment
+ * **wrapped in braces** ✅ ✅ is **one thing** ✅ ✅ ⇒ ⇒ ⇒ and stripping only
+ * the comment ✅ ✅ ⚠️ ✅ leaves the braces ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the braces
+ * look like an **expression** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ — and the finder cuts a
+ * run at an expression ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so the words **after** the comment ✅
+ * ✅ ⚠️ ✅ were **invisible** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **Found on
+ * 2026-11-26** ✅ ✅ ⇒ ⇒ ⇒ — a page that wrote its own sentence **after** a
+ * comment ✅ ✅ ⚠️ ✅ was **green** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the guard
+ * could not see it ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (rule 10 ✅ ✅ — the guard must
+ * be able to fail where the thing it guards now lives ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+ * ⇒ ⇒.
+ */
+export function withoutComments(source: string): string {
+  return source
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/[^\n]*/g, '')
+}
+
 export function handWrittenSentences(source: string): string[] {
   // The comments go first ✅ ✅ — they are not drawn ✅ ✅.
-  const withoutComments = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
+  const withoutCommentsText = withoutComments(source)
 
   const sentences: string[] = []
-  for (const match of withoutComments.matchAll(/>([^<>]*[A-Za-z][^<>]*)</g)) {
+  for (const match of withoutCommentsText.matchAll(/>([^<>]*[A-Za-z][^<>]*)</g)) {
     // **An arrow is not a tag** ✅ ✅ — `=>` and a generic ✅ ✅ ⚠️ ✅ look
     // like a tag's brackets ✅ ✅ ⚠️ ✅ ⇒ and the run between them ✅ ✅ ⚠️ ✅
     // is **code** ✅ ✅ ⚠️ ✅ ⇒ ⇒ so it is not a sentence the file wrote ✅ ✅
     // ✅ ✅ ⇒ and the room's own words are **not** in it ✅ ✅ ✅ ✅.
-    const before = withoutComments.slice(0, match.index)
+    const before = withoutCommentsText.slice(0, match.index)
     if (before.endsWith('=')) continue
     // **The expressions go from the run** ✅ ✅ — the room asking for words
     // ✅ ✅ ⇒ not a sentence the file wrote ✅ ✅ ⇒ and the run's **own** words
@@ -105,7 +134,7 @@ export function handWrittenSentences(source: string): string[] {
   // run between the tags ✅ ✅ never saw it ✅ ✅ ⚠️ ✅ ⇒ ⇒ so it is read here
   // ✅ ✅ ⇒ and only a **literal** ✅ ✅ — `en={words.en}` ✅ ✅ is the room
   // asking for words ✅ ✅ ⇒ and that is not a sentence the file wrote ✅ ✅ ✅ ✅.
-  for (const match of withoutComments.matchAll(/\b(?:en|th)="([^"]*)"/g)) {
+  for (const match of withoutCommentsText.matchAll(/\b(?:en|th)="([^"]*)"/g)) {
     const literal = (match[1] ?? '').trim()
     if (literal.length === 0) continue
     if (!/[A-Za-z]/.test(literal)) continue
@@ -133,10 +162,10 @@ export function handWrittenSentences(source: string): string[] {
  * ones outside the placeholders, are counted.
  */
 export function handWrittenInTemplates(source: string): string[] {
-  const withoutComments = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
+  const withoutCommentsText = withoutComments(source)
 
   const sentences: string[] = []
-  for (const match of withoutComments.matchAll(/`([^`]*)`/g)) {
+  for (const match of withoutCommentsText.matchAll(/`([^`]*)`/g)) {
     const literal = match[1] ?? ''
     // The words **outside** the placeholders — the file's own words.
     const own = literal.replace(/\$\{[^}]*\}/g, ' ').replace(/\s+/g, ' ').trim()

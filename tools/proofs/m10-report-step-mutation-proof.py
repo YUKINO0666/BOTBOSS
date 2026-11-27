@@ -107,9 +107,10 @@ MUTATIONS = [
      [("missionStepOne: { en: 'Step 1 of 3', th: 'ขั้นที่ 1 จาก 3' },",
        "missionStepOne: { en: 'Step 1 of 4', th: 'ขั้นที่ 1 จาก 4' },")]),
 
-    ("M1711", ARENA_PAGE, STEP_TEST,
+    ("M1711", COPY, STEP_TEST,
      "the second step claims there are four steps",
-     [(">Step 2 of 3</p>", ">Step 2 of 4</p>")]),
+     [("missionStepTwo: { en: 'Step 2 of 3', th: 'ขั้นที่ 2 จาก 3' },",
+       "missionStepTwo: { en: 'Step 2 of 4', th: 'ขั้นที่ 2 จาก 4' },")]),
 
     # --- the way back to the hunt -------------------------------------------
     ("M1707", RUN_REPORT_PAGE, STEP_TEST,

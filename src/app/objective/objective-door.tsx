@@ -2,12 +2,12 @@
 
 import { useCallback, useState } from 'react'
 
-import { Bilingual } from '@/app/_components/bilingual'
 import { PlayerNamePrompt } from '@/app/_components/player-name-prompt'
 import { usePlayerName } from '@/app/_components/player-name-store'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { PlanView } from '@/app/arena/[missionId]/run-panel'
 import { approvePlayerName } from '@/domain/arena/player-name'
-import { placeholderFor } from '@/domain/arena/room-copy'
+import { placeholderFor, roomCopyFor, roomCopyWithFor } from '@/domain/arena/room-copy'
 import type { RoomLanguage } from '@/domain/arena/room-language'
 import type { PreparedPlan } from '@/domain/plans/plan-view'
 
@@ -77,16 +77,17 @@ export function ObjectiveDoor({ language }: { language: RoomLanguage }) {
       if (!response.ok || body?.ok !== true || body.prepared === undefined) {
         setPhase({
           kind: 'failed',
-          reason: body?.reason ?? `the arena answered ${response.status}`,
+          reason:
+            body?.reason ?? roomCopyWithFor('arenaAnswered', { status: response.status }, language),
         })
         return
       }
 
       setPhase({ kind: 'prepared', prepared: body.prepared })
     } catch {
-      setPhase({ kind: 'failed', reason: 'the arena could not be reached' })
+      setPhase({ kind: 'failed', reason: roomCopyFor('arenaNotReached', language) })
     }
-  }, [objective, expectations])
+  }, [objective, expectations, language])
 
   const confirm = useCallback(async (prepared: PreparedPlan, by: string): Promise<void> => {
     const response = await fetch('/api/runs', {
@@ -101,27 +102,23 @@ export function ObjectiveDoor({ language }: { language: RoomLanguage }) {
     if (!response.ok || body?.ok !== true) {
       setPhase({
         kind: 'failed',
-        reason: body?.reason ?? `the arena answered ${response.status}`,
+        reason:
+          body?.reason ?? roomCopyWithFor('arenaAnswered', { status: response.status }, language),
       })
       return
     }
 
     setPhase({
       kind: 'ran',
-      summary:
-        body.run?.summary ??
-        'the run is over — open its report to see what it found',
+      summary: body.run?.summary ?? roomCopyFor('objectiveTheRunIsOver', language),
     })
-  }, [])
+  }, [language])
 
   return (
     <div className="space-y-4" data-testid="objective-door">
       <div className="space-y-2">
         <label className="block text-xs text-slate-400" htmlFor="objective-question">
-          <Bilingual
-            en="What do you want checked?"
-            th="อยากให้ตรวจอะไร"
-          />
+          <RoomCopyText name="objectiveWhatToCheck" className="text-xs text-slate-400" />
         </label>
         <textarea
           id="objective-question"
@@ -133,19 +130,13 @@ export function ObjectiveDoor({ language }: { language: RoomLanguage }) {
           data-testid="objective-question"
         />
         <p className="max-w-md text-xs text-slate-400">
-          <Bilingual
-            en="Your own words, in any language. The planner writes the plan for it, and you approve the plan before anything runs."
-            th="เขียนด้วยคำของคุณเอง ได้ทุกภาษา ผู้วางแผนจะเขียนแผนให้ และคุณอนุมัติแผนก่อนจะมีอะไรเกิดขึ้น"
-          />
+          <RoomCopyText name="objectiveYourOwnWords" className="text-xs text-slate-400" />
         </p>
       </div>
 
       <div className="space-y-2">
         <label className="block text-xs text-slate-400" htmlFor="objective-expectations">
-          <Bilingual
-            en="What should be true afterwards? (optional — one per line)"
-            th="หลังจากนั้นควรเป็นอย่างไร (ไม่บังคับ — บรรทัดละข้อ)"
-          />
+          <RoomCopyText name="objectiveWhatShouldBeTrue" className="text-xs text-slate-400" />
         </label>
         <textarea
           id="objective-expectations"
@@ -165,7 +156,9 @@ export function ObjectiveDoor({ language }: { language: RoomLanguage }) {
           className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent disabled:opacity-50"
           data-testid="objective-prepare"
         >
-          {phase.kind === 'preparing' ? 'Writing the plan…' : 'Write the plan for me'}
+          {phase.kind === 'preparing'
+            ? roomCopyFor('objectiveWritingThePlan', language)
+            : roomCopyFor('objectiveWriteThePlan', language)}
         </button>
       ) : null}
 
@@ -178,10 +171,7 @@ export function ObjectiveDoor({ language }: { language: RoomLanguage }) {
       {phase.kind === 'prepared' ? (
         <div className="space-y-3" data-testid="objective-controls">
           <p className="max-w-md text-xs text-slate-400">
-            <Bilingual
-              en="This is the plan for your question. Nothing runs until you confirm it."
-              th="นี่คือแผนสำหรับคำถามของคุณ ยังไม่มีอะไรเกิดขึ้นจนกว่าคุณจะอนุมัติ"
-            />
+            <RoomCopyText name="objectiveThisIsThePlan" className="text-xs text-slate-400" />
           </p>
           <PlanView prepared={phase.prepared} />
 
@@ -189,14 +179,14 @@ export function ObjectiveDoor({ language }: { language: RoomLanguage }) {
 
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex-1 max-w-sm text-xs text-slate-400">
-              Confirmed by
+              <RoomCopyText name="planConfirmedBy" className="text-xs text-slate-400" />
               <input
                 type="text"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 className="mt-1 w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
                 data-testid="objective-confirm-name"
-                aria-label="Who confirms the plan"
+                aria-label={roomCopyFor('planWhoConfirms', language)}
               />
             </label>
             <button
@@ -214,7 +204,10 @@ export function ObjectiveDoor({ language }: { language: RoomLanguage }) {
               className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
               data-testid="objective-confirm"
             >
-              Confirm this plan and run it
+              <RoomCopyText
+                name="objectiveConfirmAndRun"
+                className="text-sm font-semibold text-arena-accent"
+              />
             </button>
           </div>
         </div>

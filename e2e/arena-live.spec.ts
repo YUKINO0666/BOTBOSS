@@ -165,13 +165,19 @@ test.describe('the squad, the commands and the evidence', () => {
     await expect(page.getByTestId('command-investigate')).toHaveAttribute('data-available', 'yes')
     await page.getByTestId('command-investigate').click()
     await expect(page.getByTestId('run-plan')).toBeVisible()
-    await expect(page.getByTestId('run-status')).toHaveText('Plan prepared, not confirmed')
+    await expect(page.getByTestId('run-status').locator('[lang="en"]')).toHaveText(
+      'Plan prepared, not confirmed',
+    )
 
     // **Skip this lead** throws the plan away without running it.
     await expect(page.getByTestId('command-skip-lead')).toHaveAttribute('data-available', 'yes')
     await page.getByTestId('command-skip-lead').click()
     await expect(page.getByTestId('run-plan')).toHaveCount(0)
-    await expect(page.getByTestId('run-status')).toHaveText('Not started')
+    // **The strip's own word, in the room's English half** ✅ ✅ — the strip
+    // is a **pair** ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ and the room hides the half the
+    // reader is not reading ✅ ✅ ⇒ ⇒ ⇒ so the assertion asks for the half it
+    // means ✅ ✅ ⇒ ⇒ ⇒ ⇒.
+    await expect(page.getByTestId('run-status').locator('[lang="en"]')).toHaveText('Not started')
 
     // A run, so the three commands that need one have something to work on.
     await runTheMission(page)

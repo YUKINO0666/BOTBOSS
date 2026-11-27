@@ -118,6 +118,7 @@ of the workspace root are not compiled"* when it is a symlink.
     src/app/_components/sign-in-form.tsx
     src/app/arena/[missionId]/page.tsx
     src/app/arena/[missionId]/run-panel.tsx
+    src/app/arena/[missionId]/web-world-live.tsx
     src/app/campaign/campaign-client.tsx
     src/domain/arena/room-copy.ts
     src/app/campaign/page.tsx
@@ -320,9 +321,9 @@ MUTATIONS = [
     ),
     (
         "M2014",
-        "src/app/_components/sign-in-form.tsx",
-        '          Your name\n          <span lang="th" className="ml-2 text-xs font-normal text-slate-400">',
-        '          Your name\n          <span className="ml-2 text-xs font-normal text-slate-400">',
+        "src/app/arena/[missionId]/page.tsx",
+        '<span lang="th">{mission.titleTh}</span>',
+        '<span>{mission.titleTh}</span>',
         "a gloss loses its language, so the Thai is read in the English voice",
         UNIT_CHECK,
     ),

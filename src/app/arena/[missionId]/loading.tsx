@@ -18,6 +18,7 @@
  */
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 
 export default function ArenaLoading() {
   return (
@@ -45,7 +46,7 @@ export default function ArenaLoading() {
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <section className="arena-panel overflow-hidden">
           <div className="border-b border-arena-border px-4 py-2">
-            <span className="text-sm font-semibold text-slate-400">Web World</span>
+            <RoomCopyText name="theWebWorld" className="text-sm font-semibold text-slate-400" />
           </div>
           <div
             className="flex h-[28rem] items-center justify-center bg-arena-inset/40 max-w-md text-sm text-slate-400"
@@ -56,7 +57,7 @@ export default function ArenaLoading() {
         </section>
 
         <section className="arena-panel p-4">
-          <span className="text-sm font-semibold text-slate-400">AI Squad</span>
+          <RoomCopyText name="theSquad" className="text-sm font-semibold text-slate-400" />
           <div className="mt-3 grid gap-2">
             {[0, 1, 2, 3].map((row) => (
               <div key={row} className="h-16 rounded-lg border border-arena-border" />

@@ -3,6 +3,7 @@
 import { useSyncExternalStore, type ReactNode } from 'react'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { agentNameOf, type AgentRole } from '@/domain/arena/agent-role'
 import type { RoomCopy } from '@/domain/arena/room-copy'
 import { useRun, type RunPhase } from './run-context'
@@ -187,7 +188,9 @@ export function SquadFold({ children }: { children: ReactNode }) {
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-sm font-semibold">AI Squad</h2>
+        <h2 className="text-sm font-semibold">
+          <RoomCopyText name="theSquad" className="text-sm font-semibold" />
+        </h2>
         <button
           type="button"
           onClick={toggle}
@@ -196,7 +199,12 @@ export function SquadFold({ children }: { children: ReactNode }) {
           data-testid="squad-fold-toggle"
           className="rounded-lg border border-arena-border px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-arena-accent"
         >
-          {folded ? 'Show the squad' : 'Fold the squad'}
+          {/* **One word for the two states** ✅ ✅ ⇒ ⇒ and the room's own ✅ ✅
+              ⇒ ⇒ and the page asks for it ✅ ✅ ⇒ ⇒ ⇒. */}
+          <RoomCopyText
+            name={folded ? 'showTheSquad' : 'foldTheSquad'}
+            className="text-xs font-semibold text-slate-300"
+          />
         </button>
       </div>
 

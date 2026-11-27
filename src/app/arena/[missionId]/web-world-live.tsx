@@ -251,10 +251,17 @@ export function WebWorldLive({ src, waiting }: { src: string; waiting: ReactNode
         className="overflow-hidden rounded-md border border-arena-border bg-arena-inset"
       >
         <div className="flex items-baseline justify-between gap-3 border-b border-arena-border px-3 py-1.5">
-          <span className="text-xs font-semibold text-slate-300">{WEB_WORLD_FRAME.labelEn}</span>
-          <span className="text-xs text-slate-400" lang="th">
-            {WEB_WORLD_FRAME.labelTh}
-          </span>
+          {/* **The bar says what the frame is, in one language** ✅ ✅ ⇒ ⇒
+              and the room draws **one** language at a time ✅ ✅ (D-159 ✅ ✅)
+              ⇒ ⇒ ⇒ — so the two halves are a **pair** ✅ ✅ ⇒ ⇒ ⇒ and the
+              room's CSS hides the half the reader is not reading ✅ ✅ ⇒ ⇒ ⇒
+              ⇒ ⇒ ⇒ and a Thai reader is not left with an English label ✅ ✅
+              ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒. */}
+          <Bilingual
+            en={WEB_WORLD_FRAME.labelEn}
+            th={WEB_WORLD_FRAME.labelTh}
+            className="text-xs font-semibold text-slate-300"
+          />
         </div>
         <iframe
           ref={frame}

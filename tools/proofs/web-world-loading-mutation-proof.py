@@ -161,8 +161,12 @@ MUTATIONS = [
     (
         "E5",
         "src/app/arena/[missionId]/page.tsx",
-        "<p className=\"text-sm font-semibold text-slate-300\">Checking the demo store…</p>",
-        "<p className=\"text-sm font-semibold text-slate-300\">…</p>",
+        "<p className=\"text-sm font-semibold text-slate-300\">\n"
+        "        <RoomCopyText name=\"checkingTheDemoStore\" className=\"text-sm font-semibold text-slate-300\" />\n"
+        "      </p>",
+        "<p className=\"text-sm font-semibold text-slate-300\">\n"
+        "        …\n"
+        "      </p>",
         "the state is drawn but says nothing about what it is waiting for",
         E2E_CHECK,
     ),

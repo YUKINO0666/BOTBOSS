@@ -3,6 +3,10 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
+import { RoomCopyText } from '@/app/_components/room-copy-text'
+import { roomCopyFor } from '@/domain/arena/room-copy'
+import type { RoomLanguage } from '@/domain/arena/room-language'
+
 /**
  * The sign-in form — the room's front door (D-071, M8-T1).
  *
@@ -23,7 +27,7 @@ import { useState } from 'react'
  * submit button whose meaning is the form's. A submit button that means
  * "create" is a button whose meaning is whatever the form happened to do.
  */
-export function SignInForm() {
+export function SignInForm({ language }: { language: RoomLanguage }) {
   const router = useRouter()
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
@@ -44,7 +48,7 @@ export function SignInForm() {
       const body = (await response.json()) as { ok?: boolean; reason?: string }
 
       if (!response.ok || body.ok !== true) {
-        setReason(body.reason ?? 'that did not work')
+        setReason(body.reason ?? roomCopyFor('signInThatDidNotWork', language))
         setBusy(false)
         return
       }
@@ -54,7 +58,7 @@ export function SignInForm() {
       router.push('/')
       router.refresh()
     } catch {
-      setReason('the room did not answer')
+      setReason(roomCopyFor('signInTheRoomDidNotAnswer', language))
       setBusy(false)
     }
   }
@@ -70,10 +74,7 @@ export function SignInForm() {
     >
       <div className="space-y-1">
         <label htmlFor="sign-in-name" className="block text-sm font-semibold text-slate-200">
-          Your name
-          <span lang="th" className="ml-2 text-xs font-normal text-slate-400">
-            ชื่อที่คุณจะใช้ในห้อง
-          </span>
+          <RoomCopyText name="signInYourName" className="text-sm font-semibold text-slate-200" />
         </label>
         <input
           id="sign-in-name"
@@ -91,10 +92,10 @@ export function SignInForm() {
 
       <div className="space-y-1">
         <label htmlFor="sign-in-password" className="block text-sm font-semibold text-slate-200">
-          Your password
-          <span lang="th" className="ml-2 text-xs font-normal text-slate-400">
-            รหัสผ่าน
-          </span>
+          <RoomCopyText
+            name="signInYourPassword"
+            className="text-sm font-semibold text-slate-200"
+          />
         </label>
         <input
           id="sign-in-password"
@@ -109,7 +110,7 @@ export function SignInForm() {
           data-testid="sign-in-password"
         />
         <p className="text-xs text-slate-400">
-          At least 8 characters. It is stored as a hash, never as itself.
+          <RoomCopyText name="signInPasswordNote" className="text-xs text-slate-400" />
         </p>
       </div>
 
@@ -121,7 +122,7 @@ export function SignInForm() {
           className="arena-action rounded-lg border border-arena-accent px-4 py-2 text-sm font-semibold text-arena-accent disabled:opacity-50"
           data-testid="sign-in-submit"
         >
-          Sign in
+          <RoomCopyText name="signIn" className="text-sm font-semibold text-arena-accent" />
         </button>
         <button
           type="button"
@@ -130,7 +131,10 @@ export function SignInForm() {
           className="arena-action rounded-lg border border-arena-accent px-4 py-2 text-sm font-semibold text-arena-accent disabled:opacity-50"
           data-testid="sign-up-submit"
         >
-          Create an account
+          <RoomCopyText
+            name="signInCreateAccount"
+            className="text-sm font-semibold text-arena-accent"
+          />
         </button>
       </div>
 

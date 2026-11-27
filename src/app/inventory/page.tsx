@@ -65,7 +65,7 @@ export default async function InventoryPage() {
     >
       <header className="space-y-3">
         <RoomCopyText
-          name="inventoryKicker"
+          name="rogueLikeKicker"
           className="text-xs tracking-[0.3em] text-slate-400 uppercase"
         />
         {/* **The screen's own name is the door's name** ✅ ✅ — one word in one

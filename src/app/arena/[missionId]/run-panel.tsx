@@ -6,10 +6,12 @@ import { useState } from 'react'
 import { Bilingual } from '@/app/_components/bilingual'
 import { FuelGauge } from '@/app/_components/fuel-gauge'
 import { PlayerNamePrompt } from '@/app/_components/player-name-prompt'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { usePlayerName } from '@/app/_components/player-name-store'
 import type { PreparedSuggestion } from '@/domain/exploration/suggestion-view'
 import type { LiveProgress } from '@/domain/arena/evidence-view'
 import { approvePlayerName, DEFAULT_PLAYER_NAME } from '@/domain/arena/player-name'
+import type { RoomCopyName } from '@/domain/arena/room-copy'
 import type { PreparedPlan, RunSummary } from '@/domain/plans/plan-view'
 import { describeRetention } from '@/domain/runs/retention'
 import { lastOf, useRun } from './run-context'
@@ -35,18 +37,48 @@ import { lastOf, useRun } from './run-context'
  * between approving a step and approving a step you meant.
  */
 
-/** How a status is put into words for a person. */
-const STATUS_WORDS: Record<string, string> = {
-  planned: 'Prepared, not started',
-  running: 'Running',
-  verifying: 'Verifying',
-  reporting: 'Reporting',
-  completed: 'Completed',
-  failed: 'Failed',
-  blocked: 'Blocked',
-  inconclusive: 'Inconclusive',
-  infra_failure: 'Infrastructure failure',
-  cancelled: 'Cancelled',
+/**
+ * A word of the strip — **either** a sentence of the room's own copy ✅ ✅
+ * **or** the machine's own name ✅ ✅.
+ *
+ * **The two are kept apart** ✅ ✅ ⇒ ⇒ the room's words come from the copy ✅
+ * ✅ ⇒ ⇒ and the **machine's** codes ✅ ✅ — a status like `completed` ✅ ✅ —
+ * stay as they are ✅ ✅ ⇒ ⇒ ⇒ (D-171 ✅ ✅, D-177 ✅ ✅) ⇒ ⇒ ⇒ ⇒ and a code
+ * this build does not know ✅ ✅ is shown **as it is** ✅ ✅ ⇒ ⇒ ⇒ ⇒ rather
+ * than guessed at ✅ ✅ ⚠️ ✅.
+ */
+type StripWord =
+  | {
+      readonly kind: 'copy'
+      readonly name: RoomCopyName
+      readonly values?: Readonly<Record<string, string | number>>
+    }
+  | { readonly kind: 'raw'; readonly text: string }
+
+/**
+ * The room's own word for a **status code** ✅ ✅.
+ *
+ * **A map, not a sentence** ✅ ✅ ⇒ ⇒ and a code the map does not hold ✅ ✅
+ * ⇒ ⇒ is drawn as the code itself ✅ ✅ ⇒ ⇒ ⇒ — the machine's own name ✅ ✅
+ * ⇒ ⇒ ⇒ and never a guess ✅ ✅ ⚠️ ✅.
+ */
+const STATUS_WORDS: Readonly<Record<string, RoomCopyName>> = {
+  planned: 'runStatusPlanned',
+  running: 'runRunning',
+  verifying: 'runStatusVerifying',
+  reporting: 'runStatusReporting',
+  completed: 'runStatusCompleted',
+  failed: 'runStatusFailed',
+  blocked: 'runStatusBlocked',
+  inconclusive: 'runStatusInconclusive',
+  infra_failure: 'runStatusInfraFailure',
+  cancelled: 'runStatusCancelled',
+}
+
+/** The strip's own words ✅ ✅ — the room's copy, or the machine's code ✅ ✅. */
+function RoomWord({ word }: { word: StripWord }) {
+  if (word.kind === 'raw') return <>{word.text}</>
+  return <RoomCopyText name={word.name} values={word.values} />
 }
 
 /**
@@ -65,18 +97,22 @@ export function RunStatusStrip() {
   return (
     <dl className="grid grid-cols-1 gap-4 text-center text-xs sm:grid-cols-3">
       <div>
-        <dt className="text-slate-400">Stage</dt>
+        <dt className="text-slate-400">
+          <RoomCopyText name="runStageLabel" className="text-slate-400" />
+        </dt>
         <dd className="mt-1 font-semibold text-arena-warn" data-testid="run-stage">
-          {status.stage}
+          <RoomWord word={status.stage} />
         </dd>
       </div>
       <div>
-        <dt className="text-slate-400">Action budget</dt>
+        <dt className="text-slate-400">
+          <RoomCopyText name="runActionBudgetLabel" className="text-slate-400" />
+        </dt>
         {/* The number and the bar say the same thing: the budget that is left.
             A bar that shrinks and a number that counts up would be two
             readings of one thing, and only one of them would be true. */}
         <dd className="mt-1 font-mono tabular-nums font-semibold" data-testid="action-budget">
-          {status.budget}
+          <RoomWord word={status.budget} />
           {fuel === undefined ? null : (
             <div className="mt-2">
               <FuelGauge remaining={fuel.remaining} total={fuel.total} testId="run-fuel-bar" />
@@ -85,9 +121,11 @@ export function RunStatusStrip() {
         </dd>
       </div>
       <div>
-        <dt className="text-slate-400">Run status</dt>
+        <dt className="text-slate-400">
+          <RoomCopyText name="runStatusLabel" className="text-slate-400" />
+        </dt>
         <dd className="mt-1 font-semibold text-slate-300" data-testid="run-status">
-          {status.words}
+          <RoomWord word={status.words} />
         </dd>
       </div>
     </dl>
@@ -129,40 +167,77 @@ function statusOf(
   phase: ReturnType<typeof useRun>['phase'],
   live: LiveProgress | undefined,
 ): {
-  stage: string
-  budget: string
-  words: string
+  stage: StripWord
+  budget: StripWord
+  words: StripWord
 } {
   switch (phase.kind) {
     case 'idle':
-      return { stage: 'Awaiting a plan', budget: '—', words: 'Not started' }
+      return {
+        stage: { kind: 'copy', name: 'runStageAwaitingPlan' },
+        budget: { kind: 'raw', text: '—' },
+        words: { kind: 'copy', name: 'runNotStarted' },
+      }
     case 'preparing':
-      return { stage: 'Planning', budget: '—', words: 'Preparing the plan' }
+      return {
+        stage: { kind: 'copy', name: 'runStagePlanning' },
+        budget: { kind: 'raw', text: '—' },
+        words: { kind: 'copy', name: 'runPreparingThePlan' },
+      }
     case 'prepared':
-      return { stage: 'Awaiting approval', budget: '—', words: 'Plan prepared, not confirmed' }
+      return {
+        stage: { kind: 'copy', name: 'runStageAwaitingApproval' },
+        budget: { kind: 'raw', text: '—' },
+        words: { kind: 'copy', name: 'runPlanPreparedNotConfirmed' },
+      }
     case 'running': {
       const fuel = fuelOf(phase, live)
       return {
-        stage: 'Running',
-        budget: fuel === undefined ? '—' : budgetWords(fuel.remaining, fuel.total),
-        words: 'Running against the demo store',
+        stage: { kind: 'copy', name: 'runRunning' },
+        budget:
+          fuel === undefined
+            ? { kind: 'raw', text: '—' }
+            : { kind: 'copy', name: 'runBudgetLeft', values: budgetValues(fuel) },
+        words: { kind: 'copy', name: 'runRunningAgainstTheDemoStore' },
       }
     }
     case 'done': {
       // The **latest** run of the team: the one that just finished.
       const latest = lastOf(phase.team)
       if (latest === undefined) {
-        return { stage: '—', budget: '—', words: '—' }
+        return {
+          stage: { kind: 'raw', text: '—' },
+          budget: { kind: 'raw', text: '—' },
+          words: { kind: 'raw', text: '—' },
+        }
       }
+      const code = latest.run.status
       return {
-        stage: latest.run.status,
+        // **The machine's own code** ✅ ✅ — the room does not translate it ✅ ✅.
+        stage: { kind: 'raw', text: code },
         budget: budgetOf(latest.run),
-        words: STATUS_WORDS[latest.run.status] ?? latest.run.status,
+        words: statusWordOf(code),
       }
     }
     case 'failed':
-      return { stage: 'Refused', budget: '—', words: 'The run did not happen' }
+      return {
+        stage: { kind: 'copy', name: 'runStageRefused' },
+        budget: { kind: 'raw', text: '—' },
+        words: { kind: 'copy', name: 'runDidNotHappen' },
+      }
   }
+}
+
+/**
+ * The room's word for a **status code** ✅ ✅ — or the code itself ✅ ✅.
+ *
+ * **A code the room does not know is shown as it is** ✅ ✅ ⇒ ⇒ and never
+ * guessed at ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and the code is the **machine's** own name ✅ ✅
+ * ⇒ ⇒ ⇒ (D-171 ✅ ✅).
+ */
+function statusWordOf(code: string): StripWord {
+  const name = STATUS_WORDS[code]
+  return name === undefined ? { kind: 'raw', text: code } : { kind: 'copy', name }
 }
 
 /**
@@ -171,14 +246,26 @@ function statusOf(
  * The number is the **remaining** budget, because that is what the gauge
  * under it draws.
  */
-function budgetOf(run: RunSummary): string {
-  if (run.maxActions <= 0) return `${run.actionsUsed} actions`
-  return budgetWords(Math.max(0, run.maxActions - run.actionsUsed), run.maxActions)
+function budgetOf(run: RunSummary): StripWord {
+  if (run.maxActions <= 0) {
+    return { kind: 'copy', name: 'runActionsUsed', values: { count: run.actionsUsed } }
+  }
+  return {
+    kind: 'copy',
+    name: 'runBudgetLeft',
+    values: {
+      remaining: Math.max(0, run.maxActions - run.actionsUsed),
+      total: run.maxActions,
+    },
+  }
 }
 
-/** The budget, said in the words the gauge's label uses. */
-function budgetWords(remaining: number, total: number): string {
-  return `${remaining} of ${total} actions left`
+/** The budget's two numbers ✅ ✅ — the gauge's own numbers ✅ ✅. */
+function budgetValues(fuel: { remaining: number; total: number }): {
+  remaining: number
+  total: number
+} {
+  return { remaining: fuel.remaining, total: fuel.total }
 }
 
 /**
@@ -340,11 +427,13 @@ export function RunControls() {
         className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent disabled:opacity-50"
         data-testid="run-prepare"
       >
-        {phase.kind === 'preparing' ? 'Preparing the plan…' : 'Prepare the run'}
+        <RoomCopyText
+          name={phase.kind === 'preparing' ? 'preparingThePlanButton' : 'prepareTheRun'}
+          className="text-sm font-semibold text-arena-accent"
+        />
       </button>
-      <Bilingual
-        en="The planner writes the plan down and shows it to you. Nothing runs until you confirm it."
-        th="ผู้วางแผนจะเขียนแผนออกมาให้ดูก่อน — ยังไม่มีอะไรถูกรันจนกว่าคุณจะกดยืนยัน"
+      <RoomCopyText
+        name="thePlannerWritesThePlan"
         className="max-w-sm text-xs text-slate-400"
       />
     </div>

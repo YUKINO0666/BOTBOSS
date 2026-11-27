@@ -266,16 +266,6 @@ const THAI_MARKINGS: Array<{ file: string; count: number; reason: string }> = [
     count: 3,
     reason: "the boss's title, the promise it makes, and the level's objective in Thai — the English side of the title is a heading, so the pair grid is written by hand",
   },
-  {
-    file: 'src/app/_components/sign-in-form.tsx',
-    count: 2,
-    reason: 'two inline glosses inside a form label, where a two-column grid would break the label in two',
-  },
-  {
-    file: 'src/app/arena/[missionId]/web-world-live.tsx',
-    count: 1,
-    reason: "the target's frame's own label — the English side is a plain line and not a heading, so the pair grid is written by hand",
-  },
 ]
 
 describe('the weight rule', () => {

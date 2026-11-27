@@ -5,7 +5,10 @@ import Link from 'next/link'
 
 import { Bilingual } from '@/app/_components/bilingual'
 import { useLiveProgress } from '@/app/_components/live-progress'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import type { PreparedPlan, RunSummary } from '@/domain/plans/plan-view'
+import { roomCopyFor, roomCopyWithFor } from '@/domain/arena/room-copy'
+import type { RoomLanguage } from '@/domain/arena/room-language'
 import { APP_KINDS, playableAppKinds, type AppKindId } from '@/domain/rogue/app-kinds'
 import type { PublicLevel } from '@/domain/rogue/public-level'
 
@@ -82,7 +85,14 @@ type PreparedAnswer = {
   levelId?: string
 }
 
-export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] }) {
+export function LevelPanel({
+  carryable,
+  language,
+}: {
+  carryable: readonly CarryableItem[]
+  /** The reader's language ✅ ✅ — the room draws **one** at a time ✅ ✅ (D-159 ✅ ✅). */
+  language: RoomLanguage
+}) {
   const [phase, setPhase] = useState<LevelPhase>({ kind: 'idle' })
   const [name, setName] = useState('the tester')
   // **The project under test** (D-110) — the person names the app ✅, and the
@@ -97,6 +107,12 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
   // stops when the run is over — the route answers 404 then.
   const levelId = phase.kind === 'running' ? phase.levelId : undefined
   const live = useLiveProgress('level', levelId, phase.kind === 'running')
+
+  // **The app's own name, in the reader's language** ✅ ✅ — the app kind holds
+  // both halves ✅ ✅ ⇒ ⇒ and the room draws **one** at a time ✅ ✅ (D-159 ✅ ✅)
+  // ⇒ ⇒ so the button names the app the reader is reading about ✅ ✅ ⇒ ⇒ and
+  // never the English name in a Thai room ✅ ✅ ✅ ✅.
+  const appName = language === 'th' ? APP_KINDS[app].label.th : APP_KINDS[app].label.en
 
   const prepare = useCallback(async (): Promise<void> => {
     setPhase({ kind: 'preparing' })
@@ -124,7 +140,9 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
       ) {
         setPhase({
           kind: 'failed',
-          reason: body?.reason ?? `the arena answered ${response.status}`,
+          reason:
+            body?.reason ??
+            roomCopyWithFor('arenaAnswered', { status: response.status }, language),
         })
         return
       }
@@ -136,9 +154,9 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
         levelId: body.levelId,
       })
     } catch {
-      setPhase({ kind: 'failed', reason: 'the arena could not be reached' })
+      setPhase({ kind: 'failed', reason: roomCopyFor('arenaNotReached', language) })
     }
-  }, [app, itemId])
+  }, [app, itemId, language])
 
   const confirm = useCallback(
     async (prepared: PreparedPlan, level: PublicLevel, id: string): Promise<void> => {
@@ -157,17 +175,19 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
         if (!response.ok || body?.ok !== true || body.run === undefined) {
           setPhase({
             kind: 'failed',
-            reason: body?.reason ?? `the arena answered ${response.status}`,
+            reason:
+            body?.reason ??
+            roomCopyWithFor('arenaAnswered', { status: response.status }, language),
           })
           return
         }
 
         setPhase({ kind: 'done', prepared, level, levelId: id, run: body.run })
       } catch {
-        setPhase({ kind: 'failed', reason: 'the arena could not be reached' })
+        setPhase({ kind: 'failed', reason: roomCopyFor('arenaNotReached', language) })
       }
     },
-    [name],
+    [name, language],
   )
 
   const level = phase.kind === 'prepared' || phase.kind === 'running' || phase.kind === 'done' ? phase.level : undefined
@@ -185,7 +205,7 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
             className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
             data-testid="level-prepare"
           >
-            Draw another level
+            <RoomCopyText name="levelDrawAnother" className="text-sm font-semibold text-arena-accent" />
           </button>
         </div>
       ) : null}
@@ -197,9 +217,8 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
             only the apps that can be **played** are offered ✅.
           */}
           <div className="space-y-1" data-testid="level-apps">
-            <Bilingual
-              en="What are we testing?"
-              th="เรากำลังทดสอบอะไร"
+            <RoomCopyText
+              name="levelWhatAreWeTesting"
               className="text-xs text-slate-400"
               wrapClassName="w-full"
             />
@@ -234,9 +253,8 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
             ✅ ✅ — a name the person does not hold is refused ✅ ✅ ✅ ✅.
           */}
           <div className="space-y-1" data-testid="level-items">
-            <Bilingual
-              en="What do you carry?"
-              th="คุณถืออะไร"
+            <RoomCopyText
+              name="levelWhatDoYouCarry"
               className="text-xs text-slate-400"
               wrapClassName="w-full"
             />
@@ -246,9 +264,13 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
               disabled={phase.kind === 'preparing'}
               className="w-full max-w-sm rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
               data-testid="level-item-choice"
-              aria-label="The item the run carries"
+              aria-label={roomCopyFor('levelItemTheRunCarries', language)}
             >
-              <option value="">Carry nothing</option>
+              {/* **The empty choice is the room's own word** ✅ ✅ — and an
+                  `<option>` may hold **text only** ✅ ✅ ⚠️ ✅ ⇒ ⇒ so the half
+                  the reader is reading is **chosen** ✅ ✅ ⇒ ⇒ and never an
+                  English word in a Thai room ✅ ✅ ✅ ✅. */}
+              <option value="">{roomCopyFor('levelCarryNothing', language)}</option>
               {carryable.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -265,12 +287,11 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
             data-testid="level-prepare"
           >
             {phase.kind === 'preparing'
-              ? 'Drawing the level…'
-              : `Draw a ${APP_KINDS[app].label.en.toLowerCase()} level`}
+              ? roomCopyFor('levelDrawing', language)
+              : roomCopyWithFor('levelDrawA', { app: appName }, language)}
           </button>
-          <Bilingual
-            en="Every playthrough rolls a new level: a project under test with one fault switched on, and a promise it makes about itself. The level is drawn, the plan is written down, and you see it before anything runs."
-            th="ทุกครั้งที่เล่นจะสุ่มด่านใหม่: ระบบที่กำลังทดสอบ ซึ่งมีบั๊กหนึ่งถูกเปิดไว้ และคำสัญญาที่มันให้ไว้กับตัวเอง ด่านจะถูกสุ่ม แผนจะถูกเขียนออกมา และคุณจะเห็นมันก่อนมีอะไรถูกรัน"
+          <RoomCopyText
+            name="levelEveryPlaythrough"
             className="max-w-md text-xs text-slate-400"
           />
         </div>
@@ -291,10 +312,18 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
           {phase.prepared.item === undefined ? null : (
             <div className="space-y-1" data-testid="level-prepared-item">
               <p className="text-xs font-semibold text-slate-200">
-                The run carries {phase.prepared.item.name}.
+                <RoomCopyText
+                  name="levelTheRunCarries"
+                  values={{ name: phase.prepared.item.name }}
+                  className="text-xs font-semibold text-slate-200"
+                />
               </p>
               <p className="max-w-md text-xs text-slate-400" data-testid="level-prepared-item-gives">
-                It gives {phase.prepared.item.gives}.
+                <RoomCopyText
+                  name="levelItGives"
+                  values={{ gives: phase.prepared.item.gives }}
+                  className="max-w-md text-xs text-slate-400"
+                />
               </p>
               <p
                 className="max-w-md text-xs text-slate-400"
@@ -307,14 +336,14 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
 
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex-1 max-w-sm text-xs text-slate-400">
-              Confirmed by
+              <RoomCopyText name="planConfirmedBy" className="text-xs text-slate-400" />
               <input
                 type="text"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 className="mt-1 w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
                 data-testid="level-confirm-name"
-                aria-label="Who confirms the plan"
+                aria-label={roomCopyFor('planWhoConfirms', language)}
               />
             </label>
             <button
@@ -323,27 +352,38 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
               className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
               data-testid="level-confirm"
             >
-              Confirm this plan and play the level
+              <RoomCopyText
+                name="levelConfirmAndPlay"
+                className="text-sm font-semibold text-arena-accent"
+              />
             </button>
           </div>
 
-          <Bilingual
-            en="This plan has not run yet — confirm it first, and then a real browser opens and walks the app this level armed."
-            th="แผนนี้ยังไม่ถูกรัน — ต้องกดยืนยันก่อน แล้วเบราว์เซอร์จริงจะเปิดขึ้นและเดินสำรวจระบบที่ด่านนี้เตรียมไว้"
-            className="max-w-md text-xs text-slate-400"
-          />
+          <RoomCopyText name="levelPlanHasNotRun" className="max-w-md text-xs text-slate-400" />
         </div>
       ) : null}
 
       {phase.kind === 'running' ? (
         <div className="mt-4 space-y-2" data-testid="level-running">
           <p className="text-sm font-semibold text-arena-accent" data-testid="level-running-text">
-            The Explorer is walking the level’s app…
+            <RoomCopyText
+              name="levelExplorerIsWalking"
+              className="text-sm font-semibold text-arena-accent"
+            />
           </p>
           <p className="max-w-md text-xs text-slate-400">
-            A real browser is open against {phase.prepared.origin}
-            {live === undefined ? '' : ` · ${live.actions.length} actions so far`}. Nothing happens on
-            the page you are reading until the run finishes.
+            <RoomCopyText
+              name="levelRealBrowserIsOpen"
+              values={{ origin: phase.prepared.origin }}
+              className="max-w-md text-xs text-slate-400"
+            />
+            {live === undefined ? null : (
+              <RoomCopyText
+                name="levelActionsSoFar"
+                values={{ count: live.actions.length }}
+                className="max-w-md text-xs text-slate-400"
+              />
+            )}
           </p>
         </div>
       ) : null}
@@ -351,7 +391,11 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
       {phase.kind === 'done' ? (
         <div className="mt-4 space-y-3" data-testid="level-done">
           <p className="text-sm font-semibold" data-testid="level-status">
-            The run finished: {phase.run.status}
+            <RoomCopyText
+              name="levelRunFinished"
+              values={{ status: phase.run.status }}
+              className="text-sm font-semibold"
+            />
           </p>
           <p className="max-w-md text-sm text-slate-300" data-testid="level-summary">
             {phase.run.summary}
@@ -362,7 +406,10 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
             </p>
           ) : (
             <p className="max-w-md text-sm text-slate-400" data-testid="level-classification">
-              Nothing was established about the target.
+              <RoomCopyText
+                name="levelNothingEstablished"
+                className="max-w-md text-sm text-slate-400"
+              />
             </p>
           )}
           <ul className="space-y-1" data-testid="level-checks">
@@ -378,7 +425,7 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
               className="text-arena-accent hover:underline"
               data-testid="level-report-link"
             >
-              See the report
+              <RoomCopyText name="levelSeeTheReport" className="text-arena-accent" />
             </Link>
             <button
               type="button"
@@ -386,7 +433,10 @@ export function LevelPanel({ carryable }: { carryable: readonly CarryableItem[] 
               className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
               data-testid="level-prepare"
             >
-              Draw another level
+              <RoomCopyText
+                name="levelDrawAnother"
+                className="text-sm font-semibold text-arena-accent"
+              />
             </button>
           </div>
         </div>
@@ -449,12 +499,26 @@ function LevelPlanView({ prepared }: { prepared: PreparedPlan }) {
   return (
     <div className="rounded-lg border border-arena-border p-3" data-testid="level-plan">
       <p className="text-xs font-semibold text-slate-200">
-        The plan for {prepared.missionId} · {prepared.plannerMode} · {prepared.origin}
+        <RoomCopyText
+          name="levelThePlanFor"
+          values={{
+            missionId: prepared.missionId,
+            plannerMode: prepared.plannerMode,
+            origin: prepared.origin,
+          }}
+          className="text-xs font-semibold text-slate-200"
+        />
       </p>
       <p className="mt-1 max-w-md text-xs text-slate-400">
-        {prepared.readOnly
-          ? 'This plan only looks; it changes nothing.'
-          : `This plan may change the target: ${prepared.risk.write} step${prepared.risk.write === 1 ? '' : 's'} write, ${prepared.risk.read} read.`}
+        {prepared.readOnly ? (
+          <RoomCopyText name="levelPlanOnlyLooks" className="max-w-md text-xs text-slate-400" />
+        ) : (
+          <RoomCopyText
+            name="levelPlanMayChange"
+            values={{ write: prepared.risk.write, read: prepared.risk.read }}
+            className="max-w-md text-xs text-slate-400"
+          />
+        )}
       </p>
       <ol className="mt-2 space-y-1" data-testid="level-plan-steps">
         {steps.map((step) => (

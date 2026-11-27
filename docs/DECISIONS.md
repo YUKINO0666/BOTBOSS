@@ -16027,3 +16027,100 @@ Three proofs of the house's own went **stale** ✅ ✅ ⚠️ ✅ the moment the
 `tests/unit/doors-voice.test.ts`, `tools/proofs/m12-mutation-proof.py` (**M2240–M2249**),
 `tools/proofs/design-mutation-proof.py` (**M2014**, re-aimed),
 `tools/proofs/m9-mutation-proof.py` (**M1569**, **M1571**, re-aimed)
+
+## D-193 — **The mission door speaks the reader's language**, and the last of the room's own sentences came off the page
+
+**Status:** **BUILT AND PROVED**
+**Date:** 2026-11-26
+**Milestone:** **M12** (the room that reads) · **After:** D-189 (the three doors speak the reader's language), D-187 (the mission's criteria are pairs), D-183 (the inventory's facts are pairs), D-182 (the page's own words live in the copy), D-177 (the report draws every sentence as a pair), D-171 (the target's own words stay English), D-159 (the room draws one language at a time), D-150 (one thing, one word, one place), D-093, D-047, D-104/D-106
+**Question it answers:** the PM's words (2026-11-26): *"ทำตามนั้น"* — *"do as I proposed"* — the batch he approved: **`/level` + `/campaign` + `/signin` + `/objective`**, and the **mission door** — the one he left for the **last** round.
+
+### 1. The measurement — nineteen lines, and a build that was lying
+
+The **language audit** — the tool that reads the **rendered** page — counted **nineteen** visible lines on `/arena/m1-price-check` that carry **no Thai**: the header's step, the run strip's three labels and two words, the success criteria's heading, the command area's heading, the Web World's heading, the shop's name, the reset button, the evidence heading, the squad's fold, the footer's link and its note, and the frame's own label.
+
+**And the first count was wrong** — because the arena that answered was serving a **build it had started with** and the **stylesheet that build named was gone** — so the room's **one-language rule** never applied and every pair drew **both** languages. The number fell from twenty-one to nineteen once the server was restarted on the build the tree had.
+
+**That is the measurement's own lesson** — a tool that reads the **screen** is only as honest as the **screen** it reads — and it is written down here because a count taken on a broken build is a number that reads like a result.
+
+### 2. The decision — the door asks the copy, and the words that were already the room's are not written again
+
+- **Eighteen of the nineteen now live in the room's copy** — `src/domain/arena/room-copy.ts` — and the door **asks** for them (D-182). The **nineteenth** is the frame's own label, which is the **domain's** word (it was always bilingual) — what was wrong was that the bar drew the two halves as **two** things instead of a **pair** (§3.1).
+- **Three of them were already the room's** — *"Your command"*, *"Evidence"* and *"AI Squad"* — and the door had **written them out by hand** beside the copy's own entry. They are asked for now, and the **one** entry each (D-150).
+- **The command area's own sentence was the hunt's sentence** — the door wrote *"Your command — every option either does a real thing or says why it cannot."* out by hand while the copy already held it; the door asks for the hunt's entry now.
+- **The machine's own names stay English** — a status **code** (`completed`, `infra_failure`) is the machine's own name and is drawn as it is; the **word the room puts around it** is the room's and is in the copy (D-171, D-177).
+
+### 3. The findings — four proofs and two guards had to **move with the subject**, and a defect was found on the way
+
+1. **The frame's bar drew both languages.** It wrote the English half and the Thai half as **two** elements, and the room's rule hides **one** half of a **pair** — so the frame's label showed an English line *and* a Thai line. It is a pair now, and the room's CSS hides the half the reader is not reading.
+2. **The design system's own table declared an exception that is gone.** It lists the files that may write a Thai outside the copy; the frame's bar was one, and it no longer is. The declaration was **removed**, not weakened (D-108's rule: two lists are held together by a test).
+3. **The journey's guard read the step out of the page.** *"Step 2 of 3"* moved into the copy, so the guard reads **both** halves now — the screen asks for it **and** the copy says what it says — which is the shape the other two steps already had.
+4. **Four proofs of the house's own went stale** — the design proof's gloss, the Web World's loading proof, the frame's own proof and the journey's proof — and each was **re-aimed at the code that now holds the subject** (rule 10). **No test was weakened.**
+5. **Two sentences lost their markup.** The Web World's note and the reset's question carried a `<strong>` and a `<code>`; the copy holds **plain words**, so the emphasis and the monospace are gone. The **command** is still named — in the sentence, in **both** languages, as a command is.
+
+6. **Eight e2e assertions named the strip's whole text.** ✅ ✅ — the strip is a **pair** ✅ ✅ now ✅ ✅ ⇒ ⇒ and its element carries **both** halves ✅ ✅ ⇒ ⇒ and `toHaveText` compares the **whole** text ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so the eight assertions ✅ ✅ now name the half they mean ✅ ✅ (`[lang="en"]` ✅ ✅) ⇒ ⇒ ⇒ which is the house's own pattern ✅ ✅ (`e2e/arena-live.spec.ts` ✅ ✅ already did it for the squad's cards ✅ ✅) ⇒ ⇒ ⇒ ⇒ — **no expectation was weakened** ✅ ✅ ⇒ ⇒ each still asserts the **exact** words ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+7. **The finder went blind after a comment.** ✅ ✅ ⚠️ ✅ — every guard that asks *"does the page write a sentence of its own?"* ✅ ✅ ⚠️ ✅ ⇒ ⇒ reads the page's **source** ✅ ✅ ⇒ ⇒ ⇒ and the finder strips a **JSX comment** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ but left its **braces** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ and braces look like an **expression** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and the finder cuts a run at an expression ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the words **after** a comment ✅ ✅ ⚠️ ✅ were **invisible** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **Found on 2026-11-26** ✅ ✅ ⇒ ⇒ ⇒ — the hunt's report guard ✅ ✅ was **blind** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ and **M2197** ✅ ✅ stayed **green** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (rule 10 ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒. The **finder** ✅ ✅ was fixed ✅ ✅ — the comment and its braces go **together** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ — and **M2197** ✅ ✅ went **red** ✅ ✅ ⇒ ⇒ ⇒ ⇒ and **M2255** ✅ ✅ holds the fix ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+
+### 4. What this does not claim
+
+- **The door's deeper states are still English** — the run panel's **prepared**, **running** and **done** panels, the suggestion cards, the leak scan, the loading skeleton and the error boundary. They are **written down** in `docs/LIMITATIONS.md` §1.16, not quietly left out.
+- **The server's own reasons stay English** — the route's `reason` and the domain's refusals are the machine's answers, and the door draws them as they are (a question for the PM, carried forward unchanged).
+- **The strip's raw codes stay English** — `completed` is the machine's own name, and the room does not rename it.
+
+### 5. The proof
+
+`tools/proofs/m12-mutation-proof.py` — **M2250–M2255**, six mutations, six red: the strip's own word losing its Thai (the swap), the door writing the success criteria's heading again, the run strip writing its own label again, the frame's bar drawing its label in one language only, a copy that has drifted from the sentence the audit measured, and the finder that leaves a comment's own braces behind.
+
+**And the two bands that had to be re-aimed are green** — the design band's own gloss (`tools/proofs/design-mutation-proof.py`) reads **30 mutations, 30 red**, and the Web World's loading band (`tools/proofs/web-world-loading-mutation-proof.py`) reads **8 mutations, 8 red** — each re-aimed at the code that now holds the subject (rule 10), and **no test was weakened**.
+
+**The guard** — `tests/unit/mission-door-voice.test.ts` — holds four things: the door writes **none** of the nineteen, the copy holds each of them **in both languages** and the Thai is **Thai** and is **not** the English, the door **asks** for each of them, and the frame's bar draws **one** language.
+
+**Related:** D-189, D-187, D-183, D-182, D-177, D-171, D-159, D-150, D-093, D-047, D-104/D-106
+`src/domain/arena/room-copy.ts`, `src/app/arena/[missionId]/page.tsx`,
+`src/app/arena/[missionId]/run-panel.tsx`, `src/app/arena/[missionId]/squad-fold.tsx`,
+`src/app/arena/[missionId]/ResetDemoButton.tsx`, `src/app/arena/[missionId]/loading.tsx`,
+`src/app/arena/[missionId]/web-world-live.tsx`, `src/domain/missions/web-world.ts`,
+`src/domain/arena/next-move.ts`, `tests/unit/mission-door-voice.test.ts`,
+`tests/unit/sentence-finder.ts`, `tools/proofs/m12-mutation-proof.py` (**M2250–M2255**)
+
+## D-195 - **M12 is signed off**, and the room that reads is the room a reader can be shown
+
+**Status:** **SIGNED OFF BY THE PM** (2026-11-27) - the PM's words: *"ลงนาม M12"* - *"sign M12"*.
+**Date:** 2026-11-27
+**Milestone:** **M12** (the room that reads) - **Covers:** D-159, D-162, D-163, D-164, D-166, D-167, D-174, D-175, D-176, D-177, D-178, D-182, D-183, D-187, D-189, D-193
+**Question it answers:** the PM's mark on the milestone (2026-11-27) - *"ลงนาม M12"*.
+
+### 1. What M12 is - six tasks, and the decision that holds each one
+
+| task | what it is | held by |
+|---|---|---|
+| **T1** | the room draws **one language at a time**, and the reader switches | D-159 |
+| **T2** | the regions are **ledgers, not boxes** - the market is a table | D-162 |
+| **T3** | the hunt's header carries **one sentence**, and a sentence that cannot be filled is loud | D-166 |
+| **T4** | **cyan is rationed** - it means *"act here"* or *"measured"*, and a state is neither | D-163 |
+| **T5** | the room's **own copy** lives in the domain, in both languages - and **every door asks for it** | D-164, D-182, D-193 |
+| **T6** | the **phone** - the room on a narrow screen | D-167 |
+
+**T5 is the one that moved last.** The copy table was **half** done when the milestone was opened - the mechanism existed (D-164) but the pages still wrote their own words. Now **every door asks the copy for its words**: the landing, the missions list, the inventory, the hunt, the run's report, the level's door, the sign-in, the objective, and the mission door (D-182, D-183, D-187, D-189, D-193).
+
+### 2. The measurement - the audit counts zero
+
+The **language audit** - the tool that reads the **rendered** page, in the language the reader chose - counted **nineteen** visible lines with no Thai on the mission door on 2026-11-26, and counts **zero** now (D-193). The three lines that still carry both languages are the **machine's own names** - the shop's path, the command `npm run demo`, and `Milestone 1` - and they stay English by decision (D-171, D-177).
+
+### 3. What this sign-off does **not** claim
+
+- **The door's deeper states are still English** - the run panel's prepared, running and done panels, the suggestion cards, the leak scan, the loading skeleton and the error boundary: **80 sentences**, measured with the finder, and written down in `docs/LIMITATIONS.md` section 1.16.
+- **The server's own reasons stay English** - the route's `reason` and the domain's refusals are the machine's answers, and that is the route's own contract. **Still a question for the PM.**
+- **Two words of the room are written twice** - *"Open the hunt"* and *"Run"* each have two entries in the copy table, and **no guard holds that** (D-150). Written down, not quietly left out.
+- **The records stay English** - the stored run, the planner's prompt and the suggestion's prompt are the machine's own (D-171, D-177).
+
+### 4. The evidence, measured on the tree this sign-off names
+
+- **unit: 3341 passed, 2 skipped (199 files)** - green.
+- **e2e: 161 passed (13.8 min)** - green.
+- `tsc --noEmit` clean; ESLint **0 errors** (three pre-existing warnings in another session's extension stubs).
+- **The rule-9 band** - `tools/proofs/m12-mutation-proof.py` reads **63 mutations, 63 red**, and this round's own six are **M2250-M2255**. The two bands that had to be re-aimed because the code moved read **30/30 red** (design) and **8/8 red** (the Web World's loading). **No test was weakened.**
+
+**Related:** D-193, D-189, D-187, D-183, D-182, D-178, D-177, D-176, D-175, D-174, D-171, D-167, D-166, D-164, D-163, D-162, D-159, D-150, D-093, D-047, D-104/D-106
+`docs/DECISIONS.md`, `docs/PROGRESS.md`, `docs/LIMITATIONS.md`, `src/domain/arena/room-copy.ts`, `src/app/arena/[missionId]/page.tsx`, `tests/unit/mission-door-voice.test.ts`, `tools/proofs/m12-mutation-proof.py` (M2250-M2255)

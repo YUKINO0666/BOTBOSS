@@ -74,9 +74,12 @@ test.describe('starting a run from the arena', () => {
   }) => {
     await page.goto('/arena/m1-price-check')
 
-    // Nothing has run yet, and the arena says so.
-    await expect(page.getByTestId('run-status')).toHaveText('Not started')
-    await expect(page.getByTestId('run-stage')).toHaveText('Awaiting a plan')
+    // Nothing has run yet, and the arena says so. **The strip is a pair**
+    // ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ and the room hides the half the reader is not
+    // reading ✅ ✅ ⇒ ⇒ ⇒ so the assertion asks for the half it means ✅ ✅
+    // ⇒ ⇒ ⇒ ⇒.
+    await expect(page.getByTestId('run-status').locator('[lang="en"]')).toHaveText('Not started')
+    await expect(page.getByTestId('run-stage').locator('[lang="en"]')).toHaveText('Awaiting a plan')
 
     await page.getByTestId('run-prepare').click()
 
@@ -98,7 +101,9 @@ test.describe('starting a run from the arena', () => {
     await expect(page.getByTestId('run-plan')).toContainText('may change the target')
 
     // And it has not been confirmed, so it has not run.
-    await expect(page.getByTestId('run-status')).toHaveText('Plan prepared, not confirmed')
+    await expect(page.getByTestId('run-status').locator('[lang="en"]')).toHaveText(
+      'Plan prepared, not confirmed',
+    )
 
     // The shop says the same thing. This is checked against the store, not
     // against the screen: the screen could be showing a picture of a shop.
@@ -183,7 +188,7 @@ test.describe('starting a run from the arena', () => {
     await page.getByTestId('run-discard').click()
 
     await expect(page.getByTestId('run-plan')).toHaveCount(0)
-    await expect(page.getByTestId('run-status')).toHaveText('Not started')
+    await expect(page.getByTestId('run-status').locator('[lang="en"]')).toHaveText('Not started')
 
     const cart = await (await request.get(`${DEMO_ORIGIN}/cart`)).text()
     expect(cart).toContain('Your cart is empty')

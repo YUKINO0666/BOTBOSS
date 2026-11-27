@@ -1,11 +1,12 @@
 import Link from 'next/link'
 import { cookies } from 'next/headers'
 
-import { Bilingual } from '@/app/_components/bilingual'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { StepStrip } from '@/app/_components/step-strip'
 import { arenaDatabase } from '@/db/database'
 import { listOwnedItems } from '@/db/repositories/items'
 import { describeInventory } from '@/domain/rogue/item/inventory-view'
+import { arenaDoorName } from '@/domain/arena/doors'
 import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { pageScope } from '../_lib/scope'
 import { LevelPanel } from './level-panel'
@@ -74,13 +75,17 @@ export default async function LevelPage() {
       data-density="console"
     >
       <header className="space-y-3">
-        <p className="text-xs tracking-[0.3em] text-slate-400 uppercase">The roguelike</p>
-        <h1 className="text-3xl font-bold">The level’s door</h1>
-        <Bilingual
-          en="Every playthrough rolls a new level. The app you choose is armed for it, the plan is written down, and you read the plan before anything runs."
-          th="ทุกครั้งที่เล่นจะสุ่มด่านใหม่ ระบบที่คุณเลือกจะถูกเตรียมไว้สำหรับด่านนั้น แผนจะถูกเขียนออกมา และคุณจะอ่านแผนนั้นก่อนมีอะไรถูกรัน"
-          className="max-w-md text-sm text-slate-400"
+        <RoomCopyText
+          name="rogueLikeKicker"
+          className="text-xs tracking-[0.3em] text-slate-400 uppercase"
         />
+        {/* **The screen's own title is the door's name** ✅ ✅ — one word in one
+            place ✅ ✅ (D-150 ✅ ✅) ⇒ ⇒ and it is **chosen** ✅ ✅, because a
+            name in an **attribute** cannot be hidden by CSS ✅ ✅ ⚠️ ✅ ⇒ ⇒
+            and a heading is not phrasing content ✅ ✅ ⇒ ⇒ so it is written
+            out ✅ ✅. */}
+        <h1 className="text-3xl font-bold">{arenaDoorName('level', language)}</h1>
+        <RoomCopyText name="levelIntro" className="max-w-md text-sm text-slate-400" />
       </header>
 
         {/*
@@ -90,23 +95,19 @@ export default async function LevelPage() {
         */}
         <StepStrip page="level" language={language} />
 
-      <LevelPanel carryable={carryable} />
+      <LevelPanel carryable={carryable} language={language} />
 
       <footer className="max-w-md border-t border-arena-border pt-6 text-sm text-slate-400">
-        <p>
-          A level is a project under test with one fault switched on. The plan is derived from
-          the level by the arena&rsquo;s own code, so what you approve is what runs — and the
-          finding it produces is a statement about the app, not about the plan.
-        </p>
+        <RoomCopyText name="levelFooterTruth" className="text-sm text-slate-400" />
         <p className="mt-3">
           <Link href="/inventory" className="text-arena-accent hover:underline">
-            See what you hold →
+            <RoomCopyText name="levelSeeWhatYouHold" className="text-arena-accent" />
           </Link>
         </p>
       </footer>
 
       <Link href="/missions" className="text-sm text-arena-accent hover:underline">
-        ← Back to the missions
+        <RoomCopyText name="backToTheMissions" className="text-sm text-arena-accent" />
       </Link>
     </main>
   )

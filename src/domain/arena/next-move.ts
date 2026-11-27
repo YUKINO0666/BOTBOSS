@@ -1,4 +1,5 @@
 import { GAME_WORDS } from '@/domain/arena/vocabulary'
+import { roomCopy } from '@/domain/arena/room-copy'
 import type { CampaignCardView, CampaignView } from '@/domain/campaign/campaign-view'
 import { DEFAULT_RUN_BUDGET } from '@/domain/runs/budget'
 
@@ -223,7 +224,7 @@ export const NEXT_MOVE_ACTION_LABELS: Readonly<
   'approve-plan': { en: 'Read the plan and approve it', th: 'อ่านแผนแล้วอนุมัติ' },
   'prove-card': { en: 'Prove it again', th: 'พิสูจน์อีกครั้ง' },
   watch: { en: 'Watch the run', th: 'ดูรอบ' },
-  'prepare-run': { en: 'Prepare the run', th: 'เตรียมแผนก่อนรัน' },
+  'prepare-run': roomCopy('prepareTheRun'),
   'next-raid': { en: 'Go to the next raid', th: `ไปที่${GAME_WORDS.raid.th}ถัดไป` },
   'read-the-report': { en: 'Read the hunt’s report', th: `อ่านรายงาน${GAME_WORDS.hunt.th}` },
   'read-the-run': { en: 'Read the report for this run', th: 'อ่านรายงานของรอบนี้' },

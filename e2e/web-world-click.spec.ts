@@ -77,7 +77,7 @@ test.describe('a click in the shop', () => {
     await expect(card).toContainText('Promo code')
 
     // **Nothing has run.** The card proposes; the confirmation is what runs.
-    await expect(page.getByTestId('run-status')).toHaveText('Not started')
+    await expect(page.getByTestId('run-status').locator('[lang="en"]')).toHaveText('Not started')
     await expect(page.getByTestId('run-plan')).toHaveCount(0)
   })
 
@@ -111,7 +111,9 @@ test.describe('a click in the shop', () => {
     await expect(page.getByTestId('run-plan-checks-none')).toContainText('claims nothing')
 
     // **It has not been confirmed, so it has not run.**
-    await expect(page.getByTestId('run-status')).toHaveText('Plan prepared, not confirmed')
+    await expect(page.getByTestId('run-status').locator('[lang="en"]')).toHaveText(
+      'Plan prepared, not confirmed',
+    )
 
     // The confirmation runs it.
     await page.getByTestId('run-confirm-name').fill('the tester')

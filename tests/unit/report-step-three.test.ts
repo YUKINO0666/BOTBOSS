@@ -39,7 +39,7 @@ import { roomCopy, type RoomCopyName } from '@/domain/arena/room-copy'
  */
 const JOURNEY: ReadonlyArray<{ file: string; step: string; copy?: RoomCopyName }> = [
   { file: 'src/app/missions/page.tsx', step: 'Step 1 of 3', copy: 'missionStepOne' },
-  { file: 'src/app/arena/[missionId]/page.tsx', step: 'Step 2 of 3' },
+  { file: 'src/app/arena/[missionId]/page.tsx', step: 'Step 2 of 3', copy: 'missionStepTwo' },
   { file: 'src/app/runs/[runId]/page.tsx', step: 'Step 3 of 3', copy: 'reportStepThree' },
 ]
 

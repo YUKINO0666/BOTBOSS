@@ -2,7 +2,9 @@
 
 import { useState } from 'react'
 
-import { Bilingual } from '@/app/_components/bilingual'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
+import { roomCopyFor, roomCopyWithFor } from '@/domain/arena/room-copy'
+import type { RoomLanguage } from '@/domain/arena/room-language'
 
 /**
  * The player's way back to a clean shop.
@@ -32,7 +34,7 @@ import { Bilingual } from '@/app/_components/bilingual'
 
 type Status = 'idle' | 'confirming' | 'working' | 'done' | 'failed'
 
-export function ResetDemoButton() {
+export function ResetDemoButton({ language }: { language: RoomLanguage }) {
   const [status, setStatus] = useState<Status>('idle')
   const [reason, setReason] = useState<string | null>(null)
 
@@ -49,7 +51,9 @@ export function ResetDemoButton() {
 
       if (!response.ok || body?.ok !== true) {
         setStatus('failed')
-        setReason(body?.reason ?? `the arena answered ${response.status}`)
+        setReason(
+          body?.reason ?? roomCopyWithFor('arenaAnswered', { status: response.status }, language),
+        )
         return
       }
 
@@ -59,7 +63,7 @@ export function ResetDemoButton() {
       window.setTimeout(() => window.location.reload(), 400)
     } catch {
       setStatus('failed')
-      setReason('the arena could not be reached')
+      setReason(roomCopyFor('arenaNotReached', language))
     }
   }
 
@@ -69,20 +73,13 @@ export function ResetDemoButton() {
         className="flex flex-wrap items-center gap-2 rounded-lg border border-arena-warn/50 bg-arena-warn/10 px-3 py-2"
         data-testid="reset-demo-store-confirm"
         role="group"
-        aria-label="Confirm reset"
+        aria-label={roomCopyFor('resetDemoStoreConfirmLabel', language)}
       >
         {/* The two languages are one statement, side by side. The warning is
             the warning in both of them — the Thai is not a quieter version
             of the same sentence, it is the same sentence. */}
-        <Bilingual
-          en={
-            <>
-              Clear the shop’s cart, accounts and orders? This clears{' '}
-              <strong>every shop in the room</strong> — yours and anyone else’s — and it cannot be
-              undone.
-            </>
-          }
-          th="ล้างตะกร้า บัญชี และคำสั่งซื้อของร้านทิ้งทั้งหมด — ทุกร้านในห้อง รวมทั้งของคนอื่น — ย้อนกลับไม่ได้"
+        <RoomCopyText
+          name="resetDemoStoreQuestion"
           className="max-w-sm text-xs text-slate-200"
         />
         <button
@@ -91,7 +88,7 @@ export function ResetDemoButton() {
           className="rounded-lg border border-arena-warn px-2 py-1 text-xs font-semibold text-arena-warn"
           data-testid="reset-demo-store-confirm-yes"
         >
-          Yes, reset it
+          <RoomCopyText name="resetDemoStoreConfirm" className="text-xs font-semibold text-arena-warn" />
         </button>
         <button
           type="button"
@@ -99,7 +96,7 @@ export function ResetDemoButton() {
           className="rounded-lg border border-arena-border px-2 py-1 max-w-sm text-xs text-slate-400"
           data-testid="reset-demo-store-cancel"
         >
-          Cancel
+          <RoomCopyText name="resetDemoStoreCancel" className="max-w-sm text-xs text-slate-400" />
         </button>
       </div>
     )
@@ -108,7 +105,11 @@ export function ResetDemoButton() {
   if (status === 'failed') {
     return (
       <p className="text-xs text-arena-warn" data-testid="reset-demo-store-failed">
-        Reset failed — {reason}.
+        <RoomCopyText
+          name="resetDemoStoreFailed"
+          values={{ reason: reason ?? '' }}
+          className="text-xs text-arena-warn"
+        />
       </p>
     )
   }
@@ -116,7 +117,7 @@ export function ResetDemoButton() {
   if (status === 'done') {
     return (
       <p className="text-xs text-arena-accent" data-testid="reset-demo-store-done">
-        Reset done — reloading the arena…
+        <RoomCopyText name="resetDemoStoreDone" className="text-xs text-arena-accent" />
       </p>
     )
   }
@@ -128,9 +129,12 @@ export function ResetDemoButton() {
       onClick={() => setStatus('confirming')}
       className="rounded-lg border border-arena-border px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-arena-accent hover:text-arena-accent disabled:opacity-50"
       data-testid="reset-demo-store"
-      title="Clear every shop in the room — the cart, the accounts and the orders"
+      title={roomCopyFor('resetDemoStoreTitle', language)}
     >
-      {status === 'working' ? 'Resetting…' : 'Reset demo store'}
+      <RoomCopyText
+        name={status === 'working' ? 'resettingTheDemoStore' : 'resetDemoStore'}
+        className="text-xs font-semibold text-slate-300"
+      />
     </button>
   )
 }

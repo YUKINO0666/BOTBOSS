@@ -963,7 +963,7 @@ export const ROOM_COPY = {
     en: 'A mission whose environment is not deployed will never find a bug — that is not a test result, and the arena says so plainly.',
     th: 'ภารกิจที่ยังไม่ได้ติดตั้งสภาพแวดล้อมจะไม่พบบั๊กเสมอ ซึ่งไม่ใช่ผลการทดสอบ — ระบบจะระบุกำกับไว้ให้ชัดเจน',
   },
-  missionBackToArena: { en: '← Back to the arena', th: '← กลับไปที่ห้อง' },
+  backToTheArena: { en: '← Back to the arena', th: '← กลับไปที่ห้อง' },
 
   // --- the **hunt's** own words that the page wrote by hand (M12-T5) -------------
   marketEveryProbeHasAPrice: {
@@ -994,7 +994,7 @@ export const ROOM_COPY = {
    * **One word, one place** ✅ ✅ (D-150 ✅ ✅) ⇒ ⇒ so the **level's** door ✅
    * ✅ asks for **this** entry ✅ ✅ ⇒ ⇒ and never writes its own ✅ ✅ ✅.
    */
-  inventoryKicker: { en: 'The roguelike', th: 'ผจญภัย' },
+  rogueLikeKicker: { en: 'The roguelike', th: 'ผจญภัย' },
   inventoryIntro: {
     en: 'What your runs have earned you. One of them may be carried into the next level — and the level’s door shows you what it does before you approve the plan.',
     th: 'สิ่งที่รอบของคุณได้มาให้คุณ หนึ่งในนั้นอาจถูกนำไปใช้ในด่านถัดไป — และประตูของด่านจะบอกว่ามันทำอะไร ก่อนคุณจะอนุมัติแผน',
@@ -1015,6 +1015,358 @@ export const ROOM_COPY = {
     th: 'ของชิ้นหนึ่งได้มาจากรอบที่บันทึกข้อค้นพบได้ มันเปลี่ยนวิธีที่แผนจ่ายค่าการกระทำของตัวเอง — และไม่อย่างอื่น ชุดการกระทำที่อนุญาตจึงไม่กว้างขึ้น',
   },
   inventoryBackToTheLevel: { en: '← Back to the level’s door', th: '← กลับไปที่ประตูของด่าน' },
+
+  // --- the **words two pages share** (D-189) ------------------------------------
+  /** The way back to the missions — the level's door's ✅ ✅ and the objective's ✅ ✅. */
+  backToTheMissions: { en: '← Back to the missions', th: '← กลับไปที่ภารกิจ' },
+
+  // --- the **level's door** (D-189) --------------------------------------------
+  /** The page's own line — what a level is ✅ ✅. */
+  levelIntro: {
+    en: 'A level is a project under test with one fault switched on — and every playthrough draws a new one.',
+    th: 'ด่านคือระบบที่กำลังทดสอบ ซึ่งมีบั๊กหนึ่งถูกเปิดไว้ — และทุกครั้งที่เล่นจะสุ่มด่านใหม่',
+  },
+  /** The deeper truth, under the panel ✅ ✅ — the plan is **derived** ✅ ✅. */
+  levelFooterTruth: {
+    en: 'The plan is derived from the level by the arena’s own code, so what you approve is what runs — and the finding it produces is a statement about the app, not about the plan.',
+    th: 'แผนถูกสร้างจากด่านโดยโค้ดของห้องเอง สิ่งที่คุณอนุมัติจึงคือสิ่งที่ถูกรัน — และข้อค้นพบที่ได้เป็นคำพูดเกี่ยวกับระบบ ไม่ใช่เกี่ยวกับแผน',
+  },
+  /** What pressing the button does ✅ ✅. */
+  levelEveryPlaythrough: {
+    en: 'Every playthrough draws a new level: the app you choose is armed for it, the plan is written down, and you see the plan before anything runs.',
+    th: 'ทุกครั้งที่เล่นจะสุ่มด่านใหม่: ระบบที่คุณเลือกจะถูกเตรียมไว้สำหรับด่านนั้น แผนจะถูกเขียนออกมา และคุณจะเห็นแผนก่อนมีอะไรถูกรัน',
+  },
+  /** The way to the inventory ✅ ✅. */
+  levelSeeWhatYouHold: { en: 'See what you hold →', th: 'ดูว่าคุณมีอะไร →' },
+  /** The item the run carries — a label a screen reader reads out ✅ ✅ (an attribute ✅ ✅ ⚠️ ✅). */
+  levelItemTheRunCarries: { en: 'The item the run carries', th: 'ของที่รอบนี้ถือ' },
+  /** The empty choice of the item ✅ ✅. */
+  levelCarryNothing: { en: 'Carry nothing', th: 'ไม่ถืออะไร' },
+  /** The button that draws a level ✅ ✅ — the app's own name goes in the slot ✅ ✅. */
+  levelDrawA: { en: 'Draw a {app} level', th: 'สุ่มด่านของ{app}' },
+  /** The same button, while it is drawing ✅ ✅. */
+  levelDrawing: { en: 'Drawing the level…', th: 'กำลังสุ่มด่าน…' },
+  /** The button that draws another level ✅ ✅. */
+  levelDrawAnother: { en: 'Draw another level', th: 'สุ่มด่านอีกด่าน' },
+  /** The question over the app's own buttons ✅ ✅. */
+  levelWhatAreWeTesting: { en: 'What are we testing?', th: 'เรากำลังทดสอบอะไร' },
+  /** The question over the item's own list ✅ ✅. */
+  levelWhatDoYouCarry: { en: 'What do you carry?', th: 'คุณถืออะไร' },
+  /** The item the plan carries ✅ ✅ — the item's own name goes in the slot ✅ ✅. */
+  levelTheRunCarries: { en: 'The run carries {name}.', th: 'รอบนี้ถือ {name}' },
+  /** What the item gives ✅ ✅. */
+  levelItGives: { en: 'It gives {gives}.', th: 'มันให้ {gives}' },
+  /** The label of the approval's name field ✅ ✅ — the **plan's**, not the level's ✅ ✅. */
+  planConfirmedBy: { en: 'Confirmed by', th: 'ยืนยันโดย' },
+  /** The same field, named for a screen reader ✅ ✅ (an attribute ✅ ✅ ⚠️ ✅). */
+  planWhoConfirms: { en: 'Who confirms the plan', th: 'ใครเป็นผู้ยืนยันแผน' },
+  /** The button that approves the plan and plays the level ✅ ✅. */
+  levelConfirmAndPlay: { en: 'Confirm this plan and play the level', th: 'ยืนยันแผนนี้แล้วเล่นด่าน' },
+  /** The promise under the approval ✅ ✅. */
+  levelPlanHasNotRun: {
+    en: 'This plan has not run yet — confirm it first, and then a real browser opens and walks the app this level armed.',
+    th: 'แผนนี้ยังไม่ถูกรัน — ต้องกดยืนยันก่อน แล้วเบราว์เซอร์จริงจะเปิดขึ้นและเดินสำรวจระบบที่ด่านนี้เตรียมไว้',
+  },
+  /** The run, while it happens ✅ ✅. */
+  levelExplorerIsWalking: { en: 'The Explorer is walking the level’s app…', th: 'นักสืบกำลังเดินสำรวจระบบของด่าน…' },
+  /** The honest note while the run happens ✅ ✅ — the target's address goes in the slot ✅ ✅. */
+  levelRealBrowserIsOpen: {
+    en: 'A real browser is open against {origin}. Nothing happens on the page you are reading until the run finishes.',
+    th: 'เบราว์เซอร์จริงถูกเปิดขึ้นที่ {origin} ยังไม่มีอะไรเกิดขึ้นกับหน้าที่คุณกำลังอ่านจนกว่ารอบจะจบ',
+  },
+  /** How far the run has come ✅ ✅ — the count only ✅ ✅ (the room counts in English ✅ ✅). */
+  levelActionsSoFar: { en: '· {count} actions so far', th: '· ทำไปแล้ว {count} ครั้ง' },
+  /** The run, when it is over ✅ ✅ — the status is the machine's own code ✅ ✅. */
+  levelRunFinished: { en: 'The run finished: {status}', th: 'รอบจบแล้ว: {status}' },
+  /** What a run that established nothing says ✅ ✅. */
+  levelNothingEstablished: {
+    en: 'Nothing was established about the target.',
+    th: 'ยังไม่มีอะไรถูกยืนยันเกี่ยวกับเป้าหมาย',
+  },
+  /** The way to the run's report ✅ ✅. */
+  levelSeeTheReport: { en: 'See the report', th: 'ดูรายงาน' },
+  /** The plan's own heading ✅ ✅ — the plan's name, the planner and the target go in the slots ✅ ✅. */
+  levelThePlanFor: {
+    en: 'The plan for {missionId} · {plannerMode} · {origin}',
+    th: 'แผนสำหรับ {missionId} · {plannerMode} · {origin}',
+  },
+  /** The plan that changes nothing ✅ ✅. */
+  levelPlanOnlyLooks: { en: 'This plan only looks; it changes nothing.', th: 'แผนนี้อ่านอย่างเดียว ไม่เปลี่ยนอะไร' },
+  /** The plan that may change the target ✅ ✅ — the counts go in the slots ✅ ✅. */
+  levelPlanMayChange: {
+    en: 'This plan may change the target: {write} of the steps write, {read} only read.',
+    th: 'แผนนี้อาจเปลี่ยนเป้าหมาย: {write} ขั้นตอนเขียน {read} ขั้นตอนอ่านอย่างเดียว',
+  },
+
+  // --- the **doors'** own refusals (D-189) ---------------------------------------
+  /**
+   * What a door says when the room answered something it did not expect ✅ ✅.
+   *
+   * **One sentence for both doors** ✅ ✅ — the level's door ✅ ✅ and the
+   * objective's ✅ ✅ ⇒ ⇒ so the room does not say it two ways ✅ ✅ ✅ ✅.
+   */
+  arenaAnswered: { en: 'the arena answered {status}', th: 'ห้องตอบว่า {status}' },
+  /** What a door says when the room could not be reached at all ✅ ✅. */
+  arenaNotReached: { en: 'the arena could not be reached', th: 'ติดต่อห้องไม่ได้' },
+
+  // --- the **sign-in** (D-189) ---------------------------------------------------
+  /** The kicker over the door ✅ ✅. */
+  theRoomKicker: { en: 'The room', th: 'ห้อง' },
+  /** The door's own name ✅ ✅. */
+  /** The honest sentence of a room that is open ✅ ✅. */
+  signInRoomMode: {
+    en: 'This arena is open, so every run, every hunt and every finding belongs to the person who made it. Sign in, or create an account if this is your first visit.',
+    th: 'ห้องนี้เปิดสาธารณะ — ทุกรอบทดสอบและทุกข้อค้นพบเป็นของคนที่ทำ ลงชื่อเข้าใช้ หรือสร้างบัญชีถ้าเพิ่งมาครั้งแรก',
+  },
+  /** The honest sentence of a room on one machine ✅ ✅. */
+  signInLocalMode: {
+    en: 'You are on this machine, so the arena already knows you as its local operator. Sign in anyway to keep your runs under your own name.',
+    th: 'คุณอยู่ที่เครื่องนี้ — สนามจึงรู้จักคุณอยู่แล้ว ลงชื่อเข้าใช้ได้หากต้องการเก็บงานไว้ในชื่อของคุณเอง',
+  },
+  /** The honest sentence of a room with no key ✅ ✅. */
+  signInUnconfiguredMode: {
+    en: 'The room is open but it has no session key, so nobody can be signed in. An operator has to set BOT_BOSS_SESSION_SECRET and start the arena again.',
+    th: 'ห้องเปิดแต่ไม่มีกุญแจ — ต้องตั้งค่า BOT_BOSS_SESSION_SECRET แล้วเริ่มสนามใหม่',
+  },
+  /** The panel that says the door cannot open ✅ ✅. */
+  signInDoorCannotOpen: {
+    en: 'The door cannot open without its key. Nothing has been changed.',
+    th: 'ประตูเปิดไม่ได้ถ้ายังไม่มีกุญแจ และยังไม่มีอะไรถูกเปลี่ยน',
+  },
+  /** The note under the password field ✅ ✅. */
+  signInPasswordNote: {
+    en: 'At least 8 characters. It is stored as a hash, never as itself.',
+    th: 'อย่างน้อย 8 ตัวอักษร มันถูกเก็บเป็นค่าแฮช ไม่ใช่ตัวคำเดิม',
+  },
+  /** The name field's label ✅ ✅. */
+  signInYourName: { en: 'Your name', th: 'ชื่อที่คุณจะใช้ในห้อง' },
+  /** The password field's label ✅ ✅. */
+  signInYourPassword: { en: 'Your password', th: 'รหัสผ่าน' },
+  /** What the door says when the sign-in itself was refused ✅ ✅. */
+  signInThatDidNotWork: { en: 'that did not work', th: 'ไม่ได้ผล' },
+  /** What the door says when the room did not answer at all ✅ ✅. */
+  signInTheRoomDidNotAnswer: { en: 'the room did not answer', th: 'ห้องไม่ตอบ' },
+  /** The button that signs in ✅ ✅. */
+  /** The door's own name ✅ ✅ — and the button that opens it ✅ ✅ ⇒ ⇒ **one** entry ✅ ✅ ⇒ ⇒ ⇒ and the word lives **once** ✅ ✅ (D-150 ✅ ✅) ⇒ ⇒ ⇒. */
+  signIn: { en: 'Sign in', th: 'ลงชื่อเข้าใช้' },
+  /** The button that creates an account ✅ ✅. */
+  signInCreateAccount: { en: 'Create an account', th: 'สร้างบัญชี' },
+
+  // --- the **objective's** door (D-189) -----------------------------------------
+  /** The kicker over the question ✅ ✅. */
+  objectiveKicker: { en: 'Your own question', th: 'คำถามของคุณเอง' },
+  /** The door's own name ✅ ✅. */
+  objectiveAskYourOwnQuestion: { en: 'Ask your own question', th: 'ถามคำถามของคุณเอง' },
+  /** The page's own line ✅ ✅. */
+  objectiveIntro: {
+    en: 'Write what you want checked, in your own words. The planner writes the plan for it, you approve the plan, and then a real browser runs it against the demo store.',
+    th: 'เขียนสิ่งที่คุณอยากให้ตรวจ ด้วยคำของคุณเอง ผู้วางแผนจะเขียนแผนให้ คุณอนุมัติแผน แล้วเบราว์เซอร์จริงจะรันมันกับร้านตัวอย่าง',
+  },
+  /** The question's own label ✅ ✅. */
+  objectiveWhatToCheck: { en: 'What do you want checked?', th: 'อยากให้ตรวจอะไร' },
+  /** The note under the question's field ✅ ✅. */
+  objectiveYourOwnWords: {
+    en: 'Your own words, in any language. The planner writes the plan for it, and you approve the plan before anything runs.',
+    th: 'เขียนด้วยคำของคุณเอง ได้ทุกภาษา ผู้วางแผนจะเขียนแผนให้ และคุณอนุมัติแผนก่อนจะมีอะไรเกิดขึ้น',
+  },
+  /** The second field's own label ✅ ✅. */
+  objectiveWhatShouldBeTrue: {
+    en: 'What should be true afterwards? (optional — one per line)',
+    th: 'หลังจากนั้นควรเป็นอย่างไร (ไม่บังคับ — บรรทัดละข้อ)',
+  },
+  /** The button that asks the planner ✅ ✅. */
+  objectiveWriteThePlan: { en: 'Write the plan for me', th: 'เขียนแผนให้ฉัน' },
+  /** The same button, while the planner works ✅ ✅. */
+  objectiveWritingThePlan: { en: 'Writing the plan…', th: 'กำลังเขียนแผน…' },
+  /** The line under the plan ✅ ✅. */
+  objectiveThisIsThePlan: {
+    en: 'This is the plan for your question. Nothing runs until you confirm it.',
+    th: 'นี่คือแผนสำหรับคำถามของคุณ ยังไม่มีอะไรเกิดขึ้นจนกว่าคุณจะอนุมัติ',
+  },
+  /** The button that approves the plan and runs it ✅ ✅. */
+  objectiveConfirmAndRun: { en: 'Confirm this plan and run it', th: 'ยืนยันแผนนี้แล้วรัน' },
+  /** What the door says when the run is over and no summary came back ✅ ✅. */
+  objectiveTheRunIsOver: {
+    en: 'the run is over — open its report to see what it found',
+    th: 'รอบจบแล้ว — เปิดรายงานเพื่อดูว่าพบอะไร',
+  },
+  /** The deeper truth, under the door ✅ ✅. */
+  objectiveStrength: {
+    en: 'A finding against your own question is a suspicion, not a verdict: the target disagreed with something you wrote down. A finding about the target contradicting itself is stronger, and the report says which one it is.',
+    th: 'ข้อค้นพบที่เกี่ยวกับคำถามของคุณเองคือข้อสงสัย ไม่ใช่คำตัดสิน: เป้าหมายไม่เห็นด้วยกับสิ่งที่คุณเขียนลงไป ส่วนข้อค้นพบที่เป้าหมายขัดแย้งกับตัวเองนั้นหนักกว่า และรายงานจะบอกว่าเป็นข้อไหน',
+  },
+  // --- the **mission door's** own words (M12-T5c) -----------------------------
+  //
+  // **The door a player walks through to a mission** ✅ ✅ — and the room drew
+  // **nineteen** of its sentences **in English alone** ✅ ✅ ⚠️ ✅ ⇒ ⇒ so a
+  // Thai reader was asked to hold the door's own words in English ✅ ✅ ⚠️ ✅
+  // ⇒ ⇒ ⇒ and the **language audit** ✅ ✅ (the tool that reads the
+  // **rendered** page ✅ ✅) counted every one of them ✅ ✅ ⚠️ ✅.
+  //
+  // **Every word here is the room's own** ✅ ✅ ⇒ and the words that are
+  // **not** ✅ ✅ — the **mission's** title and objective ✅ ✅, the
+  // **target's** own copy ✅ ✅, the **machine's** status codes ✅ ✅ — stay
+  // where they are ✅ ✅ (D-171 ✅ ✅, D-177 ✅ ✅).
+  //
+  // **And the words the hunt already had are not written again** ✅ ✅ ⇒
+  // *"Your command"* ✅ ✅, *"Evidence"* ✅ ✅ and *"AI Squad"* ✅ ✅ are the
+  // **room's** words ✅ ✅ and they live in the copy **once** ✅ ✅ (D-150 ✅ ✅)
+  // ⇒ ⇒ ⇒ and this door asks for them ✅ ✅ ⇒ ⇒ ⇒ and the two doors cannot
+  // drift apart ✅ ✅ ⇒ ⇒ ⇒ ⇒.
+
+  /** Where the player is — the mission's door is the **second** step ✅ ✅. */
+  missionStepTwo: { en: 'Step 2 of 3', th: 'ขั้นที่ 2 จาก 3' },
+  /** The heading over the mission's own guarantees ✅ ✅. */
+  theSuccessCriteriaHeading: { en: 'Success criteria', th: 'เกณฑ์ความสำเร็จ' },
+  /** The heading of the region that holds the shop's own pages ✅ ✅. */
+  theWebWorld: { en: 'Web World', th: 'เว็บโลก' },
+  /** The shop the mission is played against ✅ ✅. */
+  theDemoStore: { en: 'demo store', th: 'ร้านตัวอย่าง' },
+  /** The frame's own waiting state ✅ ✅. */
+  checkingTheDemoStore: { en: 'Checking the demo store…', th: 'กำลังตรวจร้านตัวอย่าง…' },
+  /**
+   * What the player needs to know before the frame means anything ✅ ✅.
+   *
+   * **The command is a slot** ✅ ✅ ⇒ ⇒ and the command is the **same** in
+   * both languages ✅ ✅ ⇒ ⇒ so the slot carries it and the sentence says
+   * what it is ✅ ✅ ⇒ ⇒ and the page never writes it out ✅ ✅.
+   */
+  webWorldHowToStart: {
+    en: 'Start it with {command}. The frame is your own copy of the shop, served through this arena — the store itself stays on this machine and is never exposed. The runner drives a copy of its own, so a run’s numbers are its own. “Reset demo store” clears every shop on the machine, so a mission starts from the state it promises.',
+    th: 'เริ่มด้วยคำสั่ง {command} เฟรมที่คุณเห็นคือสำเนาของร้านของคุณเอง ที่เสิร์ฟผ่านห้องนี้ — ตัวร้านเองยังอยู่บนเครื่องนี้และไม่เคยถูกเปิดออกไปข้างนอก ผู้วางแผนขับเบราว์เซอร์ของตัวเอง ตัวเลขของแต่ละรอบจึงเป็นของรอบนั้นเอง คำสั่ง “ล้างร้านตัวอย่าง” ล้างทุกร้านบนเครื่องนี้ ภารกิจจึงเริ่มจากสถานะที่มันรับประกัน',
+  },
+  /** The button that clears every shop in the room ✅ ✅. */
+  resetDemoStore: { en: 'Reset demo store', th: 'ล้างร้านตัวอย่าง' },
+  /** And the same button, while it is working ✅ ✅. */
+  resettingTheDemoStore: { en: 'Resetting…', th: 'กำลังล้าง…' },
+  /**
+   * The question the button asks first ✅ ✅.
+   *
+   * **The reset clears every shop in the room** ✅ ✅ — not only the reader's
+   * ✅ ✅ ⇒ ⇒ and the confirmation says so ✅ ✅ ⇒ ⇒ ⇒ (the PM's answer,
+   * 2026-11-06 ✅ ✅) ⇒ ⇒ ⇒ and the emphasis the old markup carried ✅ ✅
+   * ⚠️ ✅ is now the sentence's own weight ✅ ✅ ⇒ ⇒ ⇒ ⇒.
+   */
+  resetDemoStoreQuestion: {
+    en: 'Clear the shop’s cart, accounts and orders? This clears every shop in the room — yours and anyone else’s — and it cannot be undone.',
+    th: 'ล้างตะกร้า บัญชี และคำสั่งซื้อของร้านทิ้งทั้งหมด — ทุกร้านในห้อง รวมทั้งของคนอื่น — ย้อนกลับไม่ได้',
+  },
+  /** The button that says yes ✅ ✅. */
+  resetDemoStoreConfirm: { en: 'Yes, reset it', th: 'ใช่ ล้างเลย' },
+  /** The button that says no ✅ ✅. */
+  resetDemoStoreCancel: { en: 'Cancel', th: 'ยกเลิก' },
+  /** The name of the confirmation, for a screen reader ✅ ✅ — an attribute ✅ ✅ ⚠️ ✅. */
+  resetDemoStoreConfirmLabel: { en: 'Confirm reset', th: 'ยืนยันการล้าง' },
+  /** What the button says when the store did not answer ✅ ✅. */
+  resetDemoStoreFailed: { en: 'Reset failed — {reason}.', th: 'ล้างไม่สำเร็จ — {reason}' },
+  /** And when it did ✅ ✅. */
+  resetDemoStoreDone: {
+    en: 'Reset done — reloading the arena…',
+    th: 'ล้างเสร็จแล้ว — กำลังโหลดห้องใหม่…',
+  },
+  /** What the button's own tooltip says ✅ ✅ — an attribute ✅ ✅ ⚠️ ✅. */
+  resetDemoStoreTitle: {
+    en: 'Clear every shop in the room — the cart, the accounts and the orders',
+    th: 'ล้างทุกร้านในห้อง — ตะกร้า บัญชี และคำสั่งซื้อ',
+  },
+  /** The button that folds the squad away ✅ ✅. */
+  foldTheSquad: { en: 'Fold the squad', th: 'พับทีม' },
+  /** And the button that brings it back ✅ ✅. */
+  showTheSquad: { en: 'Show the squad', th: 'แสดงทีม' },
+  /** The way back to the catalogue ✅ ✅ — with the count ✅ ✅. */
+  missionFooterAllMissions: {
+    en: '← All missions ({count})',
+    th: '← ทุกภารกิจ ({count})',
+  },
+  /** The footer's note under a mission that is deployed ✅ ✅. */
+  missionFooterGate: {
+    en: 'Manual reproduction is the Milestone 1 gate. Use the frame above — anything you see here is the real store, defects included.',
+    th: 'การทำซ้ำด้วยมือคือเกณฑ์ของ Milestone 1 ใช้กรอบด้านบน — ทุกอย่างที่คุณเห็นที่นี่คือร้านตัวอย่างจริง รวมถึงบั๊กด้วย',
+  },
+  /** And under one that is not ✅ ✅. */
+  missionFooterNotReady: {
+    en: 'This environment is not ready. Use the missions list to find one that is.',
+    th: 'สภาพแวดล้อมนี้ยังไม่พร้อม ใช้รายการภารกิจเพื่อหาภารกิจที่พร้อมแล้ว',
+  },
+
+  // --- the **run strip's** own words (M12-T5c) ---------------------------------
+  //
+  // **Three labels and a set of words** ✅ ✅ — the strip in the mission's
+  // header ✅ ✅ ⇒ ⇒ and it says where the run is ✅ ✅ ⇒ ⇒ and every one of
+  // those words was **English** ✅ ✅ ⚠️ ✅ ⇒ ⇒ so a Thai reader met the run's
+  // own state in English ✅ ✅ ⚠️ ✅.
+  //
+  // **The machine's own codes stay English** ✅ ✅ — the status **code**
+  // (`completed` ✅ ✅, `infra_failure` ✅ ✅) is the machine's own name ✅ ✅ ⇒
+  // ⇒ ⇒ and the word the room puts around it is the room's ✅ ✅ ⇒ ⇒ ⇒ and
+  // the two are kept apart ✅ ✅ ⇒ ⇒ ⇒ ⇒ (D-171 ✅ ✅, D-177 ✅ ✅).
+
+  /** The label over the run's stage ✅ ✅. */
+  runStageLabel: { en: 'Stage', th: 'ขั้นตอน' },
+  /** The label over the run's action budget ✅ ✅. */
+  runActionBudgetLabel: { en: 'Action budget', th: 'งบการกระทำ' },
+  /** The label over the run's status ✅ ✅. */
+  runStatusLabel: { en: 'Run status', th: 'สถานะของรอบ' },
+  /** Nothing has been asked for yet ✅ ✅. */
+  runStageAwaitingPlan: { en: 'Awaiting a plan', th: 'กำลังรอแผน' },
+  /** The planner is writing ✅ ✅. */
+  runStagePlanning: { en: 'Planning', th: 'กำลังวางแผน' },
+  /** The plan is on the table and wants a name ✅ ✅. */
+  runStageAwaitingApproval: { en: 'Awaiting approval', th: 'กำลังรอการอนุมัติ' },
+  /** The run is going ✅ ✅ — **one** entry ✅ ✅ ⇒ ⇒ and the strip's stage ✅ ✅ and its status ✅ ✅ say the same thing ✅ ✅ ⇒ ⇒ ⇒ so the word lives **once** ✅ ✅ (D-150 ✅ ✅) ⇒ ⇒ ⇒. */
+  runRunning: { en: 'Running', th: 'กำลังรัน' },
+  /** The run was refused ✅ ✅. */
+  runStageRefused: { en: 'Refused', th: 'ถูกปฏิเสธ' },
+  /** Nothing has run ✅ ✅. */
+  runNotStarted: { en: 'Not started', th: 'ยังไม่ได้เริ่ม' },
+  /** The plan is being written ✅ ✅. */
+  runPreparingThePlan: { en: 'Preparing the plan', th: 'กำลังเตรียมแผน' },
+  /** The plan is ready and nobody has said yes ✅ ✅. */
+  runPlanPreparedNotConfirmed: {
+    en: 'Plan prepared, not confirmed',
+    th: 'แผนพร้อมแล้ว แต่ยังไม่ได้ยืนยัน',
+  },
+  /** The run is against the shop ✅ ✅. */
+  runRunningAgainstTheDemoStore: {
+    en: 'Running against the demo store',
+    th: 'กำลังรันกับร้านตัวอย่าง',
+  },
+  /** The run did not happen at all ✅ ✅. */
+  runDidNotHappen: { en: 'The run did not happen', th: 'รอบนี้ไม่ได้เกิดขึ้น' },
+  /** What is left of the budget ✅ ✅ — the gauge under it draws the same thing ✅ ✅. */
+  runBudgetLeft: {
+    en: '{remaining} of {total} actions left',
+    th: 'เหลือ {remaining} จาก {total} การกระทำ',
+  },
+  /** The word for a planned run ✅ ✅. */
+  runStatusPlanned: { en: 'Prepared, not started', th: 'เตรียมแล้ว ยังไม่เริ่ม' },
+  /** The word for the run that is being judged ✅ ✅. */
+  runStatusVerifying: { en: 'Verifying', th: 'กำลังตรวจสอบ' },
+  /** The word for the run that is being written up ✅ ✅. */
+  runStatusReporting: { en: 'Reporting', th: 'กำลังเขียนรายงาน' },
+  /** The word for a run that finished ✅ ✅. */
+  runStatusCompleted: { en: 'Completed', th: 'เสร็จสิ้น' },
+  /** The word for a run that failed ✅ ✅. */
+  runStatusFailed: { en: 'Failed', th: 'ล้มเหลว' },
+  /** The word for a run that was not allowed to go ✅ ✅. */
+  runStatusBlocked: { en: 'Blocked', th: 'ถูกบล็อก' },
+  /** The word for a run that established nothing ✅ ✅. */
+  runStatusInconclusive: { en: 'Inconclusive', th: 'ยังสรุปไม่ได้' },
+  /** The word for a run that stopped for the room's own reasons ✅ ✅. */
+  runStatusInfraFailure: { en: 'Infrastructure failure', th: 'ระบบมีปัญหา' },
+  /** The word for a run that was called off ✅ ✅. */
+  runStatusCancelled: { en: 'Cancelled', th: 'ถูกยกเลิก' },
+  /** The button that asks the planner for a plan ✅ ✅. */
+  prepareTheRun: { en: 'Prepare the run', th: 'เตรียมแผนก่อนรัน' },
+  /** What the button says when it has been pressed ✅ ✅. */
+  thePlannerWritesThePlan: {
+    en: 'The planner writes the plan down and shows it to you. Nothing runs until you confirm it.',
+    th: 'ผู้วางแผนจะเขียนแผนออกมาให้ดูก่อน — ยังไม่มีอะไรถูกรันจนกว่าคุณจะกดยืนยัน',
+  },
+  /** And the same button, while the planner works ✅ ✅. */
+  preparingThePlanButton: { en: 'Preparing the plan…', th: 'กำลังเตรียมแผน…' },
+  /** The budget of a run that was allowed no actions ✅ ✅. */
+  runActionsUsed: { en: '{count} actions', th: '{count} การกระทำ' },
 } as const satisfies Record<string, RoomCopy>
 
 /** The name of one of the room's own sentences. */

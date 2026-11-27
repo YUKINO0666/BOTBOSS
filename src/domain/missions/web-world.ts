@@ -133,6 +133,16 @@ export const WEB_WORLD_FRAME = {
 } as const
 
 /**
+ * The command that starts the shop ✅ ✅.
+ *
+ * **The same in both languages** ✅ ✅ ⇒ ⇒ and it is a **command** ✅ ✅ ⇒ ⇒
+ * so it is not a sentence the room translates ✅ ✅ ⇒ ⇒ ⇒ — and it lives
+ * **here** ✅ ✅ ⇒ ⇒ so the page never writes it out ✅ ✅ ⇒ ⇒ ⇒ and the
+ * sentence that carries it ✅ ✅ has **one** place to put it ✅ ✅.
+ */
+export const DEMO_STORE_COMMAND = 'npm run demo'
+
+/**
  * Derive the region to render.
  *
  * A non-2xx response counts as unreachable on purpose: a server that answers
