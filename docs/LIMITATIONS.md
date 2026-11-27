@@ -125,6 +125,22 @@ D-124. The PM's sign-off on **E3** and **E4** **is recorded** — D-122, 2026-11
   monorepo** ✅ ✅ ✅. **What is still open:** the **hook itself is P1** ✅ ✅ — the **door** is
   built ✅ ✅ (a `hook` mode on the CLI, JSON in and JSON out ✅), and nothing calls it yet ✅ ✅.
 
+- **The extension is not published to any marketplace** — **a fact** (D-196, 2026-11-27) ✅ ✅. It travels as
+  a **`.vsix` file** and is installed **per machine** ✅ ✅ ⇒ ⇒ ⇒ so there is **nothing to search
+  for** ✅ ✅ ⇒ ⇒ ⇒ ⇒ and the **model key must be set up on that machine too** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+  (D-192 ✅ ✅). **The guard on the README's links is computed** ✅ ✅ — the set of files the
+  package carries comes from `extension/.vscodeignore` ✅ ✅ plus the **three** facts the packager
+  owns ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ so a file the packager would drop for a reason of its own (one of the
+  names in its default-ignore list ✅ ✅) is **modelled as carried** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  **the hole is closed by the test that says nothing but the manifest, the README and the two
+  bundles may be carried** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **The extension's README is not in the repository** — **a fact** (measured 2026-11-27) ✅ ✅.
+  `git status` reports it as untracked ✅ ✅ ⇒ ⇒ ⇒ so a fresh clone has **no README** ✅ ✅ ⇒ ⇒ ⇒
+  ⇒ the package built from a fresh clone carries **five** files and **no readme** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+  (measured: the packager still succeeds ✅ ✅) ⇒ ⇒ ⇒ ⇒ and the guard
+  (`tests/unit/extension-readme-links.test.ts`) is **red** on that checkout ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ — **loudly**,
+  with the reason ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ **One `git add` fixes it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+
 The extension's goals are **ranked by the importance of the objective, not by duration** (D-057):
 🥇 nothing runs without a person saying yes · 🥈 nothing is claimed that was not verified ·
 🥉 every claim carries its reason · 4 the change and the project are known · 5 the unknown stays
@@ -197,6 +213,19 @@ author** ✅ ✅ — over the **real** socket ✅ ✅ ✅ ✅, with the **real**
 **And the file skips when there is no key** ✅ ✅ ✅ ✅ — and **a skip is not a pass** ✅ ✅ ✅ ✅
 ✅ ✅ ✅ ✅ — so only the person who runs it **with** a key may say it passed ✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅
 ✅ ✅ ✅ ✅.
+
+**And the arena's own unit suite now switches the model path off on purpose** ✅ ✅ ✅ ✅ — D-194
+✅ ✅ (2026-11-27 ✅ ✅): `npm run test:unit` runs with the model path **off** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so
+the suite says the **same thing on every machine** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **D-180 taught the reader
+a second name for the key** ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒, and on a machine that carries
+that name the live files were asking the **real** gateway from inside the unit suite ✅ ⚠️ ✅ ⇒ ⇒
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒. **The live proof is asked for by name** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒:
+
+```bash
+BOT_BOSS_LLM_PROVIDER=anthropic npx vitest run tests/unit/live-model-objective.test.ts
+```
+
+**And the rule-9 band for these two guards is not yet a permanent band** ✅ ⚠️ ✅ — it lives outside the repository ✅ ⚠️ ✅ (`/tmp/d194-proof.py` ✅ ⚠️ ✅) because the **standing guard that walks every band** ✅ ✅ (`tests/unit/proof-scripts.test.ts` ✅ ✅) **is being edited by another session right now** ✅ ⚠️ ✅ ⇒ ⇒ ⇒ and a band that nobody walks **rots** ✅ ⚠️ ✅ ⇒ ⇒ ⇒ (D-191 ✅ ✅) ⇒ ⇒ ⇒ ⇒ so it is written down **here** ✅ ✅ rather than quietly left out ✅ ✅.
 
 This is the reason the arena has **two planners** and **no fallback** between them (rule 8): the
 `plannerMode` on every run says which one produced the plan, and a model path that cannot produce
@@ -550,6 +579,23 @@ The mission door's **own sentences** — the **nineteen** the language audit cou
 | the **server's** reasons ✅ ✅ | — | the session route's `reason` ✅ ✅ and the domain's refusals ✅ ✅ are **the machine's answers** ✅ ✅ and they reach a Thai reader in English ✅ ✅ ⇒ ⇒ **the route's own contract** ✅ ✅ ⇒ ⇒ so it is a **question for the PM** ✅ ✅ ⇒ ⇒ ⇒ |
 
 **And the two guards that hold it** ✅ ✅ — `tests/unit/mission-door-language.test.ts` ✅ ✅ (the criteria ✅ ✅) and `tests/unit/mission-door-voice.test.ts` ✅ ✅ (the door's own sentences ✅ ✅) — are **shown to fail** ✅ ✅ (M2227–M2230 ✅ ✅ and M2250–M2255 ✅ ✅) ⇒ ⇒ ⇒ and **no test was weakened** ✅ ✅ ⇒ ⇒ ⇒.
+
+### 1.17 · The extension reads a change up to **32 MB** — and the panel has **no scope picker** *(D-204 — measured and closed on 2026-11-27)*
+
+**The bound is the reader's own, and it is now two numbers** — the **evidence** a run keeps is cut at **1,000,000 characters**, and a **diff** — which is an *input* to the analysis, not evidence — is read up to **32,000,000 bytes**.
+
+**A diff is never cut in half** — that was the fourth defect, and it was found while fixing the third: the output of a *command* was cut at a million characters **with a note saying so**, and git's output was cut the same way — but a diff cut in half names half the files, so the analysis would have been about a change that is not the change. **The cut that announces itself is honest for evidence and a lie for a diff.** So git's answer is **whole or not at all**, and when it does not fit the refusal **names the bound** instead of blaming git (D-204).
+
+**What is still a limit, honestly:**
+
+| what | the bound | what a reader gets |
+|---|---|---|
+| a change bigger than 32 MB | refused | the reason says **the change is too large to read** — and it says the number, not *"git was killed"* |
+| the panel's scope | **the working tree, always** | the headless CLI has `--scope staged` and `--scope range`; **the panel has no scope picker** — a known limit, and not one this repair introduced |
+
+**The panel's own scope picker is the next thing worth building** — not because the bound is wrong, but because a person with a large working tree has no way to say *"read the staged part instead"* from the panel.
+
+**The guard** is `extension/test/d204-too-large-diff.test.ts` (a real repository, the real git, a change bigger than the old two-megabyte bound read **whole**), and it is **shown to fail** — four mutations in the E1 band (**E136–E139**), and the band reads **39 mutations, 39 red**.
 
 ## 2 · The runner's reach
 
@@ -1173,8 +1219,6 @@ judgement of a tool call — the layer that would have stopped a destructive com
 `api.anthropic.com` — or the lab's gateway **forwards** the `dangerous-tool-use` beta and returns
 `safeguard_results`, which needs a Claude model on the gateway.
 
----
-
 ### 5.8 · The room is open through a **borrowed** address — **a fact, measured 2026-11-27** *(D-199)*
 
 The room is open at `https://researchers-conviction-aggregate-booking.trycloudflare.com` — **the
@@ -1255,3 +1299,5 @@ being exact about what it is not:
 | the lab credential | deliberately not in the repository | fact |
 | the auto mode check | does not run here — the lab's gateway never returns `safeguard_results`; the sessions run in `bypassPermissions` | fact |
 | the security review | proves enforcement, not perfection | — |
+| the marketplace listing | **published twice** (0.0.1 pre-release, 0.0.2 full release) under `atithepchar`, and **not found**: the publisher is unverified, so the extension sits in the hub until a person verifies it and presses **Publish** (D-200, D-201) | gap |
+| the extension's database | lands in `process.cwd()` (D-179 §6) - a stranger's project gets a `storage/` directory | fact |

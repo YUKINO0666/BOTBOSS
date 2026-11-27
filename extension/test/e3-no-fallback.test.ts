@@ -94,6 +94,7 @@ const aDiff: DiffSummary = {
   ],
   additions: 12,
   deletions: 3,
+  lines: [],
 }
 
 /** The radius, as the analyzer measured it. */

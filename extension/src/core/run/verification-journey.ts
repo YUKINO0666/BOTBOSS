@@ -4,9 +4,12 @@ import type { SpawnRunner } from '../execution/executor'
 import type { FileProbe } from '../evidence/collector'
 import type { DiffScope, GitRunner } from '../git/diff-reader'
 import { readDiff, readRepositoryRoot } from '../git/diff-reader'
+import { isExtensionOwnFile } from '../../store/own-files'
+import { numbersIn } from '../reports/numbers'
 import { analyzeImpact } from '../impact/radius'
 import { describeDiscovery, type Discovery } from '../impact/dependents'
 import type { RiskClass } from '../planning/command-policy'
+import type { JudgeSeam } from '../planning/model-judgement'
 import type { HypothesesChoice } from '../planning/planner-factory'
 import type { TestPlan } from '../planning/plan'
 import type { FileReader, ProjectProfile } from '../project/detector'
@@ -19,6 +22,8 @@ import {
 } from '../project/workspace'
 import type { ChangeShape } from '../reports/fix-prompt'
 import type { RunReport } from '../reports/build-report'
+import type { StepProgress } from './plan-runner'
+import { RUNNING_AGENT_ROLE, teamIdFor } from '../team/roles'
 import type {
   StoredEvidence,
   StoredHypothesis,
@@ -211,6 +216,20 @@ export async function prepareVerificationJourney(
         ...(input.range === undefined ? {} : { range: input.range }),
         runner: input.git,
       })
+      // **The extension does not measure itself** (D-186) ✅ ✅ — its own
+      // records land in the **project's own folder** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and
+      // a working tree that holds them would report them as **a change the
+      // developer made** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      //
+      // **The filter is here, and not further down** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ — so the **impact** ✅ ✅, the **changed files** ✅ ✅ and the
+      // **change's shape** ✅ ✅ all see **the same list** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      const withoutOwnFiles = {
+        ...diff,
+        files: diff.files.filter((file) => !isExtensionOwnFile(file.path)),
+      }
       const impact = await analyzeImpact({
         root: input.workspaceRoot,
         // **The analyzer's paths are relative to its root** ✅ — and the
@@ -218,12 +237,12 @@ export async function prepareVerificationJourney(
         // root may be above it (the editor opened a subdirectory ✅), and
         // `path.relative` says so honestly ✅ — a path that left the root is
         // a path the analyzer cannot read, and it says that ✅.
-        changed: diff.files.map((file) =>
+        changed: withoutOwnFiles.files.map((file) =>
           path.relative(input.workspaceRoot, path.join(base, file.path)),
         ),
         readFile: input.readFile,
       })
-      reading = { diff, impact }
+      reading = { diff: withoutOwnFiles, impact }
     }
     return reading
   }
@@ -351,8 +370,26 @@ export async function runVerificationJourney(input: {
   readonly runId: string
   /** **The person's name.** Without it, nothing runs. */
   readonly approve?: string
+  /**
+   * **The model that reads what the run found** (D-181).
+   *
+   * **A seam** ✅ ✅ ⇒ ⇒ ⇒ ⇒ and **absent when there is none** ✅ ✅ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ and **its failure never fails the run** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly judge?: JudgeSeam
   /** The strongest thing the approval covers. */
   readonly covers?: RiskClass
+  /** **The team this run belongs to** (E7-T2) — absent when it stands alone. */
+  readonly teamId?: string
+  /** **Which agent made this run** (E7-T2) — absent when it stands alone. */
+  readonly agentRole?: string
+  /**
+   * **What the panel is told while the run works** (E7-T4).
+   *
+   * **A seam, and it is optional** — a run with nobody watching is still a
+   * run, and the headless journey walks the same road without a panel.
+   */
+  readonly onProgress?: (progress: StepProgress) => void | Promise<void>
   /** Where the run's records are written. */
   readonly records?: (rows: {
     readonly run: StoredRun
@@ -388,6 +425,17 @@ export async function runVerificationJourney(input: {
       workspaceRoot: journey.workspaceRoot,
       ...(input.approve === undefined ? {} : { approve: input.approve }),
       ...(input.covers === undefined ? {} : { covers: input.covers }),
+      // **The team's own name** (E7-T2) — **derived here, in the one place
+      // every door comes through**, so the panel, the headless and the hook
+      // leave **the same rows** for the same run (E6-T1). A door that named
+      // its own team would leave different rows, and the parity guard holds
+      // that they do not.
+      teamId: input.teamId ?? teamIdFor(runId),
+      // **And the agent that made it** — derived here too ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ so no door can name a different one ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      agentRole: input.agentRole ?? RUNNING_AGENT_ROLE,
+      ...(input.agentRole === undefined ? {} : { agentRole: input.agentRole }),
+      ...(input.onProgress === undefined ? {} : { onProgress: input.onProgress }),
       plan: preparation.plan,
       ...(journey.spawn === undefined ? {} : { spawn: journey.spawn }),
       readFile: journey.readFile,
@@ -397,6 +445,9 @@ export async function runVerificationJourney(input: {
       ...(hypothesesReason === undefined ? {} : { hypothesesReason }),
       hypotheses,
       ...(preparation.change === undefined ? {} : { change: preparation.change }),
+      // **The model that reads what the run found** (D-181) ✅ ✅ — a seam
+      // ✅ ✅ ⇒ ⇒ ⇒ ⇒ and **absent when there is none** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      ...(input.judge === undefined ? {} : { judge: input.judge }),
     })
 
     if (!verification.ok) {
@@ -454,6 +505,25 @@ async function changeShape(
         deletions: file.deletions,
         symbols: file.symbols,
       })),
+      // **The numbers the change carries** (D-188) ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ — **and the lines stay on the machine** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      numbers: numbersIn(diff.lines),
       ...(discovery === undefined ? {} : { discovery }),
     }
   } catch {

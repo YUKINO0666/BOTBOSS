@@ -118,6 +118,40 @@ export function toPlain(report: RunReport): {
   status: string
   statusLabel: string
   statusPhrase: string
+  /** The headline — one line, before anything else (D-179). */
+  headline: string
+  /** The model's judgement of what the run found (D-181). */
+  judgement?: {
+    verdict: string
+    verdictPhrase: string
+    what: string
+    where: readonly string[]
+    next: string
+  }
+  /** Why there is no judgement, when there is none (D-181). */
+  judgementReason?: string
+  /** The numbers (D-188) — the result read as numbers, compared with the change. */
+  numbers?: {
+    expected?: number
+    actual?: number
+    gap?: number
+    changeNumbers: readonly number[]
+    verdict: string
+    phrase: string
+  }
+  /** What went wrong (D-179) — one entry per step that did not pass. */
+  problems: readonly {
+    label: string
+    status: string
+    statusLabel: string
+    what: string
+    whatToDo: string
+    excerpts: readonly {
+      kind: string
+      reference: string
+      text: string
+    }[]
+  }[]
   summary: string
   startedAt: number
   completedAt?: number
@@ -192,6 +226,49 @@ export function toPlain(report: RunReport): {
     status: report.status,
     statusLabel: report.statusLabel,
     statusPhrase: report.statusPhrase,
+    // **The headline and the problems** (D-179) — **the report's own
+    // words**, carried as data ✅ — so the export cannot disagree with the
+    // screen ✅ ✅.
+    headline: report.headline,
+    // **The model's judgement** (D-181) ✅ ✅ — **the report's own words**
+    // ✅ ✅ ⇒ ⇒ ⇒ ⇒ so the file cannot disagree with the screen ✅ ✅ ⇒ ⇒
+    // ⇒ ⇒ ⇒.
+    ...(report.judgement === undefined
+      ? {}
+      : {
+          judgement: {
+            verdict: report.judgement.verdict,
+            verdictPhrase: report.judgement.verdictPhrase,
+            what: report.judgement.what,
+            where: [...report.judgement.where],
+            next: report.judgement.next,
+          },
+        }),
+    ...(report.judgementReason === undefined ? {} : { judgementReason: report.judgementReason }),
+    ...(report.numbers === undefined
+      ? {}
+      : {
+          numbers: {
+            ...(report.numbers.expected === undefined ? {} : { expected: report.numbers.expected }),
+            ...(report.numbers.actual === undefined ? {} : { actual: report.numbers.actual }),
+            ...(report.numbers.gap === undefined ? {} : { gap: report.numbers.gap }),
+            changeNumbers: report.numbers.changeNumbers,
+            verdict: report.numbers.verdict,
+            phrase: report.numbers.phrase,
+          },
+        }),
+    problems: report.problems.map((problem) => ({
+      label: problem.label,
+      status: problem.status,
+      statusLabel: problem.statusLabel,
+      what: problem.what,
+      whatToDo: problem.whatToDo,
+      excerpts: problem.excerpts.map((excerpt) => ({
+        kind: excerpt.kind,
+        reference: excerpt.reference,
+        text: excerpt.text,
+      })),
+    })),
     summary: report.summary,
     startedAt: report.startedAt,
     ...(report.completedAt === undefined ? {} : { completedAt: report.completedAt }),
@@ -318,6 +395,79 @@ export function toMarkdown(report: RunReport): string {
   }
   lines.push(`- **Took:** ${report.durationMs} ms`)
   lines.push('')
+
+  // **The headline, before the counts** (D-179) ✅ — the same line the
+  // screen shows ✅, so the file and the screen cannot disagree ✅ ✅.
+  lines.push(`**${report.headline}**`)
+  lines.push('')
+
+  // **What went wrong** (D-179) ✅ — the command's own words ✅, so a reader
+  // of the file learns what failed without opening the evidence ✅ ✅.
+  if (report.problems.length > 0) {
+    lines.push('## What went wrong')
+    lines.push('')
+    for (const problem of report.problems) {
+      lines.push(`### ${problem.label} — ${problem.statusLabel}`)
+      lines.push('')
+      lines.push(problem.what)
+      lines.push('')
+      for (const excerpt of problem.excerpts) {
+        lines.push(`\`${excerpt.kind}\` — \`${excerpt.reference}\``)
+        lines.push('')
+        lines.push('```')
+        lines.push(excerpt.text)
+        lines.push('```')
+        lines.push('')
+      }
+      if (problem.whatToDo !== '') {
+        lines.push(`**What to do:** ${problem.whatToDo}`)
+        lines.push('')
+      }
+    }
+  }
+
+  // **What the model made of it** (D-181) ✅ ✅ — the model's own words ✅ ✅
+  // ⇒ ⇒ ⇒ ⇒ and **the file says it is a reading, not a verdict** ✅ ✅ ⇒ ⇒
+  // ⇒ ⇒ ⇒ ⇒.
+  if (report.judgement !== undefined) {
+    lines.push('## What the model makes of it')
+    lines.push('')
+    lines.push(`**${report.judgement.verdictPhrase}**`)
+    lines.push('')
+    lines.push(report.judgement.what)
+    lines.push('')
+    if (report.judgement.where.length > 0) {
+      lines.push(`- **It points at:** ${report.judgement.where.join(', ')}`)
+      lines.push('')
+    }
+    lines.push(`- **What to do:** ${report.judgement.next}`)
+    lines.push('')
+    lines.push(
+      "*This is the model's reading of the output, not a verdict about the project — the statuses above are the verdict.*",
+    )
+    lines.push('')
+  } else if (report.judgementReason !== undefined) {
+    lines.push('## What the model makes of it')
+    lines.push('')
+    lines.push(report.judgementReason)
+    lines.push('')
+  }
+
+  if (report.numbers !== undefined) {
+    lines.push('## The numbers')
+    lines.push('')
+    if (report.numbers.expected !== undefined && report.numbers.actual !== undefined) {
+      lines.push(`- **Expected:** ${report.numbers.expected}`)
+      lines.push(`- **Actual:** ${report.numbers.actual}`)
+    }
+    if (report.numbers.gap !== undefined) {
+      lines.push(`- **The gap:** ${report.numbers.gap}`)
+    }
+    lines.push(`- **The change carries:** ${report.numbers.changeNumbers.join(', ') || '—'}`)
+    lines.push('')
+    lines.push(report.numbers.phrase)
+    lines.push('')
+  }
 
   lines.push('## The counts')
   lines.push('')

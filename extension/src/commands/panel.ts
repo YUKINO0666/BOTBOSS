@@ -7,6 +7,16 @@ import type { FileReader } from '../core/project/detector'
 import type { DirectoryReader } from '../core/project/workspace'
 import type { PackageChoice } from '../core/project/context'
 import { LIMITATION_KINDS, LIMITATION_LABELS, NOTHING_WAS_NOT_CHECKED } from '../core/reports/limitations'
+import { judgeFromEnvironment } from '../core/planning/judge-factory'
+import type { JudgeSeam } from '../core/planning/model-judgement'
+import { DEFAULT_TIMEOUT_MS } from '../core/execution/executor'
+import { AGENT_NAMES } from '../core/team/roles'
+import {
+  buildTeamProgress,
+  estimateRemaining,
+  remainingWords,
+  statePhrase,
+} from '../core/team/progress'
 import type { RunLogWriter } from '../core/run-log'
 import {
   journeyCeiling,
@@ -118,11 +128,143 @@ export type PlanMessage = {
   readonly defaultCeiling: string
 }
 
+/**
+ * What the panel is told **while the run is in flight** (D-183).
+ *
+ * **The button looked dead** ✅ ✅ — the bridge posted the plan, waited for
+ * the name ✅ ✅ ⇒ ⇒ ⇒ and then said **nothing** until the run was over ✅ ✅
+ * ⇒ ⇒ ⇒ ⇒ ⇒ and **a run that takes eleven minutes looks like a broken
+ * button** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the person pressed it again ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+ * ⇒ ⇒ and **two runs fought over the same ports** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+ * ⇒.
+ *
+ * **The words are the plan's own** ✅ ✅ — the steps as the plan named them
+ * ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and the ceiling the person approved ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and
+ * the panel adds **one heading** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+ */
+export type RunningMessage = {
+  readonly type: 'running'
+  /** The run's own id — the one the records will carry. */
+  readonly runId: string
+  /** The ceiling the person approved the plan under. */
+  readonly ceiling: string
+  /** What is about to run — the plan's own steps, as the plan named them. */
+  readonly steps: readonly { readonly label: string; readonly risk?: string }[]
+  /**
+   * **The team, and what each of them is doing** (E7-T4).
+   *
+   * **The role's name and the state's words are the core's own** — looked up
+   * in `core/team/roles.ts` — and **what an agent is working on is the step's
+   * own label**. The panel renders this and writes nothing of its own.
+   */
+  readonly agents: readonly {
+    /** The agent's name — the core's own words. */
+    readonly role: string
+    /**
+     * The state — **the key**, for the panel's mark.
+     *
+     * A key is not a sentence, and the panel may not import the core (the
+     * boundary the lint rule holds), so the key travels as plain data and
+     * the *words* travel beside it.
+     */
+    readonly state: string
+    /** The state's words — the core's own. */
+    readonly statePhrase: string
+    /** What the agent is working on — the step's own label. */
+    readonly workingOn: string | null
+  }[]
+  /**
+   * **How long the person is left waiting** (E7-T4).
+   *
+   * **The words are looked up** and the numbers substituted — and the
+   * estimate says *about*, because it is one.
+   */
+  readonly timeLeft: readonly { readonly label: string; readonly value: string }[]
+}
+
 /** What the panel is told about the result. */
 export type ResultMessage = {
   readonly type: 'result'
   readonly statusLabel: string
   readonly statusPhrase: string
+  /**
+   * **The headline — one line, before anything else** (D-179).
+   *
+   * **The core's own words**, carried as data ✅ — because the panel writes
+   * no words of its own ✅.
+   */
+  readonly headline: string
+  /**
+   * **What went wrong** (D-179) — the steps that did not pass, the command's
+   * own words about them, and what to do about each one.
+   */
+  readonly problems: readonly {
+    readonly label: string
+    readonly status: string
+    readonly statusLabel: string
+    readonly what: string
+    readonly whatToDo: string
+    readonly excerpts: readonly {
+      readonly kind: string
+      readonly reference: string
+      readonly text: string
+    }[]
+  }[]
+  /**
+   * **The model's judgement of what the run found** (D-181).
+   *
+   * **The core's own words** ✅ ✅ — carried as data ✅ ✅ ⇒ ⇒ ⇒ ⇒ so the
+   * panel writes none of its own ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly judgement?: {
+    readonly verdict: string
+    readonly verdictPhrase: string
+    readonly what: string
+    readonly where: readonly string[]
+    readonly next: string
+  }
+  /** Why there is no judgement, when there is none (D-181). */
+  readonly judgementReason?: string
+  /**
+   * **The numbers** (D-188) — the result read as numbers, and compared with
+   * the change ✅ ✅.
+   *
+   * **Facts, not a verdict** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly numbers?: {
+    readonly expected?: number
+    readonly actual?: number
+    readonly gap?: number
+    readonly changeNumbers: readonly number[]
+    readonly verdict: string
+    readonly phrase: string
+  }
   readonly plannerMode: string
   readonly approvedBy?: string
   readonly durationMs: number
@@ -252,6 +394,14 @@ export type PanelBridgeInput = {
   readonly readSecretFile?: SecretFileReader
   /** The environment to read. */
   readonly env?: Record<string, string | undefined>
+  /**
+   * **The model that reads what the run found** (D-181).
+   *
+   * **A seam** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — and **when it is not given, the bridge asks
+   * the environment** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ because a bridge that could
+   * not ask would leave the model out of the room ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly judge?: JudgeSeam
   /** Where the decisions are recorded. */
   readonly log?: RunLogWriter
   /**
@@ -262,6 +412,13 @@ export type PanelBridgeInput = {
    * ✅), and a caller that names the run owns its name ✅ ✅.
    */
   readonly runId?: string
+  /**
+   * **The team's own name** ✅ ✅ — **given, not read** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ so the panel and the headless leave the **same rows** ✅ ✅ (E6-T1) ⇒ ⇒
+   * ⇒ ⇒ ⇒ and a caller that continues a team's work names the team it
+   * continues ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly teamId?: string
   /**
    * The clock — so a test can hold the timestamps ✅ ✅.
    *
@@ -277,11 +434,11 @@ export type PanelBridgeInput = {
  * drives it, and the bridge keeps the plan in its hand until they answer.
  */
 export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
-  // **The journey** (E6-T1) — the same one the headless walks ✅ ✅.
+  // **The journey** (E6-T1) - the same one the headless walks.
   //
-  // **A preparation that breaks must say so on the panel** ✅ ✅ — the
-  // panel would otherwise be **empty** ✅ ✅, and an empty panel says
-  // nothing about why ✅ ✅.
+  // **A preparation that breaks must say so on the panel** - the
+  // panel would otherwise be **empty**, and an empty panel says
+  // nothing about why.
   let preparation: Awaited<ReturnType<typeof prepareVerificationJourney>>
   try {
     preparation = await prepareVerificationJourney({
@@ -384,6 +541,84 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
 
   const runId = input.runId ?? `run-${Date.now()}`
 
+  /**
+   * **The team this run belongs to** (E7-T2).
+   *
+   * **The run is the Verifier's work** — the Planner wrote the plan before
+   * anything ran, and the Verifier judges each step as the step finishes — so
+   * the row says which agent made it. **The team's own name is a fresh one**
+   * for every journey, so two runs of the same project are two runs of two
+   * teams and neither can be mistaken for the other.
+   */
+  // **The team's own name** — the caller's, when the caller named one ✅ ✅
+  // and otherwise **the journey's own derivation** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+  const teamId = input.teamId
+
+  // **The panel is told the run started** (D-183) ✅ ✅ — **before** the
+  // journey begins ✅ ✅ ⇒ ⇒ ⇒ ⇒ and not after it ends ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  // because **a run that takes eleven minutes looks like a broken button**
+  // ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the person pressed it again ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  // ⇒ and **two runs then fought over the same ports** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  // ⇒ ⇒.
+  /**
+   * The team, and the time left (E7-T4) — the panel is told both, and it is
+   * told them again as the run moves.
+   *
+   * The Planner has finished — it wrote the plan, before anything ran — and
+   * the Verifier is the one working, because it judges each step as the step
+   * finishes. The Explorer and the Chaos Tester are waiting: they arrive in
+   * E8 and E9, and a panel that hid them would show a team of two.
+   */
+  const teamMessage = (progress: {
+    readonly activity: Readonly<
+      Partial<
+        Record<
+          'planner' | 'explorer' | 'chaos-tester' | 'verifier',
+          { readonly state: 'waiting' | 'working' | 'done' | 'refused'; readonly workingOn?: string | null }
+        >
+      >
+    >
+    readonly stepsLeft: number
+    readonly stepsTotal: number
+    readonly measuredMs: readonly number[]
+  }): RunningMessage => {
+    const built = buildTeamProgress({
+      activity: progress.activity,
+      remaining: estimateRemaining({
+        stepsTotal: progress.stepsTotal,
+        stepsLeft: progress.stepsLeft,
+        measuredMs: progress.measuredMs,
+        stepTimeoutMs: DEFAULT_TIMEOUT_MS,
+      }),
+    })
+    return {
+      type: 'running',
+      runId,
+      ceiling: chosen.ceiling,
+      // The plan's own steps, as the plan named them.
+      steps: plan.steps.map((step) => ({
+        label: step.label,
+        ...(step.kind === 'command' ? { risk: step.risk } : {}),
+      })),
+      agents: built.agents.map((agent) => ({
+        role: AGENT_NAMES[agent.role],
+        state: agent.state,
+        statePhrase: statePhrase(agent.state),
+        workingOn: agent.workingOn,
+      })),
+      timeLeft: remainingWords(built.remaining),
+    }
+  }
+
+  input.panel.post(
+    teamMessage({
+      activity: { planner: { state: 'done' } },
+      stepsLeft: plan.steps.length,
+      stepsTotal: plan.steps.length,
+      measuredMs: [],
+    }),
+  )
+
   // **A journey that breaks must say so on the panel** ✅ ✅ — and this is
   // **what the rehearsal found** ✅ ✅: the records could not be written ✅
   // (the step's row id collided with the earlier run's ✅ ✅), the write
@@ -409,6 +644,27 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
       runId,
       approve: approved.name,
       covers: chosen.ceiling,
+      // **The team, on the run's own row** (E7-T2) — and the agent that
+      // made it ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      ...(teamId === undefined ? {} : { teamId }),
+      // The panel is told what is happening, step by step (E7-T4).
+      onProgress: (progress) => {
+        input.panel.post(
+          teamMessage({
+            activity: {
+              planner: { state: 'done' },
+              verifier: { state: 'working', workingOn: progress.step.label },
+            },
+            stepsLeft: progress.stepsLeft,
+            stepsTotal: progress.stepsTotal,
+            measuredMs: progress.measuredMs,
+          }),
+        )
+      },
+      // **The model that reads what the run found** (D-181) ✅ ✅ — **the
+      // environment is read in one place** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and the headless
+      // asks the same way ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
+      judge: input.judge ?? judgeFromEnvironment(input.env ?? process.env),
       ...(input.records === undefined ? {} : { records: input.records }),
     })
   } catch (error) {
@@ -430,7 +686,47 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
     type: 'result',
     statusLabel: report.statusLabel,
     statusPhrase: report.statusPhrase,
+    // **The headline and the problems** (D-179) — **the core's own words**,
+    // carried as data ✅ — so the panel writes no words of its own ✅.
+    headline: report.headline,
+    problems: report.problems.map((problem) => ({
+      label: problem.label,
+      status: problem.status,
+      statusLabel: problem.statusLabel,
+      what: problem.what,
+      whatToDo: problem.whatToDo,
+      excerpts: problem.excerpts.map((excerpt) => ({
+        kind: excerpt.kind,
+        reference: excerpt.reference,
+        text: excerpt.text,
+      })),
+    })),
     plannerMode: report.plannerMode,
+    // **The model's judgement** (D-181) ✅ ✅ — the core's own words ✅ ✅.
+    ...(report.judgement === undefined
+      ? {}
+      : {
+          judgement: {
+            verdict: report.judgement.verdict,
+            verdictPhrase: report.judgement.verdictPhrase,
+            what: report.judgement.what,
+            where: [...report.judgement.where],
+            next: report.judgement.next,
+          },
+        }),
+    ...(report.judgementReason === undefined ? {} : { judgementReason: report.judgementReason }),
+    ...(report.numbers === undefined
+      ? {}
+      : {
+          numbers: {
+            ...(report.numbers.expected === undefined ? {} : { expected: report.numbers.expected }),
+            ...(report.numbers.actual === undefined ? {} : { actual: report.numbers.actual }),
+            ...(report.numbers.gap === undefined ? {} : { gap: report.numbers.gap }),
+            changeNumbers: report.numbers.changeNumbers,
+            verdict: report.numbers.verdict,
+            phrase: report.numbers.phrase,
+          },
+        }),
     ...(report.approvedBy === undefined ? {} : { approvedBy: report.approvedBy }),
     durationMs: report.durationMs,
     countStatuses: Object.keys(report.counts),

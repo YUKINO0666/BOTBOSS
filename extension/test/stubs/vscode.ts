@@ -72,6 +72,13 @@ export type StubPanel = {
   readonly title: string
   /** The document the extension handed the webview. */
   html: string
+  /**
+   * **Every document the extension handed over** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and
+   * **how many times** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — because a panel that is opened
+   * twice must be given the document **twice** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (D-202)
+   * ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly documents: string[]
   /** The messages the extension posted to the webview, in order. */
   readonly posted: unknown[]
   /** How many times the panel was revealed. */
@@ -84,6 +91,37 @@ export type StubPanel = {
 
 /** The panels the extension opened, in the order it opened them. */
 export const panels: StubPanel[] = []
+
+/**
+ * Whether the stub's webview **announces itself** when it is given the
+ * document (D-202).
+ *
+ * **The real one does** — its script runs and it posts `ready` ✅ ✅ ⇒ ⇒ ⇒
+ * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒. And the extension **waits** for that ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+ * ⇒ ⇒ — so a test that wants to see the **waiting** turns this off ✅ ✅ ⇒
+ * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+ */
+let announces = true
+
+/**
+ * **Do not announce** — the webview has the document but its script has not
+ * run yet ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+ *
+ * **The test that uses it** then posts a message and watches it **wait** ✅
+ * ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and then announces, and watches it
+ * **arrive** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+ */
+export function withholdAnnouncement(): void {
+  announces = false
+}
+
+/**
+ * **Announce** — the webview's script has run ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+ */
+export function announce(): void {
+  announces = true
+  for (const handler of panelHandlers) handler({ type: 'ready' })
+}
 
 /** The handlers a panel's `onDidReceiveMessage` registered. */
 const panelHandlers: ((message: unknown) => void)[] = []
@@ -102,6 +140,8 @@ export function reset(): void {
   channels.length = 0
   panels.length = 0
   panelHandlers.length = 0
+  // **The webview announces itself again** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+  announces = true
 }
 
 /** The editor's command registry, as far as this extension uses it. */
@@ -166,6 +206,7 @@ export const window = {
       viewType,
       title,
       html: '',
+      documents: [],
       posted: [],
       revealed: 0,
       disposed: false,
@@ -179,8 +220,25 @@ export const window = {
         get html() {
           return panel.html
         },
+        /**
+         * The stub's webview **announces itself** when it is given the
+         * document (D-202).
+         *
+         * **The real webview does this** — its script runs and it posts
+         * `ready`, because a message sent before that is **lost** ✅ ✅ ⇒ ⇒
+         * ⇒ ⇒ ⇒ ⇒. And the extension now **waits** for it ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+         * ⇒ ⇒ ⇒ ⇒ ⇒.
+         *
+         * **The stub is told to do it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — so a test can
+         * hold the **other** half ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒: that a message sent
+         * **before** the announcement is **not lost** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+         */
         set html(value: string) {
           panel.html = value
+          panel.documents.push(value)
+          if (announces) {
+            for (const handler of panelHandlers) handler({ type: 'ready' })
+          }
         },
         postMessage(message: unknown) {
           panel.posted.push(message)

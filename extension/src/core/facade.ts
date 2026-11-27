@@ -8,6 +8,7 @@ import type { ProjectProfile } from './project/detector'
 import type { SecretFileReader } from './project/env-secrets'
 import { buildRunReport, type RunReport } from './reports/build-report'
 import type { ChangeShape } from './reports/fix-prompt'
+import type { JudgeSeam } from './planning/model-judgement'
 import type {
   StoredEvidence,
   StoredHypothesis,
@@ -16,7 +17,7 @@ import type {
 } from '../store/records'
 
 import { prepareJourney, type PlannerRefusalCode } from './run/journey'
-import type { OutputWriter } from './run/plan-runner'
+import type { OutputWriter, StepProgress } from './run/plan-runner'
 import {
   verifyProject,
   InvalidCeilingError,
@@ -185,12 +186,31 @@ export type ExecutorRequest = {
   readonly writeOutput?: OutputWriter
   /** The clock. */
   readonly now?: () => number
+  /** **The team this run belongs to** (E7-T2) — absent when it stands alone. */
+  readonly teamId?: string
+  /** **Which agent made this run** (E7-T2) — absent when it stands alone. */
+  readonly agentRole?: string
+  /**
+   * **What the panel is told while the run works** (E7-T4).
+   *
+   * **A seam, and it is optional** — a run with nobody watching is still a
+   * run.
+   */
+  readonly onProgress?: (progress: StepProgress) => void | Promise<void>
   /** The risk hypotheses — rows, like everything else. */
   readonly hypotheses?: readonly StoredHypothesis[]
   /** Why there are no hypotheses, when there are none. */
   readonly hypothesesReason?: string
   /** The change's shape — when the caller read one. */
   readonly change?: ChangeShape
+  /**
+   * **The model that reads what the run found** (D-181).
+   *
+   * **A seam** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — and **the facade passes it on untouched**
+   * ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ because a facade that rewrote a request would be a
+   * second answer ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly judge?: JudgeSeam
 }
 
 /** The Executor's answer. */
@@ -254,11 +274,18 @@ export const executor = {
           ? {}
           : { writeOutput: request.writeOutput }),
         ...(request.now === undefined ? {} : { now: request.now }),
+        ...(request.teamId === undefined ? {} : { teamId: request.teamId }),
+        ...(request.agentRole === undefined ? {} : { agentRole: request.agentRole }),
+        ...(request.onProgress === undefined ? {} : { onProgress: request.onProgress }),
         ...(request.hypotheses === undefined ? {} : { hypotheses: request.hypotheses }),
         ...(request.hypothesesReason === undefined
           ? {}
           : { hypothesesReason: request.hypothesesReason }),
         ...(request.change === undefined ? {} : { change: request.change }),
+        // **The judge, untouched** (D-181) ✅ ✅ — the facade passes the seam
+        // on as it was given it ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ because a facade that
+        // rewrote a request would be a second answer ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+        ...(request.judge === undefined ? {} : { judge: request.judge }),
       })
 
       return {

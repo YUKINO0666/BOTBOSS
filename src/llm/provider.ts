@@ -123,7 +123,15 @@ export type LlmProvider = {
  * It is **re-exported here**, so every call site that imports
  * `@/llm/provider` still resolves to the same function. The move is a move.
  */
-export { DEFAULT_LLM_MODEL, LLM_PROVIDER_NAMES, readLlmConfig } from '@/llm/config'
+export {
+  DEFAULT_LLM_MODEL,
+  LLM_KEY_NAMES,
+  LLM_MODEL_NAMES,
+  LLM_PROVIDER_NAMES,
+  llmKeyFrom,
+  llmModelFrom,
+  readLlmConfig,
+} from '@/llm/config'
 
 export type { LlmConfig, LlmProviderName } from '@/llm/config'
 

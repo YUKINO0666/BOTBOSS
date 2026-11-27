@@ -175,9 +175,11 @@ describe('two runs of the same plan are two runs', () => {
 describe('the extension has its own database, and its own history', () => {
   it('opens a fresh file and brings it to the current version', () => {
     const db = openExtensionDatabase(path.join(directory, 'extension.db'))
-    // **Version 4** — E5's migration: the refusal's code and the discovery
-    // (two columns, added and never taken away).
-    expect(extensionDatabaseVersion(db)).toBe(4)
+    // **Version 6** — E5's migration (the refusal's code and the
+    // discovery), D-179's (the excerpt the report quotes) and D-181's (the
+    // judgement the model read out of the run), each a column added and
+    // never taken away.
+    expect(extensionDatabaseVersion(db)).toBe(7)
     db.close()
   })
 
@@ -213,7 +215,7 @@ describe('the extension has its own database, and its own history', () => {
     const first = openExtensionDatabase(file)
     first.close()
     const second = openExtensionDatabase(file)
-    expect(extensionDatabaseVersion(second)).toBe(4)
+    expect(extensionDatabaseVersion(second)).toBe(7)
     second.close()
   })
 })
@@ -303,15 +305,15 @@ describe('a destructive migration is refused when it is applied', () => {
     expect(() =>
       applyMigrations(db, [
         ...EXTENSION_MIGRATIONS,
-        // **Version 5** — the extension's own list already holds v1 to v4,
+        // **Version 8** — the extension's own list already holds v1 to v7,
         // and a migration that is already applied is skipped rather than
         // refused, so the destructive one has to be the next one.
-        { version: 5, name: 'the drop', statements: ['DROP TABLE runs'] },
+        { version: 8, name: 'the drop', statements: ['DROP TABLE runs'] },
       ]),
     ).toThrow()
     // **And the database is still at the version before** — the refused
     // migration did not run, so nothing was destroyed.
-    expect(extensionDatabaseVersion(db)).toBe(4)
+    expect(extensionDatabaseVersion(db)).toBe(7)
     db.close()
   })
 })

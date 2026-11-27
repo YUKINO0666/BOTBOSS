@@ -33,5 +33,10 @@ export default defineConfig({
     environment: 'node',
     include: ['test/**/*.test.ts'],
     dangerouslyIgnoreUnhandledErrors: false,
+    // **The model path is off for the unit suite** (D-180) — so the suite is
+    // **hermetic** ✅ ✅: the same on a machine that has a key and on one that
+    // has not ✅ ✅ ⇒ ⇒ ⇒ and the model path is proved **apart** ✅ ✅ (over a
+    // fake endpoint ✅ ✅ and live ✅ ✅).
+    setupFiles: [fileURLToPath(new URL('./test/setup-model-off.ts', import.meta.url))],
   },
 })

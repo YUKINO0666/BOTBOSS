@@ -24,12 +24,20 @@ fail — and that is a finding, not a pass.
 
     python3 tools/proofs/extension-rehearsal-mutation-proof.py \\
         extension/src/commands/panel.ts \\
+        extension/src/core/planning/judge-factory.ts \\
+        extension/src/core/planning/model-judgement-prompt.ts \\
+        extension/src/core/planning/model-judgement-schema.ts \\
+        extension/src/core/planning/model-judgement.ts \\
+        extension/src/core/reports/excerpt.ts \\
         extension/src/core/run/hypothesis-rows.ts \\
         extension/src/core/run/plan-runner.ts \\
+        extension/src/core/team/progress.ts \\
+        extension/src/core/team/roles.ts \\
         extension/test/e2-plan-runner.test.ts \\
         extension/test/e2-store.test.ts \\
         extension/test/e3-panel.test.ts \\
-        extension/test/e3-risk-hypotheses.test.ts
+        extension/test/e3-risk-hypotheses.test.ts \\
+        extension/test/stubs/panel-messages.ts
 
 The list is **every file the proof may write and every file it needs to carry
 into the worktree** — and the second half matters as much as the first.

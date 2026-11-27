@@ -7,16 +7,18 @@ import { digestOf, type Approval } from '../planning/gate'
 import { validatePlan } from '../planning/plan-validator'
 import type { TestPlan } from '../planning/plan'
 import { buildRunReport, type RunReport } from '../reports/build-report'
+import type { JudgeSeam } from '../planning/model-judgement'
 import type { ChangeShape } from '../reports/fix-prompt'
 import type {
   StoredEvidence,
   StoredHypothesis,
+  StoredJudgement,
   StoredRun,
   StoredStep,
 } from '../../store/records'
 
 import { ceilingFor } from './journey'
-import { runPlan, type OutputWriter } from './plan-runner'
+import { runPlan, type OutputWriter, type StepProgress } from './plan-runner'
 
 /**
  * The verification run (E2's journey).
@@ -205,6 +207,17 @@ export async function verifyProject(input: {
   readonly writeOutput?: OutputWriter
   /** The clock. */
   readonly now?: () => number
+  /** **The team this run belongs to** (E7-T2) — absent when it stands alone. */
+  readonly teamId?: string
+  /** **Which agent made this run** (E7-T2) — absent when it stands alone. */
+  readonly agentRole?: string
+  /**
+   * **What the panel is told while the run works** (E7-T4).
+   *
+   * **A seam, and it is optional** — a run with nobody watching is still a
+   * run.
+   */
+  readonly onProgress?: (progress: StepProgress) => void | Promise<void>
   /**
    * The risk hypotheses (E3-T3).
    *
@@ -228,6 +241,16 @@ export async function verifyProject(input: {
    * than carrying nothing quietly.
    */
   readonly change?: ChangeShape
+  /**
+   * **The model that reads what the run found** (D-181).
+   *
+   * **A seam** ✅ ✅ — the executor does not know how a model is built ✅ ✅
+   * ⇒ ⇒ ⇒ ⇒ and a test can hand it an answer ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
+   *
+   * **Absent when there is none** ✅ ✅ ⇒ ⇒ and then the run says so ✅ ✅
+   * ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly judge?: JudgeSeam
 }): Promise<VerificationRun> {
   const plan = input.plan
 
@@ -301,6 +324,9 @@ export async function verifyProject(input: {
     ...(input.probe === undefined ? {} : { probe: input.probe }),
     ...(input.writeOutput === undefined ? {} : { writeOutput: input.writeOutput }),
     ...(input.now === undefined ? {} : { now: input.now }),
+    ...(input.teamId === undefined ? {} : { teamId: input.teamId }),
+    ...(input.agentRole === undefined ? {} : { agentRole: input.agentRole }),
+    ...(input.onProgress === undefined ? {} : { onProgress: input.onProgress }),
     // **The reason rides on the run's row**, and only when there are no
     // hypotheses: a run with hypotheses has the hypotheses themselves.
     ...(input.hypothesesReason === undefined
@@ -312,19 +338,97 @@ export async function verifyProject(input: {
     ...(input.change?.discovery === undefined ? {} : { discovery: input.change.discovery }),
   })
 
+  // **The model reads what the run found** (D-181) ✅ ✅ — **after** the run
+  // ✅ ✅ (there is nothing to read before it ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and **its
+  // failure never fails the run** ✅ ✅ ⇒ ⇒ ⇒ ⇒ the run happened ✅ ✅ and
+  // the report says what it found ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+  const judged = await judgeWhatTheRunFound({
+    ...(input.judge === undefined ? {} : { judge: input.judge }),
+    steps: result.steps,
+    evidence: result.evidence,
+    ...(input.change === undefined ? {} : { change: input.change }),
+  })
+
+  const run = {
+    ...result.run,
+    ...(judged.judgement === undefined ? {} : { judgement: judged.judgement }),
+    ...(judged.reason === undefined ? {} : { judgementReason: judged.reason }),
+  }
+
   return {
     plan: wholePlan,
-    run: result.run,
+    run,
     steps: result.steps,
     evidence: result.evidence,
     hypotheses,
     report: buildRunReport({
-      run: result.run,
+      run,
       steps: result.steps,
       evidence: result.evidence,
       hypotheses,
       ...(input.change === undefined ? {} : { change: input.change }),
     }),
     approved: input.approve !== undefined && input.approve.trim() !== '',
+  }
+}
+
+/**
+ * The model reads what the run found (D-181).
+ *
+ * **The step it reads** ✅ ✅ — **the strongest failure** ✅ ✅, because a run
+ * that failed three ways is read through the one that says most ✅ ✅ ⇒ ⇒ ⇒
+ * ⇒ and **a run where nothing failed is not read at all** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+ * ⇒ there is nothing for the model to interpret ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+ *
+ * **The excerpt it reads** ✅ ✅ — **the command's own words** ✅ ✅ ⇒ ⇒ ⇒
+ * ⇒ and **not the whole file** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
+ */
+async function judgeWhatTheRunFound(input: {
+  readonly judge?: JudgeSeam
+  readonly steps: readonly StoredStep[]
+  readonly evidence: readonly StoredEvidence[]
+  readonly change?: ChangeShape
+}): Promise<{
+  readonly judgement?: StoredJudgement
+  readonly reason?: string
+}> {
+  if (input.judge === undefined) {
+    return { reason: 'no model was configured, so nothing read what the run found' }
+  }
+
+  const failed = input.steps.filter(
+    (step) => step.status === 'failed' || step.status === 'infrastructure_failure',
+  )
+  const step = failed[0]
+  if (step === undefined) {
+    return { reason: 'nothing failed in this run, so there was nothing for the model to read' }
+  }
+
+  // **The command's own words** ✅ ✅ — the excerpts its evidence rows hold ✅
+  // ✅ ⇒ ⇒ ⇒ ⇒ and a step with no excerpt has nothing to read ✅ ✅ ⇒ ⇒ ⇒.
+  const excerpts = input.evidence
+    .filter((item) => item.stepId === step.id && (item.excerpt ?? '') !== '')
+    .map((item) => `--- ${item.kind} ---\n${item.excerpt ?? ''}`)
+
+  const outcome = await input.judge({
+    label: step.label,
+    status: step.status,
+    ...(step.exitCode === undefined ? {} : { exitCode: step.exitCode }),
+    excerpt: excerpts.join('\n\n'),
+    changed: input.change?.files.map((file) => file.path) ?? [],
+    tests: input.change?.discovery?.tests ?? [],
+  })
+
+  if (!outcome.ok) {
+    return { reason: outcome.reason }
+  }
+
+  return {
+    judgement: {
+      verdict: outcome.judgement.verdict,
+      what: outcome.judgement.what,
+      where: [...outcome.judgement.where],
+      next: outcome.judgement.next,
+    },
   }
 }

@@ -7,7 +7,8 @@ ranking.
 **Status:** 🟢 **E0 closed (2026-11-01) · E1 built and packaged (2026-11-02, sign-off not recorded)
 · E2 built (2026-11-02) and signed off by the PM (2026-11-04) · E3 built (D-117) and signed off
 (2026-11-19) · E4 built (D-120) and signed off (2026-11-19) · E5 built (D-123) and **signed off
-2026-11-21** · E6 built (D-124) and signed off (2026-11-19) — every milestone carries a mark.**
+2026-11-21** · E6 built (D-124) and signed off (2026-11-19) · **E7 built (D-207) and signed off
+2026-11-28** — every milestone carries a mark.**
 The extension is **no longer queued
 behind the arena**: D-067 (2026-11-02) makes the extension the platform and the arena the demo
 world, the game and the reusable engine. The disk cleanup preceded the dependency request, and the
@@ -49,6 +50,25 @@ extension's three roles from `EXTENSION_SPEC.md` §5.3, plus the Impact Analyzer
 for. The arena's `explorer` / `chaos` words stay in the arena's old database rows — a migration
 that rewrote them could lose data — but the code and the docs speak the new ones.
 
+### 0.1 The four differentiators, and where each one actually stands (D-205, 2026-11-28)
+
+**This table is here because the paragraph above dropped half the picture.** The direction named
+**four** differentiators and **two** of them were given a milestone; the other two were named
+**once each, in that paragraph, and nowhere else in this file**. Nobody said so, and a plan that
+silently drops half its own direction is a plan a reader cannot check.
+
+| the differentiator | stands | where |
+| --- | --- | --- |
+| **Change Impact Intelligence** | **built** | **E3-T3b** — deterministic, from the changed files' own import edges |
+| **Verified Testing Workflow** (Passed / Failed / Inconclusive / Not Verified) | **built** | **E2** — the six statuses, the evidence, the records, the report |
+| **Multi-Agent Testing Team** | **decided, not built** | **E7 – E11** — the PM's three answers (D-205): the team lives in the VS Code panel · one approval covers a scope · the team runs what the project declares |
+| **Gamified Testing Experience** | **still open** | **not decided either way** — it was named in the direction and never scheduled, and the PM's three answers did not mention it |
+
+**And the team the PM asked for** is four roles — **Planner · Explorer · Chaos Tester · Verifier** —
+where the plan's vocabulary (§0 above) names three of the four, because at the time the team was
+written as a *shape* rather than as four agents. The Explorer and the Chaos Tester are the two
+that do not exist yet, and **E8** and **E9** are their milestones.
+
 ---
 
 ## 1. The order
@@ -79,6 +99,11 @@ the two halves that make E3 shippable).
 | **E4** | the context | **G4** in full | E3 | yes, better |
 | **E5** | the unknown | **G5** | E3 | yes, honest |
 | **E6** | the seam | **G6** as a deliverable | E4 | yes, and callable from outside VS Code |
+| **E7** | the team's shape | **G7**'s shape: the roles, the records, the order | E4 | yes, and it says who did what |
+| **E8** | the Explorer | what else could be tried, judged | E7 | yes, and it proposes |
+| **E9** | the Chaos Tester | a second run over the first run's evidence | E8 | yes, and it pushes |
+| **E10** | the person's command | the objective in their own words, and the scope | E7 | yes, and the person steers |
+| **E11** | the standing approval | one approval that covers a scope (G1 as amended) | E10 | yes, and it is autonomous within it |
 
 ### 1.3 The three departures from the ranking — and the honest reason for each
 
@@ -454,7 +479,7 @@ The `.vsix` D-062 §3 deferred here is **built, proved and installed**.
 | --- | --- | --- |
 | the **dependency** | `extension/package.json` (`@vscode/vsce`, in the extension's **own** manifest) | the arena's root manifest is **untouched** |
 | the **package** | `npm --prefix extension run package` | **250 KB, five entries** |
-| **what is inside it** | `tools/package-extension.mjs` | **21 checks**, and **two failure modes proved red** against packages built on purpose |
+| **what is inside it** | `tools/package-extension.mjs` | **22 checks**, and **two failure modes proved red** against packages built on purpose |
 | **that it installs** | the VS Code Server on this machine | `code --install-extension` → *"successfully installed"*; `code --list-extensions` → `bot-boss-arena.bot-boss-arena-extension@0.0.1` |
 | **that the installed copy works** | `~/.vscode-server/extensions/…/dist/headless.js` | it analysed **this** repository: 14 changed files, six commands proposed, each traced to the project's own `package.json`, **and nothing run** |
 
@@ -1213,7 +1238,160 @@ extension's own plan is **complete** ✅ ✅ — and **every milestone of it car
 
 ---
 
-## 10. The verification gate, for every milestone
+## 10. E7 – E11 — **the team** (D-205, decided 2026-11-28)
+
+**What the PM asked for.** A **team** — **Planner · Explorer · Chaos Tester · Verifier** — that
+works the developer's own project **on the developer's command**, and answers two questions:
+*is there a defect, and what is it*, and *how do I fix it*.
+
+**What was measured before this was written** (the table is in `docs/DECISIONS.md` D-205 §1): the
+extension has a **Planner** and a **Verifier**; the words `explorer`, `chaos` and `squad` appear
+**nowhere** in `extension/src`; there is **no objective**; the panel has **no scope**; and the
+report's finding comes **only from the steps** — so what it reports today is *the project's own
+tests failing*, not a defect the tool found.
+
+**The three answers, and what each one costs:**
+
+| the answer | the shape it forces |
+| --- | --- |
+| **the team lives in the VS Code panel** | the panel gains a *squad* view; the core stays free of the editor (G6 holds) |
+| **one approval covers a scope** | G1 changes shape — **not** its rank, and **not** its danger |
+| **the team runs what the project declares** | the team's right to run does not grow; the extension stays *not a second test-execution system* |
+
+**The rules that hold across all five milestones**, and that each one is proved against:
+
+1. **A guess is never filed as a finding.** The team's hypotheses stay a separate list — the
+   extension's own rule today, and the arena's (`build-report.ts`: *"the report's finding still
+   comes only from the steps"*).
+2. **No free text in any builder.** Every sentence is the record's own words or a string looked up
+   in code.
+3. **No fallback between the sources.** A model source that cannot answer **refuses** — it never
+   quietly produces the scripted answer wearing a label that can lie (rule 8).
+4. **Every guard is shown to fail**, in a throwaway worktree, and **no test is weakened**.
+
+---
+
+### 10.1 E7 — **the team's shape**
+
+**The team is a set of roles in the records, not four classes.** The arena proved this shape
+already (`test_runs.team_id`, `agent_role`, and the order judgement that keeps two approvals from
+landing at the same moment) — and the extension is a **separate product**, so it writes its own
+rather than importing the arena's tables.
+
+| # | Task | What it delivers |
+| --- | --- | --- |
+| **E7-T1** | **The four roles** | Planner · Explorer · Chaos Tester · Verifier, each one a **value in a record**, each one with its own words — not a class, not a flag |
+| **E7-T2** | **The team's run** | the run's own row carries **the team** and **the agent that made it** — migration v7, additive — and the team's name is **derived from the run's id**, so the panel and the headless leave the same rows |
+| **E7-T3** | **The order** | the Chaos Tester may not start while the first run is in flight — judged **purely**, and the check and the claim sit together with no `await` between them |
+| **E7-T4** | **The panel's squad view — and the time left** | one row per agent: who it is, what it is doing, **what it is working on** (the step's own label) — **with the mark that turns while the agent works**; and **how long the person is left waiting**: the estimate says *about*, the bound says *at most*, and **before the first step has finished there is nothing to measure** |
+| **E7-T5** | **The team's runs do not overwrite each other** | two agents, one team: the second agent's run has its **own** rows, and a reader can see the two were one team |
+
+**The proof.** A new band, `tools/proofs/e7-mutation-proof.py`, in the house's shape — the guard is
+broken in a worktree, the test goes **red**, the file is restored. **No milestone closes on a green
+suite alone.**
+
+**Where E7 stands:** the five tasks are built ✅ and the PM **signed it off on 2026-11-28** ✅ ✅
+(*"เซ็น E7"* ✅ ✅ — **D-207** ✅ ✅). The band reads **18 mutations, 18 red** ✅ ✅, and the panel's
+own script is **run** against a fake DOM and read ✅ ✅ — because a guard that reads the source
+while the subject has moved into the browser cannot go red (rule 10 ✅ ✅). The next milestone is
+**E8** (§10.2) — the Explorer ✅ ✅.
+
+---
+
+### 10.2 E8 — **the Explorer**
+
+**The Explorer is the agent that asks: *what else could be tried?*** — and it is the one that makes
+the extension *find* things rather than *report* what the project already knew.
+
+**The shape it borrows, and the shape it must not.** The arena has an Explorer (M3-T4, M7) and a
+judgement for its suggestions (`src/domain/exploration/suggestion.ts`) — but that judgement is
+bound to the arena's **target model** (`TargetDeclaration`, a path allowlist, the arena's action
+set). It is **not importable** as it stands, and the extension writes its own, in the extension's
+own terms.
+
+| # | Task | What it delivers |
+| --- | --- | --- |
+| **E8-T1** | **The suggestion's shape** | a proposal: a command **from the project's declarations**, a **why**, a **risk class**, and what it would cost — never a command of its own making |
+| **E8-T2** | **The judgement** | pure: is it inside the scope? is it destructive? does it fit what the run left? is it ambiguous? — each refusal with its **own** reason |
+| **E8-T3** | **The source** | the **model** proposes; with no model the scripted source answers; a model that cannot answer **refuses** (`NO_MODEL`) and never falls back |
+| **E8-T4** | **The record and the panel** | the suggestion is kept **on the server**; the panel names it by id; the request body is **strict** |
+| **E8-T5** | **The guard** | a suggestion that could never fail is not a suggestion — every refusal is proved **red** |
+
+**The proof.** `tools/proofs/e8-mutation-proof.py`, and the exit criterion is the arena's own: the
+same suggestion **fails** against the thing it names and **passes** without it.
+
+---
+
+### 10.3 E9 — **the Chaos Tester**
+
+**The Chaos Tester is the second agent**: it works over the **first run's evidence**, in the same
+project, and looks for what the first run did not look at.
+
+| # | Task | What it delivers |
+| --- | --- | --- |
+| **E9-T1** | **The second run** | it runs over the first run's evidence and says what it found — in **its own** records |
+| **E9-T2** | **The order** | it follows the Explorer; it may not start while a run is in flight (E7-T3) |
+| **E9-T3** | **Its own evidence** | its own directory, its own rows — the first run's evidence is never overwritten |
+| **E9-T4** | **The exit criterion** | **on** → the check fails; **off** → it passes — proved through the **real** check, the **real** executor and a **real** browser |
+
+**The proof.** `tools/proofs/e9-mutation-proof.py`.
+
+---
+
+### 10.4 E10 — **the person's command**
+
+**This is the milestone that makes the extension *theirs* rather than *theirs-by-default*.** Today
+the extension reads the working tree and proposes what the project declared; the person cannot say
+*what* they want tested or *where*.
+
+| # | Task | What it delivers |
+| --- | --- | --- |
+| **E10-T1** | **The objective** | the person writes **what they want tested**, in **their own words** — one field, no translation, and the arena's bilingual labels stay bilingual |
+| **E10-T2** | **The scope** | the panel gains the picker the CLI already has: **working tree · staged · range** — the panel never had one, and the headless did |
+| **E10-T3** | **The objective is content, not a label** | it is the person's own words; it never leaves the machine, and it is recorded as the person's, not the tool's |
+| **E10-T4** | **From an objective to a plan** | the model turns the objective into a plan, held to **the same schema** every other plan is held to; a scripted path with no model **refuses** (`NO_PLAN`) — **no fallback** |
+
+**The proof.** `tools/proofs/e10-mutation-proof.py`.
+
+---
+
+### 10.5 E11 — **the standing approval** (G1 as amended)
+
+**The shape of G1 does not change; its shape changes** — a person may say yes **once, for a
+scope**, instead of once per command.
+
+| # | Task | What it delivers |
+| --- | --- | --- |
+| **E11-T1** | **The scope's shape** | the **exact commands** (bound by a **digest**), the **working directory**, the **risk ceiling**, and **how many runs** it covers |
+| **E11-T2** | **The approval** | given **once, by name**; the scope is kept **on the server** and recorded |
+| **E11-T3** | **The revocation and the expiry** | the person can take it back; a scope does **not** survive a change to the plan it was given for |
+| **E11-T4** | **A run under a scope** | every run inside the scope is recorded **with the scope it ran under** |
+| **E11-T5** | **The refusal** | a command the scope did not name is **refused** — inside the scope as well — and the refusal is recorded with its reason |
+
+**The rule that keeps this safe.** The scope names commands **by digest**, so the approval covers
+one exact set of things and nothing else — the same rule the arena holds (D-044: the server keeps
+the plan; the browser names it by id). **A scope is not a blank cheque**, and a team that runs
+inside one is still bounded by what the person agreed to.
+
+**The proof.** `tools/proofs/e11-mutation-proof.py`, and the guard that matters most is proved
+first: **a command outside the scope does not run, and the refusal says why**.
+
+---
+
+### 10.6 What this does not change
+
+- **The evidence promise** (§1.2) — a team's claim is checkable exactly as a single run's is.
+- **The core stays free of the editor** (G6) — the team's surface is the panel; its brain is the
+  core.
+- **The team's right to run does not grow** (D-205, answer 3) — it runs what the project declares.
+- **The extension still does not write to the developer's repository** (§1.3) — it hands back a
+  prompt.
+- **The gamified layer is still open** — it is one of the four differentiators the plan dropped
+  (§0.1), and the PM's three answers did not decide it. **It is not built and not refused.**
+
+---
+
+## 11. The verification gate, for every milestone
 
 | Gate | What it demands |
 | --- | --- |
@@ -1228,7 +1406,7 @@ about what it measures (rule 9).
 
 ---
 
-## 11. The log format
+## 12. The log format
 
 Every milestone entry records: **Implemented** · **Files changed** · **Commands run** ·
 **Actual results** (pasted) · **Tests passed / failed / skipped** · **Known limitations** ·

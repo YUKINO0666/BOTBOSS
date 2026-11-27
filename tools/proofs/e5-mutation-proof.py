@@ -10,14 +10,29 @@ fail — and that is a finding, not a pass.
     python3 tools/proofs/e5-mutation-proof.py \\
         extension/src/commands/panel.ts \\
         extension/src/core/execution/refusal-codes.ts \\
+        extension/src/core/facade.ts \\
+        extension/src/core/headless.ts \\
+        extension/src/core/hook.ts \\
+        extension/src/core/planning/gate.ts \\
+        extension/src/core/planning/judge-factory.ts \\
+        extension/src/core/planning/model-judgement-prompt.ts \\
+        extension/src/core/planning/model-judgement-schema.ts \\
+        extension/src/core/planning/model-judgement.ts \\
         extension/src/core/reports/build-report.ts \\
+        extension/src/core/reports/excerpt.ts \\
         extension/src/core/reports/export.ts \\
         extension/src/core/reports/limitations.ts \\
+        extension/src/core/reports/numbers.ts \\
+        extension/src/core/reports/problems.ts \\
+        extension/src/core/run/journey.ts \\
         extension/src/core/run/plan-runner.ts \\
+        extension/src/core/run/verification-journey.ts \\
         extension/src/core/run/verification-run.ts \\
         extension/src/core/verification/status.ts \\
         extension/src/core/verification/verifier.ts \\
+        extension/src/headless.ts \\
         extension/src/store/migrations.ts \\
+        extension/src/store/own-files.ts \\
         extension/src/store/records.ts \\
         extension/src/store/report.ts \\
         extension/src/ui/panel-document.ts \\
@@ -30,6 +45,8 @@ fail — and that is a finding, not a pass.
         extension/src/core/planning/gate.ts \
         extension/src/core/run/journey.ts \
         extension/src/core/run/verification-journey.ts \
+        extension/src/core/team/progress.ts \\
+        extension/src/core/team/roles.ts \\
         extension/src/headless.ts \
 
 The list is **every file the proof may write and every file it needs to carry

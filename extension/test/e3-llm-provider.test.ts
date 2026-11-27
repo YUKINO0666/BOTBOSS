@@ -303,6 +303,31 @@ describe('the schema travels with the request', () => {
     })
   })
 
+  it('scrubs a key that came from the SDK\'s other name', () => {
+    // **The reason goes to a person** (D-180) — so a key that came from
+    // `ANTHROPIC_AUTH_TOKEN` must be scrubbed as thoroughly as one that came
+    // from the project's own name ✅ ✅ — and the way it leaks is **a key
+    // typed into the provider's name by mistake** ✅ ✅ ⇒ ⇒ ⇒ which the
+    // reason would otherwise quote back verbatim ✅ ✅ ⇒ ⇒ ⇒ ⇒ and the
+    // scrubber is given **the key the reader found** ✅ ✅ ⇒ ⇒ ⇒ ⇒ so the
+    // name it was found under does not matter ✅ ✅.
+    // **A secret that wears no shape** — the arena learned this the hard way
+    // (D-047): a test secret that wears the `sk-ant-…` shape is caught by
+    // the shape rules, so the test cannot tell whether the *known secret*
+    // rule worked ✅ ✅ ⇒ ⇒ ⇒ ⇒ and the rule it is testing is the one that
+    // knows **the secret it was given** ✅ ✅.
+    const secret = 'the-other-name-of-the-key-42'
+    const choice = chooseModel({
+      BOT_BOSS_LLM_PROVIDER: secret,
+      ANTHROPIC_AUTH_TOKEN: secret,
+    })
+
+    expect(choice.ok).toBe(false)
+    if (choice.ok) return
+    expect(choice.reason).not.toContain(secret)
+    expect(choice.reason).toContain('[redacted]')
+  })
+
   it('takes the model from the environment', async () => {
     const endpoint = await fakeEndpoint(() => ({ status: 200, body: messageResponse({}) }))
 

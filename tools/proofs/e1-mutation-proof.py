@@ -17,18 +17,23 @@ fail — and that is a finding, not a pass.
         extension/src/core/headless.ts \\
         extension/src/core/planning/command-policy.ts \\
         extension/src/core/planning/gate.ts \\
+        extension/src/core/planning/judge-factory.ts \\
+        extension/src/core/planning/model-judgement-prompt.ts \\
+        extension/src/core/planning/model-judgement-schema.ts \\
+        extension/src/core/planning/model-judgement.ts \\
         extension/src/core/project/detector.ts \\
         extension/src/core/project/file-reader.ts \\
         extension/src/core/run-log.ts \\
-        extension/src/headless.ts \\
         extension/src/headless-cli.ts \\
+        extension/src/headless.ts \\
         extension/test/analyze.test.ts \\
         extension/test/command-policy.test.ts \\
+        extension/test/d204-too-large-diff.test.ts \\
         extension/test/detector.test.ts \\
         extension/test/diff-reader.test.ts \\
         extension/test/e1-exit-criterion.test.ts \\
-        extension/test/executor.test.ts \\
         extension/test/executor-policy.test.ts \\
+        extension/test/executor.test.ts \\
         extension/test/file-reader.test.ts \\
         extension/test/fixtures \\
         extension/test/gate.test.ts \\
@@ -155,6 +160,7 @@ HEADLESS_TEST = "extension/test/headless.test.ts"
 ANALYZE_TEST = "extension/test/analyze.test.ts"
 LOG_TEST = "extension/test/run-log.test.ts"
 LINT_TEST = "tests/unit/extension-lint-rules.test.ts"
+TOO_LARGE_TEST = "extension/test/d204-too-large-diff.test.ts"
 
 MUTATIONS = [
     # --- the gate: the approval is bound to the command ------------------------
@@ -538,6 +544,37 @@ MUTATIONS = [
     proposal: input.proposal,
     approval: input.approval,
   })""")]),
+
+    # --- the change that is too large to read (D-204) -------------------------
+    #
+    # **A change worth analysing is often megabytes of text**, and the
+    # reader's buffer was two megabytes — so a real change was stopped
+    # mid-answer. Worse, the two ways of stopping (a buffer that overflowed
+    # and a process that ran out of time) were the same number, and the
+    # reason a reader saw blamed **git** for what was the reader's own bound.
+    #
+    # These four break the four guards that hold that in place.
+    ("E136", "extension/src/core/execution/executor.ts", TOO_LARGE_TEST,
+     "a git answer that does not fit is cut instead of refused — a diff cut in half names half the files",
+     [("""function gitAnswer(result: ProcessResult): ProcessResult {
+  if (Buffer.byteLength(result.stdout, 'utf8') <= MAX_GIT_OUTPUT_BYTES) return result""",
+       """function gitAnswer(result: ProcessResult): ProcessResult {
+  if (true) return result""")]),
+
+    ("E137", "extension/src/core/execution/executor.ts", TOO_LARGE_TEST,
+     "an answer that did not fit is told apart from a process that ran out of time no longer",
+     [("""  if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') return 'output_limit'""",
+       """  if (false) return 'output_limit'""")]),
+
+    ("E138", "extension/src/core/execution/executor.ts", TOO_LARGE_TEST,
+     "the git answer gets the command's bound, so a change bigger than it is stopped mid-answer",
+     [("""    maxBufferBytes: MAX_GIT_OUTPUT_BYTES,""",
+       """    maxBufferBytes: MAX_OUTPUT_CHARS * 2,""")]),
+
+    ("E139", "extension/src/core/git/git-runner.ts", TOO_LARGE_TEST,
+     "the reason blames git for what was the reader's own bound",
+     [("""    return `git printed more than the reader allows (${MAX_GIT_OUTPUT_BYTES} bytes), so its answer is not one — the change is too large to read.`""",
+       """    return 'git was killed before it answered, so its answer is not one.'""")]),
 ]
 
 # The name of a test that failed, as vitest prints it.

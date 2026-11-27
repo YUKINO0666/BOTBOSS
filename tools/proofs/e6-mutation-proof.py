@@ -10,12 +10,20 @@ fail — and that is a finding, not a pass.
     python3 tools/proofs/e6-mutation-proof.py \\
         extension/src/commands/panel.ts \\
         extension/src/core/facade.ts \\
-        extension/src/core/hook.ts \\
         extension/src/core/headless.ts \\
+        extension/src/core/hook.ts \\
         extension/src/core/planning/gate.ts \\
+        extension/src/core/planning/judge-factory.ts \\
+        extension/src/core/planning/model-judgement-prompt.ts \\
+        extension/src/core/planning/model-judgement-schema.ts \\
+        extension/src/core/planning/model-judgement.ts \\
+        extension/src/core/reports/numbers.ts \\
         extension/src/core/run/journey.ts \\
         extension/src/core/run/verification-journey.ts \\
+        extension/src/core/team/progress.ts \\
+        extension/src/core/team/roles.ts \\
         extension/src/headless.ts \\
+        extension/src/store/own-files.ts \\
         extension/test/e6-facade.test.ts \\
         extension/test/e6-hook.test.ts \\
         extension/test/e6-parity.test.ts \\

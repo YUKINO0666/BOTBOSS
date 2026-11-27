@@ -205,6 +205,65 @@ export const EXTENSION_MIGRATIONS: readonly Migration[] = [
       `ALTER TABLE runs ADD COLUMN discovery TEXT`,
     ],
   },
+  {
+    version: 5,
+    name: 'the extension: what the command printed about what went wrong',
+    statements: [
+      // **The command's own words** (D-179) — the excerpt the report shows so
+      // that a reader learns what failed **without opening a file**.
+      //
+      // **It was not stored before this**, so the report read back from the
+      // database carried no explanation at all — a live report and a
+      // read-back report could disagree about what went wrong, and the one
+      // nobody could read back said nothing.
+      //
+      // **Only kept for a step that did not pass** — the runner writes it
+      // only there, and a step that passed has nothing to explain.
+      //
+      // **Additive, and never destructive**: `ALTER TABLE ... ADD COLUMN` only
+      // ever adds, and the refusal below would catch anything else.
+      `ALTER TABLE evidence ADD COLUMN excerpt TEXT`,
+    ],
+  },
+  {
+    version: 6,
+    name: 'the extension: what the model made of what the run found',
+    statements: [
+      // **The model's judgement** (D-181) — stored on the run's own row ⇒ ⇒ ⇒
+      // ⇒ because the report is a function of the stored rows ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // and a judgement that lived only in the screen would be a judgement
+      // nobody could read back ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      //
+      // **Two columns** — the judgement and **the reason there is none** ⇒ ⇒
+      // ⇒ ⇒ so a run with no judgement never reads as *"the model had
+      // nothing to say"* ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      //
+      // **Additive, and never destructive**: `ALTER TABLE ... ADD COLUMN` only
+      // ever adds, and the refusal below would catch anything else.
+      `ALTER TABLE runs ADD COLUMN judgement TEXT`,
+      `ALTER TABLE runs ADD COLUMN judgement_reason TEXT`,
+    ],
+  },
+  {
+    version: 7,
+    name: 'the extension: the team a run belongs to',
+    statements: [
+      // **The team** (E7-T2) — two columns on the run's own row ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ because the report is a function of the stored rows ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // and a team that lived only in the screen would be a team nobody could
+      // read back ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      //
+      // **`team_id` says which team** the run is in ⇒ ⇒ ⇒ and **`agent_role`
+      // says which agent** made it ⇒ ⇒ ⇒ — the two are separate columns on
+      // purpose ⇒ ⇒ ⇒ because a row that carried the agent in the team's
+      // column would be a label that lies ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      //
+      // **Additive, and never destructive**: `ALTER TABLE ... ADD COLUMN` only
+      // ever adds, and the refusal below would catch anything else.
+      `ALTER TABLE runs ADD COLUMN team_id TEXT`,
+      `ALTER TABLE runs ADD COLUMN agent_role TEXT`,
+    ],
+  },
 ]
 
 /**

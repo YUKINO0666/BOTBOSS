@@ -126,6 +126,45 @@ describe('the provider, from the environment', () => {
     expect(config.model).toBe('claude-sonnet-5-5')
   })
 
+  // --- D-180: the SDK's two names ------------------------------------------
+  it('finds the key under the SDK\'s other name too', () => {
+    // **The Anthropic SDK takes `ANTHROPIC_API_KEY` *or*
+    // `ANTHROPIC_AUTH_TOKEN`** — and a reader that only knew one would have
+    // said *"no key is configured"* on a machine that has one.
+    const config = readLlmConfig({ ANTHROPIC_AUTH_TOKEN: 'a-token' })
+
+    expect(config.ok).toBe(true)
+    if (!config.ok) return
+    expect(config.apiKey).toBe('a-token')
+  })
+
+  it('takes the model under the SDK\'s other name too', () => {
+    const config = readLlmConfig({
+      ANTHROPIC_AUTH_TOKEN: 'a-token',
+      ANTHROPIC_MODEL: 'minimax-m3',
+    })
+
+    expect(config.ok).toBe(true)
+    if (!config.ok) return
+    expect(config.model).toBe('minimax-m3')
+  })
+
+  it('prefers the project\'s own name when both are set', () => {
+    // **A deployment that says which one it means is never overridden by the
+    // machine\'s own.**
+    const config = readLlmConfig({
+      ANTHROPIC_API_KEY: 'the-projects-key',
+      ANTHROPIC_AUTH_TOKEN: 'the-machines-token',
+      BOT_BOSS_LLM_MODEL: 'the-projects-model',
+      ANTHROPIC_MODEL: 'the-machines-model',
+    })
+
+    expect(config.ok).toBe(true)
+    if (!config.ok) return
+    expect(config.apiKey).toBe('the-projects-key')
+    expect(config.model).toBe('the-projects-model')
+  })
+
   it('can be switched off, whatever else is set', () => {
     const config = readLlmConfig({
       BOT_BOSS_LLM_PROVIDER: 'none',

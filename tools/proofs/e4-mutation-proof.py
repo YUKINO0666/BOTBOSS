@@ -11,17 +11,33 @@ fail — and that is a finding, not a pass.
     python3 tools/proofs/e4-mutation-proof.py \\
         extension/src/commands/compare.ts \\
         extension/src/commands/panel.ts \\
+        extension/src/core/execution/refusal-codes.ts \\
+        extension/src/core/facade.ts \\
         extension/src/core/git/diff-reader.ts \\
+        extension/src/core/headless.ts \\
+        extension/src/core/hook.ts \\
         extension/src/core/impact/dependents.ts \\
+        extension/src/core/project/parallel.ts \\
+        extension/src/core/planning/gate.ts \\
+        extension/src/core/planning/judge-factory.ts \\
+        extension/src/core/planning/model-judgement-prompt.ts \\
+        extension/src/core/planning/model-judgement-schema.ts \\
+        extension/src/core/planning/model-judgement.ts \\
         extension/src/core/project/context.ts \\
         extension/src/core/project/test-files.ts \\
         extension/src/core/project/workspace.ts \\
         extension/src/core/reports/build-report.ts \\
-        extension/src/core/reports/limitations.ts \\
-        extension/src/core/execution/refusal-codes.ts \\
         extension/src/core/reports/compare.ts \\
+        extension/src/core/reports/excerpt.ts \\
         extension/src/core/reports/export.ts \\
+        extension/src/core/reports/limitations.ts \\
+        extension/src/core/reports/numbers.ts \\
+        extension/src/core/reports/problems.ts \\
+        extension/src/core/run/journey.ts \\
         extension/src/core/run/plan-runner.ts \\
+        extension/src/core/run/verification-journey.ts \\
+        extension/src/headless.ts \\
+        extension/src/store/own-files.ts \\
         extension/src/store/records.ts \\
         extension/src/ui/panel-document.ts \\
         extension/test/e4-compare.test.ts \\
@@ -37,6 +53,8 @@ fail — and that is a finding, not a pass.
         extension/src/core/planning/gate.ts \
         extension/src/core/run/journey.ts \
         extension/src/core/run/verification-journey.ts \
+        extension/src/core/team/progress.ts \\
+        extension/src/core/team/roles.ts \\
         extension/src/headless.ts \
 
 The list is **every file the proof may write and every file it needs to
@@ -224,7 +242,7 @@ MUTATIONS = [
 
     ("E714", "extension/src/core/impact/dependents.ts", DEPENDENTS_TEST,
      "the closed list of directories is not skipped",
-     [("""      if (skipped.includes(entry.name)) continue""",
+     [("""      if (skipped.includes(child.name)) continue""",
        """      if (false) continue""")]),
 
     ("E715", "extension/src/core/impact/dependents.ts", DEPENDENTS_TEST,

@@ -8,6 +8,7 @@ import type { DirectoryReader } from './project/workspace'
 import type { RiskClass } from './planning/command-policy'
 import { NO_APPROVAL_REASON } from './planning/gate'
 import { toJson, toMarkdown } from './reports/export'
+import { judgeFromEnvironment } from './planning/judge-factory'
 import type { RunReport } from './reports/build-report'
 import type { OutputWriter } from './run/plan-runner'
 import {
@@ -518,6 +519,10 @@ export async function runHeadless(input: {
     runId: options.runId ?? `run-${Date.now()}`,
     approve: options.approve,
     covers: ceiling.ceiling,
+    // **The model that reads what the run found** (D-181) ✅ ✅ — **the same
+    // way the bridge asks** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the two doors leave the
+    // same rows ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
+    judge: judgeFromEnvironment(process.env),
     ...(options.records === undefined ? {} : { records: options.records }),
   })
 

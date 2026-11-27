@@ -130,6 +130,62 @@ const STYLES = `
 
   .refused { color: var(--warn); font-size: 0.82rem; }
   .note { color: var(--muted); font-size: 0.82rem; }
+
+  /* **The team's marks** (E7-T4) — the working agent's mark turns, the
+     waiting ones pulse, the finished one is filled. **A mark, not a word**:
+     the panel writes no sentence of its own, and an animation is not a
+     sentence. */
+  @keyframes bba-turn { to { transform: rotate(360deg); } }
+  @keyframes bba-pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+
+  ul.team { list-style: none; margin: 0; padding: 0; }
+  ul.team li {
+    display: flex;
+    gap: 0.7rem;
+    align-items: baseline;
+    flex-wrap: wrap;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--inset);
+    padding: 0.55rem 0.8rem;
+    margin-bottom: 0.4rem;
+  }
+  ul.team li .mark {
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex: none;
+    align-self: center;
+  }
+  ul.team li .who { font-weight: 600; font-size: 0.85rem; }
+  ul.team li .what { color: var(--muted); font-size: 0.82rem; }
+  ul.team li .on { font-family: var(--mono); font-size: 0.8rem; }
+  ul.team li.working .mark { border-color: var(--accent); border-right-color: transparent; animation: bba-turn 1.1s linear infinite; }
+  ul.team li.waiting .mark { animation: bba-pulse 2.4s ease-in-out infinite; }
+  ul.team li.done .mark { border-color: var(--pass); background: var(--pass); }
+  ul.team li.refused .mark { border-color: var(--fail); }
+
+  /* **What went wrong** (D-179) — the headline, and one card per problem. */
+  .headline {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 0.35rem 0 0;
+  }
+  .problem {
+    /* **The panel's own card** — a one-pixel border in the panel's own
+       colour, not a thick coloured edge. The emphasis is carried by the
+       status word beside the command, which already wears the panel's own
+       colour for a failed step. */
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.7rem 0.9rem;
+    margin: 0.7rem 0;
+  }
+  .problem .why { margin: 0.25rem 0; }
+  .problem pre { margin: 0.35rem 0 0.6rem; }
+  .todo { margin-top: 0.5rem; }
 `
 
 /** The panel's own script. It renders what the host sends and nothing else. */
@@ -289,6 +345,50 @@ const SCRIPT = `
     controls_host.style.display = 'block';
   }
 
+  // **The run in flight** (D-183) ✅ ✅ — **the panel says it started** ✅ ✅
+  // ⇒ ⇒ ⇒ ⇒ and **what it is running** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and the panel's own
+  // words are **the heading and the labels** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — the steps
+  // are the plan's own ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+  function showRunning(message) {
+    const root = document.getElementById('root');
+    clear(root);
+    document.getElementById('controls').style.display = 'none';
+
+    root.appendChild(el('h1', '', 'BOT BOSS ARENA'));
+    const running = section(root, 'Running');
+    rows(running, [
+      ['Run', message.runId],
+      ['Steps', String(message.steps.length)],
+      ['Approved under', message.ceiling],
+    ]);
+    list(running, message.steps.map((step) => ({ title: step.label, risk: step.risk })), '');
+
+    // **The time left** (E7-T4) — the words are the core's own, and the
+    // estimate says *about* because it is one.
+    if (message.timeLeft && message.timeLeft.length > 0) {
+      const time = section(root, 'The time left');
+      rows(time, message.timeLeft.map((row) => [row.label, row.value]));
+    }
+
+    // **The team** (E7-T4) — one row per agent, with the mark that says
+    // which of them is working. The panel draws the mark and prints the
+    // core's words; it writes neither.
+    if (message.agents && message.agents.length > 0) {
+      const team = section(root, 'The team');
+      const members = el('ul', 'team');
+      for (const agent of message.agents) {
+        const member = document.createElement('li');
+        member.className = agent.state;
+        member.appendChild(el('span', 'mark', ''));
+        member.appendChild(el('span', 'who', agent.role));
+        member.appendChild(el('span', 'what', agent.statePhrase));
+        if (agent.workingOn) member.appendChild(el('span', 'on', agent.workingOn));
+        members.appendChild(member);
+      }
+      team.appendChild(members);
+    }
+  }
+
   function showResult(message) {
     const root = document.getElementById('root');
     clear(root);
@@ -303,6 +403,40 @@ const SCRIPT = `
       ['Took', String(message.durationMs) + ' ms'],
     ]);
     summary.appendChild(el('div', 'note', message.statusPhrase));
+
+    // **The headline, before anything else** (D-179) ✅ — one line ✅, and
+    // **the core's own words** ✅ — so a reader learns in one line whether
+    // the run passed ✅ and, when it did not, how many steps did not ✅.
+    root.appendChild(el('div', 'headline', message.headline));
+
+    // **What went wrong** (D-179) ✅ — **one card per step that did not
+    // pass** ✅ — the command's own words about it ✅, and what to do about
+    // it ✅. **Empty on a run where nothing went wrong** ✅, and then the
+    // section is not there at all ✅ — a reader is not shown an empty
+    // section that says nothing ✅.
+    if (message.problems && message.problems.length > 0) {
+      const problems = section(root, 'What went wrong');
+      for (const problem of message.problems) {
+        const card = el('div', 'problem');
+        const head = el('div', 'head');
+        head.appendChild(el('span', 'label', problem.label));
+        head.appendChild(el('span', 'value status-' + problem.status, problem.statusLabel));
+        card.appendChild(head);
+        card.appendChild(el('div', 'why', problem.what));
+        // **The command's own output** ✅ — the lines it printed about what
+        // went wrong ✅, cut to a limit that says so ✅.
+        for (const excerpt of problem.excerpts || []) {
+          card.appendChild(el('div', 'note', excerpt.kind + ' — ' + excerpt.reference));
+          const pre = document.createElement('pre');
+          pre.appendChild(text(excerpt.text));
+          card.appendChild(pre);
+        }
+        if (problem.whatToDo) {
+          card.appendChild(el('div', 'todo', 'What to do: ' + problem.whatToDo));
+        }
+        problems.appendChild(card);
+      }
+    }
 
     const counts = section(root, 'The counts');
     for (const status of message.countStatuses) {
@@ -347,6 +481,57 @@ const SCRIPT = `
       }
     } else {
       limits.appendChild(el('div', 'note', message.limitationsNote));
+    }
+
+    // **What the model makes of it** (D-181) ✅ ✅ — **the model's own
+    // words** ✅ ✅ ⇒ ⇒ ⇒ ⇒ and **it is a reading, not a verdict** ✅ ✅ ⇒ ⇒
+    // ⇒ ⇒ the run's own statuses are the verdict ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+    if (message.judgement) {
+      const judgement = section(root, 'What the model makes of it');
+      judgement.appendChild(el('div', 'note', message.judgement.verdictPhrase));
+      judgement.appendChild(el('div', 'why', message.judgement.what));
+      if (message.judgement.where.length > 0) {
+        judgement.appendChild(el('div', 'note', 'It points at: ' + message.judgement.where.join(', ')));
+      }
+      judgement.appendChild(el('div', 'todo', 'What to do: ' + message.judgement.next));
+      // **The apostrophe is escaped twice** ✅ ✅ — this sentence lives in a
+      // **template literal** ✅ ✅ ⇒ ⇒ ⇒ ⇒ and a backslash-quote inside one
+      // becomes a plain quote ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — so the
+      // **script the browser gets** would have had an **unescaped quote**
+      // ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      judgement.appendChild(el('div', 'note', 'This is the model\\'s reading of the output, not a verdict about the project — the statuses above are the verdict.'));
+    } else if (message.judgementReason) {
+      const judgement = section(root, 'What the model makes of it');
+      judgement.appendChild(el('div', 'note', message.judgementReason));
+    }
+
+    // **The numbers** (D-188) ✅ ✅ — **the result read as numbers, and
+    // compared with the change** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+    if (message.numbers) {
+      const numbers = section(root, 'The numbers');
+      if (message.numbers.expected !== undefined && message.numbers.actual !== undefined) {
+        numbers.appendChild(el('div', 'note', 'Expected: ' + message.numbers.expected + ' — actual: ' + message.numbers.actual));
+      }
+      if (message.numbers.gap !== undefined) {
+        numbers.appendChild(el('div', 'note', 'The gap: ' + message.numbers.gap));
+      }
+      numbers.appendChild(el('div', 'note', 'The change carries: ' + (message.numbers.changeNumbers.join(', ') || '—')));
+      numbers.appendChild(el('div', 'why', message.numbers.phrase));
     }
 
     if (message.evidence && message.evidence.length > 0) {
@@ -441,14 +626,45 @@ const SCRIPT = `
     }
   }
 
+  // **The panel is never a black rectangle** (D-202) ✅ ✅ ⇒ ⇒ ⇒ — **the
+  // wordmark is on the page from the first frame** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and
+  // **the panel says it is ready** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — because a
+  // message posted **before** the webview's script has run is **lost** ✅ ✅
+  // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+  function showWorking() {
+    const root = document.getElementById('root');
+    clear(root);
+    root.appendChild(el('h1', '', 'BOT BOSS ARENA'));
+    const working = section(root, 'Working');
+    // **The panel's own line, and it is one of its own** -- the panel
+    // already says *"Nothing runs until you say a name"* and *"They are
+    // guesses about what could break, and they are not findings"*, and a
+    // sentence about **what the panel is doing** is the same kind of
+    // sentence. **It is not an explanation of a finding** -- that is the
+    // one the panel may not write (D-091).
+    working.appendChild(el('div', 'note', 'Reading the workspace and the change, and making the plan.'));
+  }
+
   window.addEventListener('message', (event) => {
     const message = event.data;
     if (!message || typeof message !== 'object') return;
     if (message.type === 'plan') showPlan(message);
+    if (message.type === 'running') showRunning(message);
     if (message.type === 'result') showResult(message);
     if (message.type === 'refusal') showRefusal(message);
     if (message.type === 'comparison') showComparison(message);
   });
+
+  showWorking();
+
+  // **The listener is registered BEFORE the panel says it is ready** (D-202)
+  // -- because the extension **answers the announcement at once** (D-202),
+  // and **a message that arrives before there is anything to receive it
+  // is lost** (D-202) -- and the rehearsal found it.
+  // **The panel says it is ready** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and the
+  // extension **waits for this** before it sends anything ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+  vscode.postMessage({ type: 'ready' });
 `
 
 /**

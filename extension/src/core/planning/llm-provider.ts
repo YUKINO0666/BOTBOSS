@@ -1,6 +1,6 @@
 import type { WatchedSecret } from '@/domain/evidence/secret-scan'
 import { anthropicProvider } from '@/llm/anthropic'
-import { readLlmConfig } from '@/llm/config'
+import { llmKeyFrom, readLlmConfig } from '@/llm/config'
 import type { LlmProvider } from '@/llm/provider'
 import { credentialParts, redactSecrets } from '@/llm/redact'
 
@@ -103,7 +103,10 @@ export function chooseModel(
     return {
       ok: false,
       code: 'NO_PROVIDER',
-      reason: redactSecrets(config.reason, [env['ANTHROPIC_API_KEY']]),
+      // **The key the reader found** (D-180) — **whichever name held it** —
+      // so a reason cannot quote a credential because the machine named it
+      // the SDK's other way.
+      reason: redactSecrets(config.reason, [llmKeyFrom(env)]),
     }
   }
 

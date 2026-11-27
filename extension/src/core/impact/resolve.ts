@@ -1,5 +1,6 @@
 import path from 'node:path'
 
+import { mapWithLimit } from '../project/parallel'
 import type { FileReader } from '../project/detector'
 import type { ExtractedImport } from './import-edges'
 
@@ -319,11 +320,31 @@ export function pythonBase(
 }
 
 /**
+ * How many candidates are looked for at once (D-202).
+ *
+ * **Python needs every candidate** — `from pkg import helper` reaches for the
+ * package **and** for the module inside it ⇒ ⇒ ⇒ — so those are asked at
+ * once ⇒ ⇒ ⇒ ⇒, and asking them all was going to happen anyway ⇒ ⇒ ⇒ ⇒ ⇒.
+ *
+ * **JavaScript does not** — its candidates are **mutually exclusive** ⇒ ⇒ ⇒
+ * (`./foo` is either `foo.ts` or `foo/index.ts`, never both) ⇒ ⇒ ⇒ ⇒, so
+ * **the first one that is there is the answer** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and asking the
+ * rest of them is work whose result is thrown away ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+ */
+const CANDIDATE_READS = 8
+
+/**
  * The first candidate that is really there.
  *
  * **A path that points outside the project is never read** — the candidate
  * is refused before the reader is asked, because the reader refuses it too
  * and the reason should be the analyzer's.
+ *
+ * **The candidates are asked one after another** — and the **first one in
+ * the order** is the answer ⇒ ⇒ ⇒. Asking them all at once was tried and
+ * **was slower** (D-202): it turned **5,944 reads** into **53,181** ⇒ ⇒ ⇒
+ * ⇒ ⇒, because most imports name a file that is really there and the first
+ * candidate is it ⇒ ⇒ ⇒ ⇒ ⇒.
  */
 async function firstPresent(
   candidates: readonly string[],
@@ -345,16 +366,24 @@ async function firstPresent(
  * both exist — the package's own file and the module inside it. JavaScript's
  * candidates are mutually exclusive (`./foo` is either `foo.ts` or
  * `foo/index.ts`, never both), so the first one found is the answer.
+ *
+ * **The candidates are asked at once** (D-202) — and the answer keeps the
+ * candidates' own order ⇒ ⇒ ⇒ ⇒, because Python asks about all of them
+ * anyway ⇒ ⇒ ⇒ ⇒ ⇒.
  */
 async function allPresent(
   candidates: readonly string[],
   input: { readonly root: string; readonly readFile: FileReader },
 ): Promise<string[]> {
+  const usable = candidates.filter(
+    (candidate) => candidate !== '' && !candidate.startsWith('..'),
+  )
+  const texts = await mapWithLimit(usable, CANDIDATE_READS, (candidate) =>
+    input.readFile(path.join(input.root, candidate)),
+  )
   const found: string[] = []
-  for (const candidate of candidates) {
-    if (candidate === '' || candidate.startsWith('..')) continue
-    const text = await input.readFile(path.join(input.root, candidate))
-    if (text !== null) found.push(candidate)
+  for (let index = 0; index < usable.length; index += 1) {
+    if (texts[index] !== null) found.push(usable[index] as string)
   }
   return found
 }

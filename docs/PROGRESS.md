@@ -26444,3 +26444,303 @@ $ python3 tools/proofs/m12-landing-mutation-proof.py … → mutations run: 14  
 **Related:** D-198, D-195, D-071, D-025, D-024, D-036
 
 ---
+
+## 2026-11-27 — D-204: **แผงใช้ไม่ได้กับ repo นี้** — เพราะบัฟเฟอร์ของผู้อ่านเองเล็กเกินไป และข้อความที่บอกคนไปโทษคนผิด
+
+### บั๊กที่เจอ — และมันคืออะไรจริง
+
+คนใช้แผงใน VS Code บน repo นี้ แล้วเจอข้อความสองบรรทัดนี้:
+
+```
+the change could not be read, so a plan would be a guess — git could not give the changed lines (exit code 1): git was killed before it answered, so its answer is not one.
+Nothing ran, and nothing was approved.
+```
+
+**"git was killed" — ประโยคนี้โกหก** ⇒ git **ไม่ได้ถูก kill** เลย
+มันถูก**ผู้อ่านเองหยุด** เพราะ **บัฟเฟอร์ของผู้อ่านเล็กเกินไป**
+⇒ คนอ่านข้อความนี้จะไปหาที่ **git หรือเครื่อง** แต่ความจริงอยู่ที่ **ขอบเขตของตัวส่วนขยายเอง**
+
+### สาเหตุ — วัด ไม่เดา
+
+| คำถาม | คำตอบที่วัดได้ |
+| --- | --- |
+| diff ของ working tree ใน repo นี้ใหญ่แค่ไหน | **2,377,603 ไบต์** |
+| บัฟเฟอร์ที่ผู้อ่านให้ git | **2,000,000 ไบต์** (`MAX_OUTPUT_CHARS * 2`) |
+| Node บอกอะไรตอนบัฟเฟอร์ล้น | `error.code` เป็น **สตริง** `'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'` และ `error.killed` เป็น **false** |
+| executor เอารหัสนั้นไปทำอะไร | `typeof error.code === 'number'` เป็น false ⇒ เลยกลายเป็น `null` — **ค่าเดียวกับตอนถูก kill เพราะหมดเวลา** |
+| ผู้อ่านบอกว่าอะไร | *"git was killed before it answered"* |
+| ไฟล์เดียวใน diff ใหญ่แค่ไหน | **2,038,536 ไบต์** (`docs/PROGRESS.md`) — คือ diff ขนาดใหญ่ที่ประกอบด้วยไฟล์ใหญ่ไฟล์เดียวกับไฟล์เล็กอีกหลายไฟล์ |
+
+### สี่ข้อ — และข้อที่สี่โผล่ตอนแก้ข้อที่สาม
+
+1. **ขอบเขตเล็กกว่าการเปลี่ยนแปลงจริง** — ตัวเลขเดียวทำงานสองอย่าง: *อะไรที่รันเก็บไว้* กับ *อะไรที่ผู้อ่านอ่าน* ⇒ ต้องมีสองตัวเลข
+2. **ความล้มเหลวสองแบบกลายเป็นตัวเลขเดียว** — บัฟเฟอร์ล้น กับ หมดเวลา ต่างกัน แต่มาถึงเป็น "ไม่มี exit code" เหมือนกัน ⇒ ข้างล่างแยกไม่ออก
+3. **ข้อความโทษคนผิด** — มันบอกว่า git ถูก kill ทั้งที่ผู้อ่านเป็นคนหยุด ⇒ เหตุผลที่พาดคนไปหาที่ผิด
+4. **และข้อที่สี่ ที่โผล่ตอนแก้ข้อที่สาม** — output ของ *คำสั่ง* ถูกตัดที่ล้านตัวอักษร **พร้อมบอกว่าตัด** และ output ของ **git** ถูกตัดแบบเดียวกัน ⇒ **แต่ diff ที่ถูกตัดครึ่งหนึ่ง จะชี้ไฟล์ได้แค่ครึ่งเดียว** ⇒ การวิเคราะห์จะเป็นเรื่องของ "การเปลี่ยนแปลงอื่น" ⇒ **การตัดที่บอกว่าตัด เป็นความซื่อสัตย์สำหรับหลักฐาน แต่เป็นการโกหกสำหรับ diff**
+
+### กฎ
+
+**สองขอบเขต และคำตอบของ git เป็นของครบ หรือไม่มีเลย**
+
+- `MAX_OUTPUT_CHARS` (1,000,000 ตัวอักษร) **ไม่ขยับ** — นี่คือหลักฐานที่รันเก็บไว้
+- `MAX_GIT_OUTPUT_BYTES` (32,000,000 ไบต์) **ใหม่** — diff คือ **ข้อมูลนำเข้า** ของการวิเคราะห์ ไม่ใช่หลักฐาน
+- **output ของ git ไม่ถูกตัดเด็ดขาด** — ถ้าไม่พอดี คำตอบคือ **ความล้มเหลวที่มีเหตุผล** และเหตุผลบอกขนาดจริง
+- **สองแบบที่ "ไม่มีคำตอบ" ถูกแยกออกจากกัน** — `output_limit` กับ `timeout` — และแต่ละแบบมีประโยคของตัวเอง ⇒ ผู้อ่านไม่เคยถูกบอกว่า git ถูก kill ตอนที่จริงๆ ผู้อ่านเป็นคนหยุดมัน
+
+### การ์ด — `extension/test/d204-too-large-diff.test.ts`
+
+สี่การ์ด และ**แต่ละอันแดงได้**:
+
+1. **การเปลี่ยนแปลงที่ใหญ่กว่าขอบเขตเดิมสองล้าน อ่านได้ครบ** — ใน **repo จริง** ผ่าน **git จริง** และนับบรรทัดที่เปลี่ยนได้
+2. **การเปลี่ยนแปลงที่ไม่พอดี คือความล้มเหลว ไม่ใช่คำตอบครึ่งๆ** — และเหตุผลบอกว่า **ใหญ่เกินไป** และ**ไม่**บอกว่า **ถูก kill**
+3. **หมดเวลากับบัฟเฟอร์ล้น ถูกแยกออกจากกัน** — โดยตัว spawner เอง บนโปรเซสจริง
+4. **แต่ละแบบที่ไม่มีคำตอบ มีเหตุผลของตัวเอง** — มองหา ไม่ประกอบคำพูด
+
+### พิสูจน์ — กฎ 9
+
+เพิ่ม mutation **สี่ตัว** ใน band ของ E1 (**E136–E139**) และ band ทั้งไฟล์อ่านได้ **39 mutations, 39 red**
+
+```
+E136 RED a git answer that does not fit is cut instead of refused — a diff cut in half names half the files
+E137 RED an answer that did not fit is told apart from a process that ran out of time no longer
+E138 RED the git answer gets the command's bound, so a change bigger than it is stopped mid-answer
+E139 RED the reason blames git for what was the reader's own bound
+
+=== SUMMARY ===
+mutations run:   39
+proved (red):    39
+NOT proved:      0
+broken / other:  0
+```
+
+**ไม่มีเทสต์ไหนถูกอ่อนลง** — การ์ดใหม่สี่ตัวถูกพิสูจน์ว่าแดงได้ทีละตัว
+
+### ผลจริง — วัดแล้ว
+
+**ส่วนขยายอ่าน diff ของ repo นี้ได้** (ผ่านโค้ดจริง ผ่าน git จริง):
+
+```
+{"ok": true, "ms": 106, "files": 70, "additions": 12249, "deletions": 9546, "changedLines": 21734}
+```
+
+**และเส้นทางของแผงเดินได้ถึงปลาย** — `choosePlanner` อ่านการเปลี่ยนแปลงจริงแล้วถามโมเดลจริง:
+
+```
+{"ok": true, "mode": "llm", "ms": 17208, "reason": "a model is configured (anthropic), and it wrote this plan"}
+```
+
+⇒ **ที่เคยเป็น `CHANGE_UNREADABLE` ตอนนี้เป็นแผนที่โมเดลเขียน** — และกุญแจไม่เคยถูกพิมพ์ออกมา
+
+**ห้องหัสของส่วนขยาย:** 63 ไฟล์ · **949 เทสต์ ผ่าน**
+
+**และชุดของสนาม:** `npm run check` ผ่าน — 201 ไฟล์ทดสอบ · **3,382 เทสต์ ผ่าน** (2 ข้าม) · `ARENA_EXIT=0`
+
+### แพ็กและติดตั้งใหม่ — เพราะโค้ดที่แก้ต้องไปถึงเครื่องคนใช้
+
+โค้ดที่แก้ **ยังไม่ถึงมือคนใช้** ถ้าไม่แพ็กใหม่และติดตั้งใหม่ ⇒ ผู้ใช้จะเจอข้อความเดิมอีก
+
+```
+$ cd extension && npm run build
+  dist/extension.js      2.1mb
+  dist/headless.js       2.1mb
+$ npm run package
+ DONE  Packaged: extension/bot-boss-arena-extension-0.0.3.vsix (6 files, 747.68 KB)
+$ node tools/package-extension.mjs
+22/22 checks passed — extension/bot-boss-arena-extension-0.0.3.vsix (747.68 KB)
+$ ~/.vscode-server/cli/serve-web/<commit>/bin/code-server \
+    --extensions-dir ~/.vscode-server/extensions \
+    --install-extension extension/bot-boss-arena-extension-0.0.3.vsix --force
+Extension 'bot-boss-arena-extension-0.0.3.vsix' was successfully installed.
+```
+
+**และของที่ติดตั้งไว้มีของแก้จริง** — ยืนยันจากไฟล์ใน `~/.vscode-server/extensions/` เอง:
+`grep "the reader allows" .../dist/extension.js` → **2** · `32e6` (คือ 32,000,000) → **1**
+
+### ซ้อมในบรรณาธิการจริง — `tools/extension-rehearsal.mjs`
+
+รันด้วยส่วนขยายที่เพิ่งติดตั้ง (ไม่ใช่ของเก่า) ⇒ **เส้นทางทั้งหมดของแผงเดินได้**
+
+```
+— the arena panel —
+  📷 05-the-panel-and-the-plan
+  the plan says: … Made by llm … Why this planner a model is configured (anthropic), and it wrote this plan
+                 WHAT WILL RUN npm test write … THE RISK HYPOTHESES [1] Changing the `subtract` declaration could …
+  📷 06-the-panel-and-the-result
+  the result says: … Status Failed Plan made by llm Approved by Ploy Took 185 ms … WHAT WENT WRONG npm test Failed …
+— "Analyze Change" —
+  the extension proposed 1 command(s)
+— "Compare Runs" —
+  the history holds 9 run(s)
+
+✓ 11 pictures, in /tmp/rehearsal-d204
+```
+
+⇒ **แผงอ่านแผน → คนอนุมัติด้วยชื่อ → รัน → เห็นผล → เห็นหลักฐาน** ครบทุกขั้น ในบรรณาธิการจริง
+(รูปถูกเขียนไว้ที่ `/tmp/rehearsal-d204` — **ไม่ทับรูปของอีกเซสชัน** ที่อยู่ใน `screenshots/`)
+
+### ที่ยังเป็นข้อจำกัด — เขียนไว้ ไม่ซ่อน
+
+- **แผงยังอ่าน working tree เสมอ** — ทางออกคือ `--scope` ของ headless CLI (`staged`, `range`) ส่วนแผง**ยังไม่มีตัวเลือก scope** ⇒ เป็นข้อจำกัดที่รู้อยู่แล้ว ไม่ใช่ของที่การซ่อมนี้สร้างขึ้น
+- **การเปลี่ยนแปลงที่ใหญ่กว่า 32 MB ยังถูกปฏิเสธ** — แต่ตอนนี้เหตุผลบอกขอบเขตจริง ไม่ใช่ไปโทษ git
+
+## 2026-11-28 — D-205: **ส่วนขยายจะได้ "ทีม" — และภาพที่คิดไว้มีอยู่ในเอกสารมานานแล้ว แต่ไม่เคยมีใครจัดคิวให้**
+
+### สิ่งที่ทำให้ผมเชื่อว่านี่คือภาพเดิมของท่าน
+
+`docs/EXTENSION_PLAN.md` §0 (D-067, 2026-11-02) เขียนไว้ตรง ๆ ว่าส่วนขยายคือ *"an AI software-testing assistant … whose four differentiators are **Change Impact Intelligence**, a **Multi-Agent Testing Team**, a **Verified Testing Workflow** … and a **Gamified Testing Experience**"*
+
+**แต่ข้อค้นพบคือ — คำว่า "Multi-Agent Testing Team" กับ "Gamified Testing Experience" ปรากฏครั้งเดียวทั้งไฟล์** ในย่อหน้านั้น แล้วไม่มีอีก
+⇒ **สองในสี่ของภาพเดิมไม่เคยมี milestone** และ **ไม่มีใครพูดถึงเรื่องนี้**
+⇒ **ช่องว่างนี้ไม่ใช่เพราะท่านเปลี่ยนใจ — เพราะแผนทิ้งภาพครึ่งหนึ่งไปเงียบ ๆ**
+
+### ตอนนี้ตรงกับภาพนั้นแค่ไหน — วัดจากโค้ดจริง
+
+| องค์ประกอบในภาพ | ตอนนี้ | หลักฐาน |
+|---|---|---|
+| **Planner** | มีแล้ว | `core/planning/planner-factory.ts` |
+| **Verifier** | มีแล้ว | `core/verification/status.ts` — 6 สถานะ · `not_verified` ไม่เคยเป็น `passed` |
+| **Explorer** | **ไม่มีเลย** | คำว่า `explorer` / `chaos` / `squad` **ไม่ปรากฏที่ไหนใน `extension/src`** |
+| **Chaos Tester** | **ไม่มีเลย** | เหมือนกัน |
+| **สั่งได้ว่าจะเทสอะไร** | **ไม่มีช่อง** | ไม่มีคำว่า `objective` ทั้งส่วนขยาย |
+| **สั่งได้ว่าส่วนไหน** | **ครึ่งตัว** | CLI มี `--scope` · **แผงไม่มี** |
+| **ทำงานอัตโนมัติ** | **ตรงข้ามสเปก** | G1 (อันดับ 1): *"Nothing runs without a person saying yes"* |
+| **ตอบว่ามีบั๊กไหม** | **มีคำตอบ แต่คนละคำถาม** | `build-report.ts`: *"the report's finding still comes only from the steps"* ⇒ ที่รายงานคือ **เทสต์ของโปรเจคล้ม** ไม่ใช่บั๊กที่เครื่องมือค้นพบ |
+| **แนวทางแก้ไข** | มีแล้ว | `core/reports/fix-prompt.ts` |
+
+### คำตอบของท่าน (2026-11-28) — สามคำถาม สามคำตอบ
+
+1. **ทีมอยู่ที่ไหน** → **ในแผง VS Code** (ไม่ใช่เว็บแอปแยก — แผงเป็น webview อยู่แล้ว และ core ไม่ผูกกับ VS Code อยู่แล้ว)
+2. **อัตโนมัติแค่ไหน** → **คนอนุมัติเป็นขอบเขตครั้งเดียว** (ไม่ใช่ทุกคำสั่ง และไม่ใช่รันเองตามนโยบาย)
+3. **ทีมมีสิทธิ์รันอะไร** → **เฉพาะที่โปรเจคประกาศไว้** (สิทธิ์ของทีมไม่ขยาย)
+
+### กฎที่ตกลงกัน — และขอบเขตที่มันยังไม่ครอบ
+
+**G1 ไม่เปลี่ยนอันดับ และไม่เปลี่ยนอันตราย — เปลี่ยน "รูป"** ⇒ *"ไม่มีอะไรรันโดยไม่ได้รับคำว่า 'ใช่' จากคน"* ยังจริง แต่ "ใช่" **ให้ครั้งเดียวเป็นขอบเขต** ได้
+และ **การอนุมัติที่ยืนยาวไม่ใช่เช็คเปล่า** — ขอบเขตนั้นต้องผูก: **คำสั่งที่ระบุชัด (ผูกด้วย digest)** · **ไดเรกทอรีทำงาน** · **เพดานความเสี่ยง** · **จำนวนรอบที่อนุญาต** · **การถอนอนุญาต** · **และทุกรอบที่รันถูกบันทึกว่ารันภายใต้ขอบเขตไหน**
+⇒ **คำสั่งที่ขอบเขตไม่ได้ระบุ ถูกปฏิเสธ แม้อยู่ในขอบเขต** — กฎเดียวกับที่สนามใช้ (D-044: เซิร์ฟเวอร์เก็บแผน เบราว์เซอร์เรียกด้วย id)
+
+**สิ่งที่ยังไม่ครอบ และไม่ได้ตัดสิน:** ชั้นเกม (Gamified) เป็นหนึ่งในสี่ differentiator ที่แผนทิ้งไป และคำตอบสามข้อไม่ได้พูดถึง ⇒ **ยังไม่ตัดสิน ไม่ได้สร้าง ไม่ได้ปฏิเสธ**
+
+### แผนที่เขียนลงไว้แล้ว
+
+| เอกสาร | อะไรเปลี่ยน |
+|---|---|
+| `docs/DECISIONS.md` | **D-205** — คำถาม · สิ่งที่วัด · สามคำตอบ · ขอบเขตที่ยังเปิด |
+| `docs/EXTENSION_SPEC.md` | **§1.5** (สามคำตอบ) · **§1.3** (เพิ่มข้อ "ทีมไม่มีสิทธิ์สร้างคำสั่งเอง") · **G1 ฉบับแก้** (D-205) · **G7 ใหม่** — ทีมทำงานบนโปรเจค และคนสั่งได้ |
+| `docs/EXTENSION_PLAN.md` | **§0.1** — ตารางว่า differentiator ทั้งสี่อยู่ตรงไหน · **§1.2** — เพิ่ม E7–E11 · **§10** — E7 รูปร่างทีม · E8 Explorer · E9 Chaos Tester · E10 คำสั่งของคน · E11 การอนุมัติเป็นขอบเขต |
+
+### ระยะเวลา — และยังไม่เริ่ม
+
+**5 milestone · ~20–24 งาน · 4–6 สัปดาห์** ตามจังหวะของบ้าน (E3 ทำ milestone เดียวไป 128 mutations)
+รวมงานกฎ 9 ที่ต้องมี: **5 band ใหม่** (`e7`–`e11`) · **~80–120 mutations**
+และ **ยังไม่ได้แตะโค้ดส่วนขยายเลย** — รอคำสั่งเริ่ม **E7** (รูปร่างของทีม) ก่อน
+
+## 2026-11-28 — D-207: **แผงบอกว่าจะรอนานแค่ไหน และเห็นทีมกำลังทำอะไร**
+
+### สิ่งที่ท่านสั่งเพิ่ม — *"loading process ต้องแสดงให้ user เห็นว่าต้องรออีกนานแค่ไหน มี animation ว่าแต่ละตัวทำงานอยู่"*
+
+### กฎของเรื่องเวลา — **คำว่า "about" กับ "at most" ไม่ใช่คำเดียวกัน**
+
+| คำถาม | คำตอบที่ให้ |
+|---|---|
+| ยังไม่มีขั้นตอนไหนเสร็จเลย จะประมาณได้ไหม | **ไม่ได้** — *"the first step has not finished, so there is nothing to measure yet"* ⇒ **ไม่มีการเดาตัวเลข** |
+| ประมาณได้ยังไง | **ขั้นที่เหลือ × เวลาเฉลี่ยของขั้นที่วัดแล้ว** และข้าง ๆ เขียนว่า **"about"** |
+| ขอบเขตคืออะไร | **timeout ของหนึ่งคำสั่ง × ขั้นที่เหลือ** และเขียนว่า **"at most"** — เพราะมันคือขอบเขต ไม่ใช่การประมาณ |
+
+⇒ **แผงไม่เขียนประโยคเองแม้แต่ประโยคเดียว** — ทุกคำมาจาก `core/team/progress.ts` ทุกตัวเลขมาจากแถวของรอบนั้นเอง
+
+### กฎของเรื่องทีม — **สี่ตัวเสมอ รวมตัวที่รอ**
+
+- **Planner** (เขียนแผน) · **Explorer** (E8) · **Chaos Tester** (E9) · **Verifier** (ตัดสินทีละขั้น) — **แผงเห็นทั้งสี่ตัวเสมอ** เพราะคนที่มองทีมต้องเห็นว่าสามตัวรออยู่ข้างตัวที่กำลังทำ
+- **เครื่องหมาย** ของตัวที่ทำงานจะ**หมุน** ตัวที่รอจะ**เป็นจังหวะ** ตัวที่เสร็จจะ**เต็ม** ⇒ **เป็นเครื่องหมาย ไม่ใช่ประโยค** และแผงไม่เขียนประโยค
+- **"กำลังทำอะไร"** คือ **ป้ายของขั้นตอนนั้นเอง** ไม่ใช่ประโยคที่เขียนขึ้นใหม่
+
+### แถวและฐานข้อมูล — **migration v7**
+
+`runs` ได้คอลัมน์ **`team_id`** กับ **`agent_role`** (เพิ่มอย่างเดียว ไม่ทำลาย) ⇒ แถวของรอบบอกว่า **รอบนี้อยู่ทีมไหน และตัวไหนทำ**
+และ **ชื่อทีม "คำนวณ" ไม่ใช่ "สุ่ม"** — `teamIdFor(runId)` อยู่ที่เดียว ⇒ **แผงกับ headless ต้องได้แถวเหมือนกัน** (กฎ E6) ถ้าสุ่มชื่อสองประตูก็จะไม่ตรงกัน
+
+### พิสูจน์ — กฎ 9
+
+**band ใหม่** `tools/proofs/e7-mutation-proof.py` — **18 mutations, 18 red**
+
+```
+E1301 RED one of the four agents is not in the team
+E1302 RED a value is assumed to name an agent instead of being asked
+E1303 RED the agents that were never asked are shown as finished
+E1304 RED an estimate is made up when nothing has been measured yet
+E1305 RED the estimate is not the average of the steps that were measured
+E1306 RED the bound is written as if it were an estimate
+E1307 RED a duration is written in minutes even when hours fit
+E1308 RED a second agent may start while a run is in flight
+E1309 RED the second agent may start while the run it follows is still going
+E1310 RED the second agent may start when the run it follows is not in the records
+E1311 RED the panel is not told which step is starting
+E1312 RED the steps that were measured are not carried forward
+E1313 RED the team is not read back from the row
+E1314 RED the panel does not show the team
+E1315 RED the panel does not show the time left
+E1316 RED the working agent wears no animation
+E1317 RED the team's name is not derived from the run, so the two doors disagree
+E1318 RED the run is not the Verifier's work
+
+=== SUMMARY ===
+mutations run:   18
+proved (red):    18
+NOT proved:      0
+broken / other:  0
+```
+
+**สองข้อที่เจอระหว่างทำ band — แก้ ไม่ทิ้งไว้**
+
+1. **รอบแรกอ่าน `BROKE` ทั้ง 16** — worktree **เก็บไฟล์ไม่ได้** เพราะโมดูลใหม่ของส่วนขยายยัง **ไม่ถูก git ติดตาม** และโค้ดที่พิสูจน์ import มัน ⇒ band ต้อง **แบรรทุกต้นไม้** ที่ต้องใช้ (D-104, D-106)
+2. **แล้วทุก mutation ก็แดงที่การ์ดของ store เหมือนกันหมด** — เพราะ worktree มี migration ถึง v6 แต่แถวมีคอลัมน์ของทีม ⇒ band แยกไม่ออกว่าตัวไหนล้มเพราะอะไร ⇒ **ย้าย migration เข้าไปในรายการ** แล้วแต่ละ mutation จึงล้ม**ด้วยเหตุผลของตัวเอง**
+
+### เทสต์ที่เปลี่ยน — และบอกตามตรง
+
+`extension/test/d184-running.test.ts` (ของเซสชันอื่น) **ตรึงจำนวนข้อความ** ที่แผงถูกบอก (`['plan','running','result']`)
+แผงตอนนี้บอก **ทีละขั้นตอน** ด้วย (เพราะท่านสั่งให้เห็นเวลาที่เหลือและ animation) ⇒ เทสต์จึงถูกแก้ให้ **ตรึงลำดับ** (แผนมาก่อน · ผลมาทีหลัง · รอบถูกบอกระหว่าง) **และจำนวนครั้งที่ถูกบอก** ⇒ **แม่นยำกว่าเดิม ไม่ใช่อ่อนลง**
+**ไม่มีเทสต์ไหนถูกอ่อนลง**
+
+### ผลจริง
+
+```
+ส่วนขยาย:  64 ไฟล์ · 967 เทสต์ ผ่าน
+แพ็ก:      22/22 checks passed — 751.32 KB
+ติดตั้ง:   Extension 'bot-boss-arena-extension-0.0.3.vsix' was successfully installed.
+ซ้อม:      ✓ 11 รูป ใน /tmp/rehearsal-e7  (exit 0)
+```
+
+**การ์ดที่แข็งที่สุดคือการ์ดที่อ่าน *หน้าจอ* ไม่ใช่ซอร์ส** ⇒ สคริปต์ของแผงถูก**รัน**กับ DOM ปลอม
+แล้วอ่านว่ามันวาดอะไร (`extension/test/stubs/fake-dom.ts`) ⇒ ถ้าสิ่งที่การ์ดเฝ้าอยู่ย้ายเข้าไปอยู่ในเบราว์เซอร์แล้ว
+การ์ดที่อ่านซอร์ส**จะไม่มีวันแดง** (กฎ 10)
+
+### การ์ดของอีกเซสชันจับได้สิ่งที่ผมทำให้พัง — แก้ครบ
+
+การ์ดของสนาม (`tests/unit/proof-scripts.test.ts`) จับได้ **12 อย่าง** ที่การเปลี่ยนของผมทำให้พัง:
+
+1. **`d184-mutation-proof.py` เก่า** — anchor ชี้ไปที่โค้ดที่ผม**ย้าย** ⇒ **เล็งใหม่ที่บ้านใหม่** (เขียนไว้ว่าจุดย้ายด้วย)
+2. **band ใหม่ของผมไม่อยู่ในรายการของการ์ด** ⇒ เพิ่มเข้าไป
+3. **ทุก band ต้องแบรรทุกโมดูลของทีม** เพราะ `commands/panel.ts` import มัน ⇒ ถ้าไม่แบรรทุก **ทุก mutation จะอ่านเป็น BROKE**
+   (E2 · E3 · E4 · E5 · E6 · d179 · d181 · d184 · d186 · extension-rehearsal — **สิบ band**)
+4. …และ **migration v7** ต้องอยู่ในรายการด้วย ไม่งั้น store guard จะล้มทุก mutation เหมือนกันหมด
+
+⇒ **การ์ดของบ้านไม่ได้ถูกอ่อน** — มันจับได้ของจริง และผมแก้ครบทุกข้อ
+
+## 2026-11-28 — **เซ็น E7** และ **กติกาการ commit**
+
+### ท่านสั่ง — *"เซ็น E7 ทำส่วนต่อไป แล้ว git commit ด้วย ต่อจากนี้ให้ git commit ทุกครั้งหลังทำจบ 1 function"*
+
+### เซ็น E7
+
+- **D-207** เปลี่ยนสถานะเป็น **BUILT, PROVED AND SIGNED OFF** (PM, 2026-11-28 — *"เซ็น E7"*)
+- **`docs/EXTENSION_PLAN.md`** — สถานะบนหัวเอกสารเพิ่ม E7 และมี **"Where E7 stands"** ว่างานครบห้าข้อ · band 18/18 · และ**ขั้นต่อไปคือ E8**
+- **E7 ทำจบที่** ทีมสี่ตัว (บทบาทในแถว ไม่ใช่คลาส) · ชื่อทีม "คำนวณ" · ลำดับที่ตัวที่สองเริ่มได้ต่อเมื่อรอบก่อนหน้าจบ · แผงที่บอกเวลาที่เหลือพร้อมเครื่องหมายหมุน · รอบของทีมสองรอบไม่ทับกัน
+
+### กติกาการ commit — **ต่อจากนี้**
+
+- **ทุกครั้งที่ทำจบ 1 function ⇒ commit เลย** ไม่เก็บไว้เป็นก้อน
+- **commit ต้องไม่ไปแตะดัชนีของเซสชันอื่น** — สร้างด้วย **ดัชนีชั่วคราว** (`GIT_INDEX_FILE`) แล้ว `reset -q HEAD -- <เฉพาะไฟล์ของฉัน>` ทีหลัง
+  (กติกาของบ้าน — `bot-boss-arena-commit-without-touching-another-sessions-index`)
+- **ไฟล์ที่ชื่อไฟล์ที่ยังไม่อยู่ใน tree ต้องสร้าง blob เอง** — ถ้านำทั้งไฟล์เข้า commit จะไปเอียงการ์ดของบ้าน (D-095)
+

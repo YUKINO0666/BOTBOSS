@@ -31,6 +31,25 @@ import type { RefusalCode } from '../core/execution/refusal-codes'
  */
 
 /** A run, as it is stored. */
+/**
+ * The model's judgement of what the run found (D-181).
+ *
+ * **The model's own words, stored as they were written** ✅ ✅ — and the
+ * store holds **data** ✅ ✅, so the verdict is a plain string ✅ ✅ and the
+ * report decides what it means ✅ ✅ ⇒ ⇒ ⇒ ⇒ and the store and the report
+ * cannot disagree about what the model said ✅ ✅ ⇒ ⇒ ⇒ ⇒.
+ */
+export type StoredJudgement = {
+  /** *about_the_change*, *unrelated*, or *cannot_tell*. */
+  readonly verdict: string
+  /** What the output says — the model's own words. */
+  readonly what: string
+  /** The files this run knows, that the model pointed at. */
+  readonly where: readonly string[]
+  /** What to do — the model's own words. */
+  readonly next: string
+}
+
 export type StoredRun = {
   /** The run's own id. */
   readonly id: string
@@ -55,8 +74,33 @@ export type StoredRun = {
   readonly durationMs: number
   /** The name on the approval, when a person gave one. */
   readonly approvedBy?: string
+  /**
+   * **The team this run belongs to** (E7-T2).
+   *
+   * **Absent when the run stands alone** — a run that no team asked for is
+   * not a run of a team, and a column that carried a made-up team id would be
+   * a label that lies.
+   */
+  readonly teamId?: string
+  /**
+   * **Which agent made this run** (E7-T2).
+   *
+   * **Absent when the run stands alone** — the same rule as the team's own
+   * column: a run that nobody's agent made says so.
+   */
+  readonly agentRole?: string
   /** What the plan was, in words — the project's own declarations. */
   readonly summary: string
+  /**
+   * **The model's judgement of what the run found** (D-181).
+   *
+   * **Absent when there is none** ✅ ✅ — and **the reason is stored beside
+   * it** ✅ ✅ ⇒ ⇒ ⇒ ⇒ so a run with no judgement never reads as *"the model
+   * read the run and had nothing to say"* ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly judgement?: StoredJudgement
+  /** Why there is no judgement, when there is none (D-181). */
+  readonly judgementReason?: string
   /**
    * **Why there are no risk hypotheses, when there are none** (E3-T3).
    *
@@ -193,6 +237,17 @@ export type StoredEvidence = {
   readonly reference: string
   /** Which tool produced it, when it was an artefact. */
   readonly source?: string
+  /**
+   * **The command's own words about what happened** (D-179).
+   *
+   * **Only kept for a step that did not pass** — a step that passed has
+   * nothing for a reader to read.
+   *
+   * **It is in the row, not in the report** — because the report is a
+   * function of the stored rows, and a report that quoted output the rows
+   * did not hold would be a report about a run nobody could read back.
+   */
+  readonly excerpt?: string
   /** How big it is, in bytes. */
   readonly bytes: number
   /** A digest of it — the first sixteen hex characters of a sha256. */
@@ -271,8 +326,8 @@ export function writeRun(db: Db, run: StoredRun): void {
  */
 function insertRun(db: Db, run: StoredRun): void {
   db.run(
-    `INSERT INTO runs (id, project_root, planner_mode, status, started_at, completed_at, duration_ms, approved_by, summary, hypotheses_reason, discovery)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO runs (id, project_root, planner_mode, status, started_at, completed_at, duration_ms, approved_by, team_id, agent_role, summary, hypotheses_reason, discovery, judgement, judgement_reason)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       run.id,
       run.projectRoot,
@@ -282,9 +337,13 @@ function insertRun(db: Db, run: StoredRun): void {
       run.completedAt ?? null,
       run.durationMs,
       run.approvedBy ?? null,
+      run.teamId ?? null,
+      run.agentRole ?? null,
       run.summary,
       run.hypothesesReason ?? null,
       run.discovery === undefined ? null : JSON.stringify(run.discovery),
+      run.judgement === undefined ? null : JSON.stringify(run.judgement),
+      run.judgementReason ?? null,
     ],
   )
 }
@@ -335,8 +394,8 @@ export function writeRunRecords(
     }
     for (const item of input.evidence) {
       db.run(
-        `INSERT INTO evidence (id, run_id, step_id, kind, reference, source, bytes, digest, truncated)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO evidence (id, run_id, step_id, kind, reference, source, excerpt, bytes, digest, truncated)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           item.id,
           item.runId,
@@ -344,6 +403,7 @@ export function writeRunRecords(
           item.kind,
           item.reference,
           item.source ?? null,
+          item.excerpt ?? null,
           item.bytes,
           item.digest,
           item.truncated ? 1 : 0,
@@ -390,6 +450,14 @@ export function readRun(db: Db, runId: string): StoredRun | undefined {
     ...(row.approved_by === null || row.approved_by === undefined
       ? {}
       : { approvedBy: String(row.approved_by) }),
+    // **The team, read back** (E7-T2) — and **absent** when the row names
+    // none, because a run that stands alone is not a run of a team.
+    ...(row.team_id === null || row.team_id === undefined
+      ? {}
+      : { teamId: String(row.team_id) }),
+    ...(row.agent_role === null || row.agent_role === undefined
+      ? {}
+      : { agentRole: String(row.agent_role) }),
     summary: String(row.summary),
     ...(row.hypotheses_reason === null || row.hypotheses_reason === undefined
       ? {}
@@ -399,6 +467,43 @@ export function readRun(db: Db, runId: string): StoredRun | undefined {
     ...(row.discovery === null || row.discovery === undefined
       ? {}
       : { discovery: readDiscovery(row.discovery) }),
+    // **The model's judgement** (D-181) — read back as the facts it is ✅ ✅,
+    // and **a row whose JSON is broken keeps the fact that it is broken** ✅
+    // ✅ ⇒ ⇒ ⇒ ⇒ (the same rule the discovery follows ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+    ...(row.judgement === null || row.judgement === undefined
+      ? {}
+      : { judgement: readJudgement(row.judgement) }),
+    ...(row.judgement_reason === null || row.judgement_reason === undefined
+      ? {}
+      : { judgementReason: String(row.judgement_reason) }),
+  }
+}
+
+/**
+ * The judgement, read back.
+ *
+ * **A broken row is not a judgement** ✅ ✅ — and the fact that it is broken
+ * is kept ✅ ✅ ⇒ ⇒ ⇒ ⇒ so a report never shows a half-read judgement as if
+ * the model had said it ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+ */
+function readJudgement(raw: unknown): StoredJudgement | undefined {
+  if (typeof raw !== 'string') return undefined
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (typeof parsed !== 'object' || parsed === null) return undefined
+    const record = parsed as Record<string, unknown>
+    const verdict = String(record.verdict ?? '')
+    const what = String(record.what ?? '')
+    const next = String(record.next ?? '')
+    if (verdict === '' || what === '' || next === '') return undefined
+    return {
+      verdict,
+      what,
+      where: Array.isArray(record.where) ? record.where.map((entry) => String(entry)) : [],
+      next,
+    }
+  } catch {
+    return undefined
   }
 }
 
@@ -482,6 +587,7 @@ export function readEvidence(db: Db, runId: string): StoredEvidence[] {
       kind: String(row.kind),
       reference: String(row.reference),
       ...(row.source === null || row.source === undefined ? {} : { source: String(row.source) }),
+      ...(row.excerpt === null || row.excerpt === undefined ? {} : { excerpt: String(row.excerpt) }),
       bytes: Number(row.bytes),
       digest: String(row.digest),
       truncated: Number(row.truncated) === 1,

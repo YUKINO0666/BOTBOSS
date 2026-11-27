@@ -1,11 +1,15 @@
 # BOT BOSS ARENA — VS Code Extension Specification
 
-**Status:** 🟡 **Proposed** — approved as a *direction* by the PM on 2026-10-29 (four answers, below).
-**Nothing in this document is built.** The extension is a **separate product** that lives in this
-repository; the arena is not touched by it.
+**Status:** 🟡 **A direction, mostly built** — approved as a *direction* by the PM on 2026-10-29
+(four answers, below). **G1 – G6 are built** (E1 – E6, signed off 2026-11-19); **G7 — the team — is
+decided and not built** (D-205, 2026-11-28).
+**This document is the direction, not a report of what shipped** — the build order and what is
+built are in [`EXTENSION_PLAN.md`](EXTENSION_PLAN.md) §1.2 and `docs/PROGRESS.md`.
+**The extension is a separate product** that lives in this repository; **the arena is not touched
+by it.**
 **Companion documents:** [`EXTENSION_PLAN.md`](EXTENSION_PLAN.md) (the build order derived from
-§3) · [`DECISIONS.md`](DECISIONS.md) D-055 … D-058 · [`PRODUCT_SPEC.md`](PRODUCT_SPEC.md) (the
-arena's own, still authoritative for the arena).
+§3) · [`DECISIONS.md`](DECISIONS.md) D-055 … D-058, D-205 · [`PRODUCT_SPEC.md`](PRODUCT_SPEC.md)
+(the arena's own, still authoritative for the arena).
 
 ---
 
@@ -72,6 +76,10 @@ not belong in this product.
   extension **imports that module** — it does not write a parallel copy.
 - **It is not an agent that edits code.** It proposes, it runs what a person approved, and it hands
   a prompt back. It does not apply a fix.
+- **It is not a team that invents its own commands** (D-205). The extension's team — the Planner,
+  the Explorer, the Chaos Tester and the Verifier — may run **what the project itself declares**
+  and the read-only probes this extension already has. **A wider right to run is a different
+  product**, and it is not this one.
 
 ### 1.4 The four PM answers this document is built on
 
@@ -82,11 +90,30 @@ not belong in this product.
 | 3 | The new dependencies? | **Clean up the disk first, then request approval for the dependencies** — the dependency list is §7.3 and nothing is installed before the PM approves it | §7.3 |
 | 4 | When does it get built? | **After the arena's remaining work** — `GAME.md` §7 UX fixes and the PM's sign-off on M4 and M5 come first. The extension is queued, not started | [`EXTENSION_PLAN.md`](EXTENSION_PLAN.md) §1 |
 
+### 1.5 The three answers of 2026-11-28 — the team
+
+**The PM's picture when the extension was planned** (D-067, `EXTENSION_PLAN.md` §0) was an **AI
+software-testing assistant with a Multi-Agent Testing Team**: a **Planner**, an **Explorer**, a
+**Chaos Tester** and a **Verifier**, working on the developer's own project, **on the developer's
+command**, answering two questions — *is there a defect, and what is it* and *how do I fix it*.
+
+**The three answers** (D-205):
+
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Where does the team live? | **In the VS Code panel.** Not a separate web application — the panel is already a webview and the core is already free of the editor (G6) |
+| 2 | How automatic is it? | **The person approves a scope, once.** Every run inside that scope is recorded |
+| 3 | What may the team run? | **What the project itself declares.** The team's right to run does not grow |
+
+**What the answers do not touch.** The evidence promise (§1.2) is unchanged: the team's claims are
+checkable in exactly the way the extension's are today. The team's **right to run** does not grow
+(answer 3), and the extension is still **not an agent that edits code** (§1.3).
+
 ---
 
 ## 2. The goals, ranked by how much of the promise fails without them
 
-Six goals. The order below **is** the ranking, and each one states the failure mode it prevents,
+Seven goals. The order below **is** the ranking, and each one states the failure mode it prevents,
 so that a later reader can disagree with the rank on evidence rather than on taste.
 
 ---
@@ -118,6 +145,23 @@ command and does not carry over to the next one; the refused command is recorded
 
 **What this goal is not.** It is not a "warning" the user scrolls past. A warning is not a
 boundary.
+
+**As amended by D-205 (2026-11-28) — the approval may be given once, for a scope.**
+
+**The promise does not change; its shape does.** *"Nothing runs without a person saying yes"* is
+still the promise — but the "yes" may now be given **once, for a stated scope**, instead of once
+per command. The person is still the one who decides; what changes is **how often they are asked**.
+
+**A standing approval is not a blank cheque, and this spec says what it must carry:**
+
+- **the exact commands**, bound by a **digest** — so a command the scope did not name is refused
+  even inside the scope (the same rule the arena holds: an approval covers one exact thing);
+- **the working directory**, the **risk ceiling** and **how many runs** the scope covers;
+- **a revocation** — and a scope that does **not** survive a change to the plan it was given for;
+- **every run inside it is recorded**, with the scope it ran under.
+
+**And the refusal still lands the same way:** a command that was never agreed to does not run, and
+the refusal is recorded with its reason.
 
 ---
 
@@ -260,6 +304,42 @@ core with two callers.
 
 ---
 
+### 7️⃣ G7 — **The team works the project, and the person says what**
+
+> **The promise.** A **team** — a **Planner**, an **Explorer**, a **Chaos Tester** and a
+> **Verifier** — works the developer's own project on the developer's **command**, and answers the
+> two questions a developer actually has: *is there a defect, and what is it* — and *how do I fix
+> it*.
+
+**Why this is last.** It is a **benefit**, not a danger, and every goal above it is a promise that
+is *dishonest* or *dangerous* without it. A team that runs on the developer's command and says
+what it found is worth a great deal — but a team that is not yet honest about what it did is
+worth **less than nothing**, because it launders its own guesses into findings. So G7 ranks below
+the six, and **it inherits them**: a team's claim is checkable in exactly the way a single run's is
+(G2), carries its reason (G3), says what it does not know (G5), and runs only what was agreed to
+(G1, as amended by D-205).
+
+**Contains.** The team's shape and its records (E7), the **Explorer** — what else could be tried,
+judged against the scope, the risk and the budget (E8), the **Chaos Tester** — a second run over
+the first run's evidence (E9), the **person's command** — the objective in their own words and the
+scope to read (E10), and the **standing approval** (E11).
+
+**Needs.** G1 (as amended), G2, G3, G4 and G5 in full — the team inherits every promise above it.
+
+**Done when.** A person writes what they want tested and where; the team works the project; the
+report says **what was found and what was not**, in the words of the checks that ran; **a defect the
+team found is a finding with evidence behind it**, and a guess is never filed as one; every run
+inside the approved scope is recorded with the scope it ran under; and the team **cannot** run
+anything the project's own declarations do not cover.
+
+**What this goal is not.** It is not a chat that talks about the code — it is a team that **runs
+things and shows the evidence**. It is not a swarm of agents writing fixes — the extension still
+**hands back a prompt** and writes nothing to the developer's repository (§1.3). And it is not a
+second test-execution system: the team's right to run is **the project's own declarations**
+(D-205, answer 3).
+
+---
+
 ### 2.1 The ranking, at a glance
 
 | Rank | Goal | Without it, the product is… | Kind of failure | Milestone that delivers it |
@@ -270,6 +350,7 @@ core with two callers.
 | 4️⃣ 4 | **G4 — The change is known, and the project is known** | *applies to no project* | incomplete | E1 (min.) + E4 |
 | 5️⃣ 5 | **G5 — The unknown stays visible** | *quietly overconfident* | incomplete | E5 |
 | 6️⃣ 6 | **G6 — The core answers to callers outside the editor** | *locked into VS Code* | incomplete (but a **constraint from E1**) | E6 (constraint from E1) |
+| 7️⃣ 7 | **G7 — The team works the project, and the person says what** | *one run of one command, asked by hand* | incomplete | **E7 – E11** (D-205) |
 
 ---
 

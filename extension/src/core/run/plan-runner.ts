@@ -3,6 +3,7 @@ import { collectEvidence } from '../evidence/collector'
 import { executeApproved, type FileRead, type SpawnRunner } from '../execution/executor'
 import type { ProjectProfile } from '../project/detector'
 import { runStatusFor } from '../reports/build-report'
+import { excerptOf } from '../reports/excerpt'
 import type { TestPlan } from '../planning/plan'
 import { type Approval } from '../planning/gate'
 import { bindingReference, type Binding } from '../planning/script-binding'
@@ -79,6 +80,24 @@ export type PlanRunResult = {
 }
 
 /**
+ * What the runner tells the panel while it works (E7-T4).
+ *
+ * **The numbers are the run's own** — the steps that are left, the steps that
+ * ran, and how long they took. **A seam, so the runner need not know who is
+ * listening**, and so a test can watch the run without a panel.
+ */
+export type StepProgress = {
+  /** The step that is about to run — **the plan's own label**. */
+  readonly step: { readonly label: string; readonly risk?: string }
+  /** How many steps have not finished yet — **this one included**. */
+  readonly stepsLeft: number
+  /** How many steps the plan had in all. */
+  readonly stepsTotal: number
+  /** How long the steps that finished took, in milliseconds. */
+  readonly measuredMs: readonly number[]
+}
+
+/**
  * Run a plan.
  *
  * **Every step is judged, and every step is recorded** — including the ones
@@ -117,6 +136,24 @@ export async function runPlan(input: {
   /** The clock. */
   readonly now?: () => number
   /**
+   * **The team this run belongs to** (E7-T2).
+   *
+   * **Absent when the run stands alone** — a run that no team asked for is
+   * not a run of a team, and a row that carried a made-up team id would be a
+   * label that lies.
+   */
+  readonly teamId?: string
+  /** **Which agent made this run** (E7-T2) — absent when it stands alone. */
+  readonly agentRole?: string
+  /**
+   * **What the panel is told while the run works** (E7-T4).
+   *
+   * **A seam, and it is optional** — a run with nobody watching is still a
+   * run, and a runner that required a listener would refuse to work on its
+   * own.
+   */
+  readonly onProgress?: (progress: StepProgress) => void | Promise<void>
+  /**
    * **Why there are no risk hypotheses, when there are none** (E3-T3).
    *
    * **The reason rides on the run's own row**, so the report — which is a
@@ -153,6 +190,22 @@ export async function runPlan(input: {
 
   for (const [index, step] of plan.steps.entries()) {
     const sequence = index + 1
+
+    // **The panel is told what is happening** (E7-T4) — **before** the step
+    // runs, so the person sees the step *starting* and not only after it
+    // finished. The numbers are the run's own: the steps that are left, and
+    // how long the steps that finished took.
+    await input.onProgress?.({
+      step: {
+        label: step.label,
+        ...(step.kind === 'command' ? { risk: step.risk } : {}),
+      },
+      stepsLeft: plan.steps.length - index,
+      stepsTotal: plan.steps.length,
+      measuredMs: steps
+        .map((row) => row.durationMs)
+        .filter((value): value is number => value !== undefined),
+    })
 
     // --- an artefact step -------------------------------------------------
     if (step.kind === 'artefact') {
@@ -334,6 +387,12 @@ export async function runPlan(input: {
           stepId: stepRowId(runId, step.id),
           kind,
           reference: written.reference,
+          // **The command's own words about what went wrong** (D-179) —
+          // **kept only for a step that did not pass**, because a step that
+          // passed has nothing for a reader to read. And it is **in the row**,
+          // so the report read back from the database says the same thing the
+          // live report said ✅ ✅.
+          ...(verdict.status === 'passed' ? {} : { excerpt: excerptOf(text).text }),
           bytes: written.bytes,
           digest: written.digest,
           truncated: bundle.truncated,
@@ -374,6 +433,10 @@ export async function runPlan(input: {
     completedAt,
     durationMs: completedAt - startedAt,
     ...(approvedBy === undefined ? {} : { approvedBy }),
+    // **The team, on the run's own row** (E7-T2) — and only when there is
+    // one, so a run that stands alone says so.
+    ...(input.teamId === undefined ? {} : { teamId: input.teamId }),
+    ...(input.agentRole === undefined ? {} : { agentRole: input.agentRole }),
     summary: plan.summary,
     // **The reason there are no hypotheses** (E3-T3) — and only when there
     // are none. A run with hypotheses has the hypotheses themselves, and a

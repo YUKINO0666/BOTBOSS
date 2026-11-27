@@ -121,6 +121,7 @@ const aDiff: DiffSummary = {
   ],
   additions: 16,
   deletions: 3,
+  lines: [],
 }
 
 /**

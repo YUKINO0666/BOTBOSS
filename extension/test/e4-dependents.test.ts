@@ -4,6 +4,7 @@ import {
   buildDependentIndex,
   describeDiscovery,
   listWorkspaceFiles,
+  orderForDiscovery,
   testsForChange,
   type DependentIndex,
 } from '../src/core/impact/dependents'
@@ -93,6 +94,63 @@ async function anIndex(fixture: Fixture = aWorkspace()): Promise<DependentIndex>
   const files = await listWorkspaceFiles({ root: ROOT, listDirectory })
   return buildDependentIndex({ root: ROOT, files, readFile })
 }
+
+// --- D-180: the test files are read first ------------------------------------
+describe('the index reads the test files first', () => {
+  it('puts the test files before the rest', () => {
+    // **The discovery's question is *"which tests read this change"*** — and
+    // **only a test file's own imports can answer it** ⇒ ⇒ ⇒ so the test
+    // files are read first ⇒ ⇒ ⇒ and a workspace bigger than the bound
+    // **still answers** ⇒ ⇒ ⇒ ⇒ (D-180 ✅ ✅).
+    const ordered = orderForDiscovery(
+      ['src/orders/parse.ts', 'src/orders/parse.test.ts', 'src/other/thing.ts'],
+      (file) => file.endsWith('.test.ts'),
+    )
+
+    expect(ordered[0]).toBe('src/orders/parse.test.ts')
+    expect(ordered[1]).toBe('src/orders/parse.ts')
+  })
+
+  it('keeps the order it had when it cannot say which file is a test', () => {
+    // **Nothing is guessed** — a build that cannot say does not reorder.
+    const files = ['src/orders/parse.ts', 'src/orders/parse.test.ts']
+    expect(orderForDiscovery(files, () => false)).toEqual(files)
+  })
+
+  it('finds the test that reads the change even when the bound is small', async () => {
+    // **The proof of the fix** ✅ ✅ — a workspace whose test file comes
+    // **last** ✅, a bound of **one file** ✅ ⇒ ⇒ ⇒ and the answer is still
+    // found ✅ ✅ ⇒ ⇒ ⇒ because the test file was read first ✅ ✅.
+    const { readFile } = readers({
+      files: {
+        '/repo/src/orders/parse.ts': 'export function parseOrder() {}\n',
+        '/repo/tests/parse.test.ts':
+          "import { parseOrder } from '../src/orders/parse'\ndescribe('parseOrder', () => { parseOrder() })\n",
+      },
+      directories: {},
+    })
+    const files = ['src/orders/parse.ts', 'tests/parse.test.ts']
+
+    const index = await buildDependentIndex({
+      root: ROOT,
+      files,
+      readFile,
+      limits: { maxFiles: 1 },
+      // **The project's own convention** — and the index reads those files
+      // first ✅ ✅ ⇒ ⇒ ⇒ so the bound of one file buys the file that can
+      // answer the question ✅ ✅.
+      isTest: (file) => file.endsWith('.test.ts'),
+    })
+
+    expect(index.read).toEqual(['tests/parse.test.ts'])
+    const found = testsForChange({
+      index,
+      changed: ['src/orders/parse.ts'],
+      isTest: (file) => file.endsWith('.test.ts'),
+    })
+    expect(found.tests).toEqual(['tests/parse.test.ts'])
+  })
+})
 
 describe('a test is found by what it reads', () => {
   it('names the test that reads the file that changed', async () => {

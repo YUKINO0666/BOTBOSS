@@ -8,7 +8,78 @@ fail — and that is a finding, not a pass.
 **How to run it**
 
     python3 tools/proofs/e2-mutation-proof.py \\
-        extension/src/core/analyze.ts \
+        extension/src/commands/panel.ts \\
+        extension/src/core/analyze.ts \\
+        extension/src/core/evidence/collector.ts \\
+        extension/src/core/execution/executor.ts \\
+        extension/src/core/execution/refusal-codes.ts \\
+        extension/src/core/facade.ts \\
+        extension/src/core/git/diff-reader.ts \\
+        extension/src/core/git/git-runner.ts \\
+        extension/src/core/headless.ts \\
+        extension/src/core/hook.ts \\
+        extension/src/core/impact/dependents.ts \\
+        extension/src/core/project/parallel.ts \\
+        extension/src/core/impact/import-edges.ts \\
+        extension/src/core/impact/radius.ts \\
+        extension/src/core/impact/resolve.ts \\
+        extension/src/core/planning/command-policy.ts \\
+        extension/src/core/planning/gate.ts \\
+        extension/src/core/planning/judge-factory.ts \\
+        extension/src/core/planning/judged-commands.ts \\
+        extension/src/core/planning/llm-provider.ts \\
+        extension/src/core/planning/model-judgement-prompt.ts \\
+        extension/src/core/planning/model-judgement-schema.ts \\
+        extension/src/core/planning/model-judgement.ts \\
+        extension/src/core/planning/model-plan-schema.ts \\
+        extension/src/core/planning/model-planner.ts \\
+        extension/src/core/planning/model-prompt.ts \\
+        extension/src/core/planning/planner-factory.ts \\
+        extension/src/core/planning/script-binding.ts \\
+        extension/src/core/planning/scripted-planner.ts \\
+        extension/src/core/project/context.ts \\
+        extension/src/core/project/detector.ts \\
+        extension/src/core/project/file-reader.ts \\
+        extension/src/core/project/test-files.ts \\
+        extension/src/core/project/workspace.ts \\
+        extension/src/core/reports/build-report.ts \\
+        extension/src/core/reports/excerpt.ts \\
+        extension/src/core/reports/export.ts \\
+        extension/src/core/reports/limitations.ts \\
+        extension/src/core/reports/numbers.ts \\
+        extension/src/core/reports/problems.ts \\
+        extension/src/core/run-log.ts \\
+        extension/src/core/run/journey.ts \\
+        extension/src/core/run/plan-runner.ts \\
+        extension/src/core/run/verification-journey.ts \\
+        extension/src/core/run/verification-run.ts \\
+        extension/src/core/verification/status.ts \\
+        extension/src/core/verification/verifier.ts \\
+        extension/src/headless.ts \\
+        extension/src/store/database.ts \\
+        extension/src/store/evidence-files.ts \\
+        extension/src/store/file-probe.ts \\
+        extension/src/store/migrations.ts \\
+        extension/src/store/own-files.ts \\
+        extension/src/store/records.ts \\
+        extension/src/store/report.ts \\
+        extension/test/command-policy.test.ts \\
+        extension/test/e2-build-report.test.ts \\
+        extension/test/e2-collector.test.ts \\
+        extension/test/e2-exit-criterion.test.ts \\
+        extension/test/e2-export.test.ts \\
+        extension/test/e2-file-probe.test.ts \\
+        extension/test/e2-headless-verify.test.ts \\
+        extension/test/e2-plan-runner.test.ts \\
+        extension/test/e2-scripted-planner.test.ts \\
+        extension/test/e2-status.test.ts \\
+        extension/test/e2-store.test.ts \\
+        extension/test/e2-verifier.test.ts \\
+        extension/test/executor-gate.test.ts \\
+        extension/test/executor.test.ts \\
+        extension/test/fixtures/script-binding.ts \\
+        src/db/database.ts \\
+        src/db/migrations.ts
         extension/src/core/evidence/collector.ts \
         extension/src/core/execution/executor.ts \
         extension/src/core/execution/refusal-codes.ts \
@@ -68,6 +139,8 @@ fail — and that is a finding, not a pass.
         extension/src/core/hook.ts \
         extension/src/core/run/journey.ts \
         extension/src/core/run/verification-journey.ts \
+        extension/src/core/team/progress.ts \\
+        extension/src/core/team/roles.ts \\
         extension/src/commands/panel.ts \
         src/db/database.ts \
         src/db/migrations.ts \

@@ -201,10 +201,23 @@ async function discoverTests(input: {
     root: input.packageRoot,
     listDirectory: input.listDirectory,
   })
+
+  // **The index reads the test files first** (D-180) ✅ ✅ — the judgement
+  // and the reading of it are **in the same module** ✅ ✅ ⇒ ⇒ ⇒ so a guard
+  // on the order is a guard **where the order lives** ✅ ✅ ⇒ ⇒ ⇒ ⇒ and the
+  // project's own convention says which file is a test ✅ — **and a project
+  // whose framework this build cannot read keeps the order it had** ✅ ✅
+  // (nothing is guessed ✅ ✅).
   const index = await buildDependentIndex({
     root: input.packageRoot,
     files,
     readFile: input.readFile,
+    // **The convention, as the index's own caller sees it** — `undefined` for
+    // a framework this build cannot read ✅ ✅, and the index then keeps the
+    // workspace's order ✅ ✅.
+    ...(input.testFramework === null
+      ? {}
+      : { isTest: (file: string) => isTestFile(file, input.testFramework) === true }),
   })
 
   input.problems.push(...index.problems)

@@ -1,5 +1,6 @@
 import path from 'node:path'
 
+import { mapWithLimit } from '../project/parallel'
 import type { FileReader } from '../project/detector'
 import type { DirectoryReader } from '../project/workspace'
 
@@ -54,12 +55,33 @@ export const SKIPPED_DIRECTORIES: readonly string[] = [
   'vendor',
 ]
 
-/** The bound on the index — the same number the forward walk uses. */
-export const DEFAULT_MAX_FILES = 200
+/**
+ * The bound on the index.
+ *
+ * **It was 200, and 200 is smaller than most projects** (D-180): the arena's
+ * own workspace holds **792** files, and the walk reached its bound inside
+ * `src/` — **before `tests/`** ⇒ ⇒ ⇒ so the index **never read a test file**
+ * ⇒ ⇒ ⇒ and the discovery said *"no test reads this change"* about a project
+ * whose tests read the change all day ⇒ ⇒ ⇒ ⇒ and it said it **honestly**
+ * (`complete: false`) ⇒ ⇒ ⇒ ⇒ which is the rule working and the bound
+ * working against it at the same time ✅ ✅.
+ *
+ * **The bound is still a bound** — it is what keeps a workspace of a hundred
+ * thousand files from costing a hundred thousand reads — but it is now big
+ * enough that a real project fits inside it ✅ ✅.
+ */
+export const DEFAULT_MAX_FILES = 2_000
 
 /** The index, and what it was built from. */
 export type DependentIndex = {
-  /** The files the index was built from, project-relative. */
+  /**
+   * The files the index read, project-relative.
+   *
+   * **The files that could hold an import edge** (D-202) ✅ ✅ ⇒ ⇒ ⇒ — a
+   * file in a language this build has no extractor for is **not read** ✅ ✅
+   * ⇒ ⇒ ⇒ ⇒, because reading it would be work whose result is thrown away
+   * ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
   readonly read: readonly string[]
   /** The changed file → the files that read it, project-relative. */
   readonly dependents: Readonly<Record<string, readonly string[]>>
@@ -70,11 +92,44 @@ export type DependentIndex = {
 }
 
 /**
+ * How many directories are listed at once (D-202).
+ *
+ * **The walk asks every directory in turn** — and a workspace of seventeen
+ * thousand files has more than a thousand directories ⇒ ⇒ ⇒ so the walk spent
+ * **391 ms** asking questions in a queue ⇒ ⇒ ⇒.
+ */
+const DIRECTORY_READS = 16
+
+/**
+ * How many files are read at once (D-202).
+ *
+ * **The index reads the workspace's files, and it read them one at a time**
+ * — so every read waited for the last one ⇒ ⇒ ⇒. Sixteen at a time is
+ * enough to keep the disk busy and few enough that the machine is not asked
+ * for more than it can give ⇒ ⇒ ⇒.
+ */
+const FILE_READS = 16
+
+/**
+ * How many files are read before the bound is looked at (D-202).
+ *
+ * **The bound is a promise about work, and the work must not run away from
+ * it** ⇒ ⇒ ⇒. The index reads in chunks and looks at the bound between
+ * them ⇒ ⇒ ⇒ ⇒, so a workspace whose bound is reached is read **at most one
+ * chunk past it** ⇒ ⇒ ⇒ ⇒ ⇒ — never the whole of it ⇒ ⇒ ⇒.
+ */
+const READ_CHUNK = 64
+
+/**
  * The **workspace's files**, project-relative.
  *
  * **The directories it does not read are a closed list** — and the list is
  * exported, so a reader can see what the index skipped rather than finding
  * out by the answer being small.
+ *
+ * **The directories are listed at once** (D-202) — and the answer is the
+ * same list in the same order ⇒ ⇒ ⇒ ⇒, because the list is **sorted** at the
+ * end either way ⇒ ⇒ ⇒.
  */
 export async function listWorkspaceFiles(input: {
   /** The workspace's root. */
@@ -87,22 +142,58 @@ export async function listWorkspaceFiles(input: {
   const skipped = input.skip ?? SKIPPED_DIRECTORIES
   const found: string[] = []
 
-  const walk = async (directory: string, prefix: string): Promise<void> => {
-    for (const entry of await input.listDirectory(directory)) {
-      if (skipped.includes(entry.name)) continue
-      const absolute = path.join(directory, entry.name)
-      const relative = prefix === '' ? entry.name : `${prefix}/${entry.name}`
-      if (entry.kind === 'file') {
-        found.push(relative)
-        continue
+  // **The directories still to visit** — and each one carries the path it
+  // has *relative to the root*, so the names are the workspace's own.
+  const waiting: { readonly absolute: string; readonly prefix: string }[] = [
+    { absolute: input.root, prefix: '' },
+  ]
+
+  while (waiting.length > 0) {
+    const batch = waiting.splice(0, DIRECTORY_READS)
+    const listings = await mapWithLimit(batch, DIRECTORY_READS, (entry) =>
+      input.listDirectory(entry.absolute),
+    )
+
+    for (let index = 0; index < batch.length; index += 1) {
+      const entry = batch[index] as { readonly absolute: string; readonly prefix: string }
+      for (const child of listings[index] ?? []) {
+        if (skipped.includes(child.name)) continue
+        const absolute = path.join(entry.absolute, child.name)
+        const relative = entry.prefix === '' ? child.name : `${entry.prefix}/${child.name}`
+        if (child.kind === 'file') {
+          found.push(relative)
+          continue
+        }
+        waiting.push({ absolute, prefix: relative })
       }
-      await walk(absolute, relative)
     }
   }
 
-  await walk(input.root, '')
-
   return found.sort()
+}
+
+/**
+ * The order the index reads the workspace in (D-180).
+ *
+ * **The test files first** — because the discovery's question is *"which
+ * tests read this change"*, and **only a test file's own imports can answer
+ * it** ⇒ ⇒ ⇒ so when the bound is reached, the files that were read are the
+ * ones that could have answered ⇒ ⇒ ⇒ and **a workspace bigger than the
+ * bound still answers** ⇒ ⇒ ⇒ ⇒ and the order is stable, so a file that is
+ * not a test keeps the order it had.
+ *
+ * **`isTest` says `false` for a file this build cannot say about** — and the
+ * order is then the one the workspace had, because nothing is guessed.
+ */
+export function orderForDiscovery(
+  files: readonly string[],
+  isTest: (file: string) => boolean,
+): string[] {
+  return [...files].sort((left, right) => {
+    const leftIsTest = isTest(left) ? 0 : 1
+    const rightIsTest = isTest(right) ? 0 : 1
+    return leftIsTest - rightIsTest
+  })
 }
 
 /**
@@ -122,6 +213,18 @@ export async function buildDependentIndex(input: {
   readonly config?: ProjectConfig
   /** The bound on the index. */
   readonly limits?: { readonly maxFiles?: number }
+  /**
+   * **Which files are tests** (D-180) — the project's own convention.
+   *
+   * **When it is given, the index reads the test files first** ✅ ✅ — the
+   * judgement is `orderForDiscovery` ✅ ✅ and **the index that uses it is
+   * the index that owns it** ✅ ✅ ⇒ ⇒ ⇒ so a guard on the order is a guard
+   * **where the order lives** ✅ ✅ (rule 10 ✅ ✅).
+   *
+   * **When it is not given, the workspace's own order is kept** ✅ ✅ — a
+   * build that cannot say which file is a test does not reorder ✅ ✅.
+   */
+  readonly isTest?: (file: string) => boolean
 }): Promise<DependentIndex> {
   const maxFiles = input.limits?.maxFiles ?? DEFAULT_MAX_FILES
   const configuration =
@@ -133,32 +236,39 @@ export async function buildDependentIndex(input: {
   const problems: string[] = []
   const dependents: Record<string, string[]> = {}
 
-  for (const relative of input.files) {
-    if (read.length >= maxFiles) {
-      // **The bound is reached, and it is said** — the files that were not
-      // read are not known, and a caller must not claim otherwise.
-      return {
-        read,
-        dependents,
-        limit: { maxFiles, reached: true },
-        problems: [...problems, ...configuration.problems],
-      }
-    }
+  // **The test files first** (D-180) — the order is the judgement's, and
+  // the index that uses it owns it ✅ ✅.
+  const ordered =
+    input.isTest === undefined ? input.files : orderForDiscovery(input.files, input.isTest)
 
+  // **Only the files that can hold an import edge** (D-202) ✅ ✅ ⇒ ⇒ ⇒ —
+  // a file in a language this build has **no extractor for** ✅ ✅ ⇒ ⇒ ⇒ can
+  // hold **no edge** ✅ ✅ ⇒ ⇒ ⇒ ⇒, so reading it is **work whose result is
+  // thrown away** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
+  //
+  // **And that was most of the work** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — this repository holds
+  // **17,000 files** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and **15,000 of them are the arena's
+  // own evidence** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — screenshots, logs and one line per
+  // action ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and the index read every one of them ✅ ✅
+  // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and then **threw the text away** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+  // because a `.jsonl` holds no import ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+  const candidates = ordered.filter((relative) => languageOf(relative) !== 'unknown')
+
+  /** What one file holds — the edges it reaches, and whether it could be read. */
+  const edgesOf = async (
+    relative: string,
+  ): Promise<{ readonly relative: string; readonly text: string | null; readonly targets: readonly string[] }> => {
     const absolute = path.join(input.root, relative)
     const text = await input.readFile(absolute)
-    if (text === null) {
-      problems.push(relative + ': the file could not be read')
-      continue
-    }
-    read.push(relative)
+    if (text === null) return { relative, text: null, targets: [] }
 
     const language = languageOf(relative)
-    if (language === 'unknown') continue
+    if (language === 'unknown') return { relative, text, targets: [] }
 
     const statements =
       language === 'python' ? pythonImports(text) : javascriptImports(text)
 
+    const targets: string[] = []
     for (const statement of statements) {
       const resolution = await resolveImport({
         statement,
@@ -172,8 +282,42 @@ export async function buildDependentIndex(input: {
       if (resolution.kind !== 'internal') continue
 
       for (const target of resolution.paths) {
+        if (!targets.includes(target)) targets.push(target)
+      }
+    }
+
+    return { relative, text, targets }
+  }
+
+  // **The files are read together, and the answers are put together in the
+  // order the files were named** (D-202) ✅ ✅ ⇒ ⇒ ⇒ ⇒ — so the index's
+  // answer is the same list whatever order the disk answered in ✅ ✅ ⇒ ⇒ ⇒
+  // ⇒ ⇒.
+  let reached = false
+  for (let start = 0; start < candidates.length && !reached; start += READ_CHUNK) {
+    const chunk = candidates.slice(start, start + READ_CHUNK)
+    const results = await mapWithLimit(chunk, FILE_READS, edgesOf)
+
+    for (const result of results) {
+      // **The bound is looked at before the file is counted** ✅ ✅ ⇒ ⇒ ⇒ —
+      // exactly as it was when the files were read one at a time ✅ ✅ ⇒ ⇒ ⇒
+      // ⇒ ⇒.
+      if (read.length >= maxFiles) {
+        // **The bound is reached, and it is said** — the files that were not
+        // read are not known, and a caller must not claim otherwise.
+        reached = true
+        break
+      }
+
+      if (result.text === null) {
+        problems.push(result.relative + ': the file could not be read')
+        continue
+      }
+      read.push(result.relative)
+
+      for (const target of result.targets) {
         const list = dependents[target] ?? []
-        if (!list.includes(relative)) list.push(relative)
+        if (!list.includes(result.relative)) list.push(result.relative)
         dependents[target] = list
       }
     }
@@ -182,7 +326,7 @@ export async function buildDependentIndex(input: {
   return {
     read,
     dependents,
-    limit: { maxFiles, reached: false },
+    limit: { maxFiles, reached },
     problems: [...problems, ...configuration.problems],
   }
 }

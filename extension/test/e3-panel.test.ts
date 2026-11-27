@@ -10,6 +10,7 @@ import type { FileReader } from '../src/core/project/detector'
 import { openArenaPanel, forgetPanel } from '../src/ui/panel'
 import { panelDocument } from '../src/ui/panel-document'
 import { panels, reset } from './stubs/vscode'
+import { panelMessage } from './stubs/panel-messages'
 
 /**
  * The arena panel (E3-T6).
@@ -181,13 +182,13 @@ describe('the ceiling the person states is the one the plan is approved under', 
     panels[0]?.send({ type: 'approve', name: 'Ploy', ceiling: 'write' })
     await running
 
-    const result = panels[0]?.posted[1] as {
+    const result = panelMessage<{
       type: string
       statusLabel: string
       approvedBy: string
       steps: { label: string; status: string; statusLabel: string }[]
       fixPrompts: { stepId: string; text: string }[]
-    }
+    }>('result')
 
     expect(result.type).toBe('result')
     expect(result.approvedBy).toBe('Ploy')
@@ -214,10 +215,10 @@ describe('the ceiling the person states is the one the plan is approved under', 
     await running
 
     expect(calls).toEqual([])
-    const result = panels[0]?.posted[1] as {
+    const result = panelMessage<{
       type: string
       steps: { status: string; statusLabel: string }[]
-    }
+    }>('result')
     expect(result.type).toBe('result')
     expect(result.steps.some((step) => step.status === 'skipped')).toBe(true)
   })
@@ -262,12 +263,12 @@ describe('the panel carries what the report holds', () => {
     panels[0]?.send({ type: 'approve', name: 'Ploy', ceiling: 'write' })
     await running
 
-    const result = panels[0]?.posted[1] as {
+    const result = panelMessage<{
       type: string
       statusLabel: string
       finding?: { title: string }
       fixPrompts: { stepId: string; text: string }[]
-    }
+    }>('result')
 
     expect(result.type).toBe('result')
     expect(result.statusLabel).toBe('Failed')
