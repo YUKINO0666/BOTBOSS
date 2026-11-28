@@ -16900,3 +16900,67 @@ the **model**, and a model that cannot be asked **refuses** (`NO_MODEL`) and nev
 scripted one wearing an `llm` label (rule 8, D-046).
 
 **Related:** D-035 (the plan is confirmed first), D-043 (only omissions are repaired, upwards), D-044 (the browser names the plan by its id), D-046 (no fallback between two sources), D-068 (the risk classes), D-079 (the world's name is a capability), D-090 (the prompt is checked before it is sent), D-091 (the panel writes no words of its own), D-205 (the PM's four agents), D-207 (the team's shape and the order), D-210 (the Explorer), `docs/EXTENSION_PLAN.md` §10.3
+
+## D-214 — **The Chaos Tester is the second run: its own rows, its own evidence, and the run it follows**
+
+**Status:** **BUILT, PROVED AND SIGNED OFF** *(E9-T1 to E9-T4 — the second run, the order, its own evidence, and the exit criterion — the PM's words on 2026-11-28: "เซ็น E9" — "sign E9" — and "เริ่มทำ E10 ต่อไป" — "start E10")*
+**Date:** 2026-11-28
+**Milestone:** **E9** (`docs/EXTENSION_PLAN.md` §10.3) — the Chaos Tester, after **D-205** (the PM's four agents), **D-207** (the team's shape), **D-209** (the other session's card) and **D-210** (the Explorer)
+**Question it answers:** *the PM's picture (D-205) is a team of four — Planner, Explorer, Chaos Tester, Verifier. E7 built the four roles and the order, and E8 built the Explorer. **What shape does the Chaos Tester take**, and what may it be trusted to do?*
+
+### 1. The second run is its own
+
+**The second run's row says which agent made it, and which team it is in** — `agent_role = 'chaos-tester'`
+and the **same** `team_id` as the run it follows, because a team that changed halfway through would be
+two teams. Its own `id` is its own.
+
+**And the row names the run it follows** — a new column, `parent_run_id` (**migration v9**, additive,
+never destructive). The order of a team is a **fact about the work**, and a fact that lived only in
+the screen would be a fact nobody could read back. It is the arena's own shape (the hunt's
+`parent_run_id`), and a run that follows nothing follows nothing.
+
+### 2. The order
+
+**One agent at a time.** The registry of the runs **in flight** is new (`src/core/team/in-flight.ts`),
+and it is **per project**: the question is *"is a run of **this** project going?"*, so the answer is
+per project and the run ids are kept so a reader can say *which* run.
+
+**The judgement is pure** — E7's own `judgeTeamOrder` (D-207), asked with the facts the bridge
+gathered. The facts are gathered and the claim made **with no `await` between them**, so two
+approvals arriving at the same moment cannot both be granted.
+
+### 3. Its own evidence
+
+**A run's evidence goes into a directory of its own** (`runEvidenceDirectory`), so the second run's
+output is beside the first run's and **the first run's file is never overwritten** — proved on the
+disk, not in a mock: the two runs name their steps the same way (`step-1`), and the **directory** is
+what keeps them apart.
+
+### 4. The exit criterion
+
+**On → the check fails; off → it passes.** The same command, the same project, and the **real**
+executor: the project's own `npm test` and `npm run lint` are **spawned for real**, the change in the
+working tree is what breaks the project (the commit stays whole), and the **real** verifier judges
+the exit code. The extension has no browser, so the arena's *"a real browser"* is this product's
+*"a real process"* — the project's own command, run by the machine.
+
+### 5. The guards
+
+| guard | what it asks |
+| --- | --- |
+| `extension/test/e9-chaos-tester.test.ts` | the registry, the order, the second run's own row and team, the link to the run it follows, the evidence on the disk, and the exit criterion on both sides |
+| `tools/proofs/e9-mutation-proof.py` — E1501–E1514 | each of the guards above goes red when the thing it guards is broken — **14 mutations, 14 red** |
+
+### 6. What is not decided here
+
+**The Chaos Tester lives in the panel.** The headless CLI walks the same journey (E6-T1) but has no
+panel to show the suggestions in and no person to pick one — so a headless run leaves no second run
+behind. That is the same difference the Explorer's is (D-210 §6), and it is deliberate: the second
+run is a thing a **person** asks for.
+
+**And the second run needs the model's path.** The **scripted** planner runs **every** command the
+project declares, so the Explorer has nothing left to propose — the second run is reached through
+the **model**, and a model that cannot be asked **refuses** (`NO_MODEL`) and never falls back to the
+scripted one wearing an `llm` label (rule 8, D-046).
+
+**Related:** D-035 (the plan is confirmed first), D-043 (only omissions are repaired, upwards), D-044 (the browser names the plan by its id), D-046 (no fallback between two sources), D-068 (the risk classes), D-079 (the world's name is a capability), D-090 (the prompt is checked before it is sent), D-091 (the panel writes no words of its own), D-205 (the PM's four agents), D-207 (the team's shape and the order), D-210 (the Explorer), `docs/EXTENSION_PLAN.md` §10.3

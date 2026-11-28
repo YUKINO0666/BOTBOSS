@@ -8,7 +8,8 @@ ranking.
 · E2 built (2026-11-02) and signed off by the PM (2026-11-04) · E3 built (D-117) and signed off
 (2026-11-19) · E4 built (D-120) and signed off (2026-11-19) · E5 built (D-123) and **signed off
 2026-11-21** · E6 built (D-124) and signed off (2026-11-19) · **E7 built (D-207) and signed off
-2026-11-28** · **E8 built (D-210)** — every milestone carries a mark.**
+2026-11-28** · E8 built (D-210) · **E9 built (D-214) and signed off
+2026-11-28** — every milestone carries a mark.**
 The extension is **no longer queued
 behind the arena**: D-067 (2026-11-02) makes the extension the platform and the arena the demo
 world, the game and the reusable engine. The disk cleanup preceded the dependency request, and the
@@ -1344,8 +1345,8 @@ project, and looks for what the first run did not look at.
 
 **The proof.** `tools/proofs/e9-mutation-proof.py`.
 
-**Where E9 stands:** the four tasks are built ✅ and the PM's **sign-off is not recorded** ✅ ⚠️ ✅ —
-the milestone after E8, and E7 was signed off on 2026-11-28 ✅ ✅ (**D-207** ✅ ✅). The band reads
+**Where E9 stands:** the four tasks are built ✅ and **the PM signed it off on 2026-11-28** ✅ ✅
+— *"เซ็น E9"* (*"sign E9"*) ✅ ✅ and *"เริ่มทำ E10 ต่อไป"* (*"start E10"*) ✅ ✅ (**D-214** ✅ ✅). The band reads
 **14 mutations, 14 red** ✅ ✅, and the exit criterion is proved against a **real repository** ✅ ✅ —
 the project's own `npm test` and `npm run lint` are **spawned for real** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒, and
 the change in the working tree is what breaks the project ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒. The extension has
