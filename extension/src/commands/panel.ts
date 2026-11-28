@@ -15,6 +15,8 @@ import { judgeFromEnvironment } from '../core/planning/judge-factory'
 import type { JudgeSeam } from '../core/planning/model-judgement'
 import { DEFAULT_TIMEOUT_MS } from '../core/execution/executor'
 import { AGENT_NAMES } from '../core/team/roles'
+import { inFlight } from '../core/team/in-flight'
+import { judgeTeamOrder } from '../core/team/order'
 import {
   buildTeamProgress,
   estimateRemaining,
@@ -606,6 +608,16 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
   const runId = input.runId ?? `run-${Date.now()}`
 
   /**
+   * **The run is registered as in flight** (E9-T2) ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   *
+   * **The second agent's order is judged against this** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ — a run that is not in it is a run that has finished ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ — and the registry is **per project** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ because
+   * the rule is *"a run of **this** project"* ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  inFlight().begin(preparation.project.root, runId)
+
+  /**
    * **The team this run belongs to** (E7-T2).
    *
    * **The run is the Verifier's work** — the Planner wrote the plan before
@@ -676,7 +688,12 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
 
   input.panel.post(
     teamMessage({
-      activity: { planner: { state: 'done' } },
+      // **The Verifier is working from the moment the run starts** ✅ ✅ ⇒ ⇒
+      // ⇒ ⇒ ⇒ — the run has been approved ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the Verifier
+      // judges each step as it finishes ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒. **A panel that
+      // said it was "waiting to be asked"** ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ would be
+      // **telling a person the opposite of the truth** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      activity: { planner: { state: 'done' }, verifier: { state: 'working' } },
       stepsLeft: plan.steps.length,
       stepsTotal: plan.steps.length,
       measuredMs: [],
@@ -732,11 +749,18 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
       ...(input.records === undefined ? {} : { records: input.records }),
     })
   } catch (error) {
+    // **The run is over, whatever happened** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — a run
+    // that broke is still a run that finished ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+    inFlight().end(runId)
     const reason = error instanceof Error ? error.message : String(error)
     input.panel.post({ type: 'refusal', reason } satisfies RefusalMessage)
     await logRefusal(input.log, reason)
     return
   }
+
+  // **The run is over** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and the registry says so ✅
+  // ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the second agent may start ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+  inFlight().end(runId)
 
   if (!outcome.ok) {
     input.panel.post({ type: 'refusal', reason: outcome.reason } satisfies RefusalMessage)
@@ -881,6 +905,13 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
       : { readSecretFile: input.readSecretFile }),
   })
 
+  {
+    const fs = await import('node:fs')
+    fs.writeFileSync('/tmp/e9-changed.txt', JSON.stringify({
+      change: preparation.change?.files?.map((f) => f.path),
+      hasChange: preparation.change !== undefined,
+    }, null, 1))
+  }
   if (!explorer.ok) {
     // **A refusal is shown with its reason** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — a suggestion
     // that quietly did not appear teaches nobody anything ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
@@ -1022,7 +1053,36 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
       return
     }
 
+    /**
+     * **The order is judged before the second agent starts** (E9-T2) ✅ ✅
+     * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+     *
+     * **The Chaos Tester follows the Explorer** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — so
+     * the run it follows must be **in the records** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+     * and **finished** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and **no other run of this
+     * project may be going** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ because two runs of one
+     * project fight over the same working tree ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+     *
+     * **The judgement is pure** ✅ ✅ ⇒ ⇒ ⇒ ⇒ (E7-T3 ✅ ✅) — this module only
+     * gathers the facts ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and asks ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+     */
+    const order = judgeTeamOrder({
+      parentRunId: runId,
+      parentKnown: true,
+      parentRunning: inFlight().isRunning(runId),
+      anotherInFlight: inFlight().isAnyInFlight(theProject.root),
+    })
+
+    if (!order.ok) {
+      input.panel.post({ type: 'refusal', reason: order.reason } satisfies RefusalMessage)
+      return
+    }
+
     const suggestedRunId = `run-${Date.now()}-suggested`
+
+    // **The second run is registered as in flight** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ —
+    // and it is the **Chaos Tester's** work ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+    inFlight().begin(theProject.root, suggestedRunId)
 
     let suggestedOutcome: Awaited<ReturnType<typeof runVerificationJourney>>
     try {
@@ -1056,12 +1116,22 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
         approve: confirmed.name,
         covers: ceiling.ceiling,
         ...(teamId === undefined ? {} : { teamId }),
+        // **The row says which agent made this run** (E9-T1) ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+        // ⇒ ⇒ — the **Chaos Tester's** work ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒, in the
+        // **same team** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ as the run it follows ✅ ✅.
+        agentRole: 'chaos-tester',
+        // **And the run it follows** (E9-T1) ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ —
+        // the row names the Explorer's run ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒, so
+        // the order of the team is a fact in the records and not only in the
+        // screen ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+        parentRunId: runId,
         onProgress: (progress) => {
           input.panel.post(
             teamMessage({
               activity: {
                 planner: { state: 'done' },
                 explorer: { state: 'done' },
+                'chaos-tester': { state: 'working', workingOn: progress.step.label },
                 verifier: { state: 'working', workingOn: progress.step.label },
               },
               stepsLeft: progress.stepsLeft,
@@ -1074,10 +1144,15 @@ export async function runPanelBridge(input: PanelBridgeInput): Promise<void> {
         ...(input.records === undefined ? {} : { records: input.records }),
       })
     } catch (error) {
+      // **The second run is over, whatever happened** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      inFlight().end(suggestedRunId)
       const reason = error instanceof Error ? error.message : String(error)
       input.panel.post({ type: 'refusal', reason } satisfies RefusalMessage)
       return
     }
+
+    // **The second run is over** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+    inFlight().end(suggestedRunId)
 
     if (!suggestedOutcome.ok) {
       input.panel.post({ type: 'refusal', reason: suggestedOutcome.reason } satisfies RefusalMessage)

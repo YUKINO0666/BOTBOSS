@@ -384,6 +384,14 @@ export async function runVerificationJourney(input: {
   /** **Which agent made this run** (E7-T2) — absent when it stands alone. */
   readonly agentRole?: string
   /**
+   * **The run this one follows** (E9-T1) — absent when it follows nothing.
+   *
+   * **The caller's** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — the Chaos Tester's run
+   * names the Explorer's ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒, and the order of the team
+   * is a fact about the work ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly parentRunId?: string
+  /**
    * **What the panel is told while the run works** (E7-T4).
    *
    * **A seam, and it is optional** — a run with nobody watching is still a
@@ -435,6 +443,10 @@ export async function runVerificationJourney(input: {
       // ⇒ ⇒ ⇒ ⇒ ⇒ so no door can name a different one ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
       agentRole: input.agentRole ?? RUNNING_AGENT_ROLE,
       ...(input.agentRole === undefined ? {} : { agentRole: input.agentRole }),
+      // **And the run this one follows** (E9-T1) — passed on as it was given
+      // ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒, because the door that knows the order is
+      // the door that says it ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      ...(input.parentRunId === undefined ? {} : { parentRunId: input.parentRunId }),
       ...(input.onProgress === undefined ? {} : { onProgress: input.onProgress }),
       plan: preparation.plan,
       ...(journey.spawn === undefined ? {} : { spawn: journey.spawn }),

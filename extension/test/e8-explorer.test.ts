@@ -1,4 +1,4 @@
-import { createServer, type Server } from 'node:http'
+import { createServer } from 'node:http'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -20,10 +20,9 @@ import {
   writeSuggestions,
   type StoredSuggestion,
 } from '../src/store/records'
-import { panelDocument } from '../src/ui/panel-document'
 import { isApproval } from '../src/ui/panel'
 import { runPanelScript } from './stubs/fake-dom'
-import { aScriptBinding, packageJsonWith } from './fixtures/script-binding'
+import { aScriptBinding } from './fixtures/script-binding'
 
 /**
  * The Explorer (E8).

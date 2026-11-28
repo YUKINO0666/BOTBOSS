@@ -40,6 +40,29 @@ export type Fixture = {
   readonly cleanup: () => Promise<void>
 }
 
+/** What the fixture is made of, on request. */
+export type RepositoryOptions = {
+  /**
+   * **Declare a second command** ✅ ✅ — a `lint` that checks the
+   * **behaviour** and not the syntax ✅ ✅ — so a second agent has a command
+   * the first run did not run ✅ ✅.
+   *
+   * **The default fixture is unchanged** ✅ ✅ — the option is off, so the
+   * three tests that already use this fixture see the same repository they
+   * saw before ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly withLint?: boolean
+  /**
+   * **Make the working tree broken** ✅ ✅ — the arithmetic is wrong ✅ ✅.
+   *
+   * **The commit stays whole** ✅ ✅ — so the *same* repository is the whole
+   * project with the change reverted and the broken project with it ✅ ✅ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and the exit criterion is measured on **one** project ✅
+   * ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly broken?: boolean
+}
+
 /**
  * Make the fixture.
  *
@@ -47,7 +70,7 @@ export type Fixture = {
  * working tree has **an unstaged change** — which is what the reader's
  * default scope reads.
  */
-export async function makeRepository(): Promise<Fixture> {
+export async function makeRepository(options: RepositoryOptions = {}): Promise<Fixture> {
   const root = await mkdtemp(path.join(os.tmpdir(), 'bot-boss-extension-'))
 
   await git(root, ['init', '-q'])
@@ -57,6 +80,33 @@ export async function makeRepository(): Promise<Fixture> {
   await mkdir(path.join(root, 'src'), { recursive: true })
   await mkdir(path.join(root, 'test'), { recursive: true })
 
+  const scripts: Record<string, string> = { test: 'node --test' }
+  if (options.withLint === true) {
+    await mkdir(path.join(root, 'scripts'), { recursive: true })
+    scripts.lint = 'node scripts/lint.js'
+    // **The lint checks the behaviour** ✅ ✅ — `node --check` would only
+    // parse the file ✅ ✅, and a file that parses and computes the wrong
+    // answer is exactly what the exit criterion has to catch ✅ ✅.
+    await writeFile(
+      path.join(root, 'scripts', 'lint.js'),
+      [
+        "'use strict'",
+        '',
+        "const assert = require('node:assert')",
+        '',
+        "const { add } = require('../src/thing.js')",
+        '',
+        'assert.strictEqual(add(1, 2), 3)',
+        '',
+        "console.log('the arithmetic is right')",
+        '',
+      ].join('\n'),
+      'utf8',
+    )
+  } else {
+    scripts.lint = 'node --check src/thing.js'
+  }
+
   await writeFile(
     path.join(root, 'package.json'),
     `${JSON.stringify(
@@ -64,7 +114,7 @@ export async function makeRepository(): Promise<Fixture> {
         name: 'sample-project',
         version: '1.0.0',
         private: true,
-        scripts: { test: 'node --test', lint: 'node --check src/thing.js' },
+        scripts,
       },
       null,
       2,
@@ -95,11 +145,17 @@ export async function makeRepository(): Promise<Fixture> {
   await git(root, ['commit', '-q', '-m', 'the first commit'])
 
   // A change in the working tree, on top of the commit.
-  await writeFile(
-    path.join(root, 'src', 'thing.js'),
-    "'use strict'\n\nfunction add(a, b) {\n  return a + b\n}\n\nfunction subtract(a, b) {\n  return a - b\n}\n\nmodule.exports = { add, subtract }\n",
-    'utf8',
-  )
+  //
+  // **The change is what breaks the project** ✅ ✅ — and only when the
+  // fixture was asked for a broken project ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒. The
+  // commit above is whole either way ✅ ✅.
+  const working = (() => {
+    if (options.broken === true) {
+      return "'use strict'\n\nfunction add(a, b) {\n  return a + b + 1\n}\n\nfunction subtract(a, b) {\n  return a - b\n}\n\nmodule.exports = { add, subtract }\n"
+    }
+    return "'use strict'\n\nfunction add(a, b) {\n  return a + b\n}\n\nfunction subtract(a, b) {\n  return a - b\n}\n\nmodule.exports = { add, subtract }\n"
+  })()
+  await writeFile(path.join(root, 'src', 'thing.js'), working, 'utf8')
 
   return {
     root,

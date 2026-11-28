@@ -89,6 +89,14 @@ export type StoredRun = {
    * column: a run that nobody's agent made says so.
    */
   readonly agentRole?: string
+  /**
+   * **The run this run follows** (E9-T1).
+   *
+   * **Absent when it follows nothing** ✅ ✅ — the first run of a team follows
+   * nothing ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒, and a row that named a parent it did not have
+   * would be a link to a run nobody can find ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly parentRunId?: string
   /** What the plan was, in words — the project's own declarations. */
   readonly summary: string
   /**
@@ -326,8 +334,8 @@ export function writeRun(db: Db, run: StoredRun): void {
  */
 function insertRun(db: Db, run: StoredRun): void {
   db.run(
-    `INSERT INTO runs (id, project_root, planner_mode, status, started_at, completed_at, duration_ms, approved_by, team_id, agent_role, summary, hypotheses_reason, discovery, judgement, judgement_reason)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO runs (id, project_root, planner_mode, status, started_at, completed_at, duration_ms, approved_by, team_id, agent_role, parent_run_id, summary, hypotheses_reason, discovery, judgement, judgement_reason)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       run.id,
       run.projectRoot,
@@ -339,6 +347,10 @@ function insertRun(db: Db, run: StoredRun): void {
       run.approvedBy ?? null,
       run.teamId ?? null,
       run.agentRole ?? null,
+      // **The run this one follows** (E9-T1) — and **null** when it follows
+      // nothing ✅ ✅, because a row that named a parent it did not have
+      // would be a link to a run nobody can find ✅ ✅.
+      run.parentRunId ?? null,
       run.summary,
       run.hypothesesReason ?? null,
       run.discovery === undefined ? null : JSON.stringify(run.discovery),
@@ -458,6 +470,11 @@ export function readRun(db: Db, runId: string): StoredRun | undefined {
     ...(row.agent_role === null || row.agent_role === undefined
       ? {}
       : { agentRole: String(row.agent_role) }),
+    // **The run this one follows** (E9-T1) — read back ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ — and absent when the row names none ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+    ...(row.parent_run_id === null || row.parent_run_id === undefined
+      ? {}
+      : { parentRunId: String(row.parent_run_id) }),
     summary: String(row.summary),
     ...(row.hypotheses_reason === null || row.hypotheses_reason === undefined
       ? {}

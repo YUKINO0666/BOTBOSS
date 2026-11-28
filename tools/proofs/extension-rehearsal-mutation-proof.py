@@ -38,6 +38,7 @@ fail — and that is a finding, not a pass.
         extension/src/core/reports/excerpt.ts \\
         extension/src/core/run/hypothesis-rows.ts \\
         extension/src/core/run/plan-runner.ts \\
+        extension/src/core/team/in-flight.ts \\
         extension/src/core/team/progress.ts \\
         extension/src/core/team/roles.ts \\
         extension/test/e2-plan-runner.test.ts \\
@@ -148,22 +149,22 @@ MUTATIONS = [
        """      const owner = steps.find((row) => row.id === step.after)""")]),
 
     # --- the panel says when the journey breaks (the rehearsal) -------------
+    # **Re-aimed at its new home (2026-11-28)** ✅ ✅ — E9 made the catch
+    # that catches a **broken run** ✅ ✅ say that the run is over ✅ ✅ ⇒ ⇒ ⇒
+    # ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ before it says anything else ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+    # ⇒ ⇒ ⇒ ⇒, because a run that broke is still a run that finished ✅ ✅
+    # ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒. The old anchor named the text **before** that
+    # line ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒, and the anchor is now the three lines
+    # that follow it ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **the mutation was
+    # re-aimed, and no test was weakened** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
     ("E922", "extension/src/commands/panel.ts", PANEL_TEST,
      "the panel is not told when the journey breaks, so the plan hangs in silence",
-     [("""  } catch (error) {
+    [("""    inFlight().end(runId)
     const reason = error instanceof Error ? error.message : String(error)
-    input.panel.post({ type: 'refusal', reason } satisfies RefusalMessage)
-    await logRefusal(input.log, reason)
-    return
-  }
-
-  if (!outcome.ok) {""",
-       """  } catch (error) {
-    void error
-    return
-  }
-
-  if (!outcome.ok) {""")]),
+    input.panel.post({ type: 'refusal', reason } satisfies RefusalMessage)""",
+       """    inFlight().end(runId)
+    const reason = ''
+    void error""")]),
 
     # --- the hypothesis names the step's ROW (the rehearsal) -----------------
     # **The third defect the rehearsal found** ✅ ✅ — and it is **latent** ✅

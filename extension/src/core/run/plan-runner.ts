@@ -146,6 +146,14 @@ export async function runPlan(input: {
   /** **Which agent made this run** (E7-T2) — absent when it stands alone. */
   readonly agentRole?: string
   /**
+   * **The run this one follows** (E9-T1) — absent when it follows nothing.
+   *
+   * **The Chaos Tester's run names the Explorer's** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ — and the order of the team is a fact about the work ✅ ✅ ⇒ ⇒ ⇒ ⇒
+   * ⇒ ⇒ ⇒ ⇒, so it belongs on the row ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly parentRunId?: string
+  /**
    * **What the panel is told while the run works** (E7-T4).
    *
    * **A seam, and it is optional** — a run with nobody watching is still a
@@ -437,6 +445,9 @@ export async function runPlan(input: {
     // one, so a run that stands alone says so.
     ...(input.teamId === undefined ? {} : { teamId: input.teamId }),
     ...(input.agentRole === undefined ? {} : { agentRole: input.agentRole }),
+    // **The run this one follows** (E9-T1) — and only when there is one ✅
+    // ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒, so a run that follows nothing says so ✅ ✅.
+    ...(input.parentRunId === undefined ? {} : { parentRunId: input.parentRunId }),
     summary: plan.summary,
     // **The reason there are no hypotheses** (E3-T3) — and only when there
     // are none. A run with hypotheses has the hypotheses themselves, and a

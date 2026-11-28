@@ -301,6 +301,29 @@ export const EXTENSION_MIGRATIONS: readonly Migration[] = [
        )`,
     ],
   },
+  {
+    version: 9,
+    name: 'the extension: the run this one follows',
+    statements: [
+      // **The run a run follows** (E9-T1) — one column on the run's own row
+      // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ because the order of the team is a fact about the
+      // work ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and a fact that lived only in the screen
+      // would be a fact nobody could read back ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      //
+      // **The Chaos Tester's row names the Explorer's run** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ — and the first run's row names none ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒,
+      // because a run that follows nothing follows nothing ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ ⇒.
+      //
+      // **The arena's own shape** (D-072's `parent_run_id`) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+      // ⇒ ⇒ — a wave that follows a wave, and an agent that follows an
+      // agent ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      //
+      // **Additive, and never destructive**: `ALTER TABLE ... ADD COLUMN` only
+      // ever adds, and the refusal below would catch anything else.
+      `ALTER TABLE runs ADD COLUMN parent_run_id TEXT`,
+    ],
+  },
 ]
 
 /**

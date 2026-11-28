@@ -1324,3 +1324,29 @@ label (rule 8). So the **live** model path is proved over a **real socket** agai
 **worth** on screen, and what a person gets for it. The Explorer answers *"what else could be
 tried"*; it does not yet answer *"what did that get me"*. That question is still waiting for the
 PM, and it is written down here rather than left out.
+
+### 1.21 · The **Chaos Tester** is the panel's own — and the second run needs the model's path *(D-214 — built 2026-11-28)*
+
+**What was built.** The Chaos Tester (E9) is the **second agent**: it follows the Explorer, it works
+over the first run's evidence, and it says what it found in **its own** rows — its own run id, its
+own `agent_role` (`chaos-tester`), the **same** team as the run it follows, and the run it follows
+named in the row (`parent_run_id`). Its evidence goes into a directory of its own, so the first
+run's evidence is never overwritten, and the exit criterion is proved against a **real** repository
+with a **real** spawn.
+
+**What is a limit, honestly.** **The Chaos Tester lives in the panel.** The headless CLI walks the
+same journey (E6-T1) but has **no panel** to show the suggestions in and **no person** to pick one —
+so a headless run leaves no second run behind. That is the same difference the Explorer's is
+(D-210 §6), and it is deliberate: the second run is a thing a **person** asks for.
+
+**And the second run is reached through the model's path.** The **scripted** planner runs **every**
+command the project declares, so the Explorer has nothing left to propose — the seam the second run
+comes through exists **only when a model proposes the command** ✅ ⚠️ ✅. A model that cannot be
+asked **refuses** (`NO_MODEL`) and never falls back to the scripted one wearing an `llm` label
+(rule 8, D-046). So the **live** model path is proved over a **real socket** against a fake endpoint
+(the same way E3's is), and the call with a **real key** is the operator's own.
+
+**And the gamified layer is still open.** D-205 §5 left it undecided: what the team's work is
+**worth** on screen, and what a person gets for it. The Chaos Tester answers *"what happens at the
+edge?"*; it does not yet answer *"what did that get me"*. That question is still waiting for the
+PM, and it is written down here rather than left out.

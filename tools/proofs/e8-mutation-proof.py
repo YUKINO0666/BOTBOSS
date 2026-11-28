@@ -49,6 +49,7 @@ The guards this band proves are:
         extension/src/core/reports/numbers.ts \
         extension/src/core/reports/problems.ts \
         extension/src/core/run/plan-runner.ts \
+        extension/src/core/team/in-flight.ts \
         extension/src/core/team/order.ts \
         extension/src/core/team/progress.ts \
         extension/src/core/team/roles.ts \

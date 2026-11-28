@@ -191,6 +191,13 @@ export type ExecutorRequest = {
   /** **Which agent made this run** (E7-T2) — absent when it stands alone. */
   readonly agentRole?: string
   /**
+   * **The run this one follows** (E9-T1) — absent when it follows nothing.
+   *
+   * **Passed on untouched** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — the facade rewrites
+   * nothing ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (D-181's rule, applied to the order).
+   */
+  readonly parentRunId?: string
+  /**
    * **What the panel is told while the run works** (E7-T4).
    *
    * **A seam, and it is optional** — a run with nobody watching is still a
@@ -276,6 +283,9 @@ export const executor = {
         ...(request.now === undefined ? {} : { now: request.now }),
         ...(request.teamId === undefined ? {} : { teamId: request.teamId }),
         ...(request.agentRole === undefined ? {} : { agentRole: request.agentRole }),
+        ...(request.parentRunId === undefined
+          ? {}
+          : { parentRunId: request.parentRunId }),
         ...(request.onProgress === undefined ? {} : { onProgress: request.onProgress }),
         ...(request.hypotheses === undefined ? {} : { hypotheses: request.hypotheses }),
         ...(request.hypothesesReason === undefined

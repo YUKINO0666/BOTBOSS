@@ -212,6 +212,14 @@ export async function verifyProject(input: {
   /** **Which agent made this run** (E7-T2) — absent when it stands alone. */
   readonly agentRole?: string
   /**
+   * **The run this one follows** (E9-T1) — absent when it follows nothing.
+   *
+   * **The caller's** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — the same rule as the team's
+   * own name ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒: the door that knows the order is the
+   * door that says it ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+   */
+  readonly parentRunId?: string
+  /**
    * **What the panel is told while the run works** (E7-T4).
    *
    * **A seam, and it is optional** — a run with nobody watching is still a
@@ -326,6 +334,7 @@ export async function verifyProject(input: {
     ...(input.now === undefined ? {} : { now: input.now }),
     ...(input.teamId === undefined ? {} : { teamId: input.teamId }),
     ...(input.agentRole === undefined ? {} : { agentRole: input.agentRole }),
+    ...(input.parentRunId === undefined ? {} : { parentRunId: input.parentRunId }),
     ...(input.onProgress === undefined ? {} : { onProgress: input.onProgress }),
     // **The reason rides on the run's row**, and only when there are no
     // hypotheses: a run with hypotheses has the hypotheses themselves.

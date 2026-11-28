@@ -27,6 +27,7 @@ fail — and that is a finding, not a pass.
         extension/src/core/reports/numbers.ts \\
         extension/src/core/run/journey.ts \\
         extension/src/core/run/verification-journey.ts \\
+        extension/src/core/team/in-flight.ts \\
         extension/src/core/team/progress.ts \\
         extension/src/core/team/roles.ts \\
         extension/src/headless.ts \\

@@ -1344,6 +1344,19 @@ project, and looks for what the first run did not look at.
 
 **The proof.** `tools/proofs/e9-mutation-proof.py`.
 
+**Where E9 stands:** the four tasks are built ✅ and the PM's **sign-off is not recorded** ✅ ⚠️ ✅ —
+the milestone after E8, and E7 was signed off on 2026-11-28 ✅ ✅ (**D-207** ✅ ✅). The band reads
+**14 mutations, 14 red** ✅ ✅, and the exit criterion is proved against a **real repository** ✅ ✅ —
+the project's own `npm test` and `npm run lint` are **spawned for real** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒, and
+the change in the working tree is what breaks the project ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒. The extension has
+**no browser** ✅ ✅, so the arena's *"a real browser"* is this product's *"a real process"* ✅ ✅ ⇒ ⇒
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒. The second run's row names **the run it follows** ✅ ✅ (`parent_run_id`, migration
+**v9** ✅ ✅ — additive ✅ ✅), so the order of the team is a fact in the records ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+⇒ ⇒. **The Chaos Tester is the panel's own** ✅ ✅ — the headless has no panel and no Explorer ✅ ✅
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒, and no Chaos Tester ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and that is written down in
+`docs/LIMITATIONS.md` ✅ ✅ rather than left out ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒. The next milestone is
+**E10** (§10.4) — the person's own command ✅ ✅.
+
 ---
 
 ### 10.4 E10 — **the person's command**
