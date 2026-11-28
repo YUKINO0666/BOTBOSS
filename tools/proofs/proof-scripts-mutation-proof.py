@@ -25,6 +25,8 @@ turn the suite red.
         tools/proofs/m10-mutation-proof.py \\
         tools/proofs/proof_carry.py \\
         tools/proofs \\
+        tools/proofs/d179-mutation-proof.py \\
+        extension \\
         tests/unit/proof-scripts.test.ts
 
 The list is **every file the proof may write and every file it needs to carry
@@ -316,6 +318,22 @@ def verdict_of(path):''')]),
      "the carry reader cannot see a command assembled from pieces, so it would call a diff it cannot read a plain diff",
      [('''        if not isinstance(node, ast.BinOp):''',
        '''        if not isinstance(node, ast.Call):''')]),
+    # --- the tree a band proves ✅ ✅ — and the guard that holds it ✅ ✅ ✅ ✅
+    #
+    # **Found on 2026-11-26** ✅ ✅ — the extension's bands named the files
+    # their own mutations touched ✅ ✅, and D-188's new module ✅ ✅ — the
+    # `numbers.ts` ✅ ✅ — was imported by a file they **did** carry ✅ ✅ ⇒ ⇒
+    # ⇒ the worktree had the new file ✅ ✅ and **no** `numbers.ts` ✅ ✅ ⚠️ ✅
+    # ⇒ ⇒ ⇒ ⇒ and **every** mutation in the band read **BROKE** ✅ ✅ ⚠️ ✅
+    # ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+    #
+    # ⇒ **The guard that holds it** ✅ ✅ ✅ ✅ is a **test** ✅ ✅ ✅ ✅ — *a
+    # band's command carries what its test needs* ✅ ✅ ✅ ✅ — and this
+    # mutation takes a file **out** ✅ ✅ ⚠️ ✅ of a band's command ✅ ✅ ⚠️ ✅
+    # ⇒ ⇒ ⇒ ⇒ so the guard is shown to go red ✅ ✅ ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+    mutation("P129", "tools/proofs/d179-mutation-proof.py",
+     "a band's command drops a file its worktree needs, and the guard does not say so",
+     [('        extension/src/core/reports/numbers.ts \\\\\n', '')]),
     mutation("P127", CARRY,
      "the carry reader reads a mutation's own text as the band's live carry",
      [('''    return {"carries": carries, "copies": copies, "missed": missed, "error": None}''',

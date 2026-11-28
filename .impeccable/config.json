@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "[^",
+        "createdAt": "2026-11-27T19:11:14.048Z",
+        "reason": "Agent: the test file's own regex literal (/font-family:[^;]*'Inter'/) is read as a font named '[^'; Inter is DESIGN.md's declared body face and the test asserts the stylesheet wears it"
+      }
+    ]
+  }
+}
