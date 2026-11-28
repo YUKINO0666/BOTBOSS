@@ -516,6 +516,14 @@ export const ROOM_COPY = {
 
   /** The panel of the finding ✅ ✅. */
   theFinding: { en: 'The finding', th: 'ข้อค้นพบ' },
+  /**
+   * The block that holds the technical detail ✅ ✅ — the PDS's **detail mode**
+   * ✅ ✅ (PDS §7 ✅ ✅) ⇒ ⇒ the codes, the numbers and the expected-versus-
+   * actual lines ✅ ✅ ⇒ ⇒ and it is **closed by default** ✅ ✅ ⇒ ⇒ because
+   * a player must be able to finish the game without opening it ✅ ✅ ⇒ ⇒ and
+   * because the plain answer is already on the screen ✅ ✅ ⇒ ⇒ (M14-T7 ✅ ✅).
+   */
+  theTechnicalDetail: { en: 'Technical detail', th: 'รายละเอียดทางเทคนิค' },
   /** The panel of the item the run carried ✅ ✅. */
   theItemThisRunCarried: { en: 'The item this run carried', th: 'ของที่รอบนี้ถือ' },
   /** The panel of the item the run earned ✅ ✅. */
@@ -644,6 +652,19 @@ export const ROOM_COPY = {
    * English says *"1 finding"* ✅ ✅ and *"3 findings"* ✅ ✅, and the Thai
    * says the same thing without a plural ✅ ✅.
    */
+  /**
+   * A shield that waits for a proof ✅ ✅ (PDS §5.4 ✅ ✅).
+   *
+   * **One home** ✅ ✅ — the same rule the broken shield's sentence follows ✅
+   * ✅ ⇒ ⇒ so the boss's bar ✅ ✅ and the shield list ✅ ✅ say the same
+   * words ✅ ✅ ⇒ ⇒ and the state **cannot be told apart from a broken
+   * shield** ✅ ✅ ⚠️ ✅ ⇒ ⇒ because one is a **suspicion** ✅ ✅ ⚠️ ✅ and the
+   * other is a **defect** ✅ ✅ ⚠️ ✅ ⇒ ⇒ (PDS §5.3 ✅ ✅).
+   */
+  awaitingProofWithFindings: {
+    en: 'Needs proof — {findings} {findingWord}',
+    th: 'รอการพิสูจน์ — พบ {findings} ข้อค้นพบ',
+  },
   brokenWithFindings: {
     en: 'Broken — {findings} {findingWord}',
     th: `แตก — พบ {findings} ${GAME_WORDS.finding.th}`,
@@ -653,6 +674,23 @@ export const ROOM_COPY = {
     en: 'Standing — {runs} {waveWord}, nothing found',
     th: `ยังยืน — {runs} ${GAME_WORDS.wave.th} ไม่พบอะไร`,
   },
+  /**
+   * The three states a shield stands in, **in one word** ✅ ✅.
+   *
+   * **PDS §5.4** ✅ ✅ — *broken* ✅ ✅, *waiting for a proof* ✅ ✅ and
+   * *standing* ✅ ✅ — and they are **three different things** ✅ ✅ ⚠️ ✅ ⇒ ⇒
+   * and one word for two of them ✅ ✅ ⚠️ ✅ would be a label that cannot say
+   * which ✅ ✅ ⚠️ ✅.
+   *
+   * **One home** ✅ ✅ — the **sentence** ✅ ✅ (`brokenWithFindings` ✅ ✅,
+   * `awaitingProofWithFindings` ✅ ✅) is the room's ✅ ✅ ⇒ ⇒ and the **short
+   * word** ✅ ✅ is the room's ✅ ✅ ⇒ ⇒ so the hunt's page ✅ ✅ and the hunt's
+   * **file** ✅ ✅ say the same state in the same words ✅ ✅ ⇒ ⇒ and the file
+   * cannot contradict the table it writes above it ✅ ✅ (D-089 ✅ ✅).
+   */
+  shieldStateBroken: { en: 'Broken', th: 'แตก' },
+  shieldStateAwaitingProof: { en: 'Needs proof', th: 'รอการพิสูจน์' },
+  shieldStateStanding: { en: 'Standing', th: 'ยังยืน' },
   /** The hunt's last line ✅ ✅ — every shield has fallen ✅ ✅. */
   theHuntIsWon: {
     en: 'Every shield is broken. The hunt is won.',
@@ -964,6 +1002,35 @@ export const ROOM_COPY = {
     th: 'ภารกิจที่ยังไม่ได้ติดตั้งสภาพแวดล้อมจะไม่พบบั๊กเสมอ ซึ่งไม่ใช่ผลการทดสอบ — ระบบจะระบุกำกับไว้ให้ชัดเจน',
   },
   backToTheArena: { en: '← Back to the arena', th: '← กลับไปที่ห้อง' },
+
+  // --- the **target's** blocked page (M13-T9) -----------------------------------
+  /**
+   * The step counter on the target's page ✅ ✅.
+   *
+   * **The room's own words** ✅ ✅ — the page wrote eight English sentences
+   * of its own ✅ ✅ ⚠️ ✅ ⇒ ⇒ and a Thai reader met them all in English ✅
+   * ✅ ⚠️ ✅ ⇒ ⇒ so each of them lives here now ✅ ✅ ⇒ ⇒ and the page
+   * **asks** ✅ ✅ ⇒ ⇒ (the language audit measured **eight** ✅ ✅).
+   */
+  theTargetStepOne: { en: 'Step 1 of 3', th: 'ขั้นที่ 1 จาก 3' },
+  testMyWebsite: { en: 'Test My Website', th: 'ทดสอบเว็บไซต์ของคุณ' },
+  theTargetIsNotYetAvailable: {
+    en: 'Not yet available. Browsing arbitrary URLs is the last feature we build, and it stays disabled until the target allowlist and SSRF protections are in place.',
+    th: 'ยังไม่พร้อมใช้งาน การเปิดเว็บไซต์ใดก็ได้เป็นฟีเจอร์สุดท้ายที่เราจะสร้าง และมันจะยังปิดอยู่จนกว่ารายการเป้าหมายที่อนุญาตและการป้องกัน SSRF จะพร้อม',
+  },
+  targetTestingIsDisabled: { en: 'Target testing is disabled', th: 'การทดสอบเป้าหมายถูกปิดไว้' },
+  targetsMustBeAuthorized: {
+    en: 'Targets must be explicitly authorized and added to an allowlist.',
+    th: 'เป้าหมายต้องได้รับอนุญาตอย่างชัดเจนและถูกเพิ่มในรายการที่อนุญาต',
+  },
+  navigationIsBlocked: {
+    en: 'Navigation is blocked to private, loopback and cloud-metadata addresses.',
+    th: 'การนำทางถูกบล็อกไปยังที่อยู่แบบส่วนตัว ที่อยู่ในเครือข่ายท้องถิ่น และที่อยู่เมตาข้อมูลของคลาวด์',
+  },
+  theTargetMustPermitAccess: {
+    en: 'The target must permit automated access to its own testing.',
+    th: 'เป้าหมายต้องอนุญาตให้เข้าถึงการทดสอบของตัวเองโดยอัตโนมัติ',
+  },
 
   // --- the **hunt's** own words that the page wrote by hand (M12-T5) -------------
   marketEveryProbeHasAPrice: {

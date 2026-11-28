@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Bilingual } from '@/app/_components/bilingual'
 import { FuelGauge } from '@/app/_components/fuel-gauge'
 import { PlayerNamePrompt } from '@/app/_components/player-name-prompt'
+import { ResultVerdictChip } from '@/app/_components/result-verdict-chip'
 import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { usePlayerName } from '@/app/_components/player-name-store'
 import type { PreparedSuggestion } from '@/domain/exploration/suggestion-view'
@@ -97,16 +98,16 @@ export function RunStatusStrip() {
   return (
     <dl className="grid grid-cols-1 gap-4 text-center text-xs sm:grid-cols-3">
       <div>
-        <dt className="text-slate-400">
-          <RoomCopyText name="runStageLabel" className="text-slate-400" />
+        <dt className="text-arena-mute">
+          <RoomCopyText name="runStageLabel" className="text-arena-mute" />
         </dt>
         <dd className="mt-1 font-semibold text-arena-warn" data-testid="run-stage">
           <RoomWord word={status.stage} />
         </dd>
       </div>
       <div>
-        <dt className="text-slate-400">
-          <RoomCopyText name="runActionBudgetLabel" className="text-slate-400" />
+        <dt className="text-arena-mute">
+          <RoomCopyText name="runActionBudgetLabel" className="text-arena-mute" />
         </dt>
         {/* The number and the bar say the same thing: the budget that is left.
             A bar that shrinks and a number that counts up would be two
@@ -121,10 +122,14 @@ export function RunStatusStrip() {
         </dd>
       </div>
       <div>
-        <dt className="text-slate-400">
-          <RoomCopyText name="runStatusLabel" className="text-slate-400" />
+        <dt className="text-arena-mute">
+          <RoomCopyText name="runStatusLabel" className="text-arena-mute" />
         </dt>
-        <dd className="mt-1 font-semibold text-slate-300" data-testid="run-status">
+        <dd
+          className="mt-1 font-semibold text-arena-body"
+          data-testid="run-status"
+          data-region="run-status"
+        >
           <RoomWord word={status.words} />
         </dd>
       </div>
@@ -299,14 +304,19 @@ export function RunControls() {
   if (phase.kind === 'failed') {
     return (
       <div className="mt-3 space-y-3" data-testid="run-controls">
-        <p className="text-xs text-arena-warn" data-testid="run-error">
+        <p
+          className="text-xs text-arena-warn"
+          data-testid="run-error"
+          data-region="run-error"
+        >
           <Bilingual en={phase.reason.en} th={phase.reason.th} />
         </p>
         <button
           type="button"
           onClick={() => void prepare()}
-          className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
+          className="arena-cta px-3 py-2 text-sm"
           data-testid="run-prepare"
+          data-region="run-prepare"
         >
           <RoomCopyText name="runTryAgain" />
         </button>
@@ -322,13 +332,13 @@ export function RunControls() {
         <PlayerNamePrompt remembered={remembered} invalid={invalid} />
 
         <div className="flex flex-wrap items-end gap-2">
-          <label className="flex-1 max-w-sm text-xs text-slate-400">
+          <label className="flex-1 max-w-sm text-xs text-arena-mute">
             <RoomCopyText name="runConfirmedBy" />
             <input
               type="text"
               value={name}
               onChange={(event) => setTyped(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
+              className="mt-1 w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-arena-strong"
               data-testid="run-confirm-name"
               aria-label="Who confirms the plan"
             />
@@ -349,7 +359,7 @@ export function RunControls() {
               remember(approved.sent)
               void confirm(phase.prepared, approved.sent)
             }}
-            className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
+            className="arena-cta px-3 py-2 text-sm"
             data-testid="run-confirm"
           >
             <RoomCopyText name="runConfirmPlan" />
@@ -357,14 +367,14 @@ export function RunControls() {
           <button
             type="button"
             onClick={reset}
-            className="rounded-lg border border-arena-border px-3 py-2 max-w-md text-sm text-slate-400"
+            className="rounded-lg border border-arena-border px-3 py-2 max-w-md text-sm text-arena-mute"
             data-testid="run-discard"
           >
             <RoomCopyText name="runDiscardPlan" />
           </button>
         </div>
 
-        <RoomCopyText name="runPlanHasNotRunYet" className="max-w-sm text-xs text-slate-400" />
+        <RoomCopyText name="runPlanHasNotRunYet" className="max-w-sm text-xs text-arena-mute" />
       </div>
     )
   }
@@ -374,12 +384,12 @@ export function RunControls() {
     // card says who is in the shop right now (D-061).
     return (
       <div className="mt-3 space-y-2" data-testid="run-controls">
-        <p className="text-sm font-semibold text-arena-accent" data-testid="run-running">
+        <p className="text-sm font-semibold text-arena-ink" data-testid="run-running">
           <RoomCopyText
             name={phase.agent === 'explorer' ? 'runExplorerIsRunning' : 'runChaosIsRunning'}
           />
         </p>
-        <p className="max-w-sm text-xs text-slate-400">
+        <p className="max-w-sm text-xs text-arena-mute">
           <RoomCopyText name="runRealBrowserOpen" values={{ origin: phase.prepared.origin }} />
         </p>
       </div>
@@ -390,22 +400,27 @@ export function RunControls() {
     const latest = lastOf(phase.team)
     return (
       <div className="mt-3 space-y-3" data-testid="run-controls">
-        <p className="text-sm font-semibold" data-testid="run-done">
+        <p
+          className="text-sm font-semibold"
+          data-testid="run-done"
+          data-region="run-done"
+        >
           <RoomCopyText name="runFinished" values={{ status: latest?.run.status ?? '—' }} />
         </p>
-        <p className="max-w-sm text-xs text-slate-400">{latest?.run.summary ?? ''}</p>
+        <p className="max-w-sm text-xs text-arena-mute">{latest?.run.summary ?? ''}</p>
         <Suggestions name={name} />
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => void prepare()}
-            className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
+            className="arena-cta px-3 py-2 text-sm"
             data-testid="run-prepare"
+            data-region="run-prepare"
           >
             <RoomCopyText name="runPrepareAnother" />
           </button>
         </div>
-        <RoomCopyText name="runIsFinished" className="max-w-sm text-xs text-slate-400" />
+        <RoomCopyText name="runIsFinished" className="max-w-sm text-xs text-arena-mute" />
       </div>
     )
   }
@@ -416,17 +431,18 @@ export function RunControls() {
         type="button"
         disabled={phase.kind === 'preparing'}
         onClick={() => void prepare()}
-        className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent disabled:opacity-50"
+        className="arena-cta px-3 py-2 text-sm disabled:opacity-50"
         data-testid="run-prepare"
+        data-region="run-prepare"
       >
         <RoomCopyText
           name={phase.kind === 'preparing' ? 'preparingThePlanButton' : 'prepareTheRun'}
-          className="text-sm font-semibold text-arena-accent"
+          className="text-sm font-semibold text-arena-on-primary"
         />
       </button>
       <RoomCopyText
         name="thePlannerWritesThePlan"
-        className="max-w-sm text-xs text-slate-400"
+        className="max-w-sm text-xs text-arena-mute"
       />
     </div>
   )
@@ -447,8 +463,12 @@ export function RunControls() {
  */
 export function PlanView({ prepared }: { prepared: PreparedPlan }) {
   return (
-    <div className="rounded-lg border border-arena-border p-3" data-testid="run-plan">
-      <p className="text-xs font-semibold text-slate-200">
+    <div
+      className="rounded-lg border border-arena-border p-3"
+      data-testid="run-plan"
+      data-region="run-plan"
+    >
+      <p className="text-xs font-semibold text-arena-strong">
         <RoomCopyText
           name="runPlanFor"
           values={{
@@ -458,7 +478,7 @@ export function PlanView({ prepared }: { prepared: PreparedPlan }) {
           }}
         />
       </p>
-      <p className="mt-1 max-w-sm text-xs text-slate-400">
+      <p className="mt-1 max-w-sm text-xs text-arena-mute">
         {prepared.readOnly ? (
           <RoomCopyText name="runPlanOnlyLooks" />
         ) : (
@@ -476,20 +496,20 @@ export function PlanView({ prepared }: { prepared: PreparedPlan }) {
           and a reader who sees only the gift would not know the line. */}
       {prepared.item ? (
         <div className="mt-2 max-w-sm" data-testid="run-plan-item">
-          <p className="text-xs font-semibold text-slate-300">
+          <p className="text-xs font-semibold text-arena-body">
             <RoomCopyText name="runThisRunCarries" values={{ item: prepared.item.name }} />
           </p>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-arena-mute">
             <RoomCopyText name="runItGives" values={{ gives: prepared.item.gives }} />
           </p>
-          <p className="text-xs text-slate-400">{prepared.item.boundary}</p>
+          <p className="text-xs text-arena-mute">{prepared.item.boundary}</p>
         </div>
       ) : null}
 
       <ol className="mt-2 space-y-1" data-testid="run-plan-steps">
         {prepared.steps.map((step) => (
-          <li key={step.index} className="max-w-sm text-xs text-slate-300">
-            <span className="text-slate-400">{step.index}.</span>{' '}
+          <li key={step.index} className="max-w-sm text-xs text-arena-body">
+            <span className="text-arena-mute">{step.index}.</span>{' '}
             {/* **The action kind in the reader's language** ✅ ✅ — the
                 room's own word ✅ ✅ ⇒ and the **target's** own words ✅ ✅
                 (the selector ✅ ✅) stay as they are ✅ ✅ ✅ ✅. */}
@@ -499,21 +519,21 @@ export function PlanView({ prepared }: { prepared: PreparedPlan }) {
             {step.target ? (
               <>
                 {' '}
-                <span className="text-slate-400">{step.target}</span>
+                <span className="text-arena-mute">{step.target}</span>
               </>
             ) : null}
-            <span className="ml-1 text-slate-400">({step.risk})</span>
+            <span className="ml-1 text-arena-mute">({step.risk})</span>
             {step.why ? (
-              <span className="block text-slate-400">
+              <span className="block text-arena-mute">
                 — <Bilingual en={step.why} th={step.whyTh ?? step.why} />
               </span>
             ) : null}
-            {step.note ? <span className="block text-slate-400">{step.note}</span> : null}
+            {step.note ? <span className="block text-arena-mute">{step.note}</span> : null}
           </li>
         ))}
       </ol>
 
-      <p className="mt-2 text-xs font-semibold text-slate-300">
+      <p className="mt-2 text-xs font-semibold text-arena-body">
         <RoomCopyText name="runWhatItExpects" />
       </p>
       {prepared.checks.length === 0 ? (
@@ -521,17 +541,17 @@ export function PlanView({ prepared }: { prepared: PreparedPlan }) {
         // heading that promises findings reads as a plan that lost them ✅ ⚠️
         // ✅, and this one never had any ✅ ✅ (a peek claims nothing ✅ ✅ —
         // D-125 ✅ ✅).
-        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="run-plan-checks-none">
+        <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="run-plan-checks-none">
           <RoomCopyText name="runClaimsNothing" />
         </p>
       ) : (
         <ul className="mt-1 space-y-1" data-testid="run-plan-checks">
           {prepared.checks.map((check) => (
-            <li key={check.index} className="max-w-sm text-xs text-slate-300">
-              <span className="text-slate-400">{check.index}.</span> {check.says}{' '}
-              <span className="text-slate-400">({check.strength})</span>
+            <li key={check.index} className="max-w-sm text-xs text-arena-body">
+              <span className="text-arena-mute">{check.index}.</span> {check.says}{' '}
+              <span className="text-arena-mute">({check.strength})</span>
               {check.step !== undefined ? (
-                <span className="text-slate-400">
+                <span className="text-arena-mute">
                   {' — '}
                   <RoomCopyText name="runCheckStep" values={{ n: check.step }} />
                 </span>
@@ -556,17 +576,17 @@ function Suggestions({ name }: { name: string }) {
   if (suggestions.kind === 'none') {
     return (
       <div className="rounded-lg border border-arena-border p-3" data-testid="run-suggestions">
-        <p className="text-xs font-semibold text-slate-200">
+        <p className="text-xs font-semibold text-arena-strong">
           <RoomCopyText name="suggestWhatNext" />
         </p>
         <RoomCopyText
           name="suggestTheTeamMaySuggest"
-          className="mt-1 max-w-sm text-xs text-slate-400"
+          className="mt-1 max-w-sm text-xs text-arena-mute"
         />
         <button
           type="button"
           onClick={() => void askForSuggestions()}
-          className="mt-2 rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
+          className="arena-secondary mt-2 px-3 py-2 text-sm"
           data-testid="suggest-ask"
         >
           <RoomCopyText name="suggestAskTheTeam" />
@@ -578,7 +598,7 @@ function Suggestions({ name }: { name: string }) {
   if (suggestions.kind === 'asking') {
     return (
       <div className="rounded-lg border border-arena-border p-3" data-testid="run-suggestions">
-        <p className="text-sm font-semibold text-arena-accent" data-testid="suggest-asking">
+        <p className="text-sm font-semibold text-arena-ink" data-testid="suggest-asking">
           <RoomCopyText name="suggestAsking" />
         </p>
       </div>
@@ -597,7 +617,7 @@ function Suggestions({ name }: { name: string }) {
 
   return (
     <div className="space-y-2" data-testid="run-suggestions">
-      <p className="text-xs font-semibold text-slate-200">
+      <p className="text-xs font-semibold text-arena-strong">
         <RoomCopyText
           name="suggestWhatNextCount"
           values={{ mode: suggestions.mode, remaining: suggestions.remainingActions }}
@@ -614,20 +634,20 @@ function Suggestions({ name }: { name: string }) {
       ))}
 
       {suggestions.suggestions.length === 0 ? (
-        <p className="max-w-sm text-xs text-slate-400" data-testid="suggest-empty">
+        <p className="max-w-sm text-xs text-arena-mute" data-testid="suggest-empty">
           <RoomCopyText name="suggestNothingSuggested" />
         </p>
       ) : null}
 
       {suggestions.refused.length > 0 ? (
         <div className="rounded-lg border border-arena-border p-3" data-testid="suggest-refused">
-          <p className="text-xs font-semibold text-slate-300">
+          <p className="text-xs font-semibold text-arena-body">
             <RoomCopyText name="suggestRefusedWhy" />
           </p>
           <ul className="mt-1 space-y-1">
             {suggestions.refused.map((refused, index) => (
-              <li key={index} className="max-w-sm text-xs text-slate-400">
-                <span className="text-slate-300">{refused.title}</span> — {refused.reason}
+              <li key={index} className="max-w-sm text-xs text-arena-mute">
+                <span className="text-arena-body">{refused.title}</span> — {refused.reason}
               </li>
             ))}
           </ul>
@@ -658,14 +678,14 @@ function SuggestionCard({
 
   return (
     <div className="rounded-lg border border-arena-border p-3" data-testid="suggestion-card">
-      <p className="text-xs font-semibold text-slate-200">{suggestion.title}</p>
-      <p className="mt-1 max-w-sm text-xs text-slate-400">
+      <p className="text-xs font-semibold text-arena-strong">{suggestion.title}</p>
+      <p className="mt-1 max-w-sm text-xs text-arena-mute">
         {suggestion.origin} ·{' '}
         <RoomCopyText name="runActionsUsed" values={{ count: suggestion.actions }} /> ·{' '}
         {suggestion.mode} ·{' '}
         <RoomCopyText name={suggestion.readOnly ? 'suggestionOnlyLooks' : 'suggestionMayChange'} />
       </p>
-      <p className="mt-1 max-w-sm text-xs text-slate-400">— {suggestion.why}</p>
+      <p className="mt-1 max-w-sm text-xs text-arena-mute">— {suggestion.why}</p>
 
       {suggestion.needs.length > 0 ? (
         <p className="mt-1 text-xs text-arena-warn" data-testid="suggestion-needs">
@@ -678,36 +698,36 @@ function SuggestionCard({
 
       <ol className="mt-2 space-y-1" data-testid="suggestion-steps">
         {suggestion.steps.map((step) => (
-          <li key={step.index} className="max-w-sm text-xs text-slate-300">
-            <span className="text-slate-400">{step.index}.</span>{' '}
+          <li key={step.index} className="max-w-sm text-xs text-arena-body">
+            <span className="text-arena-mute">{step.index}.</span>{' '}
             {/* **The action kind in the reader's language** ✅ ✅ — the
                 room's own word ✅ ✅ ⇒ and the **target's** own words ✅ ✅
                 (the selector ✅ ✅) stay as they are ✅ ✅ ✅ ✅. */}
             <code>
               <Bilingual en={step.action} th={step.actionTh ?? step.action} />
             </code>
-            {step.target ? <span className="text-slate-400"> {step.target}</span> : null}
-            <span className="ml-1 text-slate-400">({step.risk})</span>
+            {step.target ? <span className="text-arena-mute"> {step.target}</span> : null}
+            <span className="ml-1 text-arena-mute">({step.risk})</span>
             {step.why ? (
-              <span className="block text-slate-400">
+              <span className="block text-arena-mute">
                 — <Bilingual en={step.why} th={step.whyTh ?? step.why} />
               </span>
             ) : null}
-            {step.note ? <span className="block text-slate-400">{step.note}</span> : null}
+            {step.note ? <span className="block text-arena-mute">{step.note}</span> : null}
           </li>
         ))}
       </ol>
 
-      <p className="mt-2 text-xs font-semibold text-slate-300">
+      <p className="mt-2 text-xs font-semibold text-arena-body">
         <RoomCopyText name="runWhatItExpects" />
       </p>
       <ul className="mt-1 space-y-1" data-testid="suggestion-checks">
         {suggestion.checks.map((check) => (
-          <li key={check.index} className="max-w-sm text-xs text-slate-300">
-            <span className="text-slate-400">{check.index}.</span> {check.says}{' '}
-            <span className="text-slate-400">({check.strength})</span>
+          <li key={check.index} className="max-w-sm text-xs text-arena-body">
+            <span className="text-arena-mute">{check.index}.</span> {check.says}{' '}
+            <span className="text-arena-mute">({check.strength})</span>
             {check.step !== undefined ? (
-              <span className="text-slate-400">
+              <span className="text-arena-mute">
                 {' — '}
                 <RoomCopyText name="runCheckStep" values={{ n: check.step }} />
               </span>
@@ -717,13 +737,13 @@ function SuggestionCard({
       </ul>
 
       {explicit ? (
-        <label className="mt-2 block max-w-sm text-xs text-slate-400">
+        <label className="mt-2 block max-w-sm text-xs text-arena-mute">
           <RoomCopyText name="suggestWhyDoYouWantThis" />
           <input
             type="text"
             value={reason}
             onChange={(event) => setReason(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
+            className="mt-1 w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-arena-strong"
             data-testid="suggestion-reason"
             aria-label="Why you want this suggestion"
           />
@@ -733,7 +753,7 @@ function SuggestionCard({
       <button
         type="button"
         onClick={() => void onConfirm(suggestion, name, reason)}
-        className="mt-2 rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
+        className="arena-secondary mt-2 px-3 py-2 text-sm"
         data-testid="suggestion-confirm"
       >
         <RoomCopyText name="suggestApproveAndRun" />
@@ -763,11 +783,11 @@ export function RunSummaryView({
 
   return (
     <div className="space-y-3" data-testid="run-summary-view">
-      <p className="text-xs font-semibold text-slate-400">{heading}</p>
+      <p className="text-xs font-semibold text-arena-mute">{heading}</p>
       <p className="text-xs">
         <Link
           href={`/runs/${run.runId}`}
-          className="text-arena-accent hover:underline"
+          className="text-arena-ink hover:underline"
           data-testid={linkTestId}
         >
           <RoomCopyText name="runReadTheReport" />
@@ -786,7 +806,7 @@ export function RunSummaryView({
           has something to say, and the words are the domain's ✅ ✅: the
           screen writes none of its own ✅ ✅. */}
       {retention !== undefined ? (
-        <p className="text-xs text-slate-400" data-testid="run-retention">
+        <p className="text-xs text-arena-mute" data-testid="run-retention">
           <Bilingual en={retention.en} th={retention.th} />
         </p>
       ) : null}
@@ -796,40 +816,51 @@ export function RunSummaryView({
         {run.summary}
       </p>
 
+      {/*
+        **The verdict** ✅ ✅ — the plain answer, in words ✅ ✅ ⇒ ⇒ looked up
+        from the run's **own** outcome ✅ ✅ ⇒ ⇒ so this screen and the
+        report cannot say two different things about the same run ✅ ✅ ⇒ ⇒
+        (M14-T5 ✅ ✅ — PDS §5.3 ✅ ✅).
+      */}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <ResultVerdictChip outcome={run.classification ?? run.outcome} testId="run-verdict" />
+      </div>
+
       {run.classification ? (
-        <p className="text-sm" data-testid="run-classification">
-          <RoomCopyText name="runClassification" /> <strong>{run.classification}</strong>
+        <p className="mt-1 text-xs text-arena-mute" data-testid="run-classification">
+          <RoomCopyText name="runClassification" />{' '}
+          <span className="font-mono">{run.classification}</span>
         </p>
       ) : (
-        <p className="max-w-sm text-xs text-slate-400" data-testid="run-classification">
+        <p className="max-w-sm text-xs text-arena-mute" data-testid="run-classification">
           <RoomCopyText name="runNoClassification" />
         </p>
       )}
 
       <div>
-        <p className="text-xs font-semibold text-slate-300">
+        <p className="text-xs font-semibold text-arena-body">
           <RoomCopyText name="runChecksHeading" />
         </p>
         <ul className="mt-1 space-y-1" data-testid="run-checks">
           {run.checks.map((check) => (
-            <li key={check.index} className="max-w-sm text-xs text-slate-300">
-              <span className="text-slate-400">{check.index}.</span> {check.says} —{' '}
+            <li key={check.index} className="max-w-sm text-xs text-arena-body">
+              <span className="text-arena-mute">{check.index}.</span> {check.says} —{' '}
               <strong
                 className={
                   check.verdict === 'pass'
-                    ? 'text-arena-accent'
+                    ? 'text-arena-pass'
                     : check.verdict === 'fail'
-                      ? 'text-arena-warn'
-                      : 'text-slate-400'
+                      ? 'text-arena-fail'
+                      : 'text-arena-mute'
                 }
               >
                 {check.verdict}
               </strong>{' '}
-              <span className="text-slate-400">({check.reason})</span>
+              <span className="text-arena-mute">({check.reason})</span>
             </li>
           ))}
           {run.checks.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400">
+            <li className="max-w-sm text-xs text-arena-mute">
               <RoomCopyText name="runNoChecksDeclared" />
             </li>
           ) : null}
@@ -837,24 +868,24 @@ export function RunSummaryView({
       </div>
 
       <div>
-        <p className="text-xs font-semibold text-slate-300">
+        <p className="text-xs font-semibold text-arena-body">
           <RoomCopyText name="runStepsHeading" />
         </p>
         <ol className="mt-1 space-y-1" data-testid="run-steps">
           {run.steps.map((step) => (
-            <li key={step.index} className="max-w-sm text-xs text-slate-300">
-              <span className="text-slate-400">{step.index}.</span>{' '}
+            <li key={step.index} className="max-w-sm text-xs text-arena-body">
+              <span className="text-arena-mute">{step.index}.</span>{' '}
             {/* **The action kind in the reader's language** ✅ ✅ — the
                 room's own word ✅ ✅ ⇒ and the **target's** own words ✅ ✅
                 (the selector ✅ ✅) stay as they are ✅ ✅ ✅ ✅. */}
             <code>
               <Bilingual en={step.action} th={step.actionTh ?? step.action} />
             </code>
-              {step.target ? <span className="text-slate-400"> {step.target}</span> : null}{' '}
-              <span className="text-slate-400">({step.status})</span>
-              {step.reason ? <span className="block text-slate-400">— {step.reason}</span> : null}
+              {step.target ? <span className="text-arena-mute"> {step.target}</span> : null}{' '}
+              <span className="text-arena-mute">({step.status})</span>
+              {step.reason ? <span className="block text-arena-mute">— {step.reason}</span> : null}
               {step.text ? (
-                <span className="block text-slate-400">
+                <span className="block text-arena-mute">
                   — “{step.text}”{step.truncated ? ' (cut short)' : ''}
                 </span>
               ) : null}
@@ -863,7 +894,7 @@ export function RunSummaryView({
         </ol>
       </div>
 
-      <div className="max-w-sm text-xs text-slate-400" data-testid="run-evidence-paths">
+      <div className="max-w-sm text-xs text-arena-mute" data-testid="run-evidence-paths">
         <p>
           <RoomCopyText name="runActionsWritten" values={{ count: run.evidence.logged }} />
         </p>
@@ -944,7 +975,7 @@ function LeakScanView({ scan }: { scan: RunSummary['leakScan'] }) {
   }
 
   return (
-    <div className="max-w-sm text-xs text-slate-400" data-testid="run-leak-scan">
+    <div className="max-w-sm text-xs text-arena-mute" data-testid="run-leak-scan">
       <p>
         {scan.watched === 0 ? (
           <RoomCopyText name="scanNoCredential" />

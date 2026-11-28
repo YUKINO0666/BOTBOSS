@@ -24,11 +24,11 @@ export function RunEarnedItem({ earned }: { earned: ReportEarnedItem }) {
       <h2 className="text-sm font-semibold">
         <RoomCopyText name="theItemThisRunEarned" />
       </h2>
-      <p className="mt-2 max-w-sm text-sm text-slate-300" data-testid="report-earned-item-sentence">
+      <p className="mt-2 max-w-sm text-sm text-arena-body" data-testid="report-earned-item-sentence">
         <Bilingual en={earned.sentence} th={earned.sentenceTh} />
       </p>
       {earned.boundary === undefined ? null : (
-        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-earned-item-boundary">
+        <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="report-earned-item-boundary">
           <Bilingual en={earned.boundary} th={earned.boundaryTh ?? earned.boundary} />
         </p>
       )}

@@ -76,8 +76,8 @@ export function RoomLanguageToggle({ language }: { language: RoomLanguage }) {
           data-current={each === language ? 'true' : 'false'}
           className={
             each === language
-              ? 'rounded bg-arena-accent px-1 text-arena-bg'
-              : 'px-1 text-slate-400'
+              ? 'rounded bg-arena-inset px-1 text-arena-ink'
+              : 'px-1 text-arena-mute'
           }
         >
           {ROOM_LANGUAGE_NAMES[each][language]}

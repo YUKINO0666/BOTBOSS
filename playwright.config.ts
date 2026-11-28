@@ -79,6 +79,32 @@ export default defineConfig({
       // PLAYWRIGHT_REUSE_SERVER=1 when iterating against a server you started.
       reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === '1',
       timeout: 180_000,
+      /**
+       * **The model path is off** ✅ ✅ — the **same rule** the unit suite has
+       * ✅ ✅ (D-180 ✅ ✅) ⇒ ⇒ and the **operator's own name still wins** ✅ ✅
+       * ⇒ ⇒ ⇒.
+       *
+       * **Why the e2e needs it too** ✅ ✅ — the suite **asserts** the
+       * scripted road ✅ ✅ (`e2e/run-report.spec.ts` ✅ ✅ expects
+       * `plannerMode` to be `scripted` ✅ ✅) ⇒ ⇒ ⇒ and the lab's shell carries
+       * `ANTHROPIC_AUTH_TOKEN` ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ so on a machine with a key the
+       * **model** planner answers instead ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ and it takes
+       * **four to thirteen seconds** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ which is past
+       * Playwright's **five-second** expect ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and every
+       * test that prepares a plan ✅ ✅ ⚠️ ✅ fails on a timeout ✅ ✅ ⚠️ ✅ ⇒
+       * ⇒ ⇒ ⇒ ⇒ ⇒ and **those failures are not the product's** ✅ ✅ ⚠️ ✅ ⇒
+       * ⇒ ⇒ ⇒ (rule 2 ✅ ✅ — a failure that is not measured is not a
+       * result ✅ ✅).
+       *
+       * **And the live proof is not lost** ✅ ✅ — it is asked for **by name**
+       * ✅ ✅ ⇒ ⇒ ⇒ (`tests/unit/live-model-objective.test.ts` ✅ ✅ and
+       * `tests/unit/live-model-level.test.ts` ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ and a **skip is
+       * not a pass** ✅ ✅ ⇒ ⇒ ⇒ ⇒ (rule 2 ✅ ✅ ⇒ ⇒ ⇒ ⇒).
+       */
+      env: {
+        ...process.env,
+        BOT_BOSS_LLM_PROVIDER: process.env['BOT_BOSS_LLM_PROVIDER'] ?? 'none',
+      },
     },
     {
       // The demo store — the system under test. The reset spec needs a real

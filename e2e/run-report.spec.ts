@@ -154,6 +154,27 @@ test.describe('the run report', () => {
     await expect(page.getByTestId('report-status')).toContainText('confirmed_failure')
     await expect(page.getByTestId('report-status-phrase')).toContainText('contradicts itself')
 
+    // **The verdict** — the plain answer, in words (PDS §5.3, §6.4). The
+    // code is still on the page, in the run's technical line, because the
+    // guard that reads it must still find it (rule 10) — but the **answer**
+    // the player reads is a sentence, not a code.
+    await expect(page.getByTestId('report-verdict')).toBeVisible()
+    await expect(page.getByTestId('report-verdict')).toContainText('Confirmed bug')
+    await expect(page.getByTestId('report-verdict-meaning')).toContainText('contradicts itself')
+    await expect(page.getByTestId('report-finding-verdict')).toContainText('Confirmed bug')
+
+    // **The technical detail is closed by default** (PDS §7) — the codes are
+    // there, and they are **not shown** until a reader asks for them, and a
+    // player never has to open them to know what the run found.
+    const detail = page.getByTestId('report-finding-detail')
+    await expect(detail).not.toHaveAttribute('open', '')
+    await expect(page.getByTestId('report-severity')).not.toBeVisible()
+
+    // **And asking opens them** — nothing is hidden without being asked for.
+    await detail.locator('summary').click()
+    await expect(page.getByTestId('report-severity')).toBeVisible()
+    await expect(page.getByTestId('report-classification')).toHaveText('confirmed_failure')
+
     // **The title** — the target's own words, taken from the check's reason.
     await expect(page.getByTestId('report-title')).not.toBeEmpty()
     await expect(page.getByTestId('report-finding-description')).toContainText('This is a rule')

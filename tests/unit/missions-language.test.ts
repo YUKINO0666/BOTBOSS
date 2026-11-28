@@ -45,6 +45,11 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const MISSION_FILES = [
   'src/app/missions/page.tsx',
   'src/app/missions/MissionFilters.tsx',
+  // **The target's own page** ✅ ✅ — the first step of the journey ✅ ✅ ⇒
+  // ⇒ and it wrote **eight** English sentences of its own ✅ ✅ ⚠️ ✅ ⇒ ⇒
+  // ⇒ so the language audit measured them ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the room's
+  // **copy** holds them now ✅ ✅ ⇒ ⇒ (M13-T9 ✅ ✅).
+  'src/app/target/page.tsx',
 ]
 
 /** The English sentences a file writes **by hand**. */
@@ -52,7 +57,7 @@ function writtenSentences(source: string): string[] {
   return [...handWrittenSentences(source), ...handWrittenInTemplates(source)]
 }
 
-describe("the missions page", () => {
+describe("the missions page and the target's page", () => {
   it('writes no sentence of its own', () => {
     // **The defect** — the page wrote its own sentences in English, so a
     // Thai reader met them in English.
@@ -62,7 +67,7 @@ describe("the missions page", () => {
         found.push(`${relative(ROOT, join(ROOT, file))}: ${sentence}`)
       }
     }
-    expect(found, 'the missions page writes a sentence of its own').toEqual([])
+    expect(found, 'the pages write a sentence of their own').toEqual([])
   })
 
   it('is read by a guard that can find a sentence when there is one', () => {

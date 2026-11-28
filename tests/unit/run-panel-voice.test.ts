@@ -93,10 +93,10 @@ function writtenSentences(source: string): string[] {
  */
 function askedNames(source: string): string[] {
   const names: string[] = []
-  for (const match of source.matchAll(/name="(\w+)"/g)) {
+  for (const match of source.matchAll(/<RoomCopyText\b[^>]*?\bname="(\w+)"/g)) {
     names.push(match[1] ?? '')
   }
-  for (const match of source.matchAll(/name=\{([^}]*)\}/g)) {
+  for (const match of source.matchAll(/<RoomCopyText\b[^>]*?\bname=\{([^}]*)\}/g)) {
     // **The chosen name** ✅ ✅ — the string after a `?` or a `:` ✅ ✅ ⇒ ⇒
     // and a string after an `===` ✅ ✅ ⚠️ ✅ is the **value** being compared
     // ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ — not a name ✅ ✅ ⇒ ⇒ ⇒ ⇒.

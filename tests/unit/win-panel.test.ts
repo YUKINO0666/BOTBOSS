@@ -139,9 +139,10 @@ function aHuntThatBroke(count: number, options: { fileReports?: boolean } = {}) 
 function aWonHunt() {
   const report = aHuntThatBroke(RAIDS.length)
   expect(report.won, 'the fixture did not win').toBe(true)
-  expect(report.shields.filter((shield) => shield.broken).length, 'the fixture broke no shield').toBe(
-    RAIDS.length,
-  )
+  expect(
+    report.shields.filter((shield) => shield.status === 'broken').length,
+    'the fixture broke no shield',
+  ).toBe(RAIDS.length)
   return report
 }
 
@@ -242,6 +243,52 @@ describe('the win panel — a hunt that is not won', () => {
     expect(panel.shields.map((shield) => shield.raidId)).not.toContain(
       'm1-indistinguishable-buttons',
     )
+  })
+
+  it('holds no shield that is waiting for a proof (PDS §5.4)', () => {
+    // Mutation: **M2293** — the panel taking a shield that waits for a proof
+    // ⇒ this goes red ✅ ✅.
+    //
+    // A **value** that failed is a suspicion: the panel may not show it as a
+    // shield the hunt broke ✅ ✅ — it has not fallen ✅ ✅.
+    const suspicion: StoredRun = {
+      ...aRun('m1-double-charge', 3),
+      id: 'run-suspicion',
+    }
+    const report = buildCampaignReport({
+      campaign,
+      runs: [...RAIDS.slice(0, 3).map((raidId, index) => aRun(raidId, index)), suspicion],
+      checks: [
+        ...RAIDS.slice(0, 3).map((raidId, index) => aCheck(raidId, index)),
+        {
+          id: 'check-suspicion',
+          runId: 'run-suspicion',
+          index: 1,
+          kind: 'text_is',
+          strength: 'value',
+          verdict: 'fail',
+          reason: 'the page said something else',
+          evidenceCount: 1,
+        },
+      ],
+      reports: [
+        ...RAIDS.slice(0, 3).map((raidId, index) => aReport(raidId, index)),
+        {
+          ...aReport('m1-double-charge', 3),
+          id: 'report-suspicion',
+          runId: 'run-suspicion',
+          verificationStatus: 'needs_review',
+        },
+      ],
+    })
+
+    expect(
+      report.shields.find((shield) => shield.raidId === 'm1-double-charge')?.status,
+      'the fixture did not leave the shield waiting',
+    ).toBe('awaiting-proof')
+
+    const panel = buildWinPanel(report)
+    expect(panel.shields.map((shield) => shield.raidId)).not.toContain('m1-double-charge')
   })
 })
 

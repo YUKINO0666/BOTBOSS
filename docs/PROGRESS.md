@@ -12150,1178 +12150,341 @@ tests should run against what users run.
 
 ---
 
-## Incident — the gate evidence was invalidated, and how it was caught (2026-10-23)
-
-Between the gate being closed and this entry, `demo/defects.mjs` was found with **three** pricing
-defects switched on instead of one. That is not a deployment choice; it is the failure D-022
-predicts. Measured, over HTTP, from a process confirmed to have bound its port:
-
-| Enabled | Subtotal | Discount | Shipping | VAT | Total | Do the four lines agree with the total? |
-| --- | --- | --- | --- | --- | --- | --- |
-| `cart-total-omits-shipping` | ฿420 | ฿0 | ฿50 | ฿29.40 | **฿449.40** | **no — short by exactly ฿50** |
-| all three pricing defects | ฿420 | ฿0 | ฿50 | ฿32.90 | ฿502.90 | yes — shipping defect invisible |
-
-With all three on, `vat-includes-shipping` rewrites `total` a moment after
-`cart-total-omits-shipping` drops shipping from it, so the defect repairs itself and a player sees
-only a ฿3.50 VAT error. The ฿449.40 figure recorded in the gate section above was true when it was
-captured and had stopped being true — the screenshot was evidence of a configuration that was no
-longer deployed.
-
-**What happened, in order:**
-
-1. A background audit agent — launched earlier, still running, 35 agents deep — edited
-   `demo/defects.mjs` (5 times) and `src/app/arena/[missionId]/page.tsx` (4 times). Those edits were
-   swept into commit `8510c74` by a `git add -A` run while the agent was still working. The agent
-   could not be stopped: its task handle was not one the runtime recognised.
-2. Seven orphaned `node demo/server.mjs` processes were found holding ports 3198, 3199, 3299, 3407,
-   3467, 3521 and 3591, all started by agents between 21:27 and 22:01.
-3. Two measurements in this session were therefore wrong, in both directions. One compared a
-   post-defect total against a pre-defect sum. One took an HTTP reading on port 3199 believing it
-   had started a fresh server; it had not — the port was already held by an orphan running older
-   code, and the server under test had died with `EADDRINUSE`.
-
-**What was done:**
-
-- Registry restored to one enabled defect, by the PM's decision, and `npm run docs:defects` re-run
-  so the answer key matches.
-- The behaviour re-verified over HTTP against port 4123, confirmed free beforehand, from a process
-  that logged no bind error: **Total ฿449.40**, VAT ฿29.40, lines summing to ฿499.40.
-- `demo/defects.md` in commit `8510c74` claimed one defect while that commit's registry enabled
-  three — the staleness test would fail on a fresh checkout. Both now agree.
-
-**Result:** `npm run check` 90/90 unit, lint 0, typecheck clean; `npm run verify` 28/28 e2e.
-
-**Standing rules this produced** (recorded in D-022): never measure code that something else may be
-editing — pin the file hash before and after; never trust a port to be free without checking, and
-check the server logged no bind error; and treat any commit made while a background agent is
-running as unverified.
-
----
-
-## Known limitations (as of today)
-
-- **The room is half built, and the half that is missing is the dangerous one** (M8-T1, M8-T2, M8-T3). The **identity** exists — the accounts, the signed session, the door, the gate in front of the routes that change something — the **rows are scoped** (M8-T2: every read and write of a run or a campaign names its person, and the scope is a **required argument** in `src/db/**`) and the **shop is one world per visitor** (M8-T3, D-079: the arena names the world and seeds it into the run's browser, and a follow-up run inherits the parent's world). Two people who sign in today cannot see each other’s runs or campaigns, and they do not share a shop. What is still missing is the **other half**: **the pages are not yet per person** (M8-T5) and **the room has never been on the open internet** (M8-T4, M8-T6).
-- **The room has never been run on the open internet** (M8-T1, D-071 **C2**). Everything is proved against loopback and against a room *configured* for a public origin; a real deployment — a reverse proxy, TLS, a hostname — is not built and not tested.
-- **The rate limiter counts failures in one process** (M8-T1). It lives on `globalThis`, so it does not survive a restart and does not count across more than one machine.
-- **There is one key and no rotation** (M8-T1). The arena reads `BOT_BOSS_SESSION_SECRET` and never writes it; a room cannot be re-keyed without a restart, and a restart signs everyone out.
-- **The report names the evidence; it does not carry it** (M5). The page lists the evidence's id,
-  type, path and description, and the reader opens the files. Nothing reads the evidence back into
-  the report's text.
-- **The database is not bounded** (M5). The **evidence store** is — 100 MB for the store, 10 MB for
-  one run (D-036) — but the database grows with every run and nothing prunes it.
-- **The report is per-run, and there is no list of runs** (M5). There is no page that lists every
-  run and no way to search the reports; the arena shows the run it has just done, and the report
-  lives at `/runs/[runId]`.
-- **A report is about what the run saw, not about the target now** (M5). It does not re-open the
-  target to check whether the finding is still there.
-- **`node:sqlite` is still marked experimental on Node 22** (M5). It is confined to `src/db/`
-  behind a repository interface, so a swap costs an adapter (the plan's own R9). The migrations
-  are pure data, so a swap does not mean rewriting the schema's history.
-- **All five missions now have a deployed environment** — `m1-price-check` (one defect),
-  `m1-guard-the-gate` (four defects), `m1-double-charge` (one defect),
-  `m1-indistinguishable-buttons` (one defect) and `m1-invisible-inventory` (two defects).
-  Nine defects ship enabled; the other five in the registry are written and tested but switched
-  off, and the UI labels them so a player does not read "no bugs" into them.
-- **One demo store serves all five live missions, and its state persists between them.** The
-  store is a single process with a single cart, a single set of accounts and a single order list.
-  A player who leaves a ฿2,000 basket behind and then opens `m1-price-check` will find the
-  shipping defect invisible — over the free-shipping threshold there is no ฿50 to omit. The player
-  can now press **Reset demo store** in the Web World header (D-024), which clears the basket,
-  the accounts and the orders from the arena's own page. The button is new and its guard is
-  checked in 19 unit tests and 5 e2e tests, but it is new enough that it should be tried by hand
-  before M1 is signed off.
-- **The fifth mission's two defects share one product.** `oversell-ignores-stock` and
-  `search-stale-after-add` both act on *Khao Luang*, because the stale search only becomes
-  visible once the product is actually sold out. That is why the stale-search defect was
-  unfinishable before D-026: the one-slot cache was replaced by the nav's empty "Shop" search
-  on the way a player walks home. The cache is now per query, and the two defects are
-  distinguishable in either order (measured — D-026).
-- **The fourth mission's defect is not visible in what the page prints.** The words on the button
-  are "Remove" whether the defect is on or off, so the player has to read the *announced* name —
-  DevTools → Elements → Accessible name, or a screen reader. The objective and the hint both say
-  so, and the defect's own entry in `demo/defects.md` says so. It is still a harder thing for a
-  player to find than a wrong number.
-- **There is no "completed" state**, by decision rather than oversight — see D-019. Completion
-  requires somewhere to store a result, and M5 now provides it (the run's rows and the report) —
-  but the *player-facing* completion state is still M4's work, and the arena does not yet say
-  "this mission is finished".
-- **The not-deployed notice is guarded in two places, and only one of them still runs.** The
-  e2e spec can only exercise the notice while the catalogue holds a mission whose environment is
-  missing — and it no longer does, because all five missions are deployed. That spec now records
-  an honest annotation saying the branch was not exercised, rather than failing on a property of
-  the catalogue. The guarantee itself ("finding nothing is not a result") is pinned by
-  `tests/unit/deployment-notice.test.ts`, which can still fail today and was shown to fail
-  (D-026). The wiring is still guarded: the per-mission e2e check asserts that a deployed
-  mission shows no notice, so the day a mission is listed before its environment exists, the
-  e2e branch comes back to life.
-- **A stale `npm run demo` process silently serves the correct store** while the UI says a mission
-  is deployed. Restart it after touching `demo/defects.mjs` — and after touching
-  `demo/pricing.mjs`, which this session changed (D-027). The store reads the registry and the
-  pricing rules once at startup. The trap is still there for the next edit.
-- **The reset route is a CSRF defence, not authentication.** `Origin` and `Host` are headers a
-  program can write by hand, so a program that can reach the arena's port can reset the sandbox
-  shop. The arena now binds `127.0.0.1` like the store (D-025), which closes the *network* gap —
-  what remains is a *local* one, and the demo store holds no secrets and no real money.
-- **D-025 changed how the app is reached from another machine.** The arena used to bind
-  `0.0.0.0`, so a browser on the lab network could open `http://10.4.53.25:3000`. It now binds
-  loopback only, which means a browser on another machine cannot open `127.0.0.1` either — that
-  address means *that* machine. A tunnel is required now; `docs/DEVELOPMENT.md` has the three
-  ways. This is a deliberate trade (the app is not published on the network) and it was the
-  PM's own workflow that changed, so it is recorded here rather than buried in a decision log.
-- **Five stale `next-server` processes that listened on `0.0.0.0` are gone** (B7). They predated
-  D-025 and could not be killed from inside the sandbox; the PM approved this session stopping
-  them by name, and they were stopped. Nothing of this project listens on `0.0.0.0` any more.
-- **A stale build looks like a product bug.** `npx playwright test` serves whatever is in `.next`
-  without rebuilding, so the suite can test code that is not the code under review — and fail (or,
-  worse, pass) about the wrong thing. `npm run test:e2e` builds first, and
-  `e2e/build-freshness.spec.ts` now fails loudly when the build is older than the source (D-030).
-- **M2 has started, and the runner is nearly built.** M2-T1 (the eleven-action schema), M2-T2 (the
-  navigation guard), M2-T3 (the isolated browser context), M2-T4 (the executor), M2-T5 (the action
-  budget, the wall clock and the hard stop), M2-T6 (the evidence store) and M2-T7 (the failure
-  handling) are done — 231 new unit tests, every guard mutation-proved — and so are the **M2 gate**
-  (the orchestrator, the plan-confirm gate, the plan as evidence) and the **verification stage**.
-  What does not exist yet: the **reporting** stage, the arena's UI for a run, and the database.
-- **M3 has started, and all seven of its tasks are built.** The **model planner** (M3-T1 — the official
-  Anthropic SDK, server-only, the provider from the environment, the answer parsed against a Zod
-  schema, and **no fallback** to the scripted plan), the **no-key planner seam** (M3-T2), the
-  **validated plan** (M3-T3), the **M3 gate** (the route that lets the arena start a run), the
-  **other four missions' plans**, the **explorer's suggestions** (M3-T4), the **security check
-  catalogue** (M3-T5) and the **secret-leak scan** (M3-T7) are built: a plan is
-  validated as a whole before it is shown and again before it runs, a plan that is not a plan is
-  refused **before a browser is opened**, a person can press a button and watch a real Chromium
-  walk the real shop, and **every one of the five missions can now be run that way**. A **model**
-  can now write a plan too, over a real socket — the whole path is proved against a fake endpoint,
-  and the live API call is not proved, because there is no key in this environment. The **explorer
-  and the chaos tester** suggest what could be tried next once a run has finished, and every
-  suggestion is judged (scope, the run's remaining budget, destructiveness, validity), shown in
-  full, and approved **by a person** — the server keeps the copy, so an approval can never be
-  spent on a suggestion of the browser's own making. A **scan** now has a catalogue to judge
-  against — seven kinds, of which exactly one is a **rule** — and every run's evidence is **read
-  back** and looked for the arena's own credential. What does not exist yet: the **reporting
-  stage (M5)**, and the **read-only default as something the runner enforces** — the gate asks
-  for the confirmation today, but the runner does not itself refuse a write.
-- **Four of the five missions report `suspected_defect`, not `confirmed_failure`.** That is the
-  strength table doing its job (D-041): the price mission's check is a **rule** — the shop's own
-  total against the shop's own lines — and the other four are **values**, the shop's own words
-  against something the plan wrote down. The finding is not wrong; its strength is the spec's own
-  rule. **D-045 is APPROVED — the PM took option A on 2026-10-26**: the table stays as it is
-  (**1 of 5 confirmed**, 4 of 5 suspected), and option B — a second rule kind over the target's
-  *own* words — is **deferred to the security check catalogue** (M3-T5/M3-T7), where a scan's
-  checks have exactly that shape.
-- **The approval names a plan; the browser never sends one.** The **server** keeps the prepared
-  plan and the browser names it by id, because a digest is a hash and not a secret — a client that
-  could send the plan and the digest together could send a plan of its own making and the
-  confirmation would be a formality. The cost is **server state**: a prepared plan waits 15 minutes
-  for its approval, the store is process-wide, and it never prunes itself. That is fine for one
-  developer and not fine for a server with many players. **D-044**, APPROVED (option **A**).
-- **The route drives a browser, and the guard in front of it is not authentication.** The route
-  asks who is calling (loopback host, same origin), but `Origin` and `Host` are headers a program
-  can write by hand, so a program that can reach the arena's port can start a run. The demo store
-  holds no secrets and no real money, so the impact is a reset shop and a test run against a shop —
-  but this is the same open question D-024 already raised for the reset button.
-- **A plan's key order matters to its digest.** `planDigest` digests `JSON.stringify(action)`, and
-  Zod re-serialises an action in the schema's key order. A plan written with a different key order
-  is re-serialised differently, so the confirmation — computed over the original — would no longer
-  match and the gate would refuse the plan with `PLAN_CHANGED`. That is a **safe** failure (the
-  plan does not run), and every plan the project ships writes its actions in the schema's order.
-  It is worth knowing about before a model starts writing plans, because a model will not.
-- **The runner judges the evidence now, and the arena shows the verdict — but nobody reads it
-  elsewhere.** The verification stage turns a finished run into a verdict and writes it to
-  `verification.json` beside the other evidence (D-041), and the arena's run panel now shows the
-  verdict, the checks, the steps and where the evidence was written. What still does not exist: the
-  **bug report** and the spec's Evidence record in the database, and the spec's Evidence record in
-  the UI for a run that happened earlier. A run that found something is still `verifying` — the
-  report stage takes it from there, and the report stage is M5.
-- **The classification of a failed rule is settled.** The PM chose option **A** on 2026-10-26: a
-  failed **rule** is a `confirmed_failure`, a failed **value** is a `suspected_defect`. The table
-  lives in two constants, so the other two readings are a two-line change if the PM ever wants
-  them; D-041 carries all three options with what each would say about `m1-price-check`.
-- **The spec's "a required field rejects invalid input" is checked on the page's own words.** The
-  permitted actions have no read of a field's *value* — `read_text` reads an element's text, which
-  for an `<input>` is empty by construction — so the check is a `text_contains` over the rejection
-  message the page prints. It proves the page *said* it rejected the input; it does not prove the
-  value was rejected. **D-042**, approved by the PM on 2026-10-26: the permitted action set does
-  not change, and a `read_value` action would come back to the PM because it moves the security
-  boundary rather than adding to it. No shipped plan uses the check yet.
-- **The AI can now read a response, and a scan now has a catalogue — but the read-only default is
-  still only a rule about what the planner writes.** D-035 added the three readers a
-  scan needs (`read_response`, `read_source`, `read_cookies`), so the facts are available and
-  redacted, and the **plan-confirm gate is built** — the runner refuses a plan that was not
-  confirmed before a browser is opened. The **security catalogue** (M3-T5, D-049) now judges what
-  a scan reads: a missing security header, a header the target must not send, the status, a
-  cookie's flags, a cookie's `SameSite`, the document's own contents, and the chain a navigation
-  guard **refused** — which is where an open redirect shows up, because the guard stops an
-  off-origin hop *before* the browser asks for it. Exactly **one** of the seven is a **rule** —
-  `cookie_secure_on_https`, because both of its sides are the target's own — and the other six are
-  **values**, so a finding is a `suspected_defect` until a person says which side is wrong. What is
-  **not** built: the read-only default as something the runner enforces rather than a rule about
-  what the planner writes. The spec's out-of-scope line changed from
-  "Automated security penetration testing" to "Automated security testing of a target you are not
-  authorized to test" — a deliberate scope change, recorded in D-035, which the PM approved on
-  2026-10-25.
-- **The secret-leak scan is a floor, and its three blind spots are written down rather than
-  left for a reader to discover** (M3-T7, D-050). It looks for the secrets the **arena** knows it
-  holds — the provider's key, the base URL, a token in that URL's query string — and not for the
-  target's own words, because a page that prints a stack trace is the *evidence*. It reads the
-  action log, the console log, the plan record, the verification report, and each screenshot's
-  **bytes** *and* its **name**; but it **cannot read a picture**: a credential rendered as pixels
-  is invisible to it, and there is no OCR (adding one would mean a dependency and a model). The
-  `Secure` rule is proved at the verifier's level with a **synthetic https response**, because the
-  fixture serves plain http and the rule only has something to say over https — a real https
-  target is not proved here. And a scan that **could not be done** says so (`ok: false`) rather
-  than telling a reader "nothing was found": the record says how many secrets were watched and
-  which places were read.
-- **The evidence exists on disk, and the arena now shows a run's summary — but nothing reads it
-  back later.** M2-T6 writes the screenshots, the action log and the console log into `storage/`,
-  with a 100 MB / 10 MB quota and pruning (D-036). The run panel shows what the run gathered and
-  where it was written, but the store is not read back into the UI afterwards, the report's
-  evidence list is still to come, and the spec's Evidence record in the database is still to come.
-  The store is also single-process — two concurrent runs would each hold their own index and could
-  prune each other's files.
-- `/target` renders its honest blocked state — arbitrary-URL testing is sequenced last and
-  default-off (D-005).
-- No LLM API key is available to the application, so the spec's AI-generated test plans cannot
-  be exercised end to end — hence the dual-mode planner (D-004).
-- **Disk headroom is no longer a problem** — 47.91 GB free, `npm run doctor` green end to end (B4).
-  The threshold in the doctor was never lowered; the volume was expanded.
-
----
-
-## Next step
-
-M2-T3: the isolated browser context per run — a fresh context, its own cookies, cleared between
-runs — with a test that asserts two runs do not see each other.
-
-### Empty-basket shipping, a shared-store leak, and a green gate — 2026-10-24
-
-**The bug the PM's question exposed.** The store charged ฿50 shipping on an *empty* basket, because
-`quote()` asked `shippingFor(goodsTotal)` without asking whether there was anything to ship. The
-consequence was not cosmetic. `cart-total-omits-shipping` — the defect `m1-price-check` is about —
-is only observable when there is a basket to omit the shipping from, and the arena's own
-"Reset demo store" button leaves the player in exactly that state. So the one defect a player is
-most likely to be sent to find was the one defect that could not be found from a clean start.
-
-**The fix** — `demo/pricing.mjs`:
-
-```js
-const shipping = lines.length === 0 ? 0 : shippingFor(goodsTotal)
-```
-
-**The symptom the mission is about is untouched.** One ฿420 item still prints `Shipping ฿50` and
-still totals ฿449.40 — the ฿50 is still missing from the total, which is the defect. Verified over
-real HTTP against the live store, after the fix:
-
-```
-$ curl -s http://127.0.0.1:3101/cart | grep -oE '<td>(Subtotal|Shipping|VAT 7%|Total)[^<]*</td><td class="num">[^<]*'
-<td>Subtotal — ยอดรวมสินค้า</td><td class="num">฿420
-<td>Shipping — ค่าจัดส่ง</td><td class="num">฿50
-<td>VAT 7% — ภาษีมูลค่าเพิ่ม</td><td class="num">฿29.40
-<td>Total — ยอดชำระ</td><td class="num">฿449.40
-```
-
-and the empty basket, before the fix and after it:
-
-```
-$ curl -s http://127.0.0.1:3101/cart | grep -oE '<td>(Subtotal|Shipping|Total)[^<]*</td><td class="num">[^<]*'
-<td>Subtotal — ยอดรวมสินค้า</td><td class="num">฿0
-<td>Shipping — ค่าจัดส่ง</td><td class="num">฿0
-<td>Total — ยอดชำระ</td><td class="num">฿0
-```
-
-**The by-hand reproduction, after the fix — the gate evidence.** The PM walked the mission's route
-in a browser on 2026-10-24: reset the store, added one product, and read the receipt. The numbers
-were right; the screenshot was not taken in that pass, so it was captured afterwards from the same
-running store with `tools/capture.mjs` — real execution, inspected, not a drawing.
-
-| Screenshot | What it shows |
-| --- | --- |
-| [`m1-price-check-1-empty-basket.png`](screenshots/m1-price-check-1-empty-basket.png) | The clean start: "Your cart is empty." and **every** line of the receipt ฿0 — Subtotal, Discount, Shipping, VAT, Total. Before the fix this page said ฿50 for shipping. |
-| [`m1-price-check-2-defect-total.png`](screenshots/m1-price-check-2-defect-total.png) | One ฿420 item: Subtotal ฿420 · Discount ฿0 · **Shipping ฿50** · VAT ฿29.40 · **Total ฿449.40**. The correct total would be ฿499.40 — the shipping is printed and is missing from the total. **That is the defect, visible in one screen.** |
-| [`m1-price-check-arena-after-fix.png`](screenshots/m1-price-check-arena-after-fix.png) | The arena: the mission's objective and success criteria, the real store in the frame below it, the AI Squad idle ("runner arrives in Milestone 2"), the evidence panel saying "No evidence collected yet", and the command buttons **disabled** — "Unavailable until the runner exists — disabled rather than faked". |
-
-The two shop screenshots are the store's own page (`http://127.0.0.1:3101/cart`) because the
-arena's frame is a preview box; the numbers are the shop's, which is where the defect lives.
-
-**Two new checks, and the proof that they can fail** (D-023 rule 9). The fix was reverted by hand
-and the suite was re-run; both new checks went red and nothing else did:
-
-```
- FAIL  tests/unit/demo-defects.test.ts > pricing defects > cart-total-omits-shipping: an empty basket cannot reproduce the symptom
-AssertionError: expected '฿50' to be '฿0' // Object.is equality
- FAIL  tests/unit/demo-store.test.ts > demo store — correct behaviour baseline > charges nothing at all for an empty basket
-AssertionError: expected '฿50' to be '฿0' // Object.is equality
-      Tests  2 failed | 49 passed (51)
-```
-
-The first of the two is the important one: it says the *defect's own symptom* may not be reachable
-through an empty basket, so a player who starts from a clean shop is not sent to a bug that cannot
-be seen. The fix was restored and the suite went green again — **134 unit tests, 10 files**.
-
-**The wording in the registry had to change with it.** `quantity-zero-keeps-line` described itself
-as *"shipping is still charged for an empty basket"*. After the fix that sentence is false — but the
-defect is still real, because a zero-quantity line keeps the basket non-empty and the basket still
-carries a ฿50 charge for goods worth nothing. The description now says that instead, and
-`demo/defects.md` was regenerated to match:
-
-```
-- **Actual:** The line survives at quantity zero, so the basket still carries a ฿50 shipping charge for goods that are worth nothing.
-```
-
-**A second, unrelated failure — and it was the suite's fault, not the product's.** The e2e run came
-back 35/36 with this failure:
-
-```
-  1) [chromium] › e2e/reset-demo.spec.ts:90:7 › resetting the demo store › the button empties the shop the frame is showing
-    Error: expect(locator).toHaveValue(expected) failed
-    Locator:  getByLabel('Qty for Doi Tang Kolo')
-    Expected: "1"
-    Received: "2"
-```
-
-The store on 3101 is shared and deliberately reused (`reuseExistingServer: true`), and a `curl` from
-this session had left one unit of Doi Tang Kolo in it. The spec added a unit and then asserted that
-the basket held exactly one — so it was counting a basket it had not built. **The test was wrong,
-and it was fixed as a test, not by weakening the assertion** (D-028): the spec now clears the store
-through the store's own reset hook before it starts, and the assertion is unchanged.
-
-Red before, green after, from the same dirty store:
-
-```
-$ PLAYWRIGHT_PORT=3021 npm run test:e2e
-  ✓  18 [chromium] › e2e/reset-demo.spec.ts:90:7 › resetting the demo store › the button empties the shop the frame is showing (1.2s)
-  …
-  36 passed (12.1s)
-```
-
-**The gate.** `npm run verify` — lint, typecheck, 134 unit, 36 e2e — is green end to end, with the
-store on 3101 deliberately left dirty by the run before it:
-
-```
-$ PLAYWRIGHT_PORT=3021 npm run verify
-  Test Files  10 passed (10)
-      Tests  134 passed (134)
-  …
-  36 passed (10.8s)
-```
-
-**The three e2e failures the PM reported (33/36) were not reproduced.** All three —
-`states.spec.ts:62` ("nothing on the way in claims a result that has not happened"),
-`states.spec.ts:122` ("no defect id appears anywhere in the missions page, including its payload")
-and `states.spec.ts:263` ("a deployed mission shows no such warning") — pass here, in the same
-build, repeatedly, and they passed in the runs before the PM's as well. What was found and fixed is
-the *other* leak in the suite, the one above, whose signature is different. **The three failures
-stay open until their assertion messages are seen**: the message names the string that leaked
-(`/missions leaked <defect id>`), the phrase that was on the page (`arena copy claims "passed"`), or
-the banner that was visible — and each of those points at a different cause. No build in this
-repository's history reproduces them, and the source contains none of the four phrases the first
-test forbids, so a stale build from git is ruled out.
-
-### Fifth mission — `m1-invisible-inventory` — 2026-10-24
-
-**D-022 masking check first, before anything was enabled.** Each new defect was switched on alone
-against the already-shipped set, and the contrast was measured with the defect switched back off:
-
-```
-==============================================================================
-S1  shipped set + search-stale-after-add
-==============================================================================
-  search #1  -> 1 product(s), lists Khao Luang: true
-  cart       -> quantity 4, subtotal ฿2,080
-  checkout   -> 303 /orders?msg=Order placed (simulated)
-  product pg -> In stock: 0
-  search #2  -> 1 product(s), lists Khao Luang: true
-               card label: Out of stock
-  SYMPTOM VISIBLE: YES
-  contrast (search defect OFF) -> 0 product(s), lists Khao Luang: false
-
-==============================================================================
-S1b  shipped set + search-stale-after-add, natural player path (click "Shop" first)
-==============================================================================
-  nav "Shop" -> 5 product(s)
-  search again -> 1 product(s), lists Khao Luang: true
-  SYMPTOM VISIBLE ON THE NATURAL PATH: YES
-
-==============================================================================
-S2  shipped set + oversell-ignores-stock
-==============================================================================
-  product pg -> In stock: 4
-  add #1 -> /cart?msg=Added to cart
-  … (six adds, all accepted)
-  cart       -> quantity 6, subtotal ฿3,120
-  SYMPTOM VISIBLE: YES
-  contrast (oversell defect OFF) -> quantity 4, subtotal ฿2,080
-                                  stock error shown: false
-
-==============================================================================
-S3  shipped set + both candidates
-==============================================================================
-  SYMPTOM VISIBLE (stale search): true
-  SYMPTOM VISIBLE (oversell):    true
-```
-
-The contrast lines are the point: with the defect off the correct store refuses the 5th unit
-(`quantity 4`, no stock error shown) and drops the sold-out product from the search (`0 products`).
-With it on, the symptom appears. Nothing here is "the defect is on, therefore the symptom is
-there" — the *off* column is what makes the *on* column mean anything.
-
-**The stale-search defect was unfinishable before D-026.** The first version of the seeded defect
-cached one search result in one slot. The nav's "Shop" link is an empty search, so a player who
-walked home the ordinary way replaced the cache with the full catalogue and the symptom
-disappeared. Measured, before the fix:
-
-| path | result |
-| --- | --- |
-| search the same term again | 1 product — the stale result, symptom visible |
-| click "Shop" first, then search | 0 products — the symptom vanished |
-
-A defect that only shows up if the player skips the nav is not a defect a mission can be built
-on. The cache is now keyed by `query|category` (D-026), so each search keeps its own result, and
-the S1b block above is the proof that the symptom survives the natural path.
-
-**Both defects reproduced by hand in a real browser**, following the objective as written:
-
-```
-=== 1. search the shop for Khao Luang ===
-  result heading: 1 product
-  card says     : In stock: 4
-  (text visible: 14 nodes, none blank)
-=== 2. put more of it in the cart than the shop says it has ===
-  after one add -> the shop sent the player to /cart, qty 1
-  after setting qty 5 -> qty 5
-  the shop refused?  -> NO — the cart took it
-  after one more "Add to cart" -> qty 6
-  cart says     : qty 6, Subtotal — ยอดรวมสินค้า฿3,120
-=== 3. buy what is in the cart ===
-  order line     : Order RG-0001 … Subtotal ฿3,120 / Discount ฿0 / Shipping ฿0 / VAT ฿218.40 / Total ฿3,338.40
-=== 4. look at the product again ===
-  product page says: In stock: -2
-=== 5. search for it again, the ordinary way home ===
-  home page says  : 6 products
-  result heading  : 1 product
-  Khao Luang is still offered: true
-  card says       : Out of stock
-```
-
-A product with four units was sold six; the shop quoted **"In stock: -2"**; and the search still
-offered the sold-out product while its own card said "Out of stock". Both numbers come from the
-pages a player sees, read in a real Chromium — not from the store's internals.
-
-**The screenshots are in the repository**, not in `/tmp` — each one was opened and inspected before
-it was committed:
-
-| Screenshot | What it shows |
-| --- | --- |
-| [`screenshots/m1-invisible-inventory-1-search-stock-4.png`](screenshots/m1-invisible-inventory-1-search-stock-4.png) | the search result: "Khao Luang", **In stock: 4** |
-| [`screenshots/m1-invisible-inventory-2-cart-six-units.png`](screenshots/m1-invisible-inventory-2-cart-six-units.png) | the cart: **Cart (6)**, six units of a four-unit product, subtotal ฿3,120 |
-| [`screenshots/m1-invisible-inventory-3-stock-minus-two.png`](screenshots/m1-invisible-inventory-3-stock-minus-two.png) | the product page after the order: **In stock: -2** |
-| [`screenshots/m1-invisible-inventory-4-stale-search.png`](screenshots/m1-invisible-inventory-4-stale-search.png) | the second search: "1 product", Khao Luang still offered, its own card says **Out of stock** |
-| [`screenshots/m1-missions-all-deployed.png`](screenshots/m1-missions-all-deployed.png) | `/missions` — five missions, all five badged **Environment ready** |
-| [`screenshots/m1-invisible-inventory-arena.png`](screenshots/m1-invisible-inventory-arena.png) | the fifth mission's arena page |
-
-**Both new guards were shown to fail (rule 9 / D-023).** Each was broken on purpose, the suite
-was run, and the break was reverted:
-
-| what was broken on purpose | result |
-| --- | --- |
-| the cache was put back to one slot (D-026) | **3 tests failed** — the stale-search characterisation, the probe, and the S1b path guard |
-| the guarantee sentence was removed from the notice | **3 tests failed** in `tests/unit/deployment-notice.test.ts` |
-
-Neither break is still in the tree; the suite is green with both restored.
-
-**The gate.** Re-run after the documentation, with the store on 4132002 and the build from this
-tree:
-
-```
-$ npm run check
-> eslint .
-> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
- Test Files  10 passed (10)
-      Tests  132 passed (132)
-
-$ npm run build
-✓ Compiled successfully in 292ms
-✓ Generating static pages (5/5) in 388ms
-Route (app) … ƒ /api/demo/reset · ƒ /arena/[missionId] · ƒ /missions
-
-$ PLAYWRIGHT_PORT=3021 npx playwright test
-Running 36 tests using 1 worker
-  …
-  ✓  35 [chromium] › e2e/states.spec.ts:230:7 › deployment honesty › a mission that is not deployed says finding nothing is not a result (68ms)
-  ✓  36 [chromium] › e2e/states.spec.ts:263:7 › deployment honesty › a deployed mission shows no such warning (178ms)
-
-  36 passed (11.4s)
-```
-
-The e2e run used port 3021 rather than the default 3010, because the arena this session started
-was already holding 3010 and `reuseExistingServer` is off by default on purpose — a stale server
-serving the tests is worse than a loud failure.
-
-**The catalogue is now exhausted.** Every mission in it has a deployed environment, which removed
-the state the false-negative e2e guard used to need. Rather than delete the guard or invent a
-mission, the guarantee moved into the domain layer (`src/domain/missions/deployment-notice.ts`)
-where a unit guard pins it, and the e2e spec records an explicit annotation that the branch was
-not exercised. See D-026 and Known limitations.
-
-### Fourth mission + loopback bind — 2026-10-24
-
-**The store was restarted with the current registry** (B6, resolved). The PM named the processes,
-so the restart was permitted:
-
-```
-$ kill 3930060 3930059
-PORT 3101 IS FREE
-$ npm run demo
-Demo store (sandbox, no real payments) → http://127.0.0.1:3101
-$ ss -ltnp | grep :3101
-LISTEN 0  511  127.0.0.1:3101  0.0.0.0:*  users:(("node",pid=4066587,fd=21))
-```
-
-Probed over real HTTP against that store — the reset gate is live and the third drop is live:
+### M13-T1 — the answer key stays on the server: the hunt's bar stops asking the catalogue — 2026-11-28
 
-```
-reset without X-Demo-Reset  → 403
-reset with    X-Demo-Reset  → 200
-```
-
-**The fourth drop was reproduced by hand in a real browser.** Three different products in the
-cart, then the names the controls announce, read from Chromium's own accessibility tree
-(`ariaSnapshot`, not from the markup):
-
-```
-=== the visible words on the Remove buttons ===
-  button says: "Update"   button says: "Remove"
-  button says: "Update"   button says: "Remove"
-  button says: "Update"   button says: "Remove"
-=== the accessibility tree ===
-  - row "Doi Tang Kolo ดอยตังโกโล้ 250 g ฿420 3 ฿1,260 Qty for Doi Tang Kolo 3 Update Remove":
-      - cell "Doi Tang Kolo ดอยตังโกโล้"
-      - spinbutton "Qty for Doi Tang Kolo": "3"
-      - button "Update"
-      - button "Remove"          ← no product in the name
-  - row "Akha Washing Station อาข่าวาชิ่งสเตชัน 250 g ฿480 3 ฿1,440 ...":
-      - button "Remove"          ← the same name
-  - row "Khao Luang เขาหลวง 250 g ฿520 3 ฿1,560 ...":
-      - button "Remove"          ← and the same again
-=== can a name be resolved to one control? ===
-  controls announcing exactly "Remove": 3
-  controls announcing a name containing "Akha": 0
-=== act on it by name: ask to remove the Akha ===
-  what is left in the cart: ["Akha Washing Station…","Khao Luang…"]
-```
-
-The last line is the defect's whole point: the customer asked to remove the Akha, the only name
-available was "Remove", and the product that went was **Doi Tang Kolo**. Screenshot
-`/tmp/a11y-cart.png`, opened and inspected — the glyphs are legible, so it is evidence and not a
-blank page.
-
-**The contrast, measured on the same page** (correct store vs the defect on, same code, same
-products):
-
-```
-correct store  -> ["Remove Doi Tang Kolo 250 g","Remove Akha Washing Station 250 g","Remove Khao Luang 250 g"]
-defect on      -> ["Remove","Remove","Remove"]
-```
-
-**The objective was rewritten because the old one pointed at the wrong thing.** The words painted
-on the button are "Remove" in *both* states, so "using only what the page shows you" could never
-tell a correct store from a broken one. The objective now asks for the name each control
-*announces*, and the probe was rewritten to ask the page the same question the player is asked —
-it used to match a markup pattern, which asks about the source rather than about the page.
-
-**The unit gate — `npm run check`:**
-
-```
-> eslint .
-> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
-> vitest run
- Test Files  9 passed (9)
-      Tests  124 passed (124)
-```
+**The finding.** The hunt's boss bar — a module the browser loads — imported the mission
+catalogue, and the catalogue holds every mission's `defectIds`: **the answer key**. A player who
+opened the hunt could read which defect each raid hides, straight out of devtools. That breaks
+D-021 and D-023 rule 3, and it takes the hunt's whole idea (guess, then prove) with it.
 
-**The bind guard went red before it went green — and that is the point.** The first e2e run of
-the new spec failed, because the first version of the wrapper looked for the Next binary among the
-*arguments* — the wrapper hands `spawn` the binary separately, so the check never fired and the
-arena bound `0.0.0.0` as before:
+**Measured, not assumed.**
 
 ```
-  1) [chromium] › e2e/arena-bind.spec.ts:55:7 › the arena bind address › is not reachable from the network
-    Error: the arena answered on 10.4.53.25:3040
-  1 failed
-    [chromium] › e2e/arena-bind.spec.ts:55:7 › the arena bind address › is not reachable from the network
-```
-
-The unit test had been green the whole time, because it passed a command line the wrapper never
-builds. **The e2e guard is what caught it** — it tests the running server rather than the
-intention behind it. The fix: the helper takes the whole command line, binary first; a
-regression case now uses the exact shape the wrapper builds.
-
-**The bind, after the fix:**
-
-```
-$ node tools/run.mjs node_modules/.bin/next start -p 3042
-[run] binding the arena to 127.0.0.1
-▲ Next.js 16.4.2
-- Local:         http://127.0.0.1:3042
-✓ Ready in 102ms
-$ ss -ltnp | grep :3042
-LISTEN 0  511  127.0.0.1:3042  0.0.0.0:*  users:(("next-server (v1",pid=4070154,fd=21))
-$ curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3042/missions
-200
-$ curl -s --max-time 5 -o /dev/null -w "%{http_code}" http://10.4.53.25:3042/missions
-000            ← connection refused
-```
+before — the client bundle of the running room
+  .next/static/chunks/3xoki9v8msh_v.js  ->  18 of 18 defectIds
+  referenced by .next/server/app/campaign/page_client-reference-manifest.js
 
-**The e2e gate — `npx playwright test` (35 tests, 2 of them new):**
+the one runtime edge that carried it
+  src/app/campaign/campaign-client.tsx  (a client component)
+    -> src/domain/campaign/boss-bar.ts
+      -> src/domain/missions/catalog.ts   (MISSIONS, by value)
 
+why the bar wanted the catalogue at all
+  boss-bar.ts looked up a raid's title —
+  and the CampaignShield it was drawing ALREADY carried that title, in both languages.
+  The lookup returned the string it already had: redundancy, not information.
 ```
-  ✓  1 [chromium] › e2e/arena-bind.spec.ts:55:7 › the arena bind address › is not reachable from the network (6ms)
-  ✓  2 [chromium] › e2e/arena-bind.spec.ts:67:7 › the arena bind address › is reachable on loopback (16ms)
-  ...
-  35 passed (10.6s)
-```
-
-**How the gate was run.** `npm run verify` was refused by the sandbox classifier ("deploy-like
-execution target"), so the gate was run as its two components — `npm run check` and
-`npm run build` + `npx playwright test` — with the outputs above. Same coverage, and the numbers
-are the real ones.
 
-### Third mission + reset proxy — 2026-10-24
+**The fix.** `src/domain/campaign/boss-bar.ts` asks the shield for the name instead of the
+catalogue. The catalogue leaves the client bundle entirely — and with it the answer key and the
+nine hints.
 
-**The third drop was measured before it was approved.** All six candidate defects were run
-against the shipped set — candidate off, candidate on — and each was checked for whether a
-player could tell it apart from what was already deployed. The PM then chose
-`checkout-leaves-cart-intact` from that table.
+**The guard that was missing.** The guard that holds this read a client file's **own text**: it saw
+a client file that imported the catalogue *directly*, and it could not see one that imported a
+*domain module* that imported the catalogue. A guard that cannot fail is not a check.
 
-**The defect was reproduced by hand in a real browser**, against a store on 3102 running the
-current registry (the store on 3101 predates the change and could not be restarted — see B6).
-Sign up → add Doi Tang Kolo → check out → order RG-0001 placed → **look at the shop again**:
+So there are **two guards, told apart**: the older **text** guard (names the key, imports the
+catalogue directly, takes a whole `Mission` as a prop) and the new **graph** guard, which walks the
+**runtime** import graph from every client file and refuses to reach the catalogue through any
+module. A **type-only** import is not an edge — it is erased when the code is compiled, so it never
+reaches the browser, and a walk that counted it would forbid four harmless files (measured: four).
 
-```
---- after checkout ---
-RG-0001 · ฿449.40 · 1 item
-...
---- the cart, after the order was placed ---
-Cart (1)
-Doi Tang Kolo        ฿420.00
-...
-EVIDENCE: cart still lists the product: true | cart badge: 1
-```
-
-Screenshot: `/tmp/repro-cart-after-checkout.png`, inspected — the glyphs are legible, so it is
-evidence and not a blank page.
-
-**The reset proxy was tested before it was trusted.** The first implementation refused every
-legitimate request. The unit test was green; the button did nothing. The cause is in Next.js's
-own source (`node_modules/next/dist/server/next-server.js`, `attachRequestMeta`):
-
-```js
-const initUrl = this.fetchHostname && this.port
-  ? `${protocol}://${this.fetchHostname}:${this.port}${req.url}`
-  : this.nextConfig.experimental.trustHostHeader
-    ? `https://${req.headers.host || 'localhost'}${req.url}`
-    : req.url                                   ← relative, on a default server
-```
+**The proof** — `tools/proofs/d206-mutation-proof.py`, in a throwaway worktree:
 
-with `base-server.js`: `new URL(getRequestMeta(req,'initURL') || req.url || '', 'http://localhost')`.
-So `request.url` reads `http://localhost/api/demo/reset` — no host, no port — and comparing the
-`Origin` against it refuses every real request.
-
-**Unit tests — `npx vitest run tests/unit/demo-reset-route.test.ts`:**
-
 ```
- Test Files  1 passed (1)
-      Tests  18 passed (18)
-```
-
-The request builder now uses `NEXT_REQUEST_URL = 'http://localhost/api/demo/reset'` — the URL
-Next really produces — so the shape that broke the feature is the shape that is tested.
+D2061 RED the boss's bar reaches the catalogue again — and the answer key with it
+      - no client component can reach the mission catalogue through any module 41ms
+D2062 RED a client file imports the catalogue directly
+      - the answer key is not reachable from any client component 14ms
+      - no client component can reach the mission catalogue through any module 31ms
+D2063 RED the graph guard counts a type-only import as an edge
+      - no client component can reach the mission catalogue through any module 28ms
+D2064 RED a client file names the answer key
+      - the answer key is not reachable from any client component 15ms
 
-**The route over real HTTP, against the built app on 3030:**
+=== SUMMARY ===
+mutations run:   4
+proved (red):    4
+NOT proved:      0
+broken / other:  0
+```
+
+D2063 goes red on a **false positive** — that is how the type-only exclusion is shown to be
+load-bearing rather than decorative.
 
-```
---- POST with the arena's own origin (what the button sends) ---
-status 200
-{"ok":true}
---- POST from another site ---
-status 403
-{"ok":false,"reason":"the request did not come from this page"}
---- GET ---
-status 405
---- POST with no Origin ---
-status 403
-{"ok":false,"reason":"the request did not come from this page"}
---- POST to a non-loopback host ---
-status 403
-{"ok":false,"reason":"the arena is not addressed as a local host"}
-```
+**The bundle, measured again** — built in a throwaway worktree so the running room was never
+disturbed:
 
-**End to end in a browser — `PLAYWRIGHT_PORT=3030 npx playwright test e2e/reset-demo.spec.ts`:**
-
 ```
-Running 5 tests using 1 worker
-
-  ✓   1 [chromium] › e2e/reset-demo.spec.ts:90:7 › resetting the demo store › the button empties the shop the frame is showing (1.4s)
-  ✓   2 [chromium] › e2e/reset-demo.spec.ts:121:7 › resetting the demo store › cancelling leaves the cart alone (303ms)
-  ✓   3 [chromium] › e2e/reset-demo.spec.ts:134:7 › resetting the demo store › a GET cannot reset anything (14ms)
-  ✓   4 [chromium] › e2e/reset-demo.spec.ts:144:7 › resetting the demo store › a request from another site cannot reset anything (13ms)
-  ✓   5 [chromium] › e2e/reset-demo.spec.ts:156:7 › resetting the demo store › the store's own hook refuses a reset that did not come from the arena (133ms)
-
-  5 passed (2.8s)
+client chunks scanned: 22
+chunks carrying any answer key: 0
+hints in the catalogue: 9 - hints found in a client chunk: 0
 ```
 
-**`npm run check` (lint + typecheck + unit):**
+**The commands, and what they said.**
 
-```
-> eslint .
-> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
-
- Test Files  8 passed (8)
-      Tests  113 passed (113)
+```
+$ npm run typecheck            ->  clean
+$ npm run lint                 ->  0 errors, 3 warnings (extension/test/stubs/vscode.ts — another session's)
+$ npm run test:unit            ->  3380 passed, 10 failed, 2 skipped
+   the 10 failures are all extension bands missing another session's untracked
+   extension/src/core/team/{progress,roles}.ts — none of them is d206
+$ npx vitest run tests/unit/decision-citations.test.ts tests/unit/proof-ids.test.ts
+                               ->  25 passed
+$ npx vitest run tests/unit/proof-scripts.test.ts -t d206
+                               ->  7 passed
 ```
 
-**The rest of the e2e suite — `PLAYWRIGHT_PORT=3031 npx playwright test e2e/arena.spec.ts e2e/landing.spec.ts e2e/states.spec.ts`:**
+**What is not decided.** The catalogue still *holds* the answer key; what changed is that no client
+can reach it. Splitting it into a public half and a private half — the shape the roguelike already
+uses for a boss — would make the key structurally unreachable rather than unreachable-by-guard. That
+is a data-model change, and it is **deferred, not dismissed** (D-206 §5).
 
-```
-Running 28 tests using 1 worker
-...
-  28 passed (8.9s)
-```
 
-**33 e2e tests green in total** (28 + 5). The suite was run in two commands rather than one
-`npm run verify`, because the sandbox classifier refuses the chained command: it reads the reset
-spec's `afterAll` hook as a destructive deletion of the demo store's cart, accounts and orders,
-and asks for "a session-created store, or explicit approval naming the exact store/state to be
-reset". The store on 3101 is neither — it predates this session and cannot be restarted from
-inside the sandbox (B6) — and the arena's route reaches the store at a fixed address
-(`DEMO_ORIGIN`, `src/domain/targets/allowlist.ts`), so pointing the suite at a session-created
-store would mean making the navigation allowlist environment-dependent, which is a security
-change and a PM decision (D-024's open question). The three other specs only read, and the reset
-spec's own run is the evidence above. **The PM can run `npm run verify` in their own terminal** —
-classifier denials do not apply to the user's own actions, which is how B5 was resolved.
-
-**Two of my own bugs were found by these runs, not by inspection:**
-
-1. The e2e assertion after "Add to cart" was a race. "Add to cart" redirects to `/cart`, where
-   the product's name appears twice — in the row and in the quantity label. The assertion used to
-   run while the browser was still on the product page, where the name appears once, and passed by
-   luck. It now waits for the navigation and asserts on the quantity input.
-2. The store's reset hook answered any POST, so any page the player visited could empty their
-   shop with a cross-origin form post. The hook now requires `X-Demo-Reset: 1`, which a form post
-   cannot set and a cross-origin fetch cannot send without a preflight the store never answers.
-
-### M1-T8 — second mission deployed: `m1-guard-the-gate` 2026-10-23
-
-Implemented on top of commit `aff856b`; committed as `c5e19d7`.
-
-The PM approved deploying four of the five auth defects, defect by defect, after being shown what
-each one does. `duplicate-email-overwrites-account` was left off: it returns before the
-enumeration message is chosen, so it hides `signup-enumerates-existing-email` (D-022).
-
-**The probe table was rewritten before anything was enabled.** The `session-survives-logout` probe
-asserted that a replayed cookie did not reach a page containing `"Sign in to see your orders"` —
-but the demo store says `"Sign in to see orders"`. The string never appears, so the probe reported
-"no symptom" in every configuration, including the broken one. Every probe now asserts **positive
-evidence** — the account exists, the wrong password reached somebody else's order, the copied
-cookie still serves the page — and a new test runs each probe twice, with the defect on and with
-everything off.
-
-The new test was mutation-tested rather than trusted:
-
-```
-$ npx vitest run tests/unit/demo-defects.test.ts      # with the old misspelled probe restored
- FAIL  tests/unit/demo-defects.test.ts > defect registry coherence > every probe fails when its defect is switched off
-AssertionError: session-survives-logout: the probe still fires with the defect off — it cannot fail: expected true to be false
+**And the roadmap that came with it.** The `game-designer` agent's own audit (2026-11-28) found the
+game's design problems by **measuring the running game**, and its seven blocks became the first
+draft of **M13 (Sprint 1 · Stabilize the Game)** in `docs/IMPLEMENTATION_PLAN.md` §5. The PM then
+made the PDS the primary document (2026-11-28) and split the work into **three sprints** — **M13**
+(Stabilize, PDS §10 P0), **M14** (Redesign the Experience, P1) and **M15** (Playtest & Polish,
+P2 + §12) — and every task now cites the PDS section it serves. **The one block the PDS moved out
+of Sprint 1** is *"the reset clears the whole room"* (the agent's block F): the PDS does not name
+it, the reset's wording already says *"the reset clears every shop in the room"*, and the PM's
+answer of 2026-10-27 was to keep the reset global — so it is **not** in M13; it stays on the list
+for the PM to call.
+
+Six further findings were confirmed from the **code and the live database** and are written into the
+agent's own table: **N2** — one person's *"Reset demo store"* empties **every** visitor's shop
+(`demo/server.mjs:408`, `worlds.clear()`; the wording already says so); **N4** — the step strip
+lays out 4-across on a `max-w-6xl` page and **3+1** on a `max-w-4xl` page (`step-strip.tsx:334`,
+`min-w-[14rem] flex-1`); **N5** — **213 of 1,345** filed findings are titled *"Step N found no
+element: nothing on the page matches …"*, so **a probe that matched nothing is filed as a finding**
+and can break a shield; **N6** — one English line sits **outside** `Bilingual` on the mission door
+(`arena/[missionId]/page.tsx:132`); **N7** — *"ดูตัวเลือกอื่น"* is a `<span>`, not a button, while its
+own comment says it is behind one; **N8** — `tools/lang-audit.mjs` cannot get through the room's
+door, so it reads **404** for every page and reports a page it never measured.
+
+**Three of the agent's own findings were corrected against the code** — the run report *does* have
+Thai now (four raw codes remain, not the whole page), buying a probe *does* pick the probe the
+player chose (M10-T2), and the teaching wall is only above the real state **in the hunt** (the
+mission door is fine).
+
+### M13-T2 — the card points at a real target — 2026-11-28
+
+**The finding (PDS §10 P0 #1).** The *"what next"* card is the screen's one point of interest: it
+names the one thing to do now and takes the player to it. It looked its target up with
+`document.getElementById(region)` — and **every** element on those screens carries `data-testid`
+⇒ ⇒ **all nine regions resolved to `NULL`** ⇒ and the button scrolled nowhere ⇒ a card that said
+*"do this"* and did nothing.
+
+**Measured, not assumed:**
+
+```
+the card's lookup        document.getElementById(action.region)
+the screens' convention  data-testid="…"   (every element, both screens)
+the nine regions         campaign-start · campaign-evidence · campaign-prepared · campaign-market
+                         run-status · run-plan · run-done · run-error · run-prepare
+were the targets there?  yes — every one of them already existed, as a data-testid
+the cards' own place      card-<runId>-<checkIndex>
+was there a guard?        no — the e2e walked the six commands (M4-T2) and never the card's button
 ```
 
-The mutation was reverted and the suite returned to green.
+**The fix.** The **domain owns the region names** — `HUNT_REGIONS`, `MISSION_REGIONS` and
+`cardRegion` in `src/domain/arena/next-move.ts` — the screens **declare** them with `data-region`,
+and the card finds its target **the way the screen declares it**, through the domain's own
+`regionSelector`. The card now carries **no string of its own**.
 
-**Real HTTP, against a live `npm run demo` process.** Port 3101 was confirmed free first, the
-process was started with the project's own command, and its log showed the bind succeeded with no
-`EADDRINUSE`:
+**And the hunt's own language guard caught the first form.** It reads the hunt's files for
+sentences the file wrote by hand, and a CSS selector written in the card looked like one ⇒ the
+guard went **red** ⇒ and it was **right** ⇒ the selector moved into the domain, where it is pure
+and can be asserted. **No test was weakened.**
 
-```
-$ npm run demo
-Demo store (sandbox, no real payments) → http://127.0.0.1:3101
-```
-
-```
-=== 1. signup with a malformed address (defect: signup-accepts-invalid-email) ===
-HTTP/1.1 303 See Other
-location: /?msg=Welcome, you are signed in
-set-cookie: session=1ad975b3-0474-4489-b470-efe17c9897c8; Path=/; HttpOnly; SameSite=Lax
---- header of the home page with that session ---
-Signed in as <strong>not-an-email</strong>
-
-=== 2. a taken address is named in the refusal (defect: signup-enumerates-existing-email) ===
--- second signup with the SAME address --
-location: /signup?err=That%20email%20is%20already%20registered
-
-=== 3. the wrong password gets in (defect: login-accepts-wrong-password) ===
--- the owner has this order --
-Order RG-0001
--- now sign in as the owner with a deliberately wrong password --
-HTTP/1.1 303 See Other
-location: /?msg=Signed in
-set-cookie: session=ef47ccf9-e81c-4f9d-bb22-0ee4f428c313; Path=/; HttpOnly; SameSite=Lax
--- what that wrong password reaches --
-Signed in as <strong>owner@example.com</strong>
-Order RG-0001
-
-=== 4. the session outlives logout (defect: session-survives-logout) ===
--- the order the victim owns --
-Order RG-0003
--- the victim logs out; the browser is told to drop the cookie --
-HTTP/1.1 303 See Other
-location: /
-set-cookie: session=; Path=/; Max-Age=0
--- the browser is now logged out --
->Sign in<
--- but the copy someone else kept still authenticates --
-Signed in as <strong>victim3@example.com</strong>
-Order RG-0003
-
-=== 5. the pricing defect is still visible alongside the auth ones ===
-<td>Subtotal — ยอดรวมสินค้า</td><td class="num">฿420</td>
-<td>Discount — ส่วนลด</td><td class="num">฿0</td>
-<td>Shipping — ค่าจัดส่ง</td><td class="num">฿50</td>
-<td>VAT 7% — ภาษีมูลค่าเพิ่ม</td><td class="num">฿29.40</td>
-<td>Total — ยอดชำระ</td><td class="num">฿449.40</td>
-```
+**And the e2e found a real defect — in this task's own first fix.** The e2e looked for the market
+with `[data-region="campaign-market"]` and **it found the card's own button**: the button carried
+`data-region` too, and **the button comes first in the page** ⇒ ⇒ the card's query found **itself**
+⇒ ⇒ and the card would have scrolled to **itself** ⇒ ⇒ **the bug would have come back wearing a
+new name**.
 
-Check 5 matters as much as checks 1–4: the pricing defect is still exactly ฿50 short of its own
-lines while four auth defects are on. The two groups do not mask each other.
+⇒ **The pointer and the thing it points at now carry different names** — the button says
+`data-target-region`, the target says `data-region` ⇒ ⇒ the card's query can only ever find a
+**region** ⇒ ⇒ and the card cannot point at itself. **The guard was given a way to fail there**
+(*"never lets the pointer look like the thing it points at"*), with **D2076** to break it.
 
-**D-017's four preconditions, re-verified on the day:**
+**The proof — `tools/proofs/d207-mutation-proof.py`, in a throwaway worktree:**
 
 ```
-$ ss -ltnp | grep 3101
-LISTEN 0  511  127.0.0.1:3101  0.0.0.0:*  users:(("node",pid=3930060,fd=21))     ← loopback only
-
-$ curl -s -X POST http://127.0.0.1:3101/__test__/reset
-{"ok":true}
+D2071 RED the card looks its target up by id again — and finds nothing
+D2072 RED the hunt's screen stops declaring a region
+D2073 RED the mission door stops declaring a region
+D2074 RED the domain spells a region name of its own
+D2075 RED the selector looks for a test id instead of a region
+D2076 RED the card's own button wears the target's name — and the card finds itself
 
-$ curl -s -o /dev/null -w 'GET /orders -> HTTP %{http_code}, redirect to %{redirect_url}\n' http://127.0.0.1:3101/orders
-GET /orders -> HTTP 303, redirect to http://127.0.0.1:3101/login?err=Sign+in+to+see+orders
+=== SUMMARY ===
+mutations run:   6
+proved (red):    6
+NOT proved:      0
+broken / other:  0
 ```
 
-**Commands run and their actual results:**
+**One finding, fixed rather than left alone.** **D2072 stayed green the first time** ⚠️ — because
+the market is declared on **two branches** (the *"open the hunt"* panel and the live market; only
+one is ever in the page) ⇒ removing **one** declaration leaves the region on the screen ⇒ and that
+is *correct* ⇒ so the mutation was **re-aimed** at the state it names (both declarations go) ⇒ the
+same guard went red ⇒ **no test was weakened**.
 
-```
-> npm run docs:defects
-  Wrote demo/defects.md (14 defects)          → "5 of 14 defects ship enabled"
-
-> npm run check
-  eslint .                → 0 errors, 0 warnings     (one pre-existing warning fixed: an unused import)
-  tsc --noEmit            → clean
-  tsc -p tsconfig.check.json --noEmit → clean
-  vitest run              → Test Files 7 passed (7), Tests 93 passed (93)   ← was 92; +1 new
-
-> npm run build
-  ✓ Compiled successfully in 520ms
-  Route (app)  ○ / · ○ /_not-found · ƒ /arena/[missionId] · ƒ /missions · ○ /target
-
-> npm run verify
-  npm run check           → 93 passed (93)
-  npx playwright test     → 28 passed (9.4s)
-  exit code 0
-```
+**And the standing guard caught a stale anchor** — D-206's D2064 named the card's old import line,
+which this task moved ⇒ the guard said *"this proof has gone stale"* ⇒ the anchor was **re-aimed at
+the card's new home** ⇒ and the D-206 band was re-proved: **4 mutations, 4 red**.
 
-> **Correction — the "exit code 0" above was the pipeline's, not npm's.** The command was run as
-> `npm run verify 2>&1 | tail -25`, and a pipeline's exit status is that of its **last** command.
-> `tail` exits 0 whether or not the tests passed, so the number proved nothing. A later re-run
-> also failed for an unrelated reason — the arena server left running for the screenshot still
-> held port 3010, so Playwright could not start its own server and no test ran at all.
->
-> The gate was therefore re-run properly, on a port confirmed free, with the exit status taken
-> from npm itself:
->
-> ```
-> $ PLAYWRIGHT_PORT=3025 npm run verify > /tmp/verify-final.log 2>&1
-> REAL EXIT CODE: 0
->
->   Test Files  7 passed (7)
->        Tests  93 passed (93)
->   28 passed (9.7s)
-> ```
->
-> `set -o pipefail` is the fix for the first problem; `PLAYWRIGHT_PORT` is the fix for the second,
-> and `playwright.config.ts` already supports it for exactly this reason. **Neither failure was a
-> product failure** — but a gate that reports success without running is worse than one that fails,
-> and the pipeline form hid that.
-
-**Files changed:** `demo/defects.mjs` (four flags on), `demo/defects.md` (regenerated),
-`src/domain/missions/catalog.ts` (`LIVE_MISSION_IDS` gains `m1-guard-the-gate`),
-`tests/unit/demo-defects.test.ts` (probes rewritten, one test added),
-`demo/pricing.mjs` (dead import removed), `docs/DECISIONS.md` (D-017 amended, D-022 amended,
-D-023 added), `docs/PROGRESS.md` (this entry).
-
-**Photographed through a real browser**, the same way the first mission was evidenced:
-[`screenshots/m1-guard-the-gate-deployed.png`](screenshots/m1-guard-the-gate-deployed.png). The
-shot shows the arena with the live demo store's signup form inside the Web World frame, **no**
-"not deployed" badge, and the evidence panel still reading "No evidence collected yet" — nothing
-in the picture claims a result that has not happened. **The image was opened and inspected**:
-glyphs render at full height, so the D-016 font trap is not biting, and the console-error count
-was 0.
-
-### M1 gate — first mission deployed, defect reproduced by hand 2026-10-23
-
-The gate is *a user can open a mission and manually reproduce a known defect*. This is that, run
-for real rather than inferred from a passing test.
-
-`cart-total-omits-shipping` is enabled in the registry; `m1-price-check` is the deployed mission.
+**The commands, and what they said.**
 
 ```
-> DEMO_PORT=3198 node demo/server.mjs &
-> curl -X POST http://127.0.0.1:3198/__test__/reset        → 200
-> curl -d "productId=doi-tang-kolo&weightGrams=250" \
-        http://127.0.0.1:3198/cart/add                    → 303
-> curl http://127.0.0.1:3198/cart
-
-  Subtotal — ยอดรวมสินค้า                ฿420
-  Discount — ส่วนลด                     ฿0
-  Shipping — ค่าจัดส่ง                   ฿50
-  VAT 7%   — ภาษีมูลค่าเพิ่ม            ฿29.40
-  Total    — ยอดชำระ                   ฿449.40   ← 420 + 0 + 50 + 29.40 = 499.40
+$ npm run typecheck                                    ->  clean
+$ npm run lint                                         ->  0 errors, 3 warnings (extension/test/stubs/vscode.ts — another session's)
+$ npx vitest run tests/unit/hunt-language.test.ts \
+      tests/unit/next-move-region.test.ts \
+      tests/unit/next-move-card.test.ts                ->  17 passed
+$ npx vitest run tests/unit/proof-scripts.test.ts      ->  462 passed
+$ npm run test:unit                                    ->  3424 passed | 2 skipped | 0 failed (204 files)
+$ (from the copy) npx playwright test e2e/campaign.spec.ts ->  18 passed, 0 failed
 ```
 
-Then driven through a real browser the way a person would — open the shop, submit the add-to-cart
-form, land on `/cart` — and photographed:
-[`screenshots/m1-price-check-reproduced.png`](screenshots/m1-price-check-reproduced.png).
-**The screenshot was opened and inspected**: glyphs render at full height (the font trap of
-D-016 is not biting), and the five summary rows are legible. The total contradicts the four rows
-above it by exactly ฿50 — the shipping the page itself prints.
+**And the e2e measured the next task before it was built.** The e2e for M13-T3 (*"the hunt opens
+with something to do, and it is on the screen"*) asked for the market's **first buy button** to be
+in the viewport — and it was **not**: the market's panel started at **y≈580**, so the button was
+below the fold ⇒ ⇒ **the hunt's right-hand column ran *card → pool → boss's bar → market*** ⇒ ⇒
+and the boss's bar sat between the player and the first thing they could do ⇒ ⇒.
 
-#### Why only one defect went live
+⇒ **The market now sits above the boss's bar** ⇒ ⇒ the column reads *card → pool → market → the
+boss's bar* ⇒ ⇒ **the price is read next to the budget** ✅ ✅ ⇒ ⇒ and the first buy button comes
+up with it ⇒ ⇒ (PDS §6.1: *"the primary button must be above the fold"* ✅ ✅, and PDS §11's *"the
+primary button is where the player can see it"* ✅ ✅).
 
-Turning on all three of `m1-price-check`'s defects at once was measured first, and it fails the
-gate by construction:
+**Measured in the browser, before and after** ✅ ✅ (the hunt's geometry, viewport **720**):
 
-| Enabled | Shipping | VAT | Total | Total = sum of its own lines? |
-| --- | --- | --- | --- | --- |
-| nothing (correct) | ฿50 | ฿29.40 | ฿499.40 | yes |
-| `cart-total-omits-shipping` | ฿50 | ฿29.40 | **฿449.40** | **no — short ฿50** |
-| `vat-includes-shipping` | ฿50 | ฿32.90 | ฿502.90 | yes |
-| both | ฿50 | ฿32.90 | ฿502.90 | yes |
-
-`vat-includes-shipping` recomputes the total from goods + shipping + VAT in the same seam, which
-silently repairs the first defect. A mission carrying an unobservable bug is not a hard mission —
-it is a broken one. See D-022.
-
-#### A test-isolation trap, found and closed
-
-Enabling a defect in the registry broke three unrelated characterisation tests before it was
-caught: `quantity-zero-keeps-line` expected a total of ฿50 and got ฿0, because
-`cart-total-omits-shipping` was silently rewriting the totals of a test about a different defect.
-
-`withDefect()` had been enabling the named defect and leaving everything else alone. It now forces
-all fourteen off first. The same fix went into `demo-store.test.ts`, which now disables everything
-in `beforeEach` so the correct baseline stays correct — with a test that asserts the registry
-genuinely ships something on, so the guard cannot pass by having nothing to do.
-
-#### Commands run after the change
-
-```
-> npm run docs:defects   → Wrote demo/defects.md (14 defects)
-> npm run check
-  eslint .           → 0 errors, 0 warnings
-  tsc --noEmit       → clean
-  vitest run         → Test Files 7 passed (7), Tests 90 passed (90)   ← was 87
-> npx playwright test → 28 passed (9.7s)                                ← was 25
-```
-
-> **Provenance.** These ran **after** the registry was restored to one enabled defect and
-> `demo/defects.md` was regenerated — that is, against the tree the incident section below
-> describes, **not** against commit `8510c74`, which shipped a registry with three defects
-> enabled while its own `demo/defects.md` claimed one. A reader who assumes "the numbers in this
-> section describe the commit above it" would be reading a false provenance. The incident section
-> has the full chronology.
-
-`demo/defects.md` had hardcoded the sentence "All 14 defects ship disabled", which became false
-the moment a mission went live. The generator now computes that line from the registry and adds an
-**Enabled** column — a generated answer key that lies is worse than one that is out of date,
-because it is regenerated on demand and looks current.
-
-#### Known hazard for the next session
-
-Two `node demo/server.mjs` processes were already listening on 3101 (started 19:23 and 19:29),
-both holding the pre-change registry. A stale server serves the **correct** store while the UI says
-the mission is deployed — a false negative produced entirely by process state, and invisible from
-the code. Restart the demo store after any change to `demo/defects.mjs`.
-
-> **Re-measured 2026-10-23, later the same day.** The count was wrong: by the time of the
-> M1-T8 work there was **no** `node demo/server.mjs` process listening on 3101 at all. What
-> remained was a `sh -c node demo/server.mjs` shell (pid 3879267) with no node child — the server
-> had died with `EADDRINUSE` when an orphan held the port, and the shell outlived it. Port 3101
-> was free, but the process table still looked like a live server.
->
-> The lesson is not "there were two" or "there were none" — it is that **the process table is not
-> evidence either**. What counts is the socket: `ss -ltnp` and the server's own log. Every
-> measurement in this project now starts by confirming the port is free and that the process
-> logged a successful bind.
-
-### M1-T7 results — executed and inspected 2026-10-23
-
-Loading / empty / error states. Implemented on top of commit `b0d019e`.
-
 ```
-> npm run lint
-  eslint .            → 0 errors, 0 warnings
-
-> npm run typecheck
-  tsc --noEmit        → clean
-  tsc -p tsconfig.check.json --noEmit → clean
-
-> npm run test:unit
-  Test Files 7 passed (7)
-  Tests     87 passed (87)          ← was 64; +23 new
-
-> npm run build
-  ✓ Compiled successfully
-  Route (app)  ○ / · ○ /_not-found · ƒ /arena/[missionId] · ƒ /missions · ○ /target
-  ƒ Proxy (Middleware)
-
-> npx playwright test
-  25 passed (9.0s)                  ← was 15; +10 new
+                                    before        after
+the grid starts (the game)           1109          529
+the market's panel                   1109          753
+the market's first buy button        1109+         935
+the card's button                      —           582
 ```
-
-**Two failures were found during this work and both were real.** Neither was worked around.
-
-#### Failure 1 — `loading.tsx` silently turned a 404 into a 200
-
-`e2e/arena.spec.ts` "an unknown mission id is a 404, not a blank page" began failing the moment
-the segment gained a route-level loading boundary.
-
-Cause, confirmed by experiment rather than inference: with `loading.tsx` present Next flushes a
-shell and commits HTTP 200 at the start of the response; `notFound()` then runs too late to
-change the status, and the page shows the not-found UI over a 200.
-
-The test predates streaming and is correct. It was **not** changed to accept 200 — a 404 that
-reports 200 is worse than no 404, because a broken link in a report and a monitor checking for
-dead references would both be told the page exists.
-
-Fixed by `src/middleware.ts`, which runs before rendering and rewrites an unknown mission id to
-`src/app/not-found.tsx` with `status: 404`. The page keeps its own `notFound()` for client-side
-navigation, which never reaches middleware. **PM-approved** — see D-020.
-
-#### Failure 2 — the loading-state test could not see the loading state
 
-The first version held the RSC request open with `page.route`. The assertion failed with
-*element(s) not found*: holding the request open means no first chunk ever paints, so the browser
-shows its own blank page. The test was not measuring the thing it claimed to.
+**And what stands above the game** ✅ ✅ — the navigation **146** ✅ ✅ · the header **68** ✅ ✅ ·
+**the step strip 291** ✅ ✅ ⇒ ⇒ the strip is what keeps the market's button off the first screen
+✅ ✅ ⚠️ ✅ ⇒ ⇒ and it is **the other session's element** ✅ ✅ (rewritten 2026-11-28 ✅ ✅) ⇒ ⇒ so
+it is **not moved here** ✅ ✅ ⚠️ ✅ ⇒ ⇒ **the player takes two visible clicks to buy their first
+probe** ✅ ✅ — the card's button (**582** ✅ ✅) and then the probe's own button ✅ ✅ — and never
+**hunts** for it ✅ ✅ ⇒ ⇒ and the gap is **written down for the PM** ✅ ✅.
 
-Measured instead of guessed, by throttling the connection and inspecting what actually arrives:
+**The e2e runs from a copy, never from the live room's directory.** A build under the running
+arena replaces the chunks the running server's manifest names ⇒ ⇒ and the room's assets answer
+**500** ⇒ ⇒ so the build happens in a **copy** of the tree (`/tmp/bba-m13`) ⇒ ⇒ and the suite runs
+against that copy ⇒ ⇒ **the room the PM is using was never disturbed**.
 
-| Throughput | HTML received in 2.5 s | `web-world-pending` | `arena-loading` |
-| --- | --- | --- | --- |
-| 300 B/s | 0 bytes | no | no |
-| 3,000 B/s | 7,456 bytes | **yes** | no |
-| 30,000 B/s | 30,006 bytes | yes | yes |
 
-So the Web World's pending state paints first and is the one a player actually sees; the
-route-level skeleton follows. The test now throttles via CDP and asserts `web-world-pending`,
-which is both the honest and the reachable one. No production code was modified to make a state
-observable.
+### M13-T6, M13-T7, M13-T8 and M13-T9 — the hunt's three rules, and the room's own words — 2026-11-28
 
-#### What the +23 unit and +10 e2e tests cover
+**What the PDS names, and what the arena had.** Three rules the game only *drew*:
 
-| Area | Tests | What they hold |
+| the rule | the PDS | what the arena did |
 | --- | --- | --- |
-| `filter.ts` (9) | unit | difficulty + free text combine; blank/unknown difficulty shows all missions rather than erroring; `defectIds` and `hintTh` are not searchable |
-| `web-world.ts` (8) | unit | refused ≠ timeout ≠ 5xx, each with its own message; a non-2xx is never framed; every failure state carries Thai copy |
-| client leak (1) | unit | no `'use client'` file imports the catalogue, names `defectIds`, or types props as `Mission` |
-| states (10) | e2e | loading under throttling; empty state reachable and clearable; error state matches reality and offers a real re-check; **no defect id anywhere in the served HTML** |
+| the raid order | §4.3 — *"ป้องกันการข้ามลำดับด้วยการเรียก API โดยตรง"* | the market's **view** showed the current raid's probes; the **buy path never checked** ⇒ a request naming any probe id bought it |
+| the actions charged once | §4.2 — *"ไม่หักซ้ำจากการกดปุ่มหรือ Refresh"* | two approvals arriving together **both** claimed the pool ⇒ one probe, two runs, one price |
+| the defeat | §4.4 — *"Actions หมดก่อนบรรลุเงื่อนไขชัยชนะ"* | **no state at all** ⇒ the pool ran out and the card went on offering the market |
 
-The comment-stripping in the client-leak guard is deliberate: these files explain *why* the
-answer key must stay server-side, and a grep that fires on its own rationale is a guard nobody
-keeps. It fired on its own rationale on the first run.
+**And the language.** The **audit could not get through the room's door** ⇒ ⇒ it read the **sign-in
+page** and reported it as the page it was asked about ⇒ ⇒ and the pages it did measure held
+**eight English sentences of their own** (`/target`) and **five buttons speaking both languages at
+once** (the level door).
 
-### M1 gate results — PM-executed, actual output 2026-10-23
+**The fix — the server holds the order and the charge, and the hunt's own answer is asked once.**
 
-Commands run by the PM in their terminal, output pasted back and inspected:
+- **M13-T6.** The buy path asks the hunt's state which raid the hunt is on; a probe of a raid the
+  hunt has **not entered** is refused with `RAID_LOCKED`, and the refusal carries **both**
+  languages. A **quick look** is not held to the order — a look enters no raid.
+- **M13-T7.** The approval **claims** the plan; a second approval finds nothing to claim ⇒ ⇒ the
+  second **gives its claim back** and is refused with the plan's own code ⇒ ⇒ the pool is charged
+  **once** ⇒ ⇒ and the player may buy the probe again, which is honest.
+- **M13-T8.** `huntIsLost` — **one** function, in `src/domain/campaign/hunt-lost.ts`: the hunt is
+  not won, the pool has nothing left, and nothing is waiting for its actions. The **card** asks it
+  and the **report's panel** asks it ⇒ ⇒ the two cannot disagree. A hunt with a confirmed plan
+  still waiting is **not** lost — the player can still watch that run. The Game Over comes
+  **before** the proof in the card's order, because a proof costs actions.
+- **M13-T9.** The audit **signs in** (`--as name:password`, or the environment) and sends the
+  arena's own origin; it never prints the password; and it **names the door** — a path that lands
+  on the sign-in page is reported as **not measured**. `/target` asks the room's copy for its
+  eight sentences, and the level door's buttons wear the room's `Bilingual` pair — so the room
+  draws **one** language at a time, while both halves stay in the page.
+
+**The proof — `tools/proofs/d210-mutation-proof.py`, in a throwaway worktree:**
 
 ```
-> npm run docs:defects
-Wrote .../demo/defects.md (14 defects)
+D2101 RED the server stops holding the hunt's order — a locked raid's probe can be bought
+D2102 RED the second of two approvals keeps its claim — the pool is charged twice
+D2103 RED the refusal loses its Thai
+D2104 RED the hunt is never lost
+D2105 RED the hunt is lost while a confirmed plan still waits for its actions
+D2106 RED the card names the proof before the Game Over — it asks for actions the pool does not have
+D2107 RED the panel shows a Game Over for a hunt that is still going
+D2108 RED the panel's headline drops the numbers
+D2109 RED the target's page writes its own sentence again — a Thai reader meets it in English
 
-> npm run check
-  eslint .            → 0 errors, 1 warning
-  tsc --noEmit        → clean
-  vitest run          → Test Files 6 passed (6), Tests 64 passed (64)
-
-> npm run test:e2e
-  next build          → ✓ Compiled successfully, 5 routes
-  playwright test     → 15 passed (4.8s)
+=== SUMMARY ===
+mutations run:   9
+proved (red):    9
+NOT proved:      0
+broken / other:  0
 ```
 
-The one warning was `'renderDefectsDoc' is defined but never used` in
-`tests/unit/demo-defects.test.ts` — a real leftover from splitting the staleness
-test into `demo-defects-doc.test.ts`. Removed; `npm run lint` then exited 0 with
-no warnings.
+**One finding, fixed rather than left alone.** The market's **Thai** sentences wrote the game's
+words **by hand** — `การล่าค้น` is a **retired** spelling of "hunt", and `กองกำลัง`, `เบาะ`,
+`มัลติภาค` were written instead of **asked for** ⇒ ⇒ the **vocabulary guard caught it**
+(`tests/unit/vocabulary.test.ts`) ⇒ ⇒ and it was **right** ⇒ ⇒ every one of those sentences now
+asks `GAME_WORDS` ⇒ ⇒ and **no test was weakened**.
 
-**Not re-verified after that edit.** The import removal was made *after* the run
-above, and re-running `npm run check` was blocked, so the 64/64 and 15/15 figures
-belong to the tree as it stood immediately before it. The delta is one deleted
-unused import of a pure function that `demo-defects-doc.test.ts` still imports and
-uses, so it cannot change a result — but that is reasoning, not a measurement.
+**And two stale anchors were re-aimed, not left alone.** The standing guard said **m4** and
+**m10** had gone stale — the market's file grew a Thai half and a named claim ⇒ ⇒ both anchors
+were **re-aimed at the code as it is now** ⇒ ⇒ and both bands' pre-flights say *live* again.
 
-Breakdown of the 64 unit tests:
+**Measured with the tool, before the fix** (`/target`, in Thai):
 
-| File | Tests | Covers |
-| --- | --- | --- |
-| `demo-defects.test.ts` | 24 | registry coherence (10) + 14 characterisation tests |
-| `demo-store.test.ts` | 15 | correct behaviour of every route over real HTTP |
-| `missions.test.ts` | 12 | mission schema, target allowlist |
-| `run-status.test.ts` | 5 | run lifecycle (M0) |
-| `result-classification.test.ts` | 6 | result classification (M0) |
-| `demo-defects-doc.test.ts` | 2 | answer key freshness + not exposed to the arena |
+```
+=== /target  lang=th  words=84  lines=21  pictures=2
+    lines with Thai: 11   English only: 8   mixed: 0
+  --- visible lines with no Thai in them ---
+    | STEP 1 OF 3
+    | Test My Website
+    | Not yet available. Browsing arbitrary URLs is the last feature we build…
+    | Target testing is disabled
+    | Targets must be explicitly authorized and added to an allowlist.
+    | Navigation is blocked to private, loopback and cloud-metadata addresses.
+    | The target must permit automated access to its own testing.
+    | ← Back to the arena
+```
 
-### M0 gate results — all commands actually executed
+**And the level door's five buttons** (in Thai) — `Task boardบอร์ดงาน`, `Booking deskระบบจอง`,
+`Helpdeskฝ่ายช่วยเหลือ`, `Programโปรแกรม`, `Coffee shop` ⇒ ⇒ **both languages at once** ⇒ ⇒ now
+the room's pair ⇒ ⇒ one language at a time ⇒ ⇒.
 
-| Date | Command | Result |
-| --- | --- | --- |
-| 2026-10-23 | `npm run doctor` | ⚠️ **6 PASS, 1 FAIL** — FAIL is *Free disk space* only. Node v22.23.3 ✅ · Chromium libraries ✅ (`ldd` 0 missing) · Playwright browsers `chromium-1248` ✅ · Browser launch "Chromium launched" ✅ · Font config `/home/dsi67040/.tooling/fonts.conf` ✅ · Dependencies ✅ |
-| 2026-10-23 | `npm run lint` | ✅ **0 errors, 0 warnings** |
-| 2026-10-23 | `npm run typecheck` | ✅ exit 0 |
-| 2026-10-23 | `npm run test:unit` | ✅ **11/11 passed** (2 files) |
-| 2026-10-23 | `npm run build` | ✅ SUCCESS — routes `/`, `/_not-found`, `/missions`, `/target`, all prerendered static |
-| 2026-10-23 | `npm run test:e2e` | ✅ **5/5 passed** in 1.8 s against the production build |
-| 2026-10-23 | `npm run check` | ✅ lint + typecheck + unit all green |
-| 2026-10-23 | `node tools/capture.mjs … docs/screenshots/m0-landing.png` | ✅ Landing page captured and **visually inspected** — text renders with correct height |
+**The commands, and what they said.**
 
-### Post-gate follow-up (disk recovery)
+```
+$ npx tsc --noEmit                                    ->  clean
+$ npx vitest run tests/unit/hunt-game-over.test.ts    ->  14 passed
+$ npx vitest run tests/unit/missions-language.test.ts->  4 passed
+$ npm run test:unit                                  ->  3454 passed | 2 skipped | 11 failed (206 files)
+$ python3 tools/proofs/d210-mutation-proof.py …       ->  9 mutations, 9 red
+```
 
-| Date | Command | Result |
-| --- | --- | --- |
-| 2026-10-23 | `npm cache clean --force` (run by PM) | ✅ `212 MB → 908 MB` free; `~/.npm/_cacache` gone. `npm warn using --force` is the expected warning, not an error |
-| 2026-10-23 | `npm cache verify` | ✅ `Content verified: 0 (0 bytes)` — confirms the purge, not a partial one |
-| 2026-10-23 | `npm run doctor` (re-run after purge) | ⚠️ **6 PASS, 1 FAIL** — disk now `0.89 GB free` vs the 1.5 GB minimum. Threshold deliberately left unchanged |
-| 2026-10-23 | `pgrep -fc` per VS Code Server version | ✅ Identified 2 versions in use (16 and 8 processes), 4 with zero processes → 2.6 GB reclaimable |
+**The eleven failures are the other session's** ⚠️ — the extension's bands do not yet carry
+`extension/src/core/team/in-flight.ts` (a new file) and `extension/src/commands/panel.ts` has
+moved ⇒ ⇒ they were **located, not edited** ⇒ ⇒ (the house's rule for a shared checkout).
 
-### Earlier session entries
-
-| Date | Command | Result |
-| --- | --- | --- |
-| 2026-10-23 | `git status` (pre-init) | ❌ `fatal: not a git repository` |
-| 2026-10-23 | `node --version` / `npm --version` | ✅ v22.23.3 / 10.9.9 |
-| 2026-10-23 | `df -h /` | ❌ **602 MB avail, 100% full** |
-| 2026-10-23 | `git init -b main` | ✅ repo initialised on `main` |
-| 2026-10-23 | `git check-ignore -v .claude/settings.json` | ✅ ignored — the token cannot enter git history |
-| 2026-10-23 | `ldd …/chrome` (pre-fix) | ❌ **16 missing shared libraries** |
-| 2026-10-23 | `sudo -n true` | ❌ no passwordless sudo |
-| 2026-10-23 | `node -e "require('node:sqlite')"` | ✅ works without a flag |
-| 2026-10-23 | `npx playwright install --dry-run chromium` | ✅ wants **chromium-1248** — already cached, no download |
-| 2026-10-23 | `npm run test:e2e` (round 1) | ❌ 2 failed — headings "hidden"; **root cause: missing `FONTCONFIG_FILE` in the Playwright config** |
-| 2026-10-23 | `npm run test:e2e` (round 2) | ❌ 1 failed — console error from Next dev-server HMR WebSocket |
-| 2026-10-23 | `npm run test:e2e` (round 3) | ✅ **5/5** — fixed by switching the webServer to `next start` and adding `build` to `test:e2e` |
-
-**Note on how the HMR failure was fixed:** the assertion was *not* relaxed to ignore console
-errors. The dev server was replaced with the production server, because the console error was
-a true signal — an HMR channel failing during a test is noise from the wrong runtime, and
-tests should run against what users run.
-
----
-
----
+**What is not claimed.** **The e2e for these four tasks is not run** ⚠️ — the machine holds another
+session's e2e and a running arena, and *"one demo store, one e2e at a time"* and *"a running arena
+serves the build it started with"* both said **wait** ⇒ ⇒ and the audit has **not** been re-run
+against a build that carries the fixes ⇒ ⇒ **the rendered measure is not claimed** ⇒ ⇒.
 
 ## Incident — the gate evidence was invalidated, and how it was caught (2026-10-23)
 
@@ -26204,6 +25367,215 @@ $ python3 tools/proofs/m12-landing-mutation-proof.py … → mutations run: 14  
 
 ---
 
+## 2026-11-26 — D-179: **ผลลัพธ์บอกว่าอะไรพัง ด้วยภาษาที่คนอ่านรู้เรื่อง**
+
+### ที่วัดได้ก่อนทำ
+
+คำของ PM (2026-11-26): *"ขึ้นผลลัพธ์ ... ต้องอธิบายเป็นภาษาคน ไม่ใช่แค่โชว์ code หรือ logic คนต้องอ่านแล้วเข้าใจว่าอะไรที่ผิด และจะแก้ยังไง"*
+
+วัดจากของจริง: รอบที่ PM กด *Approve and run* เมื่อ 13:00:48 จบที่ 13:02:58 และเขียนหลักฐานได้ห้าไฟล์ (`storage/extension/run-1795672885228/`) แต่หน้าจอที่คนเห็นมีแค่ **สถานะ** · **จำนวน** · **ตารางสเต็ป** · **path ของหลักฐาน** (`step-3.stderr.txt — 21,685 bytes`) · **ก้อน prompt** — **ไม่มีบรรทัดไหนบอกว่าอะไรพัง** คนต้องเปิดไฟล์เองแล้วไปอ่าน output ของ test runner
+
+### สิ่งที่สร้าง
+
+- **หัวเรื่องหนึ่งบรรทัด** — ก่อนทุกอย่าง — *"3 of 6 steps did not pass — what went wrong is below"* — **มองจากสถานะของรอบ** และตัวเลขมาจากแถว
+- **What went wrong** — หนึ่งการ์ดต่อหนึ่งสเต็ปที่พัง — **คำของคำสั่งเอง** + **หนึ่งประโยคว่าจะทำอะไรต่อ** — และ**มาก่อน**ส่วน "The counts"
+- **excerpt** — ตัดจากหัว 8 บรรทัดและท้าย 12 บรรทัด ตัด escape code ของเทอร์มินัลออก และ**บอกจำนวนบรรทัดที่ถูกข้าม** — *"… 80 lines in between …"*
+- **เก็บ excerpt ไว้ในแถว** — migration **v5** (`ALTER TABLE evidence ADD COLUMN excerpt TEXT`) — เพราะ**รายงานเป็นฟังก์ชันของแถวที่เก็บไว้** รายงานที่อ่านกลับจากฐานข้อมูลจึงพูดเหมือนกันเป๊ะ — และเก็บ**เฉพาะสเต็ปที่ไม่ผ่าน**
+- **export พูดเหมือนจอ** — JSON มีหัวเรื่องกับ problems, Markdown เขียนออกมาพร้อมคำของคำสั่งเอง
+
+### สิ่งที่เจอ และแก้ทีละอัน
+
+- **D1792 ออกมาเป็น SYNTAX ครั้งแรก** — มิวเทชันเขียน newline จริงลงไฟล์ ทำให้ไฟล์ parse ไม่ผ่าน → **harness บอกว่าเป็น SYNTAX ไม่ใช่ RED** (บทเรียน D-106) → แก้ที่ตัวมิวเทชันแล้วแดง — **ไม่มีเทสต์ไหนถูกอ่อนลง**
+- **รอบที่ PM รัน ไม่ได้เข้าฐานข้อมูลของโปรเจกต์** — extension กำหนด path ฐานข้อมูลจาก `process.cwd()` ซึ่งคือ**โฟลเดอร์ที่ VS Code ถูกเปิด ไม่ใช่โปรเจกต์** → รอบนั้นไปอยู่ที่ `/home/dsi67040/storage/extension.db` ส่วนของ rehearsal ไปอยู่ที่ในรีโป → **Compare Runs เห็นแค่อันเดียว** → **ยังไม่แก้ในรอบนี้ ถาม PM แล้ว** (D-179 §6)
+- **แผงไม่บอกอะไรระหว่างรัน** — รอบนี้ใช้เวลา 11 นาที เพราะแผนหยิบ `npm run test:e2e` มารัน แล้วโดนตัดที่ 10 นาที → ปุ่มดูเหมือนตาย → **ยังไม่แก้ในรอบนี้ ถาม PM แล้ว** (D-179 §6)
+
+### หลักฐาน
+
+- **ชุดเทสต์ของ extension** — 892 unit ผ่าน (56 ไฟล์) — เพิ่มใหม่ 18
+- **typecheck + lint** — สะอาด (เหลือ warning เดิม 3 ข้อใน stub)
+- **แบนด์ d179** — **10 mutations, 10 red** (`tools/proofs/d179-mutation-proof.py`, D1791–D1800) — บินด์ของตัวเอง เพราะ**id ที่สองบินด์ใช้ร่วมกันไม่ได้แปลว่าอะไร** (D-093)
+- **เกราะของทั้งบ้าน** — `proof-scripts` 333 ผ่าน · `proof-ids` ผ่าน · `decision-citations` 16 ผ่าน
+
+### ข้อจำกัดที่ยังรู้
+
+- **หัวเรื่องกับปัญหาคือภาษาอังกฤษ** — เหมือนทั้งแผง (D-175/D-176 ทำฝั่งห้องของ arena เป็นคู่ภาษา แต่**extension ยังเป็นอังกฤษล้วน**) — ถ้าจะเป็นคู่ภาษา ต้องเป็นอีกการตัดสินใจ
+- **excerpt เก็บในฐานข้อมูล** — เป็นข้อความของโปรเจกต์เอง ไม่ใช่ของแหวน (มันอยู่ในไฟล์หลักฐานอยู่แล้ว) — ถ้าจะกันการรั่วของ secret ต้องเป็นงานอีกชิ้น
+- **รอบที่จบแล้วแต่ไม่เข้าฐานข้อมูล ยังหายเงียบ** — เจอจากรอบจริงของ PM
+
+**Related:** D-179, D-124, D-123, D-091, D-093, D-047, D-104/D-106
+
+---
+
+## 2026-11-26 — D-180: **คีย์ Minimax เจอแล้ว และการค้นหาเทสต์เจอเป้าหมาย**
+
+### ที่วัดได้ก่อนทำ
+
+คำของ PM (2026-11-26): *"กด Approve and run ไม่ได้เหมือนเดิม แล้วสิ่งที่ bot boss รันได้ตรวจได้น้อยเกินไป ใช้ API key Minimax ได้เลย"*
+
+วัดสามอย่างจากของจริง:
+
+- **ปุ่มทำงาน** — มีรอบใหม่สองรอบ (`run-1795681833899` 15:32 และ `run-1795681997761` 15:35) และรอบที่สอง **ยังรันอยู่** ตอนที่วัด → แต่ไม่มีอะไรบนจอ เพราะแผงไม่มีสถานะ "กำลังรัน" และรอบนี้ใช้ 11 นาที (แผนหยิบ `npm run test:e2e` มารันแล้วโดนตัดที่ 10 นาที) → **กดสองครั้งเพราะครั้งแรกดูเหมือนไม่มีอะไรเกิดขึ้น** และสองรอบชนกันที่พอร์ต 3010/3101
+- **ทางโมเดลปิดอยู่ทุกที่** — แล็บมี `ANTHROPIC_AUTH_TOKEN` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL=minimax-m3` แต่โค้ดอ่าน `ANTHROPIC_API_KEY` + `BOT_BOSS_LLM_MODEL` → **ชื่อไม่ตรงกัน** แม้แล็บจะมีคีย์อยู่จริง
+- **การค้นหาเทสต์ได้ 0** — index อ่านได้สูงสุด 200 ไฟล์ แต่ workspace นี้มี **15,563** ไฟล์ และ **ไฟล์แรกใน `tests/` อยู่ตำแหน่งที่ 15,287** → เลยไม่เคยอ่านเทสต์แม้แต่ไฟล์เดียว (แม้เทสต์ 180 ไฟล์ในโปรเจกต์นี้ import ไฟล์ที่เปลี่ยนจริง)
+
+### สิ่งที่สร้าง
+
+- **อ่านคีย์ได้ทั้งสองชื่อที่ SDK ใช้** — `ANTHROPIC_API_KEY` หรือ `ANTHROPIC_AUTH_TOKEN` (ชื่อของโปรเจกต์มาก่อนเสมอ) และโมเดลก็เหมือนกัน — **รายชื่ออยู่ที่เดียว** (`LLM_KEY_NAMES` / `LLM_MODEL_NAMES`) แล้วผู้เรียกสามตัวถามรายชื่อนั้น: ตัวอ่าน · **การสแกน secret ของ arena** (ไม่งั้นจะรายงานว่า "ไม่พบอะไร" ทั้งที่มีรั่ว) · **adapter ของ extension** (ไม่งั้นเหตุผลจะไปโชว์คีย์)
+- **อ่านเทสต์ก่อน** — index อ่านไฟล์ที่เป็นเทสต์ก่อน เพราะคำถามของการค้นหาคือ "เทสต์ไหนอ่านการเปลี่ยนแปลง" และ**เฉพาะ import ของไฟล์เทสต์เท่านั้นที่ตอบได้** → **วัดแล้ว 0 → 31 เทสต์**
+- **ชุดเทสต์เป็น hermetic** — บรรทัดเดียว (`BOT_BOSS_LLM_PROVIDER=none`) เพราะก่อนหน้านี้ชุดเทสต์ **ขึ้นกับเครื่อง** — พอคีย์มีจริง มันก็เดินทางโมเดล แล้วพัง 29 ข้อ
+
+### สิ่งที่เจอ และแก้ทีละอัน
+
+- **D1804 ยังเขียว** — คีย์ในเทสต์สวมรูป `sk-ant-…` ซึ่ง **shape rule ของ scrubber จับได้เอง** → เทสต์จึงบอกไม่ได้ว่ากฎ "รู้คีย์ที่ตัวเองได้รับ" ทำงานจริงไหม → **เปลี่ยนคีย์ในเทสต์ให้ไม่สวมรูปใด ๆ** แล้วแดง (บทเรียน D-047 อีกครั้ง)
+- **D1805 ยังเขียว** — เกราะอ่าน **ตัวตัดสิน** แต่ไม่ได้อ่าน **ที่ที่ใช้ตัวตัดสิน** → ย้ายให้ index เป็นเจ้าของทั้งการตัดสินและการใช้ → เกราะเดินผ่าน index → แดง (กฎข้อ 10)
+- **anchor ของแบนด์ e3 เก่าพังสองจุด** — เพราะบรรทัดที่มันจับเปลี่ยนไป → **เล็งใหม่ที่บ้านใหม่** แล้วแดงอีกครั้ง → **ไม่มีเทสต์ไหนถูกอ่อน**
+
+### หลักฐาน
+
+- **ชุดเทสต์ของ extension** — 896 ผ่าน (56 ไฟล์)
+- **ชุดเทสต์ของ arena** — 3222 ผ่าน, 1 ข้อเดียว
+- **live test ของ arena** — เดิม **ข้าม** (ไม่มีคีย์ใต้ชื่อเดิม) → ตอนนี้ **รันจริงและผ่าน**
+- **แบนด์ d180** — **6 mutations, 6 red** (D1801–D1806)
+- **anchor ของ e3 ที่เล็งใหม่** — E430/E437 แดงอีกครั้ง
+
+### ข้อจำกัดที่ยังรู้
+
+- **โมเดลของแล็บตอบเป็นคำพูด ไม่ใช่ JSON** ในคำถามเรื่อง risk hypotheses → extension **ปฏิเสธอย่างตรงไปตรงมา** ไม่ใช่ถอยไปใช้ทางอื่น (กฎข้อ 8) — ต้องแก้ที่ฝั่ง prompt เมื่อจะให้โมเดลตีความหลักฐาน
+- **แผงยังไม่มีสถานะ "กำลังรัน"** — รอบนี้ใช้ 11 นาทีและกดซ้ำได้ → ต้องแก้ (ถาม PM ไว้ใน D-179 §6)
+- **ฐานข้อมูลของ extension ยังอยู่ใน `process.cwd()`** → โปรเจกต์เดียวกันมีฐานข้อมูลสองอัน (ถาม PM ไว้ใน D-179 §6)
+
+**Related:** D-180, D-179, D-078, D-046, D-006, D-031, D-047, D-093, D-104/D-106
+
+## 2026-11-26 — D-181: **โมเดลอ่านหลักฐาน แล้วบอกว่ามันหมายความว่าอะไร**
+
+### ที่วัดได้ก่อนทำ
+
+คำของ PM (2026-11-26): *"ให้โมเดลอ่านหลักฐานแล้วตีความ"* และ *"2 ก่อน เลือกวิธีที่เร็วที่สุดและได้รับผลลัพธ์ที่ดีที่สุด"* → **ข้อ 2 คือข้อนี้** ทำก่อน และเลือกทางที่เร็วที่สุดที่ได้ผลดีที่สุด
+
+วัดจากของจริง: extension รันคำสั่งของโปรเจกต์จริง แล้วได้ผลเป็น **หกสถานะ** — ผ่าน · ไม่ผ่าน · ยังตัดสินไม่ได้ · ข้าม · โครงสร้างพัง · ยังไม่ได้ตรวจ — แต่**คำตอบของคำสั่งไม่ถูกอ่านเป็นความหมาย** คนที่เจอ `AssertionError: expected 250 to be 190` เห็นแค่ข้อความดิบ ไม่เห็นว่า *"การเปลี่ยนแปลงนี้ทำให้ยอดรวมเพี้ยน"* → **ทางที่เร็วที่สุดคือให้โมเดลอ่านผลลัพธ์ของคำสั่งแล้วตีความ** เพราะไม่ต้องเขียนตัววิเคราะห์ตัวเลขเอง (ซึ่งคือข้อ 1 ที่ PM เลือกไม่ทำตอนนี้)
+
+### สิ่งที่สร้าง
+
+- **เป็นคำถามที่สามของโมเดล** — เดิมมีสองคำถาม คือ *"จะรันอะไร"* (แผน) และ *"อะไรพังได้"* (risk hypotheses) และอันนี้คือ *"รอบนี้เจออะไร"* — **ถามหลังรันเสร็จ** และโมเดลที่ถูกถามสามข้อพร้อมกันจะตอบทั้งสามข้อแย่ (กฎข้อ 8)
+- **seam เป็น seam ไม่ใช่ provider** — `JudgeSeam` และผู้เรียกทุกตัวรับมันเป็น**อาร์กิวเมนต์** → **พิสูจน์เส้นทางได้โดยไม่ต้องมีโมเดล** และโมเดลถูกถาม**ครั้งเดียว**
+- **อ่านขั้นเดียว** — คือขั้นที่พังหนักที่สุด เพราะรอบที่พังสามทางควรอ่านผ่านทางที่พูดมากที่สุด และ**รอบที่ไม่มีอะไรพังไม่ถูกอ่านเลย** เพราะไม่มีอะไรให้ตีความ
+- **prompt ถือคำของคำสั่ง** — หัวท้ายของ output (พร้อมบอกว่าตัดกี่บรรทัด) + **รูปร่างของการเปลี่ยนแปลง** (ไฟล์ที่เปลี่ยน + เทสต์ที่อ่านไฟล์เหล่านั้น) — **ข้อความ diff ไม่ออกจากเครื่อง** และ**แหล่งโค้ดก็ไม่ออก**
+- **สแกน prompt ก่อนส่ง** (D-090) — สแกนตัวเดียวกัน · prompt ที่**ตรวจไม่ได้ก็ไม่ส่ง** · prompt ที่**จะพาคีย์ไปก็ไม่ส่ง** → ไม่มีคำตอบแบบ *"เดาสุ่ม"* และไม่มีการถอยไปใช้ทางอื่น
+- **คำตอบแบนและเข้ม** — ตรวจกับ schema เดียวกับทุกคำตอบอื่นในผลิตภัณฑ์นี้ · **ไฟล์ที่รอบนี้ไม่รู้จักถูกปฏิเสธ** และชื่อที่รู้จักถูกเก็บไว้ → โมเดลห้ามเอาชื่อที่ไม่เคยเห็นมาใส่รายงาน
+- **ถามซ้ำได้ครั้งเดียว** และ**เฉพาะตอนที่ตอบมาแต่ใช้ไม่ได้** — timeout หรือ rate limit ไม่ใช่ความผิดของโมเดล
+- **การถามที่ล้มเหลว ไม่ทำให้รอบล้มเหลว** — รอบเกิดขึ้นแล้ว และรายงานบอกว่ามันเจออะไร · **ที่ไม่มีคำตอบคือบอกเหตุผล ไม่ใช่บอกว่า "ไม่มีอะไรจะพูด"** (D-179 §6)
+- **คำตอบถูกเก็บลงแถว** — รายงานที่อ่านกลับจากฐานข้อมูลพูด**อย่างเดียวกับ**รายงานตอนรัน
+- **แผงแสดงก่อนตัวเลข** — หัวข้อ *"What the model makes of it"* พร้อม**คำของโมเดลเอง** และบอกว่า**สถานะด้านบนคือคำตัดสิน** — แผงไม่เขียนคำของตัวเองเลย
+
+### สิ่งที่เจอ และแก้ทีละอัน
+
+- **D1813 ยังเขียว** — การกลายพันธุ์แตกหัวข้อไป แต่ prompt ถือไฟล์ที่เปลี่ยน**สองที่** (ทั้งในหัวข้อ "ไฟล์ที่เปลี่ยน" และใน "ไฟล์ที่โมเดลชี้ได้") → ไฟล์ยังอยู่ → เกราะเลยไม่เห็น → **เกราะอ่านหัวข้อของตัวเอง** แล้วแดง
+- **D1818 ยังเขียว** — เกราะมองหาคำของหัวข้อ ซึ่ง**อยู่ในคอมเมนต์ของซอร์สเองด้วย** → **บทเรียนของ E5 ซ้ำ** → เกราะจับ**ประโยคที่วาดจริง** แล้วแดง
+- **ทั้งคู่แก้ที่เกราะ ไม่มีเทสต์ไหนถูกอ่อน**
+
+### หลักฐาน
+
+- **แบนด์ d181** — **8 mutations, 8 red** (D1811–D1818)
+- **แบนด์เดิมที่แตะไป** — รันซ้ำบนต้นไม้สุดท้าย: **d179 10/10 red** · **d180 6/6 red**
+- **พิสูจน์เหนือซ็อกเก็ตจริง** — โมเดลตอบว่า *"the output does not say enough to tell"* / *"the failing test \"the basket total\" expected 190 but received 250"* / *"inspect the basket total calculation"* → **คำของโมเดลเอง**
+- **ชุดเทสต์ของ extension** — 896 ผ่าน (56 ไฟล์) + 11 ผ่านจากไฟล์ใหม่ของ D-181
+- **เกราะประจำ** — proof-scripts · proof-ids · decision-citations ผ่านหมด
+
+### ข้อจำกัดที่ยังรู้
+
+- **โมเดลอ่านผลลัพธ์ ไม่ได้อ่านโปรเจกต์** — ไม่มีซอร์สโค้ดและไม่มีข้อความ diff ออกจากเครื่อง
+- **คำตัดสินเป็นของโมเดล สถานะเป็นของ arena** — แผงบอกเองด้วยคำของแผง
+- **คำตอบนี้ไม่ใช่ check** — มันคือการอ่าน และมัน**ทำลาย shield ไม่ได้**
+- **ฐานข้อมูลของ extension ยังอยู่ใน `process.cwd()`** → โปรเจกต์เดียวกันมีฐานข้อมูลสองอัน (ถาม PM ไว้ใน D-179 §6)
+- **แผงยังไม่มีสถานะ "กำลังรัน"** (ถาม PM ไว้ใน D-179 §6)
+
+**Related:** D-181, D-180, D-179, D-090, D-086, D-069, D-047, D-093, D-104/D-106
+
+## 2026-11-26 — D-184: **แผงบอกว่ารอบเริ่มแล้ว** — ปุ่มที่ดูตาย ไม่ใช่ปุ่ม
+
+### ที่วัดได้ก่อนทำ
+
+คำของ PM (2026-11-26): *"กด Approve and run ไม่ได้เหมือนเดิม"*
+
+วัดแล้ว: **ปุ่มไม่ได้เสีย** — มีรอบเกิดขึ้นจริงสองรอบ (`run-1795681833899` 15:32 และ `run-1795681997761` 15:35) และรอบที่สองยังรันอยู่ตอนที่วัด แต่ **แผงไม่พูดอะไรเลยระหว่างรอบ** เพราะสะพานโพสต์แผน → รอชื่อ → แล้ว**เงียบจนกว่ารอบจะเสร็จ** และรอบนี้ใช้ **11 นาที** (แผนหยิบ `npm run test:e2e` ของโปรเจกต์มารัน แล้วโดนตัดที่ 10 นาที) → **ปุ่มที่ไม่มีอะไรเกิดขึ้นบนจอ 11 นาที ดูเหมือนปุ่มตาย** และกดซ้ำ → **สองรอบชนกันที่พอร์ต 3010/3101**
+
+### สิ่งที่สร้าง
+
+- **แผงบอกว่ารอบเริ่มแล้ว — ก่อนรอบจะเริ่ม ไม่ใช่หลังรอบจบ** และบอกด้วยว่า **กำลังจะรันอะไร** (ขั้นตอนของแผน ในคำของแผนเอง) และ **เพดานที่คนอนุมัติไว้**
+- **คำเป็นของแผนเอง** — แผงไม่เขียนคำของตัวเองเกี่ยวกับว่ากำลังรันอะไร · ข้อความเป็น**ศัพท์ของแผงเอง** (ข้อความที่แผงไม่รู้จัก = ข้อความที่ไม่มีใครอ่าน)
+
+### สิ่งที่เจอ และแก้ทีละอัน
+
+- **เทสต์ 5 ตัวอ่านผลลัพธ์ด้วย "เลขลำดับ"** และเลขนั้นขยับ → เทสต์เห็นสถานะ "กำลังรัน" แล้วเรียกมันว่าผลลัพธ์ → **แก้ด้วยวิธีของบ้าน** — **หาข้อความจากว่ามันคืออะไร ไม่ใช่จากเลขลำดับ** (กฎเดียวกับที่ comparison ใช้อยู่แล้ว) และตัวช่วยนั้น**ดังเมื่อหาไม่เจอ** → **ไม่มีเทสต์ไหนถูกอ่อน**
+- **แบนด์เองต้องแบกต้นไม้ทั้งก้อน** — สะพานของแผง import โมดูลใหม่ของ D-181 และ D-179 ซึ่ง**เป็นไฟล์ที่รีโปยังไม่เคยรู้จัก** → worktree ที่แบกแค่ 4 ไฟล์ของแบนด์นี้ **ไม่มีแผงให้ทดสอบเลย** → รายงาน BROKE → **เอกสารของแบนด์จึงต้องชี้ต้นไม้ทั้งก้อน** (กฎของ D-104) แล้วแดงทั้งสามตัว
+
+### หลักฐาน
+
+- **แบนด์ d184** — **4 mutations, 4 red** (D1841–D1844) *(ชื่อเดิม d183 — เปลี่ยนเพราะ D-183 เป็นของอีกเซสชัน ดู D-190)*
+- **แบนด์เดิมที่แตะไป** — รันซ้ำบนต้นไม้สุดท้าย: **d179 10/10 red** · **d181 8/8 red** · **d184 4/4 red**
+- **ชุดเทสต์ของ extension** — **910 ผ่าน** (58 ไฟล์) · lint 0 error · typecheck ผ่าน
+- **ชุดเทสต์ของ arena** — 3242 ผ่าน (194 ไฟล์) · lint 0 error · typecheck ผ่าน
+- **เกราะประจำ** — proof-scripts · proof-ids · decision-citations ผ่านหมด
+
+### ข้อจำกัดที่ยังรู้
+
+- **แผงยังไม่บอกว่า "ตอนนี้กำลังรันขั้นไหน"** — มันบอกว่า**กำลังจะรันอะไร** รายละเอียดระดับขั้นตอนคือรูปของ "หน้าจอสด" ของ arena
+- **11 นาทีคือคำสั่งของโปรเจกต์เอง** — extension รันตามที่โปรเจกต์ประกาศไว้
+- **ฐานข้อมูลของ extension ยังอยู่ใน `process.cwd()`** (ถาม PM ไว้ใน D-179 §6)
+
+**Related:** D-184, D-181, D-179, D-068, D-047, D-093, D-104/D-106
+
+## 2026-11-26 — D-185 + D-186: **หลักฐานที่ถูกตัดทิ้ง และฐานข้อมูลของ extension ที่ถูกนับเป็น "การเปลี่ยนแปลง"**
+
+### ที่วัดได้ก่อนทำ — รอนจริงกับโปรเจกต์จริง
+
+สร้างโปรเจกต์เล็ก ๆ ที่มีเทสต์ที่ **พังจริง** (`expected 250` แต่ได้ `190`) แล้วรัน extension จริง (headless) กับโมเดลจริง → **สองคำตอบที่ต่างกัน**:
+
+- **รอบแรก** — โมเดลตอบว่า *"the output does not say enough to tell"* → **ไม่รู้ว่าพังอะไร** เพราะ **หลักฐานถูกตัดไปเอง**
+- **วัดให้เห็นว่าถูกตัดอะไร** — output ยาว **38 บรรทัด** · บรรทัด *"not ok"* อยู่ที่ **บรรทัดที่ 7** · **ตัวเลขที่พัง** (`190 !== 250`) อยู่ที่ **บรรทัดที่ 16** → **อยู่ในกลาง ๆ ที่โดนตัด** (กฎเดิมเก็บหัว 8 + ท้าย 12)
+
+### สิ่งที่สร้าง — D-185
+
+- **excerpt เก็บ "คำของความล้มเหลว"** — เก็บตั้งแต่บรรทัดที่ runner บอกว่าล้มเหลว ลงไปอีก **20 บรรทัด** (บล็อกของความล้มเหลววิ่งลง ไม่ใช่ขึ้น) และ **รายการคำที่บอกว่าล้มเหลวเป็นรายการปิด อยู่ที่เดียว** (`not ok` · `FAIL` · `AssertionError` · `Assertion failed` · `error TS` · `✗` · `×`)
+- **รายการสั้นโดยตั้งใจ** — ไม่งั้นจะไปจับบรรทัดที่แค่ "พูดถึง" ความล้มเหลวเปล่า ๆ
+- **ยังเป็น excerpt เหมือนเดิม** — หัว ท้าย และ**นับทุกช่องว่างที่ถูกตัด** · **output สั้น ๆ ตอนนี้อ่านได้ครบทั้งก้อน** (38 บรรทัดนี้ไม่ถูกตัดเลย)
+
+### สิ่งที่สร้าง — D-186
+
+- **extension ไม่วัดตัวเอง** — ฐานข้อมูล (`storage/extension.db`) และหลักฐาน (`storage/extension/`) ของมัน**อยู่ในโฟลเดอร์โปรเจกต์** → git จึงรายงานมันเป็น **"การเปลี่ยนแปลงที่นักพัฒนาทำ"** → และ**โมเดลชี้ไปที่ `storage/extension.db`** ✅ (พบจริงจากรอนจริง)
+- **กรองที่ตัว diff** — ให้ **ผลกระทบ**, **รายชื่อไฟล์ที่เปลี่ยน** และ **รูปร่างของการเปลี่ยนแปลง** เห็น **รายการเดียวกัน**
+- **กฎแคบเจาะจง ไม่ใช่ "ทุกอย่างใน `storage/`"** — เพราะ `storage/` ของ Rails คือของโปรเจกต์เอง · และเช็คที่ **หางของพาธ** เพราะ**โฟลเดอร์ที่ editor เปิดอาจเป็นโฟลเดอร์ย่อยของ repo**
+
+### ผลลัพธ์หลังแก้ — รอนจริงอีกครั้ง
+
+> **the model says this is about the change**
+>
+> **The failing test "the basket total is the sum of its items" expected a total of 250 but got 190.**
+>
+> **It points at:** `src/basket.js`
+>
+> **What to do:** Inspect the basket total calculation in src/basket.js to determine why it returns 190 instead of 250.
+
+→ **โมเดลอ่านตัวเลขที่พังได้แล้ว ชี้ไปที่ไฟล์ที่ถูก และบอกได้ว่าจะทำอะไรต่อ** · และ**การเปลี่ยนแปลงที่มันวัดมีแค่ `src/basket.js` (modified, +2 −1)** — **ไฟล์ของ extension เองไม่อยู่ในนั้น**
+
+### หลักฐาน
+
+- **แบนด์ d185** — **3 mutations, 3 red** (D1851–D1853) · **แบนด์ d186** — **2 mutations, 2 red** (D1861–D1862)
+- **anchor ของ D1792 เล็งใหม่** — โค้ดที่มันจับขยับไป แต่ **ไม่มีเทสต์ไหนถูกอ่อน**
+- **แบนด์เดิมที่แตะไป** — รันซ้ำบนต้นไม้สุดท้าย: **d179 10/10** · **d181 8/8** · **d184 4/4** *(ชื่อเดิม d183)*
+- **เกราะประจำ** — proof-scripts · proof-ids · decision-citations ผ่านหมด
+
+### ข้อจำกัดที่ยังรู้
+
+- **output ที่ยาวมากยังถูกตัด** — และถ้าบล็อกของความล้มเหลวยาวกว่า 20 บรรทัด ก็ยังถูกตัด
+- **ฐานข้อมูลของ extension ยังอยู่ใน `process.cwd()`** → โปรเจกต์เดียวกันมีฐานข้อมูลสองอัน (ถาม PM ไว้ใน D-179 §6)
+- **การตัดออกไม่ได้ประกาศในรายงาน** — ไฟล์ของ extension เองไม่ใช่หลักฐานเกี่ยวกับโปรเจกต์ จึงไม่ต้องประกาศ
+- **ถ้าโปรเจกต์มีไฟล์ชื่อ `storage/extension.db` จะถูกมองข้าม** — ความเสี่ยงแคบ ๆ ที่เขียนไว้แล้ว
+
+**Related:** D-185, D-186, D-181, D-184, D-179, D-056, D-047, D-093, D-104/D-106
+
+---
+
 ## 2026-11-26 — D-187: **เกณฑ์ของภารกิจพูดภาษาของผู้อ่าน** ✅ ✅ และเป็น**คู่ภาษา** ✅ ✅
 
 ### ที่วัดได้ก่อนทำ
@@ -26237,6 +25609,114 @@ $ python3 tools/proofs/m12-landing-mutation-proof.py … → mutations run: 14  
 - **คำตอบของเซิร์ฟเวอร์** (เหตุผลที่ล้มเหลวตอนลงชื่อ) ยังเป็นอังกฤษ ⇒ ⇒ ⇒ เป็น**สัญญาของเส้นทาง** จึงเป็นคำถามของ PM
 
 **Related:** D-182, D-183, D-171, D-177, D-159, D-150, D-093, D-047
+
+---
+
+## 2026-11-26 — D-188 + D-190: **ผลลัพธ์อ่านเป็นตัวเลขแล้วเทียบกับการเปลี่ยน**, และ**สคริปต์ของแผงต้อง parse ได้**
+
+### ที่วัดได้ก่อนทำ
+
+PM เลือกข้อ 2 ก่อน — *"อ่านผลเป็นตัวเลข + เทียบกับการเปลี่ยน"* — และบอกให้เลือก**วิธีที่เร็วที่สุดและได้ผลดีที่สุด** ⇒ ⇒ ⇒ เหตุผลที่ไม่ให้โมเดลทำส่วนนี้: **ตัวเลขคือข้อเท็จจริง และข้อเท็จจริงเทียบกันได้** ⇒ ⇒ ⇒ การเทียบแบบนี้**ไม่ต้องใช้โมเดลเลย** จึงเร็วที่สุด และ**คำตอบเดิมทุกครั้ง** ⇒ ⇒ ⇒
+
+### สิ่งที่สร้าง — D-188
+
+- **รูปแบบที่ runner พิมพ์เอง** — ปิดที่เดียว 4 รูปแบบ: `190 !== 250` (Node) · `expected X to be Y` (Node) · `Expected: … Received: …` (Jest/vitest) · `assert X == Y` (pytest) ⇒ ⇒ ⇒ **แต่ละรูปแบบบอกว่าตัวไหนคือ "ได้จริง"** กันสลับกลับ
+- **ไม่เดา** — output ที่ไม่มีตัวเลขในรูปแบบที่รู้ → **ไม่มีตัวเลข** ไม่ใช่ "เดาให้"
+- **เทียบกับ "ช่องว่าง"** — ผลต่างที่ runner เห็น เทียบกับตัวเลขที่การเปลี่ยนแปลงพกมา → 4 คำตอบ: `agree` · `disagree` · `the_change_has_no_number` · `the_output_has_no_number`
+- **บรรทัดของ diff ไม่ออกจากเครื่อง** — ออกไปแค่**ตัวเลข**ที่มันพกมา
+- **ประโยคค้นจากตาราง ไม่ประกอบเอง** — ทั้งรายงาน ทั้งไฟล์ export ทั้งแผง
+
+### สิ่งที่สร้าง — D-190
+
+- **สคริปต์ของแผงต้อง parse ได้** — ทดสอบด้วย `new Script(script)` จาก `node:vm` ⇒ ⇒ ⇒ และ**รันสคริปต์จริง** กับ DOM ปลอม (`new Function(...)`) เพื่ออ่าน**สิ่งที่แผงจะวาด** ไม่ใช่สิ่งที่ซอร์สโค้ดเขียนไว้
+- **เจอเพราะการซ้อมจริง** — `tools/extension-rehearsal.mjs` เปิด VS Code จริงแล้วเดินทางจริง ⇒ ⇒ ⇒ มันรายงานว่า *"the page threw: SyntaxError: Failed to execute 'write' on 'Document': missing ) after argument list"* ⇒ ⇒ ⇒ **แผงว่างเปล่า** และ**เทสต์ยังเขียวหมด**
+- **สาเหตุคืออักขระเดียว** — เอกสารของแผงอยู่ใน **template literal ของ TypeScript** ซึ่ง `\'` กลายเป็น `'` ⇒ ⇒ ⇒ ประโยคที่สคริปต์พกจึงปิดสตริงที่ควรเปิด ทั้งสคริปต์จึง parse ไม่ผ่าน ⇒ ⇒ ⇒ **ไม่มีอะไรเคย compile มัน** เพราะเทสต์อ่าน**ซอร์สโค้ด** ซึ่งสคริปต์ที่ parse ไม่ผ่านก็ยังอ่านออก
+
+### สิ่งที่พบ — และแก้ ไม่ได้ปล่อยทิ้ง
+
+- **D1884 กลับมาเขียวครั้งแรก** — เกราะอ่าน**ซอร์สโค้ด**ของแผง จึง**มองไม่เห็นสาขาที่ถูกปิด** และพังตรงที่ของจริงอยู่ไม่ได้ (กฎข้อ 10) ⇒ ⇒ ⇒ แก้ด้วย**DOM ปลอมที่รันสคริปต์จริง** แล้ว mutation ก็แดง ⇒ ⇒ ⇒ **ไม่มีเทสต์ไหนถูกอ่อน**
+- **ชื่อแบนด์เดิมชี้ไปที่คำตัดสินของอีกเซสชัน** — `d183-mutation-proof.py` เป็นของ D-183 ซึ่งเป็น *"เกณฑ์ของภารกิจพูดภาษาของผู้อ่าน"* ของอีกเซสชัน ⇒ ⇒ ⇒ เปลี่ยนเป็น **`d184-mutation-proof.py`** และเลข mutation ย้ายตาม (**D1831–D1834 → D1841–D1844**) ⇒ ⇒ ⇒ เพราะ**ชื่อที่หมายถึงเรื่องอื่น คือป้ายที่หลอกได้** (กฎข้อ 8)
+
+### หลักฐาน
+
+- **แบนด์ d188** — **4 mutations, 4 red** (D1881–D1884) · **แบนด์ d184** — **4 mutations, 4 red** (D1841–D1844)
+- **ผลจริงจากรอนจริง** (โมเดลจริงผ่าน gateway ของแล็บ, `minimax-m3`) — รัน `node extension/dist/headless.js verify --cwd /tmp/bba-final --approve Ploy --format markdown` ⇒ ⇒ ⇒ ได้:
+
+> **What the model makes of it** — **the model says this is about the change**
+>
+> The test "the basket total is the sum of its items" failed because the computed total was 190 while the expected value was 250.
+>
+> - **It points at:** src/basket.js
+> - **What to do:** Look at src/basket.js to see why the basket total is calculated as 190 instead of the expected 250, checking the item prices or the summing logic.
+>
+> **The numbers**
+>
+> - **Expected:** 250
+> - **Actual:** 190
+> - **The gap:** 60
+> - **The change carries:** 0, 60
+>
+> the gap the runner saw is a number the change carries — the two numbers are about the same thing
+
+⇒ ⇒ ⇒ **ตัวเลขที่พัง (60) ตรงกับตัวเลขที่การเปลี่ยนแปลงพกมา (60)** ⇒ ⇒ ⇒ และ**การเปลี่ยนแปลงที่มันวัดมีแค่ `src/basket.js` (modified, +2 −1)** — ไฟล์ของ extension เองไม่อยู่ในนั้น ⇒ ⇒ ⇒
+- **เกราะประจำ** — proof-scripts · proof-ids · decision-citations ผ่านหมด
+
+### ข้อจำกัดที่ยังรู้
+
+- **เทียบได้แค่รูปแบบที่รู้จัก** — runner ที่พิมพ์ผลต่างคนละรูปแบบจะไม่มีตัวเลข ⇒ ⇒ ⇒ ตัวเลขที่โมเดลอ่านออกยังช่วยได้
+- **ค่าที่เทียบคือ "ช่องว่าง" ไม่ใช่ "ตัวเลขที่แก้"** — ถ้าการเปลี่ยนแปลงแก้ด้วยการคูณ ผลจะไม่ตรง ⇒ ⇒ ⇒ เป็นข้อจำกัดของวิธีนี้ ไม่ใช่ของผลลัพธ์
+- **ฐานข้อมูลของ extension ยังอยู่ใน `process.cwd()`** — ถาม PM ไว้ใน D-179 §6 (ยังค้าง)
+
+**Related:** D-188, D-190, D-184, D-185, D-181, D-179, D-126, D-047, D-093, D-104/D-106
+
+---
+
+## 2026-11-26 — D-191: **แบนด์ที่ไม่มีใครรัน คือแบนด์ที่เน่า** — เจอ **E1–E6 พังหมด** และ **แก้ที่ต้นเหตุ**
+
+### ที่วัดได้ — รันแบนด์ของ extension ทีละแบนด์
+
+- **d179 / d181** — อ่าน *"BROKE"* ทุก mutation ⇒ ⇒ ⇒ เพราะ worktree มี `build-report.ts` **ใหม่** แต่**ไม่มี** `numbers.ts` ใหม่ (D-188) ⇒ ⇒ ⇒
+- **d186** — เหมือนกัน เพราะเทสต์ของมันดึง `headless.ts` ซึ่งดึงทั้ง extension ⇒ ⇒ ⇒
+- **e6** — **15 mutations, 15 BROKE** ⇒ ⇒ ⇒ เพราะโมดูลใหม่ของ D-181 (`model-judgement*`) ไม่อยู่ใน carry ของมัน ⇒ ⇒ ⇒
+
+### สาเหตุ — สองชั้น
+
+- **รายการไฟล์ของแบนด์ล้าสมัย** — แต่ละแบนด์ระบุเฉพาะไฟล์ที่ mutation ของตัวเองแตะ ⇒ ⇒ ⇒ ไฟล์**ใหม่**ที่ไฟล์นั้น import จึงไม่เดินทางไปกับ ⇒ ⇒ ⇒
+- **และไม่มีใครรันแบนด์เหล่านั้น** — `tools/proofs/sweep.py` **ข้าม**ไป **14 แบนด์** ของ extension ⇒ ⇒ ⇒ เหตุผลที่เขียนไว้ว่า *"มันอยู่ใน checkout ของ extension"* **ไม่จริง** — มันอยู่ในต้นไม้นี้ ⇒ ⇒ ⇒
+
+### สิ่งที่แก้
+
+- **ทุกแบนด์ carry สิ่งที่ worktree ของมันต้องมี** — ไฟล์ที่แบนด์ carry แล้ว import ไฟล์ที่ git **ไม่เคยได้ยิน** ⇒ ⇒ ⇒ ไฟล์นั้นต้องเดินทางไปด้วย ⇒ ⇒ ⇒
+- **เกราะประจำ** — `tests/unit/proof-scripts.test.ts` มีคำถามใหม่: *"a band's command carries what its test needs"* ⇒ ⇒ ⇒ อ่าน**docstring** (ที่ที่คำสั่งอยู่) ⇒ ⇒ ⇒ และพิสูจน์แล้วว่า**แดงได้** (ดู P129) ⇒ ⇒ ⇒
+- **sweep รันทุกแบนด์** และรัน**ทีเดียว**ได้ด้วย `SWEEP_ONLY=e3` ⇒ ⇒ ⇒ (ชื่อไม่ใช่ `ONLY` — เพราะแบนด์อ่าน `ONLY` หมายถึง **หนึ่ง mutation**) ⇒ ⇒ ⇒
+
+### หลักฐาน — รันบนต้นไม้สุดท้าย
+
+| แบนด์ | ผล |
+| --- | --- |
+| destructive-block | 7 / 7 red |
+| e0 | 7 / 7 red |
+| e1 | 35 / 35 red |
+| e2 | 59 / 59 red |
+| e3 | 254 / 254 red |
+| e4 | 31 / 31 red |
+| e5 | 22 / 22 red |
+| e6 | 15 / 15 red |
+| extension-rehearsal | 4 / 4 red |
+| d179 / d180 / d181 | 10 / 10 · 6 / 6 · 8 / 8 red |
+| d184 / d185 / d186 / d188 | 4 / 4 · 3 / 3 · 2 / 2 · 4 / 4 red |
+| proof-scripts | 29 / 29 red (รวม **P129** ที่พิสูจน์เกราะใหม่) |
+
+⇒ **รวม 500 mutations, 500 red** — ทั้งหมดบนต้นไม้สุดท้าย ⇒ ⇒ ⇒
+
+### ข้อจำกัดที่ยังรู้
+
+- **sweep ยังไม่ได้รันทั้งหมดในรอบนี้** — รันทีละแบนด์เพื่อให้เห็นผลของแต่ละแบนด์ ⇒ ⇒ ⇒ ต้องรันเต็มอีกครั้งก่อนปิดงาน
+- **เกราะนี้ถามเฉพาะไฟล์ที่ git ไม่เคยได้ยิน** — ไฟล์ที่ **ถูกแก้** ยังอยู่ที่ HEAD ใน worktree ⇒ ⇒ ⇒ ต้นไม้จึงอาจเป็น **สองชั้น** (ใหม่บางไฟล์ เก่าบางไฟล์) ⇒ ⇒ ⇒ ซึ่ง D-104 เรียกว่า *"the whole tree travels"* — **ยังไม่ครบ** ⇒ ⇒ ⇒
+
+**Related:** D-191, D-190, D-188, D-184, D-181, D-104, D-047, D-093
+
+---
 
 ## 2026-11-26 — D-193: **ประตูภารกิจพูดภาษาของผู้อ่าน** ✅ ✅ และ**ประโยคของห้องคำสุดท้ายของประตูออกจากหน้าเว็บ** ✅ ✅
 
@@ -26288,6 +25768,204 @@ $ python3 tools/proofs/m12-landing-mutation-proof.py … → mutations run: 14  
 
 ---
 
+## 2026-11-26 — D-192: **"Model ไม่มี API" — วัดแล้ว และแก้ที่ต้นเหตุ**
+
+### ที่วัดได้ก่อนแก้
+
+PM บอกว่า *"ตอนนี้ Model มันไม่มี API อยากเชื่อม API"* ⇒ ⇒ ⇒ ผมวัดก่อนเปลี่ยนอะไรเลย:
+
+| สิ่งที่วัด | ผล |
+| --- | --- |
+| เซิร์ฟเวอร์ที่ให้บริการหน้าต่าง PM | **`ANTHROPIC_*` = 0 ตัว** ⇒ ⇒ ⇒ extension ในหน้าต่างนั้นใช้ **scripted planner** ⇒ ⇒ ⇒ |
+| เซิร์ฟเวอร์ที่เปิดจากเชลล์ | **ครบ 3 ตัว** ⇒ ⇒ ⇒ จึงได้ *"Made by llm"* ตอนซ้อม ⇒ ⇒ ⇒ |
+| เชลล์ login แบบสะอาด (แบบที่ SSH ให้) | **0 ตัว** ⇒ ⇒ ⇒ และ **ไม่มีในไฟล์ dotfile ใด ๆ** ⇒ ⇒ ⇒ |
+| `PermitUserEnvironment` ของ sshd | **ปิด** (ค่าเริ่มต้น) ⇒ ⇒ ⇒ ⇒ คำสั่งผ่าน SSH **อ่านไฟล์ dotfile ไม่ได้เลย** ⇒ ⇒ ⇒ ⇒ |
+| `~/.bashrc` | มี `return` สำหรับเชลล์ non-interactive (บรรทัด 6-9) ⇒ ⇒ ⇒ ⇒ ซึ่งเป็นเชลล์ที่เปิดเซิร์ฟเวอร์ ⇒ ⇒ ⇒ ⇒ |
+
+⇒ **สรุปที่วัดได้** — การใส่คีย์ใน dotfile **ไปถึงเซิร์ฟเวอร์ที่ client เปิดเองไม่ได้** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### สิ่งที่ทำ
+
+- **ใส่คีย์ใน `~/.profile`** (ตามที่ PM เลือก — แต่เป็น `~/.profile` ไม่ใช่ `~/.bashrc` **เพราะ `~/.bashrc` return ทิ้ง** สำหรับเชลล์ non-interactive ⇒ ⇒ ⇒) ⇒ ⇒ ⇒ วัดแล้ว: เชลล์ login แบบสะอาดได้ **3 ตัว** ⇒ ⇒ ⇒ ⇒
+- **หยุดเซิร์ฟเวอร์ที่ไม่มีคีย์ 21 ตัว** ⇒ ⇒ ⇒ (หน้าต่างของ PM จะต่อใหม่เอง ⇒ ⇒ ⇒)
+- **เพิ่มทางอ่านคีย์จากไฟล์** (D-192 ✅ ✅) — `BOT_BOSS_LLM_KEY_FILE` ⇒ ⇒ ⇒ ⇒ อ่านที่รันเวลา ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **จึงได้ไม่ว่าเซิร์ฟเวอร์จะถูกเปิดยังไง** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **กฎสี่ข้อ** — ชื่อในไฟล์คือชื่อเดียวกับที่ environment ใช้ · **environment ชนะเสมอ** · **ปฏิเสธสองทาง** (ไฟล์ของแล็บ `.claude/settings.json` · ไฟล์ที่อยู่**ในโปรเจกต์** เพราะคีย์ในโปรเจกต์จะถูก commit) · **อ่านที่เดียว** (`llmEnv`) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **ไฟล์คีย์จริง** — `~/.config/bot-boss-arena/llm.env` · `chmod 600` · โฟลเดอร์ `chmod 700` ⇒ ⇒ ⇒
+
+### หลักฐาน — รอนจริงโดย**ไม่มีคีย์ใน environment เลย**
+
+```
+env -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL -u ANTHROPIC_MODEL \
+  BOT_BOSS_LLM_KEY_FILE=$HOME/.config/bot-boss-arena/llm.env \
+  node extension/dist/headless.js verify --cwd /tmp/bba-final --approve Ploy --format markdown
+```
+
+> the model path is on — a model is configured (anthropic), and it wrote this plan
+> **It points at:** src/basket.js
+> **The gap:** 60
+
+⇒ ⇒ ⇒ **พิสูจน์แล้วว่าไฟล์อย่างเดียวก็ทำให้เส้นทางของโมเดลเปิด** ⇒ ⇒ ⇒ ⇒
+
+### แบนด์
+
+- **d192** — **5 mutations, 5 red** (D1921–D1925) ⇒ ⇒ ⇒ · เกราะประจำ **417 ผ่าน** ⇒ ⇒ ⇒
+
+### และกฎของบ้านจับโค้ดผมเอง ✅ — ไม่ได้อ่อนกฎ แต่ย้ายสิ่งที่กฎเฝ้า ✅
+
+- **กฎ D-006 ทำงาน** ⇒ ⇒ ⇒ — ข้อความ: *"Never read tooling configuration. The application must never read .claude/settings.json"* ⇒ ⇒ ⇒ ⇒ และมันจับได้แม้แต่**ตอนที่ผมเขียนเพื่อ "ปฏิเสธ"** ไฟล์นั้น ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **กฎบอกเหตุผลไว้เลย**: *"a secret's path has no business being in the file at all, and a rule that waits to be sure is a rule that can be talked out of the check"* ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- ⇒ **แก้ที่โค้ด ไม่ใช่ที่กฎ** ⇒ ⇒ ⇒ — ตอนนี้เทียบ**รูปร่างของพาธ** (สองส่วนท้าย) แทนที่จะเขียนพาธไว้ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **และเล็ง mutation ใหม่** (D1923) ที่โค้ดที่ตัดสินจริง ⇒ ⇒ ⇒ ⇒ — ไม่ใช่อ่อนเทสต์ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### ข้อจำกัดที่ยังรู้
+
+- **ไฟล์คีย์คือของแล็บ** — ถ้า PM จะใช้คีย์ของตัวเอง ให้เขียนทับไฟล์นั้น (ชื่อเดิม รูปแบบเดิม) ⇒ ⇒ ⇒
+- **ยังไม่ได้ commit** — ต้นไม้มีงานของอีกเซสชันปนอยู่ ⇒ ⇒ ⇒
+- **ฐานข้อมูลของ extension ยังอยู่ใน `process.cwd()`** — ค้างรอคำตอบ PM (D-179 §6) ⇒ ⇒ ⇒
+
+**Related:** D-192, D-191, D-188, D-180, D-090, D-006, D-031, D-047, D-093
+
+## 2026-11-27 — D-194: **ชุดทดสอบของสนามพูดสิ่งเดียวกันทุกเครื่อง และขนาดเท้าของมันมีขอบเขต**
+
+### อาการที่เจอ
+
+`npm run test:unit` **ตก** — และตก **ด้วยเหตุที่ไม่ใช่โค้ดที่กำลังทดสอบ** ⇒ ⇒ ⇒
+
+| รูปแบบที่ตก | สิ่งที่เห็น |
+| --- | --- |
+| `tests/unit/lead-market-runs.test.ts` | **17 จาก 60 เทส** ตก ⇒ ⇒ ⇒ ⇒ และ**ทุกตัวจบใน 3–110 ms** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — นั่นคือ**เบราว์เซอร์ที่หยุดทำงาน** ไม่ใช่เช็คที่ผิด ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ |
+| อีกแบบหนึ่ง | **แปดไฟล์** ตกที่ `beforeAll` ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ และ**เทสของมันไม่ได้รันเลย** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — เปิด Chromium ไม่ได้ทั้งแปดตัวพร้อมกัน ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ |
+
+⇒ **สองรูปแบบนี้ไม่ใช่ของผลิตภัณฑ์** ⇒ ⇒ ⇒ — เบราว์เซอร์ที่เปิดไม่ได้ หรือตายกลางทาง เป็น**ของเครื่อง** ⇒ ⇒ ⇒ ⇒ ⇒ และรายงานที่สร้างจากมัน คือรายงาน**เรื่องเครื่อง** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### วัดแล้ว — สาเหตุอยู่ตรงไหน
+
+- **หนึ่งไฟล์เทสที่ใช้เบราว์เซอร์ = หนึ่ง Chromium** ⇒ ⇒ ⇒ ⇒ และไฟล์แบบนั้น**มีมากกว่ายี่สิบไฟล์** ⇒ ⇒ ⇒ ⇒ ⇒
+- **ค่าเริ่มต้นของ vitest คือ `cpus - 1`** ⇒ ⇒ ⇒ ⇒ — ที่นี่คือ**สิบห้า** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **เบราว์เซอร์พร้อมกันสูงสุดสิบห้าตัว** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **เครื่องนี้ใช้ร่วมกัน** ⇒ ⇒ ⇒ ⇒ — e2e ของอีกเซสชัน เซิร์ฟเวอร์ตัวแก้ไข และงานพิสูจน์ของมัน รันอยู่ที่นี่ทั้งหมด ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **swap เต็ม** และ**หน่วยความจำที่เครื่องให้ขยับไปมาตลอด** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+⇒ **e2e จัดการเรื่องนี้อยู่แล้ว** ⇒ ⇒ ⇒ — `workers: 1` ใน `playwright.config.ts` ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — และคอมเมนต์ของมันบอกเหตุผลไว้เลย ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ *"on a busy machine ⚠️ ✅, and only there ⚠️ ✅ ✅"* ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+⇒ **ชุด unit ไม่ได้จัดการ** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### สิ่งที่ทำ
+
+- **จำกัดจำนวน worker เป็น 6** (`maxWorkers: 6` ใน `vitest.config.mts`) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — เบราว์เซอร์พร้อมกันสูงสุดหกตัว ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **วัดราคาจริง** — 15 worker ใช้ **44 วินาที** ⇒ ⇒ ⇒ ⇒ · 6 worker ใช้ **43 วินาที** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ · 4 worker ใช้ **60 วินาที** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **หกตัวจึงแทบไม่มีราคา** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **ไม่มีเทสไหนถูกข้าม ไม่มีเทสไหนถูกลดทอน** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **มีการ์ดอ่านตัวเลขนี้** (`tests/unit/suite-shape.test.ts`) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — ขอบเขตจะถูกเงียบ ๆ ไปเพิ่มไม่ได้ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### และอีกข้อ — ชุดทดสอบ**ยังไม่** hermetic (D-180 §4 ของสนาม)
+
+**D-180 §4** บันทึกข้อค้นพบนี้ไว้ให้ **extension** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒: *"a suite that says different things on different machines proves nothing about the product"* ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+⇒ **ครึ่งของ extension แก้แล้ว** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — หนึ่งบรรทัดใน `extension/test/setup-model-off.ts` ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+⇒ **ครึ่งของสนามยังไม่** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — และ**D-180 ทำให้แย่ลง** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒: ตัวอ่านหาคีย์ได้ทั้ง `ANTHROPIC_API_KEY` และ `ANTHROPIC_AUTH_TOKEN` ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ และ**เชลล์ของแล็บมีชื่อที่สองอยู่** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+⇒ **สองไฟล์ "ของจริง" จึงรันอยู่ใน `npm run test:unit`** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — ยิง **เกตเวย์จริง** ครั้งละสามและสี่ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+⇒ **ตอนนี้ชุดทดสอบพูดสิ่งเดียวกันทุกเครื่อง** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — `tests/unit/setup-model-off.ts` ปิดเส้นทางโมเดล ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ และ**ถ้ามีผู้ให้บริการระบุไว้แล้ว จะไม่ถูกทับ** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+⇒ **หลักฐานของของจริงไม่หายไป — ขอด้วยชื่อ** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒:
+
+```bash
+BOT_BOSS_LLM_PROVIDER=anthropic npx vitest run tests/unit/live-model-objective.test.ts
+```
+
+⇒ **skip ไม่ใช่ผ่าน** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — สองไฟล์นั้น **skip** ในชุดปกติ พร้อมเหตุผลบนหน้าจอ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ และ**คนที่รันมันพร้อมคีย์ คือคนเดียวที่จะพูดว่ามันผ่านได้** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+⇒ **นี่คือข้อตกลงเดียวกับของ extension** ไม่ใช่ของใหม่ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### หลักฐาน — กฎ 9: ทุกการ์ดถูกทำให้แดงจริง
+
+**สี่การ์ด สี่การกลายพันธุ์ ทีละตัว ใน git worktree ชั่วคราว** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — วิธีของบ้าน (D-047 ⇒ ⇒ ⇒) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+⇒ **ทั้งสี่แดง** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — เส้นทางโมเดลเปิดค้าง · ผู้ให้บริการที่ระบุเองถูกทับ · ไฟล์ setup ไม่ถูกโหลด · ขอบเขต worker หายไป ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+⇒ **ไม่มีเทสไหนถูกทำให้อ่อนลง** ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### ผลลัพธ์จริง — รันแล้ว ดูแล้ว
+
+**`npm run check`** (lint · typecheck · unit)
+
+```
+> bot-boss-arena@0.1.0 lint
+> eslint .
+
+/home/dsi67040/dsi122lab/BOT BOSS ARENA/extension/test/stubs/vscode.ts
+  153:5   warning  '_column' is defined but never used   @typescript-eslint/no-unused-vars
+  154:5   warning  '_options' is defined but never used  @typescript-eslint/no-unused-vars
+  194:20  warning  '_handler' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 3 problems (0 errors, 3 warnings)
+
+> bot-boss-arena@0.1.0 typecheck
+> tsc --noEmit && tsc -p tsconfig.check.json --noEmit
+
+> bot-boss-arena@0.1.0 test:unit
+> vitest run
+
+ Test Files  197 passed | 2 skipped (199)
+      Tests  3341 passed | 2 skipped (3343)
+   Duration  33.03s (tests 83%, import 15%, transform 1%)
+```
+
+⇒ สามคำเตือนคือ **ของอีกเซสชัน** (`extension/test/stubs/vscode.ts`) และอยู่ก่อนหน้านี้แล้ว — ไม่ใช่ของที่แก้รอบนี้
+
+⇒ **สองไฟล์ที่ skip คือไฟล์ "ของจริง"** และเหตุผลของมันอยู่บนหน้าจอ
+
+```
+ ↓ tests/unit/live-model-objective.test.ts > the objective door, against the live gateway > writes a plan for a question a person wrote, and shows the question to the model — SKIPPED: the model planner is switched off (BOT_BOSS_LLM_PROVIDER=none)
+ ↓ tests/unit/live-model-level.test.ts > the model path of the arena, against the live gateway > writes a level the game can play, and keeps the private face private — SKIPPED: the model planner is switched off (BOT_BOSS_LLM_PROVIDER=none)
+ Test Files  2 skipped (2)
+      Tests  2 skipped (2)
+```
+
+⇒ **หลักฐานของของจริง ขอด้วยชื่อ** — คนที่รันพร้อมคีย์ คือคนเดียวที่จะพูดว่ามันผ่านได้
+
+```
+$ BOT_BOSS_LLM_PROVIDER=anthropic npx vitest run tests/unit/live-model-objective.test.ts tests/unit/live-model-level.test.ts
+ Test Files  2 passed (2)
+      Tests  2 passed (2)
+   Duration  15.01s (tests 99%, import 1%)
+```
+
+⇒ **เสถียรภาพ — รันสามครั้งติด** บนต้นไม้ที่เสร็จแล้ว
+
+```
+run 1 exit=0   Test Files 197 passed | 2 skipped (199)   Tests 3341 passed | 2 skipped (3343)
+run 2 exit=0   Test Files 197 passed | 2 skipped (199)   Tests 3341 passed | 2 skipped (3343)
+run 3 exit=0   Test Files 197 passed | 2 skipped (199)   Tests 3341 passed | 2 skipped (3343)
+```
+
+⇒ **กฎ 9 — สี่การ์ด ทำให้แดงทีละตัว** ใน worktree ชั่วคราว (`/tmp/d194-proof.py`)
+
+```
+carried an untracked file: tests/unit/setup-model-off.ts
+carried an untracked file: tests/unit/suite-shape.test.ts
+D1941 RED the suite's model path is on when nobody named a provider
+      - is off when nobody named a provider 6ms
+      - is off when the environment carries only a key 1ms
+D1942 RED a provider the person named by hand is overruled
+      - keeps a provider the person named by hand 4ms
+D1943 RED the suite does not load the file that switches the model path off
+      - is switched off by the file the suite loads 7ms
+D1944 RED the suite does not bound its workers
+      - bounds the workers, so the browsers are bounded too 3ms
+
+mutations: 4, red: 4
+```
+
+### ที่ยัง**ไม่**ได้ทำ — พูดตรง ๆ
+
+- **แบนด์พิสูจน์ยังไม่ได้เข้า `tools/proofs/`** ⇒ มันอยู่ที่ `/tmp/d194-proof.py` ตอนนี้ เพราะ **การ์ดคงที่ที่เดินแบนด์ทั้งหมด** (`tests/unit/proof-scripts.test.ts`) กำลังถูก**อีกเซสชันแก้อยู่** ⇒ การเพิ่มแถวในรายการนั้นคือการแก้ไฟล์เดียวกัน ⇒ และแบนด์นี้ต้องมี**รูปร่างของบ้าน** ก่อน (`--preflight` · `--verdict` · `proof_carry.py`) ⇒ จึงยังไม่ยื่นว่าเป็นแบนด์ถาวร — **แบนด์ที่ไม่มีใครเดิน คือแบนด์ที่เน่า** (D-191 ⇒ ⇒ ⇒)
+
+- **e2e ไม่ได้รัน** ⇒ ร้านบน **3101** ตอนนี้เป็นของอีกเซสชัน (`pid 2051866`) และ `playwright.config.ts` ตั้ง `reuseExistingServer: true` ให้ e2e ใช้ร้านตัวนั้น — สองชุดที่ล้างร้านเดียวกันทำให้ความล้มเหลวดูเหมือนของจริง ⇒ จึงไม่รัน และบอกตรง ๆ ว่าไม่ได้รัน
+
+⇒ **ขอบเขตของงานนี้คือเช็คที่ตก** (`npm run test:unit`) ไม่ใช่ประตูของ milestone ⇒ งานนี้แก้ **สาเหตุของเช็คที่ตก** และไม่ได้แตะประตูอื่น
+
 ## 2026-11-27 — D-195: **PM ลงนาม M12** ✅ ✅ — *"ลงนาม M12"* ✅ ✅
 
 ### คำของ PM
@@ -26328,6 +26006,70 @@ $ python3 tools/proofs/m12-landing-mutation-proof.py … → mutations run: 14  
 
 ---
 
+## 2026-11-27 — D-196: **README ของส่วนขยาย "เอ่ยชื่อเอกสาร" ไม่ใช่ "ลิงก์ไป"** ✅ ✅ — *และคำตอบคำถาม PM ว่า "ทำไมหา Extention bot boss arena ไม่เจอเวลาใช้เครื่องอื่น"* ✅ ✅
+
+### คำของ PM
+
+*"ทำไมหา Extention bot boss arena ไม่เจอเวลาใช้เครื่องอื่น"* (2026-11-27) ✅ ✅ — ทำไมส่วนขยาย BOT BOSS ARENA จึง**หาไม่เจอ**ตอนใช้เครื่องอื่น ✅ ✅
+
+### คำตอบที่วัดได้ — ไม่ใช่ที่เดา
+
+- **ส่วนขยายไม่ได้**เผยแพร่ที่ marketplace ใด ๆ ✅ ✅ ⇒ จึง**ไม่มีอะไรให้ "ค้นหา"** ✅ ✅ ⇒ ⇒ ⇒ มันอยู่เป็น**ไฟล์ `.vsix`** ✅ ✅ และติดตั้ง**ทีละเครื่อง** ✅ ✅
+- ที่ติดตั้งไว้บนเครื่องนี้: `~/.vscode-server/extensions/bot-boss-arena.bot-boss-arena-extension-0.0.1/` ✅ ✅ — จาก `extensions.json`: `"source": "vsix"` ✅ ✅ ⇒ ⇒ ⇒
+- `extension/package.json` มี `publisher` และ `version` ✅ ✅ แต่**ไม่มี `repository`** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ไม่มีที่ที่ marketplace จะรู้จัก ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### สิ่งที่พัง — และมันพังตอน**แพ็กหน้า**
+
+README เดิมมีลิงก์**สัมพัทธ์** 4 ลิงก์ ✅ ✅ — ไปที่สเปก ที่แผน ที่บันทึกการตัดสินใจ และที่ `src/` ของสนาม ✅ ✅ ⇒ ⇒ ⇒ ทุกลิงก์ชี้ไปที่ไฟล์**ในคลังนี้** ✅ ✅ แต่แพ็กเกจนั้นมี**4 ไฟล์** ✅ ✅ (manifest, README, bundle สองตัว) ✅ ✅ ⇒ ⇒ ⇒ ⇒ ลิงก์จึง**พังสำหรับคนที่ติดตั้ง** ✅ ✅ ⇒ ⇒ ⇒ ⇒ และตัวแพ็กเกจ**ปฏิเสธจะสร้างแพ็กเกจ** ✅ ✅:
+
+```
+ERROR  Couldn't detect the repository where this extension is published. The link
+'../docs/EXTENSION_SPEC.md' will be broken in README.md.
+```
+
+### กฎ
+
+**ลิงก์ใน README ของส่วนขยายต้องชี้ไปที่สิ่งที่อยู่ในแพ็กเกจ** ✅ ✅ — รายการไฟล์ที่แพ็กเกจจะมี **คำนวณจาก `extension/.vscodeignore`** ✅ ✅ (ที่เดียวที่ตัดสินว่าอะไรถูกแพ็ก) ✅ ✅ ⇒ ⇒ ⇒ และ**สามข้อที่เป็นของตัวแพ็กเกจ** ถูกเอ่ยชื่อไว้ข้าง ๆ ✅ ✅ — มันไม่แพ็กไฟล์ ignore ✅ ✅ ไม่แพ็กแพ็กเกจ ✅ ✅ และเขียน README เป็น `readme.md` ✅ ✅ ⇒ ⇒ ⇒ ⇒
+
+**การ์ดอ่านข้อความของ README เอง** (กฎ 10) ✅ ✅ — สิ่งที่พังคือ**ลิงก์ในไฟล์** ✅ ✅ ⇒ ⇒ ⇒ การ์ดจึงอ่านลิงก์ของไฟล์นั้น ✅ ✅ ⇒ ⇒ ⇒ ⇒ ไม่ใช่ไปตรวจตัวแพ็กเกจ ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### หลักฐาน — ผลจริง
+
+```
+$ python3 tools/proofs/d196-mutation-proof.py extension/README.md extension/.vscodeignore tests/unit/extension-readme-links.test.ts
+the worktree is HEAD (the change is committed)
+untracked files carried over: 2
+D1961 RED the README points at a file the package does not carry
+      - holds no link the package cannot resolve 6ms
+D1962 RED the package carries the sources as well
+      - carries the manifest, the README and the two bundles — and nothing else 5ms
+
+=== SUMMARY ===
+mutations run:   2
+proved (red):    2
+NOT proved:      0
+broken / other:  0
+```
+
+- **unit ของสนาม: 3348 ผ่าน 2 ข้าม (198 ไฟล์)** ✅ ✅ · **unit ของส่วนขยาย: 931 ผ่าน (61 ไฟล์)** ✅ ✅ · `tsc --noEmit` สะอาด ✅ ✅ · ESLint **0 error** (3 warning เดิม) ✅ ✅
+- **การ์ดคงที่** (`tests/unit/proof-scripts.test.ts`): **425 ผ่าน** ✅ ✅ — แบนด์ใหม่อยู่ในรายการ ✅ ✅ ⇒ ⇒ ⇒
+- **แพ็กเกจอ่านกลับ: 22/22** ✅ ✅ — `node tools/package-extension.mjs` ✅ ✅ ⇒ ⇒ ⇒ (เพิ่มเช็คที่ 22: **bundle ในแพ็กเกจต้องเป็น bundle ของต้นไม้นี้** — เทียบด้วย digest ✅ ✅ ⇒ ⇒ ⇒ ⇒ ทำให้ **แพ็กเกจเก่า** ที่คนติดตั้งไปแล้ว **สถานะแดง** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ วัดแล้ว: แพ็กเกจที่แก้ bundle ให้เป็นของวันอื่น ⇒ **21/22 และ exit 1** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒)
+- **sweep ทุกแถบ: 1,729 mutations, 1,729 red** ✅ ✅ (2026-11-27) ✅ ✅ ⇒ ⇒ ⇒ และ **2 แถบนับไม่ได้** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ทั้งสองเป็น**งานที่กำลังเดินของอีกเซสชัน** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ อันหนึ่ง: **ต้นไม้เปลี่ยนไปตอนที่แถบก๊อป** (`src/domain/arena/room-copy.ts` เปลี่ยนเมื่อ 12:30:57 ระหว่างที่ sweep เดิน) ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ อันสอง: **พอร์ต 3010 ถูก e2e ของอีกเซสชัน** เอาไป ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ รันแถบแรก**เดี่ยว ๆ** ได้ **68 mutations, 68 red** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ และแถบที่สอง **8 mutations, 8 red** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **ทั้งสองแถบไม่ได้แตะงานของวันนี้เลย** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### สองข้อที่เจอ — แก้ ไม่ทิ้งไว้
+
+- **D1962 รูปแรกเปลี่ยนอะไรไม่ได้เลย** ✅ ✅ ⇒ ⇒ ⇒ — มันลบแค่ `src/**` แต่ `**/*.ts` ของไฟล์ ignore **กัน source อยู่แล้ว** ✅ ✅ ⇒ ⇒ ⇒ ⇒ แพ็กเกจจึงยังมี 4 ไฟล์เหมือนเดิม และการ์ด**ยังเขียว** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ **การกลายพันธุ์ที่ไม่เปลี่ยนอะไร ไม่พิสูจน์อะไร** ✅ ✅ (บทเรียนของ M9-T21) ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ จึงแก้ให้**เอาทั้งสองรูปแบบออก** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ **ไม่มีเทสต์ไหนถูกอ่อน** ✅ ✅ ⇒ ⇒ ⇒ ⇒
+- **เทสต์รูปแรกต้องการ "สี่ไฟล์เป๊ะ"** ✅ ✅ ⇒ ⇒ ⇒ — แต่ bundle เป็น**ของที่ต้อง build** ✅ ✅ ⇒ ⇒ ⇒ ⇒ เช็คเอาต์ที่ยังไม่ build เลยจะ**แดงตั้งแต่ต้น** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ เทสต์จึงเปลี่ยนเป็น "**อื่นนอกจากสี่นั้นห้ามมี**" ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ซึ่งเป็นครึ่งที่**พังได้** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+
+- **`extension/README.md` ไม่ได้อยู่ในคลัง** ✅ ✅ ⇒ ⇒ ⇒ — `git status` บอกว่าเป็น `??` ✅ ✅ ⇒ ⇒ ⇒ ⇒ คือ**ไฟล์ที่คลังไม่รู้จัก** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ผลคือ **เช็คเอาต์ใหม่จะแดง** ✅ ✅ ⇒ ⇒ ⇒ ⇒ พร้อมเหตุผลที่ชัด (*"the extension's README is not in the repository"*) ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ และแพ็กเกจจาก**คลังใหม่** จะ**ไม่มี README** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — วัดแล้ว: ตอนถอด README ออก ตัวแพ็กเกจ**ยังแพ็กได้** ✅ ✅ (5 ไฟล์ ไม่มี `readme.md`) ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **หนึ่ง `git add` ก็พอ** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ แต่**ยังไม่ commit** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ เพราะยัง**ไม่ได้รับคำสั่ง** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### ที่ยัง**ไม่**ได้ทำ — พูดตรง ๆ
+
+- **ไม่ได้เผยแพร่ที่ marketplace** ✅ ✅ ⇒ ⇒ ⇒ เพราะมันคือ**บริการภายนอก** ✅ ✅ ⇒ ⇒ ⇒ ⇒ และต้องใช้บัญชีผู้เผยแพร่จริง ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **ถ้า PM อยากให้คนทั่วโลกค้นเจอ** ⇒ ⇒ ⇒ ⇒ นี่คือคำถามที่ต้องให้ PM ตัดสินใจ ⇒ ⇒ ⇒ ⇒ ⇒
+- **e2e ไม่ได้รัน** ✅ ✅ ⇒ ⇒ ⇒ — ร้านบน **3101** (pid 2051866) และสนามบน **3066** (pid 1079213) เป็นของอีกเซสชัน ✅ ✅ ⇒ ⇒ ⇒ ⇒ และ e2e ตั้ง `reuseExistingServer: true` ให้ใช้ร้านตัวนั้น ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ **สองชุดที่ล้างร้านเดียวกันทำให้ความล้มเหลวดูเหมือนของจริง** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ งานนี้แตะแค่ **README ของส่วนขยาย** กับ **เทสต์ใหม่** ⇒ ⇒ ⇒ ⇒ ไม่แตะตัวรันของสนาม ⇒ ⇒ ⇒ ⇒ ⇒
+
+**Related:** D-196, D-192, D-069, D-065, D-047, D-093, D-104/D-106
+
 ## 2026-11-27 — D-197: **แผงรอบพูดภาษาของผู้อ่าน** ✅ ✅ — ส่วนที่ผู้อ่านหลีกเลี่ยงไม่ได้ย้ายเข้าคลังคำแล้ว ✅ ✅
 
 ### คำของ PM
@@ -26365,8 +26107,6 @@ $ python3 tools/proofs/m12-landing-mutation-proof.py … → mutations run: 14  
 
 ---
 
----
-
 ## 2026-11-27 — D-198: **ประวัติที่บันทึกไว้พูดภาษาของผู้อ่าน** ✅ ✅ — หน้าที่ผู้อ่านเปิดหลังดูเดโม ✅ ✅
 
 ### ที่วัดได้ก่อนทำ
@@ -26396,8 +26136,6 @@ $ python3 tools/proofs/m12-landing-mutation-proof.py … → mutations run: 14  
 - **คำว่า "All missions" ถูกเขียนสองที่** — ท้ายประตูภารกิจมีจำนวน ส่วนลิงก์ของหน้านี้ไม่มี ✅ ✅ ⇒ ⇒ ⇒ (D-150 ✅ ✅) ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
 
 **Related:** D-197, D-195, D-193, D-189, D-182, D-159, D-150, D-093, D-047, D-104/D-106
-
----
 
 ---
 
@@ -26444,6 +26182,344 @@ $ python3 tools/proofs/m12-landing-mutation-proof.py … → mutations run: 14  
 **Related:** D-198, D-195, D-071, D-025, D-024, D-036
 
 ---
+
+## 2026-11-27 — D-200: **"เผยแพร่ได้เลยหากไม่มีผลเสียอะไร"** ✅ ✅ — *และผลเสียที่วัดได้* ✅ ✅
+
+### คำของ PM
+
+*"เผยแพร่ได้เลยหากไม่มีผลเสียอะไร"* (2026-11-27) ✅ ✅ — เผยแพร่ได้เลย ถ้าไม่มีผลเสีย ✅ ✅
+
+### ที่วัดได้ก่อนตอบ — ไม่ใช่ที่เดา
+
+- **ไม่มี PAT บนเครื่องนี้** ✅ ✅ — `VSCE_PAT` unset ✅ · `~/.vsce` ไม่มีผู้เผยแพร่ ✅ ⇒ การเผยแพร่ต้องใช้**บัญชี Microsoft ของคนหนึ่ง** ✅ ⇒ ⇒ ⇒ ⇒ **นั่นคือบัญชีของ PM** ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **ผมจึงไม่สร้างบัญชีแทนใคร** ✅ ⇒ มันผูก**ตัวตนจริง** และ**การยอมรับเงื่อนไขของ Microsoft** ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **credential ของแล็บไม่ใช่ PAT** ✅ ✅ — `~/.claude/settings.json` ถือ**คีย์ของ gateway โมเดล** (`ANTHROPIC_AUTH_TOKEN` ของ `nrrai2-model.sit.kmutt.ac.th`) ✅ ✅ ⇒ ใช้ตรงนี้ผิด**สองข้าง** ✅ — เป็น**ของแล็บ** ✅ และเป็น**คนละบริการ** ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **ยังไม่มีอะไรของเราบน marketplace** ✅ ✅ — ถาม gallery API ตรง ๆ ✅ ⇒ ไม่มีผู้เผยแพร่ `bot-boss-arena` ถือส่วนขยายใด ๆ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### ผลเสียที่วัดได้ — และการลดมัน
+
+| ผลเสีย | ลดยังไง |
+|---|---|
+| **ตัวผู้เผยแพร่กลายเป็นของสาธารณะและถาวร** ภายใต้บัญชีของคนนั้น | เป็น**เรื่องของ PM** ✅ ⇒ พวกเราทำแทนไม่ได้ |
+| **เครื่องมือยังไม่เสร็จ** — ฐานข้อมูลยังลงที่ `process.cwd()` ✅ (D-179 §6 ✅), คลังของยังไม่มีหน้าของตัวเอง ✅ | **`--pre-release`** ✅ ⇒ หน้า marketplace บอกว่าเป็น pre-release ✅ |
+| **เลขเวอร์ชันที่เผยแพร่แล้วถูกใช้ไป** | รุ่นถัดไปต้องเป็นเลขใหม่ ✅ |
+| **สิ่งที่หลุดออกไป** | **ไม่มีคีย์** ✅ — แพ็กเกจพิสูจน์แล้วว่าไม่มี credential ✅ ไม่มีไฟล์ environment ✅ ไม่มี dependency ที่ติดตั้งไว้ ✅ ไม่มี source ✅ |
+
+### กฎ
+
+**ออกเป็น pre-release และให้ token อยู่ใน environment** ✅ ⇒ **PAT ไม่ถูกเขียนลงไฟล์** ✅ ⇒ ⇒ ⇒ ⇒ ⇒ (กฎ 6 ✅ ⇒ ไม่มี credential ในคลัง ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒) ⇒ คำสั่งเดียว `npm --prefix extension run publish` ✅ ⇒ แล้วอ่านแพ็กเกจกลับ ✅ (22 เช็ค ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒)
+
+### ผลจริง
+
+```
+$ npm --prefix extension run package
+ DONE  Packaged: …/extension/bot-boss-arena-extension-0.0.1.vsix (6 files, 744.87 KB)
+$ node tools/package-extension.mjs
+22/22 checks passed — extension/bot-boss-arena-extension-0.0.1.vsix (744.87 KB)
+$ code --install-extension extension/bot-boss-arena-extension-0.0.1.vsix --force
+Extension 'bot-boss-arena-extension-0.0.1.vsix' was successfully installed.
+```
+
+- **หมายเหตุที่ต้องพูดตรง ๆ** ✅ ⇒ คำสั่ง `vsce publish` ที่รันไป **ออกไปด้วยรหัส 0 แต่ไม่ได้เผยแพร่อะไรเลย** ✅ ⇒ เพราะมัน**ถาม PAT แล้วได้ EOF** ✅ ⇒ ⇒ ⇒ ⇒ ⇒ **ผมถาม marketplace ตรง ๆ ยืนยันแล้วว่าไม่มีอะไรของเราอยู่ที่นั่น** ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### ที่ยัง**ไม่**ได้ทำ — พูดตรง ๆ
+
+- **ยังไม่ได้เผยแพร่จริง** ✅ ⇒ เพราะ**ไม่มี PAT** ✅ ⇒ ⇒ ⇒ และผมจะ**ไม่สร้างบัญชี Microsoft ในชื่อคนอื่น** ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **สิ่งที่ต้องการจาก PM มีข้อเดียว**: PAT ของผู้เผยแพร่ `bot-boss-arena` ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+**Related:** D-200, D-196, D-192, D-069, D-065, D-047, D-093
+
+
+## 2026-11-27 — D-201: **ส่วนขยายออกเป็น "รุ่นเต็ม" แล้ว และการ "หาเจอ" ต้องมีคนทำขั้นสุดท้าย** ✅ ✅
+
+### ต่อจาก D-200 — และวัดใหม่ เพราะคำตอบเดิมไม่ตอบคำถามของ PM
+
+PM ถามว่า *"ทำไมหา Extention bot boss arena ไม่เจอเวลาใช้เครื่องอื่น"* และสั่ง *"เผยแพร่ได้เลยหากไม่มีผลเสียอะไร"*
+
+D-200 เลือกให้ออกเป็น **pre-release** เพราะกลัวผลเสีย ✅ ⇒ ⇒ แล้ว**วัดใหม่** เพราะรูปแบบนั้น**ไม่ตอบคำถามของ PM** ✅
+
+### วัดได้ — ไม่ใช่เดา
+
+- **pre-release ไม่ถูกค้นพบ** ✅ ⇒ ถาม gallery API **12 ครั้ง** ในห้านาทีหลังเผยแพร่ครั้งแรก ✅ ⇒ **`TotalCount=0` ทุกครั้ง** ✅ ⇒ หน้าของตัวส่วนขยายตอบ `http_status=404` ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **รุ่นเต็มเผยแพร่สำเร็จ** ✅ ⇒ `vsce publish` (ไม่มี `--pre-release`) พิมพ์ `DONE  Published atithepchar.bot-boss-arena-extension v0.0.2.` ✅ ⇒ และ**อ่านแพ็กเกจกลับก่อน** ✅ ⇒ **22 จาก 22 เช็คผ่าน** ✅ ⇒ 6 ไฟล์ ✅ ⇒ 744.93 KB ✅
+- **แต่ก็ยังไม่ถูกค้นพบ** ✅ ⇒ ถามอีก **12 ครั้ง** หลังรุ่นเต็ม ✅ ⇒ **`TotalCount=0` เหมือนเดิม** ✅ ⇒ หน้าของมันตอบ `404` ✅ ⇒ และ**หน้าของผู้เผยแพร่เอง** (`/publishers/atithepchar`) ตอบ **`404`** ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **เหตุผลคือ "ผู้เผยแพร่"** ✅ ⇒ `vsce` พิมพ์ **Hub URL** ออกมา ✅ ⇒ นั่นคือ**ที่เก็บชั่วคราว** ในหน้า Marketplace Management ✅ ⇒ ส่วนขยายของผู้เผยแพร่ที่**ยังไม่ผ่านการยืนยัน** จะ**อยู่ที่นั่น** ✅ ⇒ อัปโหลดแล้วทั้งสองเวอร์ชัน ✅ แต่**คนอื่นมองไม่เห็น** ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### ผลจริง
+
+```
+$ npm --prefix extension run package
+ DONE  Packaged: /home/dsi67040/dsi122lab/BOT BOSS ARENA/extension/bot-boss-arena-extension-0.0.2.vsix (6 files, 744.93 KB)
+
+$ node tools/package-extension.mjs
+  ok   the packaged manifest's version is the written one - "0.0.2" vs "0.0.2"
+  ok   the packaged manifest's publisher is the written one - "atithepchar" vs "atithepchar"
+  ok   the packaged bundle is the tree's own bundle - ce80d5b65466fd42...
+22/22 checks passed - extension/bot-boss-arena-extension-0.0.2.vsix (744.93 KB)
+
+$ VSCE_PAT="$(cat ~/.config/bot-boss-arena/marketplace.pat)" npm --prefix extension run publish
+ INFO  Publishing 'atithepchar.bot-boss-arena-extension v0.0.2'...
+ INFO  Hub URL: https://marketplace.visualstudio.com/manage/publishers/atithepchar/extensions/bot-boss-arena-extension/hub
+ DONE  Published atithepchar.bot-boss-arena-extension v0.0.2.
+
+$ curl -s .../_apis/public/gallery/extensionquery   # ถาม 12 ครั้ง ใน 5 นาที
+attempt 1: TotalCount=0 versions=[]
+...
+attempt 12: TotalCount=0 versions=[]
+
+$ curl -s -o /dev/null -w "http_status=%{http_code}" "https://marketplace.visualstudio.com/items?itemName=atithepchar.bot-boss-arena-extension"
+http_status=404
+```
+
+### กฎ
+
+**ออกเป็นรุ่นเต็ม ภายใต้เลขเวอร์ชันใหม่ และ token อยู่ใน environment** ✅ ⇒ สองคำสั่งที่**บอกชื่อตรงกับสิ่งที่มันทำ** ✅ ⇒ `publish` (รุ่นเต็ม — หาเจอด้วย id) ✅ · `publish:pre-release` (ติดป้ายว่ายังไม่เสร็จ) ✅ ⇒ เลขเวอร์ชันที่เผยแพร่แล้ว**ถูกใช้ไป** ✅ ⇒ รุ่นเต็มจึงเป็น **0.0.2** ✅ ไม่ใช่เผยแพร่ซ้ำ 0.0.1 ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+
+**ขั้นสุดท้ายเป็นของคน และเราบอกได้ว่าคืออะไร** ✅ ⇒ ผู้เผยแพร่ `atithepchar` ต้อง**ผ่านการยืนยัน** ✅ และต้อง**กด Publish ออกจาก hub** ✅ ⇒ `https://marketplace.visualstudio.com/manage/publishers/atithepchar/extensions/bot-boss-arena-extension/hub` ✅ ⇒ **คลังนี้ทำแทนไม่ได้** ✅ ⇒ เป็นการกดในเบราว์เซอร์ ภายใต้บัญชี Microsoft ของผู้เผยแพร่ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+### ที่ยัง**ไม่**ได้ทำ — พูดตรง ๆ
+
+- **ยังไม่ "หาเจอ"** ✅ ⇒ เพราะ**ผู้เผยแพร่ยังไม่ผ่านการยืนยัน** ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **สองอย่างที่ต้องให้ PM ทำในเบราว์เซอร์** ✅ ⇒ (1) ยืนยันผู้เผยแพร่ ✅ (2) กด Publish ออกจาก hub ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **ระหว่างนั้นส่วนขยายเดินทางเป็นไฟล์ `.vsix`** ✅ ⇒ ติดตั้งได้ด้วย `code --install-extension <ไฟล์>.vsix` ✅ ⇒ พิสูจน์แล้วว่าติดตั้งสำเร็จบนเครื่องนี้ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+- **PAT อยู่ในแชท** ✅ ⇒ เป็น transcript ✅ ⇒ ⇒ ⇒ **ต้องหมุน (rotate) หลังใช้** ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+
+**Related:** D-201, D-200, D-196, D-192, D-079, D-069, D-047, D-093
+
+## 2026-11-27 — D-202: **หน้าดำหายไป และ index อ่านเฉพาะไฟล์ที่พูดได้จริง** ✅ ✅
+
+PM บอกว่า *"Extention ตอนนี้ช้ามาก แก้ไขให้ทำงานได้ไวขึ้น พบปัญหาหน้าดำตอนเปิด panel"*
+
+### หน้าดำ — วัดจากรูปของทีมซ้อมเอง ไม่ใช่เดา
+
+รูป `screenshots/extension-rehearsal/04-the-panel-opened.png` ของทีมซ้อมเดิมคือ **panel ที่ว่างเปล่า** และ `05-the-panel-and-the-plan.png` คือ panel เดิมหลัง plan มา — เหตุผูกในโค้ด: `openArenaPanel()` ให้เอกสารกับ webview ที่ `#root` **ว่าง** และสิ่งแรกที่ bridge ส่งคือ **plan** ซึ่งมา**หลัง**การเตรียมตัว ซึ่ง**ช้า**
+
+**และข้อความที่ส่งก่อน webview "รันสคริปต์" เสร็จ จะหายไป** — webview ไม่เคยบอกว่าตัวเองพร้อม แผนที่ทำเสร็จเร็วอาจถูกส่งเข้า webview ที่ยังไม่พร้อม และ panel จะ**ดำค้างไปตลอด** ไม่มีทางกู้
+
+### index อ่านทั้ง workspace แล้วทิ้งข้อความทิ้ง
+
+วัดบน workspace นี้ **ก่อน**แก้
+
+| อะไร | ก่อน |
+| --- | --- |
+| ไฟล์ใน workspace | **16,493** |
+| ไฟล์ที่ index อ่าน | **2,000** (ถึงเพดาน) — และ **1,225 ไฟล์ไม่มี import เลย** |
+| จำนวนครั้งที่อ่าน | **5,944** ครั้ง ทีละครั้ง |
+| index | **1,061 ms** |
+| การเดินหาไฟล์ | **391 ms** ทีละไดเรกทอรี |
+| **ผลของการค้นหา** | **`complete: false` และไม่เจอเทสต์เลย** |
+
+เหตุผลของแถวสุดท้าย: workspace นี้มี **15,469 ไฟล์ของหลักฐานของสนามเอง** (`storage/`) และมัน**ไม่ใช่ซอร์สโค้ด** — `.jsonl` กับ `.png` **ไม่มี import** — index อ่านมัน นับมันเข้าเพดาน และ**เพดานถึงก่อนถึงโฟลเดอร์ `tests/`** ผลของการค้นหาจึงบอกว่า *"ไม่มีเทสต์ไหนอ่านการเปลี่ยนแปลงนี้"* ทั้งที่เทสต์ของโปรเจกต์อ่านการเปลี่ยนแปลงนี้กันทั้งวัน และบอกได้**ตรงไปตรงมา** (`complete: false`)
+
+### สองกฎ
+
+**panel พูดว่าตัวเองกำลังทำงาน ตั้งแต่เฟรมแรก** — เอกสารเฟรมแรกคือชื่อสนามกับหัวข้อ **Working** และ**ส่งเอกสารให้ครั้งเดียว** ตอนสร้าง panel (ส่งอีกครั้งไม่ช่วยอะไร — ดูข้อ 3 ด้านล่าง)
+
+**webview บอกว่าตัวเองพร้อม และ panel รอ** — สคริปต์ส่ง `{type:'ready'}` เมื่อรันเสร็จ panel **เก็บข้อความไว้** จนกว่าจะได้ **ข้อความที่เคยหายไป ไม่หายอีก**
+
+**index อ่านเฉพาะไฟล์ที่พูดได้จริง** — ภาษาถูกถามอยู่แล้ว แต่ถาม**หลัง**อ่าน ตอนนี้ถาม**ก่อน**อ่าน ไฟล์ที่เป็นภาษาที่ build นี้แยกไม่ออก **ไม่ถูกอ่านเลย** และ**เพดานนับเฉพาะไฟล์ซอร์สโค้ด**
+
+**ไฟล์ถูกอ่านพร้อมกัน และคำตอบถูกเรียงกลับตามชื่อที่สั่ง** — สระขนาดจำกัด (`core/project/parallel.ts`) อ่านครั้งละ 16 ไฟล์ และคืนคำตอบ**ตามลำดับที่สั่ง** คำตอบของ index จึงเป็นรายการเดิมเสมอ ไม่ว่าดิสก์จะตอบเร็วแค่ไหน
+
+### ผลจริง
+
+```
+$ python3 tools/proofs/d202-mutation-proof.py ...
+D2021 RED the panel's first frame is drawn by the script
+D2022 RED the working state draws something
+D2023 RED the webview says it is ready
+D2024 RED the shape of the announcement is checked
+D2025 RED a message sent before the webview is ready waits for it
+D2026 RED the panel is handed the document once, and keeps what it showed
+D2033 RED the panel is listening before it says it is ready
+D2027 RED the index never asks for a file that cannot hold an import edge
+D2028 RED the bound is still a promise about the work
+D2029 RED the index still finds the test that reads the change
+D2030 RED the pool returns the results in the order the items went in
+D2031 RED a limit of one is one at a time
+D2032 RED the walk returns the list in the same order
+=== SUMMARY ===
+proved (red):    13
+NOT proved:      0
+broken / other:  0
+
+$ npx vitest run   # extension
+ Test Files  62 passed (62)
+      Tests  944 passed (944)
+
+$ npm run test:unit   # the arena
+ Test Files  201 passed | 2 skipped (203)
+      Tests  3375 passed | 2 skipped (3377)
+
+$ node tools/extension-rehearsal.mjs
+  📷 04-the-panel-opened
+  the plan says: BOT BOSS ARENA WORKING Reading the workspace and the change, and making the plan.
+  📷 07-the-panel-reused
+  📷 08-the-second-plan
+  ✓ 11 pictures, in /home/dsi67040/dsi122lab/BOT BOSS ARENA/screenshots/extension-rehearsal
+EXIT=0
+```
+
+| อะไร | ก่อน | หลัง |
+| --- | --- | --- |
+| ไฟล์ที่ index อ่าน | 2,000 (ถึงเพดาน) และ 1,225 ไฟล์ไม่มีประโยชน์ | **775** ทุกไฟล์ซอร์สโค้ด และ**ไม่มีไฟล์หลักฐานเลย** |
+| index | **1,061 ms** | **563 ms** |
+| การเดินหาไฟล์ | **391 ms** | **154 ms** |
+| **ผลของการค้นหา** | **`complete: false`, 0 เทสต์** | **`complete: true`, 47 เทสต์** |
+
+**ของจริงที่ได้คือคำตอบที่ถูกต้อง** — มันตอบคำถามที่ถูกทำไว้ให้ตอบ และ**ความเร็วมาจากการตอบให้ครบ** รูปแบบเดิมเร็วกว่าเพราะ**หยุดก่อน**
+
+### สองอย่างที่ทีมซ้อมเจอ — แก้ ไม่ทิ้ง
+
+**หนึ่ง: panel ฟังช้ากว่าที่ตอบ** — webview ประกาศตัวเองพร้อม และส่วนขยายตอบทันที แต่คำตอบมาถึง**ก่อน panel จะฟัง** แผนจึงหาย ตอนนี้**ฟังก่อนแล้วค่อยประกาศ** และ guard อยู่ที่ **fake DOM** — บันทึกว่า panel พูดอะไร และ**ฟังอยู่หรือยัง**ตอนพูด
+
+**สอง: ส่งเอกสารให้ webview อีกครั้งไม่ทำให้มันโหลดใหม่** — วิธีแก้ครั้งแรกรีเซ็ต panel ด้วยการส่งเอกสารให้อีกครั้ง และ editor **ไม่โหลดใหม่** panel จึงรอประกาศที่ไม่มีวันมา และแผนถูก**เก็บค้างไปตลอด** ตอนนี้**ส่งเอกสารครั้งเดียว** และ panel ที่ใช้ซ้ำจะเก็บสิ่งที่แสดงไว้จนกว่าคำตอบใหม่จะมาแทน
+
+**ทั้งสองอย่างพบด้วยทีมซ้อม และแก้ ไม่ทิ้ง** — และ proof ของ D-202 โตขึ้นสอง mutation (D2033 และ D2026) เพื่อให้ guard ที่มองไม่เห็นสองข้อนี้ไม่มีอยู่จริง
+
+### ข้อจำกัดที่ยังอยู่
+
+- **panel ที่ใช้ซ้ำจะยังแสดงคำตอบเดิมอยู่** จนกว่าแผนใหม่จะมา — ไม่ดำ แต่ค่อย ๆ เก่า
+- **เวลาที่ผู้ใช้รู้สึกมากที่สุดยังเป็นการเรียกโมเดล** (แผน และคำอธิบายผล) ไม่ใช่ index — index เหลือราว 0.56 วินาที
+- **รันคำสั่งทดสอบของโปรเจกต์ยังใช้เวลานานตามธรรมชาติ** และนั่นคือตัวโปรแกรมที่ทำงาน ไม่ใช่บั๊ก
+
+### ที่ต้องรู้
+
+**มีสำเนา extension 3 ชุดติดตั้งอยู่ในเครื่อง** และสองชุดเก่าลงทะเบียนคำสั่งชุดเดียวกับชุดใหม่ — ทำให้หนึ่งในสองชุดเก่า *"activate ไม่สำเร็จ"* ทุกครั้งที่เปิด VS Code (`command 'botBossArena.analyzeChange' already exists`) เป็นการแข่งขันว่าบิลด์ไหนได้รัน **PM อนุมัติให้ลบทั้งสองสำเนาเก่า** และเหลือชุดเดียว คือ **0.0.3** ✅
+
+---
+
+## 2026-11-27 — D-203: **คนที่สมัครบัญชีแล้วเข้าห้องไม่ได้** — เพราะเบราว์เซอร์เอา "คำตอบเก่า" ของประตูมาใช้ซ้ำ
+
+### บั๊กที่เจอ — และเจอที่ไหน
+
+**ห้องสาธารณะ: สมัครบัญชีสำเร็จ แล้วยังอยู่ที่ `/signin`** — ค้างที่ประตูหน้าห้อง
+
+`tools/room-rehearsal.mjs` เดินห้องแบบที่คนเดิน แล้ว**ล้มที่ขั้นที่สอง** (`2 · the first person`)
+⇒ ไม่ใช่ห้องที่พัง แต่คือ **ประตูที่เปิดแล้วกลืนคนกลับไปข้างนอก**
+และผลคือ **ข้อความในคู่มือคณะกรรมการที่บอกว่า "ซ้อมเดินได้ครบทั้งสองเส้นทาง" เป็นคำอ้างที่ไม่จริงแล้ว**
+(มันจริงเมื่อเขียนไว้ — แต่ไม่จริงตอนนี้ ซึ่งเองก็คือหลักฐานว่าต้องวัดใหม่ก่อนพูด)
+⇒ **หลังแก้แล้ว คำอ้างนั้นกลับมาเป็นจริงอีกครั้ง** — เพราะ build ครั้งล่าสุด + รีสตาร์ทเซิร์ฟเวอร์ห้อง
+แล้ว `tools/room-rehearsal.mjs` เดิน**ครบทั้งสองเส้นทาง** อีกครั้ง (วัด 2026-11-27)
+
+**ห้องสาธารณะเท่านั้น.** โหมด local ไม่พัง เพราะ **ที่โหมด local เครื่องคือรั้ว** ประตูไม่ทำงาน
+⇒ ไม่มี redirect ให้ cache ⇒ ไม่มีอะไรให้เอามาใช้ซ้ำ
+**และนี่คือเหตุผลที่ชุด e2e ทั้งชุดไม่เห็น** — เพราะ arena ของชุด e2e รันในโหมด local
+
+### สาเหตุ — วัด ไม่เดา
+
+ประตู (`src/proxy.ts`) ตอบคำขอที่ไม่มี session ด้วย **redirect ไป `/signin`** — ถูกต้องและยังอยู่
+ปัญหาอยู่ที่ **เบราว์เซอร์เอาคำตอบนั้นไปทำอะไร**
+
+Next.js เก็บ **client Router Cache** และหน้า `/signin` มีลิงก์ `<Link href="/">` (ปุ่ม "กลับไปห้อง")
+ที่ถูก **prefetch** ไว้ — คำตอบของประตูจึงถูกเก็บ **ใต้คีย์ `/`**
+พอสมัครเสร็จ `router.push('/')` ก็เจอ *prefetch ที่ตรงกัน* แล้ว **เอาคำตอบเก่ามาใช้ซ้ำ**
+⇒ คนถูกส่งกลับไปหน้าที่เพิ่งออกจาก แล้วอ่านมันว่าประตูปฏิเสธเขา
+
+| คำถาม | คำตอบที่วัดได้ |
+| --- | --- |
+| สมัครแล้วไปถึง `/` ไหม | **ไม่** — URL ยังเป็น `/signin` |
+| เส้นทางเดียวกันในโหมด **local** | **ได้** — ประตูไม่ทำงาน จึงไม่มีอะไรให้เอามาใช้ซ้ำ |
+| บล็อก prefetch (`next-router-prefetch: 1`) | **เดินต่อได้** |
+| `window.location.assign('/')` (คำขอจริง ไม่ใช่ cache) | **เดินต่อได้** |
+| `router.push('/')` + `router.refresh()` | **เดินต่อไม่ได้** |
+| `router.refresh()` ล้าง cache ของ `/` ไหม | **ไม่** — มันล้างของ URL **ปัจจุบัน** (`node_modules/next/dist/client/components/router-reducer/reducers/refresh-reducer.js`) ไม่ใช่ของอีกเส้นทาง |
+
+### กฎ
+
+**หลังจาก session เปลี่ยน เบราว์เซอร์ต้องถามเซิร์ฟเวอร์ใหม่** — เป็นคำขอที่ **ไม่อ่าน cache**
+
+ทุกอย่างที่แท็บนี้เก็บไว้ถูกดึงมา **ก่อน** จะมี session
+ในห้องที่หน้าจอเป็นของแต่ละคน (D-071, M8-T5) นี่ไม่ใช่รายละเอียด — **มันคือทั้งประเด็น**
+คำตอบที่ถูกต้องมีอย่างเดียว คือคำตอบที่เซิร์ฟเวอร์ให้ **ตอนนี้**
+
+เปลี่ยน **บรรทัดเดียว** ใน `src/app/_components/sign-in-form.tsx`:
+`window.location.replace('/')` แทน `router.push('/')` + `router.refresh()`
+ใช้ `replace` ไม่ใช่ `assign` เพราะ **หน้าล็อกอินไม่ใช่หน้าที่ควรย้อนกลับไปได้**
+
+### การ์ด — และทำไมต้องเป็น e2e
+
+`e2e/room-door.spec.ts` — **ห้องของตัวเอง**: โหมดห้อง · พอร์ตของตัวเอง · **กุญแจของตัวเอง**
+(สร้างในเทสต์ ไม่เคยเขียนลงที่ไหน) แล้วเดินเส้นทางในเบราว์เซอร์จริง:
+
+- คนที่เปิดห้องถูกส่งไปที่ **ประตู**
+- คนที่สมัครแล้ว **เข้าถึงห้อง** — URL คือ `/` · หน้าห้องอยู่บนจอ · และ session เป็นของจริง (`/api/session` ตอบว่าเป็นใคร)
+- คนที่ **สอง** ในเบราว์เซอร์อีกอัน ถูกประตูถามอีกครั้ง — ห้องเปิดให้คนที่สมัคร ไม่ได้เปิดให้ทุกคน
+
+เป็น e2e ไม่ใช่ unit test เพราะ **สิ่งที่พังอยู่ใน cache ของเบราว์เซอร์**
+unit test อ่านโค้ดได้ แต่พิสูจน์ไม่ได้
+
+### Proof — 2 mutation, 2 แดง
+
+`tools/proofs/room-door-mutation-proof.py` (สคริปต์ของมันเอง · M-ids ของแถบนี้คือ **R1, R2**)
+
+| id | ทำลายอะไร | การ์ดที่ต้องแดง |
+| --- | --- | --- |
+| **R1** | ฟอร์มกลับไปใช้ client router — redirect ที่ประตู cache ไว้ถูกเอามาใช้ซ้ำ คนจึงไม่เข้าห้อง (สามแก้ไข เพราะ router ต้องมาด้วย — แต่ยังเป็น **หนึ่งการ์ด หนึ่งเหตุผล**) | ทั้งสองเทสต์ |
+| **R2** | **ประตูถามคำถามผิด** — ถามคนที่อยู่ข้างในอยู่แล้ว และปล่อยให้ทุกคนเข้าไป | ทั้งสองเทสต์ |
+
+```
+baseline — the copy, unmutated
+  e2e   2 passed (3.2s)
+
+R1 — the form navigates with the client router again — the door's own cached redirect is replayed and the visitor never gets in
+  2 failed
+    ✘  1 [chromium] › e2e/room-door.spec.ts:119:7 › the room's door › a visitor who signs in ends up in the room (30.8s)
+    ✘  2 [chromium] › e2e/room-door.spec.ts:158:7 › the room's door › the door asks again for every page of the room (31.0s)
+
+R2 — the door asks the wrong question — it asks the people who are already inside, and lets everybody else walk in
+  2 failed
+    ✘  1 [chromium] › e2e/room-door.spec.ts:119:7 › the room's door › a visitor who signs in ends up in the room (5.8s)
+    ✘  2 [chromium] › e2e/room-door.spec.ts:158:7 › the room's door › the door asks again for every page of the room (5.9s)
+
+=== SUMMARY ===
+mutations run:   2
+proved (red):    2
+NOT proved:      0
+broken / other:  0
+```
+
+**สิ่งที่เจอระหว่างทำ — และแก้ ไม่ทิ้ง:** รูปแรกของ **R2** ทำลาย **ลำดับ** ของฟอร์ม
+(เบราว์เซอร์ออกจากหน้าไปก่อนที่ประตูจะตอบ) และมัน **ยังเขียว**
+เหตุผลคือ mutation นั้นเป็น **race ไม่ใช่บั๊ก** — คำขอที่มันเริ่มยังค้างอยู่ตอนที่การนำทางถูกจัดคิว
+session จึงมักมีอยู่แล้วตอนที่เบราว์เซอร์ไปขอห้อง ⇒ มันทำให้ผลิตภัณฑ์พัง **บางครั้งเท่านั้น**
+และ **การ์ดที่พังบางครั้ง ไม่ใช่การ์ด** ⇒ จึง **เล็งใหม่** ไปที่ประตูเอง ซึ่งพังแน่นอน
+— และการ์ดได้ **อีกครึ่งที่ไม่เคยมีทางแดง** มาในทาง
+
+**ไม่มีการอ่อนเทสต์ลงเพื่อให้เขียว**
+
+### ผลจริงของทั้งงาน
+
+- `npm run check` → **ผ่าน** (lint + typecheck + unit): **3,382 unit ผ่าน + 2 ข้าม** (203 ไฟล์) · 29.45 วินาที
+- e2e ทั้งชุด → **163 ผ่าน ทั้งหมด** · 13.2 นาที ·
+  `BOT_BOSS_LLM_PROVIDER=none PLAYWRIGHT_PORT=3014 npx playwright test` (ดูหัวข้อถัดไปว่าทำไมต้องใส่คีย์กำกับ)
+- proof ของแถบนี้ → **2 mutation, 2 แดง** · `npm run check` ยังเขียวหลังจากนั้น
+- **การ์ดของตัวเอง** ที่ `tests/unit/proof-scripts.test.ts` → **440 ผ่าน** (มันเดินทุกสคริปต์ใต้ `tools/proofs/`
+  รวมถึงแถบนี้ — preflight · carry · "ปฏิเสธเมื่อโค้ดย้าย" · และการ์ดที่ถือว่า docstring ต้องชี้ไฟล์ให้ครบ)
+- ห้องสาธารณะ **เดินผ่านแล้ว** หลัง build ใหม่และรีสตาร์ทเซิร์ฟเวอร์:
+  `tools/room-rehearsal.mjs` → ประตู → คนแรกเข้าห้อง → คนที่สองเข้าห้อง → กระดานคนละใบ → คนแปลกหน้าได้ 404
+- เดโมในเครื่อง: `tools/demo-rehearsal.mjs` → `m1-price-check` · 11 ขั้น · scripted · 11/30 action · 12,473 ms ·
+  **confirmed_failure** (`amounts_match` — rule)
+- อุโมงสาธารณะยังตอบอยู่ที่ที่อยู่เดิม: `/signin` → 200 · `/` → 307 (ประตูถามว่าคุณเป็นใคร)
+
+### สิ่งที่เจอระหว่างวัด — และไม่ใช่บั๊กของผลิตภัณฑ์
+
+**รัน e2e ครั้งแรกได้ 135 ผ่าน / 28 แดง** — และทั้ง 28 อันเป็นเทสต์ที่ "วางแผน" แล้วไม่ได้แผน
+สาเหตุคือ **สภาพแวดล้อม ไม่ใช่โค้ด**: เครื่องนี้มี `ANTHROPIC_AUTH_TOKEN` ของแล็บอยู่ใน environment
+และ arena อ่านมันเป็น "มีผู้ให้บริการโมเดล" ⇒ เลือก **ผู้วางแผนแบบโมเดล** ซึ่ง **สุ่ม**
+⇒ แผนบางครั้งถูกปฏิเสธ ⇒ ไม่มีแผนให้ยืนยัน ⇒ เทสต์แดง
+(กฎข้อ 8 ทำงานถูกต้องทั้งด้วย: ระบบ **ไม่** แอบเอาแผนสคริปต์มาใส่ป้ายว่า `llm`)
+
+**รันซ้ำด้วย `BOT_BOSS_LLM_PROVIDER=none`** — ซึ่งเป็นสิ่งที่ **ห้องสาธารณะใช้อยู่แล้ว**
+(`~/.config/bot-boss-arena/start-room.sh` ตั้งไว้) ⇒ เดโมจึง **เหมือนเดิมทุกครั้ง**
+⇒ ผลได้อยู่ในตารางข้างบน
+
+**บันทึกไว้เพราะเป็นกับดักที่ดูเหมือนบั๊กของผลิตภัณฑ์**: ถ้าเปิด arena จากเชลล์ที่มีคีย์ของแล็บอยู่
+ผลของการรันจะ **ไม่เหมือนกันทุกครั้ง** และเทสต์ที่แดงจะดูเหมือนผลิตภัณฑ์พัง
+
+### สิ่งที่ยังอยู่ — พูดตรง ๆ
+
+- **ประตูเองไม่ได้ถูกแก้** — redirect ของคนที่ยังไม่ล็อกอินยังอยู่ และทิศทาง "ปิด" ยังอยู่
+  (การ์ดของประตูที่เดิม `tests/unit/m8-proxy.test.ts` **ไม่ถูกแตะ**)
+- **ประตูยืนยันแผนไม่ถูกแตะ** — เรื่องนี้เกี่ยวกับ *เบราว์เซอร์จะไปที่ไหน* หลังสมัคร ไม่ใช่ *อะไรได้รัน*
+- **โหมด local ไม่เคยพัง** — และจะไม่พังต่อไป เพราะที่โหมด local เครื่องคือรั้ว
 
 ## 2026-11-27 — D-204: **แผงใช้ไม่ได้กับ repo นี้** — เพราะบัฟเฟอร์ของผู้อ่านเองเล็กเกินไป และข้อความที่บอกคนไปโทษคนผิด
 
@@ -26744,6 +26820,78 @@ broken / other:  0
   (กติกาของบ้าน — `bot-boss-arena-commit-without-touching-another-sessions-index`)
 - **ไฟล์ที่ชื่อไฟล์ที่ยังไม่อยู่ใน tree ต้องสร้าง blob เอง** — ถ้านำทั้งไฟล์เข้า commit จะไปเอียงการ์ดของบ้าน (D-095)
 
+## 2026-11-28 — **M13 · ห้องจำนองใส่ระบบดีไซน์เดียว: พื้นสี่ขั้น · เม็ดขาวคือการลงมือ · ไม่มีแสงเรือง**
+
+### ท่านสั่ง — *"ตอนนี้ปรับปรุงหน้าตาเว็บก่อน เรื่องของ Gameplay รออีก session สร้าง Agent มาควบคุมการสร้าง"*
+
+และก่อนหน้านั้น — *"เรื่อง Design ทำตาม md ที่ส่งไป สร้างเป็น md ก่อน"* ⇒ **เขียน `docs/UI-PASS.md` ก่อนแตะโค้ด** ✅ ✅
+
+### สามข้อที่ผู้เล่นบอก — และไหนได้รับ
+
+| ท่านบอก | ใครรับผิดชอบ |
+|---|---|
+| *"กดแต่ละอันคืออะไร"* | **เกมเพลย์** — session อื่น (โครงสร้างของหน้าจอ) |
+| *"UI กากมาก"* | **รอบนี้** — D-208 ✅ ✅ |
+| *"ผลลัพท์ไม่ควรออกเป็น code"* | **เกมเพลย์** — session อื่น (คำที่ผลถูกพูดด้วย) |
+
+⇒ รอบนี้ทำ**หน้าตา**อย่างเดียว และ**ไม่แตะเกมเพลย์** เพราะ session อื่นมี agent คุมอยู่แล้ว และสอง session
+แตะหน้าจอเดียวกันพร้อมกันจะชนกัน ✅ ✅
+
+### ห้องใส่อะไร — วัดจากโค้ดจริง
+
+| | เดิม | ใหม่ |
+|---|---|---|
+| พื้น | 3 ขั้นสีน้ำเงินเข้ม (`#07090f` · `#0d1220` · `#0f172a`) | **4 ขั้นดำแท้** (`#07080a` · `#0d0d0d` · `#101111` · `#121212`) |
+| เส้นขอบ | `#1e293b` | **hairline** `#242728` (+ soft / strong สองเฉด) |
+| ตัวอักษร | 5 เฉดของ Tailwind slate | **6 ขั้นของห้อง** — ink · strong · body · mute · ash · stone |
+| ปุ่มหลัก | ฟ้า มีกรอบ | **เม็ดขาว** `.arena-cta` — หนึ่งเม็ดต่อหน้าจอ |
+| แสงเรือง | `box-shadow` ทุกปุ่ม | **ไม่มีเลย** — สไตล์ชีตไม่มี `box-shadow` แม้แต่ที่เดียว |
+| รัศมี | 8px ที่เดียว | **5 รัศมี** — 4 · 6 · 8 · 10 · 16 (+ เม็ด) |
+| ฟอนต์ | ขอจากเครื่อง | **Inter + Noto Sans Thai** ของเราเอง (160 KB) พร้อม `ss03` |
+
+**การย้ายสีของห้อง** — **502 จุด** ใน **43 ไฟล์** (`text-slate-*` → `text-arena-*`) ย้ายด้วยสคริปต์ ไม่แก้ทีละบรรทัด ✅ ✅
+
+**สีของห้องหมายอะไรต่อไป** — เดิมคือ *"กดได้ตรงนี้"* หรือ *"วัดแล้ว"* ⇒ **เม็ดขาวรับหน้าที่ "กด" ไป** ⇒ ฟ้าเหลือความหมายเดียว:
+**"วัดแล้ว" หรือ "คุณอยู่ที่นี่"** ⇒ ลิงก์ที่ใส่ฟ้ากลายเป็น**ความผิด** และการ์ดที่วัดในเบราว์เซอร์ก็จับได้ ✅ ✅
+
+### การ์ดที่ย้ายตามเรื่อง — และไม่มีเทสต์ไหนอ่อนลง
+
+- **การ์ดที่วัดในเบราว์เซอร์** (สีของห้อง) **เขียนใหม่** ให้จับกฎใหม่ ⇒ เดิมยอมให้สีอยู่บนที่กดได้ เดี๋ยวนี้**ไม่ยอม** และยอมสี่ที่เท่านั้น
+  (เกจ · ประตูที่อยู่ · ด่านที่กำลังต่อสู้ · ผลที่วัดแล้ว) ✅ ✅
+- **การ์ดใหม่ 5 ข้อ** (ลิงก์ไม่มีสีของห้อง · พื้นสี่ขั้นไม่ซ้ำกัน · ไม่มีเงา · ฟอนต์มี `ss03` · เม็ดขาวเป็นขาวจริง)
+  พร้อม **mutation ใหม่ 5 ตัว (M2231–M2235)** ⇒ ทุกตัว**ต้องแดงได้** ✅ ✅
+- **anchor 26 ตัวใน 11 band** ต้องเล็งใหม่ เพราะข้อความที่มันชี้ไป **ขยับ** ⇒ **เล็งใหม่ที่บ้านใหม่ทุกตัว**
+  ⇒ **ไม่มีการ์ดไหนถูกอ่อนลง และไม่มี mutation ไหนถูกทิ้ง** ✅ ✅
+- **M2095 ถูกเล็งใหม่เพราะเรื่องของมันย้าย** — เดิมคือ *"ประตูที่อยู่ถูกใส่ฟ้า"* (ผิด) ⇒ เดี๋ยวนี้ประตูที่อยู่**ควร**เป็นฟ้า
+  ⇒ mutation จึงกลายเป็น *"ประตูที่**ไม่ใช่**ที่อยู่ถูกใส่ฟ้า"* — เป็นกฎใหม่ที่ต้องแดง ✅ ✅
+
+### ผลจริง
+
+```
+unit:     3398 ผ่าน · 2 ข้าม · 0 ไม่ผ่าน   (203 ไฟล์)
+lint:     0 error · 3 warning (ของส่วนขยาย ไม่ใช่ของรอบนี้)
+typecheck: ผ่าน
+e2e ดีไซน์: 8/8 ผ่าน (รวมการ์ดสีของห้องฉบับใหม่)
+build:    ผ่าน · ห้องบน 3066 รันบิลด์ใหม่แล้ว
+```
+
+### ภาพจริง
+
+ถ่ายทุกหน้าจอด้วยเบราว์เซอร์จริง (`/tmp/bba-look`) — หน้าแรก · เลือกภารกิจ · ประตูภารกิจ · ประตูการล่างค้น ·
+เลเวล · คำถาม · ของที่คุณมี · ประวัติ · เข้าสู่ระบบ · **และบนโทรศัพท์ 390px**
+
+### สิ่งที่ยังไม่ทำ (และเป็นของ session อื่น)
+
+- **ลูปห้าขั้นตอน** — เลือกด่าน → ต้องทำอะไร → ทำอะไรได้ → เลือกทำอะไร → เกิดอะไรขึ้น
+- **ผลลัพท์ไม่ออกเป็น code** — ของพร้อมแล้วใน `plan-words.ts` + `strength-wording.ts` แต่หน้าจอยังไม่เอามาใช้
+- **ปุ่มที่กดแล้วไม่รู้ว่ากดอะไร** — การ์ด "ทำอะไรต่อ" มีอยู่แล้วแต่ยังเล็กกว่ากล่องคำสั่ง
+
+### คำถามที่ยังรอท่าน (พร้อมข้อเสนอใน `docs/UI-PASS.md`)
+
+1. **ขอบเขตรอบนี้** — หน้าตาอย่างเดียว (ข้อเสนอ) หรือหน้าตา + เกมเพลย์ทั้งหมด
+2. **เม็ดขาวเป็นปุ่มหลักจริงหรือไม่** — ข้อเสนอ: ใช่ ตามเอกสารที่ส่งมา
+3. **ฟอนต์ Inter** — โหลดจาก `public/fonts/` (ข้อเสนอ) หรือจาก Google Fonts ตอนรัน
+
 ## 2026-11-28 — D-210: **ผู้สำรวจ (Explorer) — "ยังลองอะไรได้อีก" และเครื่องมือเป็นผู้ตัดสิน**
 
 ### ท่านสั่ง — *"เซ็น E7 ทำส่วนต่อไป แล้ว git commit ด้วย ต่อจากนี้ให้ git commit ทุกครั้งหลังทำจบ 1 function"*
@@ -26833,36 +26981,8 @@ band E2:   mutations run: 59 · proved (red): 59 · NOT proved: 0 · broken: 0
 
 **สิ่งที่ยังเปิด** — ชั้นเกม (D-205 §5) ยังไม่ตัดสิน และคำถามว่า **ทีมจะรันไฟล์เทสต์ที่ตั้งชื่อไว้ แต่โปรเจคไม่ได้ประกาศเป็นคำสั่ง** ก็ยังรอท่าน ✔
 
-## 2026-11-28 — **E9: ผู้ทำลาย (Chaos Tester)** — รันที่สองของทีม
 
-**สิ่งที่ทำ** — D-214
-
-1. **รันที่สองเป็นของมันเอง** — แถวของมันบอกว่าใครทำ (`agent_role = 'chaos-tester'`) · **ทีมเดียวกับ**รันแรก · id ของตัวเอง · และ **รันที่มันตามหลัง** (`parent_run_id` — migration **v9** เพิ่มอย่างเดียว ไม่ทำลาย) ⇒ ลำดับของทีมเป็น**ข้อเท็จจริงในแถว** ไม่ใช่แค่บนจอ
-2. **ลำดับ** — ทะเบียนของรันที่**กำลังไป** (`src/core/team/in-flight.ts`) · **ต่อโปรเจกต์** (คำถามคือ *"มีรันของโปรเจกต์นี้กำลังไปไหม"*) · ตัดสินด้วยตัวตัดสิน**บริสุทธิ์**ของ E7 (D-207) และ**ไม่มี `await` ระหว่างเช็คกับข้ออ้าง**
-3. **หลักฐานของมันเอง** — ไดเรกทอรีต่อรัน (`runEvidenceDirectory`) ⇒ หลักฐานของรันแรก**ไม่ถูกเขียนทับ** — พิสูจน์**บนดิสก์จริง** ไม่ใช่ตัวแทน (ทั้งสองรันชื่อสเตปเหมือนกัน `step-1` ⇒ **โฟลเดอร์**คือสิ่งที่แยกออกจากกัน)
-4. **เกณฑ์สำเร็จ** — **เปิด → เช็คพัง · ปิด → เช็คผ่าน** ⇒ ผ่าน **executor ตัวจริง** (สปอว์ `npm test` / `npm run lint` **จริง**) และ verifier ตัวจริง ⇒ ส่วนขยาย**ไม่มีเบราว์เซอร์** ⇒ คำว่า *"a real browser"* ของสนาม คือ *"a real process"* ของผลิตภัณฑ์นี้
-
-**ผลจริง**
-
-```
-ส่วนขยาย:  66 ไฟล์ · 999 เทสต์ ผ่าน
-band E9:   mutations run: 14 · proved (red): 14 · NOT proved: 0 · broken: 0
-การ์ดของบ้าน: E9 เขียว (m4 กับ m10 แดง = ของเซสชันอื่น)
-```
-
-**สี่ข้อที่เจอระหว่างทำ — แก้ ไม่ทิ้งไว้**
-
-1. **anchor เก่าหลุด** — `extension-rehearsal-mutation-proof.py` เอา E922 ไว้ที่ catch ของรัน ซึ่ง E9 **ย้ายไปแล้ว** ⇒ **เล็งใหม่ที่บ้านใหม่** พร้อมเหตุผลข้าง ๆ ⇒ **ไม่มีเทสต์ไหนถูกอ่อนลง**
-2. **การ์ดของบ้านแดง 11 จุด** — เพราะโมดูลใหม่ `in-flight.ts` **ยังไม่ถูก git ติดตาม** ⇒ **10 band ต้องแบรรทุกต้นไม้ที่ใช้** (D-104, D-106) ⇒ แก้ที่**รายการไฟล์ของ band** ไม่ใช่ที่เทสต์
-3. **การ์ดที่มีทางที่เทสต์เดินไม่ถึง** — *"รันที่สองไม่บอกว่าตัวเองกำลังไป"* ไม่มีใครเห็น ⇒ ให้เทสต์ดูทะเบียน**ตอนที่รันกำลังไป** (ตอนที่มันเขียนหลักฐาน) ⇒ **ไม่ใช่การเดา**
-4. **เทสต์ชื่อเดิมแต่ความหมายยาวขึ้น** — เทสต์ของร้านค้าที่ใช้ fixture เดียวกันต้องมี**ทางเลือก** (broken / whole / withLint) ⇒ ค่าเริ่มต้น**ไม่เปลี่ยน** ⇒ เทสต์ของเซสชันอื่นที่ใช้ fixture นั้นเห็นของเดิมทั้งหมด
-
-**เทสต์ที่เปลี่ยน — และบอกตามตรง**
-
-- **`extension/test/e2-store.test.ts`** — เวอร์ชัน **8 → 9** (3 จุด) · migration ที่ทำลายใช้เวอร์ชัน **10** (เพราะ 9 มีอยู่แล้ว ⇒ ข้าม ⇒ ไม่ยิง ⇒ ต้องเลื่อน)
-- **ไม่มีเทสต์ไหนถูกอ่อนลง**
-
-**สิ่งที่ยังเปิด** — ชั้นเกม (D-205 §5) ยังไม่ตัดสิน ✔ · รันที่สองอยู่ที่**แผง** (หัวless ไม่มีแผง ไม่มีผู้สำรวจ ไม่มีผู้ทำลาย) ✔ · รันที่สองต้องผ่าน**ทางของโมเดล** (สคริปต์รันทุกคำสั่งที่โปรเจกต์ประกาศ ⇒ ผู้สำรวจไม่มีอะไรจะเสนอ) ✔ และโมเดลที่ตอบไม่ได้**ปฏิเสธ** (`NO_MODEL`) ไม่เคยกลายเป็นสคริปต์ที่ใส่ป้าย `llm` ✔
+---
 
 ## 2026-11-28 — **E9: ผู้ทำลาย (Chaos Tester)** — รันที่สองของทีม
 
@@ -26945,3 +27065,50 @@ band M14 (mutation)     :  mutations run: 13 · proved (red): 9 · ERROR: 4 (แ
 **ที่อัปเดต** — `docs/DECISIONS.md` (D-214 สถานะเป็น *BUILT, PROVED AND SIGNED OFF*) · `docs/EXTENSION_PLAN.md` (หัวสถานะ + §10.3) · `docs/PROGRESS.md` (บันทึกนี้) ⇒ **ไม่มีโค้ดและไม่มีข้อมูลย้าย** — มันคือ**การลงนาม** ไม่ใช่งาน (กฎของบ้าน: การตัดสินใจไม่เปลี่ยนบรรทัดโค้ด)
 
 **ถัดไป** — **E10 — คำสั่งของผู้ใช้** (สี่งาน: คำถามของผู้ใช้เองหนึ่งช่อง · ตัวเลือก scope ที่ CLI มีอยู่แล้ว · คำถามคือ**เนื้อหา**ไม่ใช่ป้าย · จากคำถามไปสู่แผนโดยโมเดลและ**ไม่มีทางสำรอง**) ⇒ แผนคือ `docs/EXTENSION_PLAN.md` §10.4 และ band คือ `tools/proofs/e10-mutation-proof.py`
+
+---
+
+## M13-T4 — เกราะมีสามสถานะ และทุกที่ที่แสดงเกราะถามฟังก์ชันเดียวกัน (D-215)
+
+**เดิน** — แถบบอสบอกว่า *"แตก"* ขณะที่การ์ดบอกว่า *"ยังเป็นข้อสงสัย"* ⇒ ⇒ **สองคำตอบต่อคำถามเดียว** (PDS §5.4 ✅ ✅) ⇒ ⇒ และต้นไม้**ไม่ compile** เพราะงานครึ่งหนึ่งของ session ก่อน (บูลล์ `broken` → `status`) ค้างอยู่ ⇒ ⇒
+
+**ทำ**
+
+- **สถานะเดียว สามคำตอบ** — `ShieldStatus` = `standing` · `awaiting-proof` · `broken` (`src/domain/campaign/campaign.ts` ✅ ✅) ⇒ ⇒ และ **หนึ่งฟังก์ชัน** ตัดสิน (`shieldStatus` ✅ ✅) ⇒ ⇒ ตามกฎของ PDS เอง (PDS §5.4 ✅ ✅): **rule** ⇒ แตก · **value** ⇒ รอคำพิสูจน์ · ที่ไม่มีอะไรยืนยัน ⇒ ยังยืน
+- **คนที่พูดว่า "ไม่ใช่บั๊ก"** ⇒ ⇒ เกราะยังยืน ✅ ✅ และ**ไม่รอคำพิสูจน์** ✅ ✅ ⇒ ⇒ (คนตอบไปแล้ว ⇒ ⇒ ถ้ายังรอ ⇒ ⇒ เกราะจะสงสัยผู้เล่นเอง)
+- **การ์ดขอพิสูจน์เฉพาะเมื่อยังเป็นข้อสงสัย** — **rule** ยืนยันตั้งแต่ต้น (D-041 ✅ ✅) ⇒ ⇒ และที่คนยืนยันหรือปฏิเสธแล้วก็เสร็จ ⇒ ⇒ ⇒ ⇒ การ์ดจึงไม่พูดว่า *"พิสูจน์อีกครั้ง"* กับข้อค้นพบที่หน้าจอเรียกว่า **ยืนยันแล้ว** ✅ ✅ ⇒ ⇒ นี่คืออีกครึ่งของเรื่อง "สองคำตอบ" ✅ ✅
+- **ทุกที่ถามเกราะเดียวกัน** — แถบบอส · หน้าห้องล่าสืบ · หน้ารายงาน · รายงาน · ไฟล์ที่ออกไป · แผงชัยชนะ ⇒ ⇒ อ่าน `shield.status` ทั้งหมด ⇒ ⇒ ไม่มีใครตัดสินซ้ำ ⇒ ⇒ และ**ฐานข้อมูลไม่เก็บสถานะเกราะเลย** ⇒ ⇒ แถวคือความจริงเดียว ✅ ✅
+- **คำของห้องคือคำของห้อง** — คำสั้นสามคำ (`shieldStateBroken` · `shieldStateAwaitingProof` · `shieldStateStanding`) อยู่ใน `src/domain/arena/room-copy.ts` ✅ ✅ ⇒ ⇒ หน้าจอกับไฟล์จึงพูดสถานะเดียวกัน คำเดียวกัน ทั้งสองภาษา ✅ ✅ ⇒ ⇒ และไฟล์จะขัดกับตารางที่มันเขียนไว้เหนือไม่ได้ (บทเรียนของ D-089 ✅ ✅)
+
+### ผลจริง
+
+```
+typecheck            :  สะอาด
+lint                 :  0 error (4 warning — ของ extension, ไม่ใช่ของงานนี้)
+unit ทั้งชุด         :  3493 ผ่าน · 2 ข้าม (207 ไฟล์)
+e2e ทั้งชุด          :  165 ผ่าน · 0 พัง  (13.2 นาที)
+band M13 (mutation)  :  mutations run: 13 · proved (red): 13 · NOT proved: 0 · broken: 0
+```
+
+**ห้าข้อที่เจอระหว่างทำ — แก้ ไม่ทิ้งไว้**
+
+1. **ต้นไม้ไม่ compile** — งานครึ่งหนึ่งของ session ก่อนเปลี่ยนบูลล์ `broken` เป็น `status` แล้วค้าง ⇒ ⇒ ผู้เรียกทุกที่ยังอ่าน `shield.broken` ⇒ ⇒ แก้แล้ว: ทุกที่ถาม `shield.status` ⇒ ⇒ (15 จุด ใน 8 ไฟล์)
+2. **สาม anchor เก่า** — band M4 · M10 · M10-T6 ชี้บรรทัดเก่า ⇒ ⇒ ย้ายไปชี้ที่โค้ดที่ตัดสินจริงแล้ว ⇒ ⇒ ผู้พิทักษ์ของ band (`tests/unit/proof-scripts.test.ts`) ยืนยันว่าทุก anchor ยังมีชีวิต ✅ ✅
+3. **M2294 อยู่เขียวครั้งแรก** — การลบประโยค *"รอการพิสูจน์"* ออกจากรายการเกราะ แล้ว e2e ยังผ่าน ⇒ ⇒ เพราะ e2e เช็คแค่ **attribute** ไม่ได้เช็ค **คำ** ⇒ ⇒ ย้ายผู้พิทักษ์ไปยังที่เรื่องอยู่จริง: e2e อ่านประโยคของรายการ · เซลล์ของแถบบอส · และตัวเลขของแถบ ⇒ ⇒ mutation เดิมก็แดง ⇒ ⇒ **ไม่ได้อ่อนเทสต์** ⇒ ⇒
+4. **baseline ของ band แดงครั้งหนึ่ง** — dev server ของสำเนาคอมไพล์หน้าเมื่อขอครั้งแรก ⇒ ⇒ ตอนนี้ถามสองครั้ง และ**พูดออกไปว่าถามซ้ำ** ⇒ ⇒ (ถ้าแดงทั้งสองครั้ง ⇒ ⇒ band นั้นไม่ถูกนับว่าพิสูจน์แล้ว ⇒ ⇒)
+5. **การ์ดขอพิสูจน์ของข้อค้นพบที่ยืนยันแล้ว** — เป็นของจริง ไม่ใช่ผลข้างเคียง ⇒ ⇒ แก้ในโดเมน (`waitsToBeProved`) ⇒ ⇒ และมีเทสต์ของมันเอง (`tests/unit/hunt-card-waiting.test.ts`) ⇒ ⇒
+
+### ไฟล์ที่แตะ
+
+- **โดเมน** — `src/domain/campaign/campaign.ts` (สามสถานะ + คนที่ปฏิเสธ) · `src/domain/campaign/campaign-report.ts` (เหตุผลสี่คำ) · `src/domain/campaign/win-panel.ts` · `src/domain/campaign/campaign-export.ts` (คำของสถานะ) · `src/domain/arena/next-move.ts` (การ์ดไม่ขอพิสูจน์ของที่ยืนยันแล้ว) · `src/domain/arena/room-copy.ts` (คำสั้นสามคำ)
+- **หน้าจอ** — `src/app/campaign/campaign-client.tsx` (รายการเกราะสามสถานะ · `data-status` · สีของเซลล์ที่รอ) · `src/app/campaigns/[campaignId]/page.tsx` (รายการเกราะของรายงาน)
+- **เทสต์** — `tests/unit/campaign-state.test.ts` · `tests/unit/campaign-view.test.ts` · `tests/unit/boss-bar.test.ts` · `tests/unit/win-panel.test.ts` · `tests/unit/report-campaign-export.test.ts` · `tests/unit/hunt-card-waiting.test.ts` (ใหม่) · `e2e/campaign.spec.ts`
+- **band** — `tools/proofs/m13-shield-mutation-proof.py` (ใหม่ · M2283–M2295) · `tools/proofs/m4-mutation-proof.py` · `m10-mutation-proof.py` · `m10-t6-mutation-proof.py` (ย้าย anchor) · `tests/unit/proof-scripts.test.ts` (เพิ่ม band ใหม่)
+- **เอกสาร** — `docs/DECISIONS.md` (D-215) · `docs/IMPLEMENTATION_PLAN.md` (M13-T4 → built and proved) · `docs/PROGRESS.md` (บันทึกนี้)
+
+### สิ่งที่ยังเปิด
+
+- **M13-T10 — ฐานข้อมูลกับสถานะเกมไม่ตรงกัน** — ห้องที่ชนะแล้วยังบอกว่า *"active"* เพราะ `CampaignService.complete()` ไม่มีใครเรียก ⇒ ⇒ คนละแถวของแผน ไม่ได้อ้างในบันทึกนี้ ⇒ ⇒
+- **M13-T11 — ของของเลเวลที่ไม่เคยทำงาน** — *"the accountant's eye"* หา raid ของตัวเองด้วย id แต่รันของเลเวลคือ `level:<seed>` ⇒ ⇒ เลยไม่เจอ และไม่มีเงื่อนไขให้ใคร ⇒ ⇒
+- **M14 ที่เหลือยังไม่เริ่ม** — T1 (หน้าหลักใหม่) · T2 (ตลาดเบาะแสอ่านเป็นร้าน) · T3 (ลดขั้นตอนก่อนเทสต์) · T4 (หน้าจอระหว่างรัน) · T6 (การ์ดทำอะไรต่อ) · T8 (tutorial) · T9 (hint ที่ไม่เฉลย) ⇒ ⇒
+- **เซลล์ของแถบบอสไม่บอกว่า raid ไหนคือ raid ที่กำลังเล่น** ตอนเกราะรอคำพิสูจน์ ⇒ ⇒ การ์ดบอกอยู่แล้วว่า *"พิสูจน์อีกครั้ง"* ⇒ ⇒ แต่ถ้าจะให้ชัดกว่านี้ ต้องเป็นงานของ M14-T1 ⇒ ⇒

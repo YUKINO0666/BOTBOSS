@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { cookies } from 'next/headers'
 
 import { StepStrip } from '@/app/_components/step-strip'
+import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 
 /**
@@ -27,11 +28,14 @@ export default async function TargetPage() {
       data-testid="target"
     >
       <header className="space-y-3">
-        <p className="text-xs tracking-[0.3em] text-arena-warn uppercase">Step 1 of 3</p>
-        <h1 className="text-3xl font-bold">Test My Website</h1>
-        <p className="text-slate-400">
-          Not yet available. Browsing arbitrary URLs is the last feature we build, and it stays
-          disabled until the target allowlist and SSRF protections are in place.
+        <p className="text-xs tracking-[0.3em] text-arena-warn uppercase">
+          <RoomCopyText name="theTargetStepOne" />
+        </p>
+        <h1 className="text-3xl font-bold">
+          <RoomCopyText name="testMyWebsite" />
+        </h1>
+        <p className="text-arena-mute">
+          <RoomCopyText name="theTargetIsNotYetAvailable" />
         </p>
       </header>
 
@@ -43,16 +47,24 @@ export default async function TargetPage() {
       <StepStrip page="target" language={language} />
 
       <section className="arena-panel p-6" data-testid="blocked-state">
-        <p className="font-semibold">Target testing is disabled</p>
-        <ul className="mt-3 list-inside list-disc space-y-1 max-w-md text-sm text-slate-400">
-          <li>Targets must be explicitly authorized and added to an allowlist.</li>
-          <li>Navigation is blocked to private, loopback and cloud-metadata addresses.</li>
-          <li>The target must permit automated access to its own testing.</li>
+        <p className="font-semibold">
+          <RoomCopyText name="targetTestingIsDisabled" />
+        </p>
+        <ul className="mt-3 list-inside list-disc space-y-1 max-w-md text-sm text-arena-mute">
+          <li>
+            <RoomCopyText name="targetsMustBeAuthorized" />
+          </li>
+          <li>
+            <RoomCopyText name="navigationIsBlocked" />
+          </li>
+          <li>
+            <RoomCopyText name="theTargetMustPermitAccess" />
+          </li>
         </ul>
       </section>
 
-      <Link href="/" className="text-sm text-arena-accent hover:underline">
-        ← Back to the arena
+      <Link href="/" className="text-sm text-arena-ink hover:underline">
+        <RoomCopyText name="backToTheArena" />
       </Link>
     </main>
   )

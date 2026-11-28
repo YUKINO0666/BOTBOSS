@@ -117,7 +117,7 @@ describe('the campaign', () => {
     expect(state.boss).toEqual({ shields: 5, broken: 0 })
     expect(state.budget).toEqual({ total: 150, spent: 0, reserved: 0, remaining: 150 })
     expect(state.shields).toHaveLength(5)
-    expect(state.shields.every((shield) => shield.broken === false)).toBe(true)
+    expect(state.shields.every((shield) => shield.status === 'standing')).toBe(true)
     expect(state.shields.every((shield) => shield.started === false)).toBe(true)
     expect(state.waves).toEqual([])
     expect(state.untouched).toEqual([...RAID_ORDER])
@@ -136,7 +136,7 @@ describe('the campaign', () => {
     })
 
     expect(state.boss.broken).toBe(1)
-    expect(state.shields[0]?.broken).toBe(true)
+    expect(state.shields[0]?.status).toBe('broken')
     expect(state.shields[0]?.findings).toBe(1)
     expect(state.shields[0]?.runs).toBe(1)
     expect(state.shields[0]?.actionsUsed).toBe(5)
@@ -145,6 +145,68 @@ describe('the campaign', () => {
     // The raid is done, so the campaign is on the next one.
     expect(state.currentRaid).toBe('m1-guard-the-gate')
     expect(state.complete).toBe(false)
+  })
+
+  it('waits for a person on a value finding — the shield has not fallen (PDS §5.4)', () => {
+    // A **value** that failed: the target disagrees with something the probe
+    // wrote down, so the probe may be the thing that is wrong. It is a
+    // suspicion, and a suspicion is **not** a broken shield.
+    //
+    // Mutation: **M2283** — the shield's own `status` becomes `broken` for a
+    // value ⇒ this goes red.
+    const state = stateOf({
+      runs: [aRun({ id: 'run-1', campaignId: CAMPAIGN.id, missionId: 'm1-price-check' })],
+      checks: [aCheck({ id: 'c1', runId: 'run-1', kind: 'text_is', strength: 'value', verdict: 'fail' })],
+      reports: [
+        aReport({ id: 'r1', runId: 'run-1', verificationStatus: 'needs_review' }),
+      ],
+    })
+
+    expect(state.shields[0]?.status).toBe('awaiting-proof')
+    expect(state.boss.broken).toBe(0)
+    // The finding is still a finding — it is the **shield** that waits.
+    expect(state.shields[0]?.findings).toBe(1)
+    expect(state.findings).toBe(1)
+    // And the hunt is **still on that raid** — a shield that waits for a proof
+    // has not fallen, so the hunt has not moved on.
+    expect(state.currentRaid).toBe('m1-price-check')
+    expect(state.complete).toBe(false)
+  })
+
+  it('breaks the shield when a person proves the value finding', () => {
+    // The proof step: the same finding, proved again and confirmed by the
+    // person who approved the proof. The report's own status is the record
+    // of that.
+    //
+    // Mutation: **M2284** — the proved run stops breaking the shield ⇒ this
+    // goes red.
+    const state = stateOf({
+      runs: [aRun({ id: 'run-1', campaignId: CAMPAIGN.id, missionId: 'm1-price-check' })],
+      checks: [aCheck({ id: 'c1', runId: 'run-1', kind: 'text_is', strength: 'value', verdict: 'fail' })],
+      reports: [aReport({ id: 'r1', runId: 'run-1', verificationStatus: 'verified' })],
+    })
+
+    expect(state.shields[0]?.status).toBe('broken')
+    expect(state.boss.broken).toBe(1)
+    expect(state.currentRaid).toBe('m1-guard-the-gate')
+  })
+
+  it('leaves the shield standing when a person says the finding is not a bug', () => {
+    // The person answered: *"this is not a bug"*. Nothing waits for anybody,
+    // and the shield stands — it does not ask for a proof of a finding the
+    // player has already thrown away.
+    //
+    // Mutation: **M2285** — a rejected finding starts waiting again ⇒ this
+    // goes red.
+    const state = stateOf({
+      runs: [aRun({ id: 'run-1', campaignId: CAMPAIGN.id, missionId: 'm1-price-check' })],
+      checks: [aCheck({ id: 'c1', runId: 'run-1', kind: 'text_is', strength: 'value', verdict: 'fail' })],
+      reports: [aReport({ id: 'r1', runId: 'run-1', verificationStatus: 'rejected' })],
+    })
+
+    expect(state.shields[0]?.status).toBe('standing')
+    expect(state.boss.broken).toBe(0)
+    expect(state.currentRaid).toBe('m1-price-check')
   })
 
   it('breaks no shield on a check that established nothing', () => {
@@ -169,7 +231,7 @@ describe('the campaign', () => {
     // A shield that broke on any of those would be a shield that breaks when
     // the tester cannot reach the shop.
     expect(state.boss.broken).toBe(0)
-    expect(state.shields[0]?.broken).toBe(false)
+    expect(state.shields[0]?.status).toBe('standing')
     expect(state.shields[0]?.started).toBe(true)
     expect(state.findings).toBe(0)
   })

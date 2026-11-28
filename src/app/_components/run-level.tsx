@@ -24,7 +24,7 @@ export function RunLevel({ level }: { level: ReportLevel }) {
       <h2 className="text-sm font-semibold">
         <RoomCopyText name="theLevelThisRunPlayed" />
       </h2>
-      <p className="mt-2 max-w-sm text-sm text-slate-300" data-testid="report-level-mode-sentence">
+      <p className="mt-2 max-w-sm text-sm text-arena-body" data-testid="report-level-mode-sentence">
         <Bilingual en={level.modeSentence} th={level.modeSentenceTh} />
       </p>
 
@@ -34,9 +34,9 @@ export function RunLevel({ level }: { level: ReportLevel }) {
           has no Thai objective ✅ ✅ — and then the English one stands alone
           ✅ ✅, which is true ✅ ✅ and not a hole ✅ ✅. */}
       <div className="mt-3" data-testid="report-level-objective">
-        <p className="max-w-sm text-xs text-slate-300">{level.objective}</p>
+        <p className="max-w-sm text-xs text-arena-body">{level.objective}</p>
         {level.objectiveTh === undefined ? null : (
-          <p className="max-w-sm text-xs text-slate-300" lang="th" data-testid="report-level-objective-th">
+          <p className="max-w-sm text-xs text-arena-body" lang="th" data-testid="report-level-objective-th">
             {level.objectiveTh}
           </p>
         )}
@@ -44,7 +44,7 @@ export function RunLevel({ level }: { level: ReportLevel }) {
 
       <dl className="mt-3 grid gap-3 sm:grid-cols-2" data-testid="report-level-facts">
         <div>
-          <dt className="max-w-sm text-xs text-slate-400">
+          <dt className="max-w-sm text-xs text-arena-mute">
             <RoomCopyText name="theSeedLabel" />
           </dt>
           <dd className="mt-1 max-w-sm break-all font-mono text-xs" data-testid="report-level-seed">
@@ -52,7 +52,7 @@ export function RunLevel({ level }: { level: ReportLevel }) {
           </dd>
         </div>
         <div>
-          <dt className="max-w-sm text-xs text-slate-400">
+          <dt className="max-w-sm text-xs text-arena-mute">
             <RoomCopyText name="theProjectUnderTestLabel" />
           </dt>
           <dd className="mt-1 font-mono text-sm" data-testid="report-level-app">
@@ -62,12 +62,12 @@ export function RunLevel({ level }: { level: ReportLevel }) {
       </dl>
 
       {level.boss === undefined ? (
-        <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-level-boss-note">
+        <p className="mt-3 max-w-sm text-xs text-arena-mute" data-testid="report-level-boss-note">
           <Bilingual en={level.bossNote ?? ''} th={level.bossNoteTh ?? level.bossNote ?? ''} />
         </p>
       ) : (
         <div className="mt-3 space-y-2" data-testid="report-level-boss">
-          <p className="text-xs font-semibold text-arena-accent" data-testid="report-level-boss-code">
+          <p className="text-xs font-semibold text-arena-ink" data-testid="report-level-boss-code">
             {level.boss.code} · {level.boss.area} · {level.boss.difficulty}
           </p>
           {/* The pair is written out rather than handed to `Bilingual`: the
@@ -89,14 +89,14 @@ export function RunLevel({ level }: { level: ReportLevel }) {
           </div>
           <div className="arena-pair">
             <p
-              className="max-w-sm text-xs text-slate-300"
+              className="max-w-sm text-xs text-arena-body"
               lang="en"
               data-testid="report-level-boss-guarantee"
             >
               {level.boss.guarantee}
             </p>
             <p
-              className="max-w-sm text-xs text-slate-300"
+              className="max-w-sm text-xs text-arena-body"
               lang="th"
               data-testid="report-level-boss-guarantee-th"
             >

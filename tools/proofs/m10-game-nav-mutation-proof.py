@@ -125,12 +125,12 @@ MUTATIONS = [
 
     ("M1827", BAR, NAV_TEST,
      "a door loses its hit area, so a thumb has to find it by aiming",
-     [("inline-flex min-h-6 items-center text-sm text-slate-400",
+     [("inline-flex min-h-6 items-center border-b-2 border-transparent text-sm text-arena-mute",
        "inline-flex items-center text-sm text-slate-400")]),
 
     ("M1828", BAR, NAV_TEST,
      "a door is bold, and bold belongs to a title",
-     [("inline-flex min-h-6 items-center text-sm text-slate-400",
+     [("inline-flex min-h-6 items-center border-b-2 border-transparent text-sm text-arena-mute",
        "inline-flex min-h-6 items-center font-bold text-sm text-slate-400")]),
 
     ("M1829", BAR, NAV_TEST,

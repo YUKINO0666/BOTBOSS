@@ -348,7 +348,7 @@ export function StepStrip({
               ⇒ ⇒ so it wears the room's **quiet** tokens ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
             */}
             <span
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-arena-border text-sm font-semibold text-slate-300"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-arena-border text-sm font-semibold text-arena-body"
               aria-hidden="true"
             >
               {index + 1}
@@ -364,13 +364,13 @@ export function StepStrip({
                 kind={step.kind}
                 alt={roomCopyFor(STEP_PICTURE[step.kind], language)}
               />
-              <span className="mt-2 block text-sm font-semibold text-slate-100">
+              <span className="mt-2 block text-sm font-semibold text-arena-ink">
                 <RoomCopyText name={step.name} className="text-sm font-semibold" />
               </span>
               <Bilingual
                 en={roomCopy(step.says).en}
                 th={roomCopy(step.says).th}
-                className="mt-1 block text-xs text-slate-400"
+                className="mt-1 block text-xs text-arena-mute"
               />
             </span>
           </li>

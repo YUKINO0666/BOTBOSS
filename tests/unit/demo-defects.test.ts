@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import path from 'node:path'
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
@@ -903,6 +905,113 @@ describe('defect registry coherence', () => {
         /from\s+['"][^'"]*missions\/catalog['"]/,
       )
       expect(code, `${file} may not type props as a whole Mission`).not.toMatch(/:\s*Mission\b/)
+    }
+  })
+
+  it('no client component can reach the mission catalogue through any module', () => {
+    // The test above reads a client file's **own text**. That catches a direct
+    // import and a direct mention — and it misses the shape that actually
+    // shipped: a client file imports a **domain module** (the boss's bar), and
+    // that module imports the catalogue. The answer key reached the browser
+    // that way, and the guard above stayed green.
+    //
+    // So this one **follows the import graph**. Two things make that honest:
+    //
+    // - **A type-only import is not an edge.** `import type { Mission } from
+    //   '…'` is erased when the code is compiled, so it never reaches the
+    //   browser. A walk that counted it would forbid a harmless thing.
+    // - **Only a runtime import is an edge**, for the same reason.
+    //
+    // The catalogue is server-side because it holds the **answer key**
+    // (`defectIds`) and the **hints** (`hintTh`). A client component must get
+    // a mission's words from the server that rendered it — the way
+    // `src/app/missions/page.tsx` does — never from the catalogue itself.
+    const root = fileURLToPath(new URL('../../src/', import.meta.url))
+    const catalogue = path.join(root, 'domain/missions/catalog.ts')
+
+    const sourceOf = (file: string): string =>
+      readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+
+    /** The modules a file actually pulls in at run time. */
+    const runtimeImports = (file: string): string[] => {
+      const code = sourceOf(file)
+      const specifiers: string[] = []
+      for (const match of code.matchAll(
+        /^import\s+([^;]*?)\s+from\s+['"]([^'"]+)['"]/gm,
+      )) {
+        const clause = match[1]?.trim() ?? ''
+        const specifier = match[2] ?? ''
+        if (clause.startsWith('type ')) continue
+        if (clause.startsWith('{')) {
+          const names = clause
+            .slice(1, -1)
+            .split(',')
+            .map((name) => name.trim())
+            .filter((name) => name.length > 0 && !name.startsWith('type '))
+          if (names.length === 0) continue
+        }
+        specifiers.push(specifier)
+      }
+      for (const match of code.matchAll(/^export\s+(?:\*|\{[^}]*\})\s+from\s+['"]([^'"]+)['"]/gm)) {
+        const specifier = match[1] ?? ''
+        specifiers.push(specifier)
+      }
+      return specifiers
+    }
+
+    /** The file a specifier names, or undefined when it is not one of ours. */
+    const resolve = (specifier: string, from: string): string | undefined => {
+      let base: string
+      if (specifier.startsWith('@/')) base = path.join(root, specifier.slice(2))
+      else if (specifier.startsWith('.')) base = path.resolve(path.dirname(from), specifier)
+      else return undefined
+      for (const candidate of [
+        `${base}.ts`,
+        `${base}.tsx`,
+        path.join(base, 'index.ts'),
+        path.join(base, 'index.tsx'),
+      ]) {
+        if (existsSync(candidate)) return candidate
+      }
+      return undefined
+    }
+
+    const clientFiles: string[] = []
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.tsx?$/.test(entry.name) && /^['"]use client['"]/m.test(sourceOf(full))) {
+          clientFiles.push(full)
+        }
+      }
+    }
+    walk(root)
+
+    expect(clientFiles.length, 'the walk found the client components').toBeGreaterThan(0)
+
+    for (const client of clientFiles) {
+      // The chain is kept so a failure says **which way** the answer key came.
+      const seen = new Set<string>()
+      const queue: Array<{ file: string; chain: string[] }> = [
+        { file: client, chain: [path.relative(root, client)] },
+      ]
+      while (queue.length > 0) {
+        const current = queue.shift()
+        if (current === undefined) break
+        if (seen.has(current.file)) continue
+        seen.add(current.file)
+        for (const specifier of runtimeImports(current.file)) {
+          const target = resolve(specifier, current.file)
+          if (target === undefined) continue
+          const chain = [...current.chain, path.relative(root, target)]
+          expect(
+            target,
+            `${path.relative(root, client)} reaches the mission catalogue through ${chain.join(' → ')}`,
+          ).not.toBe(catalogue)
+          queue.push({ file: target, chain })
+        }
+      }
     }
   })
 

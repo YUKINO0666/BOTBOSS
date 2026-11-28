@@ -67,7 +67,7 @@ export function EvidencePanel({ phase, plan, live, run, runId }: EvidencePanelPr
         <Bilingual
           en={roomCopy('theEvidencePanelInOneSentence').en}
           th={roomCopy('theEvidencePanelInOneSentence').th}
-          className="mt-2 max-w-sm text-xs text-slate-400"
+          className="mt-2 max-w-sm text-xs text-arena-mute"
         />
       </div>
     )
@@ -89,34 +89,34 @@ export function EvidencePanel({ phase, plan, live, run, runId }: EvidencePanelPr
 function CurrentAction({ view }: { view: EvidenceView }) {
   return (
     <div data-testid="evidence-current">
-      <p className="text-xs font-semibold text-slate-300">
+      <p className="text-xs font-semibold text-arena-body">
           <RoomCopyText name="currentBrowserAction" className="text-xs font-semibold" />
         </p>
       {view.current === undefined ? (
-        <p className="mt-1 max-w-sm text-xs text-slate-400">
+        <p className="mt-1 max-w-sm text-xs text-arena-mute">
           <RoomCopyText name="nothingIsRunning" className="text-xs" />
         </p>
       ) : (
-        <p className="mt-1 max-w-sm text-xs text-slate-200">
-          <span className="font-mono tabular-nums text-slate-400">#{view.current.index}</span>{' '}
+        <p className="mt-1 max-w-sm text-xs text-arena-strong">
+          <span className="font-mono tabular-nums text-arena-mute">#{view.current.index}</span>{' '}
           <code data-testid="evidence-current-action">{view.current.type}</code>
           {view.current.target ? (
-            <span className="text-slate-400"> {view.current.target}</span>
+            <span className="text-arena-mute"> {view.current.target}</span>
           ) : null}{' '}
           <span
             className={
               view.current.status === 'failed'
                 ? 'text-arena-fail'
                 : view.current.status === 'running'
-                  ? 'text-arena-accent'
-                  : 'text-slate-400'
+                  ? 'text-arena-ink'
+                  : 'text-arena-mute'
             }
             data-testid="evidence-current-status"
           >
             ({view.current.status})
           </span>
           {view.current.reason ? (
-            <span className="block text-slate-400">— {view.current.reason}</span>
+            <span className="block text-arena-mute">— {view.current.reason}</span>
           ) : null}
         </p>
       )}
@@ -134,11 +134,11 @@ function CurrentAction({ view }: { view: EvidenceView }) {
 function Screenshot({ view, runId }: { view: EvidenceView; runId?: string }) {
   return (
     <div data-testid="evidence-screenshot">
-      <p className="text-xs font-semibold text-slate-300">
+      <p className="text-xs font-semibold text-arena-body">
         <RoomCopyText name="theScreenshot" className="text-xs font-semibold" />
       </p>
       {view.screenshot === undefined || runId === undefined ? (
-        <p className="mt-1 max-w-sm text-xs text-slate-400">
+        <p className="mt-1 max-w-sm text-xs text-arena-mute">
           <RoomCopyText name="noPictureYet" className="text-xs" />
         </p>
       ) : (
@@ -161,20 +161,20 @@ function Screenshot({ view, runId }: { view: EvidenceView; runId?: string }) {
 function History({ view }: { view: EvidenceView }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-slate-300">
+      <p className="text-xs font-semibold text-arena-body">
         <RoomCopyText name="theActionHistory" className="text-xs font-semibold" />
       </p>
       {view.history.length === 0 ? (
-        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="evidence-history-empty">
+        <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="evidence-history-empty">
           <RoomCopyText name="noActionYet" className="text-xs" />
         </p>
       ) : (
         <ol className="mt-1 space-y-0.5" data-testid="evidence-history">
           {view.history.map((action) => (
-            <li key={action.index} className="max-w-sm text-xs text-slate-300">
-              <span className="font-mono tabular-nums text-slate-400">{action.index}.</span> <code>{action.type}</code>
-              {action.target ? <span className="text-slate-400"> {action.target}</span> : null}{' '}
-              <span className={action.status === 'failed' ? 'text-arena-fail' : 'text-slate-400'}>
+            <li key={action.index} className="max-w-sm text-xs text-arena-body">
+              <span className="font-mono tabular-nums text-arena-mute">{action.index}.</span> <code>{action.type}</code>
+              {action.target ? <span className="text-arena-mute"> {action.target}</span> : null}{' '}
+              <span className={action.status === 'failed' ? 'text-arena-fail' : 'text-arena-mute'}>
                 ({action.status})
               </span>
             </li>
@@ -189,11 +189,11 @@ function History({ view }: { view: EvidenceView }) {
 function Errors({ view }: { view: EvidenceView }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-slate-300">
+      <p className="text-xs font-semibold text-arena-body">
         <RoomCopyText name="errorsAndConsole" className="text-xs font-semibold" />
       </p>
       {view.errors.length === 0 && view.console.length === 0 ? (
-        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="evidence-errors-empty">
+        <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="evidence-errors-empty">
           <RoomCopyText name="nothingFailed" className="text-xs" />
         </p>
       ) : null}
@@ -216,8 +216,8 @@ function Errors({ view }: { view: EvidenceView }) {
       {view.console.length > 0 ? (
         <ul className="mt-1 space-y-0.5" data-testid="evidence-console">
           {view.console.map((line, index) => (
-            <li key={index} className="max-w-sm text-xs text-slate-400">
-              <span className="text-slate-400">[{line.type}]</span> {line.text}
+            <li key={index} className="max-w-sm text-xs text-arena-mute">
+              <span className="text-arena-mute">[{line.type}]</span> {line.text}
             </li>
           ))}
         </ul>
@@ -230,11 +230,11 @@ function Errors({ view }: { view: EvidenceView }) {
 function ExpectedAgainstActual({ view }: { view: EvidenceView }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-slate-300">
+      <p className="text-xs font-semibold text-arena-body">
         <RoomCopyText name="expectedAgainstActual" className="text-xs font-semibold" />
       </p>
       {view.expected.length === 0 && view.actual.length === 0 ? (
-        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="evidence-expectations-empty">
+        <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="evidence-expectations-empty">
           <RoomCopyText name="noChecksToCompare" className="text-xs" />
         </p>
       ) : null}
@@ -243,20 +243,20 @@ function ExpectedAgainstActual({ view }: { view: EvidenceView }) {
         const actual = view.actual.find((entry) => entry.index === expected.index)
         return (
           <div key={expected.index} className="mt-1" data-testid="evidence-expectation">
-            <p className="max-w-sm text-xs text-slate-300">
-              <span className="text-slate-400">
-                <RoomCopyText name="theExpected" className="text-slate-400" wrapClassName="inline-grid" />
+            <p className="max-w-sm text-xs text-arena-body">
+              <span className="text-arena-mute">
+                <RoomCopyText name="theExpected" className="text-arena-mute" wrapClassName="inline-grid" />
               </span>{' '}
               {expected.says}{' '}
-              <span className="text-slate-400">({expected.strength})</span>
+              <span className="text-arena-mute">({expected.strength})</span>
             </p>
-            <p className="max-w-sm text-xs text-slate-400">
-              <span className="text-slate-400">
-                <RoomCopyText name="theActual" className="text-slate-400" wrapClassName="inline-grid" />
+            <p className="max-w-sm text-xs text-arena-mute">
+              <span className="text-arena-mute">
+                <RoomCopyText name="theActual" className="text-arena-mute" wrapClassName="inline-grid" />
               </span>{' '}
               {actual === undefined ? (
-                <span className="text-slate-400">
-                  <RoomCopyText name="notJudgedYet" className="text-slate-400" wrapClassName="inline-grid" />
+                <span className="text-arena-mute">
+                  <RoomCopyText name="notJudgedYet" className="text-arena-mute" wrapClassName="inline-grid" />
                 </span>
               ) : (
                 <>
@@ -265,13 +265,13 @@ function ExpectedAgainstActual({ view }: { view: EvidenceView }) {
                       actual.verdict === 'fail'
                         ? 'text-arena-fail'
                         : actual.verdict === 'pass'
-                          ? 'text-arena-accent'
-                          : 'text-slate-400'
+                          ? 'text-arena-pass'
+                          : 'text-arena-mute'
                     }
                   >
                     {actual.verdict}
                   </strong>{' '}
-                  <span className="text-slate-400">({actual.reason})</span>
+                  <span className="text-arena-mute">({actual.reason})</span>
                 </>
               )}
             </p>
@@ -286,18 +286,18 @@ function ExpectedAgainstActual({ view }: { view: EvidenceView }) {
 function Artefacts({ view }: { view: EvidenceView }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-slate-300">
+      <p className="text-xs font-semibold text-arena-body">
         <RoomCopyText name="evidenceSupportingTheConclusion" className="text-xs font-semibold" />
       </p>
       {view.artefacts.length === 0 ? (
-        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="evidence-artefacts-empty">
+        <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="evidence-artefacts-empty">
           <RoomCopyText name="noArtefactYet" className="text-xs" />
         </p>
       ) : (
         <ul className="mt-1 space-y-0.5" data-testid="evidence-artefacts">
           {view.artefacts.map((artefact) => (
-            <li key={artefact.path} className="max-w-sm text-xs text-slate-400">
-              <span className="text-slate-400">{artefact.kind}</span> — {artefact.path}
+            <li key={artefact.path} className="max-w-sm text-xs text-arena-mute">
+              <span className="text-arena-mute">{artefact.kind}</span> — {artefact.path}
             </li>
           ))}
         </ul>

@@ -2,53 +2,70 @@
 name: BOT BOSS ARENA
 description: An instrumented operations console where a person commands AI testers and sees only what the evidence supports.
 colors:
+  canvas: "#07080a"
+  surface: "#0d0d0d"
+  surface-elevated: "#101111"
+  surface-card: "#121212"
+  hairline: "#242728"
+  hairline-soft: "rgba(255, 255, 255, 0.08)"
+  hairline-strong: "rgba(255, 255, 255, 0.16)"
+  primary: "#ffffff"
+  on-primary: "#000000"
+  primary-pressed: "#e8e8e8"
+  ink: "#f4f4f6"
+  strong: "#d3d3d4"
+  body: "#cdcdcd"
+  mute: "#9c9c9d"
+  ash: "#6a6b6c"
+  stone: "#434345"
   signal-cyan: "#22d3ee"
-  signal-cyan-dim: "#0e7490"
-  phosphor-green: "#34d399"
-  ember-red: "#f87171"
-  marigold: "#fbbf24"
-  void: "#07090f"
-  panel: "#0d1220"
-  inset: "#0f172a"
-  graphite: "#1e293b"
-  text-primary: "#e2e8f0"
-  text-strong: "#cbd5e1"
-  text-muted: "#94a3b8"
-  text-faint: "#64748b"
+  phosphor-green: "#59d499"
+  ember-red: "#ff6161"
+  marigold: "#ffc533"
+  info-blue: "#57c1ff"
 typography:
   display:
-    fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontFamily: "'Inter', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif"
     fontSize: "3rem"
     fontWeight: 700
     lineHeight: 1.05
     letterSpacing: "-0.025em"
+    fontFeatureSettings: "'calt', 'kern', 'liga', 'ss03'"
   headline:
-    fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontFamily: "'Inter', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.5rem"
     fontWeight: 700
     lineHeight: 1.2
+    fontFeatureSettings: "'calt', 'kern', 'liga', 'ss03'"
   title:
-    fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontFamily: "'Inter', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.125rem"
     fontWeight: 600
     lineHeight: 1.3
+    fontFeatureSettings: "'calt', 'kern', 'liga', 'ss03'"
   body:
-    fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontFamily: "'Inter', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.55
+    fontFeatureSettings: "'calt', 'kern', 'liga', 'ss03'"
   label:
-    fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontFamily: "'Inter', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: 1.4
+    fontFeatureSettings: "'calt', 'kern', 'liga', 'ss03'"
   telemetry:
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
     fontSize: "0.75rem"
     fontWeight: 500
     lineHeight: 1.4
 rounded:
-  lg: "8px"
+  xs: "4px"
+  sm: "6px"
+  md: "8px"
+  lg: "10px"
+  xl: "16px"
   full: "9999px"
 spacing:
   "1": "4px"
@@ -58,75 +75,60 @@ spacing:
   "5": "20px"
   "6": "24px"
   "8": "32px"
+  section: "96px"
 components:
-  button-primary:
-    backgroundColor: "transparent"
-    textColor: "{colors.signal-cyan}"
-    typography: "{typography.label}"
-    rounded: "{rounded.lg}"
-    padding: "6px 12px"
-  button-primary-hover:
-    backgroundColor: "color-mix(in srgb, #22d3ee 14%, transparent)"
-    textColor: "{colors.signal-cyan}"
-    typography: "{typography.label}"
-    rounded: "{rounded.lg}"
-    padding: "6px 12px"
   button-cta:
-    backgroundColor: "color-mix(in srgb, #22d3ee 8%, transparent)"
-    textColor: "{colors.text-primary}"
-    typography: "{typography.title}"
-    rounded: "{rounded.lg}"
-    padding: "20px"
-  button-cta-hover:
-    backgroundColor: "color-mix(in srgb, #22d3ee 14%, transparent)"
-    textColor: "{colors.text-primary}"
-    typography: "{typography.title}"
-    rounded: "{rounded.lg}"
-    padding: "20px"
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "8px 16px"
+  button-cta-pressed:
+    backgroundColor: "{colors.primary-pressed}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "8px 16px"
+  button-secondary:
+    backgroundColor: "{colors.surface-elevated}"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.md}"
+    padding: "8px 14px"
   button-ghost:
     backgroundColor: "transparent"
-    textColor: "{colors.text-muted}"
+    textColor: "{colors.ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.lg}"
-    padding: "6px 12px"
+    rounded: "{rounded.md}"
+    padding: "8px 16px"
   card:
-    backgroundColor: "{colors.panel}"
-    textColor: "{colors.text-primary}"
+    backgroundColor: "{colors.surface}"
+    borderColor: "{colors.hairline}"
+    textColor: "{colors.body}"
+    typography: "{typography.body}"
+    rounded: "{rounded.lg}"
+    padding: "24px"
+  panel:
+    backgroundColor: "{colors.surface}"
+    borderColor: "{colors.hairline}"
+    textColor: "{colors.body}"
     typography: "{typography.body}"
     rounded: "{rounded.lg}"
     padding: "16px"
-  card-inset:
-    backgroundColor: "{colors.inset}"
-    textColor: "{colors.text-primary}"
-    typography: "{typography.body}"
-    rounded: "{rounded.lg}"
-    padding: "12px"
-  input:
-    backgroundColor: "{colors.inset}"
-    textColor: "{colors.text-primary}"
-    typography: "{typography.body}"
-    rounded: "{rounded.lg}"
-    padding: "6px 8px"
   chip-pass:
     backgroundColor: "transparent"
     textColor: "{colors.phosphor-green}"
     typography: "{typography.label}"
-    rounded: "{rounded.full}"
+    rounded: "{rounded.xs}"
     padding: "2px 8px"
   chip-fail:
     backgroundColor: "transparent"
     textColor: "{colors.ember-red}"
     typography: "{typography.label}"
-    rounded: "{rounded.full}"
-    padding: "2px 8px"
-  chip-warn:
-    backgroundColor: "transparent"
-    textColor: "{colors.marigold}"
-    typography: "{typography.label}"
-    rounded: "{rounded.full}"
+    rounded: "{rounded.xs}"
     padding: "2px 8px"
   bar-fuel:
-    backgroundColor: "{colors.inset}"
+    backgroundColor: "{colors.surface-elevated}"
     textColor: "{colors.signal-cyan}"
     height: "8px"
     rounded: "{rounded.full}"
@@ -150,18 +152,20 @@ numbers together, not one card at a time. So the interface speaks in 12- and 14-
 tight groups with generous separation between groups, and it never pads a row to fill space.
 
 The mood is **instrumented, not theatrical**. That is a hard line, and it is the one that decides
-most arguments about this system: an element may glow because it is *live and clickable*, never
-because a glow looks impressive; a bar may drain because the pool of actions is genuinely being
-spent, never as a progress flourish; an accent color appears only where a person can act or where
-the system has measured something. Nothing pulses for attention, nothing celebrates, and there are
-no gamified scoreboards in the product chrome. The game is in the target, not in the frame around
-it.
+most arguments about this system: a control may be **white** because it is *the action*, never
+because white looks impressive; a bar may drain because the pool of actions is genuinely being
+spent, never as a progress flourish; the room's own colour appears only where the system has
+measured something or where the reader is standing. Nothing pulses for attention, nothing
+celebrates, and there are no gamified scoreboards in the product chrome. The game is in the
+target, not in the frame around it.
 
 **Key Characteristics:**
 
-- **One lit accent.** Cyan means *act here* or *this was measured* — nothing else.
-- **Flat, tonal depth.** Three near-black surfaces and a 1px hairline; no drop shadow anywhere.
-  The one blur in the product is the glow on an interactive element, and it says "this is live".
+- **One white action, one lit accent.** White is the primary action — one pill per screen, the
+  thing the reader is supposed to do next. The room's own colour means *this was measured* or
+  *you are here*, and nothing else: never a link, never a button, never a heading.
+- **Flat, tonal depth.** Four near-black grounds and a 1px hairline; **no drop shadow and no glow
+  anywhere**. Depth is the colour of the ground and nothing else.
 - **Instrument type.** Labels at 12px semibold, prose at 14px regular, measurements in mono.
 - **One focus per screen.** Every screen has exactly one thing that is the next action.
 - **Evidence before assertion.** Empty states and inconclusive results look quiet, not loud.
@@ -171,86 +175,106 @@ it.
 
 ## Colors
 
-A near-black room with one lit signal and a small family of state colors that only ever appear
-where a verdict is being reported.
+A near-black room with one lit signal, one white action, and a small family of state colours
+that only ever appear where a verdict is being reported.
 
-### Primary
+### The ground — four steps
 
-- **Signal Cyan** (`#22d3ee`): the accent, and the only color that means *you can act here* or *the
-  system measured this*. It marks primary buttons, links, the fuel gauge's fill, and the numeric
-  evidence a run produced. It is never decoration, never a background wash, and never a heading
-  color. Measured contrast: 11.01:1 on the page ground, 10.33:1 on a panel, 9.88:1 on an inset.
-- **Signal Cyan Dim** (`#0e7490`): the border of an interactive element at rest, and the active
-  edge of a control. It carries no text (3.72:1 — below the text floor, above the 3:1 floor for
-  non-text boundaries, which is exactly what it is used for).
+The room's depth is **one thing**: the colour of the ground. There are no shadows in the room at
+all, so a panel that is not one step closer to the reader than its page is not a panel.
 
-### Secondary
+- **Canvas** (`#07080a`): the page ground. The room is lit only where something happens.
+- **Surface** (`#0d0d0d`): a raised surface — the `.arena-panel` region, a card, a report's
+  section.
+- **Surface Elevated** (`#101111`): one step closer again — a filled button, an input's well, the
+  fuel track, a badge.
+- **Surface Card** (`#121212`): the closest step — a keycap-sized tile, an in-card panel.
 
-The product's report vocabulary has more than two states, and each must be distinguishable at a
-glance. These are not brand secondaries; they are the **signal family**, and they appear only
-where an outcome is being shown.
+**The hairline** (`#242728`) carries every edge in the room: 1px, and nothing else. Two quieter
+edges exist for the rare place that needs them — **hairline soft** (`rgba(255,255,255,0.08)`) and
+**hairline strong** (`rgba(255,255,255,0.16)`).
 
-- **Phosphor Green** (`#34d399`): a check passed, a check was satisfied, a finding is confirmed.
-  10.35:1 on the ground.
-- **Ember Red** (`#f87171`): a check failed, a target contradicted itself, the pool is nearly
-  exhausted. 7.20:1 on the ground.
-- **Marigold** (`#fbbf24`): needs a person's judgement — a plan awaiting approval, a suggestion
-  that needs a reason, a resource running low, an outcome that is not yet a verdict. 11.92:1 on the
-  ground.
+### The action — white
 
-### Neutral
+- **White** (`#ffffff`): the room's **primary action**, and the only white thing in it. It is a
+  pill (`border-radius: 9999px`, 36px high, 14px/500), and there is **one per screen**: the thing
+  the reader is supposed to do next. Pressed, it dims to **white pressed** (`#e8e8e8`).
+- **On primary** (`#000000`): the text on the white pill. Black text appears in the room **here
+  and nowhere else**.
 
-- **Void** (`#07090f`): the page ground. The room is lit only where something happens.
-- **Panel** (`#0d1220`): a raised surface — the `.arena-panel` card, a card in the hunt, the
-  report's sections.
-- **Inset** (`#0f172a`): a recessed surface — an input's well, the fuel track, a code or digest
-  block. This is the third surface, and it is tokenized and in use: `--color-arena-inset` is the
-  code's name for it, and the wells, the tracks and the code blocks all sit on it.
-- **Graphite** (`#1e293b`): the hairline. Every border in the product is 1px of graphite.
-- **Text Primary** (`#e2e8f0`): body prose and the default text color. 16.15:1 on the ground.
-- **Text Strong** (`#cbd5e1`): prose that must read above the muted body — a mission objective, a
-  lead line, a value. The text scale runs **Primary → Strong → Muted → Faint**, and only a
-  heading takes the brightest step. 13.41:1.
-- **Text Muted** (`#94a3b8`): supporting text, captions, the Thai that sits beside English.
-  7.76:1.
-- **Text Faint** (`#64748b`): **decoration only** — rules, disabled marks, a label whose meaning is
-  carried by the element beside it. At 4.18:1 on the ground and 3.92:1 on a panel it fails AA for
-  text. It was the most-used muted color in the code (152 uses of `text-slate-500` plus 8 of
-  `text-slate-600`, the latter 2.63:1 on the ground); **all of those were replaced with
-  `text-slate-400`**, which clears 4.5:1 on every surface the product uses. Text Faint stays a
-  decoration token, used only where nothing has to be read.
+### The room's own colour
+
+- **Signal cyan** (`#22d3ee`): the one colour a deployment may choose (`BOT_BOSS_ARENA_ACCENT` —
+  cyan, amber, violet or rose). It means **"the system measured this"** or **"you are here"**,
+  and nothing else: the focus ring, the gauge, a measured verdict, the door you are standing in,
+  the raid being fought. It is never a link, never a button, never a heading, never a background
+  wash. Measured contrast: 11.01:1 on the canvas, 10.33:1 on a panel, 9.88:1 on an inset.
+
+### The states
+
+The report vocabulary has more than two states, and each must be distinguishable at a glance.
+These are not brand secondaries; they are the **signal family**, and they appear only where an
+outcome is being shown.
+
+- **Phosphor green** (`#59d499`): a check passed, a finding is confirmed. 10.35:1 on the ground.
+- **Ember red** (`#ff6161`): a check failed, a target contradicted itself. 7.20:1 on the ground.
+- **Marigold** (`#ffc533`): needs a person's judgement — a plan awaiting approval, a resource
+  running low, an outcome that is not yet a verdict. 11.92:1 on the ground.
+- **Info blue** (`#57c1ff`): information that is not a verdict.
+
+### The text — six steps
+
+- **Ink** (`#f4f4f6`): headings, and the title of a screen.
+- **Strong** (`#d3d3d4`): a heading inside a card, a label that must read above the body.
+- **Body** (`#cdcdcd`): prose, and the default text colour.
+- **Mute** (`#9c9c9d`): supporting text, captions, metadata, a link in a sentence.
+- **Ash** (`#6a6b6c`): a disabled thing.
+- **Stone** (`#434345`): the faintest note — a rule, a decoration, nothing a person has to read.
 
 ### Named Rules
 
-**The One Meaning Rule.** Signal Cyan means exactly one thing: *act here, or this was measured*.
-It is never a background, never a heading, never a bar that grows. If a second meaning is needed,
-the answer is a different token, not a second use of cyan.
+**The One Meaning Rule.** The room's own colour means exactly one thing: *the system measured
+this, or you are here*. It is never a link, never a button, never a background, never a heading.
+**White** is the primary action, so the accent does not mean *"act here"* any more — and a second
+meaning is the answer of a **different token**, never a second use of the accent.
 
 **The 4.5 Rule.** Any text a person must read clears **4.5:1** against the surface it actually
-sits on. `#64748b` is decoration; it is never the last word on a screen, and a label that needs it
-must carry the meaning somewhere else.
+sits on. Ash and stone are decoration; they are never the last word on a screen, and a label that
+needs one must carry the meaning somewhere else.
 
-**The Readability Rule.** The four state colors are chosen to be read as *text* (6.45:1 or better
-on every surface), not as swatches. If a state color is ever used as a small dot or a 3px bar, the
+**The Readability Rule.** The state colours are chosen to be read as *text* (6.45:1 or better on
+every surface), not as swatches. If a state colour is ever used as a small dot or a 3px bar, the
 name of the state must also be written in words next to it.
 
 **The Fuel Rule.** A bar that shrinks means a resource being spent. The arena has exactly one
 kind of bar and it only ever drains: the hunt's pool of actions and a run's action budget are
 the same gauge, drawn twice.
 
+
 ## Typography
 
-**Display Font:** the platform sans stack — `ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
-sans-serif`
-**Body Font:** the same platform sans stack, at 400 for prose
+**Display Font:** **Inter** — self-hosted in `public/fonts/`, with **Noto Sans Thai** for the Thai
+**Body Font:** the same, at 400 for prose
 **Label/Mono Font:** the platform mono stack — `ui-monospace, SFMono-Regular, Menlo, Consolas,
 'Liberation Mono', monospace`
 
 **Character:** one voice in two registers. The sans stack carries language — labels, headings,
 prose, the Thai; the mono stack carries measurement — counts, budgets, digests, status codes,
 version-ish strings. The split is functional, never decorative: monospace is not a costume for
-"technical". The product ships no webfont and adds no dependency; the stacks are what the
-operating system already has, which also keeps the arena usable on a phone with no network.
+"technical".
+
+**The room ships its own type.** Inter is self-hosted in `public/fonts/` (the Latin and Latin-Ext
+subsets, 133 KB) with **Noto Sans Thai** beside it (the Thai subset, 27 KB), both under the SIL
+Open Font Licence 1.1 and both licensed beside the files. The room asks no font server for its
+type, for two reasons: it runs on loopback and must work with the network off, and a page that
+asks a font server for its type sends the reader's address to somebody else — which the room's
+own rule about data forbids. The Thai has its own face because Inter has no Thai glyphs and the
+room draws **one language at a time**: a Thai page must have a Thai face of its own.
+
+**`ss03` is the signature.** The body sets `font-feature-settings: 'calt', 'kern', 'liga',
+'ss03'`. The stylistic set swaps in Inter's alternate `g`, and without it the body reads as plain
+Inter and loses the one detail that makes it this system. `calt`, `kern` and `liga` are the
+ordinary work of a text face.
 
 ### Hierarchy
 
@@ -300,6 +324,7 @@ applies here to type.
 
 **The Weight Rule.** Prose is regular (400). Labels and headings are semibold (600). Only the
 wordmark and screen titles are bold (700). There is no screen where every word is bold.
+
 
 ## Layout
 
@@ -356,12 +381,12 @@ gives it its context, and there is nothing to hit.
 **The One Focus Rule.** On any screen, exactly one thing is the next action. Everything else is
 reference. A screen that cannot name its next action has a layout problem, not a missing button.
 
-**The Cyan Rule.** Signal Cyan paints **three** things and no others: a **control a person can
-act on** (the commands, the buy buttons, the links), the **gauge** (the one thing the system
-measured), and **the one thing the hunt is on now** (the boss's playing cell). A **state** is
-never cyan — a step label, a path, a broken shield, a verified finding, the door the reader is
-already in — because a state is not an action, and cyan that means "this is a fact" is cyan that
-means two things. (M12-T4, 2026-11-23 ✅ ✅.)
+**The Room's-Colour Rule.** The room's own colour paints **four** things and no others: the
+**gauge** (the one thing the system measured), the **door the reader is in** and the **one thing
+the hunt is on now** (the boss's playing cell) — both *"you are here"* — and a **measured
+verdict**. It never paints a **link**, a **button** or a **label**: white is the action now, so
+the accent means **one** thing less than it used to, and a link painted in it would be a second
+meaning. (M12-T4, 2026-11-23 ✅ ✅ · **moved 2026-11-28** ✅ ✅, D-204 ✅ ✅.)
 
 **The Order-of-Need Rule.** On a narrow screen, panels stack in the order the player needs them
 now — never in the order the database happens to hold them.
@@ -390,53 +415,39 @@ table can. (M12-T2, 2026-11-22 ✅ ✅.)
 
 ## Elevation & Depth
 
-**This system has no drop shadows.** No surface in the product is lifted off the surface below it,
-and that is the design, not an omission: depth is carried by **tonal layering** — Void → Panel →
-Inset — separated by a 1px Graphite hairline. Surfaces never float above each other; they step.
+**This system has no drop shadows and no glow.** No surface in the product is lifted off the
+surface below it, and that is the design, not an omission: depth is carried by **tonal layering**
+— Canvas → Surface → Surface Elevated → Surface Card — separated by a 1px hairline. Surfaces never
+float above each other; they step.
 
-There is one deliberate exception, added by decision (PM, 2026-11-05): **an interactive element
-glows.** The glow is a state signal, not a depth cue and not decoration — it says *this is live and
-clickable right now*. It therefore never appears on a non-interactive element, never on a
-disabled one, and never on a passive panel. Because the product ships no drop shadows, the glow is
-the system's only use of blur, and it is spent on exactly one meaning. It is the only
-`box-shadow` in the product's CSS, and it is named `--arena-glow-rest` / `--arena-glow-active` so
-that the one exception cannot be mistaken for a rule.
+The glow that used to mark an interactive control is **gone** (2026-11-28). It was the room's
+only use of blur, and it spent the room's own colour on **every** control at once, which is the
+opposite of what a single accent is for: a colour that means *"act here"* on forty elements says
+nothing on any of them. The room now says *"this is the action"* with **one white pill** per
+screen, and everything else that can be pressed is a text button or a filled button.
 
-The **focus ring is separate and stronger**: a solid 2px Signal Cyan outline at 2px offset. A glow
-alone is not an adequate focus indicator, so the two never substitute for each other — the glow
-says "interactive", the outline says "here".
-
-### Shadow Vocabulary
-
-- **Glow Signal Rest** (`0 0 0 1px rgba(34,211,238,0.30), 0 0 10px -6px rgba(34,211,238,0.55)`):
-  the halo on an interactive control at rest, layered over its 1px border.
-- **Glow Signal Active** (`0 0 0 1px rgba(34,211,238,0.75), 0 0 18px -4px rgba(34,211,238,0.75)`):
-  the same control under the pointer or keyboard focus. The intensity, not the hue, changes.
-- **Focus Outline** (`outline: 2px solid #22d3ee; outline-offset: 2px`): the keyboard focus
-  indicator. It is an outline, not a glow, and it is never removed.
+**The focus ring is separate and stronger**: a solid 2px outline in the room's own colour at 2px
+offset. It is an outline, not a glow, and it is never removed.
 
 ### Named Rules
 
 **The Flat Surface Rule.** Surfaces are flat at rest. Nothing is lifted, and nothing casts a
-shadow onto the surface below it.
+shadow — a shadow would be a second way of saying what the ground already says, and two ways is
+one too many.
 
-**The Glow Rule.** A glow appears on exactly one thing: an element that is interactive right now.
-If it cannot be clicked, it does not glow.
-
-**The Focus Rule.** The focus ring is a solid 2px cyan outline at 2px offset, on every focusable
-element, on every surface. It is never replaced by a change of color, a border shift, or a glow.
 
 ## Shapes
 
-**One radius: 8 pixels** (`0.5rem`, Tailwind's `rounded-lg`) on every surface and every control.
-Bars and counters are fully round (`rounded-full`). The system carried a second radius —
-`.arena-panel` and `.arena-button` used 12px (`0.75rem`) — and it is now **8px everywhere**: the
-two component classes in `globals.css` carry `border-radius: 0.5rem`, so the code and the system
-say the same thing.
+**Five radii, and one pill.** A **badge** is 4px (`rounded-xs`), a **row of a list** is 6px
+(`rounded-sm`), a **button or an input** is 8px (`rounded-md`), a **card or a panel** is 10px
+(`rounded-lg`), and a **big frame** is 16px (`rounded-xl`). Bars, counters and the white pill are
+fully round (`rounded-full`). The room used to carry **one** radius (8px) everywhere; the extra
+steps were added on 2026-11-28 because a card, a button and a badge are three different objects
+and a card that wears a button's radius reads as a button.
 
-**Borders are hairlines.** 1px Graphite (`#1e293b`) on every panel, control and divider. A 1px
-accent-dim border marks an interactive control; a 1px accent border marks the primary one. No
-border thicker than 1px, and no colored border on a single side of a card.
+**Borders are hairlines.** 1px hairline (`#242728`) on every panel, control and divider. A 1px
+hairline-strong edge (`rgba(255,255,255,0.16)`) marks the edge of a control under the pointer or
+the focus. No border thicker than 1px, and no colored border on a single side of a card.
 
 **Surfaces are square-edged, never clipped.** Nothing is masked, nothing is a circle, and no
 photographic silhouette is approximated with a geometric cut-out — the product has no imagery
@@ -444,8 +455,9 @@ that would need one, and it has no logo.
 
 ### Named Rules
 
-**The One Radius Rule.** 8 pixels everywhere, except bars and counters, which are fully round. A
-second radius is a defect, not a variant.
+**The Radius Rule.** Five radii, each with a job: 4 for a badge, 6 for a row, 8 for a control, 10
+for a card, 16 for a frame, and the pill for a bar or the primary action. A sixth radius is a
+defect, not a variant.
 
 **The Hairline Rule.** Borders are 1px. If a boundary needs more than a hairline to read, the
 surfaces need more tonal separation — not a thicker border.
@@ -457,56 +469,62 @@ say which one they are holding.
 
 ### Buttons
 
-- **Shape:** 8px radius (0.5rem), 1px border, no shadow.
-- **Primary:** transparent ground, 1px Signal Cyan border, Signal Cyan text at 12px semibold,
-  padding 6px × 12px. Hover: the ground fills to 14% cyan and the border goes to full cyan —
-  **120ms**, the default transition in the product. This is the "act here" button: confirm a plan,
-  run a mission, buy a probe.
-- **Call to action (landing only):** a block-level panel — 8% cyan ground, 1px Signal Cyan Dim
-  border, 20px padding, 18px semibold title — holding one short heading and one line of prose.
-  Hover raises the fill to 14%.
-- **Ghost:** transparent ground, no border, Text Muted at 12px semibold. For a link that is
-  available but not the main act.
-- **Glow:** every interactive control carries **Glow Signal Rest** — a 1px cyan ring at 30% and a
-  soft 10px halo — and **Glow Signal Active** under the pointer, where the ring goes to 75% and
-  the halo to 18px. A control that cannot be clicked does not glow: disabled is `box-shadow: none`.
-- **Focus:** 2px cyan outline at 2px offset, plus the glow. **Disabled:** Text Faint at 50%
-  opacity, no glow, `cursor: not-allowed` — disabled means not clickable, so it does not glow.
+Four buttons, and they are told apart by **what they are**, not by a colour that repeats.
 
+- **The white pill** (`.arena-cta`): the room's **primary action**. White ground, black text,
+  14px/500, fully round, 36px high, 8px × 16px of padding. Pressed, it dims to white pressed
+  (`#e8e8e8`), **120ms**. There is **one per screen**, and it is the thing the reader is supposed
+  to do next — *prepare the run*, *confirm the plan*, *buy it and run it*, *open the hunt*.
+- **The filled button** (`.arena-secondary`): the room's middle voice. Surface-elevated ground
+  (`#101111`), a hairline, white text, 8px radius, 36px high. Everything that can be pressed and
+  is not the primary action: *buy this probe*, *peek at this*, *try again*, *draw another level*.
+- **The text button** (`.arena-action`): transparent ground, no border, white text. A command
+  in the command area, a link in a sentence. It is the room's most common control and it is
+  invisible until the pointer is on it.
+- **The card** (`.arena-button`): a thing you open. A surface ground, a hairline, a 10px radius
+  and 24px of padding, because a card holds a title and a sentence.
+
+**There is no glow.** It was removed on 2026-11-28: a halo on every control spent the room's one
+accent on forty elements at once, which says nothing on any of them. A control that can be
+pressed is now told apart by **its shape** — a pill, a fill, or text.
+
+**Focus:** 2px outline in the room's own colour at 2px offset, never removed.
+**Disabled:** ash text, no fill, `cursor: not-allowed` — disabled means not clickable, so it
+looks like it cannot be clicked.
 ### Chips / Status
 
-- **Style:** a fully-round pill, 2px × 8px padding, transparent ground, 12px semibold text in the
-  state color, 1px border in the same color at low alpha. No fill behind it: the state is named,
-  not washed.
+- **Style:** a small box, 4px radius (`rounded-xs`), 2px × 8px padding, transparent ground, 12px
+  semibold text in the state colour, 1px border in the same colour at low alpha. No fill behind
+  it: the state is named, not washed.
 - **States:** `phosphor-green` for a passed check, `ember-red` for a failed one, `marigold` for
-  "needs a person", `text-muted` for "not verified". The five outcomes of a run — confirmed
+  "needs a person", `text-mute` for "not verified". The five outcomes of a run — confirmed
   failure, suspected defect, inconclusive, blocked, infrastructure failure — each have a chip, and
   **a chip is always paired with its name in words**: the color is a fast path, never the only
   channel. This mirrors the product rule that sound and animation are never the only channel
   either.
-
 ### Cards / Containers
 
-- **Corner Style:** 8px.
-- **Background:** Panel (`#0d1220`); Inset (`#0f172a`) for a recessed well inside a card.
-- **Shadow Strategy:** none — see Elevation & Depth.
-- **Border:** 1px Graphite.
-- **Internal Padding:** 16px for a card, 12px for a compact card or an inset well.
+- **Corner Style:** 10px.
+- **Background:** surface (`#0d0d0d`); surface-elevated (`#101111`) for a recessed well inside a
+  card, and surface-card (`#121212`) for the smallest tile.
+- **Shadow:** none — see Elevation & Depth.
+- **Border:** 1px hairline.
+- **Internal Padding:** 24px for a card, 16px for a region or a compact card, 12px for an inset
+  well.
 - **A card that opens something is a panel with one link in it.** The mission card is a panel; the
   link is the mission's **title**, and the title's `::after` covers the panel — so one click
-  anywhere on the card opens the mission, and the panel answers to the focus by lighting up
+  anywhere on the card opens the mission, and the panel answers to the focus by lighting its edge
   (`:focus-within`). The link's **name is the title**: "The Price is Right" is a door, and a link
   named with four hundred characters of objective, criteria and deployment notes is noise. That is
   what a screen reader said before the card was split into a panel and a title.
-
 ### Inputs / Fields
 
-- **Style:** 1px Graphite border, Inset ground, 8px radius, 6px × 8px padding, 14px Text Primary.
-- **Focus:** the border goes to Signal Cyan, the focus outline appears, and the field gains the
-  glow. **Error:** the border goes to Ember Red and the message beneath the field names both the
-  problem and the recovery. **Disabled:** Text Faint text on the Inset ground at 60% opacity.
-- **Placeholder:** Text Muted, never Text Faint — a placeholder is text a person has to read.
-
+- **Style:** 1px hairline border, surface-elevated ground, 8px radius, 6px × 8px padding, 14px
+  strong text.
+- **Focus:** the border goes to hairline-strong, the focus outline appears. **Error:** the border
+  goes to Ember Red and the message beneath the field names both the problem and the recovery.
+  **Disabled:** ash text on the surface-elevated ground at 60% opacity.
+- **Placeholder:** mute, never ash — a placeholder is text a person has to read.
 ### Navigation
 
 **There is a global navigation bar** — added 2026-11-21 (GAME.md §7.9, D-145). The arena was a
@@ -538,8 +556,9 @@ header is below it — the bar is four pairs, and it wraps.
 
 The first thing in the document, and invisible until a keyboard reaches it: it sits at the top-left
 of the viewport, slid up out of sight (`translateY(-250%)`), and slides down over 120ms when it
-takes the focus — Signal Cyan text on the Panel ground, a 1px cyan border, the focus ring, and
-the active glow, because it is the one thing on the screen that is interactive at that moment.
+takes the focus — ink text on the Surface ground, a 1px hairline that goes to the room's own
+colour, and the focus ring, because it is the one thing on the screen that is interactive at that
+moment.
 
 Where it goes is measured, not assumed. It goes to the **command area** on the screens that have
 one — that is the thing the person came to do — and to the **main content** on the screens that do
@@ -614,31 +633,34 @@ not a card with a big number in it.
 
 ### Do:
 
-- **Do** use Signal Cyan only where a person can act or where the system measured something.
+- **Do** use the room's own colour only where the system measured something or where the reader
+  is standing, and give the action to **white**.
 - **Do** set computed numbers in the mono stack with tabular numerals, and typed numbers in the
   sans stack.
 - **Do** keep every surface flat, and separate layers with a tonal step and a 1px hairline.
-- **Do** name the next action on every screen, and give that action the cyan treatment.
+- **Do** name the next action on every screen, and give that action **the white pill**.
 - **Do** put the command area first on a working screen, and keep the document order, the reading
   order and the focus order the same.
 - **Do** give a card that opens something one link, and name that link after where it goes.
 - **Do** check that any text a person must read clears 4.5:1 against the surface it sits on.
 - **Do** pair every state color with the state written in words.
-- **Do** keep one corner radius (8px) and one default transition duration (120ms) across the
-  product.
+- **Do** keep the radius vocabulary (4 / 6 / 8 / 10 / 16, and the pill) and one default
+  transition duration (120ms) across the product.
 - **Do** carry both languages in every string, draw one of them at a time, and let the reader
   switch.
 - **Do** give a row of a list a hairline and no box, and make the things that can be compared a
   table, so the numbers line up.
 - **Do** hold prose to the measure, and give a panel that is wider than its prose a second column
   rather than a void beside it.
-- **Do** give an interactive element the glow, and give nothing else one.
+- **Do** tell a control apart by its **shape** — a pill, a fill, or plain text — and not by a
+  colour that repeats.
 
 ### Don't:
 
-- **Don't** let Signal Cyan mean two things — the gauge and a button may not share it.
-- **Don't** use `#64748b` (`text-faint`) for text a person has to read; it is a decoration token,
-  and the 160 low-contrast uses that carried it have been replaced with `text-slate-400`.
+- **Don't** let the room's own colour mean two things — the gauge and a link may not share it,
+  and a link painted in it is a violation, not a style.
+- **Don't** use ash (`#6a6b6c`) or stone (`#434345`) for text a person has to read; they are
+  decoration tokens, and the low-contrast uses that carried them were replaced with mute.
 - **Don't** put a *decorative* kicker or eyebrow above a heading. A label that **carries
   information** is not a kicker and stays: the step you are on ("Step 2 of 3"), the kind of
   document this is ("Run report"), a status word ("Awaiting a plan"). A kicker is a word chosen to
@@ -656,11 +678,42 @@ not a card with a big number in it.
 - **Don't** move a panel with CSS alone: a panel that leaves the document order leaves the
   keyboard behind.
 - **Don't** add a drop shadow, a blur, or a gradient to make something feel finished.
-- **Don't** glow anything that is not interactive, and don't remove the focus outline.
+- **Don't** add a glow, and don't remove the focus outline.
 - **Don't** draw a growing progress bar. The only bar drains.
 - **Don't** use monospace as a costume for "technical".
 - **Don't** use emoji or Unicode glyphs as icons; there are no icons in the product today, and
   anything added later is drawn, in one stroke weight.
+
+### Closed deviations — fixed on 2026-11-28, not to copy
+
+These were in the room and are **not** the system any more. They are kept here so the next pass does
+not re-invent them, and so a reader who remembers them knows they are gone:
+
+- **Every control glowed.** The room spent its one accent on a halo around *every* control at once,
+  which says *"this is live"* on forty elements and therefore says nothing on any of them — and it
+  made a filled button, a text button and a card look like the same three things. **Closed by the
+  white pill**: the action is **white** and singular, a secondary control is a **filled** button, a
+  third control is **text**, and a thing you open is a **card**. The blur is gone from the
+  product's CSS entirely — the stylesheet holds no `box-shadow` at all, and a guard says so.
+- **The accent meant two things.** Cyan meant *"act here"* **or** *"this was measured"*, so a link
+  and a gauge wore the same colour, and 111 links and about twenty buttons wore it. **Closed**: the
+  accent means **one** thing less — *measured, or you are here* — and a link painted in it is now
+  refused by the browser-measured guard. White took the action over.
+- **The ground was three steps of blue.** The surfaces were slate (`#07090f`, `#0d1220`,
+  `#0f172a`) — near-black with blue in them — and the hairline was `#1e293b`. **Closed** by a
+  four-step ground of true near-black (`#07080a` → `#0d0d0d` → `#101111` → `#121212`) and a
+  hairline of `#242728`.
+- **The type was whatever the machine had.** The room asked the operating system for its
+  letters, so it read as one thing on a developer laptop and another in the room's own rehearsal —
+  and the machine the room runs on has no usable system font at all. **Closed** by **Inter** and
+  **Noto Sans Thai**, self-hosted in `public/fonts/`, with the **`ss03`** stylistic set on — the
+  alternate `g` that is the room's one typographic signature.
+- **The text ran on Tailwind's slate.** Five shades of slate stood in for the room's own text
+  ladder, so the room had a colour scale in two vocabularies. **Closed** by the room's own six
+  steps — ink, strong, body, mute, ash, stone — with **502** call sites moved in one sweep.
+- **One radius everywhere.** Every surface and control wore 8px, so a card and a button were the
+  same shape. **Closed** by five radii, each with a job: 4 for a badge, 6 for a row, 8 for a
+  control, 10 for a card, 16 for a frame, and the pill.
 
 ### Closed deviations — fixed on 2026-11-07, not to copy
 

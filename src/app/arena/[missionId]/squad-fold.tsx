@@ -197,13 +197,13 @@ export function SquadFold({ children }: { children: ReactNode }) {
           aria-expanded={!folded}
           aria-controls="squad-fold-body"
           data-testid="squad-fold-toggle"
-          className="rounded-lg border border-arena-border px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-arena-accent"
+          className="rounded-lg border border-arena-border px-3 py-1.5 text-xs font-semibold text-arena-body hover:border-arena-border-strong"
         >
           {/* **One word for the two states** ✅ ✅ ⇒ ⇒ and the room's own ✅ ✅
               ⇒ ⇒ and the page asks for it ✅ ✅ ⇒ ⇒ ⇒. */}
           <RoomCopyText
             name={folded ? 'showTheSquad' : 'foldTheSquad'}
-            className="text-xs font-semibold text-slate-300"
+            className="text-xs font-semibold text-arena-body"
           />
         </button>
       </div>
@@ -213,7 +213,7 @@ export function SquadFold({ children }: { children: ReactNode }) {
           <Bilingual
             en={summary.en}
             th={summary.th}
-            className="max-w-sm text-xs text-slate-400"
+            className="max-w-sm text-xs text-arena-mute"
           />
         </p>
       ) : null}

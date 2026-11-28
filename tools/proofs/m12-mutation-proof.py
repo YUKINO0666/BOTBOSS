@@ -553,7 +553,7 @@ MUTATIONS = [
      "the hunt's page writes a sentence of its own",
      [("""          <RoomCopyText
             name="marketEveryProbeHasAPrice"
-            className="mt-1 max-w-sm text-xs text-slate-400"
+            className="mt-1 max-w-sm text-xs text-arena-mute"
           />""",
        """          Every probe has a real price.""")]),
 
@@ -564,12 +564,12 @@ MUTATIONS = [
 
     ("M2222", "src/app/inventory/page.tsx", "tests/unit/inventory-language.test.ts",
      "the inventory's page writes a sentence of its own",
-     [("""        <RoomCopyText name="inventoryIntro" className="max-w-md text-sm text-slate-400" />""",
+     [("""        <RoomCopyText name="inventoryIntro" className="max-w-md text-sm text-arena-mute" />""",
        """        <p>What your runs have earned you.</p>""")]),
 
     ("M2223", "src/app/_components/inventory-list.tsx", "tests/unit/inventory-language.test.ts",
      "the inventory's panel writes a sentence of its own",
-     [("""                    <RoomCopyText name="inventoryWhenItFires" className="text-slate-500" />""",
+     [("""                    <RoomCopyText name="inventoryWhenItFires" className="text-arena-ash" />""",
        """                    <dt className="shrink-0 text-slate-500">When it fires</dt>""")]),
 
     ("M2224", "src/domain/rogue/item/inventory-view.ts", "tests/unit/rogue-inventory-view.test.ts",
@@ -611,35 +611,35 @@ MUTATIONS = [
     # --- the **room's three doors** (D-189) ✅ ✅ --------------------------------
     ("M2240", "src/app/level/page.tsx", DOORS_GUARD,
      "the level's door writes a sentence of its own",
-     [("""        <RoomCopyText name="levelIntro" className="max-w-md text-sm text-slate-400" />""",
+     [("""        <RoomCopyText name="levelIntro" className="max-w-md text-sm text-arena-mute" />""",
        """        <p className="max-w-md text-sm text-slate-400">A level is a project under test.</p>""")]),
 
     ("M2241", "src/app/level/level-panel.tsx", DOORS_GUARD,
      "the level's panel writes a sentence of its own",
      [("""          <RoomCopyText
             name="levelEveryPlaythrough"
-            className="max-w-md text-xs text-slate-400"
+            className="max-w-md text-xs text-arena-mute"
           />""",
        """          <p className="max-w-md text-xs text-slate-400">Every playthrough draws a new level.</p>""")]),
 
     ("M2242", "src/app/signin/page.tsx", DOORS_GUARD,
      "the sign-in's door writes a sentence of its own",
-     [("""          <RoomCopyText name="signInRoomMode" className="text-slate-400" />""",
+     [("""          <RoomCopyText name="signInRoomMode" className="text-arena-mute" />""",
        """          <p className="text-slate-400">This arena is open.</p>""")]),
 
     ("M2243", "src/app/_components/sign-in-form.tsx", DOORS_GUARD,
      "the sign-in's form writes a sentence of its own",
-     [("""          <RoomCopyText name="signInPasswordNote" className="text-xs text-slate-400" />""",
+     [("""          <RoomCopyText name="signInPasswordNote" className="text-xs text-arena-mute" />""",
        """          <p className="text-xs text-slate-400">At least 8 characters.</p>""")]),
 
     ("M2244", "src/app/objective/page.tsx", DOORS_GUARD,
      "the objective's door writes a sentence of its own",
-     [("""        <RoomCopyText name="objectiveIntro" className="max-w-md text-sm text-slate-400" />""",
+     [("""        <RoomCopyText name="objectiveIntro" className="max-w-md text-sm text-arena-mute" />""",
        """        <p className="max-w-md text-sm text-slate-400">Write what you want checked.</p>""")]),
 
     ("M2245", "src/app/objective/objective-door.tsx", DOORS_GUARD,
      "the objective's panel writes a sentence of its own",
-     [("""          <RoomCopyText name="objectiveWhatToCheck" className="text-xs text-slate-400" />""",
+     [("""          <RoomCopyText name="objectiveWhatToCheck" className="text-xs text-arena-mute" />""",
        """          <span className="text-xs text-slate-400">What do you want checked?</span>""")]),
 
     ("M2246", "src/app/level/level-panel.tsx", DOORS_GUARD,
@@ -672,13 +672,13 @@ MUTATIONS = [
      "the door writes the success criteria's heading again",
      [("""                <RoomCopyText
                   name="theSuccessCriteriaHeading"
-                  className="text-sm font-semibold text-slate-200"
+                  className="text-sm font-semibold text-arena-strong"
                 />""",
        """                Success criteria""")]),
 
     ("M2252", "src/app/arena/[missionId]/run-panel.tsx", DOOR_GUARD,
      "the run strip writes its own label again",
-     [("""          <RoomCopyText name="runStageLabel" className="text-slate-400" />""",
+     [("""          <RoomCopyText name="runStageLabel" className="text-arena-mute" />""",
        """          <span className="text-slate-400">Stage</span>""")]),
 
     ("M2253", "src/app/arena/[missionId]/web-world-live.tsx", DOOR_GUARD,

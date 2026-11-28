@@ -360,6 +360,79 @@ describe('the hunt’s export is a function of the report', () => {
     expect(markdown).toContain(ruleCheck.verdict)
   })
 
+  it('the Markdown says each shield’s own state (PDS §5.4)', () => {
+    // Mutation: **M2292** — the export calling a waiting shield *standing*,
+    // or *broken* ⇒ this goes red ✅ ✅.
+    //
+    // **Three states** ✅ ✅ — broken ✅ ✅, waiting for a proof ✅ ✅ and
+    // standing ✅ ✅ ⇒ ⇒ and a file that says *"yes"* ✅ ✅ ⚠️ ✅ about a
+    // shield that waits ✅ ✅ ⚠️ ✅ tells the reader nothing about the one
+    // thing they have to do next ✅ ✅ ⚠️ ✅ ⇒ ⇒ (D-089 ✅ ✅).
+    const report = aHuntThatFoundSomething()
+    const markdown = toExportedCampaignMarkdown(report, DEFAULT_BRAND_NAME_EN, 'en')
+
+    // The raid the hunt broke ✅ ✅ — the rule ✅ ✅.
+    expect(report.shields[0]?.status).toBe('broken')
+    expect(markdown).toContain('Broken')
+
+    // A raid the hunt never entered ✅ ✅ — standing ✅ ✅.
+    const untouched = report.shields.find((shield) => shield.status === 'standing')
+    expect(untouched, 'the fixture has no standing shield').toBeDefined()
+    expect(markdown).toContain('Standing')
+  })
+
+  it('the Markdown says a shield that waits for a proof in both languages', () => {
+    // Mutation: **M2291** — the room's waiting word losing its Thai ✅ ✅ ⇒
+    // this goes red ✅ ✅.
+    const report = buildCampaignReport({
+      campaign,
+      runs: [
+        run,
+        {
+          ...run,
+          id: 'run-2',
+          missionId: 'm1-guard-the-gate',
+          actionCount: 9,
+        },
+      ],
+      checks: [
+        ruleCheck,
+        {
+          id: 'check-2',
+          runId: 'run-2',
+          index: 1,
+          kind: 'text_is',
+          strength: 'value',
+          verdict: 'fail',
+          reason: 'the page said something else',
+          evidenceCount: 1,
+        },
+      ],
+      reports: [
+        filedReport,
+        {
+          ...filedReport,
+          id: 'report-run-2',
+          runId: 'run-2',
+          verificationStatus: 'needs_review',
+        },
+      ],
+    })
+
+    expect(report.shields.find((shield) => shield.raidId === 'm1-guard-the-gate')?.status).toBe(
+      'awaiting-proof',
+    )
+
+    const english = toExportedCampaignMarkdown(report, DEFAULT_BRAND_NAME_EN, 'en')
+    expect(english).toContain('Needs proof')
+
+    const thai = toExportedCampaignMarkdown(report, DEFAULT_BRAND_NAME_EN, 'th')
+    expect(thai).toContain('รอการพิสูจน์')
+    // **And it does not say "broken" about it** ✅ ✅ — the file may not
+    // contradict the table above it ✅ ✅.
+    expect(thai).not.toContain('m1-guard-the-gate | แตก')
+  })
+
   it('the Markdown writes what the waves earned', () => {
     // Mutation: **M1576** — the export dropping the earned section makes this
     // red ✅ ✅.

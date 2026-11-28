@@ -295,7 +295,7 @@ export function DetectiveBoard({
       <Bilingual
         en={roomCopy('theBoardInOneSentence').en}
         th={roomCopy('theBoardInOneSentence').th}
-        className="mt-1 max-w-sm text-xs text-slate-400"
+        className="mt-1 max-w-sm text-xs text-arena-mute"
       />
 
       <div className="mt-3 space-y-2">
@@ -304,7 +304,7 @@ export function DetectiveBoard({
           onChange={(event) => setDraft(event.target.value)}
           rows={2}
           placeholder={placeholderFor('theBoardNotePlaceholder', language)}
-          className="w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
+          className="w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-arena-strong"
           data-testid="board-note-input"
           aria-label="A note for your board"
         />
@@ -315,7 +315,7 @@ export function DetectiveBoard({
             setDraft('')
           }}
           disabled={draft.trim() === ''}
-          className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
+          className="arena-secondary px-3 py-1.5 text-xs disabled:opacity-50"
           data-testid="board-add-note"
         >
           <RoomCopyText name="pinTheNote" className="text-xs font-semibold" />
@@ -324,12 +324,12 @@ export function DetectiveBoard({
 
       <ul className="mt-3 space-y-1" data-testid="board-notes">
         {board.notes.map((note) => (
-          <li key={note.id} className="flex items-start gap-2 max-w-sm text-xs text-slate-300">
+          <li key={note.id} className="flex items-start gap-2 max-w-sm text-xs text-arena-body">
             <span className="flex-1">{note.text}</span>
             <button
               type="button"
               onClick={() => onRemoveNote(note.id)}
-              className="text-slate-400 hover:text-arena-warn"
+              className="text-arena-mute hover:text-arena-warn"
               data-testid={`board-remove-note-${note.id}`}
               aria-label={roomCopyWithFor('boardTakeTheNoteAway', { text: note.text }, language)}
             >
@@ -338,7 +338,7 @@ export function DetectiveBoard({
           </li>
         ))}
         {board.notes.length === 0 ? (
-          <li className="max-w-sm text-xs text-slate-400" data-testid="board-notes-empty">
+          <li className="max-w-sm text-xs text-arena-mute" data-testid="board-notes-empty">
             <RoomCopyText name="noNoteYet" className="text-xs" />
           </li>
         ) : null}
@@ -348,17 +348,17 @@ export function DetectiveBoard({
           has something in it tells the player nothing: the section was there
           and it was not, and the player cannot tell whether the board lost
           their pins or never had any. */}
-      <h3 className="mt-3 text-xs font-semibold text-slate-300">
+      <h3 className="mt-3 text-xs font-semibold text-arena-body">
         <RoomCopyText name="pinned" className="text-xs font-semibold" />
       </h3>
       <ul className="mt-1 space-y-1" data-testid="board-pins">
         {board.pins.map((pin) => (
-          <li key={pin.id} className="flex items-start gap-2 max-w-sm text-xs text-slate-300">
+          <li key={pin.id} className="flex items-start gap-2 max-w-sm text-xs text-arena-body">
             <span className="flex-1">{pin.says}</span>
             <button
               type="button"
               onClick={() => onUnpin(pin)}
-              className="text-slate-400 hover:text-arena-warn"
+              className="text-arena-mute hover:text-arena-warn"
               data-testid={`board-unpin-${pin.id}`}
               aria-label={roomCopyWithFor('boardUnpin', { text: pin.says }, language)}
             >
@@ -367,7 +367,7 @@ export function DetectiveBoard({
           </li>
         ))}
         {board.pins.length === 0 ? (
-          <li className="max-w-sm text-xs text-slate-400" data-testid="board-pins-empty">
+          <li className="max-w-sm text-xs text-arena-mute" data-testid="board-pins-empty">
             <Bilingual en={BOARD_WORDS.emptyPins.en} th={BOARD_WORDS.emptyPins.th} className="text-xs" />
           </li>
         ) : null}
@@ -377,7 +377,7 @@ export function DetectiveBoard({
           fail quietly: the notes were on the page, the page said they lived
           in the browser, and they were gone when the page closed. */}
       {board.write === undefined ? null : board.write.kept ? (
-        <p className="mt-2 max-w-sm text-xs text-slate-400" data-testid="board-kept">
+        <p className="mt-2 max-w-sm text-xs text-arena-mute" data-testid="board-kept">
           <Bilingual en={BOARD_WORDS.kept.en} th={BOARD_WORDS.kept.th} className="text-xs" />
         </p>
       ) : (

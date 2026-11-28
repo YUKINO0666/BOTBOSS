@@ -2983,7 +2983,7 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1410", RUN_LEVEL, LEVEL_REPORT_TEST,
      "the panel draws no note about a boss it cannot name",
-     [("""        <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-level-boss-note">
+     [("""        <p className="mt-3 max-w-sm text-xs text-arena-mute" data-testid="report-level-boss-note">
           <Bilingual en={level.bossNote ?? ''} th={level.bossNoteTh ?? level.bossNote ?? ''} />
         </p>""",
        """        <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-level-boss-note">
@@ -2992,7 +2992,7 @@ export const FAULT_FAMILIES = ['cart-total-omits-shipping']""")]),
 
     ("M1411", RUN_LEVEL, LEVEL_REPORT_TEST,
      "the panel draws no boss",
-     [("""          <p className="text-xs font-semibold text-arena-accent" data-testid="report-level-boss-code">
+     [("""          <p className="text-xs font-semibold text-arena-ink" data-testid="report-level-boss-code">
             {level.boss.code} · {level.boss.area} · {level.boss.difficulty}
           </p>""",
        """          <p className="text-xs font-semibold text-arena-accent" data-testid="report-level-boss-code">

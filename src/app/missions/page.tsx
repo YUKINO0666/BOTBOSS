@@ -50,27 +50,27 @@ export default async function MissionsPage({
     <main
       id="main"
       tabIndex={-1}
-      className="mx-auto flex min-h-screen max-w-4xl flex-col gap-8 p-8"
+      className="mx-auto flex min-h-screen max-w-[1240px] flex-col gap-12 p-6 md:p-8"
       data-testid="missions"
     >
-      <header className="space-y-3">
+      <header className="space-y-4">
         <RoomCopyText
           name="missionStepOne"
-          className="text-xs tracking-[0.3em] text-slate-400 uppercase"
+          className="text-xs tracking-[0.3em] text-arena-mute uppercase"
         />
-        <h1 className="text-3xl font-bold">
+        <h1 className="text-4xl font-bold">
           <RoomCopyText name="missionSelection" />
         </h1>
         <RoomCopyText
           name="missionIntro"
-          className="max-w-md text-sm text-slate-400"
+          className="max-w-md text-sm text-arena-mute"
         />
         <Link
           href="/campaign"
-          className="text-sm text-arena-accent hover:underline"
+          className="text-sm text-arena-ink hover:underline"
           data-testid="missions-the-hunt"
         >
-          <RoomCopyText name="missionHuntDoor" className="text-sm text-arena-accent" />
+          <RoomCopyText name="missionHuntDoor" className="text-sm text-arena-ink" />
         </Link>
         {/* The level's door (M9-T10): the third door, beside the mission's
             and the hunt's. A playthrough rolls a new level, and the level's
@@ -78,10 +78,10 @@ export default async function MissionsPage({
         <p>
           <Link
             href="/level"
-            className="text-sm text-arena-accent hover:underline"
+            className="text-sm text-arena-ink hover:underline"
             data-testid="missions-the-level"
           >
-            <RoomCopyText name="missionLevelDoor" className="text-sm text-arena-accent" />
+            <RoomCopyText name="missionLevelDoor" className="text-sm text-arena-ink" />
           </Link>
         </p>
         {/* The objective door (M11-T1): the fourth door. The person writes
@@ -89,10 +89,10 @@ export default async function MissionsPage({
         <p>
           <Link
             href="/objective"
-            className="text-sm text-arena-accent hover:underline"
+            className="text-sm text-arena-ink hover:underline"
             data-testid="missions-the-objective"
           >
-            <RoomCopyText name="missionObjectiveDoor" className="text-sm text-arena-accent" />
+            <RoomCopyText name="missionObjectiveDoor" className="text-sm text-arena-ink" />
           </Link>
         </p>
       </header>
@@ -110,18 +110,18 @@ export default async function MissionsPage({
         language={language}
       />
 
-      <p className="max-w-md text-sm text-slate-400" data-testid="mission-count" aria-live="polite">
+      <p className="max-w-md text-sm text-arena-mute" data-testid="mission-count" aria-live="polite">
         {filtered ? (
           <RoomCopyText
             name="missionCountMatch"
             values={{ count: visible.length, total: MISSIONS.length }}
-            className="text-sm text-slate-400"
+            className="text-sm text-arena-mute"
           />
         ) : (
           <RoomCopyText
             name="missionCountAvailable"
             values={{ count: MISSIONS.length }}
-            className="text-sm text-slate-400"
+            className="text-sm text-arena-mute"
           />
         )}
       </p>
@@ -135,26 +135,26 @@ export default async function MissionsPage({
           <p className="text-sm font-semibold">
             <RoomCopyText name="missionNoMatch" className="text-sm font-semibold" />
           </p>
-          <p className="mt-2 max-w-sm text-xs text-slate-400">
-            <RoomCopyText name="missionEmptyNothing" className="text-xs text-slate-400" />
+          <p className="mt-2 max-w-sm text-xs text-arena-mute">
+            <RoomCopyText name="missionEmptyNothing" className="text-xs text-arena-mute" />
             {filter.query.trim() !== '' ? (
               <>
                 {' '}
-                <span className="text-slate-200">{filter.query.trim()}</span>
+                <span className="text-arena-strong">{filter.query.trim()}</span>
               </>
             ) : null}
             {filter.difficulty !== 'all' ? (
               <RoomCopyText
                 name="missionEmptyAtDifficulty"
                 values={{ difficulty: difficultyWord(filter.difficulty).en }}
-                className="text-xs text-slate-400"
+                className="text-xs text-arena-mute"
               />
             ) : null}
             {'. '}
             <RoomCopyText
               name="missionEmptyAll"
               values={{ count: MISSIONS.length }}
-              className="text-xs text-slate-400"
+              className="text-xs text-arena-mute"
             />
           </p>
           <Link
@@ -197,7 +197,7 @@ export default async function MissionsPage({
                   <h2 className="text-lg font-semibold">
                     <Link
                       href={`/arena/${mission.id}`}
-                      className="after:absolute after:inset-0 after:content-[''] hover:text-arena-accent"
+                      className="after:absolute after:inset-0 after:content-[''] hover:text-arena-ink"
                       data-testid={`mission-link-${mission.id}`}
                     >
                       <span className="arena-pair">
@@ -208,7 +208,7 @@ export default async function MissionsPage({
                   </h2>
                 </div>
                 <span
-                  className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold uppercase ${DIFFICULTY_STYLE[mission.difficulty]}`}
+                  className={`shrink-0 rounded-xs border px-2 py-0.5 text-xs font-semibold uppercase ${DIFFICULTY_STYLE[mission.difficulty]}`}
                   data-testid={`mission-difficulty-${mission.id}`}
                 >
                   <Bilingual
@@ -222,17 +222,17 @@ export default async function MissionsPage({
               <Bilingual
                 en={mission.objectiveEn}
                 th={mission.objectiveTh}
-                className="max-w-md text-sm text-slate-300"
+                className="max-w-md text-sm text-arena-body"
                 wrapClassName="mt-3"
               />
 
-              <p className="mt-3 max-w-sm text-xs text-slate-400">
+              <p className="mt-3 max-w-sm text-xs text-arena-mute">
                 <RoomCopyText
                   name="missionSuccessCriteria"
                   values={{ count: mission.successCriteria.length }}
-                  className="text-xs text-slate-400"
+                  className="text-xs text-arena-mute"
                 />{' '}
-                <code className="text-slate-300">{mission.targetPath}</code>
+                <code className="text-arena-body">{mission.targetPath}</code>
               </p>
 
               {/* Which environments are ready is deployment state, not a hint.
@@ -245,7 +245,7 @@ export default async function MissionsPage({
                   </span>
                 ) : (
                   <span
-                    className="inline-flex items-center gap-1.5 rounded-full border border-arena-border px-2.5 py-1 text-xs text-slate-400"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-arena-border px-2.5 py-1 text-xs text-arena-mute"
                     title={roomCopyFor('missionNotDeployedTitle', language)}
                   >
                     <RoomCopyText name="missionNotDeployed" className="text-xs" />
@@ -258,7 +258,7 @@ export default async function MissionsPage({
         </section>
       )}
 
-      <footer className="border-t border-arena-border pt-6 max-w-md text-sm text-slate-400">
+      <footer className="border-t border-arena-border pt-6 max-w-md text-sm text-arena-mute">
         <p>
           <RoomCopyText
             name="missionFooterCount"
@@ -266,18 +266,18 @@ export default async function MissionsPage({
               count: MISSIONS.length,
               live: MISSIONS.filter((m) => isLiveMission(m.id)).length,
             }}
-            className="text-sm text-slate-400"
+            className="text-sm text-arena-mute"
           />{' '}
-          <RoomCopyText name="missionFooterHow" className="text-sm text-slate-400" />
+          <RoomCopyText name="missionFooterHow" className="text-sm text-arena-mute" />
         </p>
         <RoomCopyText
           name="missionFooterNote"
-          className="mt-2 text-slate-400"
+          className="mt-2 text-arena-mute"
         />
       </footer>
 
-      <Link href="/" className="text-sm text-arena-accent hover:underline">
-        <RoomCopyText name="backToTheArena" className="text-sm text-arena-accent" />
+      <Link href="/" className="text-sm text-arena-ink hover:underline">
+        <RoomCopyText name="backToTheArena" className="text-sm text-arena-ink" />
       </Link>
     </main>
   )

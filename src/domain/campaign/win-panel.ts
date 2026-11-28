@@ -315,8 +315,12 @@ export function buildWinPanel(report: CampaignReport): WinPanel {
     // **Only the shields that broke.** A shield that is still standing is in
     // the report's own list of what the hunt did not reach, and putting it in
     // the win panel would be showing a shield the hunt never broke.
+    //
+    // **And a shield that waits for a proof is not one of them** ✅ ✅ — it
+    // has **not** fallen ✅ ✅ ⇒ ⇒ and a panel that showed it ✅ ✅ ⚠️ ✅ would
+    // claim a shield the hunt never broke ✅ ✅ ⚠️ ✅ ⇒ ⇒ (PDS §5.4 ✅ ✅).
     shields: report.shields
-      .filter((shield) => shield.broken)
+      .filter((shield) => shield.status === 'broken')
       .map((shield) => buildShield(shield, report, raidOfRun)),
     // **Only the reports that were filed.** The report's list holds filed
     // reports and nothing else, so a report that was never filed cannot

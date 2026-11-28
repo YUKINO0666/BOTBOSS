@@ -113,6 +113,29 @@ function cssRule(css: string, selector: string): string {
 }
 
 /**
+ * The value of one declaration inside a rule body.
+ *
+ * **Exact** ✅ ✅ — `background` does not answer for `background-color` ✅ ✅,
+ * because the property is matched as a **whole name** ✅ ✅ ⇒ ⇒ and a rule
+ * that declares `background-color` only ✅ ✅ does not look like a rule that
+ * declares `background` ✅ ✅ ⇒ ⇒ and a guard that asked *"is the word in
+ * the rule?"* ✅ ⚠️ ✅ would say yes ✅ ⚠️ ✅ ⇒ ⇒ so this asks **which**
+ * declaration holds the value ✅ ✅.
+ *
+ * **A comment is not a declaration** ✅ ✅ — the block comments are removed
+ * first ✅ ✅ ⇒ ⇒ and a rule that *mentions* a property in its own prose ✅
+ * ⚠️ ✅ does not look like a rule that declares it ✅ ✅.
+ *
+ * An empty string means the rule does not declare it at all.
+ */
+function declaration(rule: string, property: string): string {
+  const body = rule.replace(/\/\*[\s\S]*?\*\//g, '')
+  const escaped = property.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const match = new RegExp(`(?:^|[;{])\\s*${escaped}\\s*:\\s*([^;]*)`).exec(body)
+  return match ? (match[1] ?? '').trim() : ''
+}
+
+/**
  * The `@layer` blocks the stylesheet holds, as the ranges they cover.
  *
  * **Why this matters at all**: Tailwind's utilities live in a layer, and in
@@ -632,5 +655,108 @@ describe("the room's own copy", () => {
         `a heading of the hunt writes its own words: ${text.trim().slice(0, 60)}`,
       ).toMatch(/<(RoomCopyText\s+name="[a-zA-Z]+"|Bilingual\b)/)
     }
+  })
+})
+
+/**
+ * The room wears one design system ✅ ✅ — the one the deployment's own
+ * document describes ✅ ✅: **four steps of near-black** ✅ ✅, a **hairline**
+ * on every edge ✅ ✅, **no shadow** ✅ ✅, **Inter with ss03** ✅ ✅, and
+ * **one white pill** for the primary action ✅ ✅.
+ *
+ * ## Why this block exists ✅ ✅
+ *
+ * The room's colour used to mean **two** things ✅ ✅ — *"act here"* ✅ ✅ and
+ * *"measured"* ✅ ✅ — and the second design gives the action to **white** ✅ ✅
+ * ⇒ the accent means **one** thing less ✅ ✅ ⇒ and a link painted in it ✅ ✅
+ * is now a **violation** ✅ ✅ ⇒ so the rule needs a guard of its own ✅ ✅.
+ *
+ * **The two layers are kept apart** ✅ ✅ — this file holds the **source**
+ * facts ✅ ✅ (what the stylesheet says ✅ ✅ and what the pages write ✅ ✅),
+ * and `e2e/design-system.spec.ts` holds the **browser's** facts ✅ ✅ (the
+ * colour the browser computed ✅ ✅).
+ */
+describe("the room's own colour", () => {
+  it('paints no link in the accent, because the accent no longer means "act here"', () => {
+    // **The source half** ✅ ✅ — a `<Link>` whose class names the accent ✅ ✅
+    // is a link painted in a colour that means *"measured"* ✅ ✅ ⇒ and a
+    // reader cannot tell it from a measured value ✅ ✅ ⚠️ ✅ ⇒ so it is
+    // refused here ✅ ✅.
+    const offenders: string[] = []
+    for (const [file, text] of appFiles(APP)) {
+      for (const link of text.matchAll(/<Link[\s\S]{0,400}?>/g)) {
+        if (link[0].includes('text-arena-accent')) offenders.push(file)
+      }
+    }
+    expect(
+      offenders,
+      'a link is painted in the room\'s colour — the accent means "measured", not "a link"',
+    ).toEqual([])
+  })
+
+  it('holds four steps of ground, each one a step closer to the reader', () => {
+    // **The ladder** ✅ ✅ — canvas ✅ ✅, surface ✅ ✅, surface-elevated ✅ ✅
+    // and surface-card ✅ ✅ ⇒ and **each one is its own colour** ✅ ✅ ⇒
+    // depth is made of the ground ✅ ✅ and of nothing else ✅ ✅.
+    const ladder = [
+      '--color-arena-bg',
+      '--color-arena-panel',
+      '--color-arena-inset',
+      '--color-arena-card',
+    ]
+    const values = ladder.map((token) => {
+      const at = stylesheet.indexOf(`${token}:`)
+      expect(at, `the room has no ${token} — the ladder is a step short`).toBeGreaterThan(-1)
+      const line = stylesheet.slice(at, stylesheet.indexOf(';', at))
+      return line.split(':').slice(1).join(':').trim()
+    })
+    expect(new Set(values).size, 'two steps of the ladder wear the same colour').toBe(4)
+  })
+
+  it('has no shadow anywhere', () => {
+    // **The system is flat** ✅ ✅ — depth is the ladder ✅ ✅ and a shadow is
+    // a second way of saying the same thing ✅ ✅ ⚠️ ✅ ⇒ and two ways is one
+    // too many ✅ ✅.
+    expect(
+      /box-shadow/.test(stylesheet),
+      'the room grows a shadow — the ground says how far away a thing is',
+    ).toBe(false)
+  })
+
+  it('is written in Inter, with the stylistic set that gives it its voice', () => {
+    // **The signature** ✅ ✅ — `ss03` swaps in Inter's alternate `g` ✅ ✅,
+    // and without it the body reads as plain Inter ✅ ✅ ⚠️ ✅ ⇒ the one
+    // detail that makes it this system ✅ ✅.
+    expect(stylesheet, 'the room is not written in Inter').toMatch(/font-family:[^;]*'Inter'/)
+    expect(
+      stylesheet,
+      "the type loses ss03 — the body reads as plain Inter",
+    ).toMatch(/font-feature-settings:[^;]*'ss03'/)
+  })
+
+  it('gives the primary action to one white pill', () => {
+    // **One** ✅ ✅ — the white pill is the room's primary action ✅ ✅, and
+    // the stylesheet holds it as a class of its own ✅ ✅ ⇒ so a screen can
+    // point at it ✅ ✅ ⇒ and there is no second primary colour ✅ ✅.
+    const cta = cssRule(stylesheet, '.arena-cta')
+    expect(cta, 'the room has no white pill').not.toBe('')
+    // **The pill's fill** ✅ ✅ — and not merely the token **somewhere** in
+    // the rule ✅ ⚠️ ✅ ⇒ the pill's **border** wears the same token ✅ ✅ ⇒
+    // ⇒ a guard that only asked *"is the token in the rule?"* ✅ ⚠️ ✅ would
+    // pass a pill painted in the accent ✅ ⚠️ ✅ ⇒ ⇒ and **that is exactly
+    // what M2235 did** ✅ ✅ (it stayed green ✅ ⚠️ ✅ — a finding ✅ ✅, not a
+    // pass ✅ ✅) ⇒ ⇒ so the guard asks **which declaration** holds it ✅ ✅.
+    expect(
+      declaration(cta, 'background'),
+      'the white pill is not filled white — the room has a second primary colour',
+    ).toBe('var(--color-arena-primary)')
+    expect(cta, 'the white pill is not a pill').toContain('border-radius: 9999px')
+    // **And white is white** ✅ ✅ — the token itself ✅ ✅ ⇒ so a room that
+    // painted its primary action in any other colour ✅ ⚠️ ✅ is caught here
+    // ✅ ✅ and not only in the browser ✅ ✅.
+    const at = stylesheet.indexOf('--color-arena-primary:')
+    expect(at, 'the room has no primary colour').toBeGreaterThan(-1)
+    const value = stylesheet.slice(at, stylesheet.indexOf(';', at)).split(':').slice(1).join(':').trim()
+    expect(value, 'the primary action is not white').toBe('#ffffff')
   })
 })

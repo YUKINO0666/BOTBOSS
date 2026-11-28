@@ -3,7 +3,7 @@
 import Link from 'next/link'
 
 import { Bilingual } from '@/app/_components/bilingual'
-import type { NextMove } from '@/domain/arena/next-move'
+import { regionSelector, type NextMove } from '@/domain/arena/next-move'
 
 /**
  * The **one thing to do now** — a card, at the top of the screen.
@@ -43,7 +43,7 @@ export function NextMoveCard({ move }: { move: NextMove }) {
       <Bilingual
         en={move.phrase.en}
         th={move.phrase.th}
-        className="max-w-lg text-sm text-slate-200"
+        className="max-w-lg text-sm text-arena-strong"
         wrapClassName="mt-1"
       />
 
@@ -51,7 +51,7 @@ export function NextMoveCard({ move }: { move: NextMove }) {
         {isPage ? (
           <Link
             href={action.href}
-            className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent"
+            className="arena-secondary px-3 py-1.5 text-xs"
             data-testid="next-move-action"
           >
             <Bilingual
@@ -65,15 +65,39 @@ export function NextMoveCard({ move }: { move: NextMove }) {
           <button
             type="button"
             onClick={() => {
-              // **The place on the screen** ✅ ✅ — and if it is not there,
-              // **nothing happens** ✅ ✅: a card that points at a region
-              // that is not on the screen must not pretend it did ✅ ✅.
-              const region = document.getElementById(action.region)
-              region?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              // **The place on the screen** ✅ ✅ — and it is found **the way
+              // the screen declares it** ✅ ✅: by `data-region` ✅ ✅.
+              //
+              // **It used to be `getElementById`** ✅ — and **every** element
+              // on these screens carries `data-testid` ✅ ⇒ ⇒ **all nine
+              // regions resolved to `NULL`** ✅ ⇒ and the button scrolled
+              // nowhere ✅ ⇒ (PDS §6.2: *"the card must link to an element
+              // that really exists, and pressing it must do something
+              // visible"*) ✅.
+              //
+              // **The names are the domain's** ✅ ✅ — `HUNT_REGIONS` and
+              // `MISSION_REGIONS` in `src/domain/arena/next-move.ts` ✅ ✅ —
+              // and the screens declare them with the same names ✅ ✅ ⇒ **a
+              // test holds the two lists together** ✅ ✅ (two lists, one
+              // test — D-108 ✅ ✅) ✅.
+              //
+              // **The selector is the domain's** ✅ ✅ — the card spells no
+              // string of its own ✅ ⇒ the hunt's language guard ✅ ✅ finds
+              // no sentence here ✅ ✅ (a CSS selector is not a sentence ✅ ✅).
+              const target = document.querySelector(regionSelector(action.region))
+              target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
             }}
-            className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent"
+            className="arena-secondary px-3 py-1.5 text-xs"
             data-testid="next-move-action"
-            data-region={action.region}
+            // **The region it points at** — and **not** `data-region` ✅ ✅:
+            // the card's own query is `[data-region="…"]` ✅ ✅ ⇒ and the
+            // button **comes first in the page** ✅ ✅ ⇒ ⇒ a button that
+            // carried `data-region` too ✅ ✅ ⚠️ ✅ would be what the query
+            // found ✅ ✅ ⚠️ ✅ ⇒ ⇒ the card would scroll to **itself** ✅ ✅
+            // ⚠️ ✅ ⇒ ⇒ and the bug would come back wearing a new name ✅ ✅
+            // ⇒ **the pointer and the thing it points at carry different
+            // names** ✅ ✅ ⇒ `data-target-region` and `data-region` ✅ ✅.
+            data-target-region={action.region}
           >
             <Bilingual
               en={move.actionLabel.en}
@@ -86,7 +110,7 @@ export function NextMoveCard({ move }: { move: NextMove }) {
 
         {/* **The other options** ✅ ✅ — named ✅ ✅, and behind their own
             button ✅ ✅, so the card still names **one** thing to do ✅ ✅. */}
-        <span className="text-xs text-slate-400" data-testid="next-move-other">
+        <span className="text-xs text-arena-mute" data-testid="next-move-other">
           <Bilingual
             en={move.otherLabel.en}
             th={move.otherLabel.th}

@@ -1,4 +1,5 @@
 import type { CampaignReport } from '@/domain/campaign/campaign-report'
+import type { ShieldStatus } from '@/domain/campaign/campaign'
 import { forTheReader, type RoomLanguage } from '@/domain/arena/room-language'
 import { ROOM_COPY } from '@/domain/arena/room-copy'
 import { GAME_WORDS } from '@/domain/arena/vocabulary'
@@ -289,7 +290,7 @@ export function toExportedCampaignMarkdown(
   lines.push('| --- | --- | --- | --- | --- |')
   for (const shield of report.shields) {
     lines.push(
-      `| ${escapeCell(shield.raidId)} | ${escapeCell(shield.title)} — ${yesNo(shield.broken, language)} | ${shield.findings} | ${shield.runs} | ${shield.actionsUsed} |`,
+      `| ${escapeCell(shield.raidId)} | ${escapeCell(shield.title)} — ${label(shieldStateWord(shield.status))} | ${shield.findings} | ${shield.runs} | ${shield.actionsUsed} |`,
     )
   }
   lines.push('')
@@ -407,5 +408,24 @@ export function toExportedCampaignMarkdown(
 function yesNo(value: boolean, language: RoomLanguage): string {
   const words = value ? CAMPAIGN_EXPORT_WORDS.yes : CAMPAIGN_EXPORT_WORDS.no
   return forTheReader(words.en, words.th, language)
+}
+
+/**
+ * The **state** of a shield, in one word ✅ ✅.
+ *
+ * **Three states** ✅ ✅ — broken ✅ ✅, waiting for a proof ✅ ✅ and standing
+ * ✅ ✅ — and a shield that waits for a proof ✅ ✅ ⚠️ ✅ is **not** broken ✅
+ * ✅ ⇒ ⇒ and a file that said *"no"* ✅ ✅ ⚠️ ✅ about it ✅ ✅ ⚠️ ✅ would
+ * say nothing about the one thing the reader has to do next ✅ ✅ ⚠️ ✅ ⇒ ⇒
+ * (PDS §5.4 ✅ ✅).
+ *
+ * **The room's own words** ✅ ✅ ⇒ ⇒ so the hunt's page ✅ ✅ and the hunt's
+ * **file** ✅ ✅ say the same state in the same words ✅ ✅ ⇒ ⇒ and the file
+ * cannot contradict the table it writes above it ✅ ✅ (D-089 ✅ ✅).
+ */
+function shieldStateWord(status: ShieldStatus): { readonly en: string; readonly th: string } {
+  if (status === 'broken') return ROOM_COPY.shieldStateBroken
+  if (status === 'awaiting-proof') return ROOM_COPY.shieldStateAwaitingProof
+  return ROOM_COPY.shieldStateStanding
 }
 

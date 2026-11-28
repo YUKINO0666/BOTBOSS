@@ -42,7 +42,7 @@ export function WaveTree({ waves }: { waves: readonly CampaignWave[] }) {
 
   if (tree.roots.length === 0) {
     return (
-      <li className="max-w-sm text-xs text-slate-400" data-testid="campaign-wave-empty">
+      <li className="max-w-sm text-xs text-arena-mute" data-testid="campaign-wave-empty">
         <RoomCopyText name="noWaveYet" />
       </li>
     )
@@ -63,11 +63,11 @@ function WaveBranch({ node }: { node: WaveNode }) {
 
   return (
     <li
-      className="max-w-sm text-xs text-slate-300"
+      className="max-w-sm text-xs text-arena-body"
       data-testid={`campaign-wave-${wave.runId}`}
       data-cut={node.cut ? 'true' : undefined}
     >
-      <span className="text-slate-400">#{wave.depth}</span>{' '}
+      <span className="text-arena-mute">#{wave.depth}</span>{' '}
       {/* **A look names itself, and names no raid** (D-125): it was a
           peek, so the raid was never entered. */}
       {wave.lookId !== undefined ? (

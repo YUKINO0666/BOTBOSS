@@ -15,6 +15,7 @@ import {
   waveWord,
 } from '@/domain/arena/room-copy'
 import { buildWinPanel } from '@/domain/campaign/win-panel'
+import { buildLossPanel } from '@/domain/campaign/hunt-lost'
 import { parseRoomLanguage, ROOM_LANGUAGE_COOKIE } from '@/domain/arena/room-language'
 import { pageScope } from '../../_lib/scope'
 
@@ -91,6 +92,19 @@ export default async function CampaignReportPage({
    */
   const panel = buildWinPanel(report)
 
+  /**
+   * The Game Over panel (M13-T8 — PDS §4.4).
+   *
+   * **A view of the same report, and not a second builder** — so the panel
+   * and the report cannot disagree about how the hunt ended.
+   *
+   * **Shown only when the hunt is lost** — the pool is empty, nothing is
+   * waiting for it, and the hunt is not won. A panel that dressed a hunt in
+   * progress up as a defeat is the same defect the win panel's own gate
+   * guards against (D-089).
+   */
+  const loss = buildLossPanel(report)
+
   /** The hunt's own word for itself — the raid's own id, or the hunt's ✅ ✅. */
   const huntItself = roomCopy('theHuntItself')
 
@@ -103,7 +117,7 @@ export default async function CampaignReportPage({
       data-testid="campaign-report"
     >
       <header className="arena-panel p-5" data-testid="campaign-report-header">
-        <p className="text-xs tracking-[0.3em] text-slate-400 uppercase">
+        <p className="text-xs tracking-[0.3em] text-arena-mute uppercase">
           <RoomCopyText name="theCampaignReport" />
         </p>
         <h1 className="text-2xl font-bold">{report.name}</h1>
@@ -119,12 +133,12 @@ export default async function CampaignReportPage({
             broken: report.boss.broken,
             shields: report.boss.shields,
           }).th}
-          className="mt-2 max-w-md text-sm text-slate-400"
+          className="mt-2 max-w-md text-sm text-arena-mute"
         />
 
         <dl className="mt-4 grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
           <div>
-            <dt className="text-slate-400">
+            <dt className="text-arena-mute">
               <RoomCopyText name="shieldsBrokenLabel" />
             </dt>
             <dd className="mt-1 font-semibold" data-testid="report-shields">
@@ -132,7 +146,7 @@ export default async function CampaignReportPage({
             </dd>
           </div>
           <div>
-            <dt className="text-slate-400">
+            <dt className="text-arena-mute">
               <RoomCopyText name="actionsLeftLabel" />
             </dt>
             <dd className="mt-1 font-semibold" data-testid="report-remaining">
@@ -140,7 +154,7 @@ export default async function CampaignReportPage({
             </dd>
           </div>
           <div>
-            <dt className="text-slate-400">
+            <dt className="text-arena-mute">
               <RoomCopyText name="findingsLabel" />
             </dt>
             <dd className="mt-1 font-semibold" data-testid="report-findings-count">
@@ -148,7 +162,7 @@ export default async function CampaignReportPage({
             </dd>
           </div>
           <div>
-            <dt className="text-slate-400">
+            <dt className="text-arena-mute">
               <RoomCopyText name="reportsFiledLabel" />
             </dt>
             <dd className="mt-1 font-semibold" data-testid="report-reports-count">
@@ -157,7 +171,7 @@ export default async function CampaignReportPage({
           </div>
         </dl>
 
-        <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-pool-left">
+        <p className="mt-3 max-w-sm text-xs text-arena-mute" data-testid="report-pool-left">
           <Bilingual en={report.poolLeft} th={report.poolLeftTh} />
         </p>
 
@@ -170,14 +184,14 @@ export default async function CampaignReportPage({
         <p className="mt-3 flex flex-wrap gap-4 text-xs" data-testid="campaign-report-export">
           <a
             href={`/api/campaigns/${campaignId}/export/markdown`}
-            className="text-arena-accent hover:underline"
+            className="text-arena-ink hover:underline"
             data-testid="campaign-report-export-markdown"
           >
             <RoomCopyText name="exportAsMarkdown" />
           </a>
           <a
             href={`/api/campaigns/${campaignId}/export/json`}
-            className="text-arena-accent hover:underline"
+            className="text-arena-ink hover:underline"
             data-testid="campaign-report-export-json"
           >
             <RoomCopyText name="exportAsJson" />
@@ -208,13 +222,13 @@ export default async function CampaignReportPage({
             <Bilingual en={panel.heading.en} th={panel.heading.th} />
           </h2>
           <p
-            className="mt-2 max-w-md text-sm font-semibold text-arena-accent"
+            className="mt-2 max-w-md text-sm font-semibold text-arena-ink"
             data-testid="win-panel-headline"
           >
             <Bilingual en={panel.headline.en} th={panel.headline.th} />
           </p>
 
-          <h3 className="mt-4 text-xs font-semibold text-slate-300" data-testid="win-panel-shields-heading">
+          <h3 className="mt-4 text-xs font-semibold text-arena-body" data-testid="win-panel-shields-heading">
             <Bilingual en={panel.shieldsHeading.en} th={panel.shieldsHeading.th} />
           </h3>
           <ul className="mt-2 space-y-2" data-testid="win-panel-shield-list">
@@ -224,14 +238,14 @@ export default async function CampaignReportPage({
                 className="rounded-lg border border-arena-border p-2"
                 data-testid="win-panel-shield"
               >
-                <p className="text-xs font-semibold text-slate-200" data-testid="win-panel-shield-raid">
+                <p className="text-xs font-semibold text-arena-strong" data-testid="win-panel-shield-raid">
                   <Bilingual en={shield.titleEn} th={shield.titleTh} />
                 </p>
-                <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="win-panel-shield-says">
+                <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="win-panel-shield-says">
                   <Bilingual en={shield.says.en} th={shield.says.th} />
                 </p>
                 {shield.finding === undefined ? null : (
-                  <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="win-panel-shield-finding">
+                  <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="win-panel-shield-finding">
                     {shield.finding}
                   </p>
                 )}
@@ -239,7 +253,7 @@ export default async function CampaignReportPage({
             ))}
           </ul>
 
-          <h3 className="mt-4 text-xs font-semibold text-slate-300" data-testid="win-panel-loot-heading">
+          <h3 className="mt-4 text-xs font-semibold text-arena-body" data-testid="win-panel-loot-heading">
             <Bilingual en={panel.lootHeading.en} th={panel.lootHeading.th} />
           </h3>
           <ul className="mt-2 space-y-2" data-testid="win-panel-report-list">
@@ -251,12 +265,12 @@ export default async function CampaignReportPage({
               >
                 <Link
                   href={`/runs/${row.runId}`}
-                  className="text-xs font-semibold text-arena-accent hover:underline"
+                  className="text-xs font-semibold text-arena-ink hover:underline"
                   data-testid={`win-panel-report-link-${row.reportId}`}
                 >
                   {row.title}
                 </Link>
-                <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="win-panel-report-facts">
+                <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="win-panel-report-facts">
                   <Bilingual en={row.severitySays.en} th={row.severitySays.th} />
                   {' · '}
                   <Bilingual en={panel.confidenceLabel.en} th={panel.confidenceLabel.th} />
@@ -267,19 +281,46 @@ export default async function CampaignReportPage({
             ))}
           </ul>
 
-          <h3 className="mt-4 text-xs font-semibold text-slate-300" data-testid="win-panel-numbers-heading">
+          <h3 className="mt-4 text-xs font-semibold text-arena-body" data-testid="win-panel-numbers-heading">
             <Bilingual en={panel.numbersHeading.en} th={panel.numbersHeading.th} />
           </h3>
           <dl className="mt-2 grid grid-cols-2 gap-4 text-xs sm:grid-cols-4" data-testid="win-panel-numbers">
             {panel.numbers.map((number) => (
               <div key={number.id} data-testid={`win-panel-number-${number.id}`}>
-                <dt className="text-slate-400">
+                <dt className="text-arena-mute">
                   <Bilingual en={number.label.en} th={number.label.th} />
                 </dt>
                 <dd className="mt-1 font-semibold">{number.value}</dd>
               </div>
             ))}
           </dl>
+        </section>
+      ) : null}
+
+      {/*
+        The Game Over panel (M13-T8 — PDS §4.4).
+
+        **Shown only when the hunt is lost** ✅ ✅ — and the loss is the
+        domain's own answer ✅ ✅ (`huntIsLost` ✅ ✅), the same one the card
+        on the hunt's screen asks ✅ ✅ ⇒ ⇒ the card and this panel cannot
+        disagree about whether the hunt is over ✅ ✅.
+
+        **And it adds none of its own words** ✅ ✅ — the panel's words come
+        from the domain ✅ ✅ and the numbers from the rows ✅ ✅ ⇒ ⇒ a panel
+        that wrote a sentence of its own ✅ ✅ ⚠️ ✅ would be the defect D-089
+        found ✅ ✅ ⚠️ ✅ all over again ✅ ✅.
+      */}
+      {loss.lost ? (
+        <section className="arena-panel p-5" data-testid="loss-panel">
+          <h2 className="text-sm font-semibold" data-testid="loss-panel-heading">
+            <Bilingual en={loss.heading.en} th={loss.heading.th} />
+          </h2>
+          <p
+            className="mt-2 max-w-md text-sm font-semibold text-arena-ink"
+            data-testid="loss-panel-headline"
+          >
+            <Bilingual en={loss.headline.en} th={loss.headline.th} />
+          </p>
         </section>
       ) : null}
 
@@ -294,16 +335,25 @@ export default async function CampaignReportPage({
               className="rounded-lg border border-arena-border p-2"
               data-testid={`report-shield-${shield.raidId}`}
             >
-              <p className="text-xs font-semibold text-slate-200">
+              <p className="text-xs font-semibold text-arena-strong">
                 <Bilingual en={shield.title} th={shield.titleTh} />
               </p>
               {/* **The shield's own state** ✅ ✅ — the hunt's own page says
                   **the same words** ✅ ✅ ⇒ and the actions it spent ✅ ✅ are
                   the room's own ✅ ✅ ⇒ and both are looked up ✅ ✅ ✅ ✅. */}
-              <p className="mt-1 max-w-sm text-xs text-slate-400">
-                {shield.broken ? (
+              <p className="mt-1 max-w-sm text-xs text-arena-mute">
+                {shield.status === 'broken' ? (
                   <RoomCopyText
                     name="brokenWithFindings"
+                    values={{
+                      findings: shield.findings,
+                      findingWord: findingWord(shield.findings),
+                    }}
+                    wrapClassName="inline-grid"
+                  />
+                ) : shield.status === 'awaiting-proof' ? (
+                  <RoomCopyText
+                    name="awaitingProofWithFindings"
                     values={{
                       findings: shield.findings,
                       findingWord: findingWord(shield.findings),
@@ -337,8 +387,8 @@ export default async function CampaignReportPage({
         </h2>
         <ol className="mt-3 space-y-1" data-testid="report-wave-list">
           {report.waves.map((wave) => (
-            <li key={wave.runId} className="max-w-sm text-xs text-slate-300">
-              <span className="text-slate-400">#{wave.depth}</span>{' '}
+            <li key={wave.runId} className="max-w-sm text-xs text-arena-body">
+              <span className="text-arena-mute">#{wave.depth}</span>{' '}
               <Bilingual
                 en={wave.raidId ?? huntItself.en}
                 th={wave.raidId ?? huntItself.th}
@@ -368,7 +418,7 @@ export default async function CampaignReportPage({
             </li>
           ))}
           {report.waves.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400">
+            <li className="max-w-sm text-xs text-arena-mute">
               <RoomCopyText name="theHuntNeverRanAWave" />
             </li>
           ) : null}
@@ -389,7 +439,7 @@ export default async function CampaignReportPage({
           {report.earned.map((earned) => (
             <li
               key={`${earned.runId}-${earned.itemId}`}
-              className="max-w-sm text-xs text-slate-300"
+              className="max-w-sm text-xs text-arena-body"
               data-testid={`report-earned-${earned.runId}-${earned.itemId}`}
             >
               {earned.runId} —{' '}
@@ -397,7 +447,7 @@ export default async function CampaignReportPage({
             </li>
           ))}
           {report.earned.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400" data-testid="report-earned-note">
+            <li className="max-w-sm text-xs text-arena-mute" data-testid="report-earned-note">
               <Bilingual en={report.earnedSentence} th={report.earnedSentenceTh} />
             </li>
           ) : null}
@@ -415,11 +465,11 @@ export default async function CampaignReportPage({
               className="rounded-lg border border-arena-border p-2"
               data-testid={`report-finding-${finding.runId}-${finding.checkIndex}`}
             >
-              <p className="text-xs font-semibold text-slate-200">
+              <p className="text-xs font-semibold text-arena-strong">
                 {finding.says ?? finding.kind}
               </p>
-              <p className="mt-1 max-w-sm text-xs text-slate-400">— {finding.reason}</p>
-              <p className="mt-1 max-w-sm text-xs text-slate-400">
+              <p className="mt-1 max-w-sm text-xs text-arena-mute">— {finding.reason}</p>
+              <p className="mt-1 max-w-sm text-xs text-arena-mute">
                 {finding.classification} · {finding.strength} ·{' '}
                 <RoomCopyText name="theCardRunLabel" values={{ id: finding.runId }} wrapClassName="inline-grid" />
               </p>
@@ -427,7 +477,7 @@ export default async function CampaignReportPage({
                 <p className="mt-1 text-xs">
                   <Link
                     href={`/runs/${finding.runId}`}
-                    className="text-arena-accent hover:underline"
+                    className="text-arena-ink hover:underline"
                     data-testid={`report-finding-link-${finding.runId}`}
                   >
                     <RoomCopyText name="readTheReportForThisRun" />
@@ -437,7 +487,7 @@ export default async function CampaignReportPage({
             </li>
           ))}
           {report.findings.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400" data-testid="report-findings-empty">
+            <li className="max-w-sm text-xs text-arena-mute" data-testid="report-findings-empty">
               <RoomCopyText name="theHuntEstablishedNothing" />
             </li>
           ) : null}
@@ -455,8 +505,8 @@ export default async function CampaignReportPage({
               className="rounded-lg border border-arena-border p-2"
               data-testid={`report-unreached-${raid.raidId}`}
             >
-              <p className="text-xs font-semibold text-slate-200">{raid.title}</p>
-              <p className="mt-1 max-w-sm text-xs text-slate-400">
+              <p className="text-xs font-semibold text-arena-strong">{raid.title}</p>
+              <p className="mt-1 max-w-sm text-xs text-arena-mute">
                 <Bilingual en={raid.reason} th={raid.reasonTh} wrapClassName="inline-grid" />
                 {' · '}
                 <RoomCopyText
@@ -473,18 +523,18 @@ export default async function CampaignReportPage({
             </li>
           ))}
           {report.unreached.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400" data-testid="report-unreached-empty">
+            <li className="max-w-sm text-xs text-arena-mute" data-testid="report-unreached-empty">
               <RoomCopyText name="everyRaidReached" />
             </li>
           ) : null}
         </ul>
 
-        <h3 className="mt-4 text-xs font-semibold text-slate-300">
+        <h3 className="mt-4 text-xs font-semibold text-arena-body">
           <RoomCopyText name="theWavesThatFoundNothing" />
         </h3>
         <ul className="mt-1 space-y-1" data-testid="report-empty-wave-list">
           {report.emptyWaves.map((wave) => (
-            <li key={wave.runId} className="max-w-sm text-xs text-slate-400">
+            <li key={wave.runId} className="max-w-sm text-xs text-arena-mute">
               {wave.runId} — {wave.status} —{' '}
               <Bilingual
                 en={wave.reason}
@@ -494,7 +544,7 @@ export default async function CampaignReportPage({
             </li>
           ))}
           {report.emptyWaves.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400" data-testid="report-empty-wave-note">
+            <li className="max-w-sm text-xs text-arena-mute" data-testid="report-empty-wave-note">
               <Bilingual en={report.emptyWavesSentence} th={report.emptyWavesSentenceTh} />
             </li>
           ) : null}
@@ -509,7 +559,7 @@ export default async function CampaignReportPage({
           <ul className="mt-2 space-y-2" data-testid="report-clue-list">
             {report.clues.map((clue) => (
               <li key={clue.raidId} className="rounded-lg border border-arena-border p-2">
-                <p className="max-w-sm text-xs text-slate-300" lang="th">
+                <p className="max-w-sm text-xs text-arena-body" lang="th">
                   {clue.hint}
                 </p>
               </li>
@@ -519,7 +569,7 @@ export default async function CampaignReportPage({
       ) : null}
 
       <footer className="border-t border-arena-border pt-4 text-sm">
-        <Link href="/campaign" className="text-arena-accent hover:underline">
+        <Link href="/campaign" className="text-arena-ink hover:underline">
           <RoomCopyText name="backToTheHunt" />
         </Link>
       </footer>

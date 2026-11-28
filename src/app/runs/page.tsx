@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { ResultVerdictChip } from '@/app/_components/result-verdict-chip'
 import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { StepStrip } from '@/app/_components/step-strip'
 import { arenaDatabase } from '@/db/database'
@@ -81,12 +82,12 @@ export default async function RunsPage({
       <header className="space-y-3">
         <RoomCopyText
           name="runsKicker"
-          className="text-xs tracking-[0.3em] text-slate-400 uppercase"
+          className="text-xs tracking-[0.3em] text-arena-mute uppercase"
         />
         <h1 className="text-3xl font-bold">
           <RoomCopyText name="theRunsHeading" />
         </h1>
-        <RoomCopyText name="runsEveryRun" className="max-w-md text-sm text-slate-400" />
+        <RoomCopyText name="runsEveryRun" className="max-w-md text-sm text-arena-mute" />
       </header>
 
         {/*
@@ -97,7 +98,7 @@ export default async function RunsPage({
         <StepStrip page="runs" language={language} />
 
       <section className="arena-panel p-5" data-testid="runs-search-panel">
-        <RoomCopyText name="runsSearchBy" className="text-xs font-semibold text-slate-300" />
+        <RoomCopyText name="runsSearchBy" className="text-xs font-semibold text-arena-body" />
         <form
           method="get"
           action="/runs"
@@ -114,12 +115,12 @@ export default async function RunsPage({
             defaultValue={list.query}
             placeholder={roomCopyFor('runsSearchPlaceholder', language)}
             data-testid="runs-search"
-            className="w-full min-w-56 flex-1 rounded-lg border border-arena-border bg-arena-inset px-3 py-2 text-sm text-slate-200 placeholder:text-slate-400 focus:border-arena-accent"
+            className="w-full min-w-56 flex-1 rounded-lg border border-arena-border bg-arena-inset px-3 py-2 text-sm text-arena-strong placeholder:text-arena-mute focus:border-arena-border-strong"
           />
           <button
             type="submit"
             data-testid="runs-search-submit"
-            className="rounded-lg border border-arena-accent px-3 py-2 text-xs font-semibold uppercase text-arena-accent hover:bg-arena-accent/10"
+            className="arena-secondary px-3 py-2 text-xs uppercase"
           >
             <RoomCopyText name="runsSearchButton" />
           </button>
@@ -128,7 +129,7 @@ export default async function RunsPage({
         {/* Two numbers and two labels — no sentence about the runs. */}
         <dl className="mt-4 grid grid-cols-2 gap-4 text-xs sm:max-w-sm">
           <div>
-            <dt className="text-slate-400">
+            <dt className="text-arena-mute">
               <RoomCopyText name="runsShowing" />
             </dt>
             <dd
@@ -140,7 +141,7 @@ export default async function RunsPage({
             </dd>
           </div>
           <div>
-            <dt className="text-slate-400">
+            <dt className="text-arena-mute">
               <RoomCopyText name="runsYouHave" />
             </dt>
             <dd className="mt-1 font-mono font-semibold tabular-nums" data-testid="runs-total">
@@ -161,7 +162,7 @@ export default async function RunsPage({
               <RoomCopyText
                 name="runsNothingMatches"
                 values={{ query: list.query }}
-                className="mt-2 max-w-sm text-xs text-slate-400"
+                className="mt-2 max-w-sm text-xs text-arena-mute"
               />
               <Link
                 href="/runs"
@@ -176,7 +177,7 @@ export default async function RunsPage({
               <RoomCopyText name="runsNothingYet" className="text-sm font-semibold" />
               <RoomCopyText
                 name="runsWrittenWhenFinished"
-                className="mt-2 max-w-sm text-xs text-slate-400"
+                className="mt-2 max-w-sm text-xs text-arena-mute"
               />
               <Link
                 href="/missions"
@@ -197,7 +198,7 @@ export default async function RunsPage({
       )}
 
       <footer className="border-t border-arena-border pt-4 text-sm">
-        <Link href="/missions" className="text-arena-accent hover:underline">
+        <Link href="/missions" className="text-arena-ink hover:underline">
           <RoomCopyText name="runsAllMissions" />
         </Link>
       </footer>
@@ -221,14 +222,14 @@ function RunRow({ run }: { run: RunListItem }) {
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <Link
           href={`/runs/${run.runId}`}
-          className="font-mono text-sm text-arena-accent hover:underline"
+          className="font-mono text-sm text-arena-ink hover:underline"
           data-testid={`run-link-${run.runId}`}
         >
           {run.runId}
         </Link>
         <time
           dateTime={isoOf(run.startedAt)}
-          className="font-mono text-xs tabular-nums text-slate-400"
+          className="font-mono text-xs tabular-nums text-arena-mute"
           data-testid={`run-time-${run.runId}`}
         >
           {whenOf(run.startedAt)}
@@ -236,26 +237,41 @@ function RunRow({ run }: { run: RunListItem }) {
       </div>
 
       {/* The report's own phrase — looked up, never assembled. */}
-      <p className="mt-1 text-xs text-slate-300" data-testid={`run-status-${run.runId}`}>
+      <p className="mt-1 text-xs text-arena-body" data-testid={`run-status-${run.runId}`}>
         <Bilingual en={run.statusPhrase} th={run.statusPhraseTh} />
       </p>
 
+      {/*
+        **The verdict** ✅ ✅ — the plain answer, from the run's **own** status
+        ✅ ✅ ⇒ ⇒ so a reader knows what happened without reading a code ✅ ✅
+        ⇒ ⇒ (PDS §5.3 ✅ ✅ — and the run's own phrase is under it ✅ ✅).
+      */}
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <ResultVerdictChip outcome={run.status} testId={`run-verdict-${run.runId}`} />
+      </div>
+
       {run.classification === undefined ? null : (
         <div className="mt-1" data-testid={`run-classification-${run.runId}`}>
-          <p className="font-mono text-xs text-arena-warn">{run.classification}</p>
+          {/*
+            **The code** ✅ ✅ — it stays on the page ✅ ✅ ⇒ ⇒ because the
+            guard that reads it ✅ ✅ must still find it ✅ ✅ ⇒ ⇒ (rule 10 ✅
+            ✅) ⇒ ⇒ and it is **quiet** ✅ ✅ ⇒ ⇒ because the plain answer is
+            the thing a reader reads ✅ ✅ ⇒ ⇒ (PDS §7 ✅ ✅).
+          */}
+          <p className="font-mono text-xs text-arena-mute">{run.classification}</p>
           {/* What the classification means, in both languages (D-041, D-045). */}
-          <Bilingual en={strength.en} th={strength.th} className="mt-1 text-xs text-slate-400" />
+          <Bilingual en={strength.en} th={strength.th} className="mt-1 text-xs text-arena-mute" />
         </div>
       )}
 
       {run.findingTitle === undefined ? null : (
-        <p className="mt-1 max-w-md text-xs text-slate-300" data-testid={`run-finding-${run.runId}`}>
+        <p className="mt-1 max-w-md text-xs text-arena-body" data-testid={`run-finding-${run.runId}`}>
           {run.findingTitle}
         </p>
       )}
 
       {run.missionId === undefined ? null : (
-        <p className="mt-1 font-mono text-xs text-slate-400" data-testid={`run-mission-${run.runId}`}>
+        <p className="mt-1 font-mono text-xs text-arena-mute" data-testid={`run-mission-${run.runId}`}>
           {run.missionId}
         </p>
       )}

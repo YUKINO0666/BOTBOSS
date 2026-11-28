@@ -77,7 +77,7 @@ export default async function LevelPage() {
       <header className="space-y-3">
         <RoomCopyText
           name="rogueLikeKicker"
-          className="text-xs tracking-[0.3em] text-slate-400 uppercase"
+          className="text-xs tracking-[0.3em] text-arena-mute uppercase"
         />
         {/* **The screen's own title is the door's name** ✅ ✅ — one word in one
             place ✅ ✅ (D-150 ✅ ✅) ⇒ ⇒ and it is **chosen** ✅ ✅, because a
@@ -85,7 +85,7 @@ export default async function LevelPage() {
             and a heading is not phrasing content ✅ ✅ ⇒ ⇒ so it is written
             out ✅ ✅. */}
         <h1 className="text-3xl font-bold">{arenaDoorName('level', language)}</h1>
-        <RoomCopyText name="levelIntro" className="max-w-md text-sm text-slate-400" />
+        <RoomCopyText name="levelIntro" className="max-w-md text-sm text-arena-mute" />
       </header>
 
         {/*
@@ -97,17 +97,17 @@ export default async function LevelPage() {
 
       <LevelPanel carryable={carryable} language={language} />
 
-      <footer className="max-w-md border-t border-arena-border pt-6 text-sm text-slate-400">
-        <RoomCopyText name="levelFooterTruth" className="text-sm text-slate-400" />
+      <footer className="max-w-md border-t border-arena-border pt-6 text-sm text-arena-mute">
+        <RoomCopyText name="levelFooterTruth" className="text-sm text-arena-mute" />
         <p className="mt-3">
-          <Link href="/inventory" className="text-arena-accent hover:underline">
-            <RoomCopyText name="levelSeeWhatYouHold" className="text-arena-accent" />
+          <Link href="/inventory" className="text-arena-ink hover:underline">
+            <RoomCopyText name="levelSeeWhatYouHold" className="text-arena-ink" />
           </Link>
         </p>
       </footer>
 
-      <Link href="/missions" className="text-sm text-arena-accent hover:underline">
-        <RoomCopyText name="backToTheMissions" className="text-sm text-arena-accent" />
+      <Link href="/missions" className="text-sm text-arena-ink hover:underline">
+        <RoomCopyText name="backToTheMissions" className="text-sm text-arena-ink" />
       </Link>
     </main>
   )

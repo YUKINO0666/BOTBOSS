@@ -132,8 +132,8 @@ export function CommandArea({
               }}
               className={
                 command.available
-                  ? 'arena-action block w-full py-2 text-left text-sm text-arena-accent'
-                  : 'block w-full cursor-not-allowed py-2 text-left text-sm text-slate-400'
+                  ? 'arena-action block w-full py-2 text-left text-sm text-arena-ink'
+                  : 'block w-full cursor-not-allowed py-2 text-left text-sm text-arena-mute'
               }
               data-testid={`command-${command.id}`}
               data-available={command.available ? 'yes' : 'no'}
@@ -148,7 +148,7 @@ export function CommandArea({
               <Bilingual
                 en={command.available ? command.saysEn : command.reasonEn}
                 th={command.available ? command.saysTh : command.reasonTh}
-                className="text-xs text-slate-400"
+                className="text-xs text-arena-mute"
                 wrapClassName="mt-1"
               />
             </button>

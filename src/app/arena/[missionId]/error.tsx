@@ -54,12 +54,12 @@ export default function ArenaError({
         <Bilingual
           en="Something failed while building this mission view. Nothing was tested and no evidence was collected."
           th="การเตรียมสนามล้มเหลว ไม่มีการทดสอบเกิดขึ้นและไม่มีหลักฐานถูกเก็บ"
-          className="mt-4 max-w-md text-sm text-slate-300"
+          className="mt-4 max-w-md text-sm text-arena-body"
         />
 
         {error.digest ? (
-          <p className="mt-4 max-w-sm text-xs text-slate-400">
-            Reference for the log: <code className="text-arena-accent">{error.digest}</code>
+          <p className="mt-4 max-w-sm text-xs text-arena-mute">
+            Reference for the log: <code className="text-arena-mute">{error.digest}</code>
           </p>
         ) : null}
 
@@ -69,7 +69,7 @@ export default function ArenaError({
           </button>
           <a
             href="/missions"
-            className="rounded-lg border border-arena-border px-4 py-2 max-w-md text-sm text-slate-300 hover:border-arena-accent"
+            className="rounded-lg border border-arena-border px-4 py-2 max-w-md text-sm text-arena-body hover:border-arena-border-strong"
           >
             Back to missions
           </a>

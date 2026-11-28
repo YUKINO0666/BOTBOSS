@@ -118,12 +118,13 @@ MUTATIONS = [
      [("""        {report.campaignId === undefined ? null : (
           <Link
             href={`/campaigns/${report.campaignId}`}
-            className="text-arena-accent hover:underline"
+            className="text-arena-ink hover:underline"
             data-testid="report-back-to-hunt"
           >
             <RoomCopyText name="backToTheHunt" />
           </Link>
-        )}\n""",
+        )}
+""",
        "        {null}\n")]),
 
     ("M1708", RUN_REPORT_PAGE, STEP_TEST,

@@ -248,12 +248,17 @@ MUTATIONS = [
 
     ("M1604", LEAD_MARKET, LOOK_TEST,
      "the market no longer refuses a look it does not sell",
-     [("""    const look = findLook(lookId)
+     # **Re-aimed** ✅ ✅ — the refusal grew a **Thai half** ✅ ✅ (D-159 ✅ ✅)
+    # ⇒ ⇒ so the anchor reads the block as it is ✅ ✅ ⇒ ⇒ and the mutation
+    # still takes the **refusal** away ✅ ✅ ⇒ ⇒ so the market would sell a
+    # look it does not sell ✅ ✅.
+    [("""    const look = findLook(lookId)
     if (look === undefined) {
       return {
         ok: false,
         code: 'UNKNOWN_LOOK',
         reason: `the market sells no quick look called "${lookId}"`,
+        reasonTh: `${GAME_WORDS.market.th}ไม่ขาย${GAME_WORDS.look.th}ชื่อ "${lookId}"`,
       }
     }
 """,
@@ -360,7 +365,7 @@ MUTATIONS = [
         type="button"
         onClick={() => void onPeek(look.id)}
         disabled={busy}
-        className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
+        className="arena-secondary px-3 py-1.5 text-xs disabled:opacity-50"
         data-testid={`look-buy-${look.id}`}
       >
         <RoomCopyText name="peek" />
@@ -406,8 +411,8 @@ MUTATIONS = [
     # --- M10-T7: the boss's bar ----------------------------------------------
     ("M1623", BOSS_BAR, BOSS_BAR_TEST,
      "a shield that has fallen does not read as broken",
-     [("""  if (shield.broken) return 'broken'""",
-       """  if (shield.broken) return 'ahead'""")]),
+     [("""  if (shield.status === 'broken') return 'broken'""",
+       """  if (shield.status === 'broken') return 'ahead'""")]),
 
     ("M1624", BOSS_BAR, BOSS_BAR_TEST,
      "a cell names a finding from another raid",
@@ -728,7 +733,7 @@ MUTATIONS = [
 
     ("M1665", RUN_PANEL, RETENTION_TEST,
      "the screen does not draw the bound",
-     [("""        <p className="text-xs text-slate-400" data-testid="run-retention">""",
+     [("""        <p className="text-xs text-arena-mute" data-testid="run-retention">""",
        """        <p className="text-xs text-slate-400">""")]),
 
     ("M1666", RETENTION, RETENTION_TEST,

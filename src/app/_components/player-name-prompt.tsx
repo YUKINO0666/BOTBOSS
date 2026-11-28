@@ -61,14 +61,14 @@ export function PlayerNamePrompt({
 
   if (remembered !== null) {
     return (
-      <p className="max-w-sm text-xs text-slate-400" data-testid="player-name-notice">
+      <p className="max-w-sm text-xs text-arena-mute" data-testid="player-name-notice">
         <Bilingual en={PLAYER_NAME_NOTICE.english} th={PLAYER_NAME_NOTICE.thai} />
       </p>
     )
   }
 
   return (
-    <p className="max-w-sm text-xs text-slate-300" data-testid="player-name-prompt">
+    <p className="max-w-sm text-xs text-arena-body" data-testid="player-name-prompt">
       <Bilingual en={PLAYER_NAME_PROMPT.english} th={PLAYER_NAME_PROMPT.thai} />
     </p>
   )

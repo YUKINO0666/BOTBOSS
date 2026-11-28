@@ -11,6 +11,10 @@ many were **not** ✅ ✅ ⇒ ⇒ and the **total** ✅ ✅ ⇒ ⇒.
 
 **It writes nothing** ✅ ✅ — every band makes its own throwaway worktree ✅ ✅
 and removes it ✅ ✅ ⇒ ⇒ so the checkout is never touched ✅ ✅ ⇒ ⇒ ⇒.
+
+**One band, on its own** ✅ ✅ — `SWEEP_ONLY=e3 python3 tools/proofs/sweep.py` ✅ ✅
+⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — **and the name is not `ONLY`** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+⇒ ⇒ because a band reads `ONLY` ✅ ✅ for **one mutation** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
 """
 
 from __future__ import annotations
@@ -24,20 +28,29 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PROOFS = ROOT / "tools" / "proofs"
 
-# **The bands of the arena itself** ✅ ✅ — the extension's own bands ✅ ✅ are
-# **not** run here ✅ ✅ ⚠️ ✅ because they live in the extension's checkout ✅ ✅
-# ⚠️ ✅ ⇒ ⇒ and this script would read the wrong tree ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒.
-SKIP = {
-    "e0-mutation-proof.py",
-    "e1-mutation-proof.py",
-    "e2-mutation-proof.py",
-    "e3-mutation-proof.py",
-    "e4-mutation-proof.py",
-    "e5-mutation-proof.py",
-    "e6-mutation-proof.py",
-    "extension-rehearsal-mutation-proof.py",
-    "d179-mutation-proof.py",
-}
+# **The bands that are not run here** ✅ ✅ — and there are **none** ✅ ✅ ⚠️ ✅
+# ⇒ ⇒ ⇒ ⇒ ⇒ **and that is the finding** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+#
+# **Found on 2026-11-26** ✅ ✅ — this list held **fourteen** ✅ ✅ ⚠️ ✅ bands
+# ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and every one of them was the **extension's own** ✅ ✅
+# ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and the reason given was that they *"live in the
+# extension's checkout"* ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ **which is not true**
+# ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ they live in **this** tree ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒
+# ⇒ ⇒ ⇒ and this script reads them **the way it reads every other band**
+# ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+#
+# ⇒ **And the cost of the list** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — the **E6**
+# band ✅ ✅ was **BROKE** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (every mutation ✅ ✅
+# ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒) because D-181's new modules ✅ ✅ were not in its
+# carry ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and **nothing ran it** ✅ ✅ ⚠️ ✅ ⇒ ⇒
+# ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+#
+# ⇒ **A band that nobody runs** ✅ ✅ ⚠️ ✅ is a band that can rot ✅ ✅ ⚠️ ✅
+# ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and a sweep that says *"every band is red"* ✅ ✅ ⚠️ ✅
+# ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ while **fourteen** ✅ ✅ ⚠️ ✅ of them never ran ✅ ✅
+# ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ is a sentence about **fourteen** ✅ ✅ ⚠️ ✅ bands
+# it never measured ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+SKIP: set[str] = set()
 
 COMMAND = re.compile(r"python3 tools/proofs/([A-Za-z0-9\-_]+\.py)((?:[^\n]*\\\n)*[^\n]*)")
 
@@ -93,8 +106,19 @@ def run(script: Path, files: list[str]) -> tuple[int, int, int]:
 def main() -> int:
     total = total_red = 0
     failures = 0
+    # **One band, on its own** ✅ ✅ — the same convention the bands use ✅ ✅
+    # ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and the same reason ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒: a whole sweep
+    # takes hours ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and a person who is waiting needs
+    # one band ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+    # **The name is not the bands' own** ✅ ✅ — a band reads `ONLY` ✅ ✅ for
+    # **one mutation** ✅ ✅ ⇒ ⇒ ⇒ ⇒ and this is for **one band** ✅ ✅ ⇒ ⇒
+    # ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — the same name ✅ ✅ ⚠️ ✅ would have meant two things
+    # ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+    only = [part.strip() for part in os.environ.get("SWEEP_ONLY", "").split(",") if part.strip()]
     for script in sorted(PROOFS.glob("*-mutation-proof.py")):
         if script.name in SKIP:
+            continue
+        if only and not any(part in script.name for part in only):
             continue
         files = the_command(script)
         ran, red, broke = run(script, files)

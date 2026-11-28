@@ -5,6 +5,7 @@ import Link from 'next/link'
 
 import { Bilingual } from '@/app/_components/bilingual'
 import { useLiveProgress } from '@/app/_components/live-progress'
+import { ResultVerdictChip } from '@/app/_components/result-verdict-chip'
 import { RoomCopyText } from '@/app/_components/room-copy-text'
 import type { PreparedPlan, RunSummary } from '@/domain/plans/plan-view'
 import { roomCopyFor, roomCopyWithFor } from '@/domain/arena/room-copy'
@@ -202,10 +203,10 @@ export function LevelPanel({
           <button
             type="button"
             onClick={() => void prepare()}
-            className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
+            className="arena-cta px-3 py-2 text-sm"
             data-testid="level-prepare"
           >
-            <RoomCopyText name="levelDrawAnother" className="text-sm font-semibold text-arena-accent" />
+            <RoomCopyText name="levelDrawAnother" className="text-sm font-semibold text-arena-on-primary" />
           </button>
         </div>
       ) : null}
@@ -219,7 +220,7 @@ export function LevelPanel({
           <div className="space-y-1" data-testid="level-apps">
             <RoomCopyText
               name="levelWhatAreWeTesting"
-              className="text-xs text-slate-400"
+              className="text-xs text-arena-mute"
               wrapClassName="w-full"
             />
             <div className="flex flex-wrap gap-2">
@@ -234,13 +235,30 @@ export function LevelPanel({
                     onClick={() => setApp(id)}
                     className={
                       chosen
-                        ? 'arena-action rounded-lg border border-arena-accent px-3 py-1 text-sm font-semibold text-arena-accent'
-                        : 'rounded-lg border border-arena-border px-3 py-1 text-sm text-slate-300 hover:border-arena-accent'
+                        ? 'arena-secondary px-3 py-1 text-sm'
+                        : 'rounded-lg border border-arena-border px-3 py-1 text-sm text-arena-body hover:border-arena-border-strong'
                     }
                     data-testid={`level-app-${id}`}
                   >
-                    {APP_KINDS[id].label.en}
-                    <span className="ml-2 text-xs text-slate-400">{APP_KINDS[id].label.th}</span>
+                    {/*
+                      **The app's name, in the room's pair** ✅ ✅ — the
+                      button used to write the **English and the Thai side by
+                      side** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and a reader saw **both at once**
+                      ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the language audit called it a
+                      **mixed** line ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ (M13-T9 ✅ ✅).
+
+                      **The pair** ✅ ✅ — the room draws **one** language at a
+                      time ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ and the other half stays in
+                      the page ✅ ✅ ⇒ ⇒ because it is the **same sentence** ✅
+                      ✅ ⇒ ⇒ and the e2e's own guard ✅ ✅ still finds both ✅
+                      ✅ ⇒ ⇒ (rule 10 ✅ ✅ — the guard did not have to move
+                      ✅ ✅).
+                    */}
+                    <Bilingual
+                      en={APP_KINDS[id].label.en}
+                      th={APP_KINDS[id].label.th}
+                      className="text-sm"
+                    />
                   </button>
                 )
               })}
@@ -255,14 +273,14 @@ export function LevelPanel({
           <div className="space-y-1" data-testid="level-items">
             <RoomCopyText
               name="levelWhatDoYouCarry"
-              className="text-xs text-slate-400"
+              className="text-xs text-arena-mute"
               wrapClassName="w-full"
             />
             <select
               value={itemId}
               onChange={(event) => setItemId(event.target.value)}
               disabled={phase.kind === 'preparing'}
-              className="w-full max-w-sm rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
+              className="w-full max-w-sm rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-arena-strong"
               data-testid="level-item-choice"
               aria-label={roomCopyFor('levelItemTheRunCarries', language)}
             >
@@ -283,7 +301,7 @@ export function LevelPanel({
             type="button"
             disabled={phase.kind === 'preparing'}
             onClick={() => void prepare()}
-            className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent disabled:opacity-50"
+            className="arena-cta px-3 py-2 text-sm disabled:opacity-50"
             data-testid="level-prepare"
           >
             {phase.kind === 'preparing'
@@ -292,7 +310,7 @@ export function LevelPanel({
           </button>
           <RoomCopyText
             name="levelEveryPlaythrough"
-            className="max-w-md text-xs text-slate-400"
+            className="max-w-md text-xs text-arena-mute"
           />
         </div>
       ) : null}
@@ -311,22 +329,22 @@ export function LevelPanel({
           */}
           {phase.prepared.item === undefined ? null : (
             <div className="space-y-1" data-testid="level-prepared-item">
-              <p className="text-xs font-semibold text-slate-200">
+              <p className="text-xs font-semibold text-arena-strong">
                 <RoomCopyText
                   name="levelTheRunCarries"
                   values={{ name: phase.prepared.item.name }}
-                  className="text-xs font-semibold text-slate-200"
+                  className="text-xs font-semibold text-arena-strong"
                 />
               </p>
-              <p className="max-w-md text-xs text-slate-400" data-testid="level-prepared-item-gives">
+              <p className="max-w-md text-xs text-arena-mute" data-testid="level-prepared-item-gives">
                 <RoomCopyText
                   name="levelItGives"
                   values={{ gives: phase.prepared.item.gives }}
-                  className="max-w-md text-xs text-slate-400"
+                  className="max-w-md text-xs text-arena-mute"
                 />
               </p>
               <p
-                className="max-w-md text-xs text-slate-400"
+                className="max-w-md text-xs text-arena-mute"
                 data-testid="level-prepared-item-boundary"
               >
                 {phase.prepared.item.boundary}
@@ -335,13 +353,13 @@ export function LevelPanel({
           )}
 
           <div className="flex flex-wrap items-end gap-2">
-            <label className="flex-1 max-w-sm text-xs text-slate-400">
-              <RoomCopyText name="planConfirmedBy" className="text-xs text-slate-400" />
+            <label className="flex-1 max-w-sm text-xs text-arena-mute">
+              <RoomCopyText name="planConfirmedBy" className="text-xs text-arena-mute" />
               <input
                 type="text"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
+                className="mt-1 w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-arena-strong"
                 data-testid="level-confirm-name"
                 aria-label={roomCopyFor('planWhoConfirms', language)}
               />
@@ -349,39 +367,39 @@ export function LevelPanel({
             <button
               type="button"
               onClick={() => void confirm(phase.prepared, phase.level, phase.levelId)}
-              className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
+              className="arena-cta px-3 py-2 text-sm"
               data-testid="level-confirm"
             >
               <RoomCopyText
                 name="levelConfirmAndPlay"
-                className="text-sm font-semibold text-arena-accent"
+                className="text-sm font-semibold text-arena-on-primary"
               />
             </button>
           </div>
 
-          <RoomCopyText name="levelPlanHasNotRun" className="max-w-md text-xs text-slate-400" />
+          <RoomCopyText name="levelPlanHasNotRun" className="max-w-md text-xs text-arena-mute" />
         </div>
       ) : null}
 
       {phase.kind === 'running' ? (
         <div className="mt-4 space-y-2" data-testid="level-running">
-          <p className="text-sm font-semibold text-arena-accent" data-testid="level-running-text">
+          <p className="text-sm font-semibold text-arena-ink" data-testid="level-running-text">
             <RoomCopyText
               name="levelExplorerIsWalking"
-              className="text-sm font-semibold text-arena-accent"
+              className="text-sm font-semibold text-arena-ink"
             />
           </p>
-          <p className="max-w-md text-xs text-slate-400">
+          <p className="max-w-md text-xs text-arena-mute">
             <RoomCopyText
               name="levelRealBrowserIsOpen"
               values={{ origin: phase.prepared.origin }}
-              className="max-w-md text-xs text-slate-400"
+              className="max-w-md text-xs text-arena-mute"
             />
             {live === undefined ? null : (
               <RoomCopyText
                 name="levelActionsSoFar"
                 values={{ count: live.actions.length }}
-                className="max-w-md text-xs text-slate-400"
+                className="max-w-md text-xs text-arena-mute"
               />
             )}
           </p>
@@ -397,24 +415,36 @@ export function LevelPanel({
               className="text-sm font-semibold"
             />
           </p>
-          <p className="max-w-md text-sm text-slate-300" data-testid="level-summary">
+          <p className="max-w-md text-sm text-arena-body" data-testid="level-summary">
             {phase.run.summary}
           </p>
+          {/*
+            **The verdict** ✅ ✅ — the plain answer, in words ✅ ✅ ⇒ ⇒ looked
+            up from the run's **own** outcome ✅ ✅ ⇒ ⇒ so the level's door and
+            the run's report cannot say two different things ✅ ✅ ⇒ ⇒
+            (M14-T5 ✅ ✅ — PDS §5.3 ✅ ✅).
+          */}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <ResultVerdictChip
+              outcome={phase.run.classification ?? phase.run.outcome}
+              testId="level-verdict"
+            />
+          </div>
           {phase.run.classification !== undefined ? (
-            <p className="max-w-md text-sm" data-testid="level-classification">
-              {phase.run.classification}
+            <p className="max-w-md text-xs text-arena-mute" data-testid="level-classification">
+              <span className="font-mono">{phase.run.classification}</span>
             </p>
           ) : (
-            <p className="max-w-md text-sm text-slate-400" data-testid="level-classification">
+            <p className="max-w-md text-sm text-arena-mute" data-testid="level-classification">
               <RoomCopyText
                 name="levelNothingEstablished"
-                className="max-w-md text-sm text-slate-400"
+                className="max-w-md text-sm text-arena-mute"
               />
             </p>
           )}
           <ul className="space-y-1" data-testid="level-checks">
             {phase.run.checks.map((check) => (
-              <li key={check.index} className="max-w-md text-xs text-slate-300">
+              <li key={check.index} className="max-w-md text-xs text-arena-body">
                 <span className="font-semibold">{check.verdict}</span> — {check.says}
               </li>
             ))}
@@ -422,20 +452,20 @@ export function LevelPanel({
           <div className="flex flex-wrap gap-2">
             <Link
               href={`/runs/${phase.run.runId}`}
-              className="text-arena-accent hover:underline"
+              className="text-arena-ink hover:underline"
               data-testid="level-report-link"
             >
-              <RoomCopyText name="levelSeeTheReport" className="text-arena-accent" />
+              <RoomCopyText name="levelSeeTheReport" className="text-arena-ink" />
             </Link>
             <button
               type="button"
               onClick={() => void prepare()}
-              className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
+              className="arena-cta px-3 py-2 text-sm"
               data-testid="level-prepare"
             >
               <RoomCopyText
                 name="levelDrawAnother"
-                className="text-sm font-semibold text-arena-accent"
+                className="text-sm font-semibold text-arena-on-primary"
               />
             </button>
           </div>
@@ -456,7 +486,7 @@ function LevelBrief({ level }: { level: PublicLevel }) {
   const brief = level.brief
   return (
     <section className="mt-4 space-y-2" data-testid="level-brief">
-      <p className="text-xs font-semibold text-arena-accent" data-testid="level-brief-code">
+      <p className="text-xs font-semibold text-arena-ink" data-testid="level-brief-code">
         {brief.code} · {brief.area} · {brief.difficulty}
       </p>
       {/* The pair is written out rather than handed to `Bilingual`: the English
@@ -475,13 +505,13 @@ function LevelBrief({ level }: { level: PublicLevel }) {
       <Bilingual
         en={level.objectiveEn}
         th={level.objectiveTh}
-        className="max-w-md text-sm text-slate-300"
+        className="max-w-md text-sm text-arena-body"
         wrapClassName="mt-2"
       />
       <Bilingual
         en={brief.guaranteeEn}
         th={brief.guaranteeTh}
-        className="max-w-md text-xs text-slate-400"
+        className="max-w-md text-xs text-arena-mute"
         wrapClassName="mt-2"
       />
     </section>
@@ -498,7 +528,7 @@ function LevelPlanView({ prepared }: { prepared: PreparedPlan }) {
   const steps = useMemo(() => prepared.steps, [prepared.steps])
   return (
     <div className="rounded-lg border border-arena-border p-3" data-testid="level-plan">
-      <p className="text-xs font-semibold text-slate-200">
+      <p className="text-xs font-semibold text-arena-strong">
         <RoomCopyText
           name="levelThePlanFor"
           values={{
@@ -506,30 +536,30 @@ function LevelPlanView({ prepared }: { prepared: PreparedPlan }) {
             plannerMode: prepared.plannerMode,
             origin: prepared.origin,
           }}
-          className="text-xs font-semibold text-slate-200"
+          className="text-xs font-semibold text-arena-strong"
         />
       </p>
-      <p className="mt-1 max-w-md text-xs text-slate-400">
+      <p className="mt-1 max-w-md text-xs text-arena-mute">
         {prepared.readOnly ? (
-          <RoomCopyText name="levelPlanOnlyLooks" className="max-w-md text-xs text-slate-400" />
+          <RoomCopyText name="levelPlanOnlyLooks" className="max-w-md text-xs text-arena-mute" />
         ) : (
           <RoomCopyText
             name="levelPlanMayChange"
             values={{ write: prepared.risk.write, read: prepared.risk.read }}
-            className="max-w-md text-xs text-slate-400"
+            className="max-w-md text-xs text-arena-mute"
           />
         )}
       </p>
       <ol className="mt-2 space-y-1" data-testid="level-plan-steps">
         {steps.map((step) => (
-          <li key={step.index} className="max-w-md text-xs text-slate-300">
-            <span className="text-slate-400">{step.index}.</span>{' '}
+          <li key={step.index} className="max-w-md text-xs text-arena-body">
+            <span className="text-arena-mute">{step.index}.</span>{' '}
             <code>
               <Bilingual en={step.action} th={step.actionTh ?? step.action} />
             </code>
-            {step.target ? <span className="text-slate-400"> — {step.target}</span> : null}
+            {step.target ? <span className="text-arena-mute"> — {step.target}</span> : null}
             {step.why ? (
-              <span className="text-slate-400">
+              <span className="text-arena-mute">
                 {' · '}
                 <Bilingual en={step.why} th={step.whyTh ?? step.why} />
               </span>
@@ -539,7 +569,7 @@ function LevelPlanView({ prepared }: { prepared: PreparedPlan }) {
       </ol>
       <ul className="mt-1 space-y-1" data-testid="level-plan-checks">
         {prepared.checks.map((check) => (
-          <li key={check.index} className="max-w-md text-xs text-slate-300">
+          <li key={check.index} className="max-w-md text-xs text-arena-body">
             <span className="font-semibold">{check.kind}</span> — {check.says}
           </li>
         ))}

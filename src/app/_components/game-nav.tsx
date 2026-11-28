@@ -74,8 +74,8 @@ export function GameNav({ language }: { language: RoomLanguage }) {
                   aria-current={current ? 'page' : undefined}
                   className={
                     current
-                      ? 'inline-flex min-h-6 items-center text-sm text-slate-200 hover:underline focus-visible:underline'
-                      : 'inline-flex min-h-6 items-center text-sm text-slate-400 hover:text-arena-accent hover:underline focus-visible:underline'
+                      ? 'inline-flex min-h-6 items-center border-b-2 border-arena-accent text-sm text-arena-ink hover:underline focus-visible:underline'
+                      : 'inline-flex min-h-6 items-center border-b-2 border-transparent text-sm text-arena-mute hover:text-arena-ink hover:underline focus-visible:underline'
                   }
                   data-testid={`game-nav-${door.id}`}
                 >

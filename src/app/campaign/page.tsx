@@ -77,7 +77,7 @@ export default async function CampaignPage() {
           <Bilingual
             en={roomCopy('theHuntInOneLine').en}
             th={roomCopy('theHuntInOneLine').th}
-            className="mt-3 max-w-md text-sm text-slate-300"
+            className="mt-3 max-w-md text-sm text-arena-body"
           />
         </header>
 
@@ -91,7 +91,7 @@ export default async function CampaignPage() {
         <CampaignClient view={undefined} personId={personId} language={language} />
 
         <footer className="border-t border-arena-border pt-4 text-sm">
-          <Link href="/missions" className="text-arena-accent hover:underline">
+          <Link href="/missions" className="text-arena-ink hover:underline">
             <RoomCopyText name="allMissions" />
           </Link>
         </footer>
@@ -142,7 +142,7 @@ export default async function CampaignPage() {
               domain ✅ ✅ (`src/domain/arena/now-sentence.ts` ✅ ✅) and the
               numbers come from the rows ✅ ✅, so the header cannot say one
               thing and the regions below it another ✅ ✅ ✅. */}
-          <p className="max-w-xl text-sm text-slate-300" data-testid="campaign-now">
+          <p className="max-w-xl text-sm text-arena-body" data-testid="campaign-now">
             <Bilingual en={now.en} th={now.th} />
           </p>
         </div>
@@ -163,10 +163,10 @@ export default async function CampaignPage() {
       <CampaignClient view={view} personId={personId} language={language} />
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-arena-border pt-4 text-sm">
-        <Link href="/missions" className="text-arena-accent hover:underline">
+        <Link href="/missions" className="text-arena-ink hover:underline">
           <RoomCopyText name="allMissions" />
         </Link>
-        <Link href={`/campaigns/${view.id}`} className="text-arena-accent hover:underline">
+        <Link href={`/campaigns/${view.id}`} className="text-arena-ink hover:underline">
           <RoomCopyText name="readTheCampaignReport" />
         </Link>
       </footer>

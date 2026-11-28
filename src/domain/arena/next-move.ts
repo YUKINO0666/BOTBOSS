@@ -1,6 +1,7 @@
 import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import { roomCopy } from '@/domain/arena/room-copy'
 import type { CampaignCardView, CampaignView } from '@/domain/campaign/campaign-view'
+import { huntIsLost } from '@/domain/campaign/hunt-lost'
 import { DEFAULT_RUN_BUDGET } from '@/domain/runs/budget'
 
 /**
@@ -65,6 +66,59 @@ export type NextMovePhrase = {
 }
 
 /**
+ * The regions of the **hunt's** screen — the places the card can point at.
+ *
+ * ## Why the names live here
+ *
+ * The card **names** a region and the screen **declares** it, so the name is
+ * a thing two files have to agree about — and a name that two files spell out
+ * is a name that one of them can get wrong. So the **domain owns the names**
+ * ✅ ✅, the screens declare them with `data-region` ✅ ✅, and **a test holds
+ * the two lists together** ✅ ✅ — the same rule the app catalogue uses (two
+ * lists, one test — D-108) ✅ ✅.
+ *
+ * ## Why the card's button did nothing, and what this fixes
+ *
+ * The card looked its target up with `getElementById` ✅ — and **every**
+ * element on these screens carries `data-testid` ✅ ⇒ ⇒ **all nine regions
+ * resolved to `NULL`** ✅ ⇒ and the button scrolled nowhere ✅ ⇒ (PDS §6.2:
+ * *"the card must link to an element that really exists, and pressing it must
+ * do something visible"*) ✅.
+ *
+ * So the card now looks the target up **the way the screen declares it** ✅ ✅
+ * — by `data-region` ✅ — and the names above are the ones both sides use ✅.
+ */
+export const HUNT_REGIONS = {
+  /** Where the hunt starts — before it has begun. */
+  start: 'campaign-start',
+  /** Where the run's evidence is shown. */
+  evidence: 'campaign-evidence',
+  /** Where the plan waits for the person's approval. */
+  prepared: 'campaign-prepared',
+  /** The market, where the probes are sold. */
+  market: 'campaign-market',
+} as const
+
+/**
+ * The regions of the **mission door's** screen.
+ *
+ * The same rule as the hunt's ✅ — the domain owns the names ✅ ✅ and the
+ * screen declares them with `data-region` ✅ ✅.
+ */
+export const MISSION_REGIONS = {
+  /** Where the run's own state is shown. */
+  status: 'run-status',
+  /** Where the plan waits for the person's approval. */
+  plan: 'run-plan',
+  /** Where the finished run is announced. */
+  done: 'run-done',
+  /** Where a refusal is shown. */
+  error: 'run-error',
+  /** Where the run is prepared. */
+  prepare: 'run-prepare',
+} as const
+
+/**
  * The states the card can be in.
  *
  * **One state, one sentence.** The table below has an entry for every one of
@@ -83,6 +137,14 @@ export type NextMoveState =
   | 'prove-card'
   /** Every shield is broken. */
   | 'hunt-won'
+  /**
+   * The pool is empty and the hunt is not won — the Game Over (PDS §4.4).
+   *
+   * **The hunt's own answer, not the card's** — `huntIsLost` decides it, and
+   * the report's panel asks the same function, so the card and the panel
+   * cannot disagree about whether the hunt is over.
+   */
+  | 'hunt-lost'
   /** The last wave broke its raid's shield — the hunt is on the next raid. */
   | 'raid-ready'
   /** The market is open and the player must choose a probe. */
@@ -163,6 +225,10 @@ export const NEXT_MOVE_PHRASES: Readonly<Record<NextMoveState, NextMovePhrase>> 
   'hunt-won': {
     en: 'Every shield is broken — read the hunt’s report.',
     th: `ทุก${GAME_WORDS.shield.th}ถูกทะลุแล้ว — อ่านรายงาน${GAME_WORDS.hunt.th}`,
+  },
+  'hunt-lost': {
+    en: `The actions are gone and the ${GAME_WORDS.hunt.en} is not won — read what it found.`,
+    th: `การกระทำหมดแล้วและ${GAME_WORDS.hunt.th}ยังไม่ชนะ — อ่านว่าพบอะไร`,
   },
   'raid-ready': {
     en: 'This raid is done — go to the next raid.',
@@ -285,7 +351,11 @@ export type MissionNextMoveInput = {
  * 1. **There is no hunt** — nothing else can be asked.
  * 2. **A run is going** — nothing may be started while it runs.
  * 3. **A plan is on the table** — the gate is waiting on the person (D-035).
- * 4. **A card waits to be proved** — that is what turns a suspicion into a
+ * 4. **The pool is empty and the hunt is not won** — the Game Over (PDS
+ *    §4.4), and it comes **before** the proof ✅ ✅ — a proof costs actions ✅
+ *    ✅ ⇒ ⇒ a card that waited to be proved would ask the player to spend
+ *    what the pool no longer has ✅ ✅ ⚠️ ✅.
+ * 5. **A card waits to be proved** — that is what turns a suspicion into a
  *    finding, so it comes before the next probe.
  * 5. **Every shield is broken** — the hunt is over.
  * 6. **The last wave broke its raid's shield** — the hunt has moved on.
@@ -297,18 +367,30 @@ export function nextMoveForHunt(input: HuntNextMoveInput): NextMove {
   if (view === undefined) {
     return build('no-hunt', {
       kind: 'open-hunt',
-      region: 'campaign-start',
+      region: HUNT_REGIONS.start,
     })
   }
 
   if (input.running) {
-    return build('running', { kind: 'watch', region: 'campaign-evidence' }, input.step)
+    return build('running', { kind: 'watch', region: HUNT_REGIONS.evidence }, input.step)
   }
 
   if (input.prepared) {
     return build('approve-plan', {
       kind: 'approve-plan',
-      region: 'campaign-prepared',
+      region: HUNT_REGIONS.prepared,
+    })
+  }
+
+  // **The Game Over comes before the proof** (PDS §4.4) ✅ ✅ — a proof costs
+  // actions ✅ ✅ ⇒ ⇒ a card that waits to be proved ✅ ✅ ⚠️ ✅ asks the
+  // player to spend what the pool no longer has ✅ ✅ ⚠️ ✅ ⇒ ⇒ and a card
+  // that names a move the game cannot pay for ✅ ✅ ⚠️ ✅ is what the PDS
+  // forbids ✅ ✅ (§6.2 ⚠️ ✅) ✅ ✅.
+  if (huntIsLost({ won: view.complete, budget: view.budget })) {
+    return build('hunt-lost', {
+      kind: 'read-the-report',
+      href: `/campaigns/${view.id}`,
     })
   }
 
@@ -328,18 +410,16 @@ export function nextMoveForHunt(input: HuntNextMoveInput): NextMove {
       href: `/campaigns/${view.id}`,
     })
   }
-
   if (raidJustFinished(view)) {
-    return build('raid-ready', { kind: 'choose-probe', region: 'campaign-market' })
+    return build('raid-ready', { kind: 'choose-probe', region: HUNT_REGIONS.market })
   }
 
   return build(
     'choose-probe',
-    { kind: 'choose-probe', region: 'campaign-market' },
+    { kind: 'choose-probe', region: HUNT_REGIONS.market },
     { actions: view.budget.remaining },
   )
 }
-
 /**
  * The mission door's next move.
  *
@@ -350,34 +430,34 @@ export function nextMoveForHunt(input: HuntNextMoveInput): NextMove {
  */
 export function nextMoveForMission(input: MissionNextMoveInput): NextMove {
   if (input.phase === 'preparing') {
-    return build('preparing', { kind: 'watch', region: 'run-status' })
+    return build('preparing', { kind: 'watch', region: MISSION_REGIONS.status })
   }
 
   if (input.phase === 'prepared') {
-    return build('approve-plan', { kind: 'approve-plan', region: 'run-plan' })
+    return build('approve-plan', { kind: 'approve-plan', region: MISSION_REGIONS.plan })
   }
 
   if (input.phase === 'running') {
-    return build('running', { kind: 'watch', region: 'run-status' }, input.step)
+    return build('running', { kind: 'watch', region: MISSION_REGIONS.status }, input.step)
   }
 
   if (input.phase === 'done') {
     return input.reportHref === undefined
-      ? build('read-the-run', { kind: 'watch', region: 'run-done' })
+      ? build('read-the-run', { kind: 'watch', region: MISSION_REGIONS.done })
       : build('read-the-run', { kind: 'read-the-run', href: input.reportHref })
   }
 
   if (input.phase === 'failed') {
-    return build('refused', { kind: 'watch', region: 'run-error' })
+    return build('refused', { kind: 'watch', region: MISSION_REGIONS.error })
   }
 
   if (input.nextRaidHref === undefined) {
-    return build('prepare-run', { kind: 'prepare-run', region: 'run-prepare' }, {
+    return build('prepare-run', { kind: 'prepare-run', region: MISSION_REGIONS.prepare }, {
       actions: DEFAULT_RUN_BUDGET.maxActions,
     })
   }
 
-  return build('prepare-run', { kind: 'prepare-run', region: 'run-prepare' }, {
+  return build('prepare-run', { kind: 'prepare-run', region: MISSION_REGIONS.prepare }, {
     actions: DEFAULT_RUN_BUDGET.maxActions,
   })
 }
@@ -389,9 +469,23 @@ export function nextMoveForMission(input: MissionNextMoveInput): NextMove {
  * run that proved it again, and a card that has one has been through the
  * shop twice — so naming it as *waiting* would be naming a thing that is
  * already done.
+ *
+ * **And a card that is already confirmed does not wait** ✅ ✅ — a **rule**
+ * finding ✅ ✅ is confirmed from the start ✅ ✅ (D-041 ✅ ✅ — the target
+ * contradicts itself ✅ ✅) ⇒ ⇒ and a **value** finding a person has already
+ * confirmed ✅ ✅ is done ✅ ✅ ⇒ ⇒ so the card waits ✅ ✅ **only** while it
+ * is a **suspicion** ✅ ✅ — a card that said *"prove it again"* ✅ ✅ ⚠️ ✅
+ * about a finding the screen calls **confirmed** ✅ ✅ ⚠️ ✅ would be **two
+ * answers to one question** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the bar would say the shield
+ * has **fallen** ✅ ✅ ⚠️ ✅ while the card asks for a proof ✅ ✅ ⚠️ ✅ ⇒ ⇒
+ * (PDS §5.4 ✅ ✅).
  */
 function waitsToBeProved(card: CampaignCardView): boolean {
-  return card.canProveAgain && card.proofRunId === undefined
+  return (
+    card.canProveAgain &&
+    card.proofRunId === undefined &&
+    card.reviewStatus === 'needs_review'
+  )
 }
 
 /**
@@ -411,8 +505,34 @@ function raidJustFinished(view: CampaignView): boolean {
   return last.raidId !== view.currentRaid
 }
 
-/** Where a card lives on the screen. */
-function cardRegion(card: CampaignCardView): string {
+/**
+ * The selector that finds a region on a screen.
+ *
+ * **The domain owns the names, so it owns the way to find them** ✅ ✅ — one
+ * place decides what a region looks like ✅ ⇒ the card does not spell it ✅ ⇒
+ * and the hunt's own **language guard** ✅ ✅ (it reads the hunt's files for
+ * sentences the file wrote by hand ✅ ✅) sees **no string at all** in the
+ * card ✅ ✅ — because a CSS selector is **not a sentence** ✅ ✅ ⚠️ ✅ ⇒ the
+ * card must not carry one ✅ ✅ ⇒ the domain does ✅ ✅.
+ *
+ * **The name is the domain's own** ✅ — a fixed set of `campaign-…` /
+ * `run-…` / `card-…` strings ✅ ⇒ it cannot carry a quote that would end the
+ * selector ✅.
+ */
+export function regionSelector(region: string): string {
+  return `[data-region="${region}"]`
+}
+
+/**
+ * Where a card lives on the screen.
+ *
+ * **Exported** ✅ — the screen asks the domain where the card is ✅ ✅, rather
+ * than spelling the name again ✅ ⇒ the two cannot drift ✅ ✅ (the same rule
+ * the hunt's regions follow ✅).
+ */
+export function cardRegion(
+  card: Pick<CampaignCardView, 'runId' | 'checkIndex'>,
+): string {
   return `card-${card.runId}-${card.checkIndex}`
 }
 

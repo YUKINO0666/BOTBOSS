@@ -107,7 +107,7 @@ MUTATIONS = [
     ("M1816", PAGE, PAGE_TEST,
      "the pinned list says nothing when it is empty, so the player cannot tell it is there",
      [("""        {board.pins.length === 0 ? (
-          <li className="max-w-sm text-xs text-slate-400" data-testid="board-pins-empty">
+          <li className="max-w-sm text-xs text-arena-mute" data-testid="board-pins-empty">
             <Bilingual en={BOARD_WORDS.emptyPins.en} th={BOARD_WORDS.emptyPins.th} className="text-xs" />
           </li>
         ) : null}

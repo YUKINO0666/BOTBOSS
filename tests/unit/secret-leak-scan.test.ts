@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -150,6 +150,28 @@ describe('the secret-leak scan', () => {
     },
     30_000,
   )
+
+  it('watches the key under the SDK\'s other name too', () => {
+    // **The scan must not miss a credential because the machine named it the
+    // SDK's other way** (D-180) — a scan that watched one name would report
+    // *"nothing was found"* about a leak that is there.
+    const secrets = watchedSecrets({ ANTHROPIC_AUTH_TOKEN: FAKE_KEY })
+
+    expect(secrets.map((secret) => secret.value)).toContain(FAKE_KEY)
+  })
+
+  it('watches the key when it lives in a file (D-192)', async () => {
+    // **The key may live in a file** (D-192) — and **a credential that the
+    // scan does not watch is a credential that can leak** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+    // ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+    const directory = await mkdtemp(path.join(tmpdir(), 'bot-boss-leak-keyfile-'))
+    const file = path.join(directory, 'llm.env')
+    await writeFile(file, `ANTHROPIC_AUTH_TOKEN=${FAKE_KEY}\n`, 'utf-8')
+
+    const secrets = watchedSecrets({ BOT_BOSS_LLM_KEY_FILE: file })
+
+    expect(secrets.map((secret) => secret.value)).toContain(FAKE_KEY)
+  })
 
   it(
     'finds a credential in a screenshot’s bytes and in its name',

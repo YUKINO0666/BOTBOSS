@@ -10,6 +10,7 @@ import { FuelGauge } from '@/app/_components/fuel-gauge'
 import { useLiveProgress } from '@/app/_components/live-progress'
 import { NextMoveCard } from '@/app/_components/next-move-card'
 import { PlayerNamePrompt } from '@/app/_components/player-name-prompt'
+import { ResultVerdictChip } from '@/app/_components/result-verdict-chip'
 import { usePlayerName } from '@/app/_components/player-name-store'
 import { SoundToggle, useGameCue } from '@/app/_components/sound-toggle'
 import { WaveTree } from '@/app/_components/wave-tree'
@@ -18,7 +19,7 @@ import {
   resolveChosenProbe,
   type CommandFacts,
 } from '@/domain/arena/commands'
-import { nextMoveForHunt } from '@/domain/arena/next-move'
+import { cardRegion, nextMoveForHunt } from '@/domain/arena/next-move'
 import { actionWord, checkWord, findingWord, roomCopy, waveWord } from '@/domain/arena/room-copy'
 import type { EvidencePhase, InspectedAction } from '@/domain/arena/evidence-view'
 import { approvePlayerName, DEFAULT_PLAYER_NAME } from '@/domain/arena/player-name'
@@ -211,7 +212,7 @@ export function CampaignClient({
    */
   const { setting: soundSetting, toggle: toggleSound, banner: soundBanner } = useGameCue({
     hasHunt: view !== undefined,
-    shieldsBroken: view?.shields.filter((shield) => shield.broken).length ?? 0,
+    shieldsBroken: view?.shields.filter((shield) => shield.status === 'broken').length ?? 0,
     huntComplete: view?.complete ?? false,
     refused:
       market.kind === 'failed' || reverify.kind === 'failed' || review.kind === 'failed',
@@ -555,20 +556,25 @@ export function CampaignClient({
 
   if (view === undefined) {
     return (
-      <section className="arena-panel p-4" data-testid="campaign-market">
+      <section
+        className="arena-panel p-4"
+        data-testid="campaign-market"
+        data-region="campaign-market"
+      >
         {soundBanner}
         <h2>
             <RoomCopyText name="openTheHunt" className="text-sm font-semibold" />
           </h2>
-        <p className="mt-2 max-w-sm text-xs text-slate-400">
+        <p className="mt-2 max-w-sm text-xs text-arena-mute">
           <RoomCopyText name="theHuntInOneSentence" />
         </p>
         <button
           type="button"
           onClick={() => void start()}
           disabled={starting}
-          className="arena-action mt-3 rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent disabled:opacity-50"
+          className="arena-cta mt-3 px-3 py-2 text-sm disabled:opacity-50"
           data-testid="campaign-start"
+          data-region="campaign-start"
         >
           {starting ? <RoomCopyText name="opening" /> : <RoomCopyText name="open" />}
         </button>
@@ -688,7 +694,7 @@ export function CampaignClient({
         </h2>
         <RoomCopyText
           name="yourCommandInOneSentence"
-          className="mt-2 max-w-sm text-xs text-slate-400"
+          className="mt-2 max-w-sm text-xs text-arena-mute"
         />
         {/* The switch for the game's sound and motion (M10-T9) — it is the
             player's own, and it says which state it is in. */}
@@ -771,7 +777,7 @@ export function CampaignClient({
             <h2>
               <RoomCopyText name="thePoolHeading" className="text-sm font-semibold" />
             </h2>
-            <p className="max-w-sm text-xs text-slate-400" data-testid="campaign-pool-numbers">
+            <p className="max-w-sm text-xs text-arena-mute" data-testid="campaign-pool-numbers">
               <RoomCopyText
                 name="poolNumbers"
                 values={{
@@ -793,63 +799,12 @@ export function CampaignClient({
           />
         </section>
 
-        {/* The boss's bar -------------------------------------------------- */}
-        <section className="arena-panel p-4" data-testid="campaign-boss-bar">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2>
-              <RoomCopyText name="theBossHeading" className="text-sm font-semibold" />
-            </h2>
-            <p className="text-xs text-slate-400" data-testid="campaign-boss-count">
-              <RoomCopyText
-                name="shieldsBroken"
-                values={{ broken: boss.broken, shields: boss.shields }}
-                className="text-xs"
-                wrapClassName="inline-grid"
-              />
-            </p>
-          </div>
-
-          {/*
-            Five cells, in the order the raids come. A cell that has fallen
-            says **why** — the finding that broke it, in the target's own
-            words — because a colour on its own is not information.
-          */}
-          <ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="campaign-boss-cells">
-            {boss.cells.map((cell) => (
-              <li
-                key={cell.raidId}
-                data-testid={`boss-cell-${cell.raidId}`}
-                data-state={cell.state}
-                className={bossCellClass(cell.state)}
-              >
-                <p className="text-xs font-semibold text-slate-400">
-                  {cell.index + 1} / {boss.shields}
-                </p>
-                <Bilingual
-                  en={cell.titleEn}
-                  th={cell.titleTh}
-                  className="mt-1 text-xs font-semibold text-slate-200"
-                />
-                <Bilingual
-                  en={cell.says.en}
-                  th={cell.says.th}
-                  className={`mt-1 text-xs ${bossCellWordClass(cell.state)}`}
-                />
-                {cell.findingHeadline === undefined ? null : (
-                  <p
-                    className="mt-1 text-xs text-arena-fail"
-                    data-testid={`boss-finding-${cell.raidId}`}
-                  >
-                    {cell.findingHeadline}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ol>
-        </section>
-
         {/* The market ----------------------------------------------------- */}
-        <section className="arena-panel p-4" data-testid="campaign-market">
+        <section
+        className="arena-panel p-4"
+        data-testid="campaign-market"
+        data-region="campaign-market"
+      >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2>
               <RoomCopyText name="theMarket" className="text-sm font-semibold" />
@@ -863,7 +818,7 @@ export function CampaignClient({
               type="button"
               onClick={() => void start()}
               disabled={starting}
-              className="rounded-lg border border-arena-border px-3 py-1.5 max-w-sm text-xs text-slate-300 disabled:opacity-50"
+              className="rounded-lg border border-arena-border px-3 py-1.5 max-w-sm text-xs text-arena-body disabled:opacity-50"
               data-testid="campaign-restart"
             >
               {starting ? <RoomCopyText name="opening" /> : <RoomCopyText name="startANewHunt" />}
@@ -871,7 +826,7 @@ export function CampaignClient({
           </div>
           <RoomCopyText
             name="marketEveryProbeHasAPrice"
-            className="mt-1 max-w-sm text-xs text-slate-400"
+            className="mt-1 max-w-sm text-xs text-arena-mute"
           />
 
           {view.complete ? (
@@ -883,7 +838,7 @@ export function CampaignClient({
           {/* **Which probe the command will buy** (M10-T2). The player picks
               it in the market, and the page says which one they picked — so
               the command is never a surprise. */}
-          <p className="mt-2 max-w-sm text-xs text-slate-400" data-testid="campaign-chosen-probe">
+          <p className="mt-2 max-w-sm text-xs text-arena-mute" data-testid="campaign-chosen-probe">
             {chosenProbe === undefined ? (
               <RoomCopyText name="noProbeChosenYet" />
             ) : (
@@ -891,13 +846,13 @@ export function CampaignClient({
                 en={
                   <>
                     {roomCopy('theCommandWillBuy').en}{' '}
-                    <span className="font-semibold text-slate-300">{chosenProbe.titleEn}</span>
+                    <span className="font-semibold text-arena-body">{chosenProbe.titleEn}</span>
                   </>
                 }
                 th={
                   <>
                     {roomCopy('theCommandWillBuy').th}{' '}
-                    <span className="font-semibold text-slate-300">{chosenProbe.titleTh}</span>
+                    <span className="font-semibold text-arena-body">{chosenProbe.titleTh}</span>
                   </>
                 }
               />
@@ -915,7 +870,7 @@ export function CampaignClient({
               one ✅ ✅ — two different things ✅ ✅, so two different controls
               ✅ ✅ (M10-T2 ✅ ✅). */}
           {view.market.length === 0 ? (
-            <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="campaign-market-empty">
+            <p className="mt-3 max-w-sm text-xs text-arena-mute" data-testid="campaign-market-empty">
               <RoomCopyText name="nothingOnSale" className="text-xs" />
             </p>
           ) : (
@@ -925,7 +880,7 @@ export function CampaignClient({
                 data-testid="campaign-market-table"
               >
                 <thead>
-                  <tr className="border-b border-arena-border text-xs text-slate-400">
+                  <tr className="border-b border-arena-border text-xs text-arena-mute">
                     <th scope="col" className="py-2 pr-3 font-semibold">
                       <RoomCopyText name="theProbeHeading" />
                     </th>
@@ -962,7 +917,7 @@ export function CampaignClient({
           {view.looks.length > 0 ? (
             <>
               <h3 className="mt-4">
-                <RoomCopyText name="quickLooks" className="text-xs font-semibold text-slate-300" />
+                <RoomCopyText name="quickLooks" className="text-xs font-semibold text-arena-body" />
               </h3>
               {/* **The looks are rows too** ✅ ✅ (M12-T2 ✅ ✅) — a look is a
                   cheap thing to do ✅ ✅, not a card to open ✅ ✅, and five
@@ -985,12 +940,67 @@ export function CampaignClient({
           />
         </section>
 
+        {/* The boss's bar -------------------------------------------------- */}
+        <section className="arena-panel p-4" data-testid="campaign-boss-bar">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2>
+              <RoomCopyText name="theBossHeading" className="text-sm font-semibold" />
+            </h2>
+            <p className="text-xs text-arena-mute" data-testid="campaign-boss-count">
+              <RoomCopyText
+                name="shieldsBroken"
+                values={{ broken: boss.broken, shields: boss.shields }}
+                className="text-xs"
+                wrapClassName="inline-grid"
+              />
+            </p>
+          </div>
+
+          {/*
+            Five cells, in the order the raids come. A cell that has fallen
+            says **why** — the finding that broke it, in the target's own
+            words — because a colour on its own is not information.
+          */}
+          <ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="campaign-boss-cells">
+            {boss.cells.map((cell) => (
+              <li
+                key={cell.raidId}
+                data-testid={`boss-cell-${cell.raidId}`}
+                data-state={cell.state}
+                className={bossCellClass(cell.state)}
+              >
+                <p className="text-xs font-semibold text-arena-mute">
+                  {cell.index + 1} / {boss.shields}
+                </p>
+                <Bilingual
+                  en={cell.titleEn}
+                  th={cell.titleTh}
+                  className="mt-1 text-xs font-semibold text-arena-strong"
+                />
+                <Bilingual
+                  en={cell.says.en}
+                  th={cell.says.th}
+                  className={`mt-1 text-xs ${bossCellWordClass(cell.state)}`}
+                />
+                {cell.findingHeadline === undefined ? null : (
+                  <p
+                    className="mt-1 text-xs text-arena-fail"
+                    data-testid={`boss-finding-${cell.raidId}`}
+                  >
+                    {cell.findingHeadline}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+
         {/* The cards ------------------------------------------------------ */}
         <section className="arena-panel p-4" data-testid="campaign-cards">
           <h2>
             <RoomCopyText name="theCardsHeading" className="text-sm font-semibold" />
           </h2>
-          <p className="mt-1 max-w-sm text-xs text-slate-400">
+          <p className="mt-1 max-w-sm text-xs text-arena-mute">
             <RoomCopyText name="everyFailedCheckIsACard" className="text-xs" />
           </p>
 
@@ -1008,7 +1018,7 @@ export function CampaignClient({
               />
             ))}
             {view.cards.length === 0 ? (
-              <p className="max-w-sm text-xs text-slate-400" data-testid="campaign-cards-empty">
+              <p className="max-w-sm text-xs text-arena-mute" data-testid="campaign-cards-empty">
                 <RoomCopyText name="noCardYet" className="text-xs" />
               </p>
             ) : null}
@@ -1019,7 +1029,11 @@ export function CampaignClient({
         </section>
 
         {/* The evidence ---------------------------------------------------- */}
-        <section className="arena-panel p-4" data-testid="campaign-evidence">
+        <section
+          className="arena-panel p-4"
+          data-testid="campaign-evidence"
+          data-region="campaign-evidence"
+        >
           <h2>
             <RoomCopyText name="evidence" className="text-sm font-semibold" />
           </h2>
@@ -1056,17 +1070,28 @@ export function CampaignClient({
                 key={shield.raidId}
                 className="rounded-lg border border-arena-border p-2"
                 data-testid={`shield-${shield.raidId}`}
-                data-broken={shield.broken ? 'yes' : 'no'}
+                // **The shield's own state** ✅ ✅ — three of them ✅ ✅ (PDS
+                // §5.4 ✅ ✅) ⇒ ⇒ and the attribute carries the **one** answer
+                // ✅ ✅ ⇒ ⇒ so a reader — and a test ✅ ✅ — sees *which* state
+                // ✅ ✅ ⇒ ⇒ and never a boolean that cannot say *"waiting for
+                // a proof"* ✅ ✅ ⚠️ ✅.
+                data-status={shield.status}
               >
-                <p className="text-xs font-semibold text-slate-200">
+                <p className="text-xs font-semibold text-arena-strong">
                   <Bilingual en={shield.title} th={shield.titleTh} className="text-xs font-semibold" />
                 </p>
-                <p className="mt-1 max-w-sm text-xs text-slate-400">
-                  {shield.broken ? (
+                <p className="mt-1 max-w-sm text-xs text-arena-mute">
+                  {shield.status === 'broken' ? (
                     <RoomCopyText
                       name="brokenWithFindings"
                       values={{ findings: shield.findings, findingWord: findingWord(shield.findings) }}
                       className="text-xs text-arena-fail"
+                    />
+                  ) : shield.status === 'awaiting-proof' ? (
+                    <RoomCopyText
+                      name="awaitingProofWithFindings"
+                      values={{ findings: shield.findings, findingWord: findingWord(shield.findings) }}
+                      className="text-xs text-arena-warn"
                     />
                   ) : shield.started ? (
                     <RoomCopyText
@@ -1075,7 +1100,7 @@ export function CampaignClient({
                       className="text-xs text-arena-warn"
                     />
                   ) : (
-                    <RoomCopyText name="notEnteredYet" className="text-slate-400" />
+                    <RoomCopyText name="notEnteredYet" className="text-arena-mute" />
                   )}
                 </p>
               </li>
@@ -1088,19 +1113,19 @@ export function CampaignClient({
           <h2>
             <RoomCopyText name="theCluesHeading" className="text-sm font-semibold" />
           </h2>
-          <p className="mt-1 max-w-sm text-xs text-slate-400">
+          <p className="mt-1 max-w-sm text-xs text-arena-mute">
             <RoomCopyText name="theClueRule" className="text-xs" />
           </p>
           <ul className="mt-2 space-y-2" data-testid="campaign-clue-list">
             {view.clues.map((clue) => (
               <li key={clue.raidId} className="rounded-lg border border-arena-border p-2">
-                <p className="max-w-sm text-xs text-slate-300" lang="th">
+                <p className="max-w-sm text-xs text-arena-body" lang="th">
                   {clue.hint}
                 </p>
               </li>
             ))}
             {view.clues.length === 0 ? (
-              <li className="max-w-sm text-xs text-slate-400" data-testid="campaign-clue-empty">
+              <li className="max-w-sm text-xs text-arena-mute" data-testid="campaign-clue-empty">
                 <RoomCopyText name="noClueYet" className="text-xs" />
               </li>
             ) : null}
@@ -1170,14 +1195,16 @@ function planOf(market: MarketPhase): PreparedPlan | undefined {
 /**
  * How a cell of the boss's bar is drawn.
  *
- * Three looks, and they are told apart at a glance: a shield that has fallen
- * is red, the raid being fought has a bright frame, and a raid that has not
- * been reached is faded.
+ * Four looks, and they are told apart at a glance: a shield that has fallen
+ * is red, a shield that waits for a person is amber, the raid being fought
+ * has a bright frame, and a raid that has not been reached is faded.
  */
 function bossCellClass(state: BossCellState): string {
   switch (state) {
     case 'broken':
       return 'rounded-lg border border-arena-fail bg-arena-fail/10 p-2'
+    case 'awaiting-proof':
+      return 'rounded-lg border border-arena-warn bg-arena-warn/10 p-2'
     case 'playing':
       return 'rounded-lg border-2 border-arena-accent bg-arena-accent/10 p-2'
     case 'ahead':
@@ -1190,10 +1217,12 @@ function bossCellWordClass(state: BossCellState): string {
   switch (state) {
     case 'broken':
       return 'text-arena-fail'
+    case 'awaiting-proof':
+      return 'text-arena-warn'
     case 'playing':
       return 'text-arena-accent'
     case 'ahead':
-      return 'text-slate-400'
+      return 'text-arena-mute'
   }
 }
 
@@ -1268,19 +1297,19 @@ function MarketLeadRow({
               <Bilingual
                 en={lead.titleEn}
                 th={lead.titleTh}
-                className="text-xs font-semibold text-slate-200"
+                className="text-xs font-semibold text-arena-strong"
               />
               <Bilingual
                 en={lead.saysEn}
                 th={lead.saysTh}
-                className="text-xs text-slate-400"
+                className="text-xs text-arena-mute"
                 wrapClassName="mt-1"
               />
             </span>
           </label>
           {chosen ? (
             <span
-              className="text-xs font-semibold text-slate-200"
+              className="text-xs font-semibold text-arena-strong"
               data-testid={`lead-chosen-${lead.id}`}
             >
               <RoomCopyText name="theChosenProbe" />
@@ -1291,7 +1320,7 @@ function MarketLeadRow({
         {lead.reasons.length > 0 ? (
           <ul className="mt-1 space-y-0.5" data-testid={`lead-reasons-${lead.id}`}>
             {lead.reasons.slice(0, 3).map((reason, index) => (
-              <li key={index} className="max-w-sm text-xs text-slate-400">
+              <li key={index} className="max-w-sm text-xs text-arena-mute">
                 —{' '}
                 {/* **The reason is the plan's own sentence** ✅ ✅ ⇒ and the
                     room's Thai for it ✅ ✅ ⇒ so a Thai reader weighs the
@@ -1329,7 +1358,7 @@ function MarketLeadRow({
           a number that wraps is a number that cannot be read at a glance ✅ ✅,
           and the Thai breaks anywhere ✅ ✅ (D-159's own lesson ✅ ✅). */}
       <td
-        className="whitespace-nowrap py-3 px-3 text-xs text-slate-300"
+        className="whitespace-nowrap py-3 px-3 text-xs text-arena-body"
         data-testid={`lead-cost-${lead.id}`}
       >
         <RoomCopyText
@@ -1341,7 +1370,7 @@ function MarketLeadRow({
       {/* **The risk** ✅ ✅ — the same shape for every probe ✅ ✅: how many of
           its steps **write** ✅ ✅ and how many only **read** ✅ ✅. */}
       <td
-        className="whitespace-nowrap py-3 px-3 text-xs text-slate-400"
+        className="whitespace-nowrap py-3 px-3 text-xs text-arena-mute"
         data-testid={`lead-risk-${lead.id}`}
       >
         {lead.readOnly ? (
@@ -1359,7 +1388,7 @@ function MarketLeadRow({
           type="button"
           onClick={() => void onBuy(lead.id)}
           disabled={busy}
-          className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
+          className="arena-secondary px-3 py-1.5 text-xs disabled:opacity-50"
           data-testid={`lead-buy-${lead.id}`}
         >
           <RoomCopyText name="buyTheProbe" />
@@ -1398,15 +1427,15 @@ function LookCard({
         <Bilingual
           en={look.titleEn}
           th={look.titleTh}
-          className="text-xs font-semibold text-slate-200"
+          className="text-xs font-semibold text-arena-strong"
         />
-        <p className="mt-1 whitespace-nowrap text-xs text-slate-400">
+        <p className="mt-1 whitespace-nowrap text-xs text-arena-mute">
           <RoomCopyText
             name="theActionsSpent"
             values={{ count: look.cost, actionWord: actionWord(look.cost) }}
           />
         </p>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-1 text-xs text-arena-mute">
           {look.readOnly ? (
             <RoomCopyText name="probeRiskOnlyLooks" />
           ) : (
@@ -1419,7 +1448,7 @@ function LookCard({
         <Bilingual
           en={look.saysEn}
           th={look.saysTh}
-          className="text-xs text-slate-400"
+          className="text-xs text-arena-mute"
         />
         {/* **The plan is on the row, before the click** ✅ ✅ — the PM's
             answer ✅ ✅ (GAME.md §8 ข้อ G ✅ ✅): the click **is** the approval
@@ -1429,7 +1458,7 @@ function LookCard({
             defects ✅ ✅ (D-023 rule 3 ✅ ✅). */}
         <ul className="mt-1 space-y-0.5" data-testid={`look-plan-${look.id}`}>
           {look.steps.map((step, index) => (
-            <li key={index} className="text-xs text-slate-400">
+            <li key={index} className="text-xs text-arena-mute">
               —{' '}
               {/* **The action kind in the reader's language** ✅ ✅ — the
                   room's own word ✅ ✅ ⇒ and the **target's** own words ✅ ✅
@@ -1454,7 +1483,7 @@ function LookCard({
         </ul>
         {/* **And what it claims** ✅ ✅ — nothing ✅ ✅ (D-125 ✅ ✅), so the
             player is not left wondering why a peek found no defect ✅ ✅. */}
-        <p className="mt-1 text-xs text-slate-400" data-testid={`look-claims-${look.id}`}>
+        <p className="mt-1 text-xs text-arena-mute" data-testid={`look-claims-${look.id}`}>
           {look.checks === 0
             ? <RoomCopyText name="lookClaimsNothing" />
             : <RoomCopyText
@@ -1471,7 +1500,7 @@ function LookCard({
         type="button"
         onClick={() => void onPeek(look.id)}
         disabled={busy}
-        className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
+        className="arena-secondary px-3 py-1.5 text-xs disabled:opacity-50"
         data-testid={`look-buy-${look.id}`}
       >
         <RoomCopyText name="peek" />
@@ -1502,7 +1531,7 @@ function MarketPhaseView({
 
   if (phase.kind === 'buying') {
     return (
-      <p className="mt-3 text-sm font-semibold text-arena-accent" data-testid="campaign-buying">
+      <p className="mt-3 text-sm font-semibold text-arena-ink" data-testid="campaign-buying">
         <RoomCopyText name="lookingUpTheProbe" />
       </p>
     )
@@ -1518,7 +1547,7 @@ function MarketPhaseView({
 
   if (phase.kind === 'running') {
     return (
-      <p className="mt-3 text-sm font-semibold text-arena-accent" data-testid="campaign-running">
+      <p className="mt-3 text-sm font-semibold text-arena-ink" data-testid="campaign-running">
         <RoomCopyText name="runningAgainstTheShop" />
       </p>
     )
@@ -1529,19 +1558,31 @@ function MarketPhaseView({
       <div className="mt-3 space-y-2" data-testid="campaign-run-result">
         <p className="text-sm font-semibold">
           <RoomCopyText name="theProbeFinished" wrapClassName="inline-grid" />{' '}
-          {phase.run.status}
+          <span className="font-mono text-arena-mute">{phase.run.status}</span>
         </p>
-        <p className="max-w-sm text-xs text-slate-400">{phase.run.summary}</p>
+        {/*
+          **The verdict** ✅ ✅ — the plain answer, in words ✅ ✅ ⇒ ⇒ looked up
+          from the probe's **own** outcome ✅ ✅ ⇒ ⇒ so the hunt and the run's
+          report cannot say two different things about the same wave ✅ ✅ ⇒ ⇒
+          (M14-T5 ✅ ✅ — PDS §5.3 ✅ ✅).
+        */}
+        <div className="flex flex-wrap items-center gap-2">
+          <ResultVerdictChip
+            outcome={phase.run.classification ?? phase.run.outcome}
+            testId="campaign-run-verdict"
+          />
+        </div>
+        <p className="max-w-sm text-xs text-arena-mute">{phase.run.summary}</p>
         {phase.run.classification ? (
-          <p className="text-xs">
+          <p className="text-xs" data-testid="campaign-run-classification">
             <RoomCopyText name="theClassificationLabel" />:{' '}
-            <strong>{phase.run.classification}</strong>
+            <span className="font-mono">{phase.run.classification}</span>
           </p>
         ) : null}
         <p className="text-xs">
           <Link
             href={`/runs/${phase.run.runId}`}
-            className="text-arena-accent hover:underline"
+            className="text-arena-ink hover:underline"
             data-testid="campaign-run-report-link"
           >
             <RoomCopyText name="readTheReportForThisRun" />
@@ -1554,9 +1595,13 @@ function MarketPhaseView({
   const { prepared } = phase
 
   return (
-    <div className="mt-3 space-y-3" data-testid="campaign-prepared">
+    <div
+      className="mt-3 space-y-3"
+      data-testid="campaign-prepared"
+      data-region="campaign-prepared"
+    >
       <div className="rounded-lg border border-arena-border p-3">
-        <p className="text-xs font-semibold text-slate-200">
+        <p className="text-xs font-semibold text-arena-strong">
           {/* **The probe's own name** ✅ ✅ — the catalogue's ✅ ✅ ⇒ in both
               languages ✅ ✅ ⇒ and the **price** ✅ ✅ is the room's own words
               ✅ ✅ ⇒ in both languages ✅ ✅ ⇒ and the numbers ✅ ✅ are the
@@ -1573,7 +1618,7 @@ function MarketPhaseView({
             wrapClassName="inline-grid"
           />
         </p>
-        <p className="mt-1 max-w-sm text-xs text-slate-400">
+        <p className="mt-1 max-w-sm text-xs text-arena-mute">
           {prepared.readOnly
             ? <RoomCopyText name="probeOnlyLooks" />
             : (
@@ -1586,45 +1631,45 @@ function MarketPhaseView({
 
         <ol className="mt-2 space-y-1" data-testid="campaign-plan-steps">
           {prepared.steps.map((step) => (
-            <li key={step.index} className="max-w-sm text-xs text-slate-300">
-              <span className="text-slate-400">{step.index}.</span>{' '}
+            <li key={step.index} className="max-w-sm text-xs text-arena-body">
+              <span className="text-arena-mute">{step.index}.</span>{' '}
               {/* **The action kind in the reader's language** ✅ ✅ — the
                   room's own word ✅ ✅ ⇒ and the **target's** own words ✅ ✅
                   (the URL ✅ ✅) stay as they are ✅ ✅ ✅ ✅. */}
               <code>
                 <Bilingual en={step.action} th={step.actionTh ?? step.action} />
               </code>
-              {step.target ? <span className="text-slate-400"> {step.target}</span> : null}{' '}
-              <span className="text-slate-400">({step.risk})</span>
+              {step.target ? <span className="text-arena-mute"> {step.target}</span> : null}{' '}
+              <span className="text-arena-mute">({step.risk})</span>
               {step.why ? (
-                <span className="block text-slate-400">
+                <span className="block text-arena-mute">
                   — <Bilingual en={step.why} th={step.whyTh ?? step.why} />
                 </span>
               ) : null}
-              {step.note ? <span className="block text-slate-400">{step.note}</span> : null}
+              {step.note ? <span className="block text-arena-mute">{step.note}</span> : null}
             </li>
           ))}
         </ol>
 
         <p className="mt-2 text-xs">
-          <RoomCopyText name="whatItExpectsToFind" className="font-semibold text-slate-300" />
+          <RoomCopyText name="whatItExpectsToFind" className="font-semibold text-arena-body" />
         </p>
         <ul className="mt-1 space-y-1" data-testid="campaign-plan-checks">
           {prepared.checks.map((check) => (
-            <li key={check.index} className="max-w-sm text-xs text-slate-300">
-              <span className="text-slate-400">{check.index}.</span> {check.says}{' '}
+            <li key={check.index} className="max-w-sm text-xs text-arena-body">
+              <span className="text-arena-mute">{check.index}.</span> {check.says}{' '}
               {/* **The meaning, not the label** (M10-T5): a rule says the
                   target contradicts itself, a value says it is still a
                   suspicion — and the strength is the check kind's, in code. */}
               <Bilingual
                 en={wordingFor(check.strength).en}
                 th={wordingFor(check.strength).th}
-                className="text-slate-400"
+                className="text-arena-mute"
               />
             </li>
           ))}
           {prepared.checks.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400">
+            <li className="max-w-sm text-xs text-arena-mute">
               <RoomCopyText name="thisProbeClaimsNothing" />
             </li>
           ) : null}
@@ -1634,13 +1679,13 @@ function MarketPhaseView({
       <PlayerNamePrompt remembered={remembered} invalid={invalid} />
 
       <div className="flex flex-wrap items-end gap-2">
-        <label className="flex-1 max-w-sm text-xs text-slate-400">
+        <label className="flex-1 max-w-sm text-xs text-arena-mute">
           <RoomCopyText name="theConfirmedByLabel" />
           <input
             type="text"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
+            className="mt-1 w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-arena-strong"
             data-testid="campaign-confirm-name"
             aria-label="Who confirms the probe"
           />
@@ -1648,7 +1693,7 @@ function MarketPhaseView({
         <button
           type="button"
           onClick={() => void onConfirm()}
-          className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
+          className="arena-cta px-3 py-2 text-sm"
           data-testid="campaign-confirm"
         >
           <RoomCopyText name="buyItAndRunIt" className="text-sm font-semibold" />
@@ -1657,7 +1702,7 @@ function MarketPhaseView({
 
       <RoomCopyText
         name="nothingHasRunYet"
-        className="max-w-sm text-xs text-slate-400"
+        className="max-w-sm text-xs text-arena-mute"
       />
     </div>
   )
@@ -1699,8 +1744,9 @@ function CardView({
     <div
       className="rounded-lg border border-arena-border p-3"
       data-testid={`card-${card.runId}-${card.checkIndex}`}
+      data-region={cardRegion(card)}
     >
-      <p className="text-xs font-semibold text-slate-200">{card.says ?? card.kind}</p>
+      <p className="text-xs font-semibold text-arena-strong">{card.says ?? card.kind}</p>
       {/*
         **The headline** ✅ ✅ — the target's own words ✅ ✅, cut where the
         technical detail begins ✅ ✅ (a **pure** rule ✅ ✅ in the domain ✅ ✅)
@@ -1708,16 +1754,16 @@ function CardView({
         selector ✅ ✅ ⚠️ ✅ ⇒ and the **whole** reason ✅ ✅ is one click away
         ✅ ✅ ⇒ **nothing is hidden without being asked for** ✅ ✅ ✅ ✅.
       */}
-      <p className="mt-1 max-w-sm text-xs text-slate-400">— {card.reasonHeadline}</p>
+      <p className="mt-1 max-w-sm text-xs text-arena-mute">— {card.reasonHeadline}</p>
       {card.reasonHeadline === card.reason ? null : (
         <details className="mt-1" data-testid={`card-detail-${card.runId}-${card.checkIndex}`}>
-          <summary className="cursor-pointer text-xs text-arena-accent">
+          <summary className="cursor-pointer text-xs text-arena-ink">
             <RoomCopyText name="showTheDetail" className="text-xs" />
           </summary>
-          <p className="mt-1 max-w-sm text-xs text-slate-400">{card.reason}</p>
+          <p className="mt-1 max-w-sm text-xs text-arena-mute">{card.reason}</p>
         </details>
       )}
-      <p className="mt-1 max-w-sm text-xs text-slate-400">
+      <p className="mt-1 max-w-sm text-xs text-arena-mute">
         {/* **The meaning, not the label** (M10-T5): the word "rule" or
             "value" said nothing to a player. A rule says the target
             contradicts itself; a value says it is still a suspicion — and
@@ -1740,30 +1786,30 @@ function CardView({
 
       {card.reviewStatus === undefined ? null : (
         <p className="mt-1 text-xs" data-testid={`card-review-status-${card.runId}-${card.checkIndex}`}>
-          <span className="text-slate-400">
-            <RoomCopyText name="standsAs" className="text-slate-400" wrapClassName="inline-grid" />
+          <span className="text-arena-mute">
+            <RoomCopyText name="standsAs" className="text-arena-mute" wrapClassName="inline-grid" />
           </span>{' '}
-          <strong className={card.reviewStatus === 'verified' ? 'text-arena-pass' : 'text-slate-300'}>
+          <strong className={card.reviewStatus === 'verified' ? 'text-arena-pass' : 'text-arena-body'}>
             {card.reviewStatus}
           </strong>
           {card.raisedBy === undefined ? null : (
-            <span className="text-slate-400">
+            <span className="text-arena-mute">
               {' · '}
               <RoomCopyText
                 name="raisedBy"
                 values={{ name: card.raisedBy }}
-                className="text-slate-400"
+                className="text-arena-mute"
                 wrapClassName="inline-grid"
               />
             </span>
           )}
           {card.proofApprovedBy === undefined ? null : (
-            <span className="text-slate-400">
+            <span className="text-arena-mute">
               {' · '}
               <RoomCopyText
                 name="proofApprovedBy"
                 values={{ name: card.proofApprovedBy }}
-                className="text-slate-400"
+                className="text-arena-mute"
                 wrapClassName="inline-grid"
               />
             </span>
@@ -1777,13 +1823,13 @@ function CardView({
             type="button"
             onClick={() => void onProve(card)}
             disabled={running}
-            className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
+            className="arena-secondary px-3 py-1.5 text-xs disabled:opacity-50"
             data-testid={`card-prove-${card.runId}-${card.checkIndex}`}
           >
             {running ? <RoomCopyText name="provingItAgain" /> : <RoomCopyText name="proveThisAgain" />}
           </button>
         ) : (
-          <p className="max-w-sm text-xs text-slate-400" data-testid={`card-cannot-${card.runId}-${card.checkIndex}`}>
+          <p className="max-w-sm text-xs text-arena-mute" data-testid={`card-cannot-${card.runId}-${card.checkIndex}`}>
             <RoomCopyText name="cannotBeProvedAgain" className="text-xs" />
           </p>
         )}
@@ -1793,7 +1839,7 @@ function CardView({
             type="button"
             onClick={() => void onDecide(card, 'accept')}
             disabled={deciding}
-            className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
+            className="arena-secondary px-3 py-1.5 text-xs disabled:opacity-50"
             data-testid={`card-confirm-${card.runId}-${card.checkIndex}`}
           >
             {deciding ? <RoomCopyText name="writingItDown" /> : <RoomCopyText name="confirmThisFinding" />}
@@ -1805,7 +1851,7 @@ function CardView({
             type="button"
             onClick={() => void onDecide(card, 'reject')}
             disabled={deciding}
-            className="rounded-lg border border-arena-border px-3 py-1.5 max-w-sm text-xs text-slate-300 disabled:opacity-50"
+            className="rounded-lg border border-arena-border px-3 py-1.5 max-w-sm text-xs text-arena-body disabled:opacity-50"
             data-testid={`card-reject-${card.runId}-${card.checkIndex}`}
           >
             <RoomCopyText name="thisIsNotABug" className="text-xs" />
@@ -1813,7 +1859,7 @@ function CardView({
         ) : null}
 
         {card.whyNot === undefined ? null : (
-          <p className="w-full max-w-sm text-xs text-slate-400" data-testid={`card-why-not-${card.runId}-${card.checkIndex}`}>
+          <p className="w-full max-w-sm text-xs text-arena-mute" data-testid={`card-why-not-${card.runId}-${card.checkIndex}`}>
             <Bilingual en={card.whyNot.en} th={card.whyNot.th} className="text-xs" />
           </p>
         )}
@@ -1821,7 +1867,7 @@ function CardView({
         <button
           type="button"
           onClick={onPin}
-          className="rounded-lg border border-arena-border px-3 py-1.5 max-w-sm text-xs text-slate-400"
+          className="rounded-lg border border-arena-border px-3 py-1.5 max-w-sm text-xs text-arena-mute"
           data-testid={`card-pin-${card.runId}-${card.checkIndex}`}
         >
           {pinned ? <RoomCopyText name="unpinFromMyBoard" /> : <RoomCopyText name="pinToMyBoard" />}
@@ -1837,7 +1883,7 @@ function ReverifyView({ phase }: { phase: ReverifyPhase }) {
 
   if (phase.kind === 'running') {
     return (
-      <p className="mt-3 text-sm font-semibold text-arena-accent" data-testid="campaign-reverifying">
+      <p className="mt-3 text-sm font-semibold text-arena-ink" data-testid="campaign-reverifying">
         <RoomCopyText name="provingItAgainFromACleanShop" />
       </p>
     )
@@ -1856,18 +1902,19 @@ function ReverifyView({ phase }: { phase: ReverifyPhase }) {
   return (
     <div className="mt-3 space-y-2" data-testid="campaign-reverify-result">
       <p className="text-xs">
-        <RoomCopyText name="theTwoVerdicts" className="font-semibold text-slate-300" />
+        <RoomCopyText name="theTwoVerdicts" className="font-semibold text-arena-body" />
       </p>
       <p className="text-xs" data-testid="campaign-reverify-status">
         <RoomCopyText name="theFirstRunLabel" /> {comparison.before} →{' '}
         <RoomCopyText name="theSecondRunLabel" /> {comparison.after} —{' '}
         <strong
+          data-measured={comparison.status === 'not_reproduced' ? 'yes' : undefined}
           className={
             comparison.status === 'reproduced'
               ? 'text-arena-fail'
               : comparison.status === 'not_reproduced'
                 ? 'text-arena-accent'
-                : 'text-slate-400'
+                : 'text-arena-mute'
           }
         >
           {comparison.status === 'reproduced'
@@ -1877,11 +1924,11 @@ function ReverifyView({ phase }: { phase: ReverifyPhase }) {
               : 'still inconclusive'}
         </strong>
       </p>
-      <p className="max-w-sm text-xs text-slate-400">{comparison.reason}</p>
+      <p className="max-w-sm text-xs text-arena-mute">{comparison.reason}</p>
       <p className="text-xs">
         <Link
           href={`/runs/${phase.run.runId}`}
-          className="text-arena-accent hover:underline"
+          className="text-arena-ink hover:underline"
           data-testid="campaign-reverify-report-link"
         >
           <RoomCopyText name="readTheReportForTheSecondRun" />
@@ -1897,7 +1944,7 @@ function ReviewView({ phase }: { phase: ReviewPhase }) {
 
   if (phase.kind === 'running') {
     return (
-      <p className="mt-3 text-sm font-semibold text-arena-accent" data-testid="campaign-reviewing">
+      <p className="mt-3 text-sm font-semibold text-arena-ink" data-testid="campaign-reviewing">
         <RoomCopyText name="writingTheDecisionDown" />
       </p>
     )
@@ -1913,11 +1960,11 @@ function ReviewView({ phase }: { phase: ReviewPhase }) {
 
   return (
     <div className="mt-3 space-y-2" data-testid="campaign-review-result">
-      <p className="text-xs font-semibold text-slate-300" data-testid="campaign-review-status">
+      <p className="text-xs font-semibold text-arena-body" data-testid="campaign-review-status">
         <RoomCopyText name="theFindingNowStandsAs" className="text-xs font-semibold" />{' '}
         <strong>{phase.status}</strong>.
       </p>
-      <p className="max-w-sm text-xs text-slate-400">
+      <p className="max-w-sm text-xs text-arena-mute">
         {phase.decision === 'accept'
           ? <RoomCopyText name="aPersonConfirmed" />
           : <RoomCopyText name="aPersonRejected" />}
@@ -1925,7 +1972,7 @@ function ReviewView({ phase }: { phase: ReviewPhase }) {
       <p className="text-xs">
         <Link
           href={`/runs/${phase.card.runId}`}
-          className="text-arena-accent hover:underline"
+          className="text-arena-ink hover:underline"
           data-testid="campaign-review-report-link"
         >
           <RoomCopyText name="readTheReportForThisRun" />

@@ -228,6 +228,10 @@ test.describe('a mission of another app', () => {
       // failure ✅ ✅ (D-041 ✅ ✅): the total against the lines above it are
       // the app's **own** numbers ✅ ✅ ✅.
       await expect(page.getByTestId('run-classification')).toHaveText(/confirmed_failure/)
+      // **And the plain answer** ✅ ✅ — the PDS's own four answers ✅ ✅
+      // (PDS §5.3 ✅ ✅) ⇒ ⇒ so a player who cannot read a code ✅ ✅ still
+      // knows what the run found ✅ ✅ ⇒ ⇒.
+      await expect(page.getByTestId('run-verdict')).toContainText('Confirmed bug')
     })
 
     test(`${mission.id}: the Explorer refuses, and says why`, async ({ page }) => {

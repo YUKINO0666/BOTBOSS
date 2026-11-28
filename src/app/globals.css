@@ -1,15 +1,130 @@
 @import 'tailwindcss';
 
+/*
+ * The room's own two faces.
+ *
+ * **They are files in this repository** — not a request to a font server —
+ * because the room runs on loopback (it must work with the network off), and
+ * because a page that asks a font server for its type sends the reader's
+ * address to somebody else. The room's rule is that nothing leaves the
+ * machine; a font is part of that.
+ *
+ * **Inter** carries the Latin text, and the **ss03** stylistic set is on
+ * (see the body rule below): it swaps in Inter's alternate `g`, which is the
+ * room's signature and the reason the type reads as this system and not as
+ * "Inter default".
+ *
+ * **Noto Sans Thai** carries the Thai, because Inter has no Thai glyphs and
+ * the room draws **one language at a time** — a Thai page must have a Thai
+ * face of its own, or it draws in a fallback nobody chose.
+ *
+ * Both are SIL Open Font Licence 1.1; the licences are beside the files in
+ * `public/fonts/`.
+ */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/inter-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/inter-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Noto Sans Thai';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/noto-sans-thai-thai.woff2') format('woff2');
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+
 @theme {
-  --color-arena-bg: #07090f;
-  --color-arena-panel: #0d1220;
-  --color-arena-inset: #0f172a;
-  --color-arena-border: #1e293b;
+  /*
+   * **The surfaces** — four steps of near-black, and each step is one notch
+   * closer to the reader. Depth is made of **one thing** here: the colour of
+   * the ground. There are no shadows in this room, so a panel that is not
+   * one step lighter than its page is not a panel at all.
+   */
+  --color-arena-bg: #07080a;
+  --color-arena-panel: #0d0d0d;
+  --color-arena-inset: #101111;
+  --color-arena-card: #121212;
+
+  /*
+   * **The edges** — a hairline, and nothing else. Every card in the room
+   * carries one; a card with a heavier edge is a card that says "this one
+   * matters more", and the room does not say that about anything.
+   */
+  --color-arena-border: #242728;
+  --color-arena-border-soft: rgba(255, 255, 255, 0.08);
+  --color-arena-border-strong: rgba(255, 255, 255, 0.16);
+
+  /*
+   * **The action** — white, and only white. One pill per screen is the
+   * system's one primary action; everything else in the room is a text
+   * button, a filled button, or a card.
+   */
+  --color-arena-primary: #ffffff;
+  --color-arena-on-primary: #000000;
+  --color-arena-primary-pressed: #e8e8e8;
+
+  /*
+   * **The text** — six steps, from the loudest to the quietest. Prose is
+   * `body`; a heading is `ink`; a label is `strong`; metadata is `mute`;
+   * a disabled thing is `ash`; the faintest note is `stone`.
+   */
+  --color-arena-ink: #f4f4f6;
+  --color-arena-strong: #d3d3d4;
+  --color-arena-body: #cdcdcd;
+  --color-arena-mute: #9c9c9d;
+  --color-arena-ash: #6a6b6c;
+  --color-arena-stone: #434345;
+
+  /*
+   * **The states** — the only other colours in the room, and they only ever
+   * report a state. A green that is not a "passed" is a decoration, and the
+   * room has no decoration.
+   */
+  --color-arena-pass: #59d499;
+  --color-arena-fail: #ff6161;
+  --color-arena-warn: #ffc533;
+  --color-arena-info: #57c1ff;
+
+  /*
+   * **The room's own colour** — the one the deployment chooses. It means
+   * **"measured"** or **"you are here"** and nothing else: the focus ring,
+   * the gauge, the line the system measured, the door you are standing in.
+   */
   --color-arena-accent: #22d3ee;
   --color-arena-accent-dim: #0e7490;
-  --color-arena-pass: #34d399;
-  --color-arena-fail: #f87171;
-  --color-arena-warn: #fbbf24;
+
+  /*
+   * **The radii** — four sizes and the pill. Cards are 10, buttons and inputs
+   * are 8, a row of a list is 6, a badge is 4, and a big frame is 16.
+   */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+
+  --font-sans:
+    'Inter', 'Noto Sans Thai', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono:
     ui-monospace,
     SFMono-Regular,
@@ -21,36 +136,17 @@
 
 :root {
   /*
-   * **The accent's three parts** ✅ ✅ — the colour ✅, the dim colour ✅ and
-   * the **RGB triple** ✅ the glow is made of ✅ — so an accent is **one**
-   * place ✅ and the glow cannot be left behind in the old colour ✅ ✅.
+   * **The accent's three parts** — the colour, the dim colour and the RGB
+   * triple — so an accent is **one** place and nothing can be left behind in
+   * the old colour.
    *
-   * The accent itself is **one of a closed set** ✅ (M11-T3 ✅): the room
-   * wears `cyan` by default ✅, and the alternatives are below ✅ ✅ — the
-   * **names** ✅, never a colour a person wrote ✅ ✅.
+   * The accent itself is **one of a closed set** (M11-T3): the room wears
+   * `cyan` by default, and the alternatives are below — the **names**, never
+   * a colour a person wrote.
    */
   --arena-accent-rgb: 34 211 238;
-  /*
-   * The one glow the system spends. It is a state signal, not depth: it says
-   * "this is interactive right now". It never appears on something that cannot
-   * be clicked. The focus ring is a separate, solid outline below — a halo is
-   * not a focus indicator a person can see.
-   */
-  --arena-glow-rest: 0 0 0 1px rgb(var(--arena-accent-rgb) / 0.3), 0 0 10px -6px rgb(var(--arena-accent-rgb) / 0.55);
-  --arena-glow-active: 0 0 0 1px rgb(var(--arena-accent-rgb) / 0.75), 0 0 18px -4px rgb(var(--arena-accent-rgb) / 0.75);
 }
 
-/*
- * **The room's accents** ✅ (M11-T3 ✅) — a **closed set** ✅ ✅, and each one
- * is **three** parts ✅: the colour ✅, the dim colour ✅, and the RGB triple
- * the glow is made of ✅ ✅. So switching the accent switches the **whole**
- * room ✅ ✅ — the focus ring ✅, the borders ✅, the glow ✅ — and nothing
- * else ✅.
- *
- * **The names are the room's** ✅ — a deployment names one of these ✅ ✅, and
- * never a colour ✅ ✅, so a room can never wear a colour the design never
- * chose ✅ ✅ (rule 8 ✅ ✅).
- */
 html[data-accent='cyan'] {
   --color-arena-accent: #22d3ee;
   --color-arena-accent-dim: #0e7490;
@@ -78,18 +174,27 @@ html[data-accent='rose'] {
 html,
 body {
   background: var(--color-arena-bg);
-  color: #e2e8f0;
+  color: var(--color-arena-body);
   scrollbar-color: var(--color-arena-border) var(--color-arena-bg);
 }
 
 body {
   min-height: 100vh;
   font-family:
+    'Inter',
+    'Noto Sans Thai',
     ui-sans-serif,
     system-ui,
     -apple-system,
     'Segoe UI',
     sans-serif;
+  /*
+   * **The type's own settings.** `ss03` is the room's signature: it swaps in
+   * Inter's alternate `g`, and without it the body reads as plain Inter and
+   * loses the one detail that makes it this system. `calt`, `kern` and
+   * `liga` are the ordinary work of a text face.
+   */
+  font-feature-settings: 'calt', 'kern', 'liga', 'ss03';
   /*
    * The Weight Rule: prose is regular (400), labels and headings are
    * semibold (600), and only a wordmark or a screen title is bold (700).
@@ -115,8 +220,8 @@ body {
  * run id in a list, a word in a paragraph — keeps its line box, because the
  * sentence is what gives it its context and there is nothing to hit.
  *
- * The 24 pixels are the min-height and the padding, not the display: inside a
- * flex or a grid column the browser blockifies an inline-block anyway, and
+ * The 24 pixels are the min-height and the padding, not the display: inside
+ * a flex or a grid column the browser blockifies an inline-block anyway, and
  * these links live in both.
  */
 :is(footer, nav) a,
@@ -128,7 +233,7 @@ main > a {
 
 ::selection {
   background: color-mix(in srgb, var(--color-arena-accent) 25%, transparent);
-  color: #e2e8f0;
+  color: var(--color-arena-ink);
 }
 
 /*
@@ -143,82 +248,174 @@ main > a {
   left: 0.75rem;
   z-index: 60;
   transform: translateY(-250%);
-  border: 1px solid var(--color-arena-accent);
-  border-radius: 0.5rem;
+  border: 1px solid var(--color-arena-border-strong);
+  border-radius: var(--radius-md);
   background: var(--color-arena-panel);
   padding: 0.5rem 0.875rem;
   font-size: 0.875rem;
-  color: var(--color-arena-accent);
-  box-shadow: var(--arena-glow-active);
+  color: var(--color-arena-ink);
   transition: transform 120ms ease;
 }
 
 .arena-skip-link:focus-visible {
   transform: translateY(0);
+  border-color: var(--color-arena-accent);
 }
 
 @layer components {
+  /*
+   * **A region** — a named part of the room. One step off the canvas, a
+   * hairline around it, and nothing else. No shadow, no glow: the room's
+   * depth is the colour of the ground and nothing more.
+   */
   .arena-panel {
     background: var(--color-arena-panel);
     border: 1px solid var(--color-arena-border);
-    border-radius: 0.5rem;
+    border-radius: var(--radius-lg);
   }
 
+  /*
+   * **A card** — a thing you open. It is a panel with a link in it, so it
+   * carries the panel's own chrome: a hairline, a 10-pixel corner, and a
+   * little more air than a region has, because a card holds a title and a
+   * sentence.
+   */
   .arena-button {
     display: block;
-    border: 1px solid var(--color-arena-accent-dim);
-    border-radius: 0.5rem;
-    background: color-mix(in srgb, var(--color-arena-accent) 8%, transparent);
-    padding: 1.25rem;
-    box-shadow: var(--arena-glow-rest);
+    border: 1px solid var(--color-arena-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-arena-panel);
+    padding: 1.5rem;
     transition:
       border-color 120ms ease,
-      background-color 120ms ease,
-      box-shadow 120ms ease;
+      background-color 120ms ease;
   }
 
   .arena-button:hover {
-    border-color: var(--color-arena-accent);
-    background: color-mix(in srgb, var(--color-arena-accent) 14%, transparent);
-    box-shadow: var(--arena-glow-active);
+    border-color: var(--color-arena-border-strong);
+    background: var(--color-arena-inset);
   }
 
   /*
    * A card whose link is the card: the heading holds the link and the link's
    * ::after covers the panel, so the whole card answers to one click. When
-   * that link takes the focus, the **panel** answers too — the glow says
-   * "you are here", and the outline says "this is the thing".
+   * that link takes the focus, the **panel** answers too — the edge says
+   * "this is the thing".
    */
   .arena-button:focus-within {
-    border-color: var(--color-arena-accent);
-    background: color-mix(in srgb, var(--color-arena-accent) 14%, transparent);
-    box-shadow: var(--arena-glow-active);
+    border-color: var(--color-arena-border-strong);
+    background: var(--color-arena-inset);
   }
 
   /*
-   * The primary action — "act here". It glows because it is live and
-   * clickable; a disabled one does not, because it cannot be clicked.
+   * **A text button** — the room's everyday control. It carries no box and no
+   * colour of its own: the text is the button, and the focus ring is what
+   * says "this is live". The room's colour is not spent here, because it
+   * means "measured", and nothing here has been measured yet.
    */
   .arena-action {
-    box-shadow: var(--arena-glow-rest);
-    transition: box-shadow 120ms ease;
+    transition: color 120ms ease;
   }
 
   .arena-action:hover:not(:disabled) {
-    box-shadow: var(--arena-glow-active);
+    color: var(--color-arena-ink);
   }
 
   .arena-action:disabled {
-    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /*
+   * **The primary action** — the white pill. There is one per screen, and it
+   * is the thing the reader is supposed to do next. It is the only white
+   * thing in the room.
+   */
+  .arena-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid var(--color-arena-primary);
+    border-radius: 9999px;
+    background: var(--color-arena-primary);
+    padding: 0.5rem 1rem;
+    min-height: 2.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-arena-on-primary);
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease;
+  }
+
+  .arena-cta:hover:not(:disabled) {
+    background: var(--color-arena-primary-pressed);
+    border-color: var(--color-arena-primary-pressed);
+  }
+
+  .arena-cta:disabled {
+    background: var(--color-arena-inset);
+    border-color: var(--color-arena-border);
+    color: var(--color-arena-ash);
+    cursor: not-allowed;
+  }
+
+  /*
+   * **A filled button** — the room's middle voice. One step off the canvas,
+   * a hairline, and text that is white.
+   */
+  .arena-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid var(--color-arena-border);
+    border-radius: var(--radius-md);
+    background: var(--color-arena-inset);
+    padding: 0.5rem 0.875rem;
+    min-height: 2.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-arena-ink);
+    transition:
+      border-color 120ms ease,
+      background-color 120ms ease;
+  }
+
+  .arena-secondary:hover:not(:disabled) {
+    border-color: var(--color-arena-border-strong);
+    background: var(--color-arena-card);
+  }
+
+  .arena-secondary:disabled {
+    color: var(--color-arena-ash);
+    cursor: not-allowed;
+  }
+
+  /*
+   * **A badge** — a word in a small box. The quietest thing in the room:
+   * no fill of its own, a hairline, and the word.
+   */
+  .arena-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border: 1px solid var(--color-arena-border);
+    border-radius: var(--radius-xs);
+    padding: 0.125rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-arena-mute);
   }
 
   /*
    * The pool gauge — the only bar in the product. It drains: the fill shrinks
    * as the hunt spends it, and it never grows. The fill's colour is set by a
-   * utility on top of this class (cyan, then marigold below a third, then ember
-   * red below a sixth); the utility wins, because utilities sit above
-   * components. The width eases as it changes, and the reduced-motion rule
-   * below takes the easing away when a person has asked for that.
+   * utility on top of this class (the room's colour, then marigold below a
+   * third, then ember red below a sixth); the utility wins, because
+   * utilities sit above components. The width eases as it changes, and the
+   * reduced-motion rule below takes the easing away when a person has asked
+   * for that.
    */
   .arena-fuel {
     height: 0.5rem;
@@ -240,59 +437,51 @@ main > a {
   /*
    * A pair of languages — **one of them drawn**.
    *
-   * The pair is still a **pair** ✅: both languages are in the document ✅ ✅,
-   * the Thai is never missing and never a footnote ✅ ✅. But the room
-   * **draws one language at a time** ✅ ✅ — English first ✅ — and the reader
-   * switches ✅ (PM, 2026-11-22 ✅ ✅).
+   * The pair is still a **pair**: both languages are in the document, the
+   * Thai is never missing and never a footnote. But the room **draws one
+   * language at a time** — English first — and the reader switches (PM,
+   * 2026-11-22).
    *
-   * It used to draw **both side by side** ✅ (D-150's *"English primary,
-   * Thai paired"* ✅ ✅), and that cost two things ✅ ✅ — measured on the
-   * shipped screens ✅ ✅:
+   * It used to draw **both side by side**, and that cost two things (measured
+   * on the shipped screens):
    *
-   * - **It halved the measure** ✅ — the system's rule is prose of about **70
-   *   characters** ✅ ✅, and a pair puts each language in **half** the column
-   *   ✅ ✅, so every paragraph ran at about **35** ✅ ✅ — a wall of narrow
-   *   text ✅ ✅.
-   * - **It shredded the Thai** ✅ — a pair in a column narrower than about
-   *   30rem ✅ ✅ (the hunt's five boss cells ✅ ✅, the market's probe cards
-   *   ✅ ✅) gave the Thai about **45 pixels** ✅ ✅, and Thai has no spaces to
-   *   break at ✅ ✅, so it broke **one word per line** ✅ ✅ — unreadable
-   *   ✅ ✅.
+   * - **It halved the measure** — the system's rule is prose of about **70
+   *   characters**, and a pair puts each language in **half** the column, so
+   *   every paragraph ran at about **35** — a wall of narrow text.
+   * - **It shredded the Thai** — a pair in a column narrower than about
+   *   30rem gave the Thai about **45 pixels**, and Thai has no spaces to break
+   *   at, so it broke **one word per line** — unreadable.
    *
-   * So the pair is **one column** ✅ ✅, and the language the reader is not
-   * reading is **not drawn** ✅ ✅ — `display: none` ✅ ✅, so it takes no room
-   * and no measure ✅ ✅.
+   * So the pair is **one column**, and the language the reader is not reading
+   * is **not drawn** — `display: none`, so it takes no room and no measure.
    *
-   * **Both sides carry a `lang`** ✅ ✅ — the English side says `lang="en"`
-   * ✅ ✅ — so a screen reader changes its voice for the language it reads
-   * ✅ ✅, and so the rule below can tell the two apart ✅ ✅.
+   * **Both sides carry a `lang`** — the English side says `lang="en"` — so a
+   * screen reader changes its voice for the language it reads, and so the
+   * rule below can tell the two apart.
    */
   .arena-pair {
     display: grid;
     grid-template-columns: 1fr;
     gap: 0.25rem;
   }
-
 }
 
 /*
- * **One language at a time** ✅ ✅ — the room's own rule ✅ ✅.
+ * **One language at a time** — the room's own rule.
  *
- * The rule is on the **pair's children** ✅ ✅, so a Thai word that lives
- * inside an English sentence ✅ ✅ (the game's own vocabulary ✅ ✅) is not
- * hidden by accident ✅ ✅.
+ * The rule is on the **pair's children**, so a Thai word that lives inside an
+ * English sentence (the game's own vocabulary) is not hidden by accident.
  *
- * **And these two rules are NOT inside `@layer components`** ✅ ✅ ⚠️ ✅ — they
- * are **unlayered** ✅ ✅ ⚠️ ✅, and an unlayered rule **beats every layered
- * one** ✅ ✅ ⚠️ ✅ ⇒ a **utility class** ✅ ✅ ⚠️ ✅ (Tailwind's `block` ✅ ✅
- * ⚠️ ✅) **cannot** draw the language the reader is not reading ✅ ✅ ⚠️ ✅ ✅.
+ * **And these two rules are NOT inside `@layer components`** — they are
+ * **unlayered**, and an unlayered rule **beats every layered one** — so a
+ * **utility class** (Tailwind's `block`) **cannot** draw the language the
+ * reader is not reading.
  *
- * **Why that matters** ✅ ✅ — the rule used to live **inside** the components
- * layer ✅ ✅ ⚠️ ✅ ⇒ Tailwind's **utilities** layer won ✅ ✅ ⚠️ ✅ ⇒ a caller
- * who wrote `className="block"` ✅ ✅ ⚠️ ✅ drew **both** languages ✅ ✅ ⚠️ ✅
- * ⇒ *"มีแต่ภาษาอะไรก็ไม่รู้"* ✅ ✅ ⚠️ ✅ ⇒ **found while building the landing
- * page** ✅ ✅ (2026-11-25 ✅ ✅) ⇒ and a rule that a caller can break by
- * accident is not a rule ✅ ✅ ⚠️ ✅ ✅ ✅.
+ * **Why that matters** — the rule used to live **inside** the components
+ * layer ⇒ Tailwind's **utilities** layer won ⇒ a caller who wrote
+ * `className="block"` drew **both** languages ⇒ *"มีแต่ภาษาอะไรก็ไม่รู้"* ⇒
+ * found while building the landing page (2026-11-25) ⇒ and a rule that a
+ * caller can break by accident is not a rule.
  */
 html[data-lang='en'] .arena-pair > [lang='th'] {
   display: none;
@@ -361,14 +550,13 @@ html[data-lang='th'] .arena-pair > [lang='en'] {
  * The game's cues — the banner a beat shows (M10-T9).
  *
  * **A banner is out of the page's way.** It is fixed at the top of the
- * viewport, it takes no space in the document (so nothing on the page
- * moves when it arrives), and it takes no clicks either — a banner that
- * is on the screen can never stand between a player and a button.
+ * viewport, it takes no space in the document (so nothing on the page moves
+ * when it arrives), and it takes no clicks either — a banner that is on the
+ * screen can never stand between a player and a button.
  *
  * **The movement is opacity only.** Nothing is moved, resized or
- * repositioned, so the banner cannot make a button on the page shift
- * under a reader's finger — which is what keeps the e2e from becoming
- * flaky.
+ * repositioned, so the banner cannot make a button on the page shift under a
+ * reader's finger — which is what keeps the e2e from becoming flaky.
  *
  * The rule is **unlayered** on purpose: a rule that has to beat a utility
  * may not sit inside a layer, where the utilities would win.
@@ -385,7 +573,6 @@ html[data-lang='th'] .arena-pair > [lang='en'] {
   border-bottom: 1px solid var(--color-arena-accent);
   background: var(--color-arena-panel);
   padding: 0.375rem 1rem;
-  box-shadow: var(--arena-glow-active);
   animation: arena-beat-arrive 240ms ease-out both;
 }
 

@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 
@@ -77,6 +77,17 @@ const SCRIPTS = [
   'e7-mutation-proof.py',
   'e8-mutation-proof.py',
   'e9-mutation-proof.py',
+  'd179-mutation-proof.py',
+  'd180-mutation-proof.py',
+  'd181-mutation-proof.py',
+  'd184-mutation-proof.py',
+  'd185-mutation-proof.py',
+  'd186-mutation-proof.py',
+  'd188-mutation-proof.py',
+  'd192-mutation-proof.py',
+  'd196-mutation-proof.py',
+  'd202-mutation-proof.py',
+  'd206-mutation-proof.py',
   'extension-rehearsal-mutation-proof.py',
   'level-prompt-mutation-proof.py',
   'design-mutation-proof.py',
@@ -95,6 +106,9 @@ const SCRIPTS = [
   'm11-t4-mutation-proof.py',
   'm12-mutation-proof.py',
   'm12-landing-mutation-proof.py',
+  'm13-shield-mutation-proof.py',
+  'm14-verdict-mutation-proof.py',
+  'room-door-mutation-proof.py',
   'web-world-loading-mutation-proof.py',
   'm10-mutation-proof.py',
   'm10-t3-mutation-proof.py',
@@ -441,6 +455,145 @@ describe('the proof\'s own command names every file it may write', () => {
       expect(
         missing,
         `${script} does not list ${missing.join(', ')} — a person copying its command would get those mutations REFUSED`,
+      ).toEqual([])
+    })
+  }
+})
+
+/**
+ * A band's worktree must hold **what its test needs**.
+ *
+ * ## What went wrong, and what this file holds it to
+ *
+ * **Found on 2026-11-26** ✅ ✅ — the extension's bands named the files their
+ * own mutations touched ✅ ✅, and a **new module** ✅ ✅ — D-188's
+ * `numbers.ts` ✅ ✅ — was imported by `build-report.ts` ✅ ✅, which they
+ * **did** carry ✅ ✅ ⇒ ⇒ ⇒ the worktree had the **new**
+ * `build-report.ts` ✅ ✅ and **no** `numbers.ts` ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ the test
+ * file could not be collected ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ and **every** mutation in
+ * the band read **BROKE** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
+ *
+ * ⇒ **A BROKE is not a pass** ✅ ✅ ⇒ ⇒ ⇒ ⇒ — but **nothing ran the bands**
+ * ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ because the standing sweep **skips** the extension's
+ * own bands ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ so the drift sat there ✅ ✅ ⚠️ ✅ ⇒ ⇒
+ * ⇒ ⇒ until a band was run **by hand** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+ *
+ * ## The rule
+ *
+ * **Every file a band's test imports, that the working tree changed ✅ ✅ or
+ * that git has never heard of ✅ ✅, must be named in the band's own command**
+ * ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ a file that stays behind in the worktree ✅ ✅ ⚠️ ✅ is a
+ * proof of a tree **nobody has** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+ *
+ * ## Why it reads the **docstring** ✅ ✅
+ *
+ * The command **is** the docstring's list ✅ ✅ — a person copies it ✅ ✅ ⇒ ⇒
+ * ⇒ ⇒ and the list is the only place it lives ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and reading
+ * the **whole script** would let a mutation's own anchor ✅ ✅ ⚠️ ✅ — which
+ * quotes the line it removes ✅ ✅ ⚠️ ✅ — stand in for the list ✅ ✅ ⚠️ ✅ ⚠️
+ * ✅ (the same blind spot the other readers here have ✅ ✅).
+ */
+
+/** The import a file makes, when it is a **relative** one ✅ ✅. */
+const RELATIVE_IMPORT = /(?:from|import)\s+['"](\.[^'"]+)['"]/g
+
+/** The test file a mutation names — a literal ✅ ✅ or a constant ✅ ✅. */
+function testFilesOf(script: string): string[] {
+  const source = readFileSync(join(PROOFS, script), 'utf-8')
+  const constants = new Map<string, string>()
+  for (const match of source.matchAll(/^\s*([A-Z][A-Z0-9_]*)\s*=\s*"([^"]+)"/gm)) {
+    constants.set(match[1] ?? '', match[2] ?? '')
+  }
+  const found: string[] = []
+  for (const match of source.matchAll(/\(\s*"[A-Z]\d+"\s*,\s*"[^"]+"\s*,\s*"([^"]+)"/g)) {
+    found.push(match[1] ?? '')
+  }
+  for (const match of source.matchAll(/\(\s*"[A-Z]\d+"\s*,\s*"[^"]+"\s*,\s*([A-Z][A-Z0-9_]*)\s*,/g)) {
+    const value = constants.get(match[1] ?? '')
+    if (value !== undefined) found.push(value)
+  }
+  return [...new Set(found)]
+}
+
+/** The file a relative import names — with its extension ✅ ✅. */
+function resolveImport(from: string, spec: string): string | undefined {
+  // **The path is already absolute** ✅ ✅ — the closure is walked from
+  // `join(ROOT, file)` ✅ ✅ ⇒ ⇒ ⇒ ⇒ and joining it again ✅ ✅ ⚠️ ✅ would
+  // look for the file under the root twice over ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+  const target = join(dirname(from), spec)
+  for (const candidate of [`${target}.ts`, `${target}.tsx`, join(target, 'index.ts')]) {
+    if (existsSync(candidate) && statSync(candidate).isFile()) return candidate
+  }
+  return undefined
+}
+
+/**
+ * The files a band's worktree would be **missing** ✅ ✅.
+ *
+ * ⇒ **A file git has never heard of** ✅ ✅ ⚠️ ✅ is in **no** worktree ✅ ✅
+ * ⇒ ⇒ ⇒ ⇒ and **this** band's ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ — so a file the band
+ * **carries** ✅ ✅ that imports it ✅ ✅ ⚠️ ✅ takes that module **with it**
+ * ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and a band that does not carry it ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+ * ⇒ ⇒ **cannot be collected** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ and every mutation
+ * in it reads **BROKE** ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+ *
+ * ⇒ **A file the working tree changed** ✅ ✅ is at **HEAD** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒
+ * so the worktree **has** it ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — a mixed tree ✅ ✅ ⚠️ ✅ is
+ * not what this rule is about ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+ */
+function missingFromWorktree(documented: readonly string[]): string[] {
+  const carried = new Set(documented)
+  const missing = new Set<string>()
+  const seen = new Set<string>()
+  const stack = [...documented].map((file) => join(ROOT, file))
+  while (stack.length > 0) {
+    const file = stack.pop()
+    if (file === undefined || seen.has(file)) continue
+    // **A directory is not a file** ✅ ✅ — and a band's own command may name
+    // one ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ and reading it would be reading a directory ✅ ✅
+    // ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+    if (!existsSync(file) || !statSync(file).isFile()) continue
+    seen.add(file)
+    const source = readFileSync(file, 'utf-8')
+    for (const match of source.matchAll(RELATIVE_IMPORT)) {
+      const resolved = resolveImport(file, match[1] ?? '')
+      if (resolved === undefined) continue
+      const name = relative(ROOT, resolved)
+      const travels = carried.has(name)
+      // **A file git has never heard of** ✅ ✅ ⚠️ ✅ — nothing else can
+      // bring it ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      if (!travels && untracked.has(name)) missing.add(name)
+      // **And the walk follows what travels** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒.
+      if (travels || untracked.has(name)) stack.push(resolved)
+    }
+  }
+  return [...missing].sort()
+}
+
+/** The files git has never heard of ✅ ✅ — they are in no worktree ✅ ✅. */
+const untracked = new Set(
+  spawnSync('git', ['ls-files', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf-8' })
+    .stdout.split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== ''),
+)
+
+describe("a band's command carries what its test needs", () => {
+  for (const script of SCRIPTS) {
+    const tests = testFilesOf(script)
+    if (tests.length === 0) continue
+
+    it(`${script} names every file its own files import`, () => {
+      const documented = documentedTargets(script)
+      // **The files the band carries** ✅ ✅ — a carried file that imports a
+      // new module ✅ ✅ takes that module with it ✅ ✅ ⇒ ⇒ ⇒ ⇒ otherwise
+      // the worktree has the new file ✅ ✅ and **not** the module it needs
+      // ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ ⇒ ⇒.
+      const missing = missingFromWorktree(documented)
+
+      expect(
+        missing,
+        `${script} does not carry ${missing.join(', ')} — its worktree would be a tree nobody has, and every mutation would read BROKE`,
       ).toEqual([])
     })
   }

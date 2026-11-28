@@ -189,7 +189,7 @@ registry อัตโนมัติ ไม่ได้เขียนด้ว�
 
 ```bash
 # ดูว่าจะเสนออะไร (ไม่รันอะไรเลย)
-node ~/.vscode-server/extensions/bot-boss-arena.bot-boss-arena-extension-0.0.1/dist/headless.js \
+node ~/.vscode-server/extensions/atithepchar.bot-boss-arena-extension-0.0.2/dist/headless.js \
      analyze --cwd "$PWD"
 
 # รัน — ต้องมีชื่อคนอนุมัติ ไม่งั้นออกโดยไม่รันและบันทึกเหตุผล
@@ -319,20 +319,21 @@ nothing ran: this mode only reads and proposes.
 | หัวข้อ | ตัวเลข | ที่มา |
 | --- | --- | --- |
 | unit tests ของ arena | **3,341** (199 ไฟล์) | `npm run check` |
-| e2e tests (Chromium จริง) | **161** | `PLAYWRIGHT_PORT=3013 npm run test:e2e` |
+| e2e tests (Chromium จริง) | **163** *(วัด 2026-11-27 บนต้นไม้ที่มีงานของอีกเซสชันอยู่)* | `BOT_BOSS_LLM_PROVIDER=none PLAYWRIGHT_PORT=3014 npx playwright test` |
 | เทสต์ของส่วนขยาย | **874** (55 ไฟล์) *(วัด 2026-11-24)* | `cd extension && npm run check` |
 | mutation proof ของ M8 (ห้องสาธารณะ) | **115 mutation, 115 แดง** | `tools/proofs/m8-mutation-proof.py` |
 | mutation proof ของส่วนขยาย (E1) | **35 mutation, 35 แดง** | `tools/proofs/e1-mutation-proof.py` |
 | mutation proof ของ M4 (การล่า) | **163 mutation, 163 แดง** | `tools/proofs/m4-mutation-proof.py` |
 | mutation proof ของ M9 (roguelike) | **428 mutation, 428 แดง** | `tools/proofs/m9-mutation-proof.py` |
 | mutation proof ของ M12 (ห้องที่อ่านออก) | **63 mutation, 63 แดง** | `tools/proofs/m12-mutation-proof.py` |
+| mutation proof ของบั๊กประตูห้อง (D-203) | **2 mutation, 2 แดง** *(วัด 2026-11-27)* | `tools/proofs/room-door-mutation-proof.py` |
 | **sweep ทุกแถบของพิสูจน์ในโปรเจกต์** | **1,621 mutation, 1,619 แดง** *(วัด 2026-11-24)* | รันทุกสคริปต์ใต้ `tools/proofs/` ทีละแถบ |
-| การตรวจแพ็กเกจ | **21 เช็ค ผ่านทั้งหมด** | `node tools/package-extension.mjs` |
+| การตรวจแพ็กเกจ | **22 เช็ค ผ่านทั้งหมด** | `node tools/package-extension.mjs` |
 | ภารกิจที่ deploy แล้ว | **9 / 9** (5 ของร้าน + 4 ของแอปอื่น) | `src/domain/missions/catalog.ts` |
 | บั๊กฝังในร้านตัวอย่าง | **14** (เปิดใช้ **9**) | `demo/defects.md` (สร้างอัตโนมัติ) |
 | ชนิด action ที่อนุญาต | **11** | `src/domain/actions/action-schema.ts` |
 | ชนิด check | **15** | `src/domain/verification/checks.ts` |
-| ขนาด `.vsix` | **720.70 KB, 5 ไฟล์** | `npm --prefix extension run package` แล้ว `node tools/package-extension.mjs` |
+| ขนาด `.vsix` | **744.93 KB, 6 ไฟล์** *(วัด 2026-11-27, รุ่น 0.0.2)* | `npm --prefix extension run package` แล้ว `node tools/package-extension.mjs` |
 
 **ตัวเลขเหล่านี้เคลื่อนได้ — และนั่นคือเรื่องปกติของงานที่ยังเดินอยู่**
 งานของแต่ละ milestone เพิ่มเทสต์เข้ามาเรื่อย ๆ (เช่นจาก 1,690 ที่วัดเมื่อ 20:19
@@ -364,7 +365,7 @@ nothing ran: this mode only reads and proposes.
 | **ยืนยันบั๊กใน 4 จาก 5 ภารกิจของร้าน** | check ของภารกิจเหล่านั้นเป็น **value** ไม่ใช่ rule → ระดับความเชื่อถือคือ `suspected_defect` โดย **เจตนา** (D-045) ไม่ใช่ข้อจำกัดที่ซ่อนอยู่ — ส่วน **4 ภารกิจของแอปอื่น** ใช้ check ที่เป็น **rule** จึงรายงาน `confirmed_failure` ตามปกติ |
 | **เขียนบั๊กที่ยังไม่มีหลักฐาน** | มีเพียง `confirmed_failure` และ `suspected_defect` เท่านั้นที่ถูกยกเป็น "รายงานบั๊ก" ได้ — อื่น ๆ บอกว่า *"ยังไม่มีอะไรถูกพิสูจน์"* |
 | **อ่านค่าในช่องกรอก** | การอ่าน *ค่า* ของ `<input>` จะทำให้เอไออ่านรหัสผ่านที่ตัวเองเพิ่งพิมพ์ → เป็น **การเปลี่ยนเส้นความปลอดภัย** จึงยังไม่ทำ และบันทึกไว้ว่าจะกลับมาขออนุมัติ (D-042) |
-| **ผ่านเกณฑ์บางข้อของ marketplace** | `.vsix` ติดตั้งได้จริงในเครื่องนี้ แต่ **ยังไม่มี LICENSE/README สำหรับ marketplace** และ audit ยังไม่สะอาด (ดูล่าง) |
+| **ผ่านเกณฑ์บางข้อของ marketplace** | เผยแพร่แล้วสองครั้ง (`0.0.1` pre-release และ `0.0.2` รุ่นเต็ม) แต่ **ยัง "หาเจอ" ไม่ได้** — ผู้เผยแพร่ยังไม่ผ่านการยืนยัน ส่วนขยายจึงยังอยู่ใน *hub* รอคนกด **Publish** (D-200, D-201) · audit ยังไม่สะอาด (ดูล่าง) |
 | **ผู้ใช้ทั่วไป "เล่น" ได้ทันที** | มีระบบคิว งบจำกัด และกฎความปลอดภัยหลายชั้น — เป็นงานวิจัยที่ **ควบคุมได้** ไม่ใช่ผลิตภัณฑ์สำเร็จรูป |
 | **กู้รหัสผ่านไม่ได้** | ห้องมีรหัสผ่าน แต่ **ไม่มีทางกู้คืน** — ไม่มีลิงก์ตั้งรหัสใหม่ ไม่มีหน้าสำหรับผู้ดูแล และไม่เก็บสำเนารหัสผ่านไว้เลย (เก็บเป็น hash `scrypt` เท่านั้น) หน้าเว็บจึง **บอกตรง ๆ** ว่าไม่มีทาง และบอกว่าให้ถามผู้ที่ดูแลห้อง — สัญญาที่ส่งมอบไม่ได้คือทางตันที่ไม่มีทางออก (D-071 §6) |
 | **ยังไม่ได้ตรวจ "การ deploy" จริง** | reverse proxy, TLS, โดเมน และคนดูแลห้อง **อยู่นอก repo นี้** — สิ่งที่ตรวจใน `docs/SECURITY-REVIEW.md` คือ *แอปพลิเคชันที่อยู่ข้างหลัง* ไม่ใช่ชั้นที่ห้องยืนอยู่ |
@@ -390,7 +391,9 @@ nothing ran: this mode only reads and proposes.
 npm run check
 
 # 2) e2e บน Chromium จริง (สำคัญ: ต้องใช้คำสั่งนี้ ไม่ใช่ npx playwright test)
-npm run test:e2e
+#    บนเครื่องที่มีคีย์โมเดลอยู่ใน environment ให้ใส่ BOT_BOSS_LLM_PROVIDER=none
+#    ไว้ข้างหน้า ไม่งั้น arena จะเลือก "ผู้วางแผนแบบโมเดล" ซึ่งสุ่ม แล้วผลของรอบจะไม่เหมือนเดิม
+BOT_BOSS_LLM_PROVIDER=none npm run test:e2e
 
 # 3) ส่วนขยาย
 cd extension && npm run check
@@ -505,4 +508,5 @@ M0–M12 เสร็จ (M7, **M8** และ **M9 ลงนามแล้ว*
 (E6 เมื่อ 2026-11-19, E5 เมื่อ 2026-11-21). `.vsix` แพ็กและติดตั้งจริงแล้ว.
 **เดโมถูกซ้อมจริงเมื่อ 2026-11-27** — `tools/demo-rehearsal.mjs` (5 ภาพ) และ `tools/room-rehearsal.mjs` (7 ภาพ)
 เดินได้ครบทั้งสองเส้นทาง ภาพอยู่ใน `docs/screenshots/`.
+(เส้นทางของห้องถูกซ้อมซ้ำอีกครั้งหลัง **บั๊กที่ทำให้คนสมัครแล้วเข้าห้องไม่ได้** ได้รับการแก้แล้ว — D-203)
 ตัวเลขทั้งหมดมาจากการรันจริง — ดู `docs/PROGRESS.md`.*

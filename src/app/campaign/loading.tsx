@@ -104,7 +104,7 @@ export default function CampaignLoading() {
 
       <RoomCopyText
         name="theHuntIsLoading"
-        className="max-w-md text-xs text-slate-400"
+        className="max-w-md text-xs text-arena-mute"
       />
     </main>
   )

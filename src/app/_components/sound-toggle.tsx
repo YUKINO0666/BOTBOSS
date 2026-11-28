@@ -210,7 +210,7 @@ export function SoundToggle({
     <button
       type="button"
       onClick={onToggle}
-      className={`w-full rounded-lg border border-arena-border px-3 py-2 text-left text-xs text-slate-300${
+      className={`w-full rounded-lg border border-arena-border px-3 py-2 text-left text-xs text-arena-body${
         className === undefined ? '' : ` ${className}`
       }`}
       data-testid="sound-toggle"
@@ -222,7 +222,7 @@ export function SoundToggle({
       <Bilingual
         en={phrases.stateEn}
         th={phrases.stateTh}
-        className="text-xs text-slate-400"
+        className="text-xs text-arena-mute"
         wrapClassName="mt-0.5"
       />
     </button>

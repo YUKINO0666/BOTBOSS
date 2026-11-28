@@ -39,8 +39,8 @@ export function InventoryList({ items }: { items: readonly InventoryItemView[] }
         <RoomCopyText name="inventoryWhatYouHold" className="text-sm font-semibold" />
       </h2>
       {items.length === 0 ? (
-        <p className="mt-2 max-w-sm text-sm text-slate-300" data-testid="inventory-empty">
-          <RoomCopyText name="inventoryEmpty" className="text-sm text-slate-300" />
+        <p className="mt-2 max-w-sm text-sm text-arena-body" data-testid="inventory-empty">
+          <RoomCopyText name="inventoryEmpty" className="text-sm text-arena-body" />
         </p>
       ) : (
         <ul className="mt-3 space-y-3">
@@ -54,69 +54,69 @@ export function InventoryList({ items }: { items: readonly InventoryItemView[] }
                   halves ✅ ✅ ⇒ and the room draws the one the reader is
                   reading ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ so the name is never an
                   English word in a Thai screen ✅ ✅ ✅ ✅. */}
-              <p className="text-sm font-semibold text-slate-200">
+              <p className="text-sm font-semibold text-arena-strong">
                 <Bilingual
                   en={item.name.en}
                   th={item.name.th}
-                  className="text-sm font-semibold text-slate-200"
+                  className="text-sm font-semibold text-arena-strong"
                 />
               </p>
               <dl className="mt-2 space-y-1 text-xs">
                 <div className="flex gap-2">
-                  <dt className="shrink-0 text-slate-500">
-                    <RoomCopyText name="inventoryWhenItFires" className="text-slate-500" />
+                  <dt className="shrink-0 text-arena-ash">
+                    <RoomCopyText name="inventoryWhenItFires" className="text-arena-ash" />
                   </dt>
-                  <dd className="text-slate-300" data-testid={`inventory-when-${item.id}`}>
+                  <dd className="text-arena-body" data-testid={`inventory-when-${item.id}`}>
                     <Bilingual
                       en={item.when.en}
                       th={item.when.th}
-                      className="text-slate-300"
+                      className="text-arena-body"
                     />
                   </dd>
                 </div>
                 {item.gives === undefined ? null : (
                   <div className="flex gap-2">
-                    <dt className="shrink-0 text-slate-500">
-                      <RoomCopyText name="inventoryWhatItGives" className="text-slate-500" />
+                    <dt className="shrink-0 text-arena-ash">
+                      <RoomCopyText name="inventoryWhatItGives" className="text-arena-ash" />
                     </dt>
-                    <dd className="text-slate-300" data-testid={`inventory-gives-${item.id}`}>
+                    <dd className="text-arena-body" data-testid={`inventory-gives-${item.id}`}>
                       <Bilingual
                         en={item.gives.en}
                         th={item.gives.th}
-                        className="text-slate-300"
+                        className="text-arena-body"
                       />
                     </dd>
                   </div>
                 )}
                 {item.boundary === undefined ? null : (
                   <div className="flex gap-2">
-                    <dt className="shrink-0 text-slate-500">
+                    <dt className="shrink-0 text-arena-ash">
                       <RoomCopyText
                         name="inventoryWhatItDoesNotDo"
-                        className="text-slate-500"
+                        className="text-arena-ash"
                       />
                     </dt>
-                    <dd className="text-slate-400" data-testid={`inventory-boundary-${item.id}`}>
+                    <dd className="text-arena-mute" data-testid={`inventory-boundary-${item.id}`}>
                       <Bilingual
                         en={item.boundary.en}
                         th={item.boundary.th}
-                        className="text-slate-400"
+                        className="text-arena-mute"
                       />
                     </dd>
                   </div>
                 )}
                 <div className="flex gap-2">
-                  <dt className="shrink-0 text-slate-500">
-                    <RoomCopyText name="inventoryEarned" className="text-slate-500" />
+                  <dt className="shrink-0 text-arena-ash">
+                    <RoomCopyText name="inventoryEarned" className="text-arena-ash" />
                   </dt>
-                  <dd className="text-slate-400" data-testid={`inventory-earned-${item.id}`}>
+                  <dd className="text-arena-mute" data-testid={`inventory-earned-${item.id}`}>
                     {item.earnedAt}
                     {item.earnedByRunId === undefined ? '' : ' '}
                     {item.earnedByRunId === undefined ? null : (
                       <RoomCopyText
                         name="inventoryEarnedByRun"
                         values={{ runId: item.earnedByRunId }}
-                        className="text-slate-400"
+                        className="text-arena-mute"
                       />
                     )}
                   </dd>

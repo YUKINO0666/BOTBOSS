@@ -597,6 +597,38 @@ The mission door's **own sentences** — the **nineteen** the language audit cou
 
 **The guard** is `extension/test/d204-too-large-diff.test.ts` (a real repository, the real git, a change bigger than the old two-megabyte bound read **whole**), and it is **shown to fail** — four mutations in the E1 band (**E136–E139**), and the band reads **39 mutations, 39 red**.
 
+### 1.18 · The **answer key** no longer reaches the browser — and the **catalogue** still holds it *(D-206 — measured and closed on 2026-11-28)*
+
+**What was measured.** The hunt's boss bar — a module the browser loads — imported the mission
+catalogue, and the catalogue holds every mission's `defectIds`: **the answer key**. One client chunk
+of the running room carried all **eighteen** of them, and the hunt page's client manifest
+referenced that chunk. A player who opened the hunt could read which defect each raid hides, straight
+out of devtools.
+
+**What is true now.** The bar asks the **shield** it is drawing for the raid's name, and the
+catalogue leaves the client bundle entirely — with it the answer key and the nine hints. Measured
+after the change, in a fresh build: **0 of 22** client chunks carry any defect id, and **0 of the
+9** hints appear in a client chunk.
+
+**The guard that was missing.** The guard that held this read a client file's **own text**. It could
+see a client file that imported the catalogue *directly*; it could not see a client file that
+imported a **domain module** that imported the catalogue — which is the shape the leak actually
+had. A guard that cannot fail is not a check, so there are now **two guards, told apart**: the
+older **text** guard (names the key, imports the catalogue directly, takes a whole `Mission` as a
+prop) and the new **graph** guard, which walks the **runtime** import graph from every client file
+and refuses to reach the catalogue through any module. A **type-only** import is not an edge — it is
+erased when the code is compiled — and a walk that counted it would forbid four harmless files.
+
+**The proof.** `tools/proofs/d206-mutation-proof.py`, in a throwaway worktree: **4 mutations, 4 red**
+(D2061–D2064). D2063 breaks the graph guard's own type-only exclusion and goes red on a **false
+positive**, which is how the exclusion is shown to be load-bearing rather than decorative.
+
+**What is still a limit, honestly.** The catalogue still *holds* the answer key; what changed is that
+**no client can reach it**. Splitting it into a public half and a private half — the shape the
+roguelike already uses for a boss — would make the key structurally unreachable rather than
+unreachable-by-guard. That is a **data-model** change, and it is **deferred, not dismissed**
+(D-206 §5).
+
 ## 2 · The runner's reach
 
 ### 2.1 · The permitted action set is eleven, and it is closed — **a decision**
@@ -1324,6 +1356,34 @@ label (rule 8). So the **live** model path is proved over a **real socket** agai
 **worth** on screen, and what a person gets for it. The Explorer answers *"what else could be
 tried"*; it does not yet answer *"what did that get me"*. That question is still waiting for the
 PM, and it is written down here rather than left out.
+
+### 1.20 · The hunt's **defeat** is built — but the **journey past the door** is not walked yet *(M13-T6 … T9, D-211, D-212 — 2026-11-28)*
+
+**What is built and proved.** The hunt's order is the **server's** ⇒ ⇒ the pool is charged **once**
+⇒ ⇒ and the Game Over is **one answer** the card and the report's panel both ask ⇒ ⇒ — with the
+mutation band **nine mutations, nine red** (`tools/proofs/d210-mutation-proof.py`) ⇒ ⇒ and the
+unit guards green ⇒ ⇒.
+
+**What is not walked.** The **e2e** for these four tasks has **not** been run ⇒ ⚠️ — the machine
+holds another session's e2e and a running arena ⇒ ⇒ and *"one demo store, one e2e at a time"* and
+*"a running arena serves the build it started with"* both said **wait** ⇒ ⇒ ⇒ and the **language
+audit** has not been re-run against a build that carries the fixes ⇒ ⇒ ⇒ so the rendered measure
+of `/target` and of the level door's buttons is **not yet claimed** ⇒ ⇒ ⇒.
+
+**And two things the language work leaves open.** The report's finding panel still prints **four
+raw codes** (`severity` · `confidence` · `verificationStatus` · `classification`) ⇒ ⚠️ — they sit
+inside the **technical detail**, and the room's rule says the codes are the **record's own words**
+⇒ ⇒ so whether they become the room's **words** is the PM's call, not this task's ⇒ ⇒ — and **13 of
+the 16 sentences** in the `runs*` block are still mistranslated ⇒ ⚠️ ⇒ ⇒ (M13-T9, still open).
+
+**And the eleven red tests were not ours — and they are green now.** The standing guard said the
+extension's bands did not yet carry `extension/src/core/team/in-flight.ts` (a new file) and that
+`extension/src/commands/panel.ts` has moved ⇒ ⇒ they were **located, not edited** ⇒ ⇒ (the house's
+rule for a shared checkout) ⇒ ⇒ **and E9's own session carried the new file into the ten bands and
+re-aimed the one stale anchor** ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ (2026-11-28 ✅ ✅) ⇒ ⇒ ⇒ so the
+guard is green again ✅ ✅ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ ⇒ — and **the two red bands that remain are the
+other session's own** ✅ ⚠️ ✅ (`m4` and `m10` ✅ ⚠️ ✅, whose anchors name a campaign module that
+moved ✅ ⚠️ ✅) ⇒ ⇒ ⇒.
 
 ### 1.21 · The **Chaos Tester** is the panel's own — and the second run needs the model's path *(D-214 — built 2026-11-28)*
 

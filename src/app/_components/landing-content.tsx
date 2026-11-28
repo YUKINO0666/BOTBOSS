@@ -104,11 +104,11 @@ export function LandingContent({ language }: { language: RoomLanguage }) {
     <main
       id="main"
       tabIndex={-1}
-      className="mx-auto flex min-h-screen max-w-5xl flex-col gap-8 p-6 md:p-10"
+      className="mx-auto flex min-h-screen max-w-[1240px] flex-col gap-12 p-6 md:gap-24 md:p-10"
       data-testid="landing"
     >
-      <header className="space-y-3">
-        <h1 className="arena-pair text-4xl font-bold tracking-tight md:text-5xl">
+      <header className="space-y-4">
+        <h1 className="arena-pair text-5xl font-bold tracking-tight md:text-6xl">
           {/* **The room's name in both languages** ✅ ✅ — and the room draws
               **one** of them ✅ ✅ (2026-11-22 ✅ ✅). */}
           <span lang="en">{brand.nameEn}</span>
@@ -120,7 +120,7 @@ export function LandingContent({ language }: { language: RoomLanguage }) {
         <Bilingual
           en={roomCopy('theRoomInOneLine').en}
           th={roomCopy('theRoomInOneLine').th}
-          className="max-w-2xl text-slate-300"
+          className="max-w-2xl text-arena-body"
         />
       </header>
 
@@ -152,7 +152,7 @@ export function LandingContent({ language }: { language: RoomLanguage }) {
               alt={roomCopyFor(picture.alt, language)}
               className="h-auto w-full rounded border border-arena-border"
             />
-            <h2 className="mt-3 text-base font-semibold text-slate-100">
+            <h2 className="mt-3 text-base font-semibold text-arena-ink">
               {picture.heading === undefined ? (
                 <RoomCopyText name={picture.name} className="text-base font-semibold" />
               ) : (
@@ -162,7 +162,7 @@ export function LandingContent({ language }: { language: RoomLanguage }) {
             <Bilingual
               en={picture.says.en}
               th={picture.says.th}
-              className="mt-1 text-sm text-slate-400"
+              className="mt-1 text-sm text-arena-mute"
             />
           </article>
         ))}
@@ -191,19 +191,19 @@ export function LandingContent({ language }: { language: RoomLanguage }) {
                   measured". The number is neither, so it wears the room's
                   quiet tokens. */}
               <span
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-arena-border text-sm font-semibold text-slate-300"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-arena-border text-sm font-semibold text-arena-body"
                 aria-hidden="true"
               >
                 {index + 1}
               </span>
               <span className="min-w-0">
-                <span className="block text-sm font-semibold text-slate-100">
+                <span className="block text-sm font-semibold text-arena-ink">
                   <RoomCopyText name={step.name} className="text-sm font-semibold" />
                 </span>
                 <Bilingual
                   en={roomCopy(step.says).en}
                   th={roomCopy(step.says).th}
-                  className="text-xs text-slate-400"
+                  className="text-xs text-arena-mute"
                   wrapClassName="block"
                 />
               </span>
@@ -221,14 +221,14 @@ export function LandingContent({ language }: { language: RoomLanguage }) {
       <section className="flex flex-wrap gap-3" data-testid="landing-doors">
         <Link
           href="/missions"
-          className="arena-button px-5 py-2.5 text-base font-semibold"
+          className="arena-cta px-5 py-2.5 text-base font-semibold"
           data-testid="cta-play-demo-link"
         >
           <RoomCopyText name="startWithAMission" className="text-base font-semibold" />
         </Link>
         <Link
           href="/campaign"
-          className="arena-button px-5 py-2.5 text-base font-semibold"
+          className="arena-secondary px-5 py-2.5 text-base font-semibold"
           data-testid="cta-the-hunt-link"
         >
           <RoomCopyText name="startWithTheHunt" className="text-base font-semibold" />
@@ -249,12 +249,12 @@ export function LandingContent({ language }: { language: RoomLanguage }) {
         </h2>
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
           <li>
-            <Link href="/target" className="text-slate-400 hover:text-arena-accent">
+            <Link href="/target" className="text-arena-mute hover:text-arena-ink">
               <Bilingual en="Test My Website" th="ทดสอบเว็บไซต์ของคุณ" />
             </Link>
           </li>
           <li>
-            <Link href="/objective" className="text-slate-400 hover:text-arena-accent">
+            <Link href="/objective" className="text-arena-mute hover:text-arena-ink">
               <Bilingual
                 en="Ask your own question"
                 th="ถามคำถามของคุณเอง"
@@ -262,7 +262,7 @@ export function LandingContent({ language }: { language: RoomLanguage }) {
             </Link>
           </li>
           <li>
-            <Link href="/inventory" className="text-slate-400 hover:text-arena-accent">
+            <Link href="/inventory" className="text-arena-mute hover:text-arena-ink">
               <Bilingual en="Your inventory" th="ของที่คุณมี" />
             </Link>
           </li>

@@ -1,6 +1,5 @@
 import { findingWord, roomCopyWith } from '@/domain/arena/room-copy'
 import { GAME_WORDS } from '@/domain/arena/vocabulary'
-import { MISSIONS } from '@/domain/missions/catalog'
 import type { CampaignShield, CampaignWave } from '@/domain/campaign/campaign'
 import { findingHeadline } from '@/domain/campaign/finding-headline'
 
@@ -47,8 +46,16 @@ import { findingHeadline } from '@/domain/campaign/finding-headline'
 
 /** Where a cell of the boss's bar stands. */
 export type BossCellState =
-  /** The shield is down — a finding that could be filed broke it. */
+  /** The shield is down — a rule finding, or a value finding somebody proved. */
   | 'broken'
+  /**
+   * A suspicion is waiting for a person to prove it ✅ ✅ (PDS §5.4 ✅ ✅).
+   *
+   * **The shield has not fallen** ✅ ✅ ⇒ ⇒ and the hunt is **not won** ✅ ✅
+   * ⇒ ⇒ ⇒ and the cell says so ✅ ✅ ⇒ ⇒ because a cell that said *broken*
+   * ✅ ✅ ⚠️ ✅ would be a cell that lies ✅ ✅ ⚠️ ✅.
+   */
+  | 'awaiting-proof'
   /** This is the raid the hunt is on right now. */
   | 'playing'
   /** The raid comes later — it has not been reached. */
@@ -192,15 +199,26 @@ function buildCell(
   findings: readonly BossFinding[],
   ownRuns: ReadonlyMap<string, Set<string>>,
 ): BossCell {
-  const mission = MISSIONS.find((candidate) => candidate.id === shield.raidId)
   const state = stateOf(shield, currentRaid)
   const breaking = findingsOf(shield, findings, ownRuns)
   const first = breaking[0]
 
   return {
     raidId: shield.raidId,
-    titleEn: mission?.titleEn ?? shield.title,
-    titleTh: mission?.titleTh ?? shield.title,
+    // **The shield's own names** ✅ ✅ — the English and the Thai ✅ ✅.
+    //
+    // **This module does not import the mission catalogue** ✅ ✅ — and that is
+    // not a detail ✅ ✅: the catalogue holds the **answer key** ✅ ✅ (each
+    // mission's `defectIds` ✅ ✅) and the **hints** ✅ ✅ (`hintTh` ✅ ✅), so a
+    // module the browser can reach must not carry it ✅ ✅ ⇒ **the hunt's bar
+    // would ship the answer to every raid** ✅ ✅ ⚠️ ✅ ✅.
+    //
+    // **The shield already carries both names** ✅ ✅ (`title` ✅ ✅ and
+    // `titleTh` ✅ ✅ — put there by `buildShield` ✅ ✅) ⇒ **looking the
+    // mission up again would return the very same string** ✅ ✅ ⇒ the lookup
+    // was **redundancy, not information** ✅ ✅ ✅.
+    titleEn: shield.title,
+    titleTh: shield.titleTh,
     index,
     state,
     findings: shield.findings,
@@ -222,7 +240,12 @@ function buildCell(
  * hunt is on.
  */
 function stateOf(shield: CampaignShield, currentRaid: string | undefined): BossCellState {
-  if (shield.broken) return 'broken'
+  if (shield.status === 'broken') return 'broken'
+  // **A shield that waits for a proof says so** ✅ ✅ — before the *playing*
+  // ✅ ✅ ⇒ ⇒ because the hunt is still on that raid ✅ ✅ ⇒ ⇒ and the player
+  // is asked to **prove** it ✅ ✅ ⇒ ⇒ and a cell that said *fighting now* ✅
+  // ✅ ⚠️ ✅ would hide the very thing the player has to do ✅ ✅ ⚠️ ✅.
+  if (shield.status === 'awaiting-proof') return 'awaiting-proof'
   if (currentRaid !== undefined && shield.raidId === currentRaid) return 'playing'
   return 'ahead'
 }
@@ -257,6 +280,14 @@ function saysFor(shield: CampaignShield, state: BossCellState): { en: string; th
       // boss's bar and the shield list say the same words ✅ ✅ ⇒ two copies
       // of one sentence ✅ ✅ ⚠️ ✅ would be two answers ✅ ✅ ⚠️ ✅ ✅.
       return roomCopyWith('brokenWithFindings', {
+        findings: shield.findings,
+        findingWord: findingWord(shield.findings),
+      })
+    case 'awaiting-proof':
+      // **One home** ✅ ✅ — the room's own sentence ✅ ✅ ⇒ ⇒ and it is not
+      // the broken shield's sentence ✅ ✅ ⇒ ⇒ because the two states are
+      // **two different things** ✅ ✅ ⚠️ ✅ (PDS §5.4 ✅ ✅).
+      return roomCopyWith('awaitingProofWithFindings', {
         findings: shield.findings,
         findingWord: findingWord(shield.findings),
       })

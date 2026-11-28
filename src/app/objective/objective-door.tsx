@@ -117,8 +117,8 @@ export function ObjectiveDoor({ language }: { language: RoomLanguage }) {
   return (
     <div className="space-y-4" data-testid="objective-door">
       <div className="space-y-2">
-        <label className="block text-xs text-slate-400" htmlFor="objective-question">
-          <RoomCopyText name="objectiveWhatToCheck" className="text-xs text-slate-400" />
+        <label className="block text-xs text-arena-mute" htmlFor="objective-question">
+          <RoomCopyText name="objectiveWhatToCheck" className="text-xs text-arena-mute" />
         </label>
         <textarea
           id="objective-question"
@@ -126,24 +126,24 @@ export function ObjectiveDoor({ language }: { language: RoomLanguage }) {
           onChange={(event) => setObjective(event.target.value)}
           rows={4}
           placeholder={placeholderFor('theObjectivePlaceholder', language)}
-          className="w-full rounded-lg border border-arena-border bg-arena-inset px-3 py-2 text-sm text-slate-200"
+          className="w-full rounded-lg border border-arena-border bg-arena-inset px-3 py-2 text-sm text-arena-strong"
           data-testid="objective-question"
         />
-        <p className="max-w-md text-xs text-slate-400">
-          <RoomCopyText name="objectiveYourOwnWords" className="text-xs text-slate-400" />
+        <p className="max-w-md text-xs text-arena-mute">
+          <RoomCopyText name="objectiveYourOwnWords" className="text-xs text-arena-mute" />
         </p>
       </div>
 
       <div className="space-y-2">
-        <label className="block text-xs text-slate-400" htmlFor="objective-expectations">
-          <RoomCopyText name="objectiveWhatShouldBeTrue" className="text-xs text-slate-400" />
+        <label className="block text-xs text-arena-mute" htmlFor="objective-expectations">
+          <RoomCopyText name="objectiveWhatShouldBeTrue" className="text-xs text-arena-mute" />
         </label>
         <textarea
           id="objective-expectations"
           value={expectations}
           onChange={(event) => setExpectations(event.target.value)}
           rows={3}
-          className="w-full rounded-lg border border-arena-border bg-arena-inset px-3 py-2 text-sm text-slate-200"
+          className="w-full rounded-lg border border-arena-border bg-arena-inset px-3 py-2 text-sm text-arena-strong"
           data-testid="objective-expectations"
         />
       </div>
@@ -153,7 +153,7 @@ export function ObjectiveDoor({ language }: { language: RoomLanguage }) {
           type="button"
           onClick={() => void askForPlan()}
           disabled={phase.kind === 'preparing' || objective.trim() === ''}
-          className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent disabled:opacity-50"
+          className="arena-cta px-3 py-2 text-sm disabled:opacity-50"
           data-testid="objective-prepare"
         >
           {phase.kind === 'preparing'
@@ -170,21 +170,21 @@ export function ObjectiveDoor({ language }: { language: RoomLanguage }) {
 
       {phase.kind === 'prepared' ? (
         <div className="space-y-3" data-testid="objective-controls">
-          <p className="max-w-md text-xs text-slate-400">
-            <RoomCopyText name="objectiveThisIsThePlan" className="text-xs text-slate-400" />
+          <p className="max-w-md text-xs text-arena-mute">
+            <RoomCopyText name="objectiveThisIsThePlan" className="text-xs text-arena-mute" />
           </p>
           <PlanView prepared={phase.prepared} />
 
           <PlayerNamePrompt remembered={remembered} invalid={invalid} />
 
           <div className="flex flex-wrap items-end gap-2">
-            <label className="flex-1 max-w-sm text-xs text-slate-400">
-              <RoomCopyText name="planConfirmedBy" className="text-xs text-slate-400" />
+            <label className="flex-1 max-w-sm text-xs text-arena-mute">
+              <RoomCopyText name="planConfirmedBy" className="text-xs text-arena-mute" />
               <input
                 type="text"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-slate-200"
+                className="mt-1 w-full rounded-lg border border-arena-border bg-arena-inset px-2 py-1 text-sm text-arena-strong"
                 data-testid="objective-confirm-name"
                 aria-label={roomCopyFor('planWhoConfirms', language)}
               />
@@ -201,12 +201,12 @@ export function ObjectiveDoor({ language }: { language: RoomLanguage }) {
                 remember(approved.sent)
                 void confirm(phase.prepared, approved.sent)
               }}
-              className="arena-action rounded-lg border border-arena-accent px-3 py-2 text-sm font-semibold text-arena-accent"
+              className="arena-cta px-3 py-2 text-sm"
               data-testid="objective-confirm"
             >
               <RoomCopyText
                 name="objectiveConfirmAndRun"
-                className="text-sm font-semibold text-arena-accent"
+                className="text-sm font-semibold text-arena-on-primary"
               />
             </button>
           </div>
@@ -214,7 +214,7 @@ export function ObjectiveDoor({ language }: { language: RoomLanguage }) {
       ) : null}
 
       {phase.kind === 'ran' ? (
-        <p className="max-w-md text-sm text-slate-300" data-testid="objective-ran">
+        <p className="max-w-md text-sm text-arena-body" data-testid="objective-ran">
           {phase.summary}
         </p>
       ) : null}

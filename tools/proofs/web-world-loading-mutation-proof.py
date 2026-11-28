@@ -161,10 +161,10 @@ MUTATIONS = [
     (
         "E5",
         "src/app/arena/[missionId]/page.tsx",
-        "<p className=\"text-sm font-semibold text-slate-300\">\n"
-        "        <RoomCopyText name=\"checkingTheDemoStore\" className=\"text-sm font-semibold text-slate-300\" />\n"
+        "<p className=\"text-sm font-semibold text-arena-body\">\n"
+        "        <RoomCopyText name=\"checkingTheDemoStore\" className=\"text-sm font-semibold text-arena-body\" />\n"
         "      </p>",
-        "<p className=\"text-sm font-semibold text-slate-300\">\n"
+        "<p className=\"text-sm font-semibold text-arena-body\">\n"
         "        …\n"
         "      </p>",
         "the state is drawn but says nothing about what it is waiting for",

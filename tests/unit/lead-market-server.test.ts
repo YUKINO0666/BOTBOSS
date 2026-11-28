@@ -240,6 +240,57 @@ describe('the market', () => {
     expect(outcome.ok === false && outcome.code).toBe('UNKNOWN_LEAD')
   })
 
+  // --- the raid order is a rule, and the server holds it (PDS §4.3) --------
+
+  it('refuses a probe of a raid the hunt has not entered', () => {
+    const campaigns = aService()
+    campaigns.start('the hunt', scope)
+    const market = new LeadMarket({ target: DEMO_TARGET, campaigns })
+
+    // **The first raid's probe is the one on sale** ✅ ✅ — the hunt starts
+    // there ✅ ✅.
+    const first = market.prepare('price-one-line-total', scope)
+    expect(first.ok).toBe(true)
+
+    // **And the second raid's probe is refused** ✅ ✅ — the hunt is on the
+    // first ✅ ✅ ⇒ ⇒ the order is the **server's** rule ✅ ✅ ⇒ ⇒ and a
+    // client that names the probe by id cannot step over it ✅ ✅ ⇒ ⇒ (the
+    // market's *view* already showed only this raid ✅ ✅ ⚠️ ✅ ⇒ ⇒ but a
+    // view is not a rule ✅ ✅ ⚠️ ✅ ⇒ ⇒ **this** is ✅ ✅).
+    const later = market.prepare('gate-malformed-address-refused', scope)
+    expect(later.ok).toBe(false)
+    expect(later.ok === false && later.code).toBe('RAID_LOCKED')
+  })
+
+  it('says the refusal in both languages', () => {
+    const campaigns = aService()
+    campaigns.start('the hunt', scope)
+    const market = new LeadMarket({ target: DEMO_TARGET, campaigns })
+
+    const outcome = market.prepare('gate-malformed-address-refused', scope)
+
+    expect(outcome.ok).toBe(false)
+    if (outcome.ok) return
+    // **The room draws one language at a time** ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ a
+    // refusal with only the English ✅ ✅ ⚠️ ✅ ⇒ ⇒ showed a Thai player a
+    // sentence they cannot read ✅ ✅ ⚠️ ✅ ⇒ ⇒ **both** travel ✅ ✅ ⇒ ⇒.
+    expect(outcome.reason.length).toBeGreaterThan(0)
+    expect(outcome.reasonTh ?? '').not.toBe('')
+  })
+
+  it('lets a quick look peek at a raid the hunt has not entered', () => {
+    const campaigns = aService()
+    campaigns.start('the hunt', scope)
+    const market = new LeadMarket({ target: DEMO_TARGET, campaigns })
+
+    // **A look enters no raid** ✅ ✅ (D-125 ✅ ✅) ⇒ ⇒ it gives up no clue
+    // ✅ ✅ ⇒ ⇒ it claims nothing ✅ ✅ ⇒ ⇒ so peeking ahead is **not**
+    // jumping the queue ✅ ✅ ⇒ ⇒ and the server must not refuse it ✅ ✅
+    // ⇒ ⇒ and the order still holds ✅ ✅ ⇒ ⇒.
+    const outcome = market.prepareLook('look-gate-header', scope)
+    expect(outcome.ok).toBe(true)
+  })
+
   it('refuses to sell anything when there is no hunt', () => {
     const market = new LeadMarket({ target: DEMO_TARGET, campaigns: aService() })
 
@@ -280,6 +331,57 @@ describe('the market', () => {
     expect(outcome.ok === false && outcome.reason).toBe(
       'this needs 7 actions and the campaign has 5 left',
     )
+  })
+
+  it('charges the pool once when the same probe is approved twice at the same moment', async () => {
+    // **The pool is charged by the real cost, and not twice** (PDS §4.2,
+    // §11) ✅ ✅ — a double click, or a page that sends the same approval
+    // twice ✅ ✅ ⇒ ⇒ must not spend the pool twice for one probe ✅ ✅ ⇒ ⇒.
+    const campaigns = aService()
+    const campaign = campaigns.start('the hunt', scope)
+    let runs = 0
+    const market = new LeadMarket({
+      target: DEMO_TARGET,
+      campaigns,
+      now: () => 1_700_000_000_000,
+      execute: async (input) => {
+        runs += 1
+        return aRun({ actionsUsed: 7, runId: input.runId })
+      },
+    })
+
+    const prepared = market.prepare('price-one-line-total', scope)
+    expect(prepared.ok).toBe(true)
+    if (!prepared.ok) return
+
+    // **Both approvals are in flight at once** ✅ ✅ — which is what a double
+    // click is ✅ ✅ ⚠️ ✅ ⇒ ⇒ and what a page that sends the same request
+    // twice is ✅ ✅ ⚠️ ✅ ⇒ ⇒ ⇒ **the second one finds the plan already
+    // claimed** ✅ ✅ ⇒ ⇒ and the pool must not be charged for it ✅ ✅ ⇒ ⇒.
+    const [first, second] = await Promise.all([
+      market.confirm(prepared.prepared.id, 'the player', scope),
+      market.confirm(prepared.prepared.id, 'the player', scope),
+    ])
+
+    // **One of them ran** ✅ ✅ ⇒ ⇒ one probe, one run ✅ ✅.
+    expect([first.ok, second.ok].filter((ok) => ok).length).toBe(1)
+    // **And the other was refused** ✅ ✅ — the plan was approved once ✅ ✅.
+    const refused = first.ok ? second : first
+    expect(refused.ok).toBe(false)
+    expect(refused.ok === false && refused.code).toBe('UNKNOWN_PLAN')
+    // **And it ran once** ✅ ✅ ⇒ ⇒ one probe, one run ✅ ✅.
+    expect(runs).toBe(1)
+
+    // **And the pool was charged once** ✅ ✅ — seven, not fourteen ✅ ✅ ⇒ ⇒
+    // the second claim **went back** ✅ ✅ ⇒ ⇒ and nothing was taken for a
+    // probe nobody bought twice ✅ ✅ ⇒ ⇒.
+    const after = campaigns.find(campaign.id, scope) as never
+    expect(campaigns.pool(scope, after)).toEqual({
+      total: 150,
+      spent: 7,
+      reserved: 0,
+      remaining: 143,
+    })
   })
 
   it('runs the probe when it is approved, and charges the pool what it spent', async () => {

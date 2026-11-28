@@ -6,6 +6,7 @@ import {
   type WatchedSecret,
 } from '@/domain/evidence/secret-scan'
 import { credentialParts } from '@/llm/redact'
+import { llmKeyFrom } from '@/llm/provider'
 import type { EvidenceStore } from '@/runner/evidence/evidence-store'
 
 /**
@@ -140,7 +141,10 @@ export function watchedSecrets(
 ): WatchedSecret[] {
   const secrets: WatchedSecret[] = []
 
-  const apiKey = env['ANTHROPIC_API_KEY']?.trim()
+  // **The key, from whichever name holds it** (D-180) — **the same reader
+  // the provider uses**, so a scan cannot miss a credential because the
+  // machine named it the SDK's other way.
+  const apiKey = llmKeyFrom(env)
   if (apiKey !== undefined && apiKey !== '') {
     secrets.push({ label: "the model provider's API key", value: apiKey })
   }

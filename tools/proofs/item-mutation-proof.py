@@ -571,8 +571,8 @@ MUTATIONS = [
     (
         "M2064",
         "src/app/arena/[missionId]/run-panel.tsx",
-        "          <p className=\"text-xs text-slate-400\">{prepared.item.boundary}</p>",
-        "          <p className=\"text-xs text-slate-400\">{''}</p>",
+        "          <p className=\"text-xs text-arena-mute\">{prepared.item.boundary}</p>",
+        "          <p className=\"text-xs text-arena-mute\">{''}</p>",
         "the line the item stays inside is not shown to the person who approves the run",
         "shows the item, what it gives and the line it stays inside",
     ),

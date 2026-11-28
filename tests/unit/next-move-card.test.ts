@@ -101,7 +101,14 @@ describe('the next-move card', () => {
     // Mutation: the card turning a place into a link makes this red — and a
     // card that names two things at once is a card that points nowhere.
     const place = renderToStaticMarkup(createElement(NextMoveCard, { move: aMove() }))
-    expect(place).toContain('data-region="campaign-market"')
+    // **The pointer names the region it points at** ✅ ✅ — under **its own
+    // name** ✅ ✅ (`data-target-region`, not `data-region`) ✅ ✅ ⇒ because
+    // the card's own query is `[data-region="…"]` ✅ ✅ ⇒ and the button comes
+    // first in the page ✅ ✅ ⇒ ⇒ a button that wore the target's name too
+    // ✅ ✅ ⚠️ ✅ would be what the query found ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the card
+    // would point at **itself** ✅ ✅ ⚠️ ✅ ⇒ ⇒ **the e2e found exactly that**
+    // ✅ ✅ ⇒ ⇒ so the two names are apart ✅ ✅ (D-209 §6 ✅ ✅).
+    expect(place).toContain('data-target-region="campaign-market"')
     expect(place).not.toContain('href=')
 
     const page = renderToStaticMarkup(
@@ -110,6 +117,11 @@ describe('the next-move card', () => {
       }),
     )
     expect(page).toContain('href="/runs/run-1"')
+    // **A page carries neither name** ✅ ✅ — it points at no region ✅ ✅ ⇒
+    // and it must not wear the target's name either ✅ ✅ ⚠️ ✅ ⇒ because that
+    // name means *"I am this region"* ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the card's query
+    // would find it ✅ ✅ ⚠️ ✅ ⇒ ⇒ and scroll to itself ✅ ✅ ⚠️ ✅.
+    expect(page).not.toContain('data-target-region=')
     expect(page).not.toContain('data-region=')
   })
 

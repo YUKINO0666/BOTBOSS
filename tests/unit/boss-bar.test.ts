@@ -257,7 +257,7 @@ describe("the boss's bar", () => {
     if (shield === undefined) throw new Error('the hunt has no shields')
 
     const bar = buildBossBar({
-      shields: [{ ...shield, broken: false, findings: 3 }],
+      shields: [{ ...shield, status: 'standing', findings: 3 }],
       waves: [],
       currentRaid: 'm1-price-check',
     })
@@ -269,8 +269,28 @@ describe("the boss's bar", () => {
     expect(cellAt(bar, 0).says.en).not.toContain('Broken')
   })
 
-  it('says that a standing shield is being fought, with the waves it has taken', () => {
-    const runs = [
+  it('says that a shield waiting for a proof is not broken (PDS §5.4)', () => {
+    // A **value** that failed: a suspicion, waiting for a person. The cell
+    // must not read as broken — the hunt is not won by a guess.
+    //
+    // Mutation: **M2290** — the cell's "awaiting proof" state becoming
+    // "ahead" ⇒ this goes red ✅ ✅.
+    const runs = [aRun({ id: 'run-1', missionId: 'm1-price-check', campaignId: CAMPAIGN.id })]
+    const checks = [
+      aCheck({ id: 'check-1', runId: 'run-1', kind: 'text_is', strength: 'value' }),
+    ]
+
+    const bar = barOf({ runs, checks })
+
+    expect(cellAt(bar, 0).state).toBe('awaiting-proof')
+    expect(bar.broken).toBe(0)
+    // And the cell says the room's own sentence — the one the shield list
+    // says too, so the two cannot tell apart.
+    expect(cellAt(bar, 0).says.en).toBe('Needs proof — 1 finding')
+    expect(cellAt(bar, 0).says.th).toContain('รอการพิสูจน์')
+  })
+
+  it('says that a standing shield is being fought, with the waves it has taken', () => {    const runs = [
       aRun({ id: 'run-1', missionId: 'm1-price-check', campaignId: CAMPAIGN.id }),
       aRun({ id: 'run-2', missionId: 'm1-price-check', campaignId: CAMPAIGN.id }),
     ]

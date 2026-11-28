@@ -93,7 +93,7 @@ MUTATIONS = [
     ("M1720", WIN_PANEL, WIN_TEST,
      "the panel shows a shield the hunt never broke",
      [("""    shields: report.shields
-      .filter((shield) => shield.broken)
+      .filter((shield) => shield.status === 'broken')
       .map((shield) => buildShield(shield, report, raidOfRun)),""",
        """    shields: report.shields
       .filter(() => true)
@@ -151,13 +151,13 @@ MUTATIONS = [
             <Bilingual en={panel.heading.en} th={panel.heading.th} />
           </h2>
           <p
-            className="mt-2 max-w-md text-sm font-semibold text-arena-accent"
+            className="mt-2 max-w-md text-sm font-semibold text-arena-ink"
             data-testid="win-panel-headline"
           >
             <Bilingual en={panel.headline.en} th={panel.headline.th} />
           </p>
 
-          <h3 className="mt-4 text-xs font-semibold text-slate-300" data-testid="win-panel-shields-heading">
+          <h3 className="mt-4 text-xs font-semibold text-arena-body" data-testid="win-panel-shields-heading">
             <Bilingual en={panel.shieldsHeading.en} th={panel.shieldsHeading.th} />
           </h3>
           <ul className="mt-2 space-y-2" data-testid="win-panel-shield-list">
@@ -167,14 +167,14 @@ MUTATIONS = [
                 className="rounded-lg border border-arena-border p-2"
                 data-testid="win-panel-shield"
               >
-                <p className="text-xs font-semibold text-slate-200" data-testid="win-panel-shield-raid">
+                <p className="text-xs font-semibold text-arena-strong" data-testid="win-panel-shield-raid">
                   <Bilingual en={shield.titleEn} th={shield.titleTh} />
                 </p>
-                <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="win-panel-shield-says">
+                <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="win-panel-shield-says">
                   <Bilingual en={shield.says.en} th={shield.says.th} />
                 </p>
                 {shield.finding === undefined ? null : (
-                  <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="win-panel-shield-finding">
+                  <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="win-panel-shield-finding">
                     {shield.finding}
                   </p>
                 )}
@@ -182,7 +182,7 @@ MUTATIONS = [
             ))}
           </ul>
 
-          <h3 className="mt-4 text-xs font-semibold text-slate-300" data-testid="win-panel-loot-heading">
+          <h3 className="mt-4 text-xs font-semibold text-arena-body" data-testid="win-panel-loot-heading">
             <Bilingual en={panel.lootHeading.en} th={panel.lootHeading.th} />
           </h3>
           <ul className="mt-2 space-y-2" data-testid="win-panel-report-list">
@@ -194,12 +194,12 @@ MUTATIONS = [
               >
                 <Link
                   href={`/runs/${row.runId}`}
-                  className="text-xs font-semibold text-arena-accent hover:underline"
+                  className="text-xs font-semibold text-arena-ink hover:underline"
                   data-testid={`win-panel-report-link-${row.reportId}`}
                 >
                   {row.title}
                 </Link>
-                <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="win-panel-report-facts">
+                <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="win-panel-report-facts">
                   <Bilingual en={row.severitySays.en} th={row.severitySays.th} />
                   {' · '}
                   <Bilingual en={panel.confidenceLabel.en} th={panel.confidenceLabel.th} />
@@ -210,13 +210,13 @@ MUTATIONS = [
             ))}
           </ul>
 
-          <h3 className="mt-4 text-xs font-semibold text-slate-300" data-testid="win-panel-numbers-heading">
+          <h3 className="mt-4 text-xs font-semibold text-arena-body" data-testid="win-panel-numbers-heading">
             <Bilingual en={panel.numbersHeading.en} th={panel.numbersHeading.th} />
           </h3>
           <dl className="mt-2 grid grid-cols-2 gap-4 text-xs sm:grid-cols-4" data-testid="win-panel-numbers">
             {panel.numbers.map((number) => (
               <div key={number.id} data-testid={`win-panel-number-${number.id}`}>
-                <dt className="text-slate-400">
+                <dt className="text-arena-mute">
                   <Bilingual en={number.label.en} th={number.label.th} />
                 </dt>
                 <dd className="mt-1 font-semibold">{number.value}</dd>

@@ -6,6 +6,7 @@ import {
   CAMPAIGN_EXPORT_WORDS,
   campaignExportTitle,
 } from '../src/domain/campaign/campaign-export'
+import { ROOM_COPY } from '../src/domain/arena/room-copy'
 import { readIn } from './reader-language'
 
 /**
@@ -158,7 +159,7 @@ test.describe('the hunt', () => {
 
     // The boss: five shields, none broken, and each one named.
     await expect(page.getByTestId('campaign-shield-list').locator('li')).toHaveCount(5)
-    await expect(page.getByTestId('shield-m1-price-check')).toHaveAttribute('data-broken', 'no')
+    await expect(page.getByTestId('shield-m1-price-check')).toHaveAttribute('data-status', 'standing')
     await expect(page.getByTestId('shield-m1-guard-the-gate')).toBeVisible()
     await expect(page.getByTestId('shield-m1-invisible-inventory')).toBeVisible()
     await expect(page.getByTestId('shield-m1-double-charge')).toBeVisible()
@@ -220,10 +221,14 @@ test.describe('the hunt', () => {
     // The verdict: the seeded defect, and the classification that goes with
     // it. `amounts_match` is a **rule**, so a failure is a confirmed failure.
     await expect(page.getByTestId('campaign-run-result')).toContainText('confirmed_failure')
+    // **And the plain answer** ✅ ✅ — the PDS's own four answers ✅ ✅
+    // (PDS §5.3 ✅ ✅): a **rule** that failed is a confirmed bug ✅ ✅ ⇒ ⇒ and
+    // the player reads that sentence ✅ ✅ ⇒ ⇒ not the code ✅ ✅ ⇒ ⇒.
+    await expect(page.getByTestId('campaign-run-verdict')).toContainText('Confirmed bug')
     expect(runId).toMatch(/^run-/)
 
     // The shield is broken, and the boss knows it.
-    await expect(page.getByTestId('shield-m1-price-check')).toHaveAttribute('data-broken', 'yes')
+    await expect(page.getByTestId('shield-m1-price-check')).toHaveAttribute('data-status', 'broken')
     await expect(page.getByTestId('campaign-now')).toContainText('1 / 5')
     await expect(page.getByTestId('campaign-now')).toContainText('1 finding is filed')
 
@@ -316,7 +321,7 @@ test.describe('the hunt', () => {
     // and the hunt moves on to the gate.
     await buyProbe(page, PRICE_PROBE)
     await runProbe(page)
-    await expect(page.getByTestId('shield-m1-price-check')).toHaveAttribute('data-broken', 'yes')
+    await expect(page.getByTestId('shield-m1-price-check')).toHaveAttribute('data-status', 'broken')
 
     // Now a probe whose check is a **value**: the shop disagrees with
     // something the probe wrote down, so it is a suspicion, not a confirmed
@@ -324,11 +329,40 @@ test.describe('the hunt', () => {
     await buyProbe(page, GATE_PROBE)
     const runId = await runProbe(page)
     await expect(page.getByTestId('campaign-run-result')).toContainText('suspected_defect')
+    // **And the plain answer** ✅ ✅ — a **value** that failed is not a
+    // confirmed bug ✅ ✅ ⇒ ⇒ it is a suspicion that has to be proved ✅ ✅ ⇒
+    // ⇒ and the two say **different things** ✅ ✅ ⇒ ⇒ (M10-T5 ✅ ✅).
+    await expect(page.getByTestId('campaign-run-verdict')).toContainText('Needs verification')
 
     // The card is there, and it says how it stands: waiting for a person.
     const card = page.getByTestId(`card-${runId}-0`)
     await expect(card).toBeVisible()
     await expect(page.getByTestId(`card-review-status-${runId}-0`)).toContainText('needs_review')
+
+    // **And the shield waits with it** ✅ ✅ — the raid's shield has **not**
+    // fallen ✅ ✅ ⇒ ⇒ it is waiting for the person ✅ ✅ ⇒ ⇒ and the screen
+    // says so ✅ ✅ ⇒ ⇒ (PDS §5.4 ✅ ✅). **A shield that said *broken* here**
+    // ✅ ✅ ⚠️ ✅ **would be the hunt won by a guess** ✅ ✅ ⚠️ ✅ ⇒ ⇒.
+    await expect(page.getByTestId('shield-m1-guard-the-gate')).toHaveAttribute(
+      'data-status',
+      'awaiting-proof',
+    )
+    // **And the list says it in words** ✅ ✅ — the room's own sentence ✅ ✅ ⇒ ⇒
+    // and the boss's bar says the same one ✅ ✅ ⇒ ⇒ (one home ✅ ✅ ⇒ ⇒ and a
+    // Thai room reads Thai ✅ ✅).
+    await expect(page.getByTestId('shield-m1-guard-the-gate')).toContainText('รอการพิสูจน์')
+    // **And the boss's bar waits with it** ✅ ✅ — the cell says the same
+    // thing ✅ ✅ ⇒ ⇒ (one answer, asked twice ✅ ✅).
+    await expect(page.getByTestId('boss-cell-m1-guard-the-gate')).toHaveAttribute(
+      'data-state',
+      'awaiting-proof',
+    )
+    // **And the bar counts only the shields that fell** ✅ ✅ — one ✅ ✅ ⇒ ⇒
+    // and the room's own sentence says it ✅ ✅ ⇒ ⇒ (the room's default
+    // language is Thai ✅ ✅, so the sentence is the room's ✅ ✅).
+    expect(await page.getByTestId('campaign-boss-count').innerText()).toBe(
+      ROOM_COPY.shieldsBroken.th.replace('{broken}', '1').replace('{shields}', '5'),
+    )
 
     // **An unverified suspicion cannot be marked confirmed.** The button is
     // not even offered, and the card says why — because the accept action
@@ -352,6 +386,24 @@ test.describe('the hunt', () => {
     await page.getByTestId(`card-confirm-${runId}-0`).click()
     await expect(page.getByTestId('campaign-review-status')).toContainText('verified')
     await expect(page.getByTestId(`card-review-status-${runId}-0`)).toContainText('verified')
+
+    // **And now the shield has fallen** ✅ ✅ — a person proved it ✅ ✅ ⇒ ⇒
+    // and the bar says so ✅ ✅ ⇒ ⇒ and the two cannot disagree ✅ ✅.
+    await expect(page.getByTestId('shield-m1-guard-the-gate')).toHaveAttribute(
+      'data-status',
+      'broken',
+    )
+    await expect(page.getByTestId('shield-m1-guard-the-gate')).toContainText('แตก')
+    await expect(page.getByTestId('shield-m1-guard-the-gate')).not.toContainText('รอการพิสูจน์')
+    // **And the boss's bar agrees** ✅ ✅ — the cell waits with the shield ✅
+    // ✅ ⇒ ⇒ and falls with it ✅ ✅ ⇒ ⇒ (one answer, asked twice ✅ ✅).
+    await expect(page.getByTestId('boss-cell-m1-guard-the-gate')).toHaveAttribute(
+      'data-state',
+      'broken',
+    )
+    expect(await page.getByTestId('campaign-boss-count').innerText()).toBe(
+      ROOM_COPY.shieldsBroken.th.replace('{broken}', '2').replace('{shields}', '5'),
+    )
 
     // And the report of that run says the same thing, because the report is
     // a function of the rows (M5).
@@ -398,6 +450,90 @@ test.describe('the hunt', () => {
     // to a player, and the game is not about the labels.
     await expect(ruleWords).not.toContainText('rule')
     await expect(valueWords).not.toContainText('value')
+  })
+
+  test('the card takes the player to its target (PDS §6.2, M13-T2)', async ({ page }) => {
+    await openTheHunt(page)
+
+    // **The card's one button names the region it points at** ✅ ✅ — and the
+    // name is the domain's ✅ ✅ (the guard in
+    // `tests/unit/next-move-region.test.ts` holds the two lists together ✅ ✅).
+    const action = page.getByTestId('next-move-action')
+    // **The pointer names the region it points at** ✅ ✅ — under **its own
+    // name** ✅ ✅, because the card's query is `[data-region="…"]` ✅ ✅ and
+    // the button comes first in the page ✅ ✅ ⇒ ⇒ a button that carried the
+    // same name would be what the query found ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the card
+    // would scroll to **itself** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the bug this test was
+    // written for would come back wearing a new name ✅ ✅.
+    await expect(action).toHaveAttribute('data-target-region', 'campaign-market')
+
+    // **And the region itself is one element** ✅ ✅ — the panel ✅ ✅.
+    const market = page.locator('[data-region="campaign-market"]')
+    await expect(market).toHaveCount(1)
+
+    // **Before the press the market is down the page** ✅ ✅ — measured ✅ ✅:
+    // the hunt's right-hand column runs *card → pool → market → the boss's
+    // bar* ✅ ✅ ⇒ ⇒ so there is somewhere for the button to take the player
+    // ✅ ✅ ⇒ ⇒ a test that only asked *"is the market on the page?"* would
+    // pass on a button that does nothing ✅ ✅ (and that is exactly the bug
+    // this test was written for ✅ ✅).
+    // **The position in the document** ✅ ✅ — not the position in the
+    // viewport ✅ ✅ ⚠️ ✅ ⇒ because opening the hunt presses a button ✅ ✅ ⇒
+    // ⇒ and the browser scrolls to the button it pressed ✅ ✅ ⇒ ⇒ a
+    // viewport-relative number would be a number about **where the page
+    // happens to be** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and not about the screen ✅ ✅.
+    const before = await market.evaluate((el) =>
+      Math.round(el.getBoundingClientRect().top + window.scrollY),
+    )
+    expect(before, 'the market is already at the top, so the button has nothing to do').toBeGreaterThan(100)
+
+    await action.click()
+
+    // **And after the press it is at the top of the screen** ✅ ✅ — the card
+    // did something the player can see ✅ ✅ (PDS §6.2: *"pressing it must do
+    // something visible"*) ✅ ✅ ⇒ ⇒ and with the old `getElementById` the
+    // page would not have moved at all ✅ ✅ ⇒ ⇒ **this is the assertion that
+    // goes red** ✅ ✅.
+    await expect
+      .poll(async () => Math.round(await market.evaluate((el) => el.getBoundingClientRect().top)))
+      .toBeLessThan(100)
+  })
+
+  test('the hunt opens with something to do, and it is on the screen (PDS §11, M13-T3)', async ({
+    page,
+  }) => {
+    await openTheHunt(page)
+
+    // **The page is back at the top** ✅ ✅ — opening the hunt presses a
+    // button, and the browser scrolls to the button it pressed ✅ ✅ ⇒ ⇒ so
+    // the page is left **where the player pressed** ✅ ✅ ⇒ ⇒ and the fold
+    // has to be measured **from the top** ✅ ✅ ⇒ ⇒ that is where the player
+    // starts ✅ ✅.
+    await page.evaluate(() => window.scrollTo(0, 0))
+
+    // **The one thing the screen says to do** ✅ ✅ — the card's button ✅ ✅ —
+    // **is on the page** ✅ ✅. (Where it *is* on the screen is the card's own
+    // test's business ✅ ✅ — this one is about the **first thing the player
+    // can do** ✅ ✅.)
+    const action = page.getByTestId('next-move-action')
+    await expect(action).toBeInViewport()
+
+    // **And the market's first buy button is on the screen once the card has
+    // done its job** ✅ ✅ — the player never **hunts** for the first thing
+    // they can do ✅ ✅ (PDS §11: *"there is a primary action that can be
+    // pressed immediately when the room opens"*) ✅ ✅.
+    //
+    // **The market's rows are one probe each** ✅ ✅ — so the first row's
+    // button is the first one on the page ✅ ✅.
+    const firstBuy = page.locator('[data-testid^="lead-buy-"]').first()
+    await expect(firstBuy).toBeVisible()
+    await action.click()
+    await expect(firstBuy).toBeInViewport()
+
+    // **And it works** ✅ ✅ — a button that is on the screen and does nothing
+    // is the same defect the card had ✅ ✅ ⇒ so the test presses it ✅ ✅.
+    await firstBuy.click()
+    await expect(page.getByTestId('campaign-prepared')).toBeVisible()
   })
 
   test('every command on the hunt does something (M4-T2)', async ({ page }) => {
@@ -561,7 +697,7 @@ test.describe('the hunt', () => {
     await expect(page.getByTestId('campaign-run-result')).not.toContainText('confirmed_failure')
     await expect(page.getByTestId('campaign-run-result')).not.toContainText('suspected_defect')
     await expect(page.getByTestId('campaign-now')).toContainText('0 findings are filed')
-    await expect(page.getByTestId('shield-m1-price-check')).toHaveAttribute('data-broken', 'no')
+    await expect(page.getByTestId('shield-m1-price-check')).toHaveAttribute('data-status', 'standing')
     await expect(page.getByTestId('campaign-now')).toContainText('0 / 5')
 
     // **The raid was never entered** — the wave names the look and names no

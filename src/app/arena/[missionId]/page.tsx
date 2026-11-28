@@ -70,7 +70,7 @@ function emphasise(paragraph: NoticeParagraph): ReactElement {
   return (
     <>
       {text.slice(0, at)}
-      <strong className="text-slate-100">{emphasis}</strong>
+      <strong className="text-arena-ink">{emphasis}</strong>
       {text.slice(at + emphasis.length)}
     </>
   )
@@ -91,13 +91,13 @@ function WebWorldPending() {
       className="flex h-[28rem] flex-col items-center justify-center gap-3 bg-arena-inset/40 p-8 text-center"
       data-testid="web-world-pending"
     >
-      <p className="text-sm font-semibold text-slate-300">
-        <RoomCopyText name="checkingTheDemoStore" className="text-sm font-semibold text-slate-300" />
+      <p className="text-sm font-semibold text-arena-body">
+        <RoomCopyText name="checkingTheDemoStore" className="text-sm font-semibold text-arena-body" />
       </p>
       <Bilingual
         en={`Waiting for ${DEMO_ORIGIN} to answer. No frame is drawn until it does — an empty box here would be indistinguishable from a store that rendered nothing.`}
         th="กำลังตรวจว่าเว็บตัวอย่างตอบสนองหรือไม่ — ยังไม่ทราบผล จึงไม่แสดงอะไรที่ยังไม่เกิดขึ้นจริง"
-        className="max-w-sm text-xs text-slate-400"
+        className="max-w-sm text-xs text-arena-mute"
       />
     </div>
   )
@@ -134,12 +134,12 @@ async function WebWorld({ mission }: { mission: Mission }): Promise<ReactElement
         en={
           <>
             {state.detailEn} The Web World cannot load because nothing usable is listening at{' '}
-            <code className="text-slate-300">{DEMO_ORIGIN}</code>. This is a missing dependency,
+            <code className="text-arena-body">{DEMO_ORIGIN}</code>. This is a missing dependency,
             not a defect in the site under test — nothing here is simulated.
           </>
         }
         th={state.hintTh}
-        className="max-w-sm text-xs text-slate-400"
+        className="max-w-sm text-xs text-arena-mute"
       />
       <RefreshButton />
     </div>
@@ -194,8 +194,8 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
               {/* **The room's own word** ✅ ✅ — the step this door is ✅ ✅
                   ⇒ ⇒ and the page **asks** for it ✅ ✅ ⇒ ⇒ and the room
                   draws **one** language at a time ✅ ✅ (D-159 ✅ ✅). */}
-              <p className="text-xs tracking-[0.3em] text-slate-400 uppercase">
-                <RoomCopyText name="missionStepTwo" className="text-xs tracking-[0.3em] text-slate-400 uppercase" />
+              <p className="text-xs tracking-[0.3em] text-arena-mute uppercase">
+                <RoomCopyText name="missionStepTwo" className="text-xs tracking-[0.3em] text-arena-mute uppercase" />
               </p>
               {/* The title is a **pair** ✅ — both languages are in the
                   document ✅ ✅ — and the room draws **one** of them ✅ ✅
@@ -220,19 +220,19 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
               <Bilingual
                 en={mission.objectiveEn}
                 th={mission.objectiveTh}
-                className="max-w-md text-sm text-slate-300"
+                className="max-w-md text-sm text-arena-body"
               />
             </div>
 
             <div>
-              <h2 className="text-sm font-semibold text-slate-200">
+              <h2 className="text-sm font-semibold text-arena-strong">
                 <RoomCopyText
                   name="theSuccessCriteriaHeading"
-                  className="text-sm font-semibold text-slate-200"
+                  className="text-sm font-semibold text-arena-strong"
                 />
               </h2>
               <ul
-                className="mt-2 list-disc max-w-md space-y-1 pl-5 text-sm text-slate-400"
+                className="mt-2 list-disc max-w-md space-y-1 pl-5 text-sm text-arena-mute"
                 data-testid="success-criteria"
               >
                 {/* **A criterion is a pair** ✅ ✅ — the catalogue holds both
@@ -268,8 +268,8 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
                 key={paragraph.text}
                 className={
                   paragraph.lang === 'th'
-                    ? 'mt-2 max-w-md text-sm text-slate-400'
-                    : 'mt-2 max-w-md text-sm text-slate-300'
+                    ? 'mt-2 max-w-md text-sm text-arena-mute'
+                    : 'mt-2 max-w-md text-sm text-arena-body'
                 }
                 lang={paragraph.lang}
               >
@@ -318,7 +318,7 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
             </h2>
             <RoomCopyText
               name="yourCommandInOneSentence"
-              className="max-w-sm text-xs text-slate-400"
+              className="max-w-sm text-xs text-arena-mute"
               wrapClassName="mt-2"
             />
 
@@ -336,7 +336,7 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
                it is about ✅ ✅, and says it **honestly** ✅ ✅ ✅. */
             <section className="arena-panel p-5" data-testid="web-world-other-app">
               <h2 className="text-sm font-semibold">The project under test</h2>
-              <p className="mt-2 max-w-md text-sm text-slate-400">
+              <p className="mt-2 max-w-md text-sm text-arena-mute">
                 <Bilingual
                   en={`This mission is played on the ${app?.label.en ?? mission.app}, not on the shop. That project is served in a world of its own, so the shop’s window is not the thing being tested — the run walks the ${app?.label.en ?? mission.app}’s own pages.`}
                   th={`ภารกิจนี้เล่นบน${app?.label.th ?? mission.app} ไม่ใช่บนร้าน โปรเจกต์นั้นถูกเสิร์ฟในโลกของตัวเอง หน้าต่างของร้านจึงไม่ใช่สิ่งที่ถูกทดสอบ — รอบทดสอบเดินหน้าของ${app?.label.th ?? mission.app}เอง`}
@@ -350,7 +350,7 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
                 <RoomCopyText name="theWebWorld" className="text-sm font-semibold" />
               </h2>
               <div className="flex flex-wrap items-center gap-3">
-                <span className="max-w-sm text-xs text-slate-400">
+                <span className="max-w-sm text-xs text-arena-mute">
                   {/* **The shop's own name** ✅ ✅ — the room's word ✅ ✅ ⇒ ⇒
                       and the **target's** own path ✅ ✅ ⇒ ⇒ and the two sit
                       in one line ✅ ✅ ⇒ ⇒ ⇒ — and the word is **chosen** ✅ ✅
@@ -361,14 +361,14 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
               </div>
             </div>
             <WebWorld mission={mission} />
-            <p className="border-t border-arena-border px-4 py-2 max-w-sm text-xs text-slate-400">
+            <p className="border-t border-arena-border px-4 py-2 max-w-sm text-xs text-arena-mute">
               {/* **The room's own words** ✅ ✅ — and the command goes in the
                   slot ✅ ✅ ⇒ ⇒ so the sentence says what it is ✅ ✅ ⇒ ⇒ and
                   the page writes **no** sentence of its own ✅ ✅ ⇒ ⇒ ⇒. */}
               <RoomCopyText
                 name="webWorldHowToStart"
                 values={{ command: DEMO_STORE_COMMAND }}
-                className="max-w-sm text-xs text-slate-400"
+                className="max-w-sm text-xs text-arena-mute"
               />
             </p>
           </section>
@@ -393,17 +393,17 @@ export default async function ArenaPage({ params }: { params: Promise<{ missionI
         </div>
 
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-arena-border pt-4 text-sm">
-          <Link href="/missions" className="text-arena-accent hover:underline">
+          <Link href="/missions" className="text-arena-ink hover:underline">
             <RoomCopyText
               name="missionFooterAllMissions"
               values={{ count: MISSIONS.length }}
-              className="text-arena-accent"
+              className="text-arena-ink"
             />
           </Link>
-          <p className="max-w-sm text-xs text-slate-400">
+          <p className="max-w-sm text-xs text-arena-mute">
             <RoomCopyText
               name={deployed ? 'missionFooterGate' : 'missionFooterNotReady'}
-              className="max-w-sm text-xs text-slate-400"
+              className="max-w-sm text-xs text-arena-mute"
             />
           </p>
         </footer>

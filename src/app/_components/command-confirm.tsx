@@ -40,7 +40,7 @@ export function CommandConfirm({
 }) {
   return (
     <div
-      className="arena-panel mt-3 rounded-lg border border-arena-accent p-3"
+      className="arena-panel mt-3 rounded-lg border border-arena-border-strong p-3"
       data-testid="command-confirm"
       role="group"
       aria-label={confirmation.heading.en}
@@ -48,19 +48,19 @@ export function CommandConfirm({
       <Bilingual
         en={confirmation.heading.en}
         th={confirmation.heading.th}
-        className="text-sm font-semibold text-arena-accent"
+        className="text-sm font-semibold text-arena-ink"
       />
       <Bilingual
         en={confirmation.what.en}
         th={confirmation.what.th}
-        className="text-sm text-slate-200"
+        className="text-sm text-arena-strong"
         wrapClassName="mt-1"
       />
       {confirmation.cost === undefined ? null : (
         <Bilingual
           en={confirmation.cost.en}
           th={confirmation.cost.th}
-          className="text-xs text-slate-400"
+          className="text-xs text-arena-mute"
           wrapClassName="mt-1"
         />
       )}
@@ -68,7 +68,7 @@ export function CommandConfirm({
         <button
           type="button"
           onClick={onAccept}
-          className="arena-action rounded-lg border border-arena-accent px-3 py-1 text-sm text-arena-accent"
+          className="arena-secondary px-3 py-1 text-sm"
           data-testid="command-confirm-accept"
         >
           <Bilingual en={confirmation.accept.en} th={confirmation.accept.th} />
@@ -76,7 +76,7 @@ export function CommandConfirm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg border border-arena-border px-3 py-1 text-sm text-slate-300"
+          className="rounded-lg border border-arena-border px-3 py-1 text-sm text-arena-body"
           data-testid="command-confirm-cancel"
         >
           <Bilingual en={confirmation.cancel.en} th={confirmation.cancel.th} />

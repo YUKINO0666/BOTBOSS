@@ -370,8 +370,32 @@ describe('the campaign report', () => {
     expect(report.emptyWaves.map((wave) => wave.runId)).toEqual(['run-1'])
   })
 
-  it('lists no wave that found something', () => {
-    // Mutation: the "empty waves" filter being dropped makes this red — a
+  it('says why a raid is unreached when it waits for a proof (PDS §5.4)', () => {
+    // Mutation: **M2289** — the "awaiting proof" reason being swapped for
+    // the "still standing" one ⇒ this goes red ✅ ✅ — two different things,
+    // and the file may not say one about the other (D-089) ✅ ✅.
+    const report = buildCampaignReport({
+      campaign: CAMPAIGN,
+      runs: [aRun({ id: 'run-1', campaignId: 'campaign-1', missionId: 'm1-price-check' })],
+      checks: [aCheck({ id: 'check-1', runId: 'run-1', strength: 'value', verdict: 'fail' })],
+      reports: [aReport({ id: 'report-1', runId: 'run-1', verificationStatus: 'needs_review' })],
+    })
+
+    // The shield has not fallen — it waits for a person.
+    expect(report.shields[0]?.status).toBe('awaiting-proof')
+    expect(report.unreached.map((raid) => raid.raidId)).toContain('m1-price-check')
+    expect(report.unreached.find((raid) => raid.raidId === 'm1-price-check')?.reason).toBe(
+      'the raid found something and is waiting for a person to prove it',
+    )
+    // **And it says it in the reader's other language too** — a reason that
+    // carried only the English would show a Thai reader a sentence they
+    // cannot read.
+    expect(report.unreached.find((raid) => raid.raidId === 'm1-price-check')?.reasonTh).toContain(
+      'พิสูจน์',
+    )
+  })
+
+  it('lists no wave that found something', () => {    // Mutation: the "empty waves" filter being dropped makes this red — a
     // wave that broke a shield is not a wave that found nothing, and saying
     // otherwise would tell the reader the hunt proved nothing.
     const report = buildCampaignReport({

@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 
 import { Bilingual } from '@/app/_components/bilingual'
+import { ResultVerdictChip, ResultVerdictMeaning } from '@/app/_components/result-verdict-chip'
 import { StepStrip } from '@/app/_components/step-strip'
 import { RoomCopyText } from '@/app/_components/room-copy-text'
 import { arenaDatabase } from '@/db/database'
@@ -98,7 +99,7 @@ export default async function RunReportPage({
           pointed at a step that was not there ✅ ✅. The report **is** that
           step ✅: the run happens, and this is what it found ✅ ✅.
         */}
-        <p className="text-xs tracking-[0.3em] text-slate-400 uppercase" data-testid="report-step">
+        <p className="text-xs tracking-[0.3em] text-arena-mute uppercase" data-testid="report-step">
           <RoomCopyText name="reportStepThree" />
         </p>
         <h1 className="mt-1 text-2xl font-bold" data-testid="report-title">
@@ -119,7 +120,7 @@ export default async function RunReportPage({
             />
           )}
         </h1>
-        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-run-id">
+        <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="report-run-id">
           {/* **The run's own name** ✅ ✅ — the room's word ✅ ✅ ⇒ in both
               languages ✅ ✅ ⇒ and the **numbers** ✅ ✅ are the run's own ✅ ✅
               ✅ ✅ ⇒ and the **count's** word ✅ ✅ comes from the room's own
@@ -133,6 +134,18 @@ export default async function RunReportPage({
               · <span className="font-mono" data-testid="report-level-mode">{report.levelMode}</span>
             </>
           )}{' '}
+          ·{' '}
+          {/*
+            **The outcome's own code** ✅ ✅ — it belongs to the run's **technical
+            line** ✅ ✅ ⇒ ⇒ beside its id and its planner ✅ ✅ ⇒ ⇒ and the
+            **plain** answer is on the screen above it ✅ ✅ ⇒ ⇒ ⇒ so a reader
+            who never looks at this line still knows what the run found ✅ ✅
+            ⇒ ⇒ (PDS §7 ✅ ✅ — the detail is a **second layer** ✅ ✅, not the
+            first ✅ ✅).
+          */}
+          <span className="font-mono" data-testid="report-status">
+            {report.status}
+          </span>{' '}
           ·{' '}
           <RoomCopyText
             name="theActionsUsed"
@@ -162,17 +175,29 @@ export default async function RunReportPage({
           )}
         </p>
 
-        <p className="mt-4 max-w-md text-sm text-slate-300" data-testid="report-objective">
+        <p className="mt-4 max-w-md text-sm text-arena-body" data-testid="report-objective">
           {report.objective}
         </p>
 
-        <p className="mt-3 text-sm font-semibold" data-testid="report-status">
-          {report.status}
-        </p>
-        <p className="max-w-sm text-xs text-slate-400" data-testid="report-status-phrase">
+        {/*
+          **The verdict** ✅ ✅ — the plain answer first ✅ ✅ (PDS §5.3 ✅ ✅,
+          §6.4 ✅ ✅) ⇒ ⇒ a chip that says *"Confirmed bug"* ✅ ✅ ⇒ ⇒ and the
+          sentence that says what that means ✅ ✅ ⇒ ⇒ ⇒ because a chip alone
+          is a fast path ✅ ✅ and a **code** ✅ ✅ is not an answer a player
+          can read ✅ ✅ ⇒ ⇒ (M14-T5 ✅ ✅).
+        */}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <ResultVerdictChip outcome={report.status} testId="report-verdict" />
+          <ResultVerdictMeaning
+            outcome={report.status}
+            testId="report-verdict-meaning"
+            className="max-w-sm text-xs text-arena-mute"
+          />
+        </div>
+        <p className="max-w-sm text-xs text-arena-mute" data-testid="report-status-phrase">
           <Bilingual en={report.statusPhrase} th={report.statusPhraseTh} />
         </p>
-        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-summary">
+        <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="report-summary">
           {report.resultSummary}
         </p>
 
@@ -184,14 +209,14 @@ export default async function RunReportPage({
         <p className="mt-3 flex flex-wrap gap-4 text-xs" data-testid="report-export">
           <a
             href={`/api/runs/${runId}/export/markdown`}
-            className="text-arena-accent hover:underline"
+            className="text-arena-ink hover:underline"
             data-testid="report-export-markdown"
           >
             <RoomCopyText name="exportAsMarkdown" />
           </a>
           <a
             href={`/api/runs/${runId}/export/json`}
-            className="text-arena-accent hover:underline"
+            className="text-arena-ink hover:underline"
             data-testid="report-export-json"
           >
             <RoomCopyText name="exportAsJson" />
@@ -219,7 +244,7 @@ export default async function RunReportPage({
           <p className="text-sm font-semibold">
             <RoomCopyText name="thisRunFoundNothing" />
           </p>
-          <p className="mt-2 max-w-sm text-xs text-slate-400">
+          <p className="mt-2 max-w-sm text-xs text-arena-mute">
             <RoomCopyText name="noFindingParagraph" />
           </p>
         </section>
@@ -233,17 +258,17 @@ export default async function RunReportPage({
         </h2>
         <ol className="mt-2 space-y-1" data-testid="report-steps">
           {report.steps.map((step) => (
-            <li key={step.sequence} className="max-w-sm text-xs text-slate-300">
-              <span className="font-mono tabular-nums text-slate-400">{step.sequence}.</span>{' '}
+            <li key={step.sequence} className="max-w-sm text-xs text-arena-body">
+              <span className="font-mono tabular-nums text-arena-mute">{step.sequence}.</span>{' '}
               <Bilingual en={step.action} th={step.actionTh} />{' '}
-              <span className="text-slate-400">({step.status})</span>
+              <span className="text-arena-mute">({step.status})</span>
               {step.outcome === undefined ? null : (
-                <span className="block text-slate-400">— {step.outcome}</span>
+                <span className="block text-arena-mute">— {step.outcome}</span>
               )}
             </li>
           ))}
           {report.steps.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400">
+            <li className="max-w-sm text-xs text-arena-mute">
               <RoomCopyText name="theRunPerformedNoSteps" />
             </li>
           ) : null}
@@ -256,14 +281,14 @@ export default async function RunReportPage({
         </h2>
         <ol className="mt-2 space-y-1" data-testid="report-repro-steps">
           {report.steps.map((step) => (
-            <li key={step.sequence} className="max-w-sm text-xs text-slate-300">
+            <li key={step.sequence} className="max-w-sm text-xs text-arena-body">
               {step.sequence}.{' '}
               <Bilingual en={step.action} th={step.actionTh} />
               {step.outcome === undefined ? '' : ` — ${step.outcome}`}
             </li>
           ))}
           {report.steps.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400">
+            <li className="max-w-sm text-xs text-arena-mute">
               <RoomCopyText name="nothingToReproduce" />
             </li>
           ) : null}
@@ -276,8 +301,8 @@ export default async function RunReportPage({
         </h2>
         <ul className="mt-2 space-y-1" data-testid="report-checks">
           {report.checks.map((check) => (
-            <li key={check.index} className="max-w-sm text-xs text-slate-300">
-              <span className="font-mono tabular-nums text-slate-400">{check.index}.</span> {check.kind}{' '}
+            <li key={check.index} className="max-w-sm text-xs text-arena-body">
+              <span className="font-mono tabular-nums text-arena-mute">{check.index}.</span> {check.kind}{' '}
               {/*
                 **The strength's own words** ✅ ✅ — what the strength means ✅
                 ✅ ⇒ and they are **the room's own** ✅ ✅ ⇒ ⇒ so they travel
@@ -294,19 +319,19 @@ export default async function RunReportPage({
               <strong
                 className={
                   check.verdict === 'pass'
-                    ? 'text-arena-accent'
+                    ? 'text-arena-pass'
                     : check.verdict === 'fail'
-                      ? 'text-arena-warn'
-                      : 'text-slate-400'
+                      ? 'text-arena-fail'
+                      : 'text-arena-mute'
                 }
               >
                 {check.verdict}
               </strong>{' '}
-              <span className="text-slate-400">({check.reason})</span>
+              <span className="text-arena-mute">({check.reason})</span>
             </li>
           ))}
           {report.checks.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400">
+            <li className="max-w-sm text-xs text-arena-mute">
               <RoomCopyText name="thePlanDeclaredNoChecks" />
             </li>
           ) : null}
@@ -319,18 +344,18 @@ export default async function RunReportPage({
         </h2>
         <ul className="mt-2 space-y-1" data-testid="report-evidence">
           {report.evidence.map((item) => (
-            <li key={item.id} className="max-w-sm text-xs text-slate-300">
+            <li key={item.id} className="max-w-sm text-xs text-arena-body">
               <code>{item.relativePath}</code>{' '}
-              <span className="text-slate-400">({item.description})</span>
+              <span className="text-arena-mute">({item.description})</span>
             </li>
           ))}
           {report.evidence.length === 0 ? (
-            <li className="max-w-sm text-xs text-slate-400">
+            <li className="max-w-sm text-xs text-arena-mute">
               <RoomCopyText name="thisRunKeptNoEvidenceFiles" />
             </li>
           ) : null}
         </ul>
-        <p className="mt-2 max-w-sm text-xs text-slate-400">
+        <p className="mt-2 max-w-sm text-xs text-arena-mute">
           <RoomCopyText name="theEvidenceStoreNote" />
         </p>
       </section>
@@ -339,10 +364,10 @@ export default async function RunReportPage({
         <h2 className="text-sm font-semibold">
           <RoomCopyText name="whatToDoNext" />
         </h2>
-        <p className="mt-2 max-w-md text-sm text-slate-300" data-testid="report-next-step">
+        <p className="mt-2 max-w-md text-sm text-arena-body" data-testid="report-next-step">
           <Bilingual en={report.nextStep} th={report.nextStepTh} />
         </p>
-        <p className="mt-2 max-w-sm text-xs text-slate-400" data-testid="report-stop">
+        <p className="mt-2 max-w-sm text-xs text-arena-mute" data-testid="report-stop">
           <RoomCopyText
             name="theRunStoppedBecause"
             values={{ reason: report.stopReason, detail: report.stopDetail }}
@@ -360,13 +385,13 @@ export default async function RunReportPage({
         {report.campaignId === undefined ? null : (
           <Link
             href={`/campaigns/${report.campaignId}`}
-            className="text-arena-accent hover:underline"
+            className="text-arena-ink hover:underline"
             data-testid="report-back-to-hunt"
           >
             <RoomCopyText name="backToTheHunt" />
           </Link>
         )}
-        <Link href="/missions" className="text-arena-accent hover:underline">
+        <Link href="/missions" className="text-arena-ink hover:underline">
           <RoomCopyText name="allMissions" />
         </Link>
       </footer>
@@ -392,10 +417,10 @@ function TeamView({ team }: { team: TeamReport }) {
       <h2 className="text-sm font-semibold">
         <RoomCopyText name="theTeam" />
       </h2>
-      <p className="mt-2 max-w-sm text-xs text-slate-400" data-testid="report-team-summary">
+      <p className="mt-2 max-w-sm text-xs text-arena-mute" data-testid="report-team-summary">
         <Bilingual en={team.summary} th={team.summaryTh} />
       </p>
-      <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-team-counts">
+      <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="report-team-counts">
         <RoomCopyText
           name="theTeamCounts"
           values={{
@@ -412,12 +437,12 @@ function TeamView({ team }: { team: TeamReport }) {
 
       <ul className="mt-3 space-y-2" data-testid="report-team-members">
         {team.members.map((member) => (
-          <li key={member.runId} className="max-w-sm text-xs text-slate-300" data-testid="report-team-member">
-            <span className="font-semibold text-slate-200">{member.agentName}</span>{' '}
-            <Link href={`/runs/${member.runId}`} className="text-arena-accent hover:underline">
+          <li key={member.runId} className="max-w-sm text-xs text-arena-body" data-testid="report-team-member">
+            <span className="font-semibold text-arena-strong">{member.agentName}</span>{' '}
+            <Link href={`/runs/${member.runId}`} className="text-arena-ink hover:underline">
               {member.runId}
             </Link>{' '}
-            <span className="text-slate-400">
+            <span className="text-arena-mute">
               {' — '}
               <RoomCopyText
                 name="theActionsUsed"
@@ -444,7 +469,7 @@ function TeamView({ team }: { team: TeamReport }) {
       </ul>
 
       {team.finding === undefined ? null : (
-        <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-team-finding">
+        <p className="mt-3 max-w-sm text-xs text-arena-mute" data-testid="report-team-finding">
           <RoomCopyText
             name="theTeamsFinding"
             values={{
@@ -456,7 +481,7 @@ function TeamView({ team }: { team: TeamReport }) {
         </p>
       )}
 
-      <p className="mt-3 max-w-sm text-xs text-slate-300" data-testid="report-team-next-step">
+      <p className="mt-3 max-w-sm text-xs text-arena-body" data-testid="report-team-next-step">
         <Bilingual en={team.nextStep} th={team.nextStepTh} />
       </p>
     </section>
@@ -481,61 +506,33 @@ function FindingView({ report }: { report: RunReport }) {
       <h2 className="text-sm font-semibold">
         <RoomCopyText name="theFinding" />
       </h2>
-      <p className="mt-2 max-w-md text-sm text-slate-300" data-testid="report-finding-description">
+
+      {/*
+        **The verdict** ✅ ✅ — the plain answer ✅ ✅ ⇒ ⇒ and it is looked up
+        from the finding's **own** classification ✅ ✅ ⇒ ⇒ so it cannot
+        disagree with the report's own status ✅ ✅ ⇒ ⇒ ⇒ (D-041 ✅ ✅, D-045
+        ✅ ✅) ⇒ ⇒ and a player who cannot read `confirmed_failure` ✅ ✅ still
+        knows what the run found ✅ ✅ ⇒ ⇒ (M14-T5 ✅ ✅).
+      */}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <ResultVerdictChip outcome={finding.classification} testId="report-finding-verdict" />
+        <ResultVerdictMeaning
+          outcome={finding.classification}
+          testId="report-finding-verdict-meaning"
+          className="max-w-md text-xs text-arena-mute"
+        />
+      </div>
+
+      <p className="mt-2 max-w-md text-sm text-arena-body" data-testid="report-finding-description">
         {/* **The reason stays English** ✅ ✅ — it is the **target's** own
             words ✅ ✅ ✅ ✅ — and the sentence that says what the strength
             means ✅ ✅ is drawn in the reader's language ✅ ✅. */}
         <Bilingual en={finding.description} th={finding.descriptionTh} />
       </p>
 
-      <dl className="mt-4 grid gap-3 sm:grid-cols-2" data-testid="report-finding-facts">
-        <div>
-          <dt className="max-w-sm text-xs text-slate-400">
-            <RoomCopyText name="theSeverityLabel" />
-          </dt>
-          <dd className="mt-1 text-sm font-semibold" data-testid="report-severity">
-            {finding.severity}
-          </dd>
-        </div>
-        <div>
-          <dt className="max-w-sm text-xs text-slate-400">
-            <RoomCopyText name="theConfidenceLabel" />
-          </dt>
-          <dd className="mt-1 text-sm font-semibold" data-testid="report-confidence">
-            {finding.confidence}
-          </dd>
-        </div>
-        <div>
-          <dt className="max-w-sm text-xs text-slate-400">
-            <RoomCopyText name="theVerificationStatusLabel" />
-          </dt>
-          <dd className="mt-1 text-sm font-semibold" data-testid="report-verification-status">
-            {finding.verificationStatus}
-          </dd>
-        </div>
-        <div>
-          <dt className="max-w-sm text-xs text-slate-400">
-            <RoomCopyText name="theClassificationLabel" />
-          </dt>
-          <dd className="mt-1 text-sm font-semibold" data-testid="report-classification">
-            {finding.classification}
-          </dd>
-        </div>
-      </dl>
-
-      <p className="mt-3 max-w-sm text-xs text-slate-400" data-testid="report-confidence-note">
-        <Bilingual
-          en={confidenceNoteFor(finding).en}
-          th={confidenceNoteFor(finding).th}
-        />
-      </p>
-      <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-severity-note">
-        <Bilingual en={SEVERITY_NOTE.en} th={SEVERITY_NOTE.th} />
-      </p>
-
       {finding.reviewNote === undefined ? null : (
         <div className="mt-3 rounded-lg border border-arena-border p-3" data-testid="report-review">
-          <p className="max-w-sm text-xs text-slate-300">
+          <p className="max-w-sm text-xs text-arena-body">
             {finding.reviewNoteTh === undefined ? (
               finding.reviewNote
             ) : (
@@ -543,33 +540,95 @@ function FindingView({ report }: { report: RunReport }) {
             )}
           </p>
           {finding.reviewedBy === undefined ? null : (
-            <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-reviewed-by">
+            <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="report-reviewed-by">
               <RoomCopyText name="decidedBy" values={{ name: finding.reviewedBy }} />
             </p>
           )}
         </div>
       )}
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <div>
-          <p className="text-xs font-semibold text-slate-300">
-            <RoomCopyText name="whatWasExpected" />
-          </p>
-          <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-expected">
-            <Bilingual en={finding.expectedBehavior} th={finding.expectedBehaviorTh} />
-          </p>
-        </div>
-        <div>
-          <p className="text-xs font-semibold text-slate-300">
-            <RoomCopyText name="whatActuallyHappened" />
-          </p>
-          <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-actual">
-            {finding.actualBehavior}
-          </p>
-        </div>
-      </div>
+      {/*
+        **The technical detail** ✅ ✅ — **closed by default** ✅ ✅ ⇒ ⇒ the
+        codes ✅ ✅, the numbers ✅ ✅ and the expected-versus-actual lines ✅ ✅
+        live in here ✅ ✅ ⇒ ⇒ ⇒ and the PDS's rule is that a player must be
+        able to finish the game **without opening it** ✅ ✅ ⇒ ⇒ ⇒ (PDS §7 ✅
+        ✅, §6.4 ✅ ✅) ⇒ ⇒ and the plain answer is already above ✅ ✅ ⇒ ⇒ ⇒
+        (M14-T7 ✅ ✅).
 
-      <p className="mt-4 max-w-sm text-xs text-slate-400" data-testid="report-check">
+        **The guards did not move** ✅ ✅ — every code is still on the page ✅
+        ✅ ⇒ ⇒ because a guard that can no longer find the thing it guards ✅
+        ⚠️ ✅ is a guard that cannot fail ✅ ✅ ⚠️ ✅ ⇒ ⇒ (rule 10 ✅ ✅).
+      */}
+      <details className="mt-4" data-testid="report-finding-detail">
+        <summary className="cursor-pointer text-xs text-arena-mute">
+          <RoomCopyText name="theTechnicalDetail" />
+        </summary>
+
+        <dl className="mt-3 grid gap-3 sm:grid-cols-2" data-testid="report-finding-facts">
+          <div>
+            <dt className="max-w-sm text-xs text-arena-mute">
+              <RoomCopyText name="theSeverityLabel" />
+            </dt>
+            <dd className="mt-1 text-sm font-semibold" data-testid="report-severity">
+              {finding.severity}
+            </dd>
+          </div>
+          <div>
+            <dt className="max-w-sm text-xs text-arena-mute">
+              <RoomCopyText name="theConfidenceLabel" />
+            </dt>
+            <dd className="mt-1 text-sm font-semibold" data-testid="report-confidence">
+              {finding.confidence}
+            </dd>
+          </div>
+          <div>
+            <dt className="max-w-sm text-xs text-arena-mute">
+              <RoomCopyText name="theVerificationStatusLabel" />
+            </dt>
+            <dd className="mt-1 text-sm font-semibold" data-testid="report-verification-status">
+              {finding.verificationStatus}
+            </dd>
+          </div>
+          <div>
+            <dt className="max-w-sm text-xs text-arena-mute">
+              <RoomCopyText name="theClassificationLabel" />
+            </dt>
+            <dd className="mt-1 text-sm font-semibold" data-testid="report-classification">
+              {finding.classification}
+            </dd>
+          </div>
+        </dl>
+
+        <p className="mt-3 max-w-sm text-xs text-arena-mute" data-testid="report-confidence-note">
+          <Bilingual
+            en={confidenceNoteFor(finding).en}
+            th={confidenceNoteFor(finding).th}
+          />
+        </p>
+        <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="report-severity-note">
+          <Bilingual en={SEVERITY_NOTE.en} th={SEVERITY_NOTE.th} />
+        </p>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <p className="text-xs font-semibold text-arena-body">
+              <RoomCopyText name="whatWasExpected" />
+            </p>
+            <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="report-expected">
+              <Bilingual en={finding.expectedBehavior} th={finding.expectedBehaviorTh} />
+            </p>
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-arena-body">
+              <RoomCopyText name="whatActuallyHappened" />
+            </p>
+            <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="report-actual">
+              {finding.actualBehavior}
+            </p>
+          </div>
+        </div>
+
+      <p className="mt-4 max-w-sm text-xs text-arena-mute" data-testid="report-check">
         {/*
           **The strength's own words** ✅ ✅ ⇒ what the strength means ✅ ✅ ⇒
           ⇒ and the room's **sentence** ✅ ✅ carries them ✅ ✅ ⇒ ⇒ ⇒ so
@@ -589,6 +648,7 @@ function FindingView({ report }: { report: RunReport }) {
           }}
         />
       </p>
+      </details>
     </section>
   )
 }

@@ -80,7 +80,7 @@ export function ResetDemoButton({ language }: { language: RoomLanguage }) {
             of the same sentence, it is the same sentence. */}
         <RoomCopyText
           name="resetDemoStoreQuestion"
-          className="max-w-sm text-xs text-slate-200"
+          className="max-w-sm text-xs text-arena-strong"
         />
         <button
           type="button"
@@ -93,10 +93,10 @@ export function ResetDemoButton({ language }: { language: RoomLanguage }) {
         <button
           type="button"
           onClick={() => setStatus('idle')}
-          className="rounded-lg border border-arena-border px-2 py-1 max-w-sm text-xs text-slate-400"
+          className="rounded-lg border border-arena-border px-2 py-1 max-w-sm text-xs text-arena-mute"
           data-testid="reset-demo-store-cancel"
         >
-          <RoomCopyText name="resetDemoStoreCancel" className="max-w-sm text-xs text-slate-400" />
+          <RoomCopyText name="resetDemoStoreCancel" className="max-w-sm text-xs text-arena-mute" />
         </button>
       </div>
     )
@@ -116,8 +116,8 @@ export function ResetDemoButton({ language }: { language: RoomLanguage }) {
 
   if (status === 'done') {
     return (
-      <p className="text-xs text-arena-accent" data-testid="reset-demo-store-done">
-        <RoomCopyText name="resetDemoStoreDone" className="text-xs text-arena-accent" />
+      <p className="text-xs text-arena-ink" data-testid="reset-demo-store-done">
+        <RoomCopyText name="resetDemoStoreDone" className="text-xs text-arena-ink" />
       </p>
     )
   }
@@ -127,13 +127,13 @@ export function ResetDemoButton({ language }: { language: RoomLanguage }) {
       type="button"
       disabled={status === 'working'}
       onClick={() => setStatus('confirming')}
-      className="rounded-lg border border-arena-border px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-arena-accent hover:text-arena-accent disabled:opacity-50"
+      className="rounded-lg border border-arena-border px-3 py-1.5 text-xs font-semibold text-arena-body hover:border-arena-border-strong hover:text-arena-ink disabled:opacity-50"
       data-testid="reset-demo-store"
       title={roomCopyFor('resetDemoStoreTitle', language)}
     >
       <RoomCopyText
         name={status === 'working' ? 'resettingTheDemoStore' : 'resetDemoStore'}
-        className="text-xs font-semibold text-slate-300"
+        className="text-xs font-semibold text-arena-body"
       />
     </button>
   )

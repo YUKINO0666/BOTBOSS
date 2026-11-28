@@ -240,21 +240,28 @@ test.describe('the design system, rendered', () => {
     }
   })
 
-  test('cyan is rationed: it means "act here" or "measured"', async ({ page }) => {
-    // **The One Meaning Rule** ✅ ✅ (DESIGN.md ✅ ✅): *Signal Cyan only where
-    // a person can act, or where the system measured something* ✅ ✅. The
-    // room used to break its own rule on about **twenty** elements ✅ ✅ — a
-    // step label ✅ ✅, a path ✅ ✅, a broken shield ✅ ✅, a verified finding
-    // ✅ ✅, the market's advice ✅ ✅, the door you are already in ✅ ✅ — and
-    // every one of them was a **state** ✅ ✅, not an action ✅ ✅.
+  test("the room's colour is rationed: it means 'measured' or 'you are here'", async ({ page }) => {
+    // **The One Meaning Rule** ✅ ✅ (DESIGN.md ✅ ✅): *the room's own colour
+    // is painted on what the system **measured** ✅ ✅ and on **the thing you
+    // are on** ✅ ✅ — and on nothing else* ✅ ✅.
+    //
+    // **The rule moved** ✅ ✅ — and the reason is the design the room now
+    // wears ✅ ✅: **white** is the primary action ✅ ✅ (the white pill ✅ ✅),
+    // so the accent no longer means *"act here"* ✅ ✅ ⇒ it means **one** thing
+    // less ✅ ✅, and a link painted in it ✅ ✅ is now a **violation** ✅ ✅
+    // where it used to be the rule itself ✅ ✅.
+    //
+    // **The four places it may be painted** ✅ ✅ — and they are **named** ✅ ✅:
+    //
+    // - the **gauge** ✅ ✅ (the system measured it ✅ ✅),
+    // - the **door you are in** ✅ ✅ (you are here ✅ ✅),
+    // - the **one thing the hunt is on now** ✅ ✅ (the boss's playing cell
+    //   ✅ ✅ — you are here ✅ ✅),
+    // - a **measured verdict** ✅ ✅ (`data-measured` ✅ ✅ — the system
+    //   measured it ✅ ✅).
     //
     // **Measured in the browser** ✅ ✅ — the colour the browser computed ✅ ✅
-    // — and the three exceptions are **named** ✅ ✅: a thing a person can
-    // act ✅ ✅, the **gauge** ✅ ✅ (the system measured it ✅ ✅), and the
-    // **one thing the hunt is on now** ✅ ✅ (the boss's playing cell ✅ ✅).
-    // **The landing is watched too.** It was not, and the landing's own
-    // step number wore cyan — the One Meaning Rule broken on the page the
-    // PM said was fine. The number wears the room's quiet tokens now.
+    // — and **the landing is watched too** ✅ ✅.
     for (const route of [
       '/',
       '/campaign',
@@ -303,29 +310,23 @@ test.describe('the design system, rendered', () => {
           if (!painted.includes(accent)) continue
           const box = element.getBoundingClientRect()
           if (box.width === 0 || box.height === 0) continue
-          // **A person can act** ✅ ✅ — the control itself ✅ ✅, or anything
-          // inside it ✅ ✅ (a label inside a button is the button's own
-          // cyan ✅ ✅). **But not the door the reader is already in** ✅ ✅ —
-          // that door is a **place** ✅ ✅, not an action ✅ ✅, and the room
-          // still says which one it is ✅ ✅ (a different colour ✅ ✅).
-          const inTheCurrentDoor = element.closest('a[aria-current="page"]') !== null
-          if (
-            !inTheCurrentDoor &&
-            element.closest('a, button, input, select, textarea') !== null
-          )
-            continue
           // **The system measured it** ✅ ✅ — the gauge ✅ ✅.
           if (element.closest('.arena-fuel') !== null) continue
-          // **The one thing the hunt is on now** ✅ ✅ — the boss's playing
-          // cell ✅ ✅ and the words in it ✅ ✅.
+          // **You are here** ✅ ✅ — the door you are in ✅ ✅, and the one
+          // thing the hunt is on now ✅ ✅ (the boss's playing cell ✅ ✅ and
+          // the words in it ✅ ✅).
+          if (element.closest('a[aria-current="page"]') !== null) continue
           if (element.closest('[data-state="playing"]') !== null) continue
+          // **A measured verdict** ✅ ✅ — the system measured it ✅ ✅ and the
+          // answer is the room's own colour ✅ ✅.
+          if (element.closest('[data-measured="yes"]') !== null) continue
           out.push(
             `${element.tagName} — "${(element as HTMLElement).innerText.replace(/\s+/g, ' ').trim().slice(0, 40)}"`,
           )
         }
         return [...new Set(out)]
       })
-      expect(offenders, `${route} paints cyan where a person cannot act`).toEqual([])
+      expect(offenders, `${route} paints the room's colour where it means nothing`).toEqual([])
     }
   })
 

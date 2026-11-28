@@ -47,10 +47,10 @@ export function SquadPanel({ input }: { input: SquadInput }) {
           <p
             className={
               member.status === 'working'
-                ? 'text-xs text-arena-accent'
+                ? 'text-xs text-arena-ink'
                 : member.status === 'refused'
                   ? 'text-xs text-arena-warn'
-                  : 'text-xs text-slate-400'
+                  : 'text-xs text-arena-mute'
             }
             data-testid={`agent-${slug(member.role)}-state`}
           >
@@ -61,7 +61,7 @@ export function SquadPanel({ input }: { input: SquadInput }) {
                 (D-164 ✅ ✅). */}
             <Bilingual en={member.words} th={member.wordsTh} />
           </p>
-          <p className="text-xs text-slate-400 sm:col-span-2">
+          <p className="text-xs text-arena-mute sm:col-span-2">
             <Bilingual en={member.duty} th={member.dutyTh} />
           </p>
         </div>

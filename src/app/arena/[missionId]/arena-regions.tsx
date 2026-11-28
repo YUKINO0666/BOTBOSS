@@ -216,18 +216,18 @@ export function EvidenceRegion() {
     <div>
       {inspected === undefined ? null : (
         <div
-          className="mb-3 rounded-lg border border-arena-accent/50 bg-arena-accent/5 p-3"
+          className="mb-3 rounded-lg border border-arena-border bg-arena-inset p-3"
           data-testid="inspected-action"
         >
-          <p className="text-xs font-semibold text-arena-accent">The last action</p>
-          <p className="mt-1 max-w-sm text-xs text-slate-300">
-            <span className="text-slate-400">#{inspected.index}</span>{' '}
+          <p className="text-xs font-semibold text-arena-ink">The last action</p>
+          <p className="mt-1 max-w-sm text-xs text-arena-body">
+            <span className="text-arena-mute">#{inspected.index}</span>{' '}
             <code>{inspected.action}</code>
-            {inspected.target ? <span className="text-slate-400"> {inspected.target}</span> : null}{' '}
-            <span className="text-slate-400">({inspected.status})</span>
+            {inspected.target ? <span className="text-arena-mute"> {inspected.target}</span> : null}{' '}
+            <span className="text-arena-mute">({inspected.status})</span>
           </p>
           {inspected.reason ? (
-            <p className="mt-1 max-w-sm text-xs text-slate-400">— {inspected.reason}</p>
+            <p className="mt-1 max-w-sm text-xs text-arena-mute">— {inspected.reason}</p>
           ) : null}
         </div>
       )}

@@ -92,7 +92,7 @@ export function MissionFilters({
             if (debounce.current) clearTimeout(debounce.current)
             navigate(text, difficulty)
           }}
-          className="w-full rounded-lg border border-arena-border bg-arena-inset px-3 py-2 text-sm text-slate-200 placeholder:text-slate-400 focus:border-arena-accent"
+          className="w-full rounded-lg border border-arena-border bg-arena-inset px-3 py-2 text-sm text-arena-strong placeholder:text-arena-mute focus:border-arena-border-strong"
         />
       </label>
 
@@ -107,7 +107,9 @@ export function MissionFilters({
           aria-pressed={difficulty === 'all'}
           onClick={() => navigate(query, 'all')}
           className={`rounded-lg border px-3 py-2 text-xs font-semibold uppercase ${
-            difficulty === 'all' ? 'border-arena-accent text-arena-accent' : 'border-arena-border text-slate-400'
+            difficulty === 'all'
+              ? 'border-arena-border-strong bg-arena-inset text-arena-ink'
+              : 'border-arena-border text-arena-mute'
           }`}
         >
           <RoomCopyText name="missionDifficultyAll" className="text-xs font-semibold uppercase" />
@@ -120,7 +122,9 @@ export function MissionFilters({
             aria-pressed={difficulty === level}
             onClick={() => navigate(query, level)}
             className={`rounded-lg border px-3 py-2 text-xs font-semibold uppercase ${
-              difficulty === level ? 'border-arena-accent text-arena-accent' : 'border-arena-border text-slate-400'
+              difficulty === level
+                ? 'border-arena-border-strong bg-arena-inset text-arena-ink'
+                : 'border-arena-border text-arena-mute'
             }`}
           >
             <RoomCopyText

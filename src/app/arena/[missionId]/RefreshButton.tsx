@@ -26,7 +26,7 @@ export function RefreshButton() {
         setPending(true)
         router.refresh()
       }}
-      className="arena-action rounded-lg border border-arena-accent px-3 py-1.5 text-xs font-semibold text-arena-accent disabled:opacity-50"
+      className="arena-secondary px-3 py-1.5 text-xs disabled:opacity-50"
     >
       {pending ? 'Checking…' : 'Check again'}
     </button>

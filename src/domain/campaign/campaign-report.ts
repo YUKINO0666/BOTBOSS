@@ -323,7 +323,7 @@ const POOL_LEFT_SENTENCES = {
 } as const
 
 /**
- * Why a raid was **not reached** ✅ ✅ — **three reasons, three sentences** ✅ ✅.
+ * Why a raid was **not reached** ✅ ✅ — **four reasons, four sentences** ✅ ✅.
  *
  * **Looked up, never composed** ✅ ✅ ✅ ⇒ and every one of them carries
  * **both** languages ✅ ✅ ⇒ so the page ✅ ✅ and the file ✅ ✅ can each say
@@ -333,6 +333,11 @@ const POOL_LEFT_SENTENCES = {
  * English strings written into the builder ✅ ✅ ⚠️ ✅ ⇒ and a Thai reader met
  * them in English ✅ ✅ ⚠️ ✅ ⇒ and a sentence the builder writes ✅ ✅ ⚠️ ✅ is
  * a sentence no test can hold ✅ ✅ ⚠️ ✅ ⇒ so they live here ✅ ✅ ✅ ✅.
+ *
+ * **And the fourth one is new** ✅ ✅ — a shield that **waits for a proof**
+ * ✅ ✅ ⇒ ⇒ is not *"still standing"* ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the file says which
+ * ✅ ✅ ⇒ ⇒ so it cannot contradict the shield table above it ✅ ✅ (D-089
+ * ✅ ✅).
  */
 const UNREACHED_REASONS = {
   notEntered: {
@@ -346,6 +351,10 @@ const UNREACHED_REASONS = {
   foundNothing: {
     en: 'the raid was entered and found nothing',
     th: `เข้า${GAME_WORDS.raid.th}แล้วและไม่พบอะไร`,
+  },
+  awaitingProof: {
+    en: 'the raid found something and is waiting for a person to prove it',
+    th: `เข้า${GAME_WORDS.raid.th}แล้ว พบข้อค้นพบ แต่ยังรอให้มีคนมาพิสูจน์`,
   },
 } as const
 
@@ -411,14 +420,22 @@ export function buildCampaignReport(input: CampaignReportInput): CampaignReport 
     }))
 
   // What the campaign did not reach.
+  //
+  // **A shield that has not fallen** ✅ ✅ — and the reason says **which**
+  // ✅ ✅ ⚠️ ✅ ⇒ ⇒ because *"still standing"* ✅ ✅ ⚠️ ✅ and *"waiting for a
+  // person to prove it"* ✅ ✅ ⚠️ ✅ are **two different things** ✅ ✅ ⚠️ ✅ ⇒ ⇒
+  // and a file that said the first about the second ✅ ✅ ⚠️ ✅ would
+  // contradict the table it writes above it ✅ ✅ ⚠️ ✅ (D-089 ✅ ✅).
   const unreached: CampaignUnreached[] = state.shields
-    .filter((shield) => !shield.broken)
+    .filter((shield) => shield.status !== 'broken')
     .map((shield) => {
       const reason = !shield.started
         ? UNREACHED_REASONS.notEntered
-        : shield.findings > 0
-          ? UNREACHED_REASONS.stillStanding
-          : UNREACHED_REASONS.foundNothing
+        : shield.status === 'awaiting-proof'
+          ? UNREACHED_REASONS.awaitingProof
+          : shield.findings > 0
+            ? UNREACHED_REASONS.stillStanding
+            : UNREACHED_REASONS.foundNothing
       return {
         raidId: shield.raidId,
         title: shield.title,

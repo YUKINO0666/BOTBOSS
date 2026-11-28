@@ -222,7 +222,7 @@ MUTATIONS = [
      [("""        <Bilingual
           en={roomCopy('theRoomInOneLine').en}
           th={roomCopy('theRoomInOneLine').th}
-          className="max-w-2xl text-slate-300"
+          className="max-w-2xl text-arena-body"
         />""",
        """        <p className="max-w-2xl text-slate-300">
           {roomCopy('theRoomInOneLine').en}
@@ -243,7 +243,7 @@ MUTATIONS = [
      "the landing drops one of its two doors",
      [("""        <Link
           href="/campaign"
-          className="arena-button px-5 py-2.5 text-base font-semibold"
+          className="arena-secondary px-5 py-2.5 text-base font-semibold"
           data-testid="cta-the-hunt-link"
         >
           <RoomCopyText name="startWithTheHunt" className="text-base font-semibold" />
@@ -410,7 +410,7 @@ MUTATIONS = [
     # --- the shield's name ------------------------------------------------------
     ("M2182", HUNT, HUNT_GUARD,
      "the shield's name is the hunt's own English",
-     [("""                <p className="text-xs font-semibold text-slate-200">
+     [("""                <p className="text-xs font-semibold text-arena-strong">
                   <Bilingual en={shield.title} th={shield.titleTh} className="text-xs font-semibold" />
                 </p>""",
        """                <p className="text-xs font-semibold text-slate-200">{shield.title}</p>""")]),

@@ -46,10 +46,10 @@ export default function ArenaLoading() {
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <section className="arena-panel overflow-hidden">
           <div className="border-b border-arena-border px-4 py-2">
-            <RoomCopyText name="theWebWorld" className="text-sm font-semibold text-slate-400" />
+            <RoomCopyText name="theWebWorld" className="text-sm font-semibold text-arena-mute" />
           </div>
           <div
-            className="flex h-[28rem] items-center justify-center bg-arena-inset/40 max-w-md text-sm text-slate-400"
+            className="flex h-[28rem] items-center justify-center bg-arena-inset/40 max-w-md text-sm text-arena-mute"
             data-testid="arena-loading-frame"
           >
             Loading the arena…
@@ -57,7 +57,7 @@ export default function ArenaLoading() {
         </section>
 
         <section className="arena-panel p-4">
-          <RoomCopyText name="theSquad" className="text-sm font-semibold text-slate-400" />
+          <RoomCopyText name="theSquad" className="text-sm font-semibold text-arena-mute" />
           <div className="mt-3 grid gap-2">
             {[0, 1, 2, 3].map((row) => (
               <div key={row} className="h-16 rounded-lg border border-arena-border" />
@@ -69,7 +69,7 @@ export default function ArenaLoading() {
       <Bilingual
         en="Preparing the arena — this state is shown while it waits for real data, not a simulated result."
         th="กำลังเตรียมสนาม — สถานะนี้แสดงระหว่างรอข้อมูลจริง ไม่ใช่ผลลัพธ์ที่จำลองขึ้นมา"
-        className="max-w-sm text-xs text-slate-400"
+        className="max-w-sm text-xs text-arena-mute"
       />
     </main>
   )

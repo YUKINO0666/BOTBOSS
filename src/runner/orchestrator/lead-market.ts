@@ -1,4 +1,5 @@
 import { findLead, findLook, type Lead } from '@/domain/campaign/leads'
+import { GAME_WORDS } from '@/domain/arena/vocabulary'
 import type { ActionLogEntry } from '@/domain/evidence/action-log'
 import { shopStateBefore } from '@/domain/campaign/shop-state'
 import { compareVerdicts, type ReverifyComparison } from '@/domain/campaign/reverify'
@@ -109,6 +110,18 @@ export type MarketRefusalCode =
   | 'INVALID_PLAN'
   /** The pool does not have room for the probe. */
   | 'POOL_EMPTY'
+  /**
+   * The raid the probe belongs to is **not open yet**.
+   *
+   * **The hunt's order is a rule, and the server holds it** (PDS §4.3) ✅ ✅ —
+   * the market's *view* shows the current raid's probes ✅ ✅ ⇒ ⇒ but a client
+   * may **name any probe id** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the buy path never checked
+   * ✅ ✅ ⚠️ ✅ ⇒ ⇒ so a probe of raid five could be bought from the first
+   * minute ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the order was only a **picture** ✅ ✅ ⚠️ ✅ ⇒
+   * ⇒ **a client could jump the queue** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the hunt was not a
+   * hunt ✅ ✅ ⚠️ ✅ ✅ ✅.
+   */
+  | 'RAID_LOCKED'
   /** The confirmation names nobody. */
   | 'NO_NAME'
   /** No prepared plan has that id, or it has expired. */
@@ -148,7 +161,21 @@ export type PrepareOutcome =
       /** The plan, as the player approves it. */
       prepared: PreparedPlan
     }
-  | { ok: false; code: MarketRefusalCode; reason: string }
+  | {
+      ok: false
+      code: MarketRefusalCode
+      reason: string
+      /**
+       * The same sentence in the other language of the room.
+       *
+       * **The room draws one language at a time** (D-159) ⇒ ⇒ a refusal that
+       * carried only the English ⇒ ⇒ showed a Thai player a sentence they
+       * cannot read ⇒ ⇒ ⇒ **so the refusal carries both** ⇒ ⇒ and the route
+       * hands the second one over ⇒ ⇒ ⇒ **and a refusal without it is the
+       * exception, not the rule** ⇒ ⇒ ⇒ which is what the type says ⇒ ⇒.
+       */
+      reasonTh?: string
+    }
 
 /**
  * What the market sells, in the two kinds it sells it (D-125).
@@ -187,10 +214,35 @@ function kindWord(kind: 'probe' | 'look'): string {
   return kind === 'look' ? 'the look' : 'the probe'
 }
 
+/**
+ * The same word in the other language of the room.
+ *
+ * **A word, looked up** — like its English twin ✅ ✅ — so a refusal in Thai
+ * names the thing the same way ✅ ✅ ⇒ ⇒ and neither language can borrow the
+ * other's name ✅ ✅.
+ */
+function kindWordTh(kind: 'probe' | 'look'): string {
+  return kind === 'look' ? GAME_WORDS.look.th : GAME_WORDS.probe.th
+}
+
 /** What a confirmation came to. */
 export type ConfirmOutcome =
   | { ok: true; run: RunSummary }
-  | { ok: false; code: MarketRefusalCode; reason: string }
+  | {
+      ok: false
+      code: MarketRefusalCode
+      reason: string
+      /**
+       * The same sentence in the other language of the room.
+       *
+       * **The room draws one language at a time** (D-159) ⇒ ⇒ a refusal that
+       * carried only the English ⇒ ⇒ showed a Thai player a sentence they
+       * cannot read ⇒ ⇒ ⇒ **so the refusal carries both** ⇒ ⇒ and the route
+       * hands the second one over ⇒ ⇒ ⇒ **and a refusal without it is the
+       * exception, not the rule** ⇒ ⇒ ⇒ which is what the type says ⇒ ⇒.
+       */
+      reasonTh?: string
+    }
 
 /**
  * What a **one-click peek** came back with (M10-T8).
@@ -213,7 +265,21 @@ export type PeekAndRunOutcome =
       /** What the run found. */
       run: RunSummary
     }
-  | { ok: false; code: MarketRefusalCode; reason: string }
+  | {
+      ok: false
+      code: MarketRefusalCode
+      reason: string
+      /**
+       * The same sentence in the other language of the room.
+       *
+       * **The room draws one language at a time** (D-159) ⇒ ⇒ a refusal that
+       * carried only the English ⇒ ⇒ showed a Thai player a sentence they
+       * cannot read ⇒ ⇒ ⇒ **so the refusal carries both** ⇒ ⇒ and the route
+       * hands the second one over ⇒ ⇒ ⇒ **and a refusal without it is the
+       * exception, not the rule** ⇒ ⇒ ⇒ which is what the type says ⇒ ⇒.
+       */
+      reasonTh?: string
+    }
 
 /** How the market is set up. */
 export type LeadMarketOptions = {
@@ -280,6 +346,7 @@ export class LeadMarket {
         ok: false,
         code: 'UNKNOWN_LEAD',
         reason: `the market sells no probe called "${leadId}"`,
+        reasonTh: `${GAME_WORDS.market.th}ไม่ขาย${GAME_WORDS.probe.th}ชื่อ "${leadId}"`,
       }
     }
     return this.#prepareEntry(
@@ -315,6 +382,7 @@ export class LeadMarket {
         ok: false,
         code: 'UNKNOWN_LOOK',
         reason: `the market sells no quick look called "${lookId}"`,
+        reasonTh: `${GAME_WORDS.market.th}ไม่ขาย${GAME_WORDS.look.th}ชื่อ "${lookId}"`,
       }
     }
     return this.#prepareEntry(
@@ -398,6 +466,38 @@ export class LeadMarket {
         ok: false,
         code: 'NO_CAMPAIGN',
         reason: 'there is no hunt to spend the pool on — start one first',
+        reasonTh: `ยังไม่มี${GAME_WORDS.hunt.th}ให้ใช้${GAME_WORDS.pool.th} — เริ่ม${GAME_WORDS.hunt.th}ก่อน`,
+      }
+    }
+
+    // **The raid order is a rule, and this is where it is held** (PDS §4.3)
+    // ✅ ✅ — the market's view shows the current raid's probes ✅ ✅ ⇒ ⇒ but
+    // a client may **name any probe id** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the buy path
+    // never checked ✅ ✅ ⚠️ ✅ ⇒ ⇒ so the order was a picture ✅ ✅ ⚠️ ✅ ⇒
+    // ⇒ **the server is the only place that can hold it** ✅ ✅ ⇒ ⇒ and it
+    // holds it here ✅ ✅ ✅ ✅.
+    //
+    // **A probe of a raid the hunt has not entered is refused** ✅ ✅ — and a
+    // probe of the raid the hunt **is on** ✅ ✅, or of one it has already
+    // entered ✅ ✅, is allowed ✅ ✅ ⇒ ⇒ the order holds ✅ ✅ ⇒ ⇒ and the
+    // player may still buy more evidence for the raid they are on ✅ ✅.
+    //
+    // **A look is not held to it** ✅ ✅ — a look enters no raid ✅ ✅
+    // (D-125 ✅ ✅) ⇒ ⇒ it gives up no clue ✅ ✅ ⇒ ⇒ it claims nothing ✅ ✅
+    // ⇒ ⇒ so peeking ahead is not jumping the queue ✅ ✅ ✅ ✅.
+    if (entry.kind === 'probe') {
+      const state = this.#campaigns.state(scope ?? unownedScope(), campaign.id)
+      const raid = state?.shields.find((shield) => shield.raidId === entry.missionId)
+      const current = state?.currentRaid
+      if (raid !== undefined && !raid.started && entry.missionId !== current) {
+        return {
+          ok: false,
+          code: 'RAID_LOCKED',
+          reason: `the ${raid.title} raid is not open yet — the hunt is on ${
+            current === undefined ? 'no raid' : 'another one'
+          }`,
+          reasonTh: `${GAME_WORDS.raid.th}${raid.titleTh}ยังไม่เปิด — ${GAME_WORDS.hunt.th}อยู่ที่${GAME_WORDS.raid.th}อื่น`,
+        }
       }
     }
 
@@ -408,6 +508,7 @@ export class LeadMarket {
         ok: false,
         code: 'INVALID_PLAN',
         reason: `${kindWord(entry.kind)}'s plan is not a plan the runner can run: ${validation.reason}`,
+        reasonTh: `แผนของ${kindWordTh(entry.kind)}ไม่ใช่แผนที่นักทดสอบรันได้: ${validation.reason}`,
       }
     }
     if (validation.repaired.length > 0) {
@@ -415,6 +516,7 @@ export class LeadMarket {
         ok: false,
         code: 'INVALID_PLAN',
         reason: `${kindWord(entry.kind)}'s plan is not whole: ${validation.repaired.join('; ')}`,
+        reasonTh: `แผนของ${kindWordTh(entry.kind)}ไม่ครบ: ${validation.repaired.join('; ')}`,
       }
     }
 
@@ -429,6 +531,7 @@ export class LeadMarket {
         ok: false,
         code: 'POOL_EMPTY',
         reason: `this needs ${cost} actions and the campaign has ${pool.remaining} left`,
+        reasonTh: `อันนี้ใช้ ${cost} การกระทำ แต่${GAME_WORDS.hunt.th}เหลือ ${pool.remaining}`,
       }
     }
 
@@ -551,8 +654,30 @@ export class LeadMarket {
       return { ok: false, code: 'SHOP_UNAVAILABLE', reason: shop.reason }
     }
 
-    // The plan may only be approved once.
-    takePendingPlan(planId, personScope)
+    // **The plan may only be approved once** ✅ ✅ — and now the taking is
+    // **checked** ✅ ✅ ⚠️ ✅ ⇒ ⇒ it was called and its answer **thrown
+    // away** ✅ ✅ ⚠️ ✅ ⇒ ⇒ so two approvals arriving together ✅ ✅ ⚠️ ✅
+    // ⇒ ⇒ both claimed the pool ✅ ✅ ⚠️ ✅ ⇒ ⇒ and both ran ✅ ✅ ⚠️ ✅ ⇒ ⇒
+    // ⇒ **the pool was charged twice for one probe** ✅ ✅ ⚠️ ✅ ⇒ ⇒ (PDS
+    // §4.2: *"actions must be charged by the real cost — not charged twice
+    // by a click or a refresh"*) ✅ ✅ ⇒ ⇒ and §11's *"actions are not charged
+    // twice"* ✅ ✅ ⇒ ⇒.
+    //
+    // **So the second one gives its claim back** ✅ ✅ ⇒ ⇒ the pool is
+    // charged **once** ✅ ✅ ⇒ ⇒ and the second approval is refused with the
+    // plan's own code ✅ ✅ ⇒ ⇒ and the person may buy the probe again ✅ ✅
+    // ⇒ ⇒ which is honest ✅ ✅ ⇒ ⇒ **rather than a hunt that is silently
+    // short** ✅ ✅ ⚠️ ✅ ⇒ ⇒.
+    const taken = takePendingPlan(planId, personScope)
+    if (taken === undefined) {
+      this.#campaigns.release(cost, campaign.id, personScope)
+      return {
+        ok: false,
+        code: 'UNKNOWN_PLAN',
+        reason:
+          'this probe was already approved — it may only be approved once, and the pool was charged once',
+      }
+    }
 
     const confirmation = confirmPlan(
       pending.plan,
@@ -972,7 +1097,21 @@ export type ReverifyOutcome =
       /** The second run. */
       run: RunSummary
     }
-  | { ok: false; code: MarketRefusalCode; reason: string }
+  | {
+      ok: false
+      code: MarketRefusalCode
+      reason: string
+      /**
+       * The same sentence in the other language of the room.
+       *
+       * **The room draws one language at a time** (D-159) ⇒ ⇒ a refusal that
+       * carried only the English ⇒ ⇒ showed a Thai player a sentence they
+       * cannot read ⇒ ⇒ ⇒ **so the refusal carries both** ⇒ ⇒ and the route
+       * hands the second one over ⇒ ⇒ ⇒ **and a refusal without it is the
+       * exception, not the rule** ⇒ ⇒ ⇒ which is what the type says ⇒ ⇒.
+       */
+      reasonTh?: string
+    }
 
 /** A few characters that make an id unique. */
 function randomSuffix(): string {

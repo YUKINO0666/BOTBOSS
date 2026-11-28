@@ -162,7 +162,15 @@ export function createCampaignsHandler(
     if (parsed.body.action === 'buy') {
       const outcome = theMarket.prepare(parsed.body.leadId, scope)
       if (!outcome.ok) {
-        return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
+        // **The refusal carries both languages** ✅ ✅ — the room draws one at
+        // a time ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ and a refusal that only had the
+        // English ⇒ ⇒ showed a Thai player a sentence they cannot read ⇒ ⇒
+        // ⇒ **so the second one travels too** ✅ ✅ ⇒ ⇒ and a refusal without
+        // it ⇒ ⇒ falls back to the English ✅ ✅ ⇒ ⇒ and says so ✅ ✅.
+        return json(
+          { ok: false, code: outcome.code, reason: outcome.reason, reasonTh: outcome.reasonTh },
+          422,
+        )
       }
       return json(
         {
@@ -183,7 +191,10 @@ export function createCampaignsHandler(
     if (parsed.body.action === 'peek') {
       const outcome = theMarket.prepareLook(parsed.body.lookId, scope)
       if (!outcome.ok) {
-        return json({ ok: false, code: outcome.code, reason: outcome.reason }, 422)
+        return json(
+          { ok: false, code: outcome.code, reason: outcome.reason, reasonTh: outcome.reasonTh },
+          422,
+        )
       }
       return json(
         {

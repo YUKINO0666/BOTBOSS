@@ -30,11 +30,11 @@ export function RunItem({ item }: { item: ReportItem }) {
       <h2 className="text-sm font-semibold">
         <RoomCopyText name="theItemThisRunCarried" />
       </h2>
-      <p className="mt-2 max-w-sm text-sm text-slate-300" data-testid="report-item-sentence">
+      <p className="mt-2 max-w-sm text-sm text-arena-body" data-testid="report-item-sentence">
         <Bilingual en={item.sentence} th={item.sentenceTh} />
       </p>
       {item.boundary === undefined ? null : (
-        <p className="mt-1 max-w-sm text-xs text-slate-400" data-testid="report-item-boundary">
+        <p className="mt-1 max-w-sm text-xs text-arena-mute" data-testid="report-item-boundary">
           <Bilingual en={item.boundary} th={item.boundaryTh ?? item.boundary} />
         </p>
       )}

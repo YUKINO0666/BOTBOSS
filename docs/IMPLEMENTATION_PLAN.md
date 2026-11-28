@@ -758,6 +758,69 @@ function of the stored rows** ✅ ✅.
 
 ---
 
+### M13 — **Sprint 1 · Stabilize the Game** *(PDS §10 P0 — the gameplay must be correct before it is pretty)*
+
+**The PM's answer** (2026-11-28): *"ทำได้เลยเรียงลำดับตามนี้ โดยให้ใช้ PDS นี้เป็นเอกสารหลัก แล้วแบ่งงานเป็น 3 รอบ"* — the
+**PDS** (`docs/GAME-PDS.md`, the PM's own document) is the **primary document for the game's
+design**; where it disagrees with `docs/GAME.md` (dated 2026-11-21, and stale in places), **the PDS
+wins**. `docs/PRODUCT_SPEC.md` still governs the arena's *rules*.
+
+**The work is three sprints:**
+
+| Sprint | Name | The PDS's list | Milestone |
+|---|---|---|---|
+| **1** | **Stabilize the Game** — fix the existing bugs, the game state, the actions, the shield, win/lose, and the language | §10 **P0** | **M13** |
+| **2** | **Redesign the Experience** — the main screen, the evidence market, the test execution, the discovery screen | §10 **P1** | **M14** |
+| **3** | **Playtest & Polish** — play with ordinary people, take the feedback, fix what confuses them | §10 **P2** + §12 | **M15** |
+
+**Every task below cites the PDS section it serves**, and the house rules still hold on top of it
+(no weakened test, no invented evidence, no fake progress — which is PDS principle 7 as well).
+
+| Task | What it does | PDS | State |
+| --- | --- | --- | --- |
+| **M13-T1** | **The answer key stays on the server** — the hunt's boss bar stopped importing the mission catalogue, so the client's bundle no longer carries any mission's `defectIds` (the answer key) or `hintTh` (the hints). The catalogue stays server-side, and a **graph guard** holds it there: it walks the runtime import graph from every client file and refuses to reach the catalogue through any module (D-206) | D-021, D-023 r.3 | **built and proved** (D-206 — 4 mutations, 4 red; the bundle measured before and after) |
+| **M13-T2** | **The card points at a real target** — the *"what next"* card looked its target up with `getElementById`, while **every** element on screen carries `data-testid` ⇒ all nine regions resolved to **NULL** and `scrollY` stayed **0** ⇒ the button did nothing. The card must find its target the way the screen declares it, and the region names the domain owns must be **held to the screen's own list by a test** | §6.2, P0 #1 | **built** (D-209 — the domain owns the names, the screens declare them, the card asks the domain; **6 mutations, 6 red**; the e2e found a real defect in the first fix — the card pointed at **itself** — and it is fixed) |
+| **M13-T3** | **The room opens playable** — the hunt opens with **6 of 6** commands disabled, and the first usable button sits at **y=1109–1884** (the fold is 900px) ⇒ the player must scroll a 2,659px page to find the first thing to do | §6.1, P0 #2, #3 | **built, in part** — the market now sits above the boss's bar (measured: the hunt's grid starts at **529**, the card's button at **582**, the market at **753**, its first buy button at **935**) ⇒ ⇒ the player takes **two visible clicks** to buy their first probe and never hunts for it ✅ ⇒ ⇒ **the 291-pixel step strip** stands between the player and the first screen ✅ ⚠️ ✅ ⇒ ⇒ it is **the other session's element** ✅ ⇒ ⇒ **the PM decides** whether it gives up its height on the hunt's page ✅ |
+| **M13-T4** | **The shield has two states** — a *rule*-based finding breaks the shield; a *value*-based finding waits for the proof step (`src/domain/campaign/accept-finding.ts` already judges that); today `buildShield` counts every reportable failure ⇒ the bar says *"broken"* while the card says *"still a suspicion"* ⇒ **two answers to one question**. The bar, the cards, the report and the database must say the same thing | §5.4, P0 #4 | **built and proved** — the shield has **three** states now (`standing` · `awaiting-proof` · `broken`) ✅ ✅ and **one** function decides them ✅ ✅ (`shieldStatus` ✅ ✅, in `src/domain/campaign/campaign.ts` ✅ ✅) ⇒ ⇒ and the bar ✅ ✅, the hunt's page ✅ ✅, the report's page ✅ ✅, the report ✅ ✅, the file ✅ ✅ and the win panel ✅ ✅ all **ask** it ✅ ✅ ⇒ ⇒ and the card asks for a proof **only** while the finding is a suspicion ✅ ✅ ⇒ ⇒ (D-215 ✅ ✅ — **13 mutations, 13 red** ✅ ✅, `tools/proofs/m13-shield-mutation-proof.py` ✅ ✅) |
+| **M13-T5** | **A probe that finds nothing is inconclusive, not a finding** — **213 of 1,345** rows in `bug_reports` are titled *"Step N found no element: nothing on the page matches …"* ⇒ a broken selector breaks the boss. A selector that matched nothing is **inconclusive**, and inconclusive breaks nothing | §5.3 C, P0 #5 | **re-scoped** — the 213 rows are the **seeded defects** of three missions (gate 127, inventory 40, a11y 40), not accidental probe failures ⇒ ⇒ so the task is not "a probe that finds nothing" ⇒ ⇒ it is **"a probe that finds nothing must not break the boss"** ⇒ ⇒ and that is **M13-T4**'s subject ⇒ ⇒ this row is **folded into T4** ⇒ ⇒ |
+| **M13-T6** | **The raid order is a rule, and the server enforces it** — the market filters by the current raid, but the **buy path never checks** ⇒ a probe of raid 5 can be bought from the first minute | §4.3, P0 #6 | **built and proved** — the buy path asks the hunt's state and refuses a locked raid's probe with `RAID_LOCKED`, in both languages (D-211) |
+| **M13-T7** | **Actions are charged once** — the price is the plan's own step count, and it must be deducted **once**, by that price — never twice by a click or a refresh | §4.2 | **built and proved** — the approval claims the plan, and the second of two gives its claim back and is refused (D-211) |
+| **M13-T8** | **There is a loss** — `NextMoveState` has eleven states, with `hunt-won` and **no `hunt-lost`** ⇒ running out of actions only earns a refusal. There must be a **Game Over** that says what was spent and how far the player got | §4.4, P0 #7 | **built and proved** — `huntIsLost` is one function; the card says the Game Over before it names a proof, and the report's panel says why, with the actions spent and the progress made (D-211) |
+| **M13-T9** | **One language, all the way** — `/target` is **8 English lines** in a Thai room · the report's finding panel prints **four raw codes** (`severity` · `confidence` · `verificationStatus` · `classification`) though the Thai words already exist in `src/domain/reports/vocabulary.ts` · the level door shows **five buttons in two languages at once** · *"Milestone 1"* (a milestone's name) is in the player's text · 13 of 16 sentences in the `runs*` block are mistranslated. **The measuring tool is broken first**: `tools/lang-audit.mjs` cannot get through the room's door, so it reads **404** for every page and reports a page it never measured | §6.5, P0 #8, #9 | **built in part** — the audit signs in and names the door · `/target`'s eight English sentences now ask the room's copy · the level door's five buttons wear the room's pair. The report's **four raw codes** and the `runs*` block's **mistranslations** are still open (D-212) |
+| **M13-T10** | **The database and the game state agree** — a hunt that has won still says *"active"*, because `CampaignService.complete()` has **no caller**; the raid's name appears **twice** on the hunt screen; the *"confirm a suspected bug"* command **never opens** on the mission door; the command *"finish the raid and write the report"* **finishes nothing** | §5.4 (last line), P0 #10 | not started |
+| **M13-T11** | **The level layer's items that never fire** — *"the accountant's eye"* looks its raid up by id and a level's run is `level:<seed>`, so it finds nothing and never clues · *"the source lens"* has no walk with a `read_source` step at all · *"the receipt"* is `offered: false` in every family · *"the purse"* is a two-layer empty | Sprint 1 — *"fix the existing bugs"* | not started |
+
+### M14 — **Sprint 2 · Redesign the Experience** *(PDS §10 P1 — the screens the player looks at)*
+
+The game's **shape** is right by Sprint 1; this sprint makes it **read** right. The PDS's own
+requirement: a player must be able to finish the game **without technical vocabulary**, and must
+understand the goal **within 30 seconds**.
+
+| Task | What it does | PDS | State |
+| --- | --- | --- | --- |
+| **M14-T1** | **The main screen, redesigned** — the boss's name, the current raid, the shield's state, the actions left, what to do next, and the clues that can be bought — in that order, with the primary action above the fold | §6.1 | not started |
+| **M14-T2** | **The evidence market reads like a shop** — a name a player understands, a short line about what it checks, the price, and whether it is bought / not yet unlocked. The technical name may live in the detail | §5.1 | not started |
+| **M14-T3** | **Fewer steps before the test** — what it checks, what it costs, and the steps in one breath; the whole plan need not be on the main screen | §5.2 | not started |
+| **M14-T4** | **The test execution screen** — the state, the important steps in plain words, only the progress the system can confirm, no double-start, and **no success message before the test really finished** | §6.3 | not started |
+| **M14-T5** | **The discovery screen** — what happened, in plain words, the key evidence, the actions spent, the shield's state, and the next action; Expected / Actual / Selector / logs stay in the detail | §6.4 | **built, in part** (D-213 — the **verdict**: one table turns the outcome into the PDS's four answers, in both languages, and **every** screen that shows an outcome asks it · the shield's state and the next action are M13-T4's and M14-T1's) |
+| **M14-T6** | **The next-action card, redrawn** — the PDS's own list of the states it must cover, each one **linked to an element that exists** and **visible when the action is** | §6.2 | not started |
+| **M14-T7** | **Technical details hidden by default** — casual by default, detail on request | §7 | **built** (D-213 — the finding panel's codes, numbers and expected-versus-actual lines went behind a **closed** `<details>`, and the run's own code joined the header's technical line · **the codes are still on the page**, so every guard that reads them still finds them) |
+| **M14-T8** | **A short tutorial** — a new player understands the goal in 30 seconds and picks a first clue in 60 | §2, P1 #8 | not started |
+| **M14-T9** | **A hint that does not give the answer away** — the hunt's clue must point without naming the defect | P1 #9 | not started |
+
+### M15 — **Sprint 3 · Playtest & Polish** *(PDS §10 P2 + §12 — with ordinary people, not with the team)*
+
+| Task | What it does | PDS | State |
+| --- | --- | --- | --- |
+| **M15-T1** | **The playtest** — 5–10 people who have never seen it, with no explanation, and the metrics the PDS names: goal understood in **≤30s** · first clue in **≤60s** · first test succeeds **≥80%** · result understood **≥80%** · wants to continue **≥70%**. Recorded: where they stopped, which button they could not find, which word they did not understand, which step felt boring | §12 | not started |
+| **M15-T2** | **The boss's own look** — a name, an identity, a theme that says what kind of problem it is, and a picture. The difficulty must come from the **kind of problem**, never from more steps or a busier screen | §8 | not started |
+| **M15-T3** | **The moment of discovery** — the animation when the evidence lands | P2 #2 | not started |
+| **M15-T4** | **The boss battle's feedback** — the shield breaking must *feel* like the shield breaking | P2 #3 | not started |
+| **M15-T5** | **The review after the battle** | P2 #4 | not started |
+| **M15-T6** | **An investigation score** | P2 #5 | not started |
+| **M15-T7** | **Replay** — play the hunt again with what the player learned | P2 #6 | not started |
+| **M15-T8** | **The fixes the playtest found** — the playtest's findings become tasks, and the tasks are done **before** any new feature | §12 (last line) | not started |
+
 ## 6. Risks and mitigations
 
 Ordered by exposure. **R1 and R2 are blocking** — no code can compensate for them.

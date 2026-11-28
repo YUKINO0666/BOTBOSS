@@ -66,7 +66,7 @@ export default async function InventoryPage() {
       <header className="space-y-3">
         <RoomCopyText
           name="rogueLikeKicker"
-          className="text-xs tracking-[0.3em] text-slate-400 uppercase"
+          className="text-xs tracking-[0.3em] text-arena-mute uppercase"
         />
         {/* **The screen's own name is the door's name** ✅ ✅ — one word in one
             place ✅ ✅ (D-150 ✅ ✅) ⇒ ⇒ and it is **chosen** ✅ ✅, because a
@@ -74,7 +74,7 @@ export default async function InventoryPage() {
             and a heading is not phrasing content ✅ ✅ ⇒ ⇒ so it is written
             out ✅ ✅. */}
         <h1 className="text-3xl font-bold">{arenaDoorName('inventory', language)}</h1>
-        <RoomCopyText name="inventoryIntro" className="max-w-md text-sm text-slate-400" />
+        <RoomCopyText name="inventoryIntro" className="max-w-md text-sm text-arena-mute" />
       </header>
 
         {/*
@@ -86,12 +86,12 @@ export default async function InventoryPage() {
 
       <InventoryList items={items} />
 
-      <footer className="max-w-md border-t border-arena-border pt-6 text-sm text-slate-400">
-        <RoomCopyText name="inventoryFooter" className="text-sm text-slate-400" />
+      <footer className="max-w-md border-t border-arena-border pt-6 text-sm text-arena-mute">
+        <RoomCopyText name="inventoryFooter" className="text-sm text-arena-mute" />
       </footer>
 
-      <Link href="/level" className="text-sm text-arena-accent hover:underline">
-        <RoomCopyText name="inventoryBackToTheLevel" className="text-sm text-arena-accent" />
+      <Link href="/level" className="text-sm text-arena-ink hover:underline">
+        <RoomCopyText name="inventoryBackToTheLevel" className="text-sm text-arena-ink" />
       </Link>
     </main>
   )

@@ -83,9 +83,42 @@ export function isRaid(missionId: string): boolean {
 }
 
 /**
+ * Where a shield stands (PDS §5.4 — Boss Shield Rules).
+ *
+ * **Three states, not two** ✅ ✅ — and the PDS names all three ✅ ✅:
+ *
+ * - a **rule**-based finding breaks the shield ✅ ✅ (the target contradicts
+ *   itself, and nothing outside it has to be right for it to be a defect —
+ *   D-041 ✅ ✅);
+ * - a **value**-based finding **must pass the proof step** ✅ ✅ ⇒ ⇒ so until
+ *   a person has proved it ✅ ✅ the shield **does not break** ✅ ✅;
+ * - a **suspected defect** shows the state **"needs proof"** ✅ ✅.
+ *
+ * **So a shield has three states** ✅ ✅ — and the one that used to be there
+ * (`broken` ✅ ✅ or not ✅ ✅) was **two** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the second one
+ * said the same thing twice ✅ ✅ ⚠️ ✅ ⇒ ⇒ and a raid whose finding was still
+ * a suspicion ✅ ✅ ⚠️ ✅ read as **broken** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and the hunt was
+ * **won by a guess** ✅ ✅ ⚠️ ✅ ⇒ ⇒ (PDS §5.3: *"ห้ามนับ Suspected Defect
+ * หรือ Inconclusive เป็น Confirmed Bug"* ✅ ✅).
+ */
+export type ShieldStatus =
+  /** Nothing has broken it, and nothing is waiting to be proved. */
+  | 'standing'
+  /**
+   * A suspicion is waiting for a person to prove it.
+   *
+   * **The shield does not break** ✅ ✅ — and the hunt is **not won** ✅ ✅
+   * ⇒ ⇒ because the victory condition is every shield broken ✅ ✅.
+   */
+  | 'awaiting-proof'
+  /** The shield has fallen. */
+  | 'broken'
+
+/**
  * One shield — one raid's standing.
  *
- * A shield is broken when the raid produced a finding that could be filed.
+ * A shield is broken when the raid produced a **rule**-based finding ✅ ✅,
+ * or a **value**-based finding that a person has **proved** ✅ ✅.
  */
 export type CampaignShield = {
   /** The raid the shield belongs to. */
@@ -102,8 +135,15 @@ export type CampaignShield = {
    * ⚠️ ✅ ✅ ✅.
    */
   titleTh: string
-  /** Has the shield been broken? */
-  broken: boolean
+  /**
+   * Where the shield stands ✅ ✅ — and it is **one** answer ✅ ✅.
+   *
+   * **The old boolean is gone** ✅ ✅ ⚠️ ✅ ⇒ ⇒ because a shield that waits
+   * for a proof ✅ ✅ and a shield that is broken ✅ ✅ are **two different
+   * things** ✅ ✅ ⚠️ ✅ ⇒ ⇒ and one boolean said they were the same ✅ ✅
+   * ⚠️ ✅ ⇒ ⇒ (PDS §5.4 ✅ ✅).
+   */
+  status: ShieldStatus
   /** How many findings the raid produced. */
   findings: number
   /** How many runs the raid took. */
@@ -235,11 +275,49 @@ export function buildCampaignState(input: CampaignInput): CampaignState {
   // The findings each run produced: a failed check whose classification is
   // something a bug report may be about.
   const findingsByRun = new Map<string, number>()
+  // **And the kind of each one** ✅ ✅ — because a shield's state turns on it
+  // ✅ ✅: a **rule** ✅ ✅ breaks the shield ✅ ✅, a **value** ✅ ✅ waits
+  // for a person to prove it ✅ ✅ (PDS §5.4 ✅ ✅).
+  //
+  // **The classification is the row's own** ✅ ✅ — the strength the run
+  // decided ✅ ✅ — ⇒ ⇒ and it is looked up in one place ✅ ✅ ⇒ ⇒ so the
+  // shield and the report cannot disagree about what kind of finding it was
+  // ✅ ✅ (D-041 ✅ ✅).
+  const kindsByRun = new Map<string, { rule: boolean; value: boolean }>()
   for (const check of checks) {
     if (check.verdict !== 'fail') continue
-    if (!isReportableFailure(classifyStoredCheck(check))) continue
+    const classification = classifyStoredCheck(check)
+    if (!isReportableFailure(classification)) continue
     findingsByRun.set(check.runId, (findingsByRun.get(check.runId) ?? 0) + 1)
+    const kinds = kindsByRun.get(check.runId) ?? { rule: false, value: false }
+    if (classification === 'confirmed_failure') kinds.rule = true
+    else kinds.value = true
+    kindsByRun.set(check.runId, kinds)
   }
+
+  // **The runs a person has proved** ✅ ✅ — a report whose status is
+  // `verified` ✅ ✅ ⇒ ⇒ and a **rule** finding's report is verified from the
+  // start ✅ ✅ (D-041 ✅ ✅ — nothing outside the target has to be right for
+  // it to be a defect ✅ ✅) ⇒ ⇒ and a **value** finding's report waits with
+  // `needs_review` ✅ ✅ ⇒ ⇒ until a person has proved it ✅ ✅ ⇒ ⇒ which is
+  // the **proof step** the PDS names ✅ ✅ (PDS §5.4 ✅ ✅).
+  const provedRuns = new Set(
+    reports
+      .filter((report) => report.verificationStatus === 'verified')
+      .map((report) => report.runId),
+  )
+
+  // **The runs a person has said are not a bug** ✅ ✅ — a **rejected** ✅ ✅
+  // finding ⇒ ⇒ is **not** waiting for a proof ✅ ✅ ⇒ ⇒ because the person
+  // has already answered ✅ ✅ ⇒ ⇒ and a shield that waited for one ✅ ✅ ⚠️
+  // ✅ would ask the player to prove a finding nobody believes ✅ ✅ ⚠️ ✅ ⇒ ⇒
+  // ⇒ and that is a second answer to *"what did the person decide?"* ✅ ✅ ⚠️
+  // ✅ (PDS §5.4 ✅ ✅).
+  const rejectedRuns = new Set(
+    reports
+      .filter((report) => report.verificationStatus === 'rejected')
+      .map((report) => report.runId),
+  )
 
   const depthByRun = new Map<string, number>()
   const waves: CampaignWave[] = runs
@@ -269,14 +347,20 @@ export function buildCampaignState(input: CampaignInput): CampaignState {
       }
     })
 
-  const shields = RAID_ORDER.map((raidId) => buildShield(raidId, runs, findingsByRun))
+  const shields = RAID_ORDER.map((raidId) =>
+    buildShield(raidId, runs, findingsByRun, kindsByRun, provedRuns, rejectedRuns),
+  )
 
   const spent = campaign.actionsUsed
   const reserved = campaign.actionsReserved
   const total = campaign.actionBudget
-  const broken = shields.filter((shield) => shield.broken).length
+  const broken = shields.filter((shield) => shield.status === 'broken').length
 
-  const firstUnbroken = shields.find((shield) => !shield.broken)
+  // **The hunt is on the first raid whose shield has not fallen** ✅ ✅ — and
+  // a shield that **waits for a proof** ✅ ✅ has not fallen ✅ ✅ ⇒ ⇒ so the
+  // hunt stays there ✅ ✅ ⇒ ⇒ and the player is asked to prove it ✅ ✅ ⇒ ⇒
+  // which is the PDS's own design ✅ ✅ (PDS §5.4 ✅ ✅).
+  const firstUnbroken = shields.find((shield) => shield.status !== 'broken')
   const untouched = shields.filter((shield) => !shield.started).map((shield) => shield.raidId)
 
   return {
@@ -350,6 +434,9 @@ function buildShield(
   raidId: string,
   runs: readonly StoredRun[],
   findingsByRun: ReadonlyMap<string, number>,
+  kindsByRun: ReadonlyMap<string, { rule: boolean; value: boolean }>,
+  provedRuns: ReadonlySet<string>,
+  rejectedRuns: ReadonlySet<string>,
 ): CampaignShield {
   const mission = MISSIONS.find((candidate) => candidate.id === raidId)
   const own = runs.filter((run) => run.missionId === raidId && run.lookId === undefined)
@@ -359,12 +446,59 @@ function buildShield(
     raidId,
     title: mission?.titleEn ?? raidId,
     titleTh: mission?.titleTh ?? raidId,
-    broken: findings > 0,
+    status: shieldStatus(own, kindsByRun, provedRuns, rejectedRuns),
     findings,
     runs: own.length,
     actionsUsed: own.reduce((sum, run) => sum + run.actionCount, 0),
     started: own.length > 0,
   }
+}
+
+/**
+ * Where a shield stands, from the raid's own runs.
+ *
+ * **The PDS's rule, in code** (PDS §5.4) ✅ ✅:
+ *
+ * - a **rule** finding **breaks** it ✅ ✅ — the target contradicts itself ✅
+ *   ✅;
+ * - a **value** finding **waits** ✅ ✅ — it breaks it only once a person
+ *   has **proved** it ✅ ✅ ⇒ ⇒ and the proof is the report's own status ✅
+ *   ✅;
+ * - a **value** finding a person has **rejected** ✅ ✅ leaves it standing ✅
+ *   ✅ ⇒ ⇒ because the person has already answered ✅ ✅ ⇒ ⇒ and nothing is
+ *   waiting for anybody ✅ ✅;
+ * - anything else **leaves it standing** ✅ ✅ — an inconclusive check ✅ ✅
+ *   files no report ✅ ✅ ⇒ ⇒ and a shield that broke on one ✅ ✅ ⚠️ ✅
+ *   would break when the tester could not reach the shop ✅ ✅ ⚠️ ✅.
+ */
+function shieldStatus(
+  own: readonly StoredRun[],
+  kindsByRun: ReadonlyMap<string, { rule: boolean; value: boolean }>,
+  provedRuns: ReadonlySet<string>,
+  rejectedRuns: ReadonlySet<string>,
+): ShieldStatus {
+  let waiting = false
+  for (const run of own) {
+    const kinds = kindsByRun.get(run.id)
+    if (kinds === undefined) continue
+    // **A rule** ✅ ✅ — the target contradicts itself ✅ ✅ ⇒ ⇒ and nothing
+    // outside the target has to be right for it to be a defect ✅ ✅ ⇒ ⇒ so
+    // it breaks the shield on its own ✅ ✅.
+    if (kinds.rule) return 'broken'
+    // **A value** ✅ ✅ — the target disagrees with something the tester
+    // wrote down ✅ ✅ ⇒ ⇒ and the tester may be the thing that is wrong ✅
+    // ✅ ⇒ ⇒ so it waits for a person ✅ ✅ ⇒ ⇒ and until then the shield
+    // stands ✅ ✅ (PDS §5.3 ✅ ✅).
+    if (!kinds.value) continue
+    // **A person who said it is not a bug** ✅ ✅ ⇒ ⇒ has already answered ✅
+    // ✅ ⇒ ⇒ so nothing waits for anybody ✅ ✅ ⇒ ⇒ and the shield stands ✅
+    // ✅ ⇒ ⇒ — a shield that asked for a proof of it ✅ ✅ ⚠️ ✅ would be a
+    // shield that doubts the player ✅ ✅ ⚠️ ✅.
+    if (rejectedRuns.has(run.id)) continue
+    if (provedRuns.has(run.id)) return 'broken'
+    waiting = true
+  }
+  return waiting ? 'awaiting-proof' : 'standing'
 }
 
 /**

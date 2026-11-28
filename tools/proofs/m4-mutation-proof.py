@@ -166,8 +166,8 @@ MUTATIONS = [
     ("M05", "src/domain/campaign/campaign.ts",
      "tests/unit/campaign-state.test.ts",
      "a check that established nothing breaks a shield",
-     [("    if (!isReportableFailure(classifyStoredCheck(check))) continue",
-       "    if (!isReportableFailure(classifyStoredCheck(check)) && isReportableFailure(classifyStoredCheck(check))) continue")]),
+     [("    if (!isReportableFailure(classification)) continue",
+       "    if (!isReportableFailure(classification) && isReportableFailure(classification)) continue")]),
 
     ("M06", "src/domain/campaign/campaign.ts",
      "tests/unit/campaign-state.test.ts",
@@ -206,7 +206,7 @@ MUTATIONS = [
     ("M10", "src/domain/campaign/campaign.ts",
      "tests/unit/campaign-state.test.ts",
      "every shield is broken from the start",
-     [("    broken: findings > 0,", "    broken: true,")]),
+     [("    status: shieldStatus(own, kindsByRun, provedRuns, rejectedRuns),", "    status: 'broken',")]),
 
     ("M11", "src/domain/campaign/campaign.ts",
      "tests/unit/campaign-state.test.ts",
@@ -254,8 +254,8 @@ MUTATIONS = [
     ("M16", "src/domain/campaign/campaign.ts",
      "tests/unit/campaign-state.test.ts",
      "the hunt moves to the raid it has already broken",
-     [("  const firstUnbroken = shields.find((shield) => !shield.broken)",
-       "  const firstUnbroken = shields.find((shield) => shield.broken)")]),
+     [("  const firstUnbroken = shields.find((shield) => shield.status !== 'broken')",
+       "  const firstUnbroken = shields.find((shield) => shield.status === 'broken')")]),
 
     # --- M4-T2: the player's commands -----------------------------------------
     ("M17", "src/domain/arena/commands.ts",
@@ -873,8 +873,12 @@ MUTATIONS = [
     ("M97", "src/runner/orchestrator/lead-market.ts",
      "tests/unit/lead-market-server.test.ts",
      "a plan may be approved twice",
-     [("    // The plan may only be approved once.\n    takePendingPlan(planId, personScope)",
-       "    // The plan may only be approved once.\n    void planId")]),
+     # **Re-aimed** ✅ ✅ — the claim was given a name ✅ ✅ (the second
+     # approval now **gives its claim back** ✅ ✅ — M13-T7 ✅ ✅) ⇒ ⇒ so the
+     # anchor reads the line as it is ✅ ✅ ⇒ ⇒ and the mutation still takes
+     # the **claim** away ✅ ✅ ⇒ ⇒ so the plan may be approved twice ✅ ✅.
+     [("    const taken = takePendingPlan(planId, personScope)",
+       "    const taken = pending")]),
 
     ("M98", "src/runner/orchestrator/lead-market.ts",
      "tests/unit/lead-market-server.test.ts",
@@ -1041,7 +1045,7 @@ MUTATIONS = [
     ("M123", "src/domain/campaign/campaign-report.ts",
      "tests/unit/campaign-view.test.ts",
      "the report says the hunt never reached a raid whose shield fell",
-     [("    .filter((shield) => !shield.broken)", "    .filter(() => true)")]),
+     [("    .filter((shield) => shield.status !== 'broken')", "    .filter(() => true)")]),
 
     ("M124", "src/domain/campaign/campaign-report.ts",
      "tests/unit/campaign-view.test.ts",

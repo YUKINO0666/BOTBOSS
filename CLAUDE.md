@@ -8,6 +8,8 @@ Game-inspired AI software testing arena. Users pick missions, direct AI test age
 
 Read before working: `docs/PRODUCT_SPEC.md` → `docs/DECISIONS.md` → `docs/PROGRESS.md` (current milestone and unfinished criteria).
 
+**`docs/GAME-PDS.md` is the primary document for the game's design** (the PM's PDS v1.0, 2026-11-28). It governs **the player's experience** — the loop, the economy, the shield's rules, the screens, the language, the playtest. Where it disagrees with `docs/GAME.md` (written 2026-11-21 and stale in places), **the PDS wins**; where it disagrees with `docs/PRODUCT_SPEC.md`, the spec wins on the arena's *rules* and the PDS wins on the *game*. The work is three sprints in `docs/IMPLEMENTATION_PLAN.md` §5 — **M13** (Stabilize), **M14** (Redesign), **M15** (Playtest & Polish) — and every task in them cites a PDS section.
+
 `docs/COMMITTEE-GUIDE.md` is the Thai-language guide for an instructor or a committee: what the project is, who it is for, how it works, the numbers behind it, and **what it does not do**. It is a reading document, not a source of truth — where it disagrees with the spec, the spec wins.
 
 ## Current state (2026-11-02)
@@ -1214,7 +1216,7 @@ built** (2026-11-02): the **consent boundary** — the diff reader, the project 
 command policy, the gate, the executor, the first command and the core's headless entry — with
 **35 mutations, 35 red**. The `.vsix` is **built and installed** (the PM approved `@vscode/vsce`
 on 2026-11-02): **250 KB**, five entries, no sources and **no tooling credential**, proved by
-`tools/package-extension.mjs` **reading the archive back** (21 checks, two failure modes proved
+`tools/package-extension.mjs` **reading the archive back** (22 checks, two failure modes proved
 red), and it **installs into the VS Code Server on this machine**. The packaging also found a
 **real defect** — the diff reader read git's line counts from the **wrong record**, and the suite
 was green only because the fixture had been written from **the same guess as the parser**; it is

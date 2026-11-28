@@ -59,7 +59,7 @@ export default async function SignInPage() {
       <header className="space-y-3">
         <RoomCopyText
           name="theRoomKicker"
-          className="text-xs tracking-[0.3em] text-slate-400 uppercase"
+          className="text-xs tracking-[0.3em] text-arena-mute uppercase"
         />
         {/* **The door's name is chosen** ✅ ✅ — the room draws one language at
             a time ✅ ✅ (D-159 ✅ ✅) ⇒ ⇒ and a heading is not phrasing content
@@ -69,13 +69,13 @@ export default async function SignInPage() {
             Thai is not a quieter second line under the English — it is the
             same sentence, and it carries the same weight. */}
         {mode === 'room' ? (
-          <RoomCopyText name="signInRoomMode" className="text-slate-400" />
+          <RoomCopyText name="signInRoomMode" className="text-arena-mute" />
         ) : null}
         {mode === 'local' ? (
-          <RoomCopyText name="signInLocalMode" className="text-slate-400" />
+          <RoomCopyText name="signInLocalMode" className="text-arena-mute" />
         ) : null}
         {mode === 'unconfigured' ? (
-          <RoomCopyText name="signInUnconfiguredMode" className="text-slate-400" />
+          <RoomCopyText name="signInUnconfiguredMode" className="text-arena-mute" />
         ) : null}
       </header>
 
@@ -102,13 +102,13 @@ export default async function SignInPage() {
           hash. So the page says so, and says who to ask. A link that goes
           nowhere would be a dead end; the truth is not. */}
       {forgotten !== null && (
-        <p className="text-sm text-slate-500" data-testid="sign-in-forgotten">
-          <Bilingual en={forgotten.english} th={forgotten.thai} className="text-slate-300" />
+        <p className="text-sm text-arena-ash" data-testid="sign-in-forgotten">
+          <Bilingual en={forgotten.english} th={forgotten.thai} className="text-arena-body" />
         </p>
       )}
 
-      <Link href="/" className="text-sm text-arena-accent hover:underline">
-        <RoomCopyText name="backToTheArena" className="text-sm text-arena-accent" />
+      <Link href="/" className="text-sm text-arena-ink hover:underline">
+        <RoomCopyText name="backToTheArena" className="text-sm text-arena-ink" />
       </Link>
     </main>
   )

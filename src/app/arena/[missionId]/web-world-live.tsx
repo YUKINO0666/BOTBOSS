@@ -260,7 +260,7 @@ export function WebWorldLive({ src, waiting }: { src: string; waiting: ReactNode
           <Bilingual
             en={WEB_WORLD_FRAME.labelEn}
             th={WEB_WORLD_FRAME.labelTh}
-            className="text-xs font-semibold text-slate-300"
+            className="text-xs font-semibold text-arena-body"
           />
         </div>
         <iframe
@@ -292,13 +292,13 @@ export function WebWorldLive({ src, waiting }: { src: string; waiting: ReactNode
           data-testid="web-world-click"
           className="mt-3 rounded-md border border-arena-border bg-arena-inset p-3"
         >
-          <p className="text-xs font-semibold text-slate-200">
-            You clicked <span className="text-arena-accent">{clicked.label}</span>
+          <p className="text-xs font-semibold text-arena-strong">
+            You clicked <span className="text-arena-ink">{clicked.label}</span>
           </p>
           <Bilingual
             en="The arena can make a plan that looks at it. Nothing runs until you approve the plan."
             th="สนามสามารถทำแผนเพื่อไปดูสิ่งนั้นได้ จะยังไม่มีอะไรรันจนกว่าคุณจะอนุมัติแผน"
-            className="mt-1 max-w-md text-xs text-slate-400"
+            className="mt-1 max-w-md text-xs text-arena-mute"
             wrapClassName="mt-1"
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -306,7 +306,7 @@ export function WebWorldLive({ src, waiting }: { src: string; waiting: ReactNode
               type="button"
               onClick={look}
               disabled={phase.kind === 'preparing' || phase.kind === 'running'}
-              className="rounded-lg border border-arena-border px-3 py-1.5 text-xs text-slate-200 disabled:opacity-50"
+              className="rounded-lg border border-arena-border px-3 py-1.5 text-xs text-arena-strong disabled:opacity-50"
               data-testid="web-world-click-look"
             >
               Make a plan for this
@@ -314,7 +314,7 @@ export function WebWorldLive({ src, waiting }: { src: string; waiting: ReactNode
             <button
               type="button"
               onClick={() => setClicked(undefined)}
-              className="rounded-lg border border-arena-border px-3 py-1.5 text-xs text-slate-400"
+              className="rounded-lg border border-arena-border px-3 py-1.5 text-xs text-arena-mute"
               data-testid="web-world-click-dismiss"
             >
               Never mind

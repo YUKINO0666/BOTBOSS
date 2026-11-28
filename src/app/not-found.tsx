@@ -56,7 +56,7 @@ export function NotFoundBody({ language }: { language: RoomLanguage }) {
         <Bilingual
           en={NOT_FOUND_COPY.english}
           th={NOT_FOUND_COPY.thai}
-          className="max-w-md text-sm text-slate-300"
+          className="max-w-md text-sm text-arena-body"
           wrapClassName="mt-4"
         />
 
@@ -64,7 +64,7 @@ export function NotFoundBody({ language }: { language: RoomLanguage }) {
           <Link href="/missions" className="arena-button px-4 py-2" data-testid="not-found-missions">
             Mission selection
           </Link>
-          <Link href="/" className="rounded-lg border border-arena-border px-4 py-2 max-w-md text-sm text-slate-300 hover:border-arena-accent">
+          <Link href="/" className="rounded-lg border border-arena-border px-4 py-2 max-w-md text-sm text-arena-body hover:border-arena-border-strong">
             Back to the arena
           </Link>
         </div>
